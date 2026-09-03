@@ -16,6 +16,7 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/brain.dart';
 import '../core/view.dart';
 import '../design/glyph.dart';
 import '../design/kit.dart';
@@ -49,6 +50,15 @@ class ConceptSheet extends StatefulWidget {
 
 class _ConceptSheetState extends State<ConceptSheet> {
   ConceptView? _view;
+
+  /// The concept explained by its neighbours.
+  ///
+  /// **This is what makes the sheet a door rather than a card.** Every name in
+  /// it is a concept with a page of its own, so a reader can keep pushing in as
+  /// far as the graph goes — and none of it is composed here, so the depth is
+  /// the syllabus rather than an effect.
+  WorkingsView? _workings;
+
   String? _failed;
   bool _fetched = false;
 
@@ -61,10 +71,12 @@ class _ConceptSheetState extends State<ConceptSheet> {
     if (_fetched) return;
     _fetched = true;
     try {
-      final String? json = CoreHost.actOn(
-        context,
-      ).brain?.concept(widget.conceptId, DateTime.now());
+      final DateTime now = DateTime.now();
+      final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+      final String? json = brain?.concept(widget.conceptId, now);
       if (json != null) _view = ConceptView.parse(json);
+      final String? deep = brain?.workings(widget.conceptId, now);
+      if (deep != null) _workings = WorkingsView.parse(deep);
     } on Object catch (e) {
       _failed = '$e';
     }
@@ -92,6 +104,7 @@ class _ConceptSheetState extends State<ConceptSheet> {
 
     final Temperature token = heatToken(v.heat);
     final List<Widget> figures = _figures(v);
+    final WorkingsView? w = _workings;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,6 +148,27 @@ class _ConceptSheetState extends State<ConceptSheet> {
             ],
           ),
         ],
+        // The cutaway: what this thing is made from. A root concept has none
+        // and the section is absent rather than empty.
+        if (w != null && w.madeOf.isNotEmpty)
+          _Related(title: 'Made of', lit: w.madeOf),
+        // What illustrates it.
+        if (w != null && w.shownBy.isNotEmpty)
+          _Related(title: 'Shown by', lit: w.shownBy),
+        // **The only section a root concept has**, and the reason its page is
+        // worth opening: what learning this buys you.
+        if (w != null && w.leadsTo.isNotEmpty)
+          _Related(title: 'Leads to', lit: w.leadsTo),
+        // Other things standing on the same principles. The core sorts
+        // most-recognisable first and caps the list, so the head is the good
+        // part and the total says how much was left.
+        if (w != null && w.samePrinciples.isNotEmpty)
+          _Related(
+            title: w.samePrinciplesTotal > w.samePrinciples.length
+                ? 'On the same principles \u00b7 ${w.samePrinciplesTotal}'
+                : 'On the same principles',
+            lit: w.samePrinciples,
+          ),
         if (v.examinedBy.isNotEmpty) ...[
           const SizedBox(height: 26),
           const _Label('Examined by'),
@@ -220,6 +254,49 @@ class _PrereqRow extends StatelessWidget {
       subtitle: missing ? 'Not ready yet' : token.word,
       leading: Tile(spec: Glyphs.map, color: p.of(token)),
       onTap: () => showConcept(context, prereq.concept),
+    );
+  }
+}
+
+/// One list of neighbouring concepts, each of them a door.
+///
+/// Every row here opens that concept's own sheet, which opens its neighbours,
+/// and so on as far as the graph goes. **The recursion is the point** — it is
+/// how a reader follows an idea rather than looking one up — and it costs
+/// nothing to be honest, because each level is a real projection rather than a
+/// drawing of one.
+class _Related extends StatelessWidget {
+  const _Related({required this.title, required this.lit});
+
+  final String title;
+  final List<Lit> lit;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final CoreView core = CoreHost.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 26),
+        _Label(title),
+        Panel(
+          children: [
+            for (int i = 0; i < lit.length; i++) ...[
+              if (i > 0) RowRule(inset: RowRule.forRow(context, hasTile: true)),
+              AppRow(
+                title: core.nameOf(lit[i].concept),
+                subtitle: heatToken(lit[i].heat).word,
+                leading: Tile(
+                  spec: Glyphs.map,
+                  color: p.of(heatToken(lit[i].heat)),
+                ),
+                onTap: () => showConcept(context, lit[i].concept),
+              ),
+            ],
+          ],
+        ),
+      ],
     );
   }
 }

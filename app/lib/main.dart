@@ -31,7 +31,7 @@ import 'design/skin.dart';
 import 'design/tokens.dart';
 import 'design/type.dart';
 import 'screens/arrival.dart';
-import 'screens/map.dart';
+import 'screens/atlas.dart';
 import 'screens/path.dart';
 import 'screens/review.dart';
 import 'screens/today.dart';
@@ -128,7 +128,7 @@ class _Themed extends StatelessWidget {
             Dest.today,
             if (view.today.hasChosenExam) ...[
               Dest.path,
-              if (view.mapArrived) Dest.map,
+              if (view.mapArrived) Dest.atlas,
               Dest.you,
             ],
           ],
@@ -198,7 +198,7 @@ Widget _screen(
     // worse than no gesture, and "nothing is drawn locked" applies to
     // affordances as much as to rows.
     onOpenMap: view.mapArrived
-        ? () => ShellScope.of(context).go(Dest.map)
+        ? () => ShellScope.of(context).go(Dest.atlas)
         : null,
     // Review is a mode, not a destination: pushed over everything, full-bleed,
     // with no navbar to slip out through mid-answer.
@@ -206,6 +206,6 @@ Widget _screen(
         ShellScope.of(context).pushSheet((BuildContext _) => const Review()),
   ),
   Dest.path => PathScreen(view: view),
-  Dest.map => MapScreen(view: view),
+  Dest.atlas => Atlas(view: view),
   Dest.you => You(view: view),
 };

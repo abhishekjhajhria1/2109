@@ -613,3 +613,162 @@ class RoutineView {
   /// Whether this was chosen, or is just the default.
   final bool set;
 }
+
+/// One concept named alongside another, with how warm it is for this reader.
+class Lit {
+  const Lit({required this.concept, required this.heat});
+
+  static List<Lit> parseAll(Object? rows) => [
+    for (final Object? row in (rows as List?) ?? const [])
+      if (row is Map<String, dynamic>)
+        Lit(
+          concept: _str(row, 'concept'),
+          heat: Heat.parse(row['state'] as String?),
+        ),
+  ];
+
+  final String concept;
+  final Heat heat;
+}
+
+/// A concept explained by its neighbours.
+///
+/// **Every list here is a list of doors.** Each entry is a concept with a
+/// workings page of its own, which is what makes this the one screen in the app
+/// you can fall into — and why the depth is real rather than decorative: none of
+/// it is composed here, all of it is the graph.
+class WorkingsView {
+  const WorkingsView({
+    required this.concept,
+    required this.heat,
+    required this.restsOn,
+    required this.madeOf,
+    required this.shownBy,
+    required this.samePrinciples,
+    required this.samePrinciplesTotal,
+    required this.leadsTo,
+    required this.gaps,
+  });
+
+  factory WorkingsView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return WorkingsView(
+      concept: _str(m, 'concept'),
+      heat: Heat.parse(m['state'] as String?),
+      restsOn: Lit.parseAll(m['rests_on']),
+      madeOf: Lit.parseAll(m['made_of']),
+      shownBy: Lit.parseAll(m['shown_by']),
+      samePrinciples: Lit.parseAll(m['same_principles']),
+      samePrinciplesTotal: _int(m, 'same_principles_total'),
+      leadsTo: Lit.parseAll(m['leads_to']),
+      gaps: _strings(m, 'gaps'),
+    );
+  }
+
+  final String concept;
+  final Heat heat;
+
+  /// The principles it stands on.
+  final List<Lit> restsOn;
+
+  /// The parts it is made from — the cutaway.
+  final List<Lit> madeOf;
+
+  /// What illustrates it.
+  final List<Lit> shownBy;
+
+  /// Other things on the same principles, most recognisable first.
+  final List<Lit> samePrinciples;
+
+  /// How many there were before the cap. Never smaller than the list.
+  final int samePrinciplesTotal;
+
+  /// What this is a prerequisite for. **The only section a root concept has**,
+  /// and the reason its page is worth opening at all.
+  final List<Lit> leadsTo;
+
+  /// The principles under it this reader does not hold. Named on the page,
+  /// never a gate on it.
+  final List<String> gaps;
+
+  bool get isEmpty =>
+      restsOn.isEmpty &&
+      madeOf.isEmpty &&
+      shownBy.isEmpty &&
+      samePrinciples.isEmpty &&
+      leadsTo.isEmpty;
+}
+
+/// One saved thing, as a list needs it.
+class Item {
+  const Item({
+    required this.id,
+    required this.title,
+    required this.url,
+    required this.kind,
+    required this.minutes,
+    required this.highlights,
+    required this.heat,
+  });
+
+  static List<Item> parseAll(Object? rows) => [
+    for (final Object? row in (rows as List?) ?? const [])
+      if (row is Map<String, dynamic>)
+        Item(
+          id: _str(row, 'id'),
+          title: _str(row, 'title'),
+          url: _str(row, 'url'),
+          kind: _str(row, 'kind'),
+          // **Null is a real answer**: an image has no word count and never
+          // will, so it reports no reading time rather than inventing one.
+          minutes: (row['minutes'] as num?)?.toInt(),
+          highlights: _int(row, 'highlights'),
+          heat: Heat.parse(row['state'] as String?),
+        ),
+  ];
+
+  final String id;
+  final String title;
+  final String url;
+  final String kind;
+  final int? minutes;
+  final int highlights;
+  final Heat heat;
+}
+
+/// Everything saved, by where it sits in the queue.
+class LibraryView {
+  const LibraryView({
+    required this.inbox,
+    required this.later,
+    required this.archived,
+    required this.inboxCount,
+    required this.laterCount,
+    required this.archivedCount,
+  });
+
+  factory LibraryView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return LibraryView(
+      inbox: Item.parseAll(m['inbox']),
+      later: Item.parseAll(m['later']),
+      archived: Item.parseAll(m['archived']),
+      // **The counts travel rather than being counted here.** A surface that
+      // counts a list it was given is a second definition of the same number,
+      // living where the core cannot see it. See I-9.
+      inboxCount: _int(m, 'inbox_count'),
+      laterCount: _int(m, 'later_count'),
+      archivedCount: _int(m, 'archived_count'),
+    );
+  }
+
+  final List<Item> inbox;
+  final List<Item> later;
+  final List<Item> archived;
+  final int inboxCount;
+  final int laterCount;
+  final int archivedCount;
+
+  bool get isEmpty =>
+      inboxCount == 0 && laterCount == 0 && archivedCount == 0;
+}

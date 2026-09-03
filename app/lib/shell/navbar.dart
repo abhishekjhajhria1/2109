@@ -32,7 +32,7 @@ import '../design/type.dart';
 enum Dest {
   today('Today'),
   path('Path'),
-  map('Map'),
+  atlas('Atlas'),
   you('You');
 
   const Dest(this.label);
@@ -45,7 +45,7 @@ enum Dest {
   GlyphSpec get glyph => switch (this) {
     Dest.today => Glyphs.today,
     Dest.path => Glyphs.path,
-    Dest.map => Glyphs.map,
+    Dest.atlas => Glyphs.map,
     Dest.you => Glyphs.you,
   };
 }

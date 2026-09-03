@@ -253,6 +253,20 @@ class Brain {
   /// Who the reader studies alongside, and what they have agreed to share.
   String party() => _plain('brain_party');
 
+  /// Everything one concept rests on, is made of, leads to, and is missing.
+  ///
+  /// **The deep answer, where [concept] is the shallow one.** A workings page is
+  /// the concept explained by its neighbours: the principles under it, the parts
+  /// it decomposes into, what illustrates it, what it unlocks, and — named
+  /// plainly rather than used as a gate — the principles beneath it this reader
+  /// does not hold. Every entry is itself a concept, so a page is a door to more
+  /// pages.
+  String workings(String conceptId, DateTime now) =>
+      _textAt('brain_workings', conceptId, now);
+
+  /// Captures waiting to be dealt with.
+  String inbox() => _plain('brain_inbox');
+
   /// The days and hour the reader said they mean to work (`RoutineSet`).
   ///
   /// **This is the honest version of a streak.** It is a commitment the reader

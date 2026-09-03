@@ -83,6 +83,7 @@ class CoreView {
     required this.titles,
     required this.routine,
     required this.opCount,
+    required this.library,
   });
 
   /// Today's answer.
@@ -105,6 +106,9 @@ class CoreView {
 
   /// When the reader said they mean to work.
   final RoutineView routine;
+
+  /// Everything saved, by where it sits in the queue.
+  final LibraryView library;
 
   /// How many ops are in the log.
   ///
@@ -246,6 +250,7 @@ class CoreHostState extends State<CoreHost> {
       titles: parseTitles(brain.titles()),
       routine: RoutineView.parse(brain.routine()),
       opCount: brain.opCount,
+      library: LibraryView.parse(brain.library()),
     );
     setState(() => _view = next);
   }

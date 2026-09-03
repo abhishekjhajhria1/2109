@@ -30,7 +30,7 @@ import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/screens/arrival.dart';
-import 'package:constellation/screens/map.dart';
+import 'package:constellation/screens/atlas.dart';
 import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
 import 'package:constellation/screens/today.dart';
@@ -117,6 +117,7 @@ void main() {
       // every reader starts in.
       routine: RoutineView.parse('{}'),
       opCount: 12,
+      library: LibraryView.parse('{}'),
     );
 
     for (final Phone phone in phones) {
@@ -147,7 +148,7 @@ void main() {
     final CoreView view = _weekView(weekIn, nodes: _fullSky(base));
 
     final Map<String, Widget> screens = <String, Widget>{
-      'map': MapScreen(view: view),
+      'atlas': Atlas(view: view),
       'you': You(view: view),
     };
 
@@ -285,6 +286,7 @@ CoreView _weekView(Map<String, dynamic> weekIn, {List<MapNode>? nodes}) =>
       titles: parseTitles(jsonEncode(weekIn['titles'])),
       routine: RoutineView.parse('{}'),
       opCount: 12,
+      library: LibraryView.parse('{}'),
     );
 
 /// Every concept in scope as a star, at the temperature the core reports for it,
