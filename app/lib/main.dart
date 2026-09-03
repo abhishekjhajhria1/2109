@@ -188,6 +188,7 @@ Widget _screen(
   // for it — a fresh core still reports ten cards due from the bundled deck.
   Dest.today when !view.today.hasChosenExam => Arrival(
     exams: view.exams,
+    names: view.examName,
     onChoose: (String exam) => CoreHost.actOn(
       context,
     ).act((brain) => brain.chooseExam(exam, DateTime.now())),

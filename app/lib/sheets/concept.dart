@@ -24,7 +24,6 @@ import '../design/metrics.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
-import '../screens/arrival.dart' show examName;
 import '../shell/sheet.dart';
 
 /// Opens the sheet for [conceptId].
@@ -177,7 +176,7 @@ class _ConceptSheetState extends State<ConceptSheet> {
             runSpacing: 8,
             children: [
               for (final ExaminedBy e in v.examinedBy)
-                _Chip('${examName(e.exam)} · ${e.weight}'),
+                _Chip('${core.examName(e.exam)} · ${e.weight}'),
             ],
           ),
         ],

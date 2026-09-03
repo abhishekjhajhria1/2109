@@ -36,7 +36,6 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
-import 'arrival.dart' show examName;
 
 /// The second destination. Arrives once an exam is chosen.
 class PathScreen extends StatelessWidget {
@@ -103,8 +102,8 @@ class PathScreen extends StatelessWidget {
 
   /// "Toward the GMAT", "Toward the GMAT and GRE", and so on. A plain join, in
   /// the exams' own order from the core.
-  static String _toward(List<String> exams) {
-    final List<String> names = exams.map(examName).toList(growable: false);
+  String _toward(List<String> exams) {
+    final List<String> names = exams.map(view.examName).toList(growable: false);
     final String list = switch (names.length) {
       0 => 'your exam',
       1 => names.first,

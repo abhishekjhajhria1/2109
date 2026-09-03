@@ -93,8 +93,13 @@ void main() {
             child: Shell(
               // Day one has one destination and therefore no bar.
               destinations: const [Dest.today],
-              build: (BuildContext context, Dest dest) =>
-                  Arrival(exams: exams, onChoose: (_) {}),
+              build: (BuildContext context, Dest dest) => Arrival(
+                exams: exams,
+                // The camera has no core, so it stands in for the lexicon the
+                // same way it stands in for the queue.
+                names: (String id) => _examNames[id] ?? id,
+                onChoose: (_) {},
+              ),
             ),
           );
         }
@@ -118,6 +123,7 @@ void main() {
       routine: RoutineView.parse('{}'),
       opCount: 12,
       library: LibraryView.parse('{}'),
+      examNames: _examNames,
     );
 
     for (final Phone phone in phones) {
@@ -275,6 +281,13 @@ void main() {
   });
 }
 
+/// What the shipped bundles call each exam, for a camera that cannot read them.
+const Map<String, String> _examNames = {
+  'gmat': 'GMAT Focus',
+  'gre': 'GRE',
+  'cat': 'CAT',
+};
+
 /// A week-in reader, as a [CoreView], with the sky swappable for a fuller one.
 CoreView _weekView(Map<String, dynamic> weekIn, {List<MapNode>? nodes}) =>
     CoreView(
@@ -287,6 +300,7 @@ CoreView _weekView(Map<String, dynamic> weekIn, {List<MapNode>? nodes}) =>
       routine: RoutineView.parse('{}'),
       opCount: 12,
       library: LibraryView.parse('{}'),
+      examNames: _examNames,
     );
 
 /// Every concept in scope as a star, at the temperature the core reports for it,

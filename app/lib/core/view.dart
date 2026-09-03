@@ -37,10 +37,21 @@ import 'brain.dart';
 ///
 /// When there are more than a handful of these, merging belongs in the core
 /// behind one call, and this goes away.
-Future<String> _bundledContent() async {
+class _Bundles {
+  const _Bundles({required this.json, required this.examNames});
+
+  /// Every bundle as one, for `brain_load_content`.
+  final String json;
+
+  /// Exam id to display name, read out of the same files.
+  final Map<String, String> examNames;
+}
+
+Future<_Bundles> _bundledContent() async {
   const List<String> bundles = [
     'content/gmat-quant.json',
     'content/tech-roles.json',
+    'content/roadmaps.json',
   ];
 
   final List<Object?> concepts = [];
@@ -61,14 +72,33 @@ Future<String> _bundledContent() async {
     exams.addAll((parsed['exams'] as List?) ?? const []);
   }
 
-  return jsonEncode(<String, Object?>{
-    'format': format,
-    'about': 'Every bundle this build ships, concatenated. See _bundledContent.',
-    'concepts': concepts,
-    'edges': edges,
-    'cards': cards,
-    'exams': exams,
-  });
+  // **The names come from the content, not from a switch on the surface.**
+  // `ExamDto` in `crates/wire` ignores `name` on purpose - the core renders
+  // nothing, and a display name it only carried around would be a second source
+  // of truth. Its comment says the surface reads names out of this same file,
+  // and this is where that finally happens. A hardcoded map on the surface was
+  // why every roadmap added after it was written appeared as its own id,
+  // SHOUTING.
+  final Map<String, String> examNames = <String, String>{};
+  for (final Object? exam in exams) {
+    if (exam is! Map<String, dynamic>) continue;
+    final String id = (exam['id'] as String?) ?? '';
+    final String name = (exam['name'] as String?) ?? '';
+    if (id.isNotEmpty && name.isNotEmpty) examNames[id] = name;
+  }
+
+  return _Bundles(
+    json: jsonEncode(<String, Object?>{
+      'format': format,
+      'about':
+          'Every bundle this build ships, concatenated. See _bundledContent.',
+      'concepts': concepts,
+      'edges': edges,
+      'cards': cards,
+      'exams': exams,
+    }),
+    examNames: examNames,
+  );
 }
 
 /// One snapshot of what the core says. Immutable; replaced whole on a reread.
@@ -84,6 +114,7 @@ class CoreView {
     required this.routine,
     required this.opCount,
     required this.library,
+    required this.examNames,
   });
 
   /// Today's answer.
@@ -109,6 +140,16 @@ class CoreView {
 
   /// Everything saved, by where it sits in the queue.
   final LibraryView library;
+
+  /// Exam id to display name, from the content bundles.
+  final Map<String, String> examNames;
+
+  /// What an exam is called.
+  ///
+  /// Falls back to the id rather than to a name assembled from it, for the same
+  /// reason [nameOf] does: an id on screen is obviously a missing name, and
+  /// `BACKEND` is not.
+  String examName(String examId) => examNames[examId] ?? examId;
 
   /// How many ops are in the log.
   ///
@@ -180,6 +221,7 @@ class CoreHostState extends State<CoreHost> {
   Brain? _brain;
   CoreView? _view;
   String? _failure;
+  Map<String, String> _examNames = const <String, String>{};
 
   @override
   void initState() {
@@ -211,7 +253,9 @@ class CoreHostState extends State<CoreHost> {
       // The bundled syllabi are the offline floor. The server's copy supersedes
       // them when there is one, which is how a corrected prerequisite reaches a
       // reader without an app store review.
-      brain.loadContent(await _bundledContent());
+      final _Bundles bundles = await _bundledContent();
+      brain.loadContent(bundles.json);
+      _examNames = bundles.examNames;
 
       if (!mounted) {
         brain.close();
@@ -251,6 +295,7 @@ class CoreHostState extends State<CoreHost> {
       routine: RoutineView.parse(brain.routine()),
       opCount: brain.opCount,
       library: LibraryView.parse(brain.library()),
+      examNames: _examNames,
     );
     setState(() => _view = next);
   }

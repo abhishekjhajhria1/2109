@@ -32,12 +32,24 @@ import '../design/zone.dart';
 
 /// The exam picker, as the whole first screen.
 class Arrival extends StatelessWidget {
-  const Arrival({super.key, required this.exams, required this.onChoose});
+  const Arrival({
+    super.key,
+    required this.exams,
+    required this.names,
+    required this.onChoose,
+  });
 
   /// Straight from `brain_exams`. Never a hardcoded list of three — the content
   /// bundle decides which exams exist, and it is updated without an app store
   /// review.
   final List<ExamStanding> exams;
+
+  /// What each exam is called, from the content bundle.
+  ///
+  /// **Passed in rather than read from the host**, because the camera shoots
+  /// this screen standing on its own and a `CoreHost` lookup there is a crash
+  /// rather than a photograph.
+  final String Function(String) names;
 
   /// Records an `ExamChosen` op. The shell appends it; this screen only asks.
   final ValueChanged<String> onChoose;
@@ -98,7 +110,7 @@ class Arrival extends StatelessWidget {
                               inset: RowRule.forRow(context, hasTile: false),
                             ),
                           AppRow(
-                            title: examName(exams[i].id),
+                            title: names(exams[i].id),
                             subtitle: '${exams[i].concepts} concepts',
                             // No chevron. A chevron promises somewhere deeper to
                             // go; these rows *are* the answer to the question
@@ -119,21 +131,3 @@ class Arrival extends StatelessWidget {
     );
   }
 }
-
-/// An exam id as a reader would write it.
-///
-/// The core sends ids and has no display names, so this mapping lives on the
-/// surface. It is a transliteration and not a decision — the moment an exam
-/// needs a real title rather than its id in capitals, the name belongs in the
-/// content bundle beside the concepts, not here.
-String examName(String id) => switch (id) {
-  'dsa' => 'Theory of DSA',
-  'lld' => 'Low-level design',
-  'hld' => 'System design',
-  'gtm' => 'Go to market',
-  'gmat' => 'GMAT',
-  'gre' => 'GRE',
-  'cat' => 'CAT',
-  'upsc' => 'UPSC',
-  _ => id.toUpperCase(),
-};

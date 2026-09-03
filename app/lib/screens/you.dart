@@ -29,7 +29,6 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../shell/prefs.dart';
-import 'arrival.dart' show examName;
 import 'today.dart' show Census;
 
 /// The fourth destination. Present from day one, once an exam is chosen.
@@ -95,7 +94,7 @@ class You extends StatelessWidget {
                   const SizedBox(height: 30),
                   _Arrived(ladder: view.ladder),
                   const SizedBox(height: 30),
-                  _Exams(exams: view.exams),
+                  _Exams(exams: view.exams, names: view.examName),
                 ],
               ),
             ),
@@ -511,9 +510,13 @@ class _Arrived extends StatelessWidget {
 /// how much of it is already yours — because a second exam is an overlay on the
 /// first, not a second syllabus from scratch (ADR-0003).
 class _Exams extends StatelessWidget {
-  const _Exams({required this.exams});
+  const _Exams({required this.exams, required this.names});
 
   final List<ExamStanding> exams;
+
+  /// **Passed down rather than looked up.** `CoreHost.of` throws where there is
+  /// no host, and the camera shoots this screen standing on its own.
+  final String Function(String) names;
 
   @override
   Widget build(BuildContext context) {
@@ -532,7 +535,7 @@ class _Exams extends StatelessWidget {
             for (int i = 0; i < ordered.length; i++) ...[
               if (i > 0)
                 RowRule(inset: RowRule.forRow(context, hasTile: false)),
-              _ExamRow(exam: ordered[i]),
+              _ExamRow(exam: ordered[i], names: names),
             ],
           ],
         ),
@@ -542,16 +545,17 @@ class _Exams extends StatelessWidget {
 }
 
 class _ExamRow extends StatelessWidget {
-  const _ExamRow({required this.exam});
+  const _ExamRow({required this.exam, required this.names});
 
   final ExamStanding exam;
+  final String Function(String) names;
 
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     if (exam.chosen) {
       return AppRow(
-        title: examName(exam.id),
+        title: names(exam.id),
         subtitle: '${exam.concepts} concepts',
         trailing: Text(
           'Chosen',
@@ -561,7 +565,7 @@ class _ExamRow extends StatelessWidget {
       );
     }
     return AppRow(
-      title: examName(exam.id),
+      title: names(exam.id),
       // Lead with the overlap when there is one — the number that makes "an
       // overlay, not a restart" true rather than a promise.
       subtitle: exam.shares > 0
