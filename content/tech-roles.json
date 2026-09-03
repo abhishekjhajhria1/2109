@@ -1,0 +1,1527 @@
+{
+ "format": 1,
+ "about": "Tech roles: the theory of data structures and algorithms, low-level design, system design, and go to market. One shared concept graph; each role is an overlay on it (ADR-0003), which is why system design can require idempotency from LLD and hashing from DSA without duplicating either.",
+ "concepts": [
+  {
+   "id": "tech/dsa/complexity",
+   "title": "Asymptotic complexity"
+  },
+  {
+   "id": "tech/dsa/amortised",
+   "title": "Amortised analysis"
+  },
+  {
+   "id": "tech/dsa/arrays",
+   "title": "Arrays and memory layout"
+  },
+  {
+   "id": "tech/dsa/hashing",
+   "title": "Hashing and hash maps"
+  },
+  {
+   "id": "tech/dsa/linked-lists",
+   "title": "Linked lists"
+  },
+  {
+   "id": "tech/dsa/stacks-queues",
+   "title": "Stacks and queues"
+  },
+  {
+   "id": "tech/dsa/recursion",
+   "title": "Recursion"
+  },
+  {
+   "id": "tech/dsa/binary-search",
+   "title": "Binary search"
+  },
+  {
+   "id": "tech/dsa/sorting",
+   "title": "Sorting"
+  },
+  {
+   "id": "tech/dsa/trees",
+   "title": "Trees"
+  },
+  {
+   "id": "tech/dsa/bst",
+   "title": "Binary search trees"
+  },
+  {
+   "id": "tech/dsa/heaps",
+   "title": "Heaps and priority queues"
+  },
+  {
+   "id": "tech/dsa/graphs",
+   "title": "Graphs"
+  },
+  {
+   "id": "tech/dsa/traversal",
+   "title": "Breadth-first and depth-first search"
+  },
+  {
+   "id": "tech/dsa/shortest-paths",
+   "title": "Shortest paths"
+  },
+  {
+   "id": "tech/dsa/dynamic-programming",
+   "title": "Dynamic programming"
+  },
+  {
+   "id": "tech/dsa/greedy",
+   "title": "Greedy algorithms"
+  },
+  {
+   "id": "tech/dsa/two-pointers",
+   "title": "Two pointers and sliding windows"
+  },
+  {
+   "id": "tech/lld/encapsulation",
+   "title": "Encapsulation"
+  },
+  {
+   "id": "tech/lld/interfaces",
+   "title": "Programming to an interface"
+  },
+  {
+   "id": "tech/lld/composition",
+   "title": "Composition over inheritance"
+  },
+  {
+   "id": "tech/lld/solid",
+   "title": "SOLID"
+  },
+  {
+   "id": "tech/lld/creational",
+   "title": "Creational patterns"
+  },
+  {
+   "id": "tech/lld/structural",
+   "title": "Structural patterns"
+  },
+  {
+   "id": "tech/lld/behavioural",
+   "title": "Behavioural patterns"
+  },
+  {
+   "id": "tech/lld/immutability",
+   "title": "Immutability"
+  },
+  {
+   "id": "tech/lld/concurrency",
+   "title": "Concurrency primitives"
+  },
+  {
+   "id": "tech/lld/idempotency",
+   "title": "Idempotency"
+  },
+  {
+   "id": "tech/lld/api-design",
+   "title": "API design"
+  },
+  {
+   "id": "tech/lld/error-handling",
+   "title": "Error handling"
+  },
+  {
+   "id": "tech/hld/latency-numbers",
+   "title": "Latency numbers"
+  },
+  {
+   "id": "tech/hld/estimation",
+   "title": "Back-of-envelope estimation"
+  },
+  {
+   "id": "tech/hld/load-balancing",
+   "title": "Load balancing"
+  },
+  {
+   "id": "tech/hld/caching",
+   "title": "Caching"
+  },
+  {
+   "id": "tech/hld/invalidation",
+   "title": "Cache invalidation"
+  },
+  {
+   "id": "tech/hld/replication",
+   "title": "Replication"
+  },
+  {
+   "id": "tech/hld/sharding",
+   "title": "Sharding"
+  },
+  {
+   "id": "tech/hld/cap",
+   "title": "CAP and its misuse"
+  },
+  {
+   "id": "tech/hld/consistency",
+   "title": "Consistency models"
+  },
+  {
+   "id": "tech/hld/queues",
+   "title": "Queues and back-pressure"
+  },
+  {
+   "id": "tech/hld/rate-limiting",
+   "title": "Rate limiting"
+  },
+  {
+   "id": "tech/hld/storage-choice",
+   "title": "Choosing a datastore"
+  },
+  {
+   "id": "tech/hld/cdn",
+   "title": "CDNs and edge delivery"
+  },
+  {
+   "id": "tech/hld/observability",
+   "title": "Observability"
+  },
+  {
+   "id": "tech/hld/failure",
+   "title": "Failure modes"
+  },
+  {
+   "id": "tech/gtm/icp",
+   "title": "Ideal customer profile"
+  },
+  {
+   "id": "tech/gtm/positioning",
+   "title": "Positioning"
+  },
+  {
+   "id": "tech/gtm/pricing",
+   "title": "Pricing"
+  },
+  {
+   "id": "tech/gtm/channels",
+   "title": "Channels"
+  },
+  {
+   "id": "tech/gtm/funnel",
+   "title": "The funnel"
+  },
+  {
+   "id": "tech/gtm/activation",
+   "title": "Activation"
+  },
+  {
+   "id": "tech/gtm/retention",
+   "title": "Retention"
+  },
+  {
+   "id": "tech/gtm/unit-economics",
+   "title": "Unit economics"
+  }
+ ],
+ "edges": [
+  {
+   "from": "tech/dsa/complexity",
+   "kind": "requires",
+   "to": "tech/dsa/amortised"
+  },
+  {
+   "from": "tech/dsa/complexity",
+   "kind": "requires",
+   "to": "tech/dsa/sorting"
+  },
+  {
+   "from": "tech/dsa/complexity",
+   "kind": "requires",
+   "to": "tech/dsa/binary-search"
+  },
+  {
+   "from": "tech/dsa/arrays",
+   "kind": "requires",
+   "to": "tech/dsa/hashing"
+  },
+  {
+   "from": "tech/dsa/arrays",
+   "kind": "requires",
+   "to": "tech/dsa/linked-lists"
+  },
+  {
+   "from": "tech/dsa/arrays",
+   "kind": "requires",
+   "to": "tech/dsa/binary-search"
+  },
+  {
+   "from": "tech/dsa/arrays",
+   "kind": "requires",
+   "to": "tech/dsa/two-pointers"
+  },
+  {
+   "from": "tech/dsa/arrays",
+   "kind": "requires",
+   "to": "tech/dsa/stacks-queues"
+  },
+  {
+   "from": "tech/dsa/linked-lists",
+   "kind": "requires",
+   "to": "tech/dsa/stacks-queues"
+  },
+  {
+   "from": "tech/dsa/hashing",
+   "kind": "requires",
+   "to": "tech/dsa/amortised"
+  },
+  {
+   "from": "tech/dsa/recursion",
+   "kind": "requires",
+   "to": "tech/dsa/trees"
+  },
+  {
+   "from": "tech/dsa/recursion",
+   "kind": "requires",
+   "to": "tech/dsa/dynamic-programming"
+  },
+  {
+   "from": "tech/dsa/trees",
+   "kind": "requires",
+   "to": "tech/dsa/bst"
+  },
+  {
+   "from": "tech/dsa/trees",
+   "kind": "requires",
+   "to": "tech/dsa/heaps"
+  },
+  {
+   "from": "tech/dsa/trees",
+   "kind": "requires",
+   "to": "tech/dsa/graphs"
+  },
+  {
+   "from": "tech/dsa/binary-search",
+   "kind": "requires",
+   "to": "tech/dsa/bst"
+  },
+  {
+   "from": "tech/dsa/graphs",
+   "kind": "requires",
+   "to": "tech/dsa/traversal"
+  },
+  {
+   "from": "tech/dsa/traversal",
+   "kind": "requires",
+   "to": "tech/dsa/shortest-paths"
+  },
+  {
+   "from": "tech/dsa/heaps",
+   "kind": "requires",
+   "to": "tech/dsa/shortest-paths"
+  },
+  {
+   "from": "tech/dsa/dynamic-programming",
+   "kind": "requires",
+   "to": "tech/dsa/greedy"
+  },
+  {
+   "from": "tech/dsa/sorting",
+   "kind": "requires",
+   "to": "tech/dsa/greedy"
+  },
+  {
+   "from": "tech/lld/encapsulation",
+   "kind": "requires",
+   "to": "tech/lld/interfaces"
+  },
+  {
+   "from": "tech/lld/interfaces",
+   "kind": "requires",
+   "to": "tech/lld/composition"
+  },
+  {
+   "from": "tech/lld/interfaces",
+   "kind": "requires",
+   "to": "tech/lld/solid"
+  },
+  {
+   "from": "tech/lld/composition",
+   "kind": "requires",
+   "to": "tech/lld/solid"
+  },
+  {
+   "from": "tech/lld/solid",
+   "kind": "requires",
+   "to": "tech/lld/creational"
+  },
+  {
+   "from": "tech/lld/solid",
+   "kind": "requires",
+   "to": "tech/lld/structural"
+  },
+  {
+   "from": "tech/lld/solid",
+   "kind": "requires",
+   "to": "tech/lld/behavioural"
+  },
+  {
+   "from": "tech/lld/encapsulation",
+   "kind": "requires",
+   "to": "tech/lld/immutability"
+  },
+  {
+   "from": "tech/lld/immutability",
+   "kind": "requires",
+   "to": "tech/lld/concurrency"
+  },
+  {
+   "from": "tech/lld/interfaces",
+   "kind": "requires",
+   "to": "tech/lld/api-design"
+  },
+  {
+   "from": "tech/lld/api-design",
+   "kind": "requires",
+   "to": "tech/lld/idempotency"
+  },
+  {
+   "from": "tech/lld/api-design",
+   "kind": "requires",
+   "to": "tech/lld/error-handling"
+  },
+  {
+   "from": "tech/hld/latency-numbers",
+   "kind": "requires",
+   "to": "tech/hld/estimation"
+  },
+  {
+   "from": "tech/hld/estimation",
+   "kind": "requires",
+   "to": "tech/hld/storage-choice"
+  },
+  {
+   "from": "tech/hld/load-balancing",
+   "kind": "requires",
+   "to": "tech/hld/rate-limiting"
+  },
+  {
+   "from": "tech/hld/caching",
+   "kind": "requires",
+   "to": "tech/hld/invalidation"
+  },
+  {
+   "from": "tech/hld/caching",
+   "kind": "requires",
+   "to": "tech/hld/cdn"
+  },
+  {
+   "from": "tech/hld/latency-numbers",
+   "kind": "requires",
+   "to": "tech/hld/caching"
+  },
+  {
+   "from": "tech/hld/replication",
+   "kind": "requires",
+   "to": "tech/hld/consistency"
+  },
+  {
+   "from": "tech/hld/replication",
+   "kind": "requires",
+   "to": "tech/hld/cap"
+  },
+  {
+   "from": "tech/hld/consistency",
+   "kind": "requires",
+   "to": "tech/hld/cap"
+  },
+  {
+   "from": "tech/hld/replication",
+   "kind": "requires",
+   "to": "tech/hld/sharding"
+  },
+  {
+   "from": "tech/hld/queues",
+   "kind": "requires",
+   "to": "tech/hld/failure"
+  },
+  {
+   "from": "tech/hld/observability",
+   "kind": "requires",
+   "to": "tech/hld/failure"
+  },
+  {
+   "from": "tech/hld/storage-choice",
+   "kind": "requires",
+   "to": "tech/hld/sharding"
+  },
+  {
+   "from": "tech/lld/idempotency",
+   "kind": "requires",
+   "to": "tech/hld/queues"
+  },
+  {
+   "from": "tech/dsa/hashing",
+   "kind": "requires",
+   "to": "tech/hld/sharding"
+  },
+  {
+   "from": "tech/dsa/complexity",
+   "kind": "requires",
+   "to": "tech/hld/estimation"
+  },
+  {
+   "from": "tech/gtm/icp",
+   "kind": "requires",
+   "to": "tech/gtm/positioning"
+  },
+  {
+   "from": "tech/gtm/icp",
+   "kind": "requires",
+   "to": "tech/gtm/channels"
+  },
+  {
+   "from": "tech/gtm/positioning",
+   "kind": "requires",
+   "to": "tech/gtm/pricing"
+  },
+  {
+   "from": "tech/gtm/funnel",
+   "kind": "requires",
+   "to": "tech/gtm/activation"
+  },
+  {
+   "from": "tech/gtm/funnel",
+   "kind": "requires",
+   "to": "tech/gtm/retention"
+  },
+  {
+   "from": "tech/gtm/channels",
+   "kind": "requires",
+   "to": "tech/gtm/funnel"
+  },
+  {
+   "from": "tech/gtm/pricing",
+   "kind": "requires",
+   "to": "tech/gtm/unit-economics"
+  },
+  {
+   "from": "tech/gtm/retention",
+   "kind": "requires",
+   "to": "tech/gtm/unit-economics"
+  }
+ ],
+ "cards": [
+  {
+   "id": "t-dsa-complexity-01",
+   "concept": "tech/dsa/complexity",
+   "prompt": "What does O(n) actually bound?",
+   "answer": "The growth of the worst case as n grows, up to a constant. It says nothing about which of two O(n) algorithms is faster on your data."
+  },
+  {
+   "id": "t-dsa-complexity-02",
+   "concept": "tech/dsa/complexity",
+   "prompt": "Why is O(n log n) the floor for comparison sorting?",
+   "answer": "There are n! orderings and each comparison splits the possibilities in two at best, so you need log2(n!) comparisons, which is on the order of n log n."
+  },
+  {
+   "id": "t-dsa-amortised-01",
+   "concept": "tech/dsa/amortised",
+   "prompt": "A dynamic array doubles when full. What is the amortised cost of a push?",
+   "answer": "Constant. Doubling copies n elements, but it happens after n cheap pushes, so the total work over n pushes is on the order of n."
+  },
+  {
+   "id": "t-dsa-amortised-02",
+   "concept": "tech/dsa/amortised",
+   "prompt": "How is amortised different from average-case?",
+   "answer": "Amortised is a guarantee over a sequence of operations with no assumption about input distribution. Average-case assumes a distribution and can be wrong about yours."
+  },
+  {
+   "id": "t-dsa-arrays-01",
+   "concept": "tech/dsa/arrays",
+   "prompt": "Why is walking an array faster than walking a linked list of the same length?",
+   "answer": "Contiguity. The array's next element is usually already in cache; each list node is a fresh pointer chase that may miss."
+  },
+  {
+   "id": "t-dsa-arrays-02",
+   "concept": "tech/dsa/arrays",
+   "prompt": "What does an array give you that a hash map does not?",
+   "answer": "Order and locality. Indices are meaningful and adjacent elements are adjacent in memory."
+  },
+  {
+   "id": "t-dsa-hashing-01",
+   "concept": "tech/dsa/hashing",
+   "prompt": "What is the cost of a hash map lookup, honestly?",
+   "answer": "Constant on average, linear in the worst case when everything collides. The average assumes a hash that spreads your actual keys."
+  },
+  {
+   "id": "t-dsa-hashing-02",
+   "concept": "tech/dsa/hashing",
+   "prompt": "Why must a key's hash never change while it is in a map?",
+   "answer": "The map located it by its old hash. Change it and the key is in a bucket nothing will look in again."
+  },
+  {
+   "id": "t-dsa-linked-lists-01",
+   "concept": "tech/dsa/linked-lists",
+   "prompt": "When is a linked list the right answer?",
+   "answer": "When you hold a reference to the node and need constant-time insertion or removal there, and you never need to reach the k-th element."
+  },
+  {
+   "id": "t-dsa-linked-lists-02",
+   "concept": "tech/dsa/linked-lists",
+   "prompt": "How do you find a cycle without extra memory?",
+   "answer": "Two pointers, one moving twice as fast. If they ever meet there is a cycle; if the fast one reaches the end there is not."
+  },
+  {
+   "id": "t-dsa-stacks-queues-01",
+   "concept": "tech/dsa/stacks-queues",
+   "prompt": "What problem shape asks for a stack?",
+   "answer": "Anything where the most recent unfinished thing is the next to finish: matching brackets, undo, depth-first traversal, call frames."
+  },
+  {
+   "id": "t-dsa-stacks-queues-02",
+   "concept": "tech/dsa/stacks-queues",
+   "prompt": "Why does breadth-first search need a queue rather than a stack?",
+   "answer": "It must finish everything at distance k before anything at k+1, and a queue is what preserves arrival order."
+  },
+  {
+   "id": "t-dsa-recursion-01",
+   "concept": "tech/dsa/recursion",
+   "prompt": "What are the two parts every correct recursion has?",
+   "answer": "A base case that returns without recursing, and a step that moves strictly toward it. Missing either is a stack overflow."
+  },
+  {
+   "id": "t-dsa-recursion-02",
+   "concept": "tech/dsa/recursion",
+   "prompt": "When does recursion cost more than the loop it replaces?",
+   "answer": "When the depth is large, because each frame is real memory, and when it recomputes subproblems the loop would have kept."
+  },
+  {
+   "id": "t-dsa-binary-search-01",
+   "concept": "tech/dsa/binary-search",
+   "prompt": "What must be true before you can binary search?",
+   "answer": "The predicate you are searching on has to be monotonic over the range. Sortedness is the common case, not the requirement."
+  },
+  {
+   "id": "t-dsa-binary-search-02",
+   "concept": "tech/dsa/binary-search",
+   "prompt": "Why is `(lo + hi) / 2` a bug?",
+   "answer": "It can overflow on large indices. `lo + (hi - lo) / 2` cannot."
+  },
+  {
+   "id": "t-dsa-sorting-01",
+   "concept": "tech/dsa/sorting",
+   "prompt": "What does a stable sort preserve?",
+   "answer": "The original relative order of records that compare equal, which is what lets you sort by one key and then another."
+  },
+  {
+   "id": "t-dsa-sorting-02",
+   "concept": "tech/dsa/sorting",
+   "prompt": "Why does quicksort beat mergesort in practice despite the same average bound?",
+   "answer": "It sorts in place with good locality and a small constant. Mergesort's extra array costs memory and cache misses."
+  },
+  {
+   "id": "t-dsa-trees-01",
+   "concept": "tech/dsa/trees",
+   "prompt": "What makes a tree balanced, and why does anyone care?",
+   "answer": "Height on the order of log n. Every operation that walks from the root is bounded by the height, so an unbalanced tree degrades to a list."
+  },
+  {
+   "id": "t-dsa-trees-02",
+   "concept": "tech/dsa/trees",
+   "prompt": "In-order, pre-order, post-order — what decides which you want?",
+   "answer": "When you need the node relative to its children: pre-order to act before descending, post-order to act after, in-order to get a BST's sorted sequence."
+  },
+  {
+   "id": "t-dsa-bst-01",
+   "concept": "tech/dsa/bst",
+   "prompt": "What is the worst case for an unbalanced BST, and how does it arise?",
+   "answer": "Linear. Inserting already-sorted keys builds a list, which is exactly the case a naive implementation meets first in production."
+  },
+  {
+   "id": "t-dsa-bst-02",
+   "concept": "tech/dsa/bst",
+   "prompt": "Why does a BST beat a hash map for some workloads?",
+   "answer": "It answers range and successor queries, and it can be walked in sorted order. A hash map can do neither."
+  },
+  {
+   "id": "t-dsa-heaps-01",
+   "concept": "tech/dsa/heaps",
+   "prompt": "What does a heap guarantee, and what does it not?",
+   "answer": "The minimum (or maximum) is at the root in constant time. It says nothing about the order of anything else."
+  },
+  {
+   "id": "t-dsa-heaps-02",
+   "concept": "tech/dsa/heaps",
+   "prompt": "How do you keep the k largest items from a stream?",
+   "answer": "A min-heap of size k. Push each item, and pop when the size exceeds k, so the smallest of the kept ones is always the one discarded."
+  },
+  {
+   "id": "t-dsa-graphs-01",
+   "concept": "tech/dsa/graphs",
+   "prompt": "When is an adjacency matrix the wrong representation?",
+   "answer": "When the graph is sparse. It costs the square of the vertex count regardless of how few edges exist."
+  },
+  {
+   "id": "t-dsa-graphs-02",
+   "concept": "tech/dsa/graphs",
+   "prompt": "What is a topological order, and what does its absence tell you?",
+   "answer": "An ordering where every edge points forward. If one does not exist the graph has a cycle."
+  },
+  {
+   "id": "t-dsa-traversal-01",
+   "concept": "tech/dsa/traversal",
+   "prompt": "What does BFS give you that DFS does not?",
+   "answer": "The shortest path in edges from the source, because it reaches every vertex at the earliest possible distance."
+  },
+  {
+   "id": "t-dsa-traversal-02",
+   "concept": "tech/dsa/traversal",
+   "prompt": "Why must you mark a vertex visited when you enqueue it, not when you dequeue it?",
+   "answer": "Otherwise it can be enqueued many times before it is first processed, and the queue grows with the number of edges rather than vertices."
+  },
+  {
+   "id": "t-dsa-shortest-paths-01",
+   "concept": "tech/dsa/shortest-paths",
+   "prompt": "Why does Dijkstra break on negative edges?",
+   "answer": "It finalises a vertex the first time it is reached, assuming no cheaper route can appear later. A negative edge can make one appear."
+  },
+  {
+   "id": "t-dsa-shortest-paths-02",
+   "concept": "tech/dsa/shortest-paths",
+   "prompt": "What is A* adding to Dijkstra?",
+   "answer": "A heuristic estimate of the remaining distance, which reorders exploration toward the goal. It stays correct only while the heuristic never overestimates."
+  },
+  {
+   "id": "t-dsa-dynamic-programming-01",
+   "concept": "tech/dsa/dynamic-programming",
+   "prompt": "What two properties must a problem have for DP to apply?",
+   "answer": "Optimal substructure — the best answer is built from best answers to subproblems — and overlapping subproblems, or there is nothing to reuse."
+  },
+  {
+   "id": "t-dsa-dynamic-programming-02",
+   "concept": "tech/dsa/dynamic-programming",
+   "prompt": "Memoisation or tabulation?",
+   "answer": "The same recurrence. Memoisation follows the recursion and computes only what it needs; tabulation fills bottom-up and avoids the stack."
+  },
+  {
+   "id": "t-dsa-greedy-01",
+   "concept": "tech/dsa/greedy",
+   "prompt": "When is greedy actually correct?",
+   "answer": "When a local best is provably part of some global best — the exchange argument. Without that proof it is a heuristic being called an algorithm."
+  },
+  {
+   "id": "t-dsa-greedy-02",
+   "concept": "tech/dsa/greedy",
+   "prompt": "Interval scheduling: which greedy choice works?",
+   "answer": "Earliest finishing time. Earliest start and shortest duration both have counterexamples."
+  },
+  {
+   "id": "t-dsa-two-pointers-01",
+   "concept": "tech/dsa/two-pointers",
+   "prompt": "What makes a sliding window valid?",
+   "answer": "The condition has to be monotonic in the window: growing it can only push one way, shrinking the other. Otherwise the window cannot be advanced safely."
+  },
+  {
+   "id": "t-dsa-two-pointers-02",
+   "concept": "tech/dsa/two-pointers",
+   "prompt": "Why does two-pointer sum need a sorted array?",
+   "answer": "The decision to move which pointer depends on whether the sum is too big or too small, and only order makes that meaningful."
+  },
+  {
+   "id": "t-lld-encapsulation-01",
+   "concept": "tech/lld/encapsulation",
+   "prompt": "What is encapsulation actually protecting?",
+   "answer": "The invariants of the object. If any caller can put it in a state its methods assume cannot happen, it has none."
+  },
+  {
+   "id": "t-lld-encapsulation-02",
+   "concept": "tech/lld/encapsulation",
+   "prompt": "Why are getters and setters on every field not encapsulation?",
+   "answer": "They are a public field with extra steps. Nothing is hidden and no invariant is enforced."
+  },
+  {
+   "id": "t-lld-interfaces-01",
+   "concept": "tech/lld/interfaces",
+   "prompt": "What does programming to an interface buy?",
+   "answer": "The caller depends on what is done, not how, so the how can be replaced — including by a fake in a test."
+  },
+  {
+   "id": "t-lld-interfaces-02",
+   "concept": "tech/lld/interfaces",
+   "prompt": "When is an interface with one implementation still worth it?",
+   "answer": "When it marks a seam you expect to cross: a boundary to a network, a clock, a filesystem. Otherwise it is ceremony."
+  },
+  {
+   "id": "t-lld-composition-01",
+   "concept": "tech/lld/composition",
+   "prompt": "Why prefer composition to inheritance?",
+   "answer": "Inheritance couples you to a superclass's internals and is fixed at compile time. Composition is chosen at runtime and only depends on an interface."
+  },
+  {
+   "id": "t-lld-composition-02",
+   "concept": "tech/lld/composition",
+   "prompt": "What is the classic inheritance trap?",
+   "answer": "Modelling 'is-a' from vocabulary rather than substitutability. A square is a rectangle in English and not in code that lets you set width and height."
+  },
+  {
+   "id": "t-lld-solid-01",
+   "concept": "tech/lld/solid",
+   "prompt": "State the single responsibility principle without the word responsibility.",
+   "answer": "A module should have one reason to change — one audience whose demands rewrite it."
+  },
+  {
+   "id": "t-lld-solid-02",
+   "concept": "tech/lld/solid",
+   "prompt": "What does the Liskov substitution principle forbid?",
+   "answer": "A subtype that strengthens what it demands or weakens what it promises. If callers must check the type, substitution has failed."
+  },
+  {
+   "id": "t-lld-creational-01",
+   "concept": "tech/lld/creational",
+   "prompt": "What problem do creational patterns solve?",
+   "answer": "They put the decision about which concrete thing to build in one place, so the rest of the code names only the interface."
+  },
+  {
+   "id": "t-lld-creational-02",
+   "concept": "tech/lld/creational",
+   "prompt": "Why is a singleton usually a mistake?",
+   "answer": "It is global mutable state with a polite name. It hides dependencies, breaks test isolation and makes lifetime someone else's problem."
+  },
+  {
+   "id": "t-lld-structural-01",
+   "concept": "tech/lld/structural",
+   "prompt": "What is an adapter for?",
+   "answer": "Making an existing interface fit an expected one, without changing either side. It is how you use a library without letting it into your vocabulary."
+  },
+  {
+   "id": "t-lld-structural-02",
+   "concept": "tech/lld/structural",
+   "prompt": "Decorator and inheritance both add behaviour. What is the difference?",
+   "answer": "A decorator adds it at runtime, per object, and composes with other decorators. Inheritance adds it at compile time to every instance."
+  },
+  {
+   "id": "t-lld-behavioural-01",
+   "concept": "tech/lld/behavioural",
+   "prompt": "What does the strategy pattern replace?",
+   "answer": "A conditional over a type or a mode, moved into objects that each implement the one behaviour."
+  },
+  {
+   "id": "t-lld-behavioural-02",
+   "concept": "tech/lld/behavioural",
+   "prompt": "When is observer the wrong answer?",
+   "answer": "When order matters or failures must propagate. Observers are notified independently and a listener that throws is a listener nobody handled."
+  },
+  {
+   "id": "t-lld-immutability-01",
+   "concept": "tech/lld/immutability",
+   "prompt": "What does immutability buy in a concurrent program?",
+   "answer": "Freedom from locks on that value. There is no state to race for if nothing can change it."
+  },
+  {
+   "id": "t-lld-immutability-02",
+   "concept": "tech/lld/immutability",
+   "prompt": "What is the cost, and when does it bite?",
+   "answer": "Copying. It bites when the object is large and changed often, which is the case where a mutable builder earns its place."
+  },
+  {
+   "id": "t-lld-concurrency-01",
+   "concept": "tech/lld/concurrency",
+   "prompt": "What is a race condition, precisely?",
+   "answer": "Behaviour that depends on the interleaving of operations that were not ordered with respect to each other."
+  },
+  {
+   "id": "t-lld-concurrency-02",
+   "concept": "tech/lld/concurrency",
+   "prompt": "Why is a deadlock usually a lock-ordering bug?",
+   "answer": "Because a cycle in the wait-for graph needs two holders acquiring the same locks in different orders. A global order removes the cycle."
+  },
+  {
+   "id": "t-lld-idempotency-01",
+   "concept": "tech/lld/idempotency",
+   "prompt": "What makes an operation idempotent?",
+   "answer": "Doing it twice leaves the same state as doing it once. It is what lets a client retry safely after a timeout it cannot interpret."
+  },
+  {
+   "id": "t-lld-idempotency-02",
+   "concept": "tech/lld/idempotency",
+   "prompt": "How do you make a non-idempotent write idempotent?",
+   "answer": "Give the caller mint a key, and record it. A repeat of a key you have seen returns the first result rather than doing the work again."
+  },
+  {
+   "id": "t-lld-api-design-01",
+   "concept": "tech/lld/api-design",
+   "prompt": "What is the difference between an error and a failure in an API?",
+   "answer": "An error is an outcome the caller can act on and should be in the type. A failure is a broken assumption and belongs in the exception path."
+  },
+  {
+   "id": "t-lld-api-design-02",
+   "concept": "tech/lld/api-design",
+   "prompt": "Why should an API be hard to misuse rather than merely documented?",
+   "answer": "Documentation is read once and the type is checked every time. Making the wrong call unrepresentable is the only enforcement that survives."
+  },
+  {
+   "id": "t-lld-error-handling-01",
+   "concept": "tech/lld/error-handling",
+   "prompt": "When should you catch an exception?",
+   "answer": "Only where you can do something about it — retry, fall back, or add context. Catching to log and rethrow adds noise, not recovery."
+  },
+  {
+   "id": "t-lld-error-handling-02",
+   "concept": "tech/lld/error-handling",
+   "prompt": "What is wrong with swallowing an error and returning a default?",
+   "answer": "The caller cannot tell an empty answer from a broken one, and the bug surfaces somewhere with no connection to its cause."
+  },
+  {
+   "id": "t-hld-latency-numbers-01",
+   "concept": "tech/hld/latency-numbers",
+   "prompt": "Roughly how long is a memory reference, an SSD read, and a round trip within a datacentre?",
+   "answer": "About 100 nanoseconds, about 100 microseconds, and about 500 microseconds. The point is the three orders of magnitude between them."
+  },
+  {
+   "id": "t-hld-latency-numbers-02",
+   "concept": "tech/hld/latency-numbers",
+   "prompt": "Why does a cross-continent round trip cost about 150ms?",
+   "answer": "Light in fibre, and the distance. No engineering removes it, which is why the answer to distance is to move the data, not to optimise the call."
+  },
+  {
+   "id": "t-hld-estimation-01",
+   "concept": "tech/hld/estimation",
+   "prompt": "What is the first number to estimate in a design, and why?",
+   "answer": "Requests per second at peak, because it decides whether you are designing for one machine or many, and almost everything else follows."
+  },
+  {
+   "id": "t-hld-estimation-02",
+   "concept": "tech/hld/estimation",
+   "prompt": "How do you sanity-check a storage estimate?",
+   "answer": "Bytes per record times records per day times retention. If the answer is not within an order of magnitude of what you expected, one of the three is wrong."
+  },
+  {
+   "id": "t-hld-load-balancing-01",
+   "concept": "tech/hld/load-balancing",
+   "prompt": "What breaks when a load balancer uses round robin over stateful servers?",
+   "answer": "Requests land on a server without the session. Either the state moves out of the server or the balancer has to route by key."
+  },
+  {
+   "id": "t-hld-load-balancing-02",
+   "concept": "tech/hld/load-balancing",
+   "prompt": "What does consistent hashing solve?",
+   "answer": "Adding or removing a node moves only a fraction of the keys, rather than remapping nearly all of them."
+  },
+  {
+   "id": "t-hld-caching-01",
+   "concept": "tech/hld/caching",
+   "prompt": "What is the cost of a cache you did not account for?",
+   "answer": "Staleness, plus a second source of truth. A cache is a bet that the data changes more slowly than it is read."
+  },
+  {
+   "id": "t-hld-caching-02",
+   "concept": "tech/hld/caching",
+   "prompt": "What is a cache stampede and how do you stop one?",
+   "answer": "Many requests missing the same key at once and all recomputing it. A lock per key, or serving stale while one caller refreshes."
+  },
+  {
+   "id": "t-hld-invalidation-01",
+   "concept": "tech/hld/invalidation",
+   "prompt": "Why is cache invalidation hard?",
+   "answer": "Because the cache does not know what changed. Every strategy is a choice about who tells it, and each has a window where the answer is wrong."
+  },
+  {
+   "id": "t-hld-invalidation-02",
+   "concept": "tech/hld/invalidation",
+   "prompt": "TTL or explicit invalidation?",
+   "answer": "A TTL bounds staleness without coordination. Explicit invalidation is exact and requires every writer to know every cache."
+  },
+  {
+   "id": "t-hld-replication-01",
+   "concept": "tech/hld/replication",
+   "prompt": "What does a read replica actually cost?",
+   "answer": "Replication lag. A read after a write can return the state before it, and the client sees its own change vanish."
+  },
+  {
+   "id": "t-hld-replication-02",
+   "concept": "tech/hld/replication",
+   "prompt": "Synchronous or asynchronous replication?",
+   "answer": "Synchronous costs write latency and stalls on a slow follower. Asynchronous costs a window of committed writes you can lose on failover."
+  },
+  {
+   "id": "t-hld-sharding-01",
+   "concept": "tech/hld/sharding",
+   "prompt": "What makes a bad shard key?",
+   "answer": "One that concentrates traffic — a timestamp, an auto-increment id, or anything where recent means hot. The result is one shard doing all the work."
+  },
+  {
+   "id": "t-hld-sharding-02",
+   "concept": "tech/hld/sharding",
+   "prompt": "What becomes hard the moment you shard?",
+   "answer": "Anything spanning shards: joins, transactions, and unique constraints. Each needs coordination that a single node gave you free."
+  },
+  {
+   "id": "t-hld-cap-01",
+   "concept": "tech/hld/cap",
+   "prompt": "What does CAP actually say?",
+   "answer": "During a network partition you must choose between staying available and staying consistent. It says nothing about the system when there is no partition."
+  },
+  {
+   "id": "t-hld-cap-02",
+   "concept": "tech/hld/cap",
+   "prompt": "Why is 'we chose AP' usually an incomplete statement?",
+   "answer": "Because partitions are rare and the interesting trade-off most of the time is latency against consistency, which is PACELC, not CAP."
+  },
+  {
+   "id": "t-hld-consistency-01",
+   "concept": "tech/hld/consistency",
+   "prompt": "What does read-your-writes give a user?",
+   "answer": "The guarantee that they see their own change, which is the one inconsistency users always notice and report as a bug."
+  },
+  {
+   "id": "t-hld-consistency-02",
+   "concept": "tech/hld/consistency",
+   "prompt": "Eventual consistency — eventually meaning what?",
+   "answer": "No bound at all unless the system states one. In practice it is replication lag, and it is worth measuring rather than assuming."
+  },
+  {
+   "id": "t-hld-queues-01",
+   "concept": "tech/hld/queues",
+   "prompt": "What does a queue between two services actually buy?",
+   "answer": "It decouples their availability and their rate. The producer survives a slow consumer, and the burst becomes a backlog rather than an outage."
+  },
+  {
+   "id": "t-hld-queues-02",
+   "concept": "tech/hld/queues",
+   "prompt": "What is back-pressure and what happens without it?",
+   "answer": "A signal to the producer to slow down. Without it the queue grows until memory or disk runs out, and the failure appears far from its cause."
+  },
+  {
+   "id": "t-hld-rate-limiting-01",
+   "concept": "tech/hld/rate-limiting",
+   "prompt": "Token bucket or leaky bucket?",
+   "answer": "A token bucket allows bursts up to the bucket size and then a steady rate. A leaky bucket smooths everything to a steady rate."
+  },
+  {
+   "id": "t-hld-rate-limiting-02",
+   "concept": "tech/hld/rate-limiting",
+   "prompt": "Why limit per key rather than globally?",
+   "answer": "A global limit lets one heavy caller consume everyone's budget. The point is isolation, not a total."
+  },
+  {
+   "id": "t-hld-storage-choice-01",
+   "concept": "tech/hld/storage-choice",
+   "prompt": "What question decides relational versus document?",
+   "answer": "Whether the access patterns are known and varied, or fixed and hierarchical. Relational pays for flexibility; document pays for locality."
+  },
+  {
+   "id": "t-hld-storage-choice-02",
+   "concept": "tech/hld/storage-choice",
+   "prompt": "When is an append-only log the right store?",
+   "answer": "When history is the product — audit, replay, or deriving many views from one truth — rather than something you keep in case."
+  },
+  {
+   "id": "t-hld-cdn-01",
+   "concept": "tech/hld/cdn",
+   "prompt": "What does a CDN solve that a cache in your datacentre cannot?",
+   "answer": "Distance. It moves bytes physically closer to the user, which is the only way to reduce a round trip you cannot avoid."
+  },
+  {
+   "id": "t-hld-cdn-02",
+   "concept": "tech/hld/cdn",
+   "prompt": "How do you deploy a change to a cached asset safely?",
+   "answer": "Put a hash in the filename. The new file is a new URL, so nothing has to be invalidated and rollbacks are free."
+  },
+  {
+   "id": "t-hld-observability-01",
+   "concept": "tech/hld/observability",
+   "prompt": "What is the difference between monitoring and observability?",
+   "answer": "Monitoring answers questions you knew to ask. Observability is whether you can answer a question you did not anticipate without shipping new code."
+  },
+  {
+   "id": "t-hld-observability-02",
+   "concept": "tech/hld/observability",
+   "prompt": "Why is the average latency the least useful number?",
+   "answer": "It hides the tail. The p99 is what a busy user experiences, and it is where the system is actually failing."
+  },
+  {
+   "id": "t-hld-failure-01",
+   "concept": "tech/hld/failure",
+   "prompt": "What is a retry storm?",
+   "answer": "A dependency slows, every caller retries, the added load makes it slower. Retries need backoff and a budget or they are an attack you wrote yourself."
+  },
+  {
+   "id": "t-hld-failure-02",
+   "concept": "tech/hld/failure",
+   "prompt": "What does a circuit breaker prevent?",
+   "answer": "Spending resources on calls that are going to fail, and giving the failing dependency room to recover instead of holding it down."
+  },
+  {
+   "id": "t-gtm-icp-01",
+   "concept": "tech/gtm/icp",
+   "prompt": "What makes an ideal customer profile useful rather than decorative?",
+   "answer": "It is narrow enough to disqualify. If no plausible buyer is excluded by it, it is a description of everyone and it decides nothing."
+  },
+  {
+   "id": "t-gtm-icp-02",
+   "concept": "tech/gtm/icp",
+   "prompt": "Where does an ICP come from before you have customers?",
+   "answer": "From the problem, not the demographics. Who has this pain often enough and expensively enough to go looking for a fix?"
+  },
+  {
+   "id": "t-gtm-positioning-01",
+   "concept": "tech/gtm/positioning",
+   "prompt": "What are the parts of a positioning statement?",
+   "answer": "The alternative you replace, the attribute you win on, and the segment that values that attribute. All three, or it is a slogan."
+  },
+  {
+   "id": "t-gtm-positioning-02",
+   "concept": "tech/gtm/positioning",
+   "prompt": "Why is 'better' not positioning?",
+   "answer": "Better presumes the buyer already accepts the frame. Positioning chooses the frame, which is what makes a comparison land."
+  },
+  {
+   "id": "t-gtm-pricing-01",
+   "concept": "tech/gtm/pricing",
+   "prompt": "What does a price signal beyond the number?",
+   "answer": "Who it is for. A price too low disqualifies you from serious buyers as reliably as one too high disqualifies you from casual ones."
+  },
+  {
+   "id": "t-gtm-pricing-02",
+   "concept": "tech/gtm/pricing",
+   "prompt": "What makes a good pricing metric?",
+   "answer": "It grows with the value the customer gets, and they can predict their bill. A metric they cannot forecast is a reason not to adopt."
+  },
+  {
+   "id": "t-gtm-channels-01",
+   "concept": "tech/gtm/channels",
+   "prompt": "Why do most products get one channel to work, not several?",
+   "answer": "Channels have fixed costs to learn and they compound with focus. Splitting effort early usually means none of them reaches the depth where it works."
+  },
+  {
+   "id": "t-gtm-channels-02",
+   "concept": "tech/gtm/channels",
+   "prompt": "What disqualifies a channel quickly?",
+   "answer": "Cost to acquire above what the customer is worth, with no path to bringing it down. That is arithmetic, not a marketing problem."
+  },
+  {
+   "id": "t-gtm-funnel-01",
+   "concept": "tech/gtm/funnel",
+   "prompt": "What does a funnel measure that a total does not?",
+   "answer": "Where people stop. The total tells you the outcome; the stages tell you which one to work on."
+  },
+  {
+   "id": "t-gtm-funnel-02",
+   "concept": "tech/gtm/funnel",
+   "prompt": "Which stage should you fix first?",
+   "answer": "The one with the worst conversion relative to its benchmark, not the one with the largest drop — the largest drop is often the top and expected."
+  },
+  {
+   "id": "t-gtm-activation-01",
+   "concept": "tech/gtm/activation",
+   "prompt": "What is activation, as distinct from signup?",
+   "answer": "The moment a user has done the thing the product exists for, once. Before it, retention is not a meaningful measurement."
+  },
+  {
+   "id": "t-gtm-activation-02",
+   "concept": "tech/gtm/activation",
+   "prompt": "How do you find the activation event?",
+   "answer": "Look for the earliest action that separates users who stay from users who leave. It is a correlation to be tested, not a definition to be argued."
+  },
+  {
+   "id": "t-gtm-retention-01",
+   "concept": "tech/gtm/retention",
+   "prompt": "What does a retention curve that flattens tell you?",
+   "answer": "That a segment found lasting value. A curve that decays to zero means the product is consumed rather than used."
+  },
+  {
+   "id": "t-gtm-retention-02",
+   "concept": "tech/gtm/retention",
+   "prompt": "Why does retention beat acquisition as a first focus?",
+   "answer": "Because acquisition into a leaking product buys the same customer twice. Retention raises the value of every channel at once."
+  },
+  {
+   "id": "t-gtm-unit-economics-01",
+   "concept": "tech/gtm/unit-economics",
+   "prompt": "What does LTV over CAC actually have to clear?",
+   "answer": "Enough to cover the cost of serving and the payback period the business can finance. A ratio without a payback time hides how long you fund the gap."
+  },
+  {
+   "id": "t-gtm-unit-economics-02",
+   "concept": "tech/gtm/unit-economics",
+   "prompt": "What is the most common error in an LTV estimate?",
+   "answer": "Extrapolating a retention curve you have not observed for long enough, which turns an assumption about the future into a number people plan against."
+  }
+ ],
+ "exams": [
+  {
+   "id": "dsa",
+   "name": "Theory of DSA",
+   "blurb": "structures, algorithms and what they cost",
+   "concepts": [
+    {
+     "concept": "tech/dsa/complexity",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/amortised",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/arrays",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/hashing",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/linked-lists",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/stacks-queues",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/recursion",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/binary-search",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/sorting",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/trees",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/bst",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/heaps",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/graphs",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/traversal",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/shortest-paths",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/dynamic-programming",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/greedy",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/two-pointers",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "lld",
+   "name": "Low-level design",
+   "blurb": "objects, interfaces and the seams between them",
+   "concepts": [
+    {
+     "concept": "tech/lld/encapsulation",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/interfaces",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/composition",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/solid",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/creational",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/structural",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/behavioural",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/immutability",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/concurrency",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/idempotency",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/api-design",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/error-handling",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/complexity",
+     "weight": "common",
+     "papers_in_ten": 4,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/hashing",
+     "weight": "occasional",
+     "papers_in_ten": 3,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "hld",
+   "name": "System design",
+   "blurb": "scale, failure and the trade-offs that decide a design",
+   "concepts": [
+    {
+     "concept": "tech/hld/latency-numbers",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/estimation",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/load-balancing",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/caching",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/invalidation",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/replication",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/sharding",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/cap",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/consistency",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/queues",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/rate-limiting",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/storage-choice",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/cdn",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/observability",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/hld/failure",
+     "weight": "core",
+     "papers_in_ten": 8,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/idempotency",
+     "weight": "common",
+     "papers_in_ten": 5,
+     "formats": []
+    },
+    {
+     "concept": "tech/lld/api-design",
+     "weight": "common",
+     "papers_in_ten": 5,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/hashing",
+     "weight": "common",
+     "papers_in_ten": 4,
+     "formats": []
+    },
+    {
+     "concept": "tech/dsa/complexity",
+     "weight": "occasional",
+     "papers_in_ten": 3,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "gtm",
+   "name": "Go to market",
+   "blurb": "who it is for, what it costs, and why they stay",
+   "concepts": [
+    {
+     "concept": "tech/gtm/icp",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/gtm/positioning",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/gtm/pricing",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/gtm/channels",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/gtm/funnel",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/gtm/activation",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/gtm/retention",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/gtm/unit-economics",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  }
+ ]
+}

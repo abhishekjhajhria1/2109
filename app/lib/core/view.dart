@@ -11,7 +11,9 @@
 /// the reader can be shown, never a crash and never a blank app.
 library;
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
@@ -19,6 +21,55 @@ import 'package:path_provider/path_provider.dart';
 
 import 'answers.dart';
 import 'brain.dart';
+
+/// Every content bundle the app ships, as one.
+///
+/// **`brain_load_content` replaces rather than merges** — it builds a fresh
+/// graph, lexicon, deck and syllabus set from what it is given, so calling it
+/// twice would leave only the second bundle. Until the core grows a merge, the
+/// bundles are concatenated here.
+///
+/// This is deliberately *only* concatenation: four arrays joined, no rule
+/// applied to any of them. Nothing decides which concepts exist, what requires
+/// what, or which exam covers which — the core does all of that from the
+/// combined result, exactly as it would from one file. Ids are namespaced by
+/// prefix (`quant/…`, `tech/…`) so nothing collides.
+///
+/// When there are more than a handful of these, merging belongs in the core
+/// behind one call, and this goes away.
+Future<String> _bundledContent() async {
+  const List<String> bundles = [
+    'content/gmat-quant.json',
+    'content/tech-roles.json',
+  ];
+
+  final List<Object?> concepts = [];
+  final List<Object?> edges = [];
+  final List<Object?> cards = [];
+  final List<Object?> exams = [];
+  int format = 1;
+
+  for (final String path in bundles) {
+    final Object? parsed = jsonDecode(await rootBundle.loadString(path));
+    if (parsed is! Map<String, dynamic>) {
+      throw StateError('$path is not a content bundle');
+    }
+    format = math.max(format, (parsed['format'] as num?)?.toInt() ?? 1);
+    concepts.addAll((parsed['concepts'] as List?) ?? const []);
+    edges.addAll((parsed['edges'] as List?) ?? const []);
+    cards.addAll((parsed['cards'] as List?) ?? const []);
+    exams.addAll((parsed['exams'] as List?) ?? const []);
+  }
+
+  return jsonEncode(<String, Object?>{
+    'format': format,
+    'about': 'Every bundle this build ships, concatenated. See _bundledContent.',
+    'concepts': concepts,
+    'edges': edges,
+    'cards': cards,
+    'exams': exams,
+  });
+}
 
 /// One snapshot of what the core says. Immutable; replaced whole on a reread.
 @immutable
@@ -153,10 +204,10 @@ class CoreHostState extends State<CoreHost> {
       final Brain brain = Brain.open(
         '${dir.path}${Platform.pathSeparator}ops.jsonl',
       );
-      // The bundled syllabus is the offline floor. The server's copy supersedes
-      // it when there is one, which is how a corrected prerequisite reaches a
+      // The bundled syllabi are the offline floor. The server's copy supersedes
+      // them when there is one, which is how a corrected prerequisite reaches a
       // reader without an app store review.
-      brain.loadContent(await rootBundle.loadString('content/gmat-quant.json'));
+      brain.loadContent(await _bundledContent());
 
       if (!mounted) {
         brain.close();

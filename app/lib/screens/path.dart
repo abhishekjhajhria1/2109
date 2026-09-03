@@ -111,7 +111,12 @@ class PathScreen extends StatelessWidget {
       2 => '${names.first} and ${names[1]}',
       _ => '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}',
     };
-    return 'Toward the $list';
+    // "Toward the GMAT" but "Toward System design": an acronym takes the
+    // article and a name does not, and "Toward the System design" reads as a
+    // string that was assembled rather than written.
+    final bool acronym =
+        names.length == 1 && names.first == names.first.toUpperCase();
+    return acronym ? 'Toward the $list' : 'Toward $list';
   }
 }
 
@@ -125,7 +130,11 @@ class _Chapter {
 
 /// One node on the line.
 class _Stop {
-  const _Stop({required this.entry, required this.title, required this.waiting});
+  const _Stop({
+    required this.entry,
+    required this.title,
+    required this.waiting,
+  });
 
   final RoadmapEntry entry;
   final String title;
@@ -176,10 +185,17 @@ String _chapterOf(String conceptId) {
   return parts.sublist(0, parts.length - 1).join('/');
 }
 
-/// `quant/arithmetic` → `Arithmetic`. Formatting, not naming — see [_chapters].
+/// `quant/arithmetic` → `Arithmetic`, `tech/hld` → `HLD`. Formatting, not
+/// naming — see [_chapters].
+///
+/// **A leaf of four characters or fewer is an acronym**, and `Hld` is worse than
+/// either `HLD` or a real title. It is a heuristic and it is here because the
+/// chapter has no name of its own yet; when chapters carry titles in the content
+/// bundle, this whole function goes.
 String _chapterTitle(String chapterId) {
   final String leaf = chapterId.split('/').last.replaceAll('-', ' ');
   if (leaf.isEmpty) return chapterId;
+  if (leaf.length <= 4 && !leaf.contains(' ')) return leaf.toUpperCase();
   return leaf[0].toUpperCase() + leaf.substring(1);
 }
 

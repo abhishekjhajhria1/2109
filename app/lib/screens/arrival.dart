@@ -127,6 +127,10 @@ class Arrival extends StatelessWidget {
 /// needs a real title rather than its id in capitals, the name belongs in the
 /// content bundle beside the concepts, not here.
 String examName(String id) => switch (id) {
+  'dsa' => 'Theory of DSA',
+  'lld' => 'Low-level design',
+  'hld' => 'System design',
+  'gtm' => 'Go to market',
   'gmat' => 'GMAT',
   'gre' => 'GRE',
   'cat' => 'CAT',
