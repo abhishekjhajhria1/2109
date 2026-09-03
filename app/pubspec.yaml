@@ -1,0 +1,52 @@
+name: constellation
+description: A second brain and learning roadmap. The surface; all logic is in the Rust core.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The only two dependencies, and each is here because hand-rolling it is a
+  # trap rather than because it saves typing.
+  #
+  # `ffi` for Utf8 pointer conversion at the C boundary. Hand-rolled utf8
+  # marshalling is where the boundary bugs live.
+  ffi: ^2.1.4
+  # `path_provider` because there is no other way to learn the app's documents
+  # directory on Android or iOS, and that is where files/ops.jsonl lives.
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  # No `uses-material-design`. There is no Material in this app and no icon
+  # font: every glyph is a stroke path on a 24 grid (Part 10). An icon font can
+  # draw a coloured glyph where a temperature was meant to be the only colour
+  # on the screen.
+  uses-material-design: false
+
+  assets:
+    - content/
+
+  fonts:
+    # Fraunces and IBM Plex Sans are variable faces, declared at one weight and
+    # varied with `fontVariations` at the call site. Declaring a dozen static
+    # weights of a variable font ships the same outlines a dozen times.
+    - family: Fraunces
+      fonts:
+        - asset: fonts/Fraunces.ttf
+    - family: IBMPlexSans
+      fonts:
+        - asset: fonts/IBMPlexSans.ttf
+    - family: IBMPlexMono
+      fonts:
+        - asset: fonts/IBMPlexMono-Regular.ttf
+        - asset: fonts/IBMPlexMono-Medium.ttf
+          weight: 500

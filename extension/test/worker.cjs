@@ -1,0 +1,507 @@
+// The service worker, actually running.
+//
+//   node extension/test/worker.cjs
+//
+// Every other test here proves a *piece* works. `smoke.cjs` drives the WASM
+// boundary, `wiring.cjs` compares the manifest against the code, the Rust suite
+// proves the core. None of them has ever executed `background.js`, and until
+// this file existed nothing had: the extension had never run, in any form, at
+// all. The README said so and it was true.
+//
+// That gap is not academic. The one genuinely severe bug found in this project
+// so far - a log that overwrote its own oldest op on every worker wake - lived
+// exactly here, in the seam between a correct core and a correct store, in the
+// sequence only the worker performs. It was invisible to 253 passing tests and
+// would have been obvious within one minute of this harness existing.
+//
+// # What this is and is not
+//
+// It runs the real `background.js`, unmodified apart from where its WASM import
+// points, against a fake `chrome` and a fake IndexedDB. So it proves:
+//
+//   - the file parses, imports and executes as a module;
+//   - listeners register at the top level, on a cold start, before any await;
+//   - the message handlers do what they claim, including across a restart;
+//   - ops written by one worker generation are found by the next.
+//
+// It does NOT prove the real Chrome behaves like the fake. The stubs below are
+// modelled on the documented behaviour, and where the real thing is stricter
+// (an alarm minimum of 30s, a worker killed mid-await) the stub says so rather
+// than pretending. **This lowers the odds of a bad first load. It does not
+// replace one.**
+//
+// Needs the nodejs-target build - see smoke.cjs for the command.
+
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+const { pathToFileURL } = require("url");
+
+const ROOT = path.join(__dirname, "..");
+const NODE_BUILD = path.join(__dirname, "..", "..", "target", "wasm-nodetest", "brain.js");
+
+let failures = 0;
+function check(label, condition, detail = "") {
+  if (condition) {
+    console.log(`  ok    ${label}`);
+  } else {
+    console.log(`  FAIL  ${label} ${detail}`);
+    failures++;
+  }
+}
+
+// ---- a fake IndexedDB ----
+//
+// Only what `lib/db.js` actually uses. Deliberately not a general
+// implementation: a fake that covers more than the code calls is a fake nobody
+// can reason about, and the parts it would get wrong are the parts nothing
+// depends on.
+//
+// The one behaviour worth being exact about is `put` with a `keyPath`, because
+// that is where the data-loss bug did its damage: two ops with the same `seq`
+// means the second silently replaces the first. This fake does that too, so a
+// regression shows up here as a lost op rather than as nothing at all.
+
+function makeIndexedDB() {
+  const databases = new Map();
+
+  function fire(request, prop, value) {
+    request[prop === "error" ? "error" : "result"] = value;
+    // Real IndexedDB delivers on a later task, and code that accidentally
+    // depends on synchronous delivery must fail here too.
+    queueMicrotask(() => {
+      const handler = prop === "error" ? request.onerror : request.onsuccess;
+      if (handler) handler({ target: request });
+    });
+  }
+
+  // A request's `onsuccess` runs before its transaction's `oncomplete`. Getting
+  // that order wrong is not a detail - `db.js` reads its result inside
+  // `onsuccess` and resolves the promise from `oncomplete`, so a fake that
+  // completes first hands back an empty array for a store that is full. The
+  // first run of this harness reported four ops in memory and zero on disk for
+  // exactly that reason, and the worker was innocent.
+  function deliver(request, value) {
+    return () => {
+      request.result = value;
+      if (request.onsuccess) request.onsuccess({ target: request });
+    };
+  }
+
+  return {
+    open(name) {
+      const request = { onsuccess: null, onerror: null, onupgradeneeded: null, onblocked: null };
+
+      queueMicrotask(() => {
+        const fresh = !databases.has(name);
+        if (fresh) databases.set(name, { stores: new Map() });
+        const store = databases.get(name);
+
+        const db = {
+          objectStoreNames: {
+            contains: (which) => store.stores.has(which),
+          },
+          createObjectStore(which, options = {}) {
+            store.stores.set(which, { rows: new Map(), keyPath: options.keyPath ?? null });
+            return {};
+          },
+          transaction(which) {
+            const table = store.stores.get(which);
+            const tx = { oncomplete: null, onerror: null, onabort: null };
+            const pending = [];
+
+            // Requests deliver first, then the transaction completes. Both are
+            // deferred, so code that assigns its handlers after issuing the
+            // request - which is the normal way to write IndexedDB - still sees
+            // them.
+            queueMicrotask(() => {
+              for (const settle of pending) settle();
+              queueMicrotask(() => {
+                if (tx.oncomplete) tx.oncomplete();
+              });
+            });
+
+            tx.objectStore = () => ({
+              put(value, key) {
+                // Keyed writes overwrite, exactly as the real store does. This
+                // is the behaviour that turned a sequence-numbering bug into
+                // silent data loss, so the fake must not be gentler about it.
+                const at = table.keyPath ? value[table.keyPath] : key;
+                table.rows.set(at, value);
+                return {};
+              },
+              get(key) {
+                const request = {};
+                pending.push(deliver(request, table.rows.get(key)));
+                return request;
+              },
+              getAll() {
+                const request = {};
+                // Sorted by key, which is what a real store keyed by `seq`
+                // gives back and what replay order depends on.
+                const rows = [...table.rows.entries()]
+                  .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+                  .map(([, value]) => value);
+                pending.push(deliver(request, rows));
+                return request;
+              },
+              count() {
+                const request = {};
+                pending.push(deliver(request, table.rows.size));
+                return request;
+              },
+              clear() {
+                table.rows.clear();
+                return {};
+              },
+            });
+
+            return tx;
+          },
+        };
+
+        if (fresh && request.onupgradeneeded) {
+          request.result = db;
+          request.onupgradeneeded({ target: request });
+        }
+        fire(request, "result", db);
+      });
+
+      return request;
+    },
+  };
+}
+
+// ---- a fake chrome ----
+//
+// Records what the worker asked for rather than doing it, so a test can assert
+// on the request. Everything the worker touches is here; anything it reaches
+// for that is missing throws a TypeError naming the API, which is the failure
+// mode we want - a missing permission in the manifest should be loud.
+
+function makeChrome() {
+  const listeners = {};
+  const on = (name) => ({
+    addListener: (fn) => {
+      (listeners[name] ??= []).push(fn);
+    },
+  });
+
+  const log = { alarms: [], notifications: [], badges: [], menus: [], messages: [] };
+
+  return {
+    listeners,
+    log,
+    api: {
+      runtime: {
+        onMessage: on("message"),
+        onInstalled: on("installed"),
+        getURL: (rel) => `chrome-extension://fake/${rel}`,
+        lastError: null,
+      },
+      alarms: {
+        create: (name, options) => log.alarms.push({ name, options }),
+        onAlarm: on("alarm"),
+      },
+      idle: { onStateChanged: on("idle") },
+      commands: { onCommand: on("command") },
+      contextMenus: {
+        create: (menu) => log.menus.push(menu),
+        onClicked: on("menu"),
+      },
+      notifications: {
+        create: (id, options) => log.notifications.push({ id, options }),
+        clear: () => {},
+        onClicked: on("notification"),
+      },
+      action: {
+        setBadgeText: async ({ text }) => log.badges.push(text),
+        setBadgeBackgroundColor: async () => {},
+      },
+      tabs: {
+        query: async () => [{ id: 1, url: "https://example.test/a", title: "A" }],
+        sendMessage: async (id, message) => log.messages.push({ id, message }),
+      },
+      storage: { local: { get: async () => ({}), set: async () => {} } },
+    },
+  };
+}
+
+// ---- the one fetch the worker makes ----
+//
+// `wake()` reads the bundled syllabus with `fetch(chrome.runtime.getURL(...))`.
+// Node's fetch cannot resolve a `chrome-extension://` url, and the worker
+// treats that as "no syllabus" and carries on - which is right on a device and
+// useless here, because it would let this harness pass while the extension ran
+// on an empty graph. Serving the file from disk is what makes the assertion
+// below mean anything.
+global.fetch = async (url) => {
+  const rel = String(url).replace("chrome-extension://fake/", "");
+  const file = path.join(ROOT, rel);
+  if (!fs.existsSync(file)) throw new Error(`no such extension file: ${rel}`);
+  const body = fs.readFileSync(file, "utf8");
+  return { ok: true, text: async () => body, json: async () => JSON.parse(body) };
+};
+
+// ---- booting the real worker ----
+//
+// `background.js` imports the `--target web` bundle, which uses `fetch` and
+// `import.meta.url` and cannot load under Node. Rather than teach the worker
+// about tests, one import specifier is rewritten to point at a shim that
+// re-exports the nodejs build plus the no-op `init` the web build has and the
+// nodejs one does not.
+//
+// The rewrite is asserted rather than assumed: if the specifier in
+// `background.js` ever changes, this fails loudly instead of quietly testing a
+// file that imported nothing.
+
+const VENDOR = '"../vendor/brain/brain.js"';
+
+async function boot(scratch) {
+  const source = fs.readFileSync(path.join(ROOT, "src", "background.js"), "utf8");
+  if (!source.includes(VENDOR)) {
+    throw new Error(`background.js no longer imports ${VENDOR} - update worker.cjs`);
+  }
+
+  const shim = path.join(scratch, "brain-shim.mjs");
+  fs.writeFileSync(
+    shim,
+    `import { createRequire } from "module";\n` +
+      `const require = createRequire(import.meta.url);\n` +
+      `const wasm = require(${JSON.stringify(NODE_BUILD)});\n` +
+      `export default async function init() {};\n` +
+      Object.keys(require(NODE_BUILD))
+        .map((name) => `export const ${name} = wasm.${name};`)
+        .join("\n")
+  );
+
+  // Every generation must be a genuinely cold module graph, the way a killed
+  // and restarted worker is. Busting only `background.js` is not enough and
+  // fails in a way that looks like a passing test: Node keys the module cache
+  // by resolved URL, so `./lib/db.js` resolves identically on every boot and
+  // the *same instance* is reused - along with its cached `open()` promise,
+  // still pointing at the previous database. The first version of this harness
+  // did that, and its "fresh install" was quietly the old install.
+  const version = `${Date.now()}${Math.random()}`;
+  let patched = source.replace(VENDOR, JSON.stringify(pathToFileURL(shim).href));
+
+  const local = patched.match(/"\.\/lib\/[a-z]+\.js"/g) ?? [];
+  if (local.length === 0) {
+    throw new Error("background.js imports nothing from ./lib - update worker.cjs");
+  }
+  for (const specifier of new Set(local)) {
+    patched = patched.split(specifier).join(specifier.replace('.js"', `.js?v=${version}"`));
+  }
+
+  // `lib/` is imported relatively, so the worker has to live where it can still
+  // see it. Written beside the real one and removed after.
+  const staged = path.join(ROOT, "src", "__worker_under_test.mjs");
+  fs.writeFileSync(staged, patched);
+
+  try {
+    return await import(`${pathToFileURL(staged).href}?v=${version}`);
+  } finally {
+    fs.unlinkSync(staged);
+  }
+}
+
+/** Sends a message the way the popup does, and waits for the reply. */
+function send(chrome, message) {
+  return new Promise((resolve, reject) => {
+    const [listener] = chrome.listeners.message ?? [];
+    if (!listener) return reject(new Error("the worker registered no message listener"));
+
+    const kept = listener(message, {}, resolve);
+    if (kept !== true) {
+      reject(new Error(`the listener returned ${kept}, so the reply channel closed`));
+    }
+  });
+}
+
+async function main() {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "constellation-worker-"));
+
+  // One database across every generation, because that is the point: the store
+  // outlives the worker.
+  const db = makeIndexedDB();
+
+  console.log("the service worker, actually running\n");
+
+  // ---- generation one: a cold start ----
+  let chrome = makeChrome();
+  global.chrome = chrome.api;
+  global.indexedDB = db;
+
+  await boot(scratch);
+
+  check("background.js loads and executes as a module", true);
+  check("a message listener registered synchronously, before any await",
+    (chrome.listeners.message ?? []).length === 1);
+  check("the alarm listener registered at the top level too",
+    (chrome.listeners.alarm ?? []).length === 1,
+    "a listener added after an await misses the event on a cold start");
+  check("the idle listener registered at the top level",
+    (chrome.listeners.idle ?? []).length === 1);
+
+  const empty = await send(chrome, { cmd: "today" });
+  check("today answers on an empty log", empty.inbox_count === 0, JSON.stringify(empty));
+
+  // The extension ran on an empty graph for a long time: it never called
+  // `loadContent`, so it had no map, no prerequisites, no deck and no
+  // syllabus - and every one of those looked like a bug in the extension
+  // rather than a file nobody shipped. The census is the cheapest proof the
+  // graph arrived: it counts the untouched remainder, which is zero without
+  // one.
+  const unlit = (empty.census ?? {}).unlit ?? 0;
+  check("the bundled syllabus reached the core on wake", unlit >= 49,
+    `census: ${JSON.stringify(empty.census)} - run node app/tool/sync-content.cjs`);
+
+  const saved = await send(chrome, {
+    cmd: "save",
+    extracted: {
+      url: "https://example.test/one", title: "The first thing",
+      kind: "article", contentHash: "hash-1", words: 900,
+    },
+  });
+  check("a page saves through the real handler", saved.ok === true, JSON.stringify(saved));
+  check("and the badge was updated", chrome.log.badges.includes("1"),
+    JSON.stringify(chrome.log.badges));
+
+  for (let n = 2; n <= 4; n++) {
+    await send(chrome, {
+      cmd: "save",
+      extracted: {
+        url: `https://example.test/${n}`, title: `Thing ${n}`,
+        kind: "article", contentHash: `hash-${n}`, words: 600,
+      },
+    });
+  }
+
+  const before = await send(chrome, { cmd: "diagnostics" });
+  check("four ops in memory and four on disk",
+    before.opsInMemory === 4 && before.opsStored === 4, JSON.stringify(before));
+
+  // ---- generation two: the worker was killed ----
+  //
+  // This is the whole reason this file exists. Chrome does this every thirty
+  // idle seconds, and it is where the data-loss bug lived.
+
+  chrome = makeChrome();
+  global.chrome = chrome.api;
+  await boot(scratch);
+
+  const woken = await send(chrome, { cmd: "diagnostics" });
+  check("a restarted worker replays what the last one stored",
+    woken.opsInMemory === 4, JSON.stringify(woken));
+  check("and comes back at the position the store actually ends at",
+    woken.head === 4, `head ${woken.head}`);
+
+  await send(chrome, {
+    cmd: "save",
+    extracted: {
+      url: "https://example.test/five", title: "Saved after a restart",
+      kind: "article", contentHash: "hash-5", words: 300,
+    },
+  });
+
+  const after = await send(chrome, { cmd: "diagnostics" });
+  check("an op saved after a restart is the fifth, not the first again",
+    after.opsStored === 5, `${after.opsStored} rows stored`);
+  check("so nothing was overwritten",
+    after.opsInMemory === 5 && after.head === 5, JSON.stringify(after));
+
+  const inbox = await send(chrome, { cmd: "inbox" });
+  check("and every saved thing is still in the inbox", inbox.length === 5,
+    `${inbox.length} items`);
+  check("including the oldest one, which is what the bug ate",
+    inbox.some((item) => item.title === "The first thing"),
+    inbox.map((i) => i.title).join(", "));
+
+  // ---- the archive, through the real handlers ----
+
+  const exported = await send(chrome, { cmd: "exportArchive" });
+  check("the worker exports an archive", exported.ops === 5, JSON.stringify(exported.ops));
+
+  const asFile = JSON.parse(exported.archive);
+  check("which is a file anyone could read",
+    asFile.app === "constellation" && asFile.ops.length === 5,
+    Object.keys(asFile).join(", "));
+
+  // A brand new install: a fresh worker on a fresh database.
+  const secondDevice = makeIndexedDB();
+  chrome = makeChrome();
+  global.chrome = chrome.api;
+  global.indexedDB = secondDevice;
+  await boot(scratch);
+
+  const restored = await send(chrome, { cmd: "importArchive", text: exported.archive });
+  check("importing on a fresh install brings everything back",
+    restored.added === 5 && restored.alreadyHad === 0, JSON.stringify(restored));
+
+  const settled = await send(chrome, { cmd: "diagnostics" });
+  check("and the restored ops were persisted, not only replayed",
+    settled.opsStored === 5, `${settled.opsStored} rows`);
+
+  const twice = await send(chrome, { cmd: "importArchive", text: exported.archive });
+  check("the same file twice changes nothing",
+    twice.added === 0 && twice.alreadyHad === 5, JSON.stringify(twice));
+
+  // ---- failures reach the popup as errors, not as silence ----
+
+  const unknown = await send(chrome, { cmd: "noSuchCommand" });
+  check("an unknown command comes back named", (unknown.error ?? "").includes("noSuchCommand"),
+    JSON.stringify(unknown));
+
+  const refused = await send(chrome, { cmd: "importArchive", text: "not an archive" });
+  check("a bad import is reported rather than thrown into the void",
+    typeof refused.error === "string" && refused.error.length > 0, JSON.stringify(refused));
+
+  const stillThere = await send(chrome, { cmd: "diagnostics" });
+  check("and it changed nothing", stillThere.opsStored === 5);
+
+  // ---- the companion stays quiet until it is invited ----
+
+  const check_in = await send(chrome, { cmd: "checkIn", minutes: 30 });
+  check("checkIn answers", typeof check_in === "object" && check_in !== null);
+  check("no routine means no unprompted notification",
+    chrome.log.notifications.length === 0,
+    `${chrome.log.notifications.length} sent`);
+
+  // ---- what you are preparing for ----
+  //
+  // The choice is an op, so this is the same act the phone performs and the
+  // same act that syncs between them. Neither surface owns it.
+
+  const offered = await send(chrome, { cmd: "exams" });
+  check("the popup can list the exams the syllabus knows",
+    Array.isArray(offered) && offered.length === 3, JSON.stringify(offered));
+  check("and none is chosen before anything is chosen",
+    offered.every((exam) => exam.chosen === false), JSON.stringify(offered));
+
+  await send(chrome, { cmd: "chooseExams", wanted: ["cat"] });
+  const scoped = await send(chrome, { cmd: "today" });
+  check("choosing one puts it in scope", (scoped.exams ?? []).includes("cat"),
+    JSON.stringify(scoped.exams));
+
+  // The census denominator is the syllabus once there is one - 48 for CAT
+  // against a 49-concept graph. Without this the bar measures a reader who
+  // chose GMAT against eight geometry concepts their exam does not test.
+  const scopedUnlit = (scoped.census ?? {}).unlit ?? 0;
+  check("and the census measures the exam, not the whole graph", scopedUnlit === 48,
+    `census: ${JSON.stringify(scoped.census)}`);
+
+  await send(chrome, { cmd: "chooseExams", wanted: [] });
+  const dropped = await send(chrome, { cmd: "today" });
+  check("and taking it back out narrows the scope again",
+    (dropped.exams ?? []).length === 0, JSON.stringify(dropped.exams));
+
+  fs.rmSync(scratch, { recursive: true, force: true });
+
+  console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  console.error("\nthe worker did not survive being run:\n", error);
+  process.exit(1);
+});

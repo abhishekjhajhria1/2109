@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/wire", "crates/store", "crates/wasm", "crates/ffi", "crates/server"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.75"
+license = "UNLICENSED"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

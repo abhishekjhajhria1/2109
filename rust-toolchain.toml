@@ -1,0 +1,11 @@
+# Pins the toolchain for everyone who clones this repo, so "works on my machine"
+# cannot happen. rustup reads this automatically.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+
+# The GNU host avoids requiring Visual Studio Build Tools (~3-7 GB) just to run
+# the tests. Add the MSVC target before the first Windows release build - Flutter
+# FFI expects it there. WASM and the mobile targets get added when their crates
+# land; listing them now would make every clone download toolchains nobody uses.
+targets = ["x86_64-pc-windows-gnu"]

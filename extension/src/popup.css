@@ -1,0 +1,1363 @@
+/* Constellation — popup.
+ *
+ * ── The one rule ────────────────────────────────────────────────────────────
+ *
+ * **Colour means learning state, and nothing else.** Every hue in this file is
+ * a knowledge temperature. Buttons, focus rings and the navbar are neutral ink.
+ * There is deliberately no brand accent: an accent competes with the map for
+ * attention, and on a screen whose whole job is to show what you know, the data
+ * should be the only thing with colour in it.
+ *
+ * If you are adding a colour and it does not mean a temperature, use ink.
+ *
+ * ── Grouped lists ───────────────────────────────────────────────────────────
+ *
+ * Lists follow the **grouped-inset** idiom: one filled surface sitting on a
+ * slightly sunk ground, with hairline dividers inside it. Containment is fine —
+ * fencing is not. Six rounded rectangles with six outlines read as six separate
+ * things competing for attention; one panel with rules inside it reads as a
+ * list, which is what it is.
+ *
+ * Three details do the work, and all three are easy to get subtly wrong:
+ *
+ * - **The panel has no outline.** It is separated from the pane by its fill
+ *   being lighter than the ground, not by a stroke. Dark mode gets a whisper of
+ *   a ring only because two near-black fills cannot separate on value alone.
+ * - **Dividers start where the text starts**, not at the panel edge. A rule
+ *   running into the corner radius makes the corner look broken, and a rule
+ *   under the icon column makes the icons look like a table.
+ * - **Colour lives in a tile**, not in the row. A saturated rounded square at
+ *   the leading edge carries the temperature; the row itself stays neutral, so
+ *   five differently-coloured rows still read as one list.
+ *
+ * ── The two themes ──────────────────────────────────────────────────────────
+ *
+ * Dark is **the sky**. Light is **the chart of the sky** — not an inversion.
+ * The sequence runs dim red → amber → teal, with cooling shifted violet so it
+ * can never be mistaken for barely-seen. The sky renders it as emitted light
+ * and the chart renders it as ink on paper: a bright mark drawn on paper is a
+ * deep one, which is why `--t-mastered` is pale in dark and saturated in light
+ * rather than being the same value.
+ *
+ * `mastered` was blue-white until it wasn't. The sequence began as a literal
+ * stellar classification and blue-white is what a hot star actually looks
+ * like — but at the values that survived being placed next to amber on black,
+ * the blue washed out to grey, and a grey top of the scale is a scale with no
+ * top. Teal holds its chroma at the same lightness, sits further from the
+ * violet of cooling than the blue did, and is the one hue on the wheel that
+ * reads as cold without reading as far-away. The astronomy is now a metaphor
+ * rather than a citation. That is the trade, made deliberately.
+ *
+ * Tints are derived by hand rather than with `color-mix()`, which needs Chrome
+ * 111 while this manifest supports 110.
+ *
+ * A popup follows the OS, so there is no toggle and no [data-theme] — Chrome
+ * gives us `prefers-color-scheme` and nothing else. Components never name a
+ * colour directly; they read tokens, and only the tokens are redefined.
+ *
+ * ── Type ────────────────────────────────────────────────────────────────────
+ *
+ * System stacks, deliberately. MV3 extension pages cannot load remote fonts, so
+ * naming a webfont here would silently fall back and the design would be
+ * describing something no user ever sees. `ui-serif` resolves to New York on
+ * macOS and Georgia on Windows — both real display faces, both already present.
+ */
+
+:root {
+  /* Neutrals carry a slight blue bias, so the ground reads as paper under a
+     night sky rather than as unconsidered grey. */
+  --ground: #f1f3f7;
+  --surface: #ffffff;
+  --surface-sunk: #e8ebf1;
+  --surface-hover: #f6f8fb;
+  --rule: #dbdfe8;
+  --rule-soft: #e9ecf2;
+  --ink: #171a22;
+  --ink-soft: #5b6274;
+  --ink-faint: #8b91a2;
+
+  /* The stellar sequence, as ink on paper. Muted a step from full chroma so
+     five of them can sit together without any one shouting. */
+  --t-unlit: #c8ccd8;
+  --t-seen: #a85436;
+  --t-encoded: #9d711f;
+  --t-mastered: #157f6b;
+  --t-cooling: #8a4a63;
+
+  /* Links on the map, which must recede behind the stars. */
+  --d-link: rgba(23, 26, 34, 0.13);
+
+  --glass: rgba(255, 255, 255, 0.78);
+  --glass-edge: rgba(23, 26, 34, 0.09);
+  --lift: 0 10px 30px rgba(23, 26, 34, 0.14), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
+  --panel: 0 1px 2px rgba(23, 26, 34, 0.05);
+
+  /* Stars glow in the sky and do not glow on paper. Read by popup.js. */
+  --glow: 0;
+
+  --sans: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --serif: ui-serif, Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Deep space rather than a dark grey. The ground went down and the panel
+       went up, because at #0b0d14 against #14161f a surface separated on nine
+       points of luminance and read as a faint box drawn on a flat page. */
+    --ground: #06070e;
+    --surface: #10131e;
+    --surface-sunk: #0a0c15;
+    --surface-hover: #161a27;
+    --rule: #232838;
+    --rule-soft: #1a1e2b;
+    --ink: #e9eaf3;
+    --ink-soft: #8e94a9;
+    --ink-faint: #666c84;
+
+    /* The same sequence, as emitted light. Softened from full brightness so
+       the amber does not glare against a near-black ground. */
+    --t-unlit: #2a2e3b;
+    --t-seen: #bf6d4f;
+    --t-encoded: #dda45c;
+    --t-mastered: #6fe0c8;
+    --t-cooling: #9a5c78;
+
+    --d-link: rgba(233, 234, 243, 0.11);
+
+    --glass: rgba(22, 25, 35, 0.72);
+    --glass-edge: rgba(255, 255, 255, 0.09);
+    --lift: 0 10px 34px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.055) inset;
+    --panel: 0 0 0 1px rgba(255, 255, 255, 0.045);
+
+    --glow: 1;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  width: 372px;
+  height: 560px;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+#app {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── the sky ──────────────────────────────────────────────────────────────
+ * Present from the first frame so the popup never reflows once data arrives.
+ * On Today it is a sliver; on Map it fills what is left.
+ */
+
+.sky {
+  display: block;
+  width: 100%;
+  flex: none;
+  background: var(--surface-sunk);
+}
+
+/* `display: block` above outranks the UA sheet's `[hidden] { display: none }`,
+   so hiding the sliver on the Map pane needs saying explicitly. */
+.sky[hidden] {
+  display: none;
+}
+
+#sliver {
+  height: 82px;
+}
+
+#atlas {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  border-radius: 13px;
+  box-shadow: var(--panel);
+}
+
+/* ── panes ────────────────────────────────────────────────────────────── */
+
+.pane {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex-direction: column;
+  gap: 16px;
+  padding: 17px 16px 84px;
+}
+.pane.on {
+  display: flex;
+}
+
+/* The scrollbar is chrome, and chrome is ink. */
+.pane::-webkit-scrollbar {
+  width: 8px;
+}
+.pane::-webkit-scrollbar-thumb {
+  background: var(--rule);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.pane-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+h1 {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.018em;
+  margin: 0;
+}
+
+.label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+/* Both of these ship `hidden` in the markup and are toggled from JavaScript,
+   and an author `display` outranks the UA sheet's `[hidden]` rule - so without
+   these two lines "Up next" and the census render empty on a fresh install
+   rather than staying away. Caught by wiring.cjs, which derives the list of
+   things needing this from the markup. */
+.group[hidden] {
+  display: none;
+}
+
+/* ── the census bar ───────────────────────────────────────────────────────
+ * The whole syllabus as one line of temperature. This is the answer to "show
+ * me what I have learnt" in a single glance: width is proportion, colour is
+ * state, and the thing you want is for the warm end to grow.
+ *
+ * The segments butt against each other with no gaps. Gaps made it read as a
+ * progress bar with steps; a continuous band reads as a population.
+ */
+
+.census {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.census[hidden] {
+  display: none;
+}
+
+.census-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--t-unlit);
+}
+
+.census-seg {
+  min-width: 0;
+  transition: flex-grow 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.census-seg[data-state="unlit"] { background: var(--t-unlit); }
+.census-seg[data-state="seen"] { background: var(--t-seen); }
+.census-seg[data-state="encoded"] { background: var(--t-encoded); }
+.census-seg[data-state="mastered"] { background: var(--t-mastered); }
+.census-seg[data-state="cooling"] { background: var(--t-cooling); }
+
+/* A fixed two-column grid rather than wrapping flex, so the last item never
+   ends up orphaned on a line of its own. */
+.legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+
+.legend .pip {
+  align-self: center;
+  width: 6px;
+  height: 6px;
+}
+
+.legend b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  min-width: 1.6em;
+  text-align: right;
+}
+
+/* On the map the legend is a single flowing row of names, no counts. */
+.legend.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+}
+
+/* ── the headline ─────────────────────────────────────────────────────────
+ * One sentence naming the state of things, in the display face. It is the
+ * first thing read and the only place the serif appears outside titles.
+ */
+
+.headline {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.headline em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── grouped lists ────────────────────────────────────────────────────────
+ * One surface, divided. See the header: containment yes, fencing no.
+ */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--panel);
+  overflow: hidden;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 13px;
+  min-height: 50px;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: default;
+}
+
+/* The divider starts where the text starts — past the tile — so the icon
+   column reads as a column rather than as a table cell. */
+.row + .row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 50px;
+  height: 1px;
+  background: var(--rule-soft);
+}
+
+button.row {
+  cursor: pointer;
+  transition: background-color 130ms ease;
+}
+button.row:hover {
+  background-color: var(--surface-hover);
+}
+button.row:active {
+  background-color: var(--rule-soft);
+}
+button.row:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.rows.skeleton {
+  opacity: 0.35;
+}
+
+/* The tile. A saturated rounded square carrying the temperature, with the
+   glyph punched out in the ground colour — which is near-white on the chart
+   and near-black in the sky, so it stays legible in both without a rule. */
+.tile {
+  width: 26px;
+  height: 26px;
+  border-radius: 7.5px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--t-unlit);
+  color: var(--ground);
+}
+.tile[data-state="seen"] { background: var(--t-seen); }
+.tile[data-state="encoded"] { background: var(--t-encoded); }
+.tile[data-state="mastered"] { background: var(--t-mastered); }
+.tile[data-state="cooling"] { background: var(--t-cooling); }
+
+.tile svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Unlit is a ground state, not a colour. Outline it instead of filling it, so
+   "not started" never competes with anything that has been. */
+.tile[data-state="unlit"],
+.tile:not([data-state]) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--t-unlit);
+  color: var(--ink-faint);
+}
+
+.row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-t {
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-s {
+  font-size: 11.5px;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-n {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--ink-soft);
+  flex: none;
+}
+
+/* A chevron says the row goes somewhere. Only actionable rows get one. */
+.chev {
+  flex: none;
+  width: 7px;
+  height: 12px;
+  color: var(--t-unlit);
+}
+.chev svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--t-unlit);
+}
+.pip[data-state="seen"] { background: var(--t-seen); }
+.pip[data-state="encoded"] { background: var(--t-encoded); }
+.pip[data-state="mastered"] { background: var(--t-mastered); }
+.pip[data-state="cooling"] { background: var(--t-cooling); }
+
+/* Trailing controls on an inbox row. Ink, not colour - filing something is not
+   a learning state, and colour in this product means exactly one thing. */
+
+.actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+
+.triage {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-faint);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+.triage:hover {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+.triage:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.triage svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── the offer ────────────────────────────────────────────────────────────
+ * A feature the ladder decided is worth volunteering. Set apart by a rule
+ * rather than a fill, because it is an aside and not an alarm.
+ */
+
+.offer {
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.offer strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+/* ── actions ──────────────────────────────────────────────────────────── */
+
+.primary {
+  margin-top: auto;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 0;
+  background: var(--ink);
+  color: var(--ground);
+  font: 600 13px var(--sans);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: opacity 130ms ease;
+}
+.primary:hover {
+  opacity: 0.88;
+}
+.primary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.primary[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.empty {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+/* ── review ───────────────────────────────────────────────────────────────
+ * A mode, not a pane. It covers everything including the navbar, because a
+ * navigation control you can press mid-card is one that loses your place.
+ *
+ * Per ADR-0010 each grade shows an interval and nothing else. An earlier draft
+ * put a temperature pip under every button; building the query for it proved
+ * that at the instant of review elapsed time is zero, so recall is 1.0 whatever
+ * grade was given and all four pips would have read the same. What differs is
+ * stability, and the interval already says that in the unit a student thinks in.
+ */
+
+.review {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: var(--ground);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 15px 16px 18px;
+}
+/* `display: flex` above outranks the UA sheet's `[hidden]`, exactly as the
+   sliver does. Both need saying explicitly. */
+.review[hidden] {
+  display: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The session, as one mark per card. It fills left to right, so progress needs
+   no counter and the colours say how it went rather than merely how far. */
+.ribbon {
+  display: flex;
+  gap: 3px;
+  flex: none;
+}
+
+.ribbon i {
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--t-unlit);
+  display: block;
+  transition: background-color 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.ribbon i[data-state="seen"] { background: var(--t-seen); }
+.ribbon i[data-state="encoded"] { background: var(--t-encoded); }
+.ribbon i[data-state="mastered"] { background: var(--t-mastered); }
+.ribbon i[data-state="cooling"] { background: var(--t-cooling); }
+.ribbon i.now { background: var(--ink); }
+
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+}
+
+.quit {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.quit:hover { color: var(--ink); }
+.quit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.asking,
+.closing {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.asking[hidden],
+.closing[hidden] {
+  display: none;
+}
+
+.qwrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+}
+
+.qcard {
+  background: var(--surface);
+  border-radius: 18px;
+  box-shadow: var(--panel);
+  padding: 18px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease;
+}
+.qcard:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Answered cards leave to the left and the next one arrives from the right, so
+   direction carries progress without a second indicator. */
+.qcard.leaving { transform: translateX(-26px); opacity: 0; }
+.qcard.arriving { transform: translateX(26px); opacity: 0; }
+
+.qcard .whence { display: flex; align-items: center; gap: 9px; }
+
+.q {
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.018em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.veil {
+  padding-top: 13px;
+  border-top: 1px solid var(--rule-soft);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+}
+.veil[hidden] { display: none; }
+.veil .bar { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-sunk); }
+
+.a {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  margin: 0;
+  padding-top: 13px;
+  border-top: 1px solid var(--rule-soft);
+  animation: rise 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.a b { color: var(--ink); font-weight: 600; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.grades {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  flex: none;
+  animation: rise 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.grades[hidden] { display: none; }
+
+.grade {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  padding: 10px 3px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font: 600 13px var(--sans);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color 130ms ease, transform 130ms ease;
+}
+.grade:hover { background: var(--surface-hover); }
+.grade:active { transform: scale(0.96); }
+.grade:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.grade .iv {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  color: var(--ink-faint);
+  letter-spacing: 0.03em;
+}
+
+/* Good is the answer most of the time, so it is the one under the cursor. */
+.grade.lead { background: var(--ink); color: var(--ground); }
+.grade.lead:hover { opacity: 0.9; background: var(--ink); }
+.grade.lead .iv { color: var(--ground); opacity: 0.72; }
+
+.after-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  margin: 0;
+  flex: none;
+  text-align: center;
+}
+
+/* The close. The payoff screen, and the only place the product performs. */
+
+.closing #afterglow {
+  height: 150px;
+  border-radius: 14px;
+  flex: none;
+}
+
+.closing .rows { overflow-y: auto; }
+
+.moved-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  min-height: 44px;
+}
+.moved-row + .moved-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 14px;
+  height: 1px;
+  background: var(--rule-soft);
+}
+.moved-row .nm {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shift { display: flex; align-items: center; gap: 7px; flex: none; }
+.shift .arrow {
+  width: 13px;
+  height: 13px;
+  color: var(--ink-faint);
+  flex: none;
+}
+.shift .arrow svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sub { font-size: 12px; color: var(--ink-soft); margin: 0; }
+
+/* ── workings: how one thing works ────────────────────────────────────── */
+/*
+ * The one screen where colour is the content rather than a label on it. Every
+ * name here is a star at this reader's own temperature, so the pattern of warm
+ * and cold across a page *is* the answer to "how much of this do I already
+ * hold" - which is the thing an encyclopaedia cannot show. See ADR-0013.
+ *
+ * So these are chips, not rows. Rows would give each concept a tile, a title
+ * and a subtitle, and eight of those is a scroll; the honest shape is a small
+ * constellation you can take in at a glance and press.
+ */
+
+.workings {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: var(--ground);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px 18px;
+}
+/* As with .review: `display: flex` outranks the UA sheet's `[hidden]`. */
+.workings[hidden] {
+  display: none;
+}
+
+.workings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+  min-height: 20px;
+}
+
+.back {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  max-width: 70%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.back[hidden] { display: none; }
+.back:hover { color: var(--ink); }
+.back:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.back svg {
+  width: 8px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(180deg);
+}
+
+.workings-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  /* Clears the navbar, which floats over every pane including this one. */
+  padding-bottom: 58px;
+}
+
+.subject {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.subject .pip {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+
+/* Focused on open so the reader is inside the page rather than behind it. The
+   ring is suppressed because this is a programmatic focus nobody asked for -
+   `:focus-visible` still draws one for anyone arriving by keyboard. */
+.workings h2:focus {
+  outline: none;
+}
+
+.workings h2:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.workings h2 {
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--ink);
+}
+
+.you {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin: 5px 0 0;
+}
+
+/* The gap sentence. Named, never a gate: it says which part will not land yet
+   and where to go first, and the page underneath it still renders in full. A
+   rule rather than a panel, because a boxed warning would read as a refusal. */
+.gapline {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 15px 0 0;
+  padding-left: 11px;
+  border-left: 2px solid var(--t-seen);
+}
+
+.gapline[hidden] { display: none; }
+
+.gapline .name {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.gapline .name:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.part {
+  margin-top: 18px;
+}
+
+.part .label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.star {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px 6px 9px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.star:hover { background: var(--surface-hover); }
+.star:active { transform: scale(0.97); }
+.star:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* A cold name stays readable, just quieter - it is an invitation, not a
+   disabled control, and greying it out would say the opposite. */
+.star[data-state="unlit"] { color: var(--ink-soft); }
+
+.star .pip { flex: none; }
+
+.more {
+  align-self: center;
+  font-size: 12px;
+  color: var(--ink-faint);
+  padding: 6px 2px;
+}
+
+
+/* ── the companion ────────────────────────────────────────────────────────
+ *
+ * One observation, then what to do with the time. It gets a left rule and no
+ * panel: a boxed, tinted callout would read as an alert, and this is a remark.
+ * The rule is ink rather than a temperature, because what the companion says is
+ * *about* your learning state without *being* one — the one place in this file
+ * where a mark carries no temperature, and it stays neutral for that reason.
+ */
+
+.companion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 11px;
+  border-left: 2px solid var(--rule);
+}
+
+.companion[hidden] {
+  display: none;
+}
+
+.voice {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  margin: 0;
+}
+
+.voice[hidden] {
+  display: none;
+}
+
+.tune {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  align-self: flex-start;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.tune:hover {
+  color: var(--ink-soft);
+}
+
+.tune:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ── tuning it ────────────────────────────────────────────────────────── */
+
+.setup {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--ground);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px 18px;
+}
+
+.setup[hidden] {
+  display: none;
+}
+
+.setup-title {
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 500;
+  margin: 0;
+  color: var(--ink);
+}
+
+.setup-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-bottom: 58px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 96px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-soft);
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.choice b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.choice:hover {
+  background: var(--surface-hover);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The file input is driven by the button beside it. `display: none` would take
+   it out of the accessibility tree along with its label, so it is clipped
+   instead — invisible, still focusable, still announced. */
+.hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Selection is carried by fill and weight rather than a tick or an accent —
+   there is no brand colour in this app, and borrowing a temperature for "on"
+   would make a preference look like a piece of learning data. */
+.choice[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.choice[aria-checked="true"] b {
+  color: var(--ground);
+}
+
+.choice[aria-checked="true"]:hover {
+  background: var(--ink);
+  opacity: 0.92;
+}
+
+.days .choice {
+  flex: 0 0 auto;
+  min-width: 34px;
+  align-items: center;
+  padding: 9px 0;
+}
+
+.dials {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.dial {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.dial select {
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.dial select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.setup .sub {
+  margin-top: 9px;
+  line-height: 1.5;
+}
+
+/* ── the floating glass navbar ────────────────────────────────────────── */
+
+.navbar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 15px;
+  display: flex;
+  gap: 1px;
+  padding: 4px;
+  border-radius: 21px;
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--lift);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  z-index: 5;
+}
+
+.nav-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: 500 11.5px var(--sans);
+  letter-spacing: -0.005em;
+  color: var(--ink-soft);
+  padding: 7px 16px 6px;
+  border-radius: 17px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: color 160ms ease, background 160ms ease;
+}
+.nav-btn .dot {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.nav-btn[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--surface);
+}
+.nav-btn[aria-selected="true"] .dot {
+  opacity: 1;
+}
+.nav-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.fault {
+  position: absolute;
+  inset: auto 13px 84px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  border-left: 3px solid var(--t-cooling);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+  z-index: 6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

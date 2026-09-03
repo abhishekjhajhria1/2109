@@ -1,0 +1,1458 @@
+//! The C ABI boundary - what iOS, Android and desktop call.
+//!
+//! This crate holds **no logic and no wire format**. It turns the functions in
+//! `brain-wire` into a C ABI and does nothing else, so a phone and the browser
+//! extension get byte-identical answers from the same log (I-9). See ADR-0019.
+//!
+//! ```text
+//!   Swift / Kotlin / Dart  ──C ABI──>  brain-ffi  ──>  brain-wire  ──>  Session
+//! ```
+//!
+//! Plain `extern "C"` with JSON strings, rather than UniFFI or
+//! flutter_rust_bridge. Three reasons: this repo already proves the
+//! JSON-over-a-narrow-boundary pattern works, a C ABI is callable from Dart
+//! FFI, Swift and JNI *without a code generator in the build*, and a generator
+//! is one more thing to be broken at 2am for a boundary this small.
+//!
+//! # The rules, and they are not negotiable
+//!
+//! **1. Every non-null `char *` this library returns must be freed with
+//! [`brain_string_free`]. No exceptions** - not the payloads, not the error
+//! messages. One rule with no special cases is a rule a Swift developer can
+//! actually follow at 4pm on a Friday.
+//!
+//! **2. Null means failure.** Every function returning a pointer returns null
+//! on failure, and [`brain_last_error`] then returns why. The error is stored
+//! on the handle, not in a thread-local, so two threads with two handles cannot
+//! overwrite each other's explanation.
+//!
+//! **3. Every pointer argument is checked.** Passing null anywhere returns a
+//! failure rather than dereferencing it. A crash in someone's app that traces
+//! back to our library is worth more than the branch costs.
+//!
+//! # Panics
+//!
+//! A Rust panic unwinding across a C ABI boundary is undefined behaviour, so
+//! every entry point below wraps its work in [`std::panic::catch_unwind`].
+//!
+//! **That net has a hole in release builds, and it is deliberate.** The
+//! workspace sets `panic = "abort"` for release (see the root `Cargo.toml`,
+//! where it exists to keep the WASM bundle small), and an aborting panic cannot
+//! be caught by anything. So in a shipped app a panic in the core takes the
+//! host process down. `catch_unwind` still earns its place - it holds in debug
+//! and test builds, which is where the tests below prove containment, and it
+//! means the day the profile changes nothing has to be revisited. The real
+//! answer is that the core must not panic, and that is a property of the core.
+//!
+//! # Threading
+//!
+//! A `Brain` is not `Sync` and this library does no locking. One handle per
+//! thread, or the caller serialises access. Two handles over the same stored
+//! log is fine - that is just two replays of the same ops.
+
+use brain_core::session::Session;
+use brain_store::FileLog;
+use std::ffi::{c_char, CStr, CString};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+/// An opaque handle. Create with [`brain_new`], destroy with [`brain_free`].
+///
+/// The last error lives here rather than in a thread-local so that its lifetime
+/// is obviously tied to the thing that produced it.
+pub struct Brain {
+    session: Session,
+    last_error: Option<String>,
+    /// Where ops are persisted, if this handle was opened rather than created.
+    ///
+    /// `None` means everything lives in memory and dies with the handle, which
+    /// is what [`brain_new`] gives you and what tests want.
+    store: Option<FileLog>,
+}
+
+impl Brain {
+    /// Mirrors ops the session has already committed into the file.
+    ///
+    /// The session mints the positions; the store only records them. Doing it
+    /// the other way round - letting the file mint too - would give one op two
+    /// different positions and is the shape of the bug that once ate the
+    /// extension's log.
+    fn persist(&mut self, ops: &[brain_core::Op]) -> Result<(), String> {
+        match &mut self.store {
+            Some(store) => store.store(ops).map(|_| ()).map_err(|error| error.to_string()),
+            None => Ok(()),
+        }
+    }
+}
+
+// ---- helpers, none of them public ----
+
+/// Turns an owned `String` into a pointer the caller must free.
+fn hand_over(text: String) -> *mut c_char {
+    match CString::new(text) {
+        Ok(owned) => owned.into_raw(),
+        // Only reachable if a reply contains a NUL byte, which JSON cannot.
+        // Returning null is still correct: the caller checks it either way.
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+/// Reads a C string argument, or `None` if it is null or not UTF-8.
+///
+/// # Safety
+/// `text` must be null or a valid NUL-terminated string.
+unsafe fn borrow<'a>(text: *const c_char) -> Option<&'a str> {
+    if text.is_null() {
+        return None;
+    }
+    CStr::from_ptr(text).to_str().ok()
+}
+
+/// Runs `work` against the handle, catching panics and recording failures.
+///
+/// # Safety
+/// `handle` must be null or a pointer from [`brain_new`] that has not been freed.
+unsafe fn answering(
+    handle: *mut Brain,
+    what: &str,
+    work: impl FnOnce(&mut Brain) -> Result<String, String>,
+) -> *mut c_char {
+    let Some(brain) = handle.as_mut() else {
+        return std::ptr::null_mut();
+    };
+
+    brain.last_error = None;
+
+    match catch_unwind(AssertUnwindSafe(|| work(brain))) {
+        Ok(Ok(reply)) => hand_over(reply),
+        Ok(Err(why)) => {
+            brain.last_error = Some(why);
+            std::ptr::null_mut()
+        }
+        Err(_) => {
+            brain.last_error =
+                Some(format!("{what} panicked; this is a bug in the core, not in the caller"));
+            std::ptr::null_mut()
+        }
+    }
+}
+
+// ---- lifecycle ----
+
+/// Creates an empty brain. Returns null only if allocation fails.
+///
+/// # Safety
+/// The returned pointer must be freed exactly once with [`brain_free`].
+#[no_mangle]
+pub extern "C" fn brain_new() -> *mut Brain {
+    match catch_unwind(|| Brain { session: Session::new(), last_error: None, store: None }) {
+        Ok(brain) => Box::into_raw(Box::new(brain)),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+/// Opens a brain backed by a file, replaying whatever is already there.
+///
+/// **This is what an app should call.** It replaces `brain_new` plus your own
+/// storage plus `brain_load`: the file is created if it is missing, its parent
+/// directories along with it, every op in it is replayed, and from then on
+/// every op is written through before the call returns.
+///
+/// Pass a path inside your app's private directory - `Application Support` on
+/// iOS, `filesDir` on Android. Anything ending `.jsonl` by convention; it is a
+/// text file with one op per line and nothing stops you reading it.
+///
+/// Returns null if the file cannot be opened or is damaged in a way that cannot
+/// be repaired. There is no handle to hang the reason on in that case, so the
+/// reason is written to stderr - which lands in Logcat and in the Xcode console.
+///
+/// A crash mid-write costs the op that was in flight and nothing else; the next
+/// open repairs the tail. `brain_recovered` says whether that happened.
+///
+/// # Safety
+/// `path` must be a valid NUL-terminated string. The returned pointer must be
+/// freed exactly once with [`brain_free`].
+#[no_mangle]
+pub unsafe extern "C" fn brain_open(path: *const c_char) -> *mut Brain {
+    let Some(path) = borrow(path) else {
+        eprintln!("[brain] brain_open: the path was null or not valid UTF-8");
+        return std::ptr::null_mut();
+    };
+    let path = path.to_owned();
+
+    let built = catch_unwind(move || -> Result<Brain, String> {
+        let store = FileLog::open(&path).map_err(|error| error.to_string())?;
+
+        let mut session = Session::new();
+        // Straight from the decoded ops rather than through JSON. They were
+        // decoded on the way in; re-encoding them so the session can decode
+        // them again would double the cost of every launch.
+        session.absorb(store.iter().cloned().collect()).map_err(|error| error.to_string())?;
+
+        Ok(Brain { session, last_error: None, store: Some(store) })
+    });
+
+    match built {
+        Ok(Ok(brain)) => Box::into_raw(Box::new(brain)),
+        Ok(Err(why)) => {
+            eprintln!("[brain] brain_open: {why}");
+            std::ptr::null_mut()
+        }
+        Err(_) => {
+            eprintln!("[brain] brain_open panicked; this is a bug in the core");
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// How many bytes an interrupted write cost when this handle was opened.
+///
+/// Zero for a clean open, for an in-memory handle, and for a null one. Non-zero
+/// means the app or the device stopped mid-append and the partial op was
+/// discarded — usually the review someone was part-way through. Worth
+/// surfacing rather than swallowing.
+///
+/// # Safety
+/// `handle` must be null or live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_recovered(handle: *mut Brain) -> u64 {
+    match handle.as_ref() {
+        Some(brain) => match &brain.store {
+            Some(store) => store.recovered().map(|it| it.bytes).unwrap_or(0),
+            None => 0,
+        },
+        None => 0,
+    }
+}
+
+/// Destroys a brain. Null is accepted and ignored.
+///
+/// # Safety
+/// `handle` must come from [`brain_new`] and must not be used afterwards.
+/// Freeing twice is undefined behaviour, as it is for any C allocator.
+#[no_mangle]
+pub unsafe extern "C" fn brain_free(handle: *mut Brain) {
+    if !handle.is_null() {
+        drop(Box::from_raw(handle));
+    }
+}
+
+/// Why the last call on this handle returned null, or null if it succeeded.
+///
+/// # Safety
+/// `handle` must be null or a live pointer from [`brain_new`]. The returned
+/// string is owned by the caller and must be freed with [`brain_string_free`].
+#[no_mangle]
+pub unsafe extern "C" fn brain_last_error(handle: *mut Brain) -> *mut c_char {
+    let Some(brain) = handle.as_ref() else {
+        return std::ptr::null_mut();
+    };
+
+    match &brain.last_error {
+        Some(why) => hand_over(why.clone()),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Frees a string this library returned. Null is accepted and ignored.
+///
+/// # Safety
+/// `text` must be null or a pointer this library returned and that has not
+/// already been freed.
+#[no_mangle]
+pub unsafe extern "C" fn brain_string_free(text: *mut c_char) {
+    if !text.is_null() {
+        drop(CString::from_raw(text));
+    }
+}
+
+/// The op schema this build speaks. Never fails.
+#[no_mangle]
+pub extern "C" fn brain_schema_version() -> u32 {
+    brain_core::SCHEMA_VERSION
+}
+
+// ---- writing ----
+
+/// Replays stored ops, migrating them forward first.
+///
+/// Returns how many were replayed, or **-1** on failure - see
+/// [`brain_last_error`]. A log from a newer build is refused rather than
+/// guessed at.
+///
+/// # Safety
+/// `handle` must be live; `ops_json` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_load(
+    handle: *mut Brain,
+    stored_version: u32,
+    ops_json: *const c_char,
+) -> i64 {
+    let Some(brain) = handle.as_mut() else {
+        return -1;
+    };
+    brain.last_error = None;
+
+    let Some(ops) = borrow(ops_json) else {
+        brain.last_error = Some("ops_json was null or not valid UTF-8".to_owned());
+        return -1;
+    };
+
+    match catch_unwind(AssertUnwindSafe(|| {
+        brain_wire::load(&mut brain.session, stored_version, ops)
+    })) {
+        Ok(Ok(count)) => count as i64,
+        Ok(Err(why)) => {
+            brain.last_error = Some(why);
+            -1
+        }
+        Err(_) => {
+            brain.last_error = Some("load panicked; this is a bug in the core".to_owned());
+            -1
+        }
+    }
+}
+
+/// Records something that happened, returning the committed op to persist.
+///
+/// # Safety
+/// `handle` must be live; `pending_json` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_append(
+    handle: *mut Brain,
+    pending_json: *const c_char,
+) -> *mut c_char {
+    let pending = borrow(pending_json).map(str::to_owned);
+    answering(handle, "append", move |brain| {
+        let pending = pending.ok_or("pending_json was null or not valid UTF-8")?;
+        let committed = brain_wire::append(&mut brain.session, &pending)?;
+
+        // Written through before this returns, so an app killed the instant
+        // after a review still has the review. One fsync per user action is the
+        // right trade for the one thing here that cannot be rebuilt.
+        //
+        // Decoding the op back out of the string it was just encoded into looks
+        // wasteful and is not worth avoiding: it is a couple of hundred bytes,
+        // against an fsync three orders of magnitude more expensive sitting
+        // right behind it.
+        let op: brain_core::Op = serde_json::from_str(&committed)
+            .map_err(|e| format!("the core returned an op that will not decode: {e}"))?;
+        brain.persist(&[op])?;
+
+        Ok(committed)
+    })
+}
+
+/// Answers one card: writes the review, and the card itself if it is new.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_review(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    card_id: *const c_char,
+    grade: u8,
+    took_ms: u32,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let card_id = borrow(card_id).map(str::to_owned);
+
+    answering(handle, "review", move |brain| {
+        let op_id = op_id.ok_or("op_id was null or not valid UTF-8")?;
+        let card_id = card_id.ok_or("card_id was null or not valid UTF-8")?;
+
+        let pending: Vec<serde_json::Value> = serde_json::from_str(&brain_wire::review_ops(
+            &brain.session,
+            &op_id,
+            at_ms,
+            &card_id,
+            grade,
+            took_ms,
+        )?)
+        .map_err(|e| format!("the core returned ops that will not decode: {e}"))?;
+
+        // Recorded in the order given - creation before review, never the
+        // other way round - then written through together. One user action,
+        // one fsync: a crash between two separate writes would leave a review
+        // of a card that does not exist, which every projection would drop.
+        let mut committed = Vec::with_capacity(pending.len());
+        for op in &pending {
+            let json = serde_json::to_string(op)
+                .map_err(|e| format!("could not re-encode an op: {e}"))?;
+            let done = brain_wire::append(&mut brain.session, &json)?;
+            committed.push(
+                serde_json::from_str::<brain_core::Op>(&done).map_err(|e| {
+                    format!("the core returned an op that will not decode: {e}")
+                })?,
+            );
+        }
+
+        brain.persist(&committed)?;
+
+        serde_json::to_string(&committed)
+            .map_err(|e| format!("could not encode the committed ops: {e}"))
+    })
+}
+
+/// Builds a `CardCreated` op for the caller to pass to [`brain_append`].
+///
+/// Separate from [`brain_review`] because making a card and answering one are
+/// different acts: this is what a note or a highlight turns into.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_card_created_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    card_id: *const c_char,
+    concept: *const c_char,
+    prompt: *const c_char,
+    answer: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let card_id = borrow(card_id).map(str::to_owned);
+    let concept = borrow(concept).map(str::to_owned);
+    let prompt = borrow(prompt).map(str::to_owned);
+    let answer = borrow(answer).map(str::to_owned);
+
+    answering(handle, "card_created_op", move |_| {
+        brain_wire::card_created_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &card_id.ok_or("card_id was null or not valid UTF-8")?,
+            &concept.ok_or("concept was null or not valid UTF-8")?,
+            &prompt.ok_or("prompt was null or not valid UTF-8")?,
+            &answer.ok_or("answer was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The whole disclosure policy, and where the reader stands on it.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ladder(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "ladder", |brain| brain_wire::ladder(&brain.session, now_ms))
+}
+
+/// Builds a `FeatureEnabled` op for the caller to pass to [`brain_append`].
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_feature_enabled_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    feature: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let feature = borrow(feature).map(str::to_owned);
+
+    answering(handle, "feature_enabled_op", move |_| {
+        brain_wire::feature_enabled_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &feature.ok_or("feature was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `FeatureDismissed` op for the caller to pass to [`brain_append`].
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_feature_dismissed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    feature: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let feature = borrow(feature).map(str::to_owned);
+
+    answering(handle, "feature_dismissed_op", move |_| {
+        brain_wire::feature_dismissed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &feature.ok_or("feature was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Everything saved, in its three states.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_library(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "library", |brain| brain_wire::library(&brain.session))
+}
+
+/// Everything one concept's sheet shows, in one call.
+///
+/// # Safety
+/// `handle` must be live; `concept` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_concept(
+    handle: *mut Brain,
+    concept: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let concept = borrow(concept).map(str::to_owned);
+
+    answering(handle, "concept", move |brain| {
+        let concept = concept.ok_or("concept was null or not valid UTF-8")?;
+        brain_wire::concept(&brain.session, &concept, now_ms)
+    })
+}
+
+/// Every exam the loaded content knows, and where the reader stands.
+///
+/// What the first-launch picker is built from.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_exams(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "exams", |brain| brain_wire::exams(&brain.session))
+}
+
+/// Builds an `ExamChosen` op for the caller to pass to [`brain_append`].
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_exam_chosen_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    exam: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let exam = borrow(exam).map(str::to_owned);
+
+    answering(handle, "exam_chosen_op", move |_| {
+        brain_wire::exam_chosen_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &exam.ok_or("exam was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds an `ExamDropped` op for the caller to pass to [`brain_append`].
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_exam_dropped_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    exam: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let exam = borrow(exam).map(str::to_owned);
+
+    answering(handle, "exam_dropped_op", move |_| {
+        brain_wire::exam_dropped_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &exam.ok_or("exam was null or not valid UTF-8")?,
+        )
+    })
+}
+
+// ---- the party ----
+
+/// Who is in the party, in the order they must be drawn, and what they see.
+///
+/// Carries no liveness: whether somebody showed up today comes from the server
+/// and is cached by the surface, never stored here. See ADR-0033.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_party(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "party", |brain| brain_wire::party(&brain.session))
+}
+
+/// Builds a `PartnerPinned` op for the caller to pass to [`brain_append`].
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_partner_pinned_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    partner: *const c_char,
+    name: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let partner = borrow(partner).map(str::to_owned);
+    let name = borrow(name).map(str::to_owned);
+
+    answering(handle, "partner_pinned_op", move |_| {
+        brain_wire::partner_pinned_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &partner.ok_or("partner was null or not valid UTF-8")?,
+            &name.ok_or("name was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `PartnerReleased` op for the caller to pass to [`brain_append`].
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_partner_released_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    partner: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let partner = borrow(partner).map(str::to_owned);
+
+    answering(handle, "partner_released_op", move |_| {
+        brain_wire::partner_released_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &partner.ok_or("partner was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `SharingAllowed` op for the caller to pass to [`brain_append`].
+///
+/// `grain` is `"nothing"`, `"shape"` or `"warmth"`. An unrecognised value is an
+/// error rather than a default, because both plausible defaults are wrong on
+/// opposite sides of a consent decision.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_sharing_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    grain: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let grain = borrow(grain).map(str::to_owned);
+
+    answering(handle, "sharing_allowed_op", move |_| {
+        brain_wire::sharing_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &grain.ok_or("grain was null or not valid UTF-8")?,
+        )
+    })
+}
+
+// ---- sync ----
+
+/// Everything after `after`, up to `limit` ops, ready to send to a server.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ops_since(
+    handle: *mut Brain,
+    after: u64,
+    limit: u32,
+) -> *mut c_char {
+    answering(handle, "ops_since", move |brain| {
+        brain_wire::ops_since(&brain.session, after, limit as usize)
+    })
+}
+
+/// Folds ops pulled from a server in, and writes the new ones through.
+///
+/// # Safety
+/// `handle` must be live; `ops_json` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_merge(
+    handle: *mut Brain,
+    ops_json: *const c_char,
+) -> *mut c_char {
+    let ops = borrow(ops_json).map(str::to_owned);
+    answering(handle, "merge", move |brain| {
+        let ops = ops.ok_or("ops_json was null or not valid UTF-8")?;
+        let reply = brain_wire::merge(&mut brain.session, &ops)?;
+
+        // Persisted here rather than left to the caller. A merged op that is
+        // not written through is one this device forgets on the next cold
+        // start and then pulls again forever - the cursor moved, the file did
+        // not, and nothing anywhere would report it.
+        let taken: Merged = serde_json::from_str(&reply)
+            .map_err(|e| format!("the core returned ops that will not decode: {e}"))?;
+        brain.persist(&taken.ops)?;
+
+        Ok(reply)
+    })
+}
+
+/// Just enough of the merge reply to persist what it took.
+#[derive(serde::Deserialize)]
+struct Merged {
+    ops: Vec<brain_core::Op>,
+}
+
+// ---- reading ----
+
+/// Everything a home screen needs, in one call.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_today(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "today", |brain| brain_wire::today(&brain.session, now_ms))
+}
+
+/// Where the reader stands with the app, and how long they have stood there.
+///
+/// The one call a surface needs to decide how much of itself to draw. Takes the
+/// clock offset because "days you showed up" is a fact about somebody's life
+/// rather than about a moment - a person who studies at 11pm has not shown up
+/// twice when midnight passes mid-session.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_phase(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "phase", |brain| {
+        brain_wire::phase(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
+/// The inbox, newest first.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_inbox(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "inbox", |brain| brain_wire::inbox(&brain.session))
+}
+
+/// Concepts and their temperatures, for drawing the map.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_map_nodes(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "map_nodes", |brain| brain_wire::map_nodes(&brain.session, now_ms))
+}
+
+/// The roadmap: what to learn, in three bands.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_roadmap(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "roadmap", |brain| brain_wire::roadmap(&brain.session, now_ms))
+}
+
+/// The review queue, each card ready to be asked.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_due_cards(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "due_cards", |brain| brain_wire::due_cards(&brain.session, now_ms))
+}
+
+/// The review queue, ordered by what each card is worth **on exam day**.
+///
+/// Identical to `brain_due_cards` when no exam date is set - there is no such
+/// thing as exam value without an exam.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_worth_doing(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "worth_doing", |brain| brain_wire::worth_doing(&brain.session, now_ms))
+}
+
+/// What the exam looks like from here, assuming no further study.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_outlook(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "outlook", |brain| brain_wire::outlook(&brain.session, now_ms))
+}
+
+/// The four calibrations, each null until there is enough history for it.
+///
+/// Takes no `now_ms`: every one of them is a fold over the whole log and none
+/// of them is a question about the present moment.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_calibration(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "calibration", |brain| brain_wire::calibration(&brain.session))
+}
+
+/// One workings page: how a thing works, at this reader's temperature.
+///
+/// # Safety
+/// `handle` must be live; `concept` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_workings(
+    handle: *mut Brain,
+    concept: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let concept = borrow(concept).map(str::to_owned);
+    answering(handle, "workings", move |brain| {
+        let concept = concept.ok_or("concept was null or not valid UTF-8")?;
+        brain_wire::workings(&brain.session, &concept, now_ms)
+    })
+}
+
+/// What every concept is called: an object of id to title.
+///
+/// The one answer, so a surface stops working it out from the id. See
+/// ADR-0026.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_titles(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "titles", |brain| brain_wire::titles(&brain.session))
+}
+
+/// The concepts a stretch of prose names, and which of them are new.
+///
+/// Called on every partial transcript while somebody is speaking, and on the
+/// text of a photographed page or a captured article. `known_json` is a JSON
+/// array of concept ids the caller has already lit; pass `[]` the first time.
+///
+/// # Safety
+/// `handle` must be live; `said` and `known_json` must be valid NUL-terminated
+/// strings.
+#[no_mangle]
+pub unsafe extern "C" fn brain_heard(
+    handle: *mut Brain,
+    said: *const c_char,
+    known_json: *const c_char,
+) -> *mut c_char {
+    let said = borrow(said).map(str::to_owned);
+    let known = borrow(known_json).map(str::to_owned);
+    answering(handle, "heard", move |brain| {
+        let said = said.ok_or("said was null or not valid UTF-8")?;
+        let known = known.ok_or("known was null or not valid UTF-8")?;
+        let known: Vec<String> = serde_json::from_str(&known)
+            .map_err(|error| format!("known must be a JSON array of concept ids: {error}"))?;
+        brain_wire::heard(&brain.session, &said, &known)
+    })
+}
+
+/// A transcript, cleaned up the way the speaker would have typed it.
+///
+/// # Safety
+/// `handle` must be live; `said` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_polish(handle: *mut Brain, said: *const c_char) -> *mut c_char {
+    let said = borrow(said).map(str::to_owned);
+    answering(handle, "polish", move |brain| {
+        let said = said.ok_or("said was null or not valid UTF-8")?;
+        brain_wire::polish(&brain.session, &said)
+    })
+}
+
+/// Reads a page of OCR lines into paragraphs, in reading order.
+///
+/// `scan_json` is what iOS Vision and Android ML Kit both produce, as a JSON
+/// array of `{text, left, top, right, bottom}`. Y increases downward.
+///
+/// # Safety
+/// `handle` must be live; `scan_json` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_read_scan(
+    handle: *mut Brain,
+    scan_json: *const c_char,
+) -> *mut c_char {
+    let scan = borrow(scan_json).map(str::to_owned);
+    answering(handle, "read_scan", move |brain| {
+        let scan = scan.ok_or("scan was null or not valid UTF-8")?;
+        brain_wire::read_scan(&brain.session, &scan)
+    })
+}
+
+/// Reads a screenshot: the page, with the app it was taken in removed, placed
+/// against what this reader knows.
+///
+/// Same input as `brain_read_scan`. Writes nothing - the op is written when the
+/// person presses save.
+///
+/// # Safety
+/// `handle` must be live; `scan_json` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_read_shot(
+    handle: *mut Brain,
+    scan_json: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let scan = borrow(scan_json).map(str::to_owned);
+    answering(handle, "read_shot", move |brain| {
+        let scan = scan.ok_or("scan was null or not valid UTF-8")?;
+        brain_wire::read_shot(&brain.session, &scan, now_ms)
+    })
+}
+
+/// What a free-recall attempt about a concept expects to hear.
+///
+/// # Safety
+/// `handle` must be live; `concept` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_recall_prompt(
+    handle: *mut Brain,
+    concept: *const c_char,
+) -> *mut c_char {
+    let concept = borrow(concept).map(str::to_owned);
+    answering(handle, "recall_prompt", move |brain| {
+        let concept = concept.ok_or("concept was null or not valid UTF-8")?;
+        brain_wire::recall_prompt(&brain.session, &concept)
+    })
+}
+
+/// Marks a spoken free-recall attempt: covered, missed, and a grade to record.
+///
+/// # Safety
+/// `handle` must be live; `concept` and `said` must be valid NUL-terminated
+/// strings.
+#[no_mangle]
+pub unsafe extern "C" fn brain_mark_recall(
+    handle: *mut Brain,
+    concept: *const c_char,
+    said: *const c_char,
+) -> *mut c_char {
+    let concept = borrow(concept).map(str::to_owned);
+    let said = borrow(said).map(str::to_owned);
+    answering(handle, "mark_recall", move |brain| {
+        let concept = concept.ok_or("concept was null or not valid UTF-8")?;
+        let said = said.ok_or("said was null or not valid UTF-8")?;
+        brain_wire::mark_recall(&brain.session, &concept, &said)
+    })
+}
+
+/// The companion: one thing worth saying, and what to do with the time.
+///
+/// `utc_offset_minutes` is the caller's own offset, positive east of UTC. The
+/// core holds no timezone, so anything needing one takes it as an argument.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_check_in(
+    handle: *mut Brain,
+    now_ms: f64,
+    minutes: u32,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "check_in", |brain| {
+        brain_wire::check_in(&brain.session, now_ms, minutes, utc_offset_minutes)
+    })
+}
+
+/// When the user said they mean to work, and for how long.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_routine(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "routine", |brain| brain_wire::routine(&brain.session))
+}
+
+/// Whether the user allowed activity signals to be used.
+///
+/// Returns false for a null handle, which is the safe answer: rule 4 of
+/// `AGENTS.md` says a signal is never read without a recorded grant, and a
+/// broken handle has certainly not granted anything.
+///
+/// # Safety
+/// `handle` must be null or live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_may_watch(handle: *mut Brain) -> bool {
+    match handle.as_ref() {
+        Some(brain) => brain_wire::may_watch(&brain.session),
+        None => false,
+    }
+}
+
+/// How many ops are held, or -1 for a null handle.
+///
+/// # Safety
+/// `handle` must be null or live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_op_count(handle: *mut Brain) -> i64 {
+    match handle.as_ref() {
+        Some(brain) => brain_wire::op_count(&brain.session) as i64,
+        None => -1,
+    }
+}
+
+// ---- the record, out and back in ----
+
+/// Packs the whole log into a portable archive.
+///
+/// The one call linear in the size of the log that returns all of it. Treat it
+/// as a file write, not a query - on a phone, off the UI thread.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_export(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "export", |brain| brain_wire::export(&brain.session, now_ms))
+}
+
+/// Merges an archive back in. Never destroys anything.
+///
+/// # Safety
+/// `handle` must be live; `archive_json` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_import(
+    handle: *mut Brain,
+    archive_json: *const c_char,
+) -> *mut c_char {
+    let archive = borrow(archive_json).map(str::to_owned);
+    answering(handle, "import", move |brain| {
+        let archive = archive.ok_or("archive_json was null or not valid UTF-8")?;
+        let outcome = brain_wire::import(&mut brain.session, &archive)?;
+
+        // Only the ops the import actually took, written in one batch and one
+        // fsync. Restoring a backup of forty thousand ops with a sync each
+        // would take minutes; this takes the same time as writing the file.
+        #[derive(serde::Deserialize)]
+        struct Took {
+            ops: Vec<brain_core::Op>,
+        }
+        let took: Took = serde_json::from_str(&outcome)
+            .map_err(|e| format!("the core returned an import that will not decode: {e}"))?;
+        brain.persist(&took.ops)?;
+
+        Ok(outcome)
+    })
+}
+
+/// Loads a syllabus bundle: which concepts exist, and how they relate.
+///
+/// **Content, not user data.** Nothing is written to the log, no projection is
+/// rebuilt, and no temperature changes - the reader's history is untouched and
+/// concepts new to this bundle simply begin unlit. Call it once at startup,
+/// before the first screen asks anything, and again whenever the content
+/// updates.
+///
+/// Without it the core runs on an empty graph: an empty map, no prerequisites,
+/// and explainer pages with nothing on them.
+///
+/// # Safety
+/// `handle` must be live; `content_json` must be a valid NUL-terminated string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_load_content(
+    handle: *mut Brain,
+    content_json: *const c_char,
+) -> *mut c_char {
+    let content = borrow(content_json).map(str::to_owned);
+    answering(handle, "load_content", move |brain| {
+        let content = content.ok_or("content_json was null or not valid UTF-8")?;
+        brain_wire::load_content(&mut brain.session, &content)
+    })
+}
+
+// ---- the fitted model ----
+
+/// Fits the forgetting curve to this user and rebuilds against it.
+///
+/// `steps` is a budget in **candidate values, never milliseconds**, so a slow
+/// phone and a fast desktop given the same number reach the same curve. Pass 0
+/// for the default. Costs a full replay: run it on a background task with a
+/// charging constraint, never on a screen open.
+///
+/// Returns the JSON `null` when there is not enough history or nothing to gain
+/// - which is a successful answer, not a failure, and is not a null pointer.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_refit(handle: *mut Brain, steps: u32) -> *mut c_char {
+    answering(handle, "refit", |brain| brain_wire::refit(&mut brain.session, steps))
+}
+
+/// How many review outcomes are available to fit against, and how many are
+/// needed.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_fit_progress(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "fit_progress", |brain| brain_wire::fit_progress(&brain.session))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Reads a reply and frees it, the way a caller must.
+    ///
+    /// # Safety
+    /// `text` must be a pointer this library returned.
+    unsafe fn take(text: *mut c_char) -> Option<String> {
+        if text.is_null() {
+            return None;
+        }
+        let owned = CStr::from_ptr(text).to_str().expect("valid UTF-8").to_owned();
+        brain_string_free(text);
+        Some(owned)
+    }
+
+    fn c(text: &str) -> CString {
+        CString::new(text).expect("no NUL")
+    }
+
+    fn capture(n: u64) -> String {
+        format!(
+            r#"{{"id":"op-{n}","at":{n}000,"kind":{{"op":"capture_saved","capture":"cap-{n}",
+               "url":"https://example.test/{n}","title":"Item {n}","kind":"article",
+               "content_hash":"hash-{n}","words":440}}}}"#
+        )
+    }
+
+    #[test]
+    fn a_brain_can_be_made_used_and_freed() {
+        unsafe {
+            let brain = brain_new();
+            assert!(!brain.is_null());
+
+            let committed = take(brain_append(brain, c(&capture(1)).as_ptr()));
+            assert!(committed.expect("appends").contains("\"seq\":1"));
+            assert_eq!(brain_op_count(brain), 1);
+
+            let today = take(brain_today(brain, 9_000.0)).expect("answers");
+            assert!(today.contains("\"inbox_count\":1"), "got {today}");
+
+            brain_free(brain);
+        }
+    }
+
+    /// Rule 3. Every one of these would be a crash in someone's app.
+    #[test]
+    fn every_entry_point_survives_a_null_handle() {
+        unsafe {
+            assert!(brain_today(std::ptr::null_mut(), 0.0).is_null());
+            assert!(brain_inbox(std::ptr::null_mut()).is_null());
+            assert!(brain_map_nodes(std::ptr::null_mut(), 0.0).is_null());
+            assert!(brain_due_cards(std::ptr::null_mut(), 0.0).is_null());
+            assert!(brain_check_in(std::ptr::null_mut(), 0.0, 30, 0).is_null());
+            assert!(brain_routine(std::ptr::null_mut()).is_null());
+            assert!(brain_export(std::ptr::null_mut(), 0.0).is_null());
+            assert!(brain_refit(std::ptr::null_mut(), 0).is_null());
+            assert!(brain_fit_progress(std::ptr::null_mut()).is_null());
+            assert!(brain_last_error(std::ptr::null_mut()).is_null());
+            assert!(brain_append(std::ptr::null_mut(), c("{}").as_ptr()).is_null());
+            assert!(brain_import(std::ptr::null_mut(), c("{}").as_ptr()).is_null());
+            assert!(brain_workings(std::ptr::null_mut(), c("x").as_ptr(), 0.0).is_null());
+
+            assert_eq!(brain_load(std::ptr::null_mut(), 1, c("[]").as_ptr()), -1);
+            assert_eq!(brain_op_count(std::ptr::null_mut()), -1);
+            assert!(
+                !brain_may_watch(std::ptr::null_mut()),
+                "a broken handle consents to nothing"
+            );
+
+            // And freeing null is a no-op rather than a crash.
+            brain_free(std::ptr::null_mut());
+            brain_string_free(std::ptr::null_mut());
+        }
+    }
+
+    #[test]
+    fn a_null_string_argument_is_a_failure_and_not_a_crash() {
+        unsafe {
+            let brain = brain_new();
+
+            assert!(brain_append(brain, std::ptr::null()).is_null());
+            let why = take(brain_last_error(brain)).expect("says why");
+            assert!(why.contains("null"), "got {why}");
+
+            assert_eq!(brain_load(brain, 1, std::ptr::null()), -1);
+            assert!(brain_workings(brain, std::ptr::null(), 0.0).is_null());
+            assert!(brain_import(brain, std::ptr::null()).is_null());
+
+            brain_free(brain);
+        }
+    }
+
+    #[test]
+    fn a_failure_returns_null_and_then_explains_itself() {
+        unsafe {
+            let brain = brain_new();
+
+            assert!(brain_append(brain, c("not an op").as_ptr()).is_null());
+            let why = take(brain_last_error(brain)).expect("says why");
+            assert!(why.contains("malformed op"), "got {why}");
+
+            // And a success clears it, so nobody reads a stale explanation.
+            assert!(!brain_append(brain, c(&capture(1)).as_ptr()).is_null());
+            assert!(brain_last_error(brain).is_null(), "a success left an error behind");
+
+            brain_free(brain);
+        }
+    }
+
+    /// Only holds while `panic = unwind`, which is the test profile. In a
+    /// release build the workspace aborts instead - see the module docs.
+    #[test]
+    fn a_panic_inside_the_core_does_not_cross_the_boundary() {
+        unsafe {
+            let brain = brain_new();
+
+            let caught = answering(brain, "a deliberate test", |_| {
+                panic!("this must not reach the caller");
+            });
+
+            assert!(caught.is_null());
+            let why = take(brain_last_error(brain)).expect("says why");
+            assert!(why.contains("panicked"), "got {why}");
+
+            // Still usable afterwards.
+            assert!(!brain_today(brain, 0.0).is_null());
+            brain_free(brain);
+        }
+    }
+
+    #[test]
+    fn a_log_survives_a_round_trip_through_the_c_boundary() {
+        unsafe {
+            let brain = brain_new();
+            for n in 1..=3 {
+                brain_append(brain, c(&capture(n)).as_ptr());
+            }
+
+            let archive = take(brain_export(brain, 9_000.0)).expect("exports");
+
+            let restored = brain_new();
+            let outcome = take(brain_import(restored, c(&archive).as_ptr())).expect("imports");
+            assert!(outcome.contains("\"added\":3"), "got {outcome}");
+            assert_eq!(brain_op_count(restored), 3);
+
+            brain_free(brain);
+            brain_free(restored);
+        }
+    }
+
+    /// A fresh path per call, so tests never share a file.
+    fn scratch(name: &str) -> String {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let unique = NEXT.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("brain-ffi-{name}-{unique}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir.join("ops.jsonl").to_string_lossy().into_owned()
+    }
+
+    /// What an app relaunch actually is: the handle is gone, the file is not.
+    #[test]
+    fn an_opened_brain_still_knows_everything_after_a_relaunch() {
+        let path = scratch("relaunch");
+
+        unsafe {
+            let first = brain_open(c(&path).as_ptr());
+            assert!(!first.is_null(), "opening a path that does not exist yet must work");
+
+            for n in 1..=4 {
+                assert!(!brain_append(first, c(&capture(n)).as_ptr()).is_null());
+            }
+            let before = take(brain_today(first, 9_000.0)).expect("answers");
+            assert_eq!(brain_op_count(first), 4);
+            brain_free(first);
+
+            let second = brain_open(c(&path).as_ptr());
+            assert!(!second.is_null());
+            assert_eq!(brain_op_count(second), 4, "the log did not come back");
+            assert_eq!(brain_recovered(second), 0, "nothing needed repairing");
+
+            let after = take(brain_today(second, 9_000.0)).expect("answers");
+            assert_eq!(before, after, "the app came back knowing something different");
+
+            // And I-3 across the relaunch: the next op must not reuse a
+            // position the file already has a line for.
+            let next = take(brain_append(second, c(&capture(5)).as_ptr())).expect("appends");
+            assert!(next.contains("\"seq\":5"), "got {next}");
+
+            brain_free(second);
+        }
+    }
+
+    #[test]
+    fn an_in_memory_brain_persists_nothing_and_says_so_quietly() {
+        // `brain_new` is for tests and tools. It must not silently write a file
+        // somewhere, and it must not fail when asked whether it repaired one.
+        unsafe {
+            let brain = brain_new();
+            assert!(!brain_append(brain, c(&capture(1)).as_ptr()).is_null());
+            assert_eq!(brain_op_count(brain), 1);
+            assert_eq!(brain_recovered(brain), 0);
+            brain_free(brain);
+        }
+    }
+
+    #[test]
+    fn opening_a_path_that_cannot_be_used_returns_null_rather_than_crashing() {
+        unsafe {
+            assert!(brain_open(std::ptr::null()).is_null());
+
+            // A directory where a file should be.
+            let dir = std::env::temp_dir().join("brain-ffi-not-a-file");
+            let _ = std::fs::create_dir_all(&dir);
+            let as_file = dir.to_string_lossy().into_owned();
+            assert!(brain_open(c(&as_file).as_ptr()).is_null());
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+
+    #[test]
+    fn a_restored_archive_is_on_disk_before_the_call_returns() {
+        let source = scratch("restore-from");
+        let target = scratch("restore-to");
+
+        unsafe {
+            let from = brain_open(c(&source).as_ptr());
+            for n in 1..=3 {
+                brain_append(from, c(&capture(n)).as_ptr());
+            }
+            let archive = take(brain_export(from, 9_000.0)).expect("exports");
+            brain_free(from);
+
+            let to = brain_open(c(&target).as_ptr());
+            let outcome = take(brain_import(to, c(&archive).as_ptr())).expect("imports");
+            assert!(outcome.contains("\"added\":3"), "got {outcome}");
+            brain_free(to);
+
+            // The point: killed right after a restore, the restore is still there.
+            let reopened = brain_open(c(&target).as_ptr());
+            assert_eq!(brain_op_count(reopened), 3, "the restore was only in memory");
+            brain_free(reopened);
+        }
+    }
+
+    #[test]
+    fn the_file_a_phone_writes_is_readable_without_our_code() {
+        let path = scratch("legible");
+
+        unsafe {
+            let brain = brain_open(c(&path).as_ptr());
+            brain_append(brain, c(&capture(1)).as_ptr());
+            brain_free(brain);
+        }
+
+        let text = std::fs::read_to_string(&path).expect("readable");
+        assert_eq!(text.lines().count(), 1);
+        assert!(text.contains("\"cap-1\""), "got {text}");
+    }
+
+    /// I-9, made mechanical.
+    ///
+    /// The extension and the phone must give the same answer to the same
+    /// question about the same log. Every other check of that is a promise
+    /// somebody wrote in a document; this one compares the actual bytes.
+    ///
+    /// It looks tautological - both adapters call `brain_wire`, so of course
+    /// they agree - and that is exactly the point. It fails the moment somebody
+    /// "just quickly" shapes a reply inside one adapter, which is how two
+    /// surfaces drift in every codebase this has ever happened to. The test is
+    /// cheap. Two devices disagreeing about what is due is not.
+    ///
+    /// It lives on this side of the boundary because `brain-wasm` sets
+    /// `unsafe_code = "forbid"`, which is a rule worth more than the
+    /// convenience of putting the test there.
+    #[test]
+    fn the_c_and_wasm_boundaries_return_identical_bytes() {
+        use brain_wasm::Brain as Wasm;
+
+        unsafe {
+            let mut wasm = Wasm::new();
+            let ffi = brain_new();
+
+            for n in 1..=4 {
+                let op = capture(n);
+                let through_wasm = wasm.append(&op).expect("appends");
+                let through_ffi = take(brain_append(ffi, c(&op).as_ptr())).expect("appends");
+                assert_eq!(through_wasm, through_ffi, "append disagreed on op {n}");
+            }
+
+            let now = 9_000.0;
+            let same = |what: &str, left: String, right: Option<String>| {
+                assert_eq!(left, right.expect("the C boundary answered"), "{what} disagreed");
+            };
+
+            same("today", wasm.today(now).expect("t"), take(brain_today(ffi, now)));
+            same("the inbox", wasm.inbox().expect("i"), take(brain_inbox(ffi)));
+            same("the map", wasm.map_nodes(now).expect("m"), take(brain_map_nodes(ffi, now)));
+            same(
+                "the review queue, so two devices would disagree about what is due",
+                wasm.due_cards(now).expect("d"),
+                take(brain_due_cards(ffi, now)),
+            );
+            same(
+                "the companion",
+                wasm.check_in(now, 30, 0).expect("c"),
+                take(brain_check_in(ffi, now, 30, 0)),
+            );
+            same("the routine", wasm.routine().expect("r"), take(brain_routine(ffi)));
+            same("the party", wasm.party().expect("p"), take(brain_party(ffi)));
+            same(
+                "the archive, so a backup from one device would not restore on the other",
+                wasm.export(now).expect("e"),
+                take(brain_export(ffi, now)),
+            );
+
+            brain_free(ffi);
+        }
+    }
+
+    /// I-3 at the boundary a phone app will actually use: an app relaunch
+    /// replays the store, and the next op must not reuse a stored position.
+    #[test]
+    fn recording_after_a_relaunch_does_not_reuse_a_stored_position() {
+        unsafe {
+            let brain = brain_new();
+
+            // The committed ops, collected the way a phone would persist them,
+            // rather than dug back out of an archive. An earlier version of
+            // this test sliced the ops array out of the export by hand and was
+            // wrong: `serde_json` sorts object keys, so "ops" is not the last
+            // field and the slice carried `"schema":5` along with it.
+            let stored: Vec<String> = (1..=3)
+                .map(|n| take(brain_append(brain, c(&capture(n)).as_ptr())).expect("appends"))
+                .collect();
+            let ops = format!("[{}]", stored.join(","));
+
+            let relaunched = brain_new();
+            assert_eq!(brain_load(relaunched, brain_schema_version(), c(&ops).as_ptr()), 3);
+
+            let next =
+                take(brain_append(relaunched, c(&capture(4)).as_ptr())).expect("appends");
+            assert!(next.contains("\"seq\":4"), "got {next}");
+
+            brain_free(brain);
+            brain_free(relaunched);
+        }
+    }
+}

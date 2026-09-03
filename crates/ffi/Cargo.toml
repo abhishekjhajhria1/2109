@@ -1,0 +1,29 @@
+[package]
+name = "brain-ffi"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "C ABI boundary. What iOS, Android and desktop call. Holds no logic."
+
+[lib]
+# `staticlib` for iOS, where a static archive links into the app binary.
+# `cdylib` for Android, which loads a .so through the NDK.
+# `rlib` so the tests below can call these functions in-process.
+name = "brain"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+brain-core = { path = "../core" }
+brain-wire = { path = "../wire" }
+brain-store = { path = "../store" }
+serde = { workspace = true }
+serde_json = "1"
+
+[dev-dependencies]
+# Only to prove the two boundaries agree byte for byte - see the parity test.
+# Never linked into the shipped staticlib.
+brain-wasm = { path = "../wasm" }
+
+[lints.rust]
+missing_docs = "warn"

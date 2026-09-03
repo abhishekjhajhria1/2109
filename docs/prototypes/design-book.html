@@ -1,0 +1,1900 @@
+<title>Constellation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap">
+
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   CONSTELLATION — the design book, fourth edition.
+   Page chrome has its own palette. Device previews use the app's real tokens,
+   scoped to .app-day / .app-dusk / .app-night so all three can be shown at once.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --pg-ground:#eef0f5; --pg-surface:#ffffff; --pg-sunk:#e4e7ef;
+  --pg-rule:#d7dbe6; --pg-rule-soft:#e6e9f1;
+  --pg-ink:#14171f; --pg-soft:#565d70; --pg-faint:#878da0;
+  --pg-shadow:0 1px 2px rgba(20,23,31,.05), 0 12px 34px rgba(20,23,31,.07);
+  --pg-glass:rgba(255,255,255,.74); --pg-glass-e:rgba(20,23,31,.09);
+  --pg-hero:#0a0c14; --pg-code-bg:#f4f6fa;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pg-ground:#06070e; --pg-surface:#10131e; --pg-sunk:#0a0c15;
+    --pg-rule:#232838; --pg-rule-soft:#1a1e2b;
+    --pg-ink:#e9eaf3; --pg-soft:#8e94a9; --pg-faint:#666c84;
+    --pg-shadow:0 0 0 1px rgba(255,255,255,.045), 0 14px 40px rgba(0,0,0,.6);
+    --pg-glass:rgba(22,25,35,.72); --pg-glass-e:rgba(255,255,255,.09);
+    --pg-code-bg:#0c0f19;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --pg-ground:#06070e; --pg-surface:#10131e; --pg-sunk:#0a0c15;
+  --pg-rule:#232838; --pg-rule-soft:#1a1e2b;
+  --pg-ink:#e9eaf3; --pg-soft:#8e94a9; --pg-faint:#666c84;
+  --pg-shadow:0 0 0 1px rgba(255,255,255,.045), 0 14px 40px rgba(0,0,0,.6);
+  --pg-glass:rgba(22,25,35,.72); --pg-glass-e:rgba(255,255,255,.09);
+  --pg-code-bg:#0c0f19;
+  color-scheme: dark;
+}
+
+/* ── The app's three themes ─────────────────────────────────────────────── */
+.app-day {
+  --ground:#f1f3f7; --surface:#ffffff; --sunk:#e8ebf1; --hover:#f6f8fb;
+  --rule:#dbdfe8; --rule-soft:#e9ecf2;
+  --ink:#171a22; --ink-soft:#5b6274; --ink-faint:#8b91a2;
+  --t-unlit:#c8ccd8; --t-seen:#a85436; --t-encoded:#9d711f;
+  --t-mastered:#157f6b; --t-cooling:#8a4a63;
+  --d-link:rgba(23,26,34,.13);
+  --glass:rgba(255,255,255,.78); --glass-edge:rgba(23,26,34,.09);
+  --lift:0 10px 30px rgba(23,26,34,.14), 0 1px 0 rgba(255,255,255,.95) inset;
+  --panel:0 1px 2px rgba(23,26,34,.05);
+  --scrim:rgba(23,26,34,.22);
+}
+.app-dusk {
+  --ground:#191d28; --surface:#222736; --sunk:#13161f; --hover:#2a3040;
+  --rule:#333a4b; --rule-soft:#272d3b;
+  --ink:#e0e3ed; --ink-soft:#98a0b5; --ink-faint:#6e7689;
+  --t-unlit:#3c4354; --t-seen:#c4704e; --t-encoded:#d09a4f;
+  --t-mastered:#42b295; --t-cooling:#95596f;
+  --d-link:rgba(224,227,237,.12);
+  --glass:rgba(34,39,54,.74); --glass-edge:rgba(255,255,255,.07);
+  --lift:0 10px 32px rgba(0,0,0,.42), 0 1px 0 rgba(255,255,255,.04) inset;
+  --panel:0 0 0 1px rgba(255,255,255,.035);
+  --scrim:rgba(6,7,14,.42);
+}
+.app-night {
+  --ground:#06070e; --surface:#10131e; --sunk:#0a0c15; --hover:#161a27;
+  --rule:#232838; --rule-soft:#1a1e2b;
+  --ink:#e9eaf3; --ink-soft:#8e94a9; --ink-faint:#666c84;
+  --t-unlit:#2a2e3b; --t-seen:#bf6d4f; --t-encoded:#dda45c;
+  --t-mastered:#6fe0c8; --t-cooling:#9a5c78;
+  --d-link:rgba(233,234,243,.11);
+  --glass:rgba(22,25,35,.72); --glass-edge:rgba(255,255,255,.09);
+  --lift:0 10px 34px rgba(0,0,0,.62), 0 1px 0 rgba(255,255,255,.055) inset;
+  --panel:0 0 0 1px rgba(255,255,255,.045);
+  --scrim:rgba(0,0,0,.55);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin:0; background:var(--pg-ground); color:var(--pg-ink);
+  font-family:"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display {
+  font-family:Fraunces, ui-serif, Georgia, serif; font-variation-settings:"opsz" 96;
+  font-weight:600; text-wrap:balance; margin:0; letter-spacing:-.012em;
+}
+.mono, code, .num { font-family:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; }
+a { color:inherit; }
+::selection { background:rgba(21,127,107,.22); }
+.wrap { max-width:1120px; margin:0 auto; padding:0 28px; }
+@media (max-width:640px){ .wrap{ padding:0 18px; } }
+.eyebrow { font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.13em;
+           text-transform:uppercase; color:var(--pg-faint); margin:0 0 10px; }
+
+/* ── Hero ───────────────────────────────────────────────────────────────── */
+.hero { position:relative; background:var(--pg-hero); overflow:hidden; isolation:isolate;
+        border-bottom:1px solid var(--pg-rule); }
+#heroSky { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.hero-veil { position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(120% 90% at 18% 8%, rgba(10,12,20,0) 30%, rgba(10,12,20,.84) 78%); }
+.hero-inner { position:relative; padding:92px 28px 46px; max-width:1120px; margin:0 auto; }
+.hero h1 { font-size:clamp(46px,8.4vw,104px); line-height:.96; color:#f4f5fb;
+           font-weight:300; font-variation-settings:"opsz" 144; letter-spacing:-.028em; }
+.hero h1 em { font-style:normal; font-weight:600;
+  background:linear-gradient(96deg,#6fe0c8,#dda45c 62%,#bf6d4f);
+  -webkit-background-clip:text; background-clip:text; color:transparent; }
+.hero p.lede { max-width:62ch; margin:22px 0 0; color:#aeb5c9; font-size:17px; line-height:1.62; }
+.hero p.lede b { color:#e6e9f3; font-weight:500; }
+.hero-meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:30px; }
+.tag { font-family:"IBM Plex Mono",monospace; font-size:11.5px; letter-spacing:.06em;
+       padding:6px 11px; border-radius:99px; border:1px solid rgba(255,255,255,.14);
+       color:#c3c9da; background:rgba(255,255,255,.045); }
+.sky-controls { position:relative; display:flex; flex-wrap:wrap; gap:6px; margin-top:34px;
+  padding:6px; width:fit-content; background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1); border-radius:19px; backdrop-filter:blur(14px); }
+.sky-controls button { font:500 12.5px/1 "IBM Plex Sans",sans-serif; padding:9px 14px;
+  border-radius:13px; border:0; cursor:pointer; background:transparent; color:#b6bdd0;
+  transition:background .18s cubic-bezier(.32,.72,0,1), color .18s cubic-bezier(.32,.72,0,1); }
+.sky-controls button:hover { color:#e9ecf5; background:rgba(255,255,255,.07); }
+.sky-controls button[aria-pressed="true"] { background:rgba(255,255,255,.14); color:#fff; }
+
+/* ── Rail ───────────────────────────────────────────────────────────────── */
+.rail { position:sticky; top:0; z-index:40; background:var(--pg-glass);
+        backdrop-filter:blur(18px) saturate(1.4); border-bottom:1px solid var(--pg-glass-e); }
+.rail-in { max-width:1120px; margin:0 auto; padding:0 28px; display:flex;
+           align-items:center; gap:18px; height:54px; }
+.rail nav { display:flex; gap:3px; overflow-x:auto; scrollbar-width:none; flex:1; }
+.rail nav::-webkit-scrollbar { display:none; }
+.rail nav a { font-size:13px; color:var(--pg-soft); text-decoration:none; padding:7px 11px;
+  border-radius:10px; white-space:nowrap;
+  transition:background .16s cubic-bezier(.32,.72,0,1), color .16s cubic-bezier(.32,.72,0,1); }
+.rail nav a:hover { background:var(--pg-sunk); color:var(--pg-ink); }
+.rail .brand { font-family:Fraunces,serif; font-weight:600; font-size:15px;
+  font-variation-settings:"opsz" 20; letter-spacing:-.01em; white-space:nowrap; }
+.themeToggle { border:1px solid var(--pg-rule); background:var(--pg-surface); color:var(--pg-soft);
+  font-size:12px; font-family:"IBM Plex Mono",monospace; padding:7px 12px; border-radius:10px;
+  cursor:pointer; white-space:nowrap; transition:background .16s cubic-bezier(.32,.72,0,1); }
+.themeToggle:hover { background:var(--pg-sunk); }
+@media (max-width:700px){ .rail .brand{ display:none; } }
+
+/* ── Sections ───────────────────────────────────────────────────────────── */
+section { padding:78px 0; border-bottom:1px solid var(--pg-rule-soft); }
+section:last-of-type { border-bottom:0; }
+.sec-head { max-width:68ch; margin-bottom:40px; }
+.sec-head h2 { font-size:clamp(27px,3.4vw,39px); line-height:1.1; }
+.sec-head p { color:var(--pg-soft); margin:14px 0 0; font-size:16.5px; }
+.sec-head p b { color:var(--pg-ink); font-weight:500; }
+.card { background:var(--pg-surface); border-radius:18px; box-shadow:var(--pg-shadow); padding:26px; }
+.grid { display:grid; gap:18px; }
+.g2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.g3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media (max-width:860px){ .g2,.g3{ grid-template-columns:1fr; } }
+.note { border-left:2px solid var(--pg-rule); padding-left:16px; color:var(--pg-soft);
+        font-size:14.5px; margin:20px 0 0; }
+.note b { color:var(--pg-ink); font-weight:500; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th { text-align:left; font-family:"IBM Plex Mono",monospace; font-weight:500; font-size:10.5px;
+     letter-spacing:.1em; text-transform:uppercase; color:var(--pg-faint);
+     padding:0 12px 10px 0; border-bottom:1px solid var(--pg-rule); }
+td { padding:11px 12px 11px 0; border-bottom:1px solid var(--pg-rule-soft); vertical-align:top; }
+td:last-child, th:last-child { padding-right:0; }
+.scroll-x { overflow-x:auto; }
+code { font-size:12.5px; background:var(--pg-code-bg); padding:2px 6px; border-radius:5px; color:var(--pg-ink); }
+pre { background:var(--pg-code-bg); border:1px solid var(--pg-rule-soft); border-radius:12px;
+      padding:18px; overflow-x:auto; margin:0; font-family:"IBM Plex Mono",monospace;
+      font-size:12.5px; line-height:1.72; }
+pre code { background:none; padding:0; }
+.c-key { color:#157f6b; } .c-dim { color:var(--pg-faint); } .c-warm { color:#a85436; }
+:root[data-theme="dark"] .c-key, :root[data-theme="dark"] .c-warm { color:#6fe0c8; }
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) .c-key { color:#6fe0c8; }
+  :root:not([data-theme="light"]) .c-warm { color:#dda45c; }
+}
+
+/* ── Palette specimen ───────────────────────────────────────────────────── */
+.pal { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+@media (max-width:920px){ .pal{ grid-template-columns:1fr; } }
+.pal-side { border-radius:18px; overflow:hidden; box-shadow:var(--pg-shadow); }
+.pal-side header { padding:15px 20px; font-family:"IBM Plex Mono",monospace; font-size:11px;
+  letter-spacing:.12em; text-transform:uppercase; background:var(--sunk); color:var(--ink-soft);
+  border-bottom:1px solid var(--rule); }
+.pal-body { background:var(--ground); padding:20px; }
+.sw { display:flex; align-items:center; gap:14px; padding:9px 0; }
+.sw .dot { width:30px; height:30px; border-radius:9px; flex:none;
+           box-shadow:0 0 0 1px rgba(128,128,128,.18) inset; }
+.sw .lab { flex:1; min-width:0; }
+.sw .lab b { display:block; font-size:13.5px; font-weight:500; color:var(--ink); }
+.sw .lab span { font-size:12px; color:var(--ink-soft); }
+.sw .hex { font-family:"IBM Plex Mono",monospace; font-size:11.5px; color:var(--ink-faint); }
+
+/* ── Device ─────────────────────────────────────────────────────────────── */
+.stage { background:var(--pg-sunk); border-radius:22px; padding:30px 22px; display:flex;
+         justify-content:center; align-items:flex-start; overflow-x:auto; min-height:300px;
+         border:1px solid var(--pg-rule); }
+.device { --w:390px; --h:844px; width:var(--w); height:var(--h); flex:none;
+  border-radius:30px; overflow:hidden; position:relative; background:var(--ground); color:var(--ink);
+  box-shadow:0 0 0 8px #1b1e28, 0 0 0 9px #333846, 0 26px 60px rgba(0,0,0,.34);
+  transition:width .52s cubic-bezier(.32,.72,0,1), height .52s cubic-bezier(.32,.72,0,1);
+  font-size:14px; line-height:1.45; }
+.device * { box-sizing:border-box; }
+.hinge { position:absolute; top:0; bottom:0; left:50%; width:26px; transform:translateX(-50%);
+  z-index:9; pointer-events:none; opacity:0; transition:opacity .4s cubic-bezier(.32,.72,0,1);
+  background:linear-gradient(90deg,transparent,rgba(0,0,0,.09) 42%,rgba(0,0,0,.13) 50%,rgba(0,0,0,.09) 58%,transparent); }
+.app-dusk .hinge, .app-night .hinge {
+  background:linear-gradient(90deg,transparent,rgba(0,0,0,.4) 42%,rgba(0,0,0,.58) 50%,rgba(0,0,0,.4) 58%,transparent); }
+.device[data-hinge="1"] .hinge { opacity:1; }
+.hinge::after { content:"hinge"; position:absolute; top:14px; left:50%;
+  transform:translateX(-50%) rotate(90deg); font:500 8px/1 "IBM Plex Mono",monospace;
+  letter-spacing:.18em; color:var(--ink-faint); text-transform:uppercase; white-space:nowrap; }
+
+.ff-picker { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px; }
+.ff, .tt { border:1px solid var(--pg-rule); background:var(--pg-surface); border-radius:12px;
+  padding:9px 13px; cursor:pointer; text-align:left; color:var(--pg-ink);
+  transition:border-color .18s cubic-bezier(.32,.72,0,1), transform .18s cubic-bezier(.32,.72,0,1); }
+.ff:hover, .tt:hover { transform:translateY(-1px); }
+.ff[aria-pressed="true"], .tt[aria-pressed="true"] { border-color:#157f6b; box-shadow:0 0 0 1px #157f6b; }
+:root[data-theme="dark"] .ff[aria-pressed="true"], :root[data-theme="dark"] .tt[aria-pressed="true"] {
+  border-color:#6fe0c8; box-shadow:0 0 0 1px #6fe0c8; }
+.ff b { display:block; font-size:13px; font-weight:500; }
+.ff span { font-family:"IBM Plex Mono",monospace; font-size:10.5px; color:var(--pg-faint); }
+.tt { font-size:13px; font-weight:500; padding:8px 14px; }
+.picker-row { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-bottom:18px; }
+.picker-row .lbl { font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--pg-faint); margin-right:4px; }
+.zone-readout { font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--pg-soft);
+  margin-top:16px; display:flex; flex-wrap:wrap; gap:8px 20px; }
+.zone-readout b { color:var(--pg-ink); font-weight:500; }
+
+/* ── Inside the device ──────────────────────────────────────────────────── */
+.scr { position:absolute; inset:0; display:flex; overflow:hidden; }
+.pane-main { flex:1; min-width:0; overflow:hidden; position:relative; display:flex; flex-direction:column; }
+.pane-side { display:none; border-left:1px solid var(--rule); background:var(--surface); overflow:hidden; }
+.device[data-panes="2"] .pane-side { flex-direction:column; }
+.device[data-panes="2"] .pane-side { display:flex; width:46%; max-width:460px; }
+.device[data-hinge="1"][data-panes="2"] .pane-side { width:50%; max-width:none; }
+.railnav { display:none; }
+.device[data-nav="rail"] .railnav { display:flex; flex-direction:column; gap:3px; padding:14px 9px;
+  border-right:1px solid var(--rule); background:var(--surface); flex:none; }
+.railnav button { display:flex; flex-direction:column; align-items:center; gap:4px; background:none;
+  border:0; cursor:pointer; padding:9px 8px; border-radius:12px; color:var(--ink-faint);
+  font:500 9px/1 "IBM Plex Sans",sans-serif; min-width:56px;
+  transition:background .18s cubic-bezier(.32,.72,0,1), color .18s cubic-bezier(.32,.72,0,1); }
+.railnav button[aria-pressed="true"] { background:var(--hover); color:var(--ink); }
+.body { flex:1; overflow-y:auto; overflow-x:hidden; padding-bottom:96px; scrollbar-width:none; }
+.body::-webkit-scrollbar { display:none; }
+.device[data-nav="rail"] .body { padding-bottom:24px; }
+.measure { max-width:var(--measure,560px); margin:0 auto; padding:0 20px; }
+.band { height:84px; position:relative; }
+.band canvas { display:block; width:100%; height:100%; }
+.band::after { content:""; position:absolute; inset:auto 0 0 0; height:26px;
+  background:linear-gradient(transparent,var(--ground)); }
+.hl { font-family:Fraunces,serif; font-variation-settings:"opsz" 40; font-weight:600;
+      font-size:21px; line-height:1.22; letter-spacing:-.012em; margin:20px 0 4px; }
+.sub { color:var(--ink-soft); font-size:13px; margin:0 0 18px; }
+.census { display:flex; height:8px; border-radius:99px; overflow:hidden; gap:2px; }
+.census i { display:block; }
+ul.legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:10px 0 0; padding:0; }
+.legend li { display:flex; align-items:center; gap:6px; list-style:none; font-size:11.5px; color:var(--ink-soft); }
+.pip { width:8px; height:8px; border-radius:99px; flex:none; }
+.legend .n { font-family:"IBM Plex Mono",monospace; color:var(--ink); font-size:11.5px; }
+.rows { background:var(--surface); border-radius:16px; box-shadow:var(--panel); overflow:hidden; }
+.row { display:flex; align-items:center; gap:13px; padding:11px 15px; min-height:60px;
+       cursor:pointer; position:relative; transition:background .12s cubic-bezier(.32,.72,0,1); }
+.row:hover { background:var(--hover); }
+.row + .row::before { content:""; position:absolute; top:0; left:58px; right:0; height:1px; background:var(--rule-soft); }
+.row.no-tile + .row.no-tile::before { left:15px; }
+.tile { width:32px; height:32px; border-radius:9px; flex:none; display:grid; place-items:center; background:var(--sunk); }
+.tile svg { width:18px; height:18px; }
+.row .txt { flex:1; min-width:0; }
+.row .txt b { display:block; font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row .txt span { font-size:12px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+.row .val { font-size:12.5px; color:var(--ink-soft); flex:none; }
+.chev { width:8px; height:13px; flex:none; opacity:.5; }
+.navbar { position:absolute; left:20px; right:20px; bottom:26px; height:54px; border-radius:24px;
+  padding:5px; display:flex; gap:2px; z-index:8; background:var(--glass);
+  border:1px solid var(--glass-edge); backdrop-filter:blur(20px) saturate(1.5); box-shadow:var(--lift); }
+.device[data-nav="rail"] .navbar { display:none; }
+.navbar button { flex:1; border:0; background:none; cursor:pointer; border-radius:19px; display:flex;
+  flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--ink-faint);
+  font:500 9.5px/1 "IBM Plex Sans",sans-serif;
+  transition:background .2s cubic-bezier(.32,.72,0,1), color .2s cubic-bezier(.32,.72,0,1); }
+.navbar button[aria-pressed="true"] { background:var(--hover); color:var(--ink); }
+.navbar svg, .railnav svg { width:20px; height:20px; }
+
+/* segmented time control */
+.seg { display:flex; gap:3px; padding:3px; background:var(--sunk); border-radius:14px; }
+.seg button { flex:1; border:0; background:none; cursor:pointer; border-radius:11px; padding:9px 4px;
+  color:var(--ink-soft); font:500 12.5px/1 "IBM Plex Sans",sans-serif;
+  transition:background .22s cubic-bezier(.32,.72,0,1), color .22s cubic-bezier(.32,.72,0,1); }
+.seg button[aria-pressed="true"] { background:var(--surface); color:var(--ink); box-shadow:var(--panel); }
+
+/* Path — the double strand. Left rail is what it rests on, right is what it leads to. */
+.strand { position:relative; margin-top:4px; }
+.strand::before, .strand::after { content:""; position:absolute; top:10px; bottom:10px; width:2px;
+  background:var(--rule-soft); border-radius:2px; }
+.strand::before { left:8px; }
+.strand::after { right:8px; }
+.node2 { position:relative; display:flex; align-items:center; gap:10px; padding:10px 30px; cursor:pointer;
+  transition:background .12s cubic-bezier(.32,.72,0,1); border-radius:10px; }
+.node2:hover { background:var(--hover); }
+/* the connector out to each rail — its presence IS the claim that the link exists */
+.node2 .lk { position:absolute; top:50%; height:2px; margin-top:-1px; background:var(--rule); }
+.node2 .lk.l { left:9px; width:18px; }
+.node2 .lk.r { right:9px; width:18px; }
+.node2[data-blocked="1"] .lk.l { background:repeating-linear-gradient(90deg,var(--t-cooling) 0 3px,transparent 3px 6px); }
+.node2 .dot2 { width:13px; height:13px; border-radius:99px; flex:none; background:var(--ground);
+  box-shadow:0 0 0 2px var(--dotc) inset; }
+.node2[data-fill="1"] .dot2 { background:var(--dotc); box-shadow:none; }
+.node2 .nm2 { flex:1; min-width:0; font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.node2[data-blocked="1"] .nm2 { color:var(--ink-faint); font-weight:400; }
+.node2 .cnt { font-family:"IBM Plex Mono",monospace; font-size:10.5px; color:var(--ink-faint); flex:none; }
+.node2 .st2 { font-size:11.5px; color:var(--ink-soft); flex:none; }
+
+/* Map — the focus card */
+.focus-card { position:absolute; left:16px; right:16px; bottom:92px; z-index:7; border-radius:20px;
+  padding:16px 18px; background:var(--glass); border:1px solid var(--glass-edge);
+  backdrop-filter:blur(22px) saturate(1.5); box-shadow:var(--lift);
+  transform:translateY(10px); opacity:0;
+  transition:opacity .28s cubic-bezier(.32,.72,0,1), transform .34s cubic-bezier(.32,.72,0,1); }
+.focus-card[data-on="1"] { transform:translateY(0); opacity:1; }
+.device[data-nav="rail"] .focus-card { bottom:20px; }
+.focus-card h4 { font-family:Fraunces,serif; font-variation-settings:"opsz" 40; font-size:17px;
+  font-weight:600; margin:0 0 2px; }
+.focus-card p { margin:0 0 12px; font-size:12.5px; color:var(--ink-soft); }
+.fc-acts { display:flex; gap:8px; }
+.fc-acts button { flex:1; border:1px solid var(--rule); background:var(--surface); color:var(--ink);
+  border-radius:14px; padding:10px 8px; font:500 12.5px/1 "IBM Plex Sans",sans-serif; cursor:pointer;
+  transition:background .2s cubic-bezier(.32,.72,0,1), transform .2s cubic-bezier(.32,.72,0,1); }
+.fc-acts button:hover { background:var(--hover); }
+.fc-acts button:active { transform:scale(.97); }
+.maphint { position:absolute; left:0; right:0; top:14px; text-align:center; font-size:11.5px;
+  color:var(--ink-faint); pointer-events:none; z-index:6; }
+
+/* Workings */
+.wk-sec { margin-top:18px; }
+.wk-sec h5 { font-family:"IBM Plex Mono",monospace; font-size:10px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--ink-faint); margin:0 0 8px; font-weight:500; }
+.wk-gap { margin-top:20px; padding:13px 15px; border-radius:14px; background:var(--surface);
+  box-shadow:var(--panel); font-size:12.5px; color:var(--ink-soft); }
+.wk-gap b { color:var(--ink); font-weight:500; }
+.ai-rail { margin-top:18px; border-radius:16px; background:var(--surface); box-shadow:var(--panel); padding:14px 16px; }
+.ai-rail .q2 { font-size:13px; color:var(--ink-soft); }
+.ai-rail .chip2 { display:inline-block; margin:8px 6px 0 0; padding:7px 11px; border-radius:99px;
+  border:1px solid var(--rule); font-size:12px; cursor:pointer;
+  transition:background .18s cubic-bezier(.32,.72,0,1); }
+.ai-rail .chip2:hover { background:var(--hover); }
+
+/* the spine on Path */
+.spine { position:relative; padding-left:26px; }
+.spine::before { content:""; position:absolute; left:7px; top:6px; bottom:6px; width:2px;
+  background:var(--rule); border-radius:2px; }
+.node { position:relative; display:flex; align-items:center; gap:11px; padding:9px 0; cursor:pointer; }
+.node::before { content:""; position:absolute; left:-26px; top:50%; width:16px; height:16px;
+  margin-top:-8px; border-radius:99px; background:var(--ground);
+  box-shadow:0 0 0 2px var(--dotc, var(--t-unlit)) inset; }
+.node[data-fill="1"]::before { background:var(--dotc); box-shadow:none; }
+/* a blocked concept breaks the thread above it, so the gap is the claim */
+.node[data-blocked="1"]::after { content:""; position:absolute; left:-19px; top:-10px; height:20px;
+  width:2px; background:var(--ground); }
+.node .nm { flex:1; min-width:0; font-size:14px; font-weight:500;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.node .st { font-size:11.5px; color:var(--ink-soft); flex:none; }
+.node[data-blocked="1"] .nm { color:var(--ink-faint); font-weight:400; }
+.sect-label { font-family:"IBM Plex Mono",monospace; font-size:10px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--ink-faint); margin:24px 0 8px; }
+.floorbar { display:flex; height:10px; border-radius:99px; overflow:hidden; gap:2px; margin:6px 0 8px; }
+.qcard { background:var(--surface); border-radius:22px; box-shadow:var(--panel); padding:22px; margin-bottom:14px; }
+.qcard .q { font-family:Fraunces,serif; font-variation-settings:"opsz" 40; font-size:19px; line-height:1.3; font-weight:400; }
+.grades { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.device[data-narrow="1"] .grades { grid-template-columns:repeat(2,1fr); }
+.grade { border:1px solid var(--rule); background:var(--surface); border-radius:14px; padding:12px 4px 11px;
+  cursor:pointer; text-align:center; color:var(--ink);
+  transition:transform .22s cubic-bezier(.32,.72,0,1), background .22s cubic-bezier(.32,.72,0,1); }
+.grade:hover { background:var(--hover); }
+.grade:active { transform:scale(.965); }
+.grade b { display:block; font-size:13px; font-weight:500; }
+.grade span { font-family:"IBM Plex Mono",monospace; font-size:10.5px; color:var(--ink-soft); }
+.mapfill { position:absolute; inset:0; }
+.mapfill canvas { width:100%; height:100%; display:block; }
+.whisper { margin:14px 0 0; padding:12px 14px; border-radius:14px; background:var(--surface);
+  box-shadow:var(--panel); font-size:12.5px; color:var(--ink-soft); display:flex; gap:10px; align-items:flex-start; }
+.whisper b { color:var(--ink); font-weight:500; }
+
+/* the floating island */
+.scrim { position:absolute; inset:0; z-index:20; background:var(--scrim); opacity:0;
+  pointer-events:none; transition:opacity .3s cubic-bezier(.32,.72,0,1); }
+.device[data-island="1"] .scrim { opacity:1; pointer-events:auto; }
+.island { position:absolute; z-index:21; background:var(--glass); border:1px solid var(--glass-edge);
+  backdrop-filter:blur(26px) saturate(1.5); box-shadow:var(--lift); overflow:hidden;
+  opacity:0; pointer-events:none;
+  transition:opacity .3s cubic-bezier(.32,.72,0,1), transform .34s cubic-bezier(.32,.72,0,1); }
+.device[data-island="1"] .island { opacity:1; pointer-events:auto; }
+/* compact + medium: a sheet from the bottom */
+.device[data-island-mode="sheet"] .island { left:0; right:0; bottom:0; border-radius:26px 26px 0 0;
+  transform:translateY(24px); }
+.device[data-island="1"][data-island-mode="sheet"] .island { transform:translateY(0); }
+/* expanded + large: a floating island */
+.device[data-island-mode="island"] .island { left:50%; top:50%; width:min(420px,78%);
+  border-radius:26px; transform:translate(-50%,-46%) scale(.97); }
+.device[data-island="1"][data-island-mode="island"] .island { transform:translate(-50%,-50%) scale(1); }
+.island-in { padding:20px; }
+.island h3 { font-family:Fraunces,serif; font-variation-settings:"opsz" 40; font-size:18px;
+             font-weight:600; margin:0 0 2px; }
+.island .sub { margin-bottom:16px; }
+.island .rows { background:var(--surface); }
+.grab { width:38px; height:4px; border-radius:99px; background:var(--ink-faint); opacity:.4;
+        margin:10px auto 0; }
+.device[data-island-mode="island"] .grab { display:none; }
+.sw-ctl { width:42px; height:25px; border-radius:99px; background:var(--rule); position:relative; flex:none;
+          transition:background .22s cubic-bezier(.32,.72,0,1); }
+.sw-ctl[data-on="1"] { background:var(--t-mastered); }
+.sw-ctl::after { content:""; position:absolute; top:2.5px; left:2.5px; width:20px; height:20px;
+  border-radius:99px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3);
+  transition:transform .22s cubic-bezier(.32,.72,0,1); }
+.sw-ctl[data-on="1"]::after { transform:translateX(17px); }
+
+footer { padding:54px 0 70px; color:var(--pg-faint); font-size:13px; }
+footer b { color:var(--pg-soft); font-weight:500; }
+:focus-visible { outline:2px solid #157f6b; outline-offset:2px; border-radius:4px; }
+:root[data-theme="dark"] :focus-visible { outline-color:#6fe0c8; }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:.001ms !important; transition-duration:.001ms !important; }
+}
+</style>
+
+<div class="hero">
+  <canvas id="heroSky" aria-hidden="true"></canvas>
+  <div class="hero-veil"></div>
+  <div class="hero-inner">
+    <p class="eyebrow" style="color:#79809a">The design book · fourth edition · 2 Sep 2026</p>
+    <h1>A map of<br>what you <em>know</em></h1>
+    <p class="lede">
+      Constellation models the learner, not the library. Every concept carries a
+      temperature, and the field above is one person's actual memory —
+      <b>position from a hash, brightness from recall, drift a pure function of
+      time.</b> Not a simulation. A star whose position is a simulation is a star
+      you cannot navigate by.
+    </p>
+    <div class="sky-controls" role="group" aria-label="Sky style">
+      <button data-style="constellation" aria-pressed="true">Constellation</button>
+      <button data-style="stream" aria-pressed="false">Stellar stream</button>
+      <button data-style="orbit" aria-pressed="false">Orbit</button>
+      <button data-style="strata" aria-pressed="false">Strata</button>
+    </div>
+    <div class="hero-meta">
+      <span class="tag">Android · iPhone · Fold · Tablet · iPad</span>
+      <span class="tag">Day · Dusk · Night</span>
+      <span class="tag">Rust decides · Flutter paints</span>
+    </div>
+  </div>
+</div>
+
+<div class="rail">
+  <div class="rail-in">
+    <span class="brand">Constellation</span>
+    <nav>
+      <a href="#engine">Engine</a>
+      <a href="#ruler">Five widths</a>
+      <a href="#screens">Screens</a>
+      <a href="#explore">Exploring</a>
+      <a href="#overwhelm">Not overwhelming</a>
+      <a href="#themes">Three themes</a>
+      <a href="#type">Type</a>
+      <a href="#motion">Motion</a>
+      <a href="#refusals">Refusals</a>
+    </nav>
+    <button class="themeToggle" id="themeBtn" aria-label="Switch page theme">theme</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ THE ENGINE ═══ -->
+<section id="engine">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">01 — What changed</p>
+      <h2>The core stops answering questions about the learner and starts answering questions about the screen</h2>
+      <p>
+        The last build had fourteen layout defects and every one was the same
+        mistake: <b>a number transcribed without the rule that produced it.</b> A
+        pip aligned to a baseline it does not have. A chevron scaled by width
+        when its box is not square. A 32pt tile that did not grow with 200% type.
+        None broke a test.
+      </p>
+      <p>
+        So the design moves into Rust. The surface stops holding numbers and
+        becomes a painter. Five form factors and three themes then agree
+        <b>by construction</b>, not by review.
+      </p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <p class="eyebrow">The engine</p>
+<pre><code><span class="c-dim">// crates/core/src/design/</span>
+
+<span class="c-key">zone</span>(w, h, hinge, posture)  → Zone
+  <span class="c-dim">Compact | Medium | Expanded | Large</span>
+  <span class="c-dim">+ measure, navRoom, panes, chrome</span>
+
+<span class="c-key">field</span>(concepts, style, w, h, t)
+  → [Star { x, y, r, temp, glow }]
+
+<span class="c-key">motion</span>(moment, reduced)
+  → { curve, ms, delay }
+
+<span class="c-key">ink</span>(temperature, theme)
+  → { hex: <span class="c-warm">"#42b295"</span>, word: <span class="c-warm">"held"</span> }
+  <span class="c-dim">three themes, one call</span>
+
+<span class="c-key">plan</span>(minutes, now)
+  → [Suggestion; 0..4]
+  <span class="c-dim">the anti-overwhelm primitive</span></code></pre>
+        <p class="note">
+          <b>Why <code>ink</code> returns a word too.</b> I-35 says colour is
+          never the only thing carrying a meaning. If the core hands back the hex
+          alone, a surface can drop the label and nothing fails. Returning them
+          together makes the invariant structural.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Where the line falls</p>
+        <div class="scroll-x">
+        <table>
+          <thead><tr><th>Decision</th><th>Owner</th></tr></thead>
+          <tbody>
+            <tr><td>Which layout this window gets</td><td class="mono">core</td></tr>
+            <tr><td>Whether settings are a sheet or an island</td><td class="mono">core</td></tr>
+            <tr><td>How wide a column may grow</td><td class="mono">core</td></tr>
+            <tr><td>Where a star sits, and how big</td><td class="mono">core</td></tr>
+            <tr><td>What colour a temperature is, in which theme</td><td class="mono">core</td></tr>
+            <tr><td>How long a transition runs</td><td class="mono">core</td></tr>
+            <tr><td>What fits in the next 25 minutes</td><td class="mono">core</td></tr>
+            <tr><td>Whether a feature has arrived</td><td class="mono">core</td></tr>
+            <tr><td>Putting pixels on glass</td><td class="mono">Flutter</td></tr>
+            <tr><td>Reading the safe-area inset</td><td class="mono">Flutter</td></tr>
+            <tr><td>Which finger is on the screen</td><td class="mono">Flutter</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">
+          Unchanged from ADR-0002 — <b>the core decides, surfaces render</b> —
+          extended to cover the design. A screen that computes a breakpoint has
+          made a second source of truth exactly as surely as one that computes
+          <code>words / 200</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ THE RULER ═══ -->
+<section id="ruler">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">02 — Five widths, one rule</p>
+      <h2>The window decides the layout. Never the device.</h2>
+      <p>
+        There is no <code>isTablet</code> anywhere and there will not be one. A
+        fold does not become a tablet because it is a fold — it becomes a tablet
+        because it is now 717 points wide. <b>Everything below is live: press a
+        width, press a theme, and use the bar inside the frame.</b>
+      </p>
+    </div>
+
+    <div class="ff-picker" role="group" aria-label="Form factor">
+      <button class="ff" data-w="344" data-h="882" data-hinge="0" aria-pressed="false"><b>Fold, closed</b><span>344 × 882</span></button>
+      <button class="ff" data-w="390" data-h="844" data-hinge="0" aria-pressed="true"><b>iPhone</b><span>390 × 844</span></button>
+      <button class="ff" data-w="412" data-h="915" data-hinge="0" aria-pressed="false"><b>Android</b><span>412 × 915</span></button>
+      <button class="ff" data-w="717" data-h="843" data-hinge="1" aria-pressed="false"><b>Fold, open</b><span>717 × 843</span></button>
+      <button class="ff" data-w="834" data-h="880" data-hinge="0" aria-pressed="false"><b>iPad, portrait</b><span>834 × 1194</span></button>
+      <button class="ff" data-w="1194" data-h="820" data-hinge="0" aria-pressed="false"><b>iPad, landscape</b><span>1194 × 834</span></button>
+    </div>
+    <div class="picker-row" role="group" aria-label="App theme">
+      <span class="lbl">Theme</span>
+      <button class="tt" data-theme-app="day" aria-pressed="true">Day</button>
+      <button class="tt" data-theme-app="dusk" aria-pressed="false">Dusk</button>
+      <button class="tt" data-theme-app="night" aria-pressed="false">Night</button>
+    </div>
+
+    <div class="stage">
+      <div class="device app-day" id="device" data-zone="compact" data-narrow="0" data-hinge="0"
+           data-panes="1" data-nav="bar" data-island="0" data-island-mode="sheet"
+           style="--w:390px;--h:844px;--measure:560px">
+        <div class="hinge" aria-hidden="true"></div>
+        <div class="scr" id="scr"></div>
+        <div class="scrim" id="scrim"></div>
+        <div class="island" id="island"><div class="grab"></div><div class="island-in" id="islandIn"></div></div>
+      </div>
+    </div>
+
+    <div class="zone-readout">
+      <span>width <b id="roW">390</b></span>
+      <span>zone <b id="roZone">Compact</b></span>
+      <span>measure <b id="roM">560</b></span>
+      <span>navigation <b id="roNav">bottom bar</b></span>
+      <span>panes <b id="roPane">one</b></span>
+      <span>settings open as <b id="roIsl">a sheet</b></span>
+    </div>
+
+    <div class="grid g2" style="margin-top:26px">
+      <div class="card">
+        <p class="eyebrow">The zones</p>
+        <div class="scroll-x">
+        <table>
+          <thead><tr><th>Zone</th><th>Width</th><th>Navigation</th><th>Panes</th><th>Settings</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">Compact</td><td class="mono">&lt; 600</td><td>bar, bottom</td><td>one</td><td>sheet</td></tr>
+            <tr><td class="mono">Medium</td><td class="mono">600–839</td><td>bar, bottom</td><td>one — <em>two with a hinge</em></td><td>sheet</td></tr>
+            <tr><td class="mono">Expanded</td><td class="mono">840–1193</td><td>side rail</td><td>two</td><td><b>island</b></td></tr>
+            <tr><td class="mono">Large</td><td class="mono">≥ 1194</td><td>side rail</td><td>two</td><td><b>island</b></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">
+          <b>Navigation follows width; panes follow width and hinge; settings
+          follow zone.</b> Three questions, and conflating them is how a fold
+          ends up with a side rail eating a third of its narrow half.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Why settings float on a big screen</p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14.5px">
+          A bottom sheet on a 1194pt display is a control that starts a metre
+          from where you were looking and covers content it has nothing to do
+          with. <b style="color:var(--pg-ink)">A floating island appears where
+          your attention already is</b>, at 420pt — the same width as the phone
+          sheet, so the layout inside it never has to be designed twice.
+        </p>
+        <p class="note">
+          The island is a legitimate glass surface by the Liquid Glass rule: it
+          is a <b>navigation-layer overlay</b> with real content moving behind
+          it, and it dims what it covers so there is no ambiguity about which
+          layer is live. It is one <code>BackdropFilter</code>, not one per row —
+          glass may never sample glass.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Folds — the only three extra rules</p>
+        <ol style="margin:0;padding-left:20px;color:var(--pg-soft);font-size:14.5px;line-height:1.7">
+          <li><b style="color:var(--pg-ink)">A hinge promotes the layout.</b> At
+              717 a single centred column would run straight across the seam, so
+              the hinge takes the window to two panes early and puts the divider
+              <em>on</em> it.</li>
+          <li><b style="color:var(--pg-ink)">No element spans the seam.</b> Not
+              the review card, not a row, not a star.</li>
+          <li><b style="color:var(--pg-ink)">Navigation still follows width.</b>
+              A fold keeps its bar at the thumb; the rail arrives at 840, where a
+              thumb no longer reaches the far corner.</li>
+        </ol>
+        <p class="note">
+          Half-open <b>flex posture</b> — the angle, not the seam — is the fourth
+          argument to <code>zone()</code> and the engine ignores it today. A
+          deliberate vacancy: adding it later is one function, not a redesign.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">One island, two presentations</p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14.5px">
+          The sheet and the island are <b style="color:var(--pg-ink)">the same
+          widget with the same content</b>. Only the frame and the entrance
+          differ, and the core decides which. A settings panel written twice is
+          a settings panel that will disagree with itself within a month.
+        </p>
+        <p class="note">
+          Sheet enters from the bottom edge, dismisses to it, and is draggable
+          with a grabber. Island scales from 0.97 at the centre and dismisses to
+          the same place. <b>Enter and exit along the same path</b> — the
+          spatial-consistency rule.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════ THE SCREENS ═══ -->
+<section id="screens">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">03 — Four destinations, one mode</p>
+      <h2>Today asks how long you have. Path is a strand. The Map can be explored.</h2>
+      <p>
+        Both were the weakest screens in the last edition and both were weak for
+        the same reason: <b>they showed you everything and left the deciding to
+        you.</b> Deciding is the expensive part.
+      </p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <p class="eyebrow">Today — the change</p>
+        <p style="margin:0 0 12px;color:var(--pg-soft);font-size:14.5px">
+          It used to list what was due. Now it asks <b style="color:var(--pg-ink)">how
+          long have you got</b>, and answers with at most four things that fit —
+          best first, one of each kind, nothing that does not fit.
+        </p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14.5px">
+          That is <code>Plan</code>, and it already exists in the glossary and
+          has never been on a screen. It converts an unbounded backlog into a
+          <b style="color:var(--pg-ink)">bounded, finishable session</b> — and
+          finishing is the thing that actually brings people back. A streak is a
+          cheap substitute for it.
+        </p>
+        <p class="note">
+          <b>A list of everything that fits is not a Plan.</b> Four is the cap
+          and it is in the core, not the surface.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Path — the change</p>
+        <p style="margin:0 0 12px;color:var(--pg-soft);font-size:14.5px">
+          It used to be two lists under two headings. Now it is
+          <b style="color:var(--pg-ink)">the spine it always was in the data</b>:
+          a continuous thread with a node per concept, filled by temperature,
+          and a <em>broken</em> thread where something is blocked — with the
+          thing blocking it named on the row.
+        </p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14.5px">
+          At the top sits the <b style="color:var(--pg-ink)">exam floor</b>: what
+          you would still hold on the day assuming no further study. Not a
+          forecast, not a countdown, not a score. It is the one number on the
+          screen that is allowed to go down, and it is honest when it does.
+        </p>
+        <p class="note">
+          <b>"Ready" no longer means "not blocked".</b> That was true of
+          everything you already know, so the old screen led with three concepts
+          the reader had mastered. Ready now means <em>unblocked and not yet
+          held</em>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================== EXPLORING === -->
+<section id="explore">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">04 &mdash; Exploring</p>
+      <h2>Like reading a genome: the structure is fixed, and what you learn is which parts connect</h2>
+      <p>
+        <b>Press any star in the frame above.</b> Then press a name on the card,
+        and again on the page it opens. All of it runs the real graph &mdash; 66
+        edges out of <code>content/gmat-quant.json</code>, not a drawing of one.
+      </p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <p class="eyebrow">The focus halo &mdash; and the one rule that saves it</p>
+        <p style="margin:0 0 12px;color:var(--pg-soft);font-size:14.5px">
+          Tap a concept and the field <b style="color:var(--pg-ink)">dims and
+          recedes</b>. Its real relationships draw as threads, and its
+          neighbours are <b style="color:var(--pg-ink)">named at their own
+          positions</b> &mdash; solid for a prerequisite, dashed for
+          <code>part_of</code> and <code>example_of</code>.
+        </p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14.5px">
+          <b style="color:var(--pg-ink)">Nothing moves.</b> That is the whole
+          difference between a tool and a toy here. The map earns its keep by
+          building spatial memory &mdash; you start to know where
+          <em>Remainders</em> lives &mdash; and a label that orbits a node
+          destroys exactly that. So the information floats; the stars never do.
+        </p>
+        <p class="note">
+          Hit-testing is 22pt radius, nearest wins, while a star draws at
+          2.6&ndash;4.8pt. The target is five times the drawing, which is what
+          makes a dense field feel accurate rather than fiddly.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Path &mdash; two rails, and a break you can see</p>
+        <p style="margin:0 0 12px;color:var(--pg-soft);font-size:14.5px">
+          The left rail is <b style="color:var(--pg-ink)">what a concept rests
+          on</b>; the right is <b style="color:var(--pg-ink)">what it leads
+          to</b>. A connector exists only when the link does, so the shape of the
+          strand <em>is</em> the graph.
+        </p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14.5px">
+          Where a prerequisite is not held, the left connector is
+          <b style="color:var(--pg-ink)">drawn broken</b> and the row names what
+          is missing. You can read which concepts are blocked without reading a
+          word &mdash; and the counts on the right say what it stands on and what
+          it opens up.
+        </p>
+        <p class="note">
+          A helix is decoration unless it encodes something. These two rails
+          encode the two edge directions the core already stores, which is the
+          only reason the metaphor is allowed on this screen.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">How it works &mdash; the graph <em>is</em> the article</p>
+        <p style="margin:0 0 12px;color:var(--pg-soft);font-size:14.5px">
+          There is no authored prose in it and there is not going to be. A page
+          is a query &mdash; <code>Session::workings</code>, live in the core
+          today &mdash; returning six sections:
+          <b style="color:var(--pg-ink)">rests on &middot; made of &middot; shown
+          by &middot; same principles &middot; leads to &middot; gaps</b>. Every
+          entry is drawn at <em>this</em> reader's temperature, so the same page
+          arrives differently for two people.
+        </p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14.5px">
+          <b style="color:var(--pg-ink)">Gaps are named, never a gate.</b> The
+          page renders in full and says which part will not land yet. Same test
+          as the review diagnosis, so the explainer and the scheduler can never
+          tell you two different stories about one hole.
+        </p>
+        <p class="note">
+          Opening a page records a <code>ConceptTouched</code> at <b>Seen</b>
+          &mdash; the shallowest depth, because exposure without effort is what
+          reading an explainer is. Curiosity feeds the same second brain without
+          pretending to be study.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Asking about it &mdash; and where the rails are</p>
+        <p style="margin:0 0 12px;color:var(--pg-soft);font-size:14.5px">
+          A question box sits at the foot of every page. What it is given is
+          <b style="color:var(--pg-ink)">the brief</b> &mdash; about eighty
+          tokens of learner state: temperature, recall, lapses, prerequisites,
+          verdict &mdash; plus the page itself. That is what lets it say the
+          sentence a general chatbot structurally cannot: <em>you are not failing
+          Bayes, you never learned conditional probability.</em>
+        </p>
+        <div class="scroll-x">
+        <table>
+          <thead><tr><th></th><th>Allowed</th></tr></thead>
+          <tbody>
+            <tr><td>Explain, rephrase, give an example</td><td>freely</td></tr>
+            <tr><td>See your captured pages, or who you are</td><td><b>never</b> &mdash; I-33</td></tr>
+            <tr><td>Write a card, a link, a grade</td><td>only through <code>Proposed::check</code></td></tr>
+            <tr><td>Name a concept absent from the graph</td><td><b>refused</b> &mdash; I-31</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">
+          Refused whether it was hallucinated, injected, or simply wrong. The
+          fence around untrusted page text lowers the odds; <b>the closed set is
+          what makes an attack uninteresting.</b>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════════════════════════════════════════════ NOT OVERWHELMING ═══ -->
+<section id="overwhelm">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">05 — The hard problem</p>
+      <h2>An over-engineered substrate, and a surface that never asks you to configure it</h2>
+      <p>
+        This product has a large machine underneath: an op log, a fitted memory
+        model, four calibrations, a companion, a graph, a syllabus, sync, a
+        party, an archive. <b>None of that may reach the surface as a
+        question.</b>
+      </p>
+    </div>
+    <div class="grid g3">
+      <div class="card">
+        <p class="eyebrow">The mechanism, not the metaphor</p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14px">
+          Overwhelm is not caused by the number of features. It is caused by
+          <b style="color:var(--pg-ink)">the number of decisions a person has to
+          make before the app is useful.</b> Day one is one question and one tap:
+          which exam. Everything else has a default good enough to leave alone
+          forever.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">So what is <em>You</em> for?</p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14px">
+          It is not a configuration screen. It is
+          <b style="color:var(--pg-ink)">a receipt and a place to disagree.</b>
+          Nothing in it is required reading, nothing in it is set-up, and a
+          person who never opens it gets the whole product.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Growth has to be explainable</p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14px">
+          An app that changes without saying why feels arbitrary. Every feature
+          that arrives says <b style="color:var(--pg-ink)">what arrived and the
+          true reason it arrived now</b> — and the receipt keeps saying it later.
+          That is what makes an evolving app read as earned rather than
+          unstable.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card">
+        <p class="eyebrow">The three rules for a feature arriving</p>
+        <ol style="margin:0;padding-left:20px;color:var(--pg-soft);font-size:14.5px;line-height:1.75">
+          <li><b style="color:var(--pg-ink)">It arrives in place</b> — on Today,
+              on Map, in You, wherever it will live. Never in a modal, a tour, or
+              a screen of its own.</li>
+          <li><b style="color:var(--pg-ink)">It is said once</b>, one line,
+              naming what arrived and why now.</li>
+          <li><b style="color:var(--pg-ink)">Nothing is ever drawn locked.</b> A
+              feature that has not arrived is not in the widget tree. There is
+              nothing greyed out and nothing to tap and be refused by.</li>
+        </ol>
+        <p class="note">
+          The engine enforces the rest: <b>at most one offer at a time</b>
+          (<code>next_offer</code> returns an Option, not a list — two arrivals
+          in one sitting reads as a tutorial), offered once ever, dismissed is
+          forever, lowest rung wins.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">The distinction that keeps this honest</p>
+        <p style="margin:0 0 12px;color:var(--pg-soft);font-size:14.5px">
+          <b style="color:var(--pg-ink)">Hidden is not the same as absent, and
+          the ladder only controls the first.</b> The ladder decides what to
+          <em>volunteer</em>. It never gates anything.
+        </p>
+        <div class="scroll-x">
+        <table>
+          <thead><tr><th>State</th><th>On its home screen</th><th>In You</th></tr></thead>
+          <tbody>
+            <tr><td>Built, arrived</td><td>present</td><td>present, with its reason</td></tr>
+            <tr><td>Built, not yet volunteered</td><td><b>absent</b></td><td><b>present</b> — reachable, never advertised</td></tr>
+            <tr><td>Not built</td><td>absent</td><td>absent</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">
+          Row two is the whole design. A person who goes looking finds
+          everything; a person who does not is never shown a locked door. And
+          <b>one switch turns the lot on</b> for anybody who would rather not
+          wait.
+        </p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <p class="eyebrow">What <em>You</em> actually holds, in order — and the order is the argument</p>
+      <div class="scroll-x">
+      <table>
+        <thead><tr><th>Block</th><th>Holds</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td><b>Your standing</b></td><td>Days shown up, and the shape of how you study — absent until it is provable</td><td class="mono">rapport, archetype</td></tr>
+          <tr><td><b>Your sky</b></td><td>The census, and the map style. Style is a local preference and <b>never an op</b></td><td class="mono">census()</td></tr>
+          <tr><td><b>What arrived</b></td><td>Only what already works, newest first, with its true reason. Then <em>turn everything on now</em></td><td class="mono">ladder()</td></tr>
+          <tr><td><b>Studying with you</b></td><td>The party. Alphabetical at any length, absent entirely when empty</td><td class="mono">party()</td></tr>
+          <tr><td><b>Your second brain</b></td><td>Captures, highlights, notes, the graph, search, and import from Pocket / Raindrop / Instapaper</td><td class="mono">library()</td></tr>
+          <tr><td><b>Devices and files</b></td><td>Sync, send to a device on this network, export everything, import an archive</td><td class="mono">sync, archive</td></tr>
+          <tr><td><b>Capture and voice</b></td><td>Hold to talk, the shade tile, camera capture, and what the app may watch</td><td class="mono">ops</td></tr>
+          <tr><td><b>The companion</b></td><td>Tone, when you mean to work, the one interruption a day</td><td class="mono">RoutineSet, ToneChosen</td></tr>
+          <tr><td><b>Exams and account</b></td><td>Which exams, the goal date, who you are signed in as</td><td class="mono">ExamChosen, server</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note">
+        <b>You must never grow</b> a level, a rank, a score, a badge shelf, or a
+        comparison against another person. The moment two numbers sit next to
+        each other, one of them is losing. <b>Open You in the frame above and
+        press any settings row</b> — at phone width it is a sheet, at tablet
+        width the same panel floats.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ THEMES ═════ -->
+<section id="themes">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">06 — Colour</p>
+      <h2>Day, Dusk, Night — and colour still only ever means a temperature</h2>
+      <p>
+        Dusk is the new one, and it is not "dark turned down". Pure black is
+        harsh at night and paper is punishing in a dim room; the honest
+        in-between is <b>a lifted slate ground with a narrowed contrast
+        range</b>, where the stars have begun to glow but have not taken over.
+        The names follow the metaphor the whole product runs on rather than
+        borrowing <em>light / dim / dark</em> from a settings menu.
+      </p>
+    </div>
+    <div class="pal">
+      <div class="pal-side app-day">
+        <header>Day · ink on paper</header>
+        <div class="pal-body">
+          <div class="sw"><span class="dot" style="background:#c8ccd8"></span><span class="lab"><b>Unlit</b><span>never touched</span></span><span class="hex">#c8ccd8</span></div>
+          <div class="sw"><span class="dot" style="background:#a85436"></span><span class="lab"><b>Seen</b><span>exposure without effort</span></span><span class="hex">#a85436</span></div>
+          <div class="sw"><span class="dot" style="background:#9d711f"></span><span class="lab"><b>Encoded</b><span>learned</span></span><span class="hex">#9d711f</span></div>
+          <div class="sw"><span class="dot" style="background:#157f6b"></span><span class="lab"><b>Mastered</b><span>held</span></span><span class="hex">#157f6b</span></div>
+          <div class="sw"><span class="dot" style="background:#8a4a63"></span><span class="lab"><b>Cooling</b><span>forgetting</span></span><span class="hex">#8a4a63</span></div>
+          <div style="height:1px;background:var(--rule);margin:14px 0"></div>
+          <div class="sw"><span class="dot" style="background:#f1f3f7"></span><span class="lab"><b>Ground</b><span>paper under a night sky</span></span><span class="hex">#f1f3f7</span></div>
+          <div class="sw"><span class="dot" style="background:#171a22"></span><span class="lab"><b>Ink</b><span>body</span></span><span class="hex">#171a22</span></div>
+          <div class="sw"><span class="dot" style="background:#e8ebf1"></span><span class="lab"><b>Glow</b><span>0 — a glow on paper is a smudge</span></span><span class="hex">0.0</span></div>
+        </div>
+      </div>
+      <div class="pal-side app-dusk">
+        <header>Dusk · twilight</header>
+        <div class="pal-body">
+          <div class="sw"><span class="dot" style="background:#3c4354"></span><span class="lab"><b>Unlit</b><span>never touched</span></span><span class="hex">#3c4354</span></div>
+          <div class="sw"><span class="dot" style="background:#c4704e"></span><span class="lab"><b>Seen</b><span>exposure without effort</span></span><span class="hex">#c4704e</span></div>
+          <div class="sw"><span class="dot" style="background:#d09a4f"></span><span class="lab"><b>Encoded</b><span>learned</span></span><span class="hex">#d09a4f</span></div>
+          <div class="sw"><span class="dot" style="background:#42b295"></span><span class="lab"><b>Mastered</b><span>held</span></span><span class="hex">#42b295</span></div>
+          <div class="sw"><span class="dot" style="background:#95596f"></span><span class="lab"><b>Cooling</b><span>forgetting</span></span><span class="hex">#95596f</span></div>
+          <div style="height:1px;background:var(--rule);margin:14px 0"></div>
+          <div class="sw"><span class="dot" style="background:#191d28"></span><span class="lab"><b>Ground</b><span>slate, lifted well off black</span></span><span class="hex">#191d28</span></div>
+          <div class="sw"><span class="dot" style="background:#e0e3ed"></span><span class="lab"><b>Ink</b><span>never pure white</span></span><span class="hex">#e0e3ed</span></div>
+          <div class="sw"><span class="dot" style="background:#2a3040"></span><span class="lab"><b>Glow</b><span>0.5 — stars have started</span></span><span class="hex">0.5</span></div>
+        </div>
+      </div>
+      <div class="pal-side app-night">
+        <header>Night · emitted light</header>
+        <div class="pal-body">
+          <div class="sw"><span class="dot" style="background:#2a2e3b"></span><span class="lab"><b>Unlit</b><span>never touched</span></span><span class="hex">#2a2e3b</span></div>
+          <div class="sw"><span class="dot" style="background:#bf6d4f"></span><span class="lab"><b>Seen</b><span>exposure without effort</span></span><span class="hex">#bf6d4f</span></div>
+          <div class="sw"><span class="dot" style="background:#dda45c"></span><span class="lab"><b>Encoded</b><span>learned</span></span><span class="hex">#dda45c</span></div>
+          <div class="sw"><span class="dot" style="background:#6fe0c8"></span><span class="lab"><b>Mastered</b><span>held</span></span><span class="hex">#6fe0c8</span></div>
+          <div class="sw"><span class="dot" style="background:#9a5c78"></span><span class="lab"><b>Cooling</b><span>forgetting</span></span><span class="hex">#9a5c78</span></div>
+          <div style="height:1px;background:var(--rule);margin:14px 0"></div>
+          <div class="sw"><span class="dot" style="background:#06070e"></span><span class="lab"><b>Ground</b><span>deep space, not dark grey</span></span><span class="hex">#06070e</span></div>
+          <div class="sw"><span class="dot" style="background:#e9eaf3"></span><span class="lab"><b>Ink</b><span>body</span></span><span class="hex">#e9eaf3</span></div>
+          <div class="sw"><span class="dot" style="background:#161a27"></span><span class="lab"><b>Glow</b><span>1 — full bloom</span></span><span class="hex">1.0</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card">
+        <p class="eyebrow">Dusk is a composition, not a slider</p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14px">
+          Its temperatures are not the midpoint between the other two. Each was
+          picked so that all five stay separable against
+          <code>#191d28</code> — a linear blend collapsed seen and encoded into
+          one orange at that luminance.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Four settings, not three</p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14px">
+          Day, Dusk, Night, and <b>Follow the system</b> — which is the default
+          and maps to Day or Night. Dusk is never automatic, because a theme
+          nobody asked for arriving at dusk is the app deciding something about
+          your evening.
+        </p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">The word travels with the colour</p>
+        <p style="margin:0;color:var(--pg-soft);font-size:14px">
+          Eight percent of men have a colour vision deficiency. Teal and amber
+          four points across, on a phone in daylight, may be the same dot twice.
+          Every pip, census segment and node names itself. I-35, and now across
+          three themes rather than two.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════ TYPE ════ -->
+<section id="type">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">07 — Type</p>
+      <h2>One serif that has an opinion, one sans that does not</h2>
+      <p>
+        <b>Fraunces</b> carries headlines and questions — it has optical sizing,
+        so a 44pt headline and a 19pt review question are genuinely different
+        drawings rather than one scaled twice. <b>IBM Plex Sans</b> carries every
+        row, label and control. <b>IBM Plex Mono</b> carries anything that is a
+        number you might compare to another number.
+      </p>
+    </div>
+    <div class="card">
+      <div style="display:grid;gap:22px">
+        <div>
+          <p class="eyebrow">Display · Fraunces 600 · opsz 96 · tracking −.012em</p>
+          <div class="display" style="font-size:44px;line-height:1.05">Four things you knew are starting to fade</div>
+        </div>
+        <div style="height:1px;background:var(--pg-rule-soft)"></div>
+        <div>
+          <p class="eyebrow">Question · Fraunces 400 · opsz 40</p>
+          <div class="display" style="font-size:19px;font-weight:400;line-height:1.3;font-variation-settings:'opsz' 40">If the ratio of a to b is 3:5 and b is 40, what is a?</div>
+        </div>
+        <div style="height:1px;background:var(--pg-rule-soft)"></div>
+        <div>
+          <p class="eyebrow">Row title · Plex Sans 500 · 14px</p>
+          <div style="font-weight:500;font-size:14px">Speed, distance and time</div>
+          <div style="font-size:12px;color:var(--pg-soft)">held · reviewed 3 days ago</div>
+        </div>
+        <div style="height:1px;background:var(--pg-rule-soft)"></div>
+        <div>
+          <p class="eyebrow">Data · Plex Mono 400 · tabular</p>
+          <div class="mono" style="font-size:14px">12 held &nbsp; 3 cooling &nbsp; 34 unlit &nbsp; 6m 20s</div>
+        </div>
+      </div>
+      <p class="note">
+        <b>Tracking is size-specific, never one value.</b> Tighten display type
+        to −0.012em; body sits at 0. <b>Every screen must survive 85% and
+        200%</b> — <code>minHeight</code>, never <code>height</code>; row titles
+        clip to one line, headlines wrap freely. <b>The sky does not scale</b>:
+        it is a picture, and scaling it would make the map mean different things
+        to two people.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════════════════════════════════════════════════════ MOTION ═══ -->
+<section id="motion">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">08 — Motion</p>
+      <h2>Everything moves. Nothing performs.</h2>
+      <p>
+        Two mechanisms, and the choice is not taste — it is a question about what
+        actually happened. <b>A finger is on it → a spring</b>, because velocity
+        is real and has to be inherited. <b>The system changed state → the
+        curve</b>, because there was no velocity and a spring would be inventing
+        physics that did not occur.
+      </p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <p class="eyebrow">The curve — system-driven change</p>
+        <div class="mono" style="font-size:15px;margin-bottom:10px">cubic-bezier(.32, .72, 0, 1)</div>
+        <p style="margin:0;color:var(--pg-soft);font-size:14.5px">
+          Leaves fast, arrives slowly, which is what makes an interruption feel
+          caught rather than cancelled. <b style="color:var(--pg-ink)">A second
+          curve is a second voice</b> and the eye hears both.
+        </p>
+        <div class="scroll-x" style="margin-top:16px">
+        <table>
+          <thead><tr><th>Moment</th><th>ms</th><th>Reduced</th></tr></thead>
+          <tbody>
+            <tr><td>Row press</td><td class="mono">0 / 120</td><td>unchanged</td></tr>
+            <tr><td>Reveal an answer</td><td class="mono">180</td><td>cross-fade</td></tr>
+            <tr><td>Grade a card</td><td class="mono">220</td><td>cross-fade</td></tr>
+            <tr><td>Switch destination</td><td class="mono">140</td><td>unchanged</td></tr>
+            <tr><td>Island / sheet in</td><td class="mono">300–400</td><td>cross-fade</td></tr>
+            <tr><td>A feature arrives</td><td class="mono">340</td><td>appears</td></tr>
+            <tr><td>Plan re-flows</td><td class="mono">260</td><td>snaps</td></tr>
+            <tr><td>Map style change</td><td class="mono">520</td><td>140 cross-fade</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+      <div class="card">
+        <p class="eyebrow">The springs — anything a finger is on</p>
+        <div class="scroll-x">
+        <table>
+          <thead><tr><th>Use</th><th>Damping</th><th>Response</th></tr></thead>
+          <tbody>
+            <tr><td>Move, reposition, snap back</td><td class="mono">1.0</td><td class="mono">0.4</td></tr>
+            <tr><td>Sheet, drawer, anything thrown</td><td class="mono">0.8</td><td class="mono">0.3</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p style="margin:16px 0 0;color:var(--pg-soft);font-size:14.5px">
+          Four rules make a spring feel alive rather than bouncy:
+          <b style="color:var(--pg-ink)">animate from the presentation value</b>
+          (never the target, or you get the jump that reads as a bug);
+          <b style="color:var(--pg-ink)">hand over the release velocity</b>;
+          <b style="color:var(--pg-ink)">project momentum</b> before snapping, so
+          a hard flick commits even from 20%; and
+          <b style="color:var(--pg-ink)">rubber-band at boundaries</b> rather
+          than stopping dead.
+        </p>
+        <p class="note">
+          Every animation is grabbable mid-flight. Nothing in this app locks out
+          input while it plays. <b>Under Reduce Motion: keep the state change,
+          drop the travel</b> — never "make it faster". If nothing is left once
+          the travel is gone, the travel was the whole thing.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ REFUSALS ═══ -->
+<section id="refusals">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">09 — What this design will not do</p>
+      <h2>The removals are the design</h2>
+      <p>
+        Each of these is less engaging on every metric a growth team would name.
+        Together they buy the one thing the product runs on: <b>a person who
+        believes the app when it says something is slipping.</b>
+      </p>
+    </div>
+    <div class="grid g2">
+      <div class="card"><b>No streak.</b><p style="margin:6px 0 0;color:var(--pg-soft);font-size:14px">It can be broken, and a broken streak is a reason to stop opening the app.</p></div>
+      <div class="card"><b>No countdown.</b><p style="margin:6px 0 0;color:var(--pg-soft);font-size:14px">The exam view is a floor, never a forecast about the person.</p></div>
+      <div class="card"><b>No badge on the icon.</b><p style="margin:6px 0 0;color:var(--pg-soft);font-size:14px">Anxiety with no information in it.</p></div>
+      <div class="card"><b>No second number beside a first.</b><p style="margin:6px 0 0;color:var(--pg-soft);font-size:14px">No leaderboard, no rank. The party is alphabetical at any length.</p></div>
+      <div class="card"><b>Nothing drawn locked.</b><p style="margin:6px 0 0;color:var(--pg-soft);font-size:14px">A list of what you cannot have is a paywall with no price.</p></div>
+      <div class="card"><b>No empty state for the party.</b><p style="margin:6px 0 0;color:var(--pg-soft);font-size:14px">The block is absent. An empty state advertises a hole.</p></div>
+      <div class="card"><b>No busywork in an empty queue.</b><p style="margin:6px 0 0;color:var(--pg-soft);font-size:14px">A screen that says <em>nothing is due, come back Saturday</em> is the highest-trust screen in the app.</p></div>
+      <div class="card"><b>No signal read without a recorded grant.</b><p style="margin:6px 0 0;color:var(--pg-soft);font-size:14px">Consent is an op. Off by default, withdrawable, auditable a year later.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0 0 8px"><b>Constellation</b> — the design book, fourth edition, 2 Sep 2026.</p>
+    <p style="margin:0">
+      Palette from <code>extension/src/popup.css</code>, extended with Dusk.
+      Concept names are the real bundle — <code>content/gmat-quant.json</code>,
+      49 concepts. Rules in <code>WHAT-WE-ARE-BUILDING.md</code> Parts 9–11 and
+      the <code>apple-feel</code>, <code>motion</code>,
+      <code>glass-and-depth</code> and <code>flutter-craft</code> skills.
+      <b>Where this book and the code disagree, the code is right.</b>
+    </p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function fnv(str, salt) {
+    var h = 2166136261 >>> 0, s = str + ":" + salt;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h / 4294967296;
+  }
+
+  var NAMES = ["Integers","Factors and multiples","Prime numbers","Prime factorisation",
+    "GCD and LCM","Divisibility rules","Remainders","Odd and even","Fractions","Decimals",
+    "Percentages","Percent change","Ratio and proportion","Rates","Speed, distance and time",
+    "Work and rate","Mixtures","Averages","Weighted averages","Exponents","Roots and radicals",
+    "The number line","Absolute value","Variables and expressions","Linear equations",
+    "Simultaneous equations","Inequalities","Factoring","Quadratic equations","Functions",
+    "Sequences","Sets","Counting","Permutations","Combinations","Probability",
+    "Conditional probability","Statistics","Median and mode","Standard deviation",
+    "Coordinate geometry","Lines and slope","Triangles","Circles","Polygons",
+    "Area and perimeter","Volume","Similarity","Overlapping sets"];
+  var IDS = NAMES.map(function (n, i) { return "quant/c" + i + "/" + n.toLowerCase().replace(/[^a-z]+/g, "-"); });
+
+  /* The real graph — 66 edges from content/gmat-quant.json.
+     An edge is (prerequisite, dependent, kind). */
+  var EDGES = [[0,1,"r"],[0,7,"r"],[0,21,"r"],[1,2,"r"],[1,5,"r"],[2,3,"r"],[3,4,"r"],[5,6,"r"],
+    [21,22,"r"],[1,8,"r"],[8,9,"r"],[8,12,"r"],[9,10,"r"],[10,11,"r"],[12,13,"r"],[12,16,"r"],
+    [13,14,"r"],[13,15,"r"],[10,16,"r"],[8,17,"r"],[17,18,"r"],[12,18,"r"],[0,19,"r"],[19,20,"r"],
+    [0,23,"r"],[23,24,"r"],[24,25,"r"],[24,26,"r"],[22,26,"r"],[23,27,"r"],[19,27,"r"],[27,28,"r"],
+    [24,29,"r"],[29,30,"r"],[24,31,"r"],[12,31,"r"],[17,32,"r"],[32,33,"r"],[0,34,"r"],[34,35,"r"],
+    [35,36,"r"],[36,37,"r"],[37,38,"r"],[8,38,"r"],[39,40,"r"],[40,41,"r"],[41,42,"r"],[20,42,"r"],
+    [39,43,"r"],[39,44,"r"],[21,45,"r"],[45,46,"r"],[24,46,"r"],[41,40,"p"],[11,10,"p"],[3,1,"p"],
+    [4,1,"p"],[32,33,"p"],[46,45,"p"],[14,13,"x"],[15,13,"x"],[16,18,"x"],[42,41,"x"],[11,12,"x"],
+    [37,35,"x"],[36,35,"x"]];
+  function restsOn(i) { return EDGES.filter(function (e) { return e[1] === i && e[2] === "r"; }).map(function (e) { return e[0]; }); }
+  function leadsTo(i) { return EDGES.filter(function (e) { return e[0] === i && e[2] === "r"; }).map(function (e) { return e[1]; }); }
+  function madeOf(i)  { return EDGES.filter(function (e) { return e[1] === i && e[2] === "p"; }).map(function (e) { return e[0]; }); }
+  function shownBy(i) { return EDGES.filter(function (e) { return e[1] === i && e[2] === "x"; }).map(function (e) { return e[0]; }); }
+  function neighbours(i) {
+    var seen = {}, out = [];
+    EDGES.forEach(function (e) {
+      if (e[0] === i && !seen[e[1]]) { seen[e[1]] = 1; out.push({ i:e[1], k:e[2], dir:"down" }); }
+      if (e[1] === i && !seen[e[0]]) { seen[e[0]] = 1; out.push({ i:e[0], k:e[2], dir:"up" }); }
+    });
+    return out;
+  }
+  /* held = mastered; a gap is a prerequisite the reader does not hold */
+  function gapsFor(i) { return restsOn(i).filter(function (j) { return tempOf(j) !== "mastered"; }); }
+
+  function tempOf(i) {
+    var r = fnv(IDS[i], 7);
+    if (i < 12) return "mastered";
+    if (i < 15) return "cooling";
+    if (r < 0.30) return "encoded";
+    if (r < 0.52) return "seen";
+    return "unlit";
+  }
+  var PAL = {
+    day:   { unlit:"#c8ccd8", seen:"#a85436", encoded:"#9d711f", mastered:"#157f6b", cooling:"#8a4a63", link:"rgba(23,26,34,.13)", glow:0 },
+    dusk:  { unlit:"#3c4354", seen:"#c4704e", encoded:"#d09a4f", mastered:"#42b295", cooling:"#95596f", link:"rgba(224,227,237,.12)", glow:0.5 },
+    night: { unlit:"#2a2e3b", seen:"#bf6d4f", encoded:"#dda45c", mastered:"#6fe0c8", cooling:"#9a5c78", link:"rgba(233,234,243,.11)", glow:1 }
+  };
+  var WORD = { unlit:"unlit", seen:"seen", encoded:"encoded", mastered:"held", cooling:"cooling" };
+  var STATE_R = { mastered:2.4, encoded:1.5, seen:0.7, cooling:1.5, unlit:0.7 };
+
+  function field(style, w, h, t, scale) {
+    var stars = [], n = IDS.length;
+    for (var i = 0; i < n; i++) {
+      var id = IDS[i], temp = tempOf(i);
+      var hx = fnv(id, 1), hy = fnv(id, 2), hz = fnv(id, 3), x, y;
+      if (style === "orbit") {
+        var ring = { mastered:0.16, encoded:0.40, seen:0.62, cooling:0.50, unlit:0.86 }[temp];
+        var ang = hx * Math.PI * 2;
+        x = 0.5 + Math.cos(ang) * ring * 0.5;
+        y = 0.5 + Math.sin(ang) * ring * 0.5;
+      } else if (style === "strata") {
+        var band = Math.floor(i / (n / 5));
+        x = 0.06 + hx * 0.88;
+        y = 0.13 + band * 0.185 + (hy - 0.5) * 0.075;
+      } else {
+        x = 0.05 + hx * 0.90;
+        y = 0.07 + hy * 0.86;
+      }
+      if (style === "stream" && !reduced) {
+        var ph = hz * Math.PI * 2, w2 = (t / 90) * Math.PI * 2;
+        x += (18 / w) * Math.sin(w2 + ph);
+        y += (9 / h) * Math.cos(w2 * 0.7 + ph);
+      }
+      var recall = 0.35 + fnv(id, 4) * 0.65;
+      stars.push({ x:x * w, y:y * h, temp:temp,
+        r: scale * (1.8 + STATE_R[temp]) * (0.72 + 0.28 * recall),
+        glow: temp === "mastered" ? 11 : (temp === "encoded" ? 6 : 0) });
+    }
+    return stars;
+  }
+
+  function paintSky(cv, style, t, opts) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    var g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    var pal = PAL[opts.theme];
+    var stars = field(style, w, h, t, opts.scale);
+    g.strokeStyle = pal.link; g.lineWidth = 1; g.beginPath();
+    for (var a = 0; a < stars.length; a++) {
+      for (var b = a + 1; b < stars.length; b++) {
+        var dx = stars[a].x - stars[b].x, dy = stars[a].y - stars[b].y;
+        if (dx * dx + dy * dy < opts.density) { g.moveTo(stars[a].x, stars[a].y); g.lineTo(stars[b].x, stars[b].y); }
+      }
+    }
+    g.stroke();
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i], c = pal[s.temp];
+      if (pal.glow && s.glow) { g.shadowColor = c; g.shadowBlur = s.glow * pal.glow; }
+      else { g.shadowBlur = 0; }
+      g.fillStyle = c;
+      g.beginPath(); g.arc(s.x, s.y, s.r, 0, Math.PI * 2); g.fill();
+    }
+    g.shadowBlur = 0;
+  }
+
+  /* The focus halo. Stars NEVER move — the field dims and recedes, and the
+     focused concept's real neighbours are named AT THEIR OWN POSITIONS. That is
+     what teaches the graph; labels orbiting a node would only decorate it. */
+  function paintMap(cv, t, opts) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    var g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    var pal = PAL[opts.theme];
+    var stars = field(opts.style, w, h, t, 1.4);
+    cv._stars = stars;
+    var f = opts.focus;
+    var near = {}, nl = [];
+    if (f !== null && f !== undefined) {
+      nl = neighbours(f);
+      nl.forEach(function (n) { near[n.i] = n; });
+    }
+
+    /* threads */
+    g.lineWidth = 1;
+    g.strokeStyle = pal.link;
+    g.globalAlpha = f === null || f === undefined ? 1 : 0.28;
+    g.beginPath();
+    for (var a = 0; a < stars.length; a++) {
+      for (var b = a + 1; b < stars.length; b++) {
+        var dx = stars[a].x - stars[b].x, dy = stars[a].y - stars[b].y;
+        if (dx * dx + dy * dy < 5200) { g.moveTo(stars[a].x, stars[a].y); g.lineTo(stars[b].x, stars[b].y); }
+      }
+    }
+    g.stroke();
+    g.globalAlpha = 1;
+
+    /* the real relationships, drawn only when something is focused */
+    if (f !== null && f !== undefined) {
+      nl.forEach(function (n) {
+        var s0 = stars[f], s1 = stars[n.i];
+        if (!s0 || !s1) return;
+        g.strokeStyle = pal[stars[n.i].temp];
+        g.globalAlpha = 0.75;
+        g.lineWidth = n.k === "r" ? 1.8 : 1.1;
+        if (n.k !== "r") g.setLineDash([3, 3]);
+        g.beginPath(); g.moveTo(s0.x, s0.y); g.lineTo(s1.x, s1.y); g.stroke();
+        g.setLineDash([]);
+      });
+      g.globalAlpha = 1;
+    }
+
+    /* stars */
+    for (var i = 0; i < stars.length; i++) {
+      var st = stars[i], c = pal[st.temp];
+      var lit = f === null || f === undefined || i === f || near[i];
+      g.globalAlpha = lit ? 1 : 0.20;
+      if (pal.glow && st.glow && lit) { g.shadowColor = c; g.shadowBlur = st.glow * pal.glow; }
+      else { g.shadowBlur = 0; }
+      g.fillStyle = c;
+      g.beginPath(); g.arc(st.x, st.y, i === f ? st.r * 1.9 : st.r, 0, Math.PI * 2); g.fill();
+      g.shadowBlur = 0;
+    }
+    g.globalAlpha = 1;
+
+    /* the focus ring */
+    if (f !== null && f !== undefined && stars[f]) {
+      g.strokeStyle = pal[stars[f].temp]; g.lineWidth = 1.5; g.globalAlpha = 0.55;
+      g.beginPath(); g.arc(stars[f].x, stars[f].y, stars[f].r * 1.9 + 7, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = 1;
+    }
+
+    /* names, at the neighbours own positions */
+    if (f !== null && f !== undefined) {
+      g.font = "500 11px 'IBM Plex Sans', system-ui, sans-serif";
+      g.textBaseline = "middle";
+      var inkc = opts.dark ? "#e9eaf3" : "#171a22";
+      var halo = opts.dark ? "rgba(6,7,14,.85)" : "rgba(241,243,247,.9)";
+      nl.concat([{ i:f }]).forEach(function (n) {
+        var st2 = stars[n.i]; if (!st2) return;
+        var label = NAMES[n.i];
+        var left = st2.x > w * 0.62;
+        g.textAlign = left ? "right" : "left";
+        var tx = st2.x + (left ? -(st2.r + 7) : (st2.r + 7));
+        g.lineWidth = 3; g.strokeStyle = halo; g.strokeText(label, tx, st2.y);
+        g.fillStyle = n.i === f ? inkc : (opts.dark ? "#b9bfd2" : "#4a5162");
+        g.fillText(label, tx, st2.y);
+      });
+    }
+  }
+  function hitStar(cv, x, y) {
+    var stars = cv._stars || [], best = -1, bd = 22 * 22;
+    for (var i = 0; i < stars.length; i++) {
+      var dx = stars[i].x - x, dy = stars[i].y - y, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+
+  var hero = document.getElementById("heroSky"), heroStyle = "constellation";
+  var t0 = performance.now();
+  function loop() {
+    paintSky(hero, heroStyle, (performance.now() - t0) / 1000, { theme:"night", scale:1.45, density:6400 });
+    requestAnimationFrame(loop);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".sky-controls button"), function (b) {
+    b.addEventListener("click", function () {
+      heroStyle = b.dataset.style;
+      Array.prototype.forEach.call(document.querySelectorAll(".sky-controls button"), function (o) {
+        o.setAttribute("aria-pressed", String(o === b));
+      });
+    });
+  });
+
+  var root = document.documentElement, tBtn = document.getElementById("themeBtn");
+  function pageDark() {
+    var st = root.getAttribute("data-theme");
+    if (st === "dark") return true;
+    if (st === "light") return false;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  tBtn.addEventListener("click", function () { root.setAttribute("data-theme", pageDark() ? "light" : "dark"); });
+
+  /* ── device ───────────────────────────────────────────────────────────── */
+  var device = document.getElementById("device"), scr = document.getElementById("scr");
+  var island = document.getElementById("island"), islandIn = document.getElementById("islandIn");
+  var scrim = document.getElementById("scrim");
+  var W = 390, H = 844, dest = "today", theme = "day", minutes = 25;
+  var focus = null, workingsOf = 12;   /* 12 = Ratio and proportion */
+
+  function zoneOf(w) {
+    if (w >= 1194) return "large";
+    if (w >= 840) return "expanded";
+    if (w >= 600) return "medium";
+    return "compact";
+  }
+  function measureOf(z) { return z === "large" ? 640 : (z === "expanded" ? 600 : 560); }
+  function panesOf(w, hinge) { return (w >= 840 || (hinge && w >= 600)) ? 2 : 1; }
+  function navOf(w) { return w >= 840 ? "rail" : "bar"; }
+  function islandModeOf(z) { return (z === "expanded" || z === "large") ? "island" : "sheet"; }
+
+  function tc(t) { return PAL[theme][t]; }
+
+  var GLYPH = {
+    today:'<path d="M4 8h16M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Zm4-5v4m8-4v4"/>',
+    path:'<path d="M5 19V6m0 0 5 3 4-3 5 3v10l-5-3-4 3-5-3"/>',
+    map:'<path d="M12 3v2m0 14v2M3 12h2m14 0h2M6.3 6.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4M7.7 16.3l-1.4 1.4M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5Z"/>',
+    you:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/>',
+    book:'<path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4Z"/>',
+    clock:'<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v5l3 2"/>',
+    star:'<path d="M12 4l2.2 5.1 5.5.5-4.2 3.7 1.3 5.4L12 15.8 7.2 18.7l1.3-5.4L4.3 9.6l5.5-.5L12 4Z"/>',
+    brain:'<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5.8V16a3 3 0 0 0 3 3h1V4H9Zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 1 5.8V16a3 3 0 0 1-3 3h-1V4h0Z"/>',
+    device:'<path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 15h4"/>',
+    mic:'<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    chat:'<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4V6Z"/>',
+    key:'<path d="M14 4a5 5 0 1 1-4.6 7L4 16.4V20h3.6l1-1v-2h2v-2h2l.4-.4A5 5 0 0 1 14 4Z"/>'
+  };
+  function ico(n) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+           'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (GLYPH[n] || GLYPH.star) + "</svg>";
+  }
+  var CHEV = '<svg class="chev" viewBox="9 4 8 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l5 6-5 6"/></svg>';
+
+  function counts() {
+    var c = { mastered:0, encoded:0, seen:0, cooling:0, unlit:0 };
+    for (var i = 0; i < IDS.length; i++) c[tempOf(i)]++;
+    return c;
+  }
+  function census() {
+    var c = counts(), order = ["mastered","encoded","seen","cooling","unlit"];
+    var bar = order.map(function (k) { return '<i style="flex:' + c[k] + ';background:' + tc(k) + '"></i>'; }).join("");
+    var leg = order.filter(function (k) { return c[k]; }).map(function (k) {
+      return '<li><span class="pip" style="background:' + tc(k) + '"></span>' + WORD[k] + ' <span class="n">' + c[k] + "</span></li>";
+    }).join("");
+    return '<div class="census" role="img" aria-label="' +
+      order.map(function (k) { return c[k] + " " + WORD[k]; }).join(", ") + '">' + bar + "</div>" +
+      '<ul class="legend">' + leg + "</ul>";
+  }
+
+  function rowsFor(list) {
+    return '<div class="rows">' + list.map(function (r) {
+      return '<div class="row' + (r.tile ? "" : " no-tile") + '"' +
+        (r.set ? ' data-set="' + r.set + '"' : "") +
+        (r.concept !== undefined ? ' data-concept="' + r.concept + '"' : "") + ' tabindex="0">' +
+        (r.tile ? '<span class="tile" style="color:' + (r.dot || "var(--ink-soft)") + '">' + ico(r.tile) + "</span>" : "") +
+        '<span class="txt"><b>' + r.t + "</b>" + (r.s ? "<span>" + r.s + "</span>" : "") + "</span>" +
+        (r.val ? '<span class="val">' + r.val + "</span>" : "") + CHEV + "</div>";
+    }).join("") + "</div>";
+  }
+
+  /* the Plan — at most four, best first, nothing that does not fit */
+  var CANDIDATES = [
+    { t:"Review what is slipping", s:"12 due · Remainders, Mixtures, 10 more", cost:8,  tile:"clock", k:"review", dot:"cooling" },
+    { t:"Learn Weighted averages", s:"everything underneath it is held",       cost:9,  tile:"star",  k:"learn",  dot:"encoded" },
+    { t:"Read “Ratio tricks that actually work”", s:"saved Tuesday · 6 min",   cost:6,  tile:"book",  k:"read",   dot:null },
+    { t:"Free recall: Speed, distance and time", s:"say what you remember",     cost:5,  tile:"mic",   k:"recall", dot:"seen" },
+    { t:"Triage the inbox", s:"6 saved, none sorted",                           cost:4,  tile:"book",  k:"triage", dot:null }
+  ];
+  function plan(mins) {
+    var out = [], used = 0, kinds = {};
+    for (var i = 0; i < CANDIDATES.length && out.length < 4; i++) {
+      var c = CANDIDATES[i];
+      if (kinds[c.k]) continue;
+      if (used + c.cost > mins) continue;
+      kinds[c.k] = 1; used += c.cost;
+      out.push({ t:c.t, s:c.s, tile:c.tile, val:c.cost + "m", dot:c.dot ? tc(c.dot) : null });
+    }
+    return { items: out, used: used };
+  }
+
+  function screenToday() {
+    var p = plan(minutes);
+    var body =
+      '<div class="band"><canvas data-sky="band"></canvas></div><div class="measure">' +
+      '<h2 class="hl">Four things you knew are starting to fade</h2>' +
+      '<p class="sub">12 cards due · about 8 minutes</p>' +
+      '<p class="sect-label" style="margin-top:0">How long have you got?</p>' +
+      '<div class="seg" role="group" aria-label="Time available">' +
+      [10, 25, 45, 0].map(function (m) {
+        return '<button data-min="' + m + '" aria-pressed="' + (minutes === m) + '">' +
+               (m === 0 ? "No limit" : m + " min") + "</button>";
+      }).join("") + "</div>";
+
+    if (p.items.length) {
+      body += '<p class="sect-label">' +
+        (minutes === 0 ? "Everything worth doing" : "Your next " + minutes + " minutes") +
+        " · " + p.used + "m planned</p>" + rowsFor(p.items);
+    } else {
+      body += '<p class="sect-label">Your next ' + minutes + ' minutes</p>' +
+        '<div class="whisper"><span class="pip" style="background:' + tc("unlit") + ';margin-top:5px"></span>' +
+        "<span><b>Nothing fits in " + minutes + " minutes.</b> The shortest thing worth doing takes four.</span></div>";
+    }
+
+    body += '<div class="whisper"><span class="pip" style="background:' + tc("mastered") + ';margin-top:5px"></span>' +
+      '<span><b>The map arrived.</b> You have lit ten concepts, so there is now something worth looking at.</span></div>' +
+      '<p class="sect-label">Your sky</p>' + census() + "</div>";
+    return body;
+  }
+
+  /* Path — the double strand.
+     Left rail is what a concept rests on, right rail is what it leads to.
+     The left connector breaks where a prerequisite is not held, so a blocked
+     concept is legible without reading a word. */
+  var PATH_SECTIONS = [
+    { name:"Arithmetic", items:[0, 8, 10, 12, 16, 14] },
+    { name:"Algebra",    items:[23, 24, 27, 28] },
+    { name:"Data",       items:[34, 35, 36] }
+  ];
+  function screenPath() {
+    var c = counts();
+    var held = c.mastered, shaky = c.cooling + c.encoded, cold = c.unlit + c.seen;
+    var out = '<div class="measure"><h2 class="hl">CAT · 48 concepts in scope</h2>' +
+      '<p class="sub">If you sat it today, with no further study, you would hold ' + held + ' of 48</p>' +
+      '<div class="floorbar" role="img" aria-label="' + held + ' held, ' + shaky + ' shaky, ' + cold + ' not yet">' +
+      '<i style="flex:' + held + ';background:' + tc("mastered") + '"></i>' +
+      '<i style="flex:' + shaky + ';background:' + tc("cooling") + '"></i>' +
+      '<i style="flex:' + cold + ';background:' + tc("unlit") + '"></i></div>' +
+      '<ul class="legend"><li><span class="pip" style="background:' + tc("mastered") + '"></span>held <span class="n">' + held + '</span></li>' +
+      '<li><span class="pip" style="background:' + tc("cooling") + '"></span>shaky <span class="n">' + shaky + '</span></li>' +
+      '<li><span class="pip" style="background:' + tc("unlit") + '"></span>not yet <span class="n">' + cold + '</span></li></ul>';
+
+    PATH_SECTIONS.forEach(function (sec) {
+      out += '<p class="sect-label">' + sec.name + '</p><div class="strand">';
+      sec.items.forEach(function (i) {
+        var t = tempOf(i), on = restsOn(i), to = leadsTo(i), gaps = gapsFor(i);
+        var blocked = gaps.length > 0 && t !== "mastered" ? 1 : 0;
+        var filled = (t === "mastered" || t === "cooling" || t === "encoded") ? 1 : 0;
+        var st = blocked ? "needs " + NAMES[gaps[0]]
+               : t === "mastered" ? "held"
+               : t === "cooling" ? "slipping"
+               : to.length ? "ready · unlocks " + to.length : "ready";
+        out += '<div class="node2" data-concept="' + i + '" tabindex="0" data-fill="' + filled +
+          '" data-blocked="' + blocked + '" style="--dotc:' + tc(t) + '">' +
+          (on.length ? '<span class="lk l"></span>' : "") +
+          (to.length ? '<span class="lk r"></span>' : "") +
+          '<span class="dot2"></span><span class="nm2">' + NAMES[i] + "</span>" +
+          '<span class="st2">' + st + "</span>" +
+          '<span class="cnt">' + on.length + "↑ " + to.length + "↓</span></div>";
+      });
+      out += "</div>";
+    });
+    out += "</div>";
+    return out;
+  }
+
+  /* Workings — the six sections, drawn at this reader's own temperature */
+  function litRows(list) {
+    return rowsFor(list.map(function (i) {
+      var t = tempOf(i);
+      return { t:NAMES[i], s:WORD[t], dot:tc(t), tile:"star", concept:i };
+    }));
+  }
+  function screenWorkings() {
+    var i = workingsOf, t = tempOf(i);
+    var on = restsOn(i), of = madeOf(i), by = shownBy(i), to = leadsTo(i), gaps = gapsFor(i);
+    var same = leadsTo(on[0] === undefined ? i : on[0]).filter(function (j) { return j !== i; });
+    var out = '<div class="measure" style="padding-top:18px">' +
+      '<p class="sect-label" style="margin-top:0">How it works</p>' +
+      '<h2 class="hl" style="margin-top:2px">' + NAMES[i] + "</h2>" +
+      '<p class="sub"><span class="pip" style="background:' + tc(t) + ';display:inline-block;margin-right:6px"></span>' +
+      WORD[t] + " · there is no article here, the graph is the article</p>";
+    if (on.length) out += '<div class="wk-sec"><h5>Rests on</h5>' + litRows(on) + "</div>";
+    if (of.length) out += '<div class="wk-sec"><h5>Made of</h5>' + litRows(of) + "</div>";
+    if (by.length) out += '<div class="wk-sec"><h5>Shown by</h5>' + litRows(by) + "</div>";
+    if (same.length) out += '<div class="wk-sec"><h5>Same principles</h5>' + litRows(same.slice(0, 3)) + "</div>";
+    if (to.length) out += '<div class="wk-sec"><h5>Leads to</h5>' + litRows(to) + "</div>";
+    if (gaps.length) {
+      out += '<div class="wk-gap"><b>One part of this will not land yet.</b> ' +
+        "You do not hold " + gaps.map(function (j) { return NAMES[j]; }).join(" or ") +
+        ", which the explanation above stands on. The page is not withheld — " +
+        "that is just the part to go to first.</div>";
+    }
+    out += '<div class="ai-rail"><div class="q2"><b>Ask about this</b> — grounded in ' +
+      "your own state and this page, never your library.</div>" +
+      '<span class="chip2">Why do I keep failing this?</span>' +
+      '<span class="chip2">Explain it with what I already know</span>' +
+      '<span class="chip2">Give me a harder one</span></div>' +
+      "</div>";
+    return out;
+  }
+
+  function screenMap() {
+    var out = '<div class="mapfill"><canvas data-sky="map" id="mapcv"></canvas></div>';
+    out += '<div class="maphint">' +
+      (focus === null ? "Press a star" : "Press the ground to let go") + "</div>";
+    var f = focus;
+    if (f === null) {
+      out += '<div class="focus-card" data-on="0"></div>';
+    } else {
+      var t = tempOf(f), gaps = gapsFor(f), to = leadsTo(f);
+      var verdict = gaps.length
+        ? "Not ready — you do not hold " + NAMES[gaps[0]] + " yet"
+        : t === "mastered" ? "Held · next review in 9 days"
+        : t === "cooling" ? "Slipping · worth a review today"
+        : "Ready to learn · unlocks " + to.length;
+      out += '<div class="focus-card" data-on="1">' +
+        "<h4>" + NAMES[f] + "</h4>" +
+        '<p><span class="pip" style="background:' + tc(t) + ';display:inline-block;margin-right:6px"></span>' +
+        verdict + "</p>" +
+        '<div class="fc-acts">' +
+        '<button data-wk="' + f + '">How it works</button>' +
+        '<button data-rev="' + f + '">' + (gaps.length ? "Learn " + NAMES[gaps[0]] : "Review it") + "</button>" +
+        "</div></div>";
+    }
+    return out;
+  }
+
+  function screenYou() {
+    return '<div class="measure"><h2 class="hl">Nine days, steady</h2>' +
+      '<p class="sub">You come back most often on Sunday evenings</p>' +
+      '<p class="sect-label">Your sky</p>' + census() +
+      '<p class="sect-label">What arrived</p>' +
+      rowsFor([
+        { t:"The map", s:"you lit ten concepts", dot:tc("mastered"), tile:"map", set:"arrived" },
+        { t:"Review queue", s:"you reviewed your first card", dot:tc("mastered"), tile:"clock", set:"arrived" },
+        { t:"Highlighting", s:"you saved five things", dot:tc("mastered"), tile:"book", set:"arrived" },
+        { t:"Turn everything on now", s:"stop waiting to be offered things", tile:"star", set:"everything" }
+      ]) +
+      '<p class="sect-label">Studying with you</p>' +
+      rowsFor([{ t:"Aditi", s:"showed up today", tile:"you" }, { t:"Rohan", s:"last here Tuesday", tile:"you" }]) +
+      '<p class="sect-label">Your second brain</p>' +
+      rowsFor([
+        { t:"Captures and highlights", val:"142", tile:"book", set:"captures" },
+        { t:"Notes", val:"18", tile:"book", set:"notes" },
+        { t:"The graph", s:"49 concepts, 66 links", tile:"map", set:"graph" },
+        { t:"Import a library", s:"Pocket, Raindrop, Instapaper", tile:"brain", set:"import" }
+      ]) +
+      '<p class="sect-label">Devices and files</p>' +
+      rowsFor([
+        { t:"Sync", s:"last synced 4 minutes ago", tile:"device", set:"sync" },
+        { t:"Send to a device on this network", s:"no round trip through a datacentre", tile:"device", set:"peer" },
+        { t:"Export everything", s:"plain JSON, readable without us", tile:"device", set:"export" },
+        { t:"Import an archive", s:"merges, never replaces", tile:"device", set:"import2" }
+      ]) +
+      '<p class="sect-label">Capture and voice</p>' +
+      rowsFor([
+        { t:"Hold to talk", s:"the transcript is the capture", tile:"mic", set:"voice" },
+        { t:"Catch a thought from the shade", s:"off", tile:"mic", set:"shade" },
+        { t:"What the app may watch", s:"nothing", tile:"key", set:"watch" }
+      ]) +
+      '<p class="sect-label">The companion</p>' +
+      rowsFor([
+        { t:"How it talks to you", val:"Plain", tile:"chat", set:"tone" },
+        { t:"When you mean to work", val:"Sun–Thu 19:00", tile:"clock", set:"routine" }
+      ]) +
+      '<p class="sect-label">Exams and account</p>' +
+      rowsFor([
+        { t:"Exams", val:"CAT", tile:"star", set:"exams" },
+        { t:"Theme", val:theme.charAt(0).toUpperCase() + theme.slice(1), tile:"star", set:"theme" },
+        { t:"Account", s:"signed in · free tier", tile:"key", set:"account" }
+      ]) + "</div>";
+  }
+
+  function screenReview() {
+    return '<div class="measure" style="padding-top:18px">' +
+      '<div class="qcard"><p class="sub" style="margin:0 0 10px">Ratio and proportion</p>' +
+      '<div class="q">If the ratio of a to b is 3:5 and b is 40, what is a?</div></div>' +
+      '<div class="grades">' +
+      '<button class="grade"><b>Again</b><span>&lt;1d</span></button>' +
+      '<button class="grade"><b>Hard</b><span>3d</span></button>' +
+      '<button class="grade"><b>Good</b><span>9d</span></button>' +
+      '<button class="grade"><b>Easy</b><span>21d</span></button>' +
+      "</div></div>";
+  }
+
+  function sidePane(panes) {
+    if (panes !== 2) return "";
+    return '<div class="pane-side"><div class="body"><div class="measure" style="padding-top:22px">' +
+      '<p class="sect-label" style="margin-top:0">Ratio and proportion</p>' +
+      '<h2 class="hl" style="margin-top:2px;font-size:19px">Held · reviewed 3 days ago</h2>' +
+      '<p class="sub">Next review in 9 days</p>' +
+      '<p class="sect-label">Built on</p>' +
+      rowsFor([{ t:"Fractions", s:"held", dot:tc("mastered"), tile:"star" },
+               { t:"Integers", s:"held", dot:tc("mastered"), tile:"star" }]) +
+      '<p class="sect-label">Leads to</p>' +
+      rowsFor([{ t:"Rates", s:"ready to learn", dot:tc("seen"), tile:"star" },
+               { t:"Mixtures", s:"cooling", dot:tc("cooling"), tile:"star" }]) +
+      "</div></div></div>";
+  }
+
+  /* the island / sheet contents */
+  var PANELS = {
+    theme: { h:"Theme", s:"Colour still only ever means a learning temperature.",
+      rows:[{ t:"Follow the system", s:"Day or Night, whichever is set" },
+            { t:"Day", s:"ink on paper" }, { t:"Dusk", s:"twilight — lifted slate" },
+            { t:"Night", s:"emitted light on deep space" }] },
+    sync: { h:"Sync", s:"Ops only. Projections never cross the wire — each device rebuilds its own.",
+      rows:[{ t:"Sync over wifi only", sw:1 }, { t:"Sync now", s:"last: 4 minutes ago" },
+            { t:"This device", s:"Pixel 8 · added 12 Aug" }] },
+    peer: { h:"Send to a device on this network", s:"Two devices on one wifi should not need a datacentre to agree about what you learned this morning.",
+      rows:[{ t:"Discoverable on this network", sw:0 }, { t:"Aditi's iPad", s:"seen just now" }] },
+    watch: { h:"What the app may watch", s:"Off by default, withdrawable, and auditable a year later. Consent is recorded as an op.",
+      rows:[{ t:"Notice when this device wakes", sw:0 },
+            { t:"Notice when you finish a session", sw:1 }] },
+    tone: { h:"How it talks to you", s:"Tone changes the wording and never which observation fires, and never what is true.",
+      rows:[{ t:"Plain", s:"“Four things you knew are fading.”" },
+            { t:"Warm", s:"“Four of these have gone quiet — worth a look.”" },
+            { t:"Roast", s:"“Four things you swore you knew. Sure.”" }] },
+    everything: { h:"Turn everything on now", s:"Every feature that works, immediately, instead of waiting to be offered them one at a time.",
+      rows:[{ t:"Turn it all on", sw:0 },
+            { t:"What this includes", s:"15 features · 7 already arrived" }] },
+    account: { h:"Account", s:"A wrong password and an unknown email answer identically, because anything else is an oracle for who uses this.",
+      rows:[{ t:"Signed in", s:"u_4f9c… · free tier" }, { t:"Sign out", s:"your log stays on this device" }] }
+  };
+  function openPanel(key) {
+    var p = PANELS[key] || { h:"Not designed yet", s:"This row is real and its panel is not drawn in this edition.", rows:[] };
+    islandIn.innerHTML = "<h3>" + p.h + "</h3><p class=\"sub\">" + p.s + "</p>" +
+      (p.rows.length ? '<div class="rows">' + p.rows.map(function (r) {
+        return '<div class="row no-tile" tabindex="0"><span class="txt"><b>' + r.t + "</b>" +
+          (r.s ? "<span>" + r.s + "</span>" : "") + "</span>" +
+          (r.sw === undefined ? CHEV : '<span class="sw-ctl" data-on="' + r.sw + '"></span>') + "</div>";
+      }).join("") + "</div>" : "");
+    device.dataset.island = "1";
+  }
+  function closePanel() { device.dataset.island = "0"; }
+  scrim.addEventListener("click", closePanel);
+  islandIn.addEventListener("click", function (e) {
+    var sw = e.target.closest(".sw-ctl");
+    if (sw) sw.dataset.on = sw.dataset.on === "1" ? "0" : "1";
+  });
+
+  var DESTS = [["today","Today"],["path","Path"],["map","Map"],["you","You"]];
+
+  function render() {
+    var z = zoneOf(W), hinge = device.dataset.hinge === "1";
+    var panes = panesOf(W, hinge), nav = navOf(W), m = measureOf(z), im = islandModeOf(z);
+    device.dataset.zone = z; device.dataset.panes = String(panes);
+    device.dataset.nav = nav; device.dataset.islandMode = im;
+    device.dataset.narrow = W < 380 ? "1" : "0";
+    device.style.setProperty("--measure", m + "px");
+    device.style.setProperty("--w", W + "px");
+    device.style.setProperty("--h", H + "px");
+    document.getElementById("roW").textContent = W;
+    document.getElementById("roZone").textContent = z.charAt(0).toUpperCase() + z.slice(1);
+    document.getElementById("roM").textContent = m;
+    document.getElementById("roNav").textContent = nav === "rail" ? "side rail" : "bottom bar";
+    document.getElementById("roPane").textContent = panes === 2 ? (hinge ? "two, split on the seam" : "two") : "one";
+    document.getElementById("roIsl").textContent = im === "island" ? "a floating island" : "a sheet";
+
+    var body = dest === "today" ? screenToday() : dest === "path" ? screenPath() :
+               dest === "map" ? screenMap() : dest === "review" ? screenReview() :
+               dest === "workings" ? screenWorkings() : screenYou();
+
+    var here = dest === "workings" ? "map" : dest;
+    var rail = nav !== "rail" ? "" : '<div class="railnav">' + DESTS.map(function (d) {
+      return '<button data-d="' + d[0] + '" aria-pressed="' + (here === d[0]) + '">' + ico(d[0]) + d[1] + "</button>";
+    }).join("") + "</div>";
+    var bar = nav === "rail" ? "" : '<div class="navbar">' + DESTS.map(function (d) {
+      return '<button data-d="' + d[0] + '" aria-pressed="' + (here === d[0]) + '">' + ico(d[0]) + d[1] + "</button>";
+    }).join("") + "</div>";
+
+    scr.innerHTML = rail + '<div class="pane-main"><div class="body">' + body + "</div>" +
+      (dest === "review" ? "" : bar) + "</div>" + sidePane(panes);
+
+    Array.prototype.forEach.call(scr.querySelectorAll("[data-d]"), function (b) {
+      b.addEventListener("click", function () { dest = b.dataset.d; closePanel(); render(); });
+    });
+    Array.prototype.forEach.call(scr.querySelectorAll("[data-min]"), function (b) {
+      b.addEventListener("click", function () { minutes = +b.dataset.min; render(); });
+    });
+    Array.prototype.forEach.call(scr.querySelectorAll("[data-set]"), function (b) {
+      b.addEventListener("click", function () { openPanel(b.dataset.set); });
+    });
+    Array.prototype.forEach.call(scr.querySelectorAll("[data-concept]"), function (b) {
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        workingsOf = +b.dataset.concept; focus = +b.dataset.concept; dest = "workings"; render();
+      });
+    });
+    Array.prototype.forEach.call(scr.querySelectorAll("[data-wk]"), function (b) {
+      b.addEventListener("click", function () { workingsOf = +b.dataset.wk; dest = "workings"; render(); });
+    });
+    Array.prototype.forEach.call(scr.querySelectorAll("[data-rev]"), function (b) {
+      b.addEventListener("click", function () { dest = "review"; render(); });
+    });
+    var mapcv = scr.querySelector("#mapcv");
+    if (mapcv) {
+      mapcv.style.cursor = "pointer";
+      mapcv.addEventListener("click", function (e) {
+        var r = mapcv.getBoundingClientRect();
+        var hit = hitStar(mapcv, e.clientX - r.left, e.clientY - r.top);
+        focus = hit >= 0 ? hit : null;
+        render();
+      });
+    }
+  }
+
+  function paintDeviceSkies() {
+    var t = (performance.now() - t0) / 1000;
+    var band = scr.querySelector('[data-sky="band"]');
+    if (band) paintSky(band, "constellation", t, { theme:theme, scale:0.95, density:900 });
+    var map = scr.querySelector('[data-sky="map"]');
+    if (map) paintMap(map, t, { theme:theme, style:heroStyle === "stream" ? "stream" : "constellation",
+                                focus:focus, dark:theme !== "day" });
+    requestAnimationFrame(paintDeviceSkies);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".ff"), function (b) {
+    b.addEventListener("click", function () {
+      W = +b.dataset.w; H = +b.dataset.h; device.dataset.hinge = b.dataset.hinge;
+      Array.prototype.forEach.call(document.querySelectorAll(".ff"), function (o) {
+        o.setAttribute("aria-pressed", String(o === b));
+      });
+      render();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".tt"), function (b) {
+    b.addEventListener("click", function () {
+      theme = b.dataset.themeApp;
+      device.className = "device app-" + theme;
+      Array.prototype.forEach.call(document.querySelectorAll(".tt"), function (o) {
+        o.setAttribute("aria-pressed", String(o === b));
+      });
+      render();
+    });
+  });
+
+  render();
+  requestAnimationFrame(loop);
+  requestAnimationFrame(paintDeviceSkies);
+})();
+</script>

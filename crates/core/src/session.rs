@@ -1,0 +1,2902 @@
+//! Where the features meet.
+//!
+//! Every part of this crate answers one question well and none of them answer
+//! the question a user actually has, which is *what should I do right now*.
+//! That answer needs the log, three projections, the concept graph and the
+//! syllabus at once.
+//!
+//! ```text
+//!    op log ──> Projections ─┐
+//!                            ├──> Session ──> Agenda · Diagnosis · Roadmap
+//!    ConceptGraph ───────────┤
+//!    SyllabusSet ────────────┘
+//! ```
+//!
+//! # Why this exists rather than each surface assembling it
+//!
+//! Without it, the extension, the app and the server each wire the same six
+//! pieces together and each gets it subtly differently - and "subtly different"
+//! in a scheduling system means two devices disagreeing about what is due. A
+//! surface should ask one question and render the answer.
+//!
+//! # Adding a feature
+//!
+//! A new projection goes in [`Projections`] and is reachable here immediately.
+//! A new cross-feature answer becomes a method on `Session` returning its own
+//! plain struct. Neither touches any surface. See ADR-0007.
+
+use crate::archive::{self, ArchiveError, Manifest};
+use crate::brief::{Brief, LEAN_ON};
+use crate::deck::{CardDeck, DeckCard};
+use crate::fsrs::{Budget, Effort, FitAll, Fitted, Params};
+use crate::graph::ConceptGraph;
+use crate::ids::{CardId, ConceptId, ExamId, Seq};
+use crate::ingest::{Shot, Sort};
+use crate::lexicon::{Lexicon, Why};
+use crate::log::{Appended, LogError, MemoryLog, OpLog};
+use crate::migrate::{migrate, MigrationError};
+use crate::op::{AiPurpose, Feature, Op, PendingOp, Tone, TriageState};
+use crate::projection::{
+    Archetype, Calibration, Companion, DueCard, Facts, Knowledge, Library, Meter, Notice,
+    Page, Party, Projection, Projections, Rapport, Readiness, Suggestion, Temperature,
+    Workings,
+};
+use crate::roadmap::Roadmap;
+use crate::search::{Match, Ranked, Scope, Where};
+use crate::syllabus::{SyllabusSet, Weight};
+use crate::time::Now;
+use std::collections::BTreeMap;
+
+/// How many failures make a card worth diagnosing rather than just repeating.
+///
+/// Matches the disclosure ladder's rung 6, so the feature is offered at exactly
+/// the moment it has something to say.
+const DIAGNOSE_AFTER: u32 = 3;
+
+/// The backlog at which new questions stop arriving entirely.
+///
+/// Not a discovery. It is the number of reviews that still reads as a
+/// session rather than a punishment, and past it the useful thing to do with
+/// somebody's attention is give it back to what they already started.
+const NEW_CARD_CEILING: usize = 40;
+
+/// The most first sights any one queue will hold.
+///
+/// Also not a discovery, and deliberately small. Every new card answered
+/// today is a review owed tomorrow, and the day after: ten a day settles at
+/// a load somebody can keep up, while fifty is how a streak ends in week
+/// three. The reader can always come back - the ceiling above is what stops
+/// that turning into a backlog.
+const NEW_CARDS_AT_ONCE: usize = 10;
+
+/// What can go wrong bringing a stored log back up.
+///
+/// Two separate failures wear one type because a caller can do nothing
+/// different about them: either way the stored log cannot be trusted and the
+/// session must not pretend it loaded.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum LoadError {
+    /// The ops could not be brought forward to this schema.
+    Migration(MigrationError),
+    /// The ops came forward but would not go back into the log.
+    Log(LogError),
+}
+
+impl From<MigrationError> for LoadError {
+    fn from(error: MigrationError) -> Self {
+        LoadError::Migration(error)
+    }
+}
+
+impl From<LogError> for LoadError {
+    fn from(error: LogError) -> Self {
+        LoadError::Log(error)
+    }
+}
+
+impl std::fmt::Display for LoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LoadError::Migration(error) => write!(f, "{error}"),
+            LoadError::Log(error) => write!(f, "{error}"),
+        }
+    }
+}
+
+impl std::error::Error for LoadError {}
+
+/// What an import did.
+///
+/// Carries the ops it actually took rather than only a count, because a surface
+/// that persists the log has to write exactly those - and because "imported 400
+/// ops, 397 of which you already had" is the sentence a user needs after
+/// restoring the wrong file.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Imported {
+    /// What the archive said about itself.
+    pub manifest: Manifest,
+    /// Ops new to this log, committed at their new positions.
+    pub added: Vec<Op>,
+    /// Ops the log already held, and left untouched.
+    pub already_had: usize,
+}
+
+/// Everything one user's state, in one place.
+#[derive(Debug)]
+pub struct Session {
+    log: MemoryLog,
+    projections: Projections,
+    graph: ConceptGraph,
+    deck: CardDeck,
+    syllabus: SyllabusSet,
+    lexicon: Lexicon,
+    studying: Vec<ExamId>,
+}
+
+impl Default for Session {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Session {
+    /// An empty session: no ops, no syllabus, no graph.
+    pub fn new() -> Self {
+        Self {
+            log: MemoryLog::new(),
+            projections: Projections::default(),
+            graph: ConceptGraph::builder().build().expect("an empty graph is acyclic"),
+            deck: CardDeck::new(),
+            syllabus: SyllabusSet::new(),
+            lexicon: Lexicon::new(),
+            studying: Vec::new(),
+        }
+    }
+
+    /// Attaches the concept graph.
+    ///
+    /// Content, not user data - it arrives with the app rather than through the
+    /// log. Replacing it is how a syllabus update reaches an existing user.
+    pub fn with_graph(mut self, graph: ConceptGraph) -> Self {
+        self.graph = graph;
+        self
+    }
+
+    /// Attaches the curated deck.
+    ///
+    /// Content, like the graph, and for the same reason - see [`crate::deck`].
+    /// A session with no deck can only ever review cards the reader wrote
+    /// themselves, which is where all three surfaces were until this existed.
+    pub fn with_deck(mut self, deck: CardDeck) -> Self {
+        self.deck = deck;
+        self
+    }
+
+    /// Attaches the syllabus set.
+    pub fn with_syllabus(mut self, syllabus: SyllabusSet) -> Self {
+        self.syllabus = syllabus;
+        self
+    }
+
+    /// Attaches what every concept is called, and answers to.
+    ///
+    /// Content, like the graph and the deck. Without it a session still works:
+    /// every concept falls back to a readable form of its own id and nothing
+    /// matches in prose. See [`crate::lexicon`] and ADR-0026.
+    pub fn with_lexicon(mut self, lexicon: Lexicon) -> Self {
+        self.lexicon = lexicon;
+        self
+    }
+
+    /// Sets exams to study on top of whatever the log says.
+    ///
+    /// The log is the normal source - see [`Session::exams`]. This exists for
+    /// a caller holding the choice somewhere else, and for tests that would
+    /// rather state the scope than write two ops to arrive at it.
+    pub fn studying(mut self, exams: Vec<ExamId>) -> Self {
+        self.studying = exams;
+        self
+    }
+
+    // ---- writing ----
+
+    /// Records something that happened.
+    ///
+    /// Appends to the log and updates every projection. The returned op carries
+    /// its sequence number, for a caller that persists it.
+    pub fn record(&mut self, pending: PendingOp) -> Result<Op, LogError> {
+        let appended = self.log.append(pending)?;
+
+        let mut just_written = Vec::new();
+        self.log.read_after(before(appended.seq()), &mut just_written)?;
+        let op = just_written
+            .into_iter()
+            .next()
+            .ok_or_else(|| LogError::Storage("op vanished after append".into()))?;
+
+        // Only a genuinely new op moves the projections. A replayed one is
+        // already folded in, and applying it twice would double a review.
+        if matches!(appended, Appended::Committed(_)) {
+            self.projections.apply(&op);
+        }
+
+        Ok(op)
+    }
+
+    /// Replays a stored log, migrating it forward first.
+    ///
+    /// The single entry point for loading persisted data - it ties migration to
+    /// replay so no caller can accidentally skip the migration and silently get
+    /// a half-decoded log.
+    ///
+    /// Stored ops go back into the log at the positions they already hold, not
+    /// just into the projections. That distinction was a live data-loss bug: a
+    /// session that replayed only into projections had an empty log, so the
+    /// next [`Session::record`] handed out sequence 1 again, and a store keyed
+    /// by sequence overwrote its own oldest op. See I-3 and the test named for
+    /// it below.
+    pub fn load_stored(
+        &mut self,
+        stored_version: u32,
+        payload: &serde_json::Value,
+    ) -> Result<usize, LoadError> {
+        let ops = migrate(stored_version, payload)?;
+        let mut replayed = 0;
+        for op in ops {
+            if let Some(stored) = self.log.reinstate(op)? {
+                self.projections.apply(stored);
+                replayed += 1;
+            }
+        }
+        Ok(replayed)
+    }
+
+    /// Replays already-typed ops. Used by sync, which has decoded them already.
+    ///
+    /// Ops keep the positions the server gave them, and one already held is
+    /// skipped rather than folded in twice - so an overlapping pull is free
+    /// rather than a corrupted projection.
+    pub fn absorb(&mut self, ops: Vec<Op>) -> Result<usize, LogError> {
+        let mut absorbed = 0;
+        for op in ops {
+            if let Some(stored) = self.log.reinstate(op)? {
+                self.projections.apply(stored);
+                absorbed += 1;
+            }
+        }
+        Ok(absorbed)
+    }
+
+    // ---- getting the log out and back in ----
+
+    /// Packs the whole log into a portable archive.
+    ///
+    /// The one operation in the system that deliberately touches every op. See
+    /// [`crate::archive`] for the format and ADR-0018 for why it is plain JSON.
+    pub fn export(&self, now: Now) -> serde_json::Value {
+        let ops: Vec<Op> = self.log.iter().cloned().collect();
+        archive::write(&ops, now.instant())
+    }
+
+    /// Merges an archive into this session.
+    ///
+    /// Never destroys anything. Ops are offered to the log as pending, so the
+    /// log mints fresh positions and skips any id it already holds - which
+    /// makes restoring into an empty session, merging another device's export,
+    /// and importing the same file twice all the same operation.
+    ///
+    /// The ops it actually took come back committed, because a surface that
+    /// persists the log needs to write exactly those and nothing else.
+    pub fn import(&mut self, payload: &serde_json::Value) -> Result<Imported, ArchiveError> {
+        let (manifest, ops) = archive::read(payload)?;
+
+        let mut added = Vec::new();
+        let mut already_had = 0;
+        for op in ops {
+            let pending = PendingOp::new(op.id, op.at, op.kind);
+
+            // `record` returns the *existing* op when the id is already held, so
+            // the return value cannot say whether anything happened. The log
+            // growing is what says so.
+            let before = self.log.len();
+            let committed =
+                self.record(pending).map_err(|e| ArchiveError::Malformed(e.to_string()))?;
+
+            if self.log.len() > before {
+                added.push(committed);
+            } else {
+                already_had += 1;
+            }
+        }
+
+        Ok(Imported { manifest, added, already_had })
+    }
+
+    // ---- reading ----
+
+    /// What the user knows.
+    pub fn knowledge(&self) -> &Knowledge {
+        &self.projections.knowledge
+    }
+
+    /// What the user has saved.
+    pub fn library(&self) -> &Library {
+        &self.projections.library
+    }
+
+    /// The numbers that were constants until this person had a history.
+    pub fn calibration(&self) -> &Calibration {
+        &self.projections.calibration
+    }
+
+    /// What has been spent on models.
+    pub fn meter(&self) -> &Meter {
+        &self.projections.meter
+    }
+
+    /// Who else is here, and what they may see.
+    pub fn party(&self) -> &Party {
+        &self.projections.party
+    }
+
+    /// Which feature is worth volunteering.
+    pub fn readiness(&self) -> &Readiness {
+        &self.projections.readiness
+    }
+
+    /// What is worth saying, and when.
+    pub fn companion(&self) -> &Companion {
+        &self.projections.companion
+    }
+
+    /// The concept graph.
+    pub fn graph(&self) -> &ConceptGraph {
+        &self.graph
+    }
+
+    /// One explainer page, drawn at this reader's temperature.
+    ///
+    /// Lives here rather than on the projection because it is the one answer
+    /// that needs both edge stores at once: the curated graph that ships with
+    /// the content, and the edges this reader asserted as ops. A projection is a
+    /// pure fold over the log (I-2) and cannot see the first; the graph knows
+    /// nothing about anyone and cannot see the second. Only a `Session` holds
+    /// both, so only a `Session` can join them.
+    pub fn workings(&self, concept: &ConceptId, now: Now) -> Workings {
+        self.projections.knowledge.workings(&self.graph, concept, now)
+    }
+
+    /// Replaces the concept graph on a session already in use.
+    ///
+    /// How a syllabus update reaches an existing reader, and how content gets
+    /// in at all - it arrives with the app, never through the log. Nothing about
+    /// the user is touched: no op is written, no projection is rebuilt, and the
+    /// temperatures stay exactly as they were. New concepts simply begin unlit,
+    /// which is the truth about them.
+    pub fn set_graph(&mut self, graph: ConceptGraph) {
+        self.graph = graph;
+    }
+
+    /// The same, for the syllabus set.
+    pub fn set_deck(&mut self, deck: CardDeck) {
+        self.deck = deck;
+    }
+
+    /// The curated deck this session was loaded with.
+    pub fn deck(&self) -> &CardDeck {
+        &self.deck
+    }
+
+    /// Replaces the syllabus set from content.
+    pub fn set_syllabus(&mut self, syllabus: SyllabusSet) {
+        self.syllabus = syllabus;
+    }
+
+    /// Every syllabus known.
+    pub fn syllabus(&self) -> &SyllabusSet {
+        &self.syllabus
+    }
+
+    /// Replaces what concepts are called, as a syllabus update would.
+    pub fn set_lexicon(&mut self, lexicon: Lexicon) {
+        self.lexicon = lexicon;
+    }
+
+    /// What every concept is called, and how to find one in a sentence.
+    pub fn lexicon(&self) -> &Lexicon {
+        &self.lexicon
+    }
+
+    /// The op log.
+    pub fn log(&self) -> &MemoryLog {
+        &self.log
+    }
+
+    /// How many ops are held.
+    ///
+    /// Surfaced here so callers do not have to import [`OpLog`] just to show a
+    /// count - a facade that leaks its traits is only half a facade.
+    pub fn op_count(&self) -> usize {
+        self.log.len()
+    }
+
+    /// The position of the newest op. A client's sync cursor.
+    pub fn head(&self) -> Seq {
+        self.log.head()
+    }
+
+    /// Which exams the reader is preparing for.
+    ///
+    /// The log first: every `ExamChosen` that has not since been dropped. Then
+    /// anything a caller set directly through [`Session::studying`], which is
+    /// how a surface that keeps the choice elsewhere still gets a scope.
+    ///
+    /// Reading it from the log is what makes the map fill on day one. Before
+    /// this, choosing an exam wrote an op that fed a single ladder counter and
+    /// changed nothing a reader could see: no scope, so no roadmap, so a Path
+    /// screen that was correct and permanently blank.
+    pub fn exams(&self) -> Vec<ExamId> {
+        let mut exams: Vec<ExamId> = self.readiness().exams_chosen().cloned().collect();
+        for exam in &self.studying {
+            if !exams.contains(exam) {
+                exams.push(exam.clone());
+            }
+        }
+        exams
+    }
+
+    /// The combined scope of everything the user is preparing for.
+    pub fn scope(&self) -> BTreeMap<ConceptId, Weight> {
+        self.syllabus.merged_scope(&self.exams())
+    }
+
+    // ---- cross-feature answers ----
+
+    /// What to do right now.
+    ///
+    /// The one call a home screen needs. Composed from all three projections
+    /// plus the graph and syllabus, so nothing downstream has to know how the
+    /// pieces fit.
+    pub fn agenda(&self, now: Now) -> Agenda {
+        let knowledge = self.knowledge();
+        let mut due = knowledge.due(now);
+        due.extend(self.fresh(due.len(), now).into_iter().map(|(card, _)| card));
+
+        let slipping: Vec<ConceptId> = knowledge
+            .concepts()
+            .filter(|concept| knowledge.temperature(concept, now) == Temperature::Cooling)
+            .cloned()
+            .collect();
+
+        let scope = self.scope();
+        let next_to_learn = if scope.is_empty() {
+            Vec::new()
+        } else {
+            Roadmap::build(&self.graph, &scope, knowledge, now)
+                .next(3)
+                .into_iter()
+                .map(|step| step.concept.clone())
+                .collect()
+        };
+
+        Agenda {
+            review_minutes: minutes_for_cards(due.len()),
+            due,
+            slipping,
+            next_to_learn,
+            inbox: self.library().inbox().len(),
+            inbox_minutes: self.library().minutes_in(TriageState::Inbox),
+            offer: self.readiness().next_offer(knowledge, now),
+        }
+    }
+
+    /// The one sentence a home screen leads with.
+    ///
+    /// # Why this is the core's job and not a screen's
+    ///
+    /// It would be four lines of string building on each surface, and that is
+    /// exactly the problem: four surfaces would each pick their own threshold
+    /// for "a few", their own word for a cooling concept, and their own
+    /// opinion about which fact leads. Somebody moving between the phone and
+    /// the extension would be told two different things about one morning
+    /// (invariant I-9).
+    ///
+    /// The companion already writes sentences here for the same reason. This
+    /// one differs from `CheckIn::said` in what it is *for*: `said` is an
+    /// observation and is usually absent, this is a description of the day
+    /// and is always present.
+    ///
+    /// # What it will not say
+    ///
+    /// No encouragement, no streak, no exclamation. A quiet day gets "nothing
+    /// is due, everything you have learned is holding" - which is a fact, and
+    /// is the sentence somebody needs in order to close the app without
+    /// feeling they got away with something.
+    pub fn headline(&self, now: Now) -> String {
+        let agenda = self.agenda(now);
+        let due = agenda.due.len();
+        let slipping = agenda.slipping.len();
+        let unread = agenda.inbox;
+
+        // Nothing at all. The rarest branch and the most carefully worded: a
+        // reader who has done nothing yet must not be told they are finished.
+        if due == 0 && slipping == 0 && unread == 0 {
+            return if self.knowledge().concepts().next().is_none() {
+                "Nothing here yet. Everything starts with one thing you read.".to_owned()
+            } else {
+                "Nothing is due. Everything you have learned is holding.".to_owned()
+            };
+        }
+
+        let mut said = match due {
+            0 => String::new(),
+            1 => "1 card due".to_owned(),
+            many => format!("{many} cards due"),
+        };
+
+        // Slipping is the half worth saying second, because it is the half
+        // somebody would not have guessed. A due count they can see on a row.
+        if slipping > 0 {
+            let fading = match slipping {
+                1 => "one thing you knew is starting to fade".to_owned(),
+                2 => "two things you knew are starting to fade".to_owned(),
+                many => format!("{many} things you knew are starting to fade"),
+            };
+            said = if said.is_empty() {
+                let mut first = fading;
+                first[..1].make_ascii_uppercase();
+                first
+            } else {
+                format!("{said}, and {fading}")
+            };
+        } else if said.is_empty() {
+            said = match unread {
+                1 => "One thing waiting, unread".to_owned(),
+                many => format!("{many} things waiting, unread"),
+            };
+        }
+
+        said.push('.');
+        said
+    }
+
+    /// Fits the forgetting curve to this user and rebuilds against it.
+    ///
+    /// **The one thing in this system that genuinely gets better with use.**
+    /// Everything else the app learns is a threshold calibrated to someone;
+    /// this is the memory model itself, refitted to the person it is modelling.
+    /// A flatter curve means longer intervals for the same retention, felt as
+    /// fewer reviews for the same result.
+    ///
+    /// Two passes, and deliberately so. Every stability already in `Knowledge`
+    /// was computed with the *old* curve, so a fitted one only takes effect on a
+    /// rebuild - which is exactly what projections are for (I-2). Replaying is
+    /// the cheapest correct answer; patching stabilities in place would be a
+    /// faster wrong one.
+    ///
+    /// Returns `None` and changes nothing when there is not enough history, or
+    /// when the curve already in place was the best answer for this person -
+    /// which happens often and is a fine outcome, not a failure.
+    ///
+    /// **Iterative.** Each rebuild recomputes every stability against the new
+    /// curve, which changes the observations the next fit sees, which can move
+    /// the curve again. Calling until it returns `None` converges in a handful
+    /// of rounds; calling once gets most of the benefit. A caller on a phone
+    /// should do one round per opportunity rather than looping, precisely
+    /// because each round is a full replay.
+    ///
+    /// `budget` is in steps, never milliseconds: see [`Budget`]. A caller that
+    /// only refits on a charging phone and one that refits on every load reach
+    /// identical numbers, which is what keeps I-9 true across surfaces.
+    pub fn refit(&mut self, budget: Budget) -> Option<Fitted> {
+        let fitted = self.projections.knowledge.fit(budget)?;
+
+        // Nothing to gain is a real answer. Rebuilding to land on the same
+        // curve would spend the whole log's replay to change nothing.
+        if fitted.w20 == self.projections.knowledge.params().w[20] {
+            return None;
+        }
+
+        let params = self.projections.knowledge.params().with_shape(fitted);
+        let mut rebuilt = Knowledge::with_params(params);
+        for op in self.log.iter() {
+            rebuilt.apply(op);
+        }
+        self.projections.knowledge = rebuilt;
+
+        Some(fitted)
+    }
+
+    /// Fits **all twenty-one weights** to this reader and rebuilds on them.
+    ///
+    /// [`Session::refit`] fits the shape of the forgetting curve - one weight,
+    /// microseconds, and worth having early. This fits the rest of the model:
+    /// how fast stability grows, what a lapse costs, how quickly difficulty
+    /// reverts. Those are the weights that decide when every card comes back,
+    /// and until a reader has one of these fits they are scheduled by the
+    /// average of other people's memories.
+    ///
+    /// Much more expensive than `refit`, and deliberately a separate call for
+    /// that reason: [`Effort`] says exactly how many model replays it will do,
+    /// so a surface can run it on a charging phone at night and run the cheap
+    /// one on every load. Both are steps rather than milliseconds, so they
+    /// reach identical weights on a fast device and a slow one (I-24).
+    ///
+    /// Returns `None` and changes nothing when the history is thin, or when the
+    /// fit did not beat the population default on chains it never saw. That is
+    /// the common answer and the safe one: **the worst case of fitting is that
+    /// nothing happens.**
+    pub fn refit_all(&mut self, effort: Effort) -> Option<FitAll> {
+        let fitted = self.projections.knowledge.fit_weights(effort)?;
+
+        // Landing on the weights already in use would spend a whole replay to
+        // change nothing.
+        if fitted.w == self.projections.knowledge.params().w {
+            return None;
+        }
+
+        let params = self.projections.knowledge.params().with_weights(fitted);
+        let mut rebuilt = Knowledge::with_params(params);
+        for op in self.log.iter() {
+            rebuilt.apply(op);
+        }
+        self.projections.knowledge = rebuilt;
+
+        Some(fitted)
+    }
+
+    /// How many review outcomes are available to fit against, and how many are
+    /// needed.
+    ///
+    /// For a surface that wants to answer "why has nothing been personalised
+    /// yet?" with a number rather than a shrug.
+    pub fn fit_progress(&self) -> (usize, usize) {
+        (self.projections.knowledge.observations(), crate::fsrs::FIT_MINIMUM)
+    }
+
+    /// The same question for the full weight set: `(reviews, cards,
+    /// reviews_needed, cards_needed)`.
+    ///
+    /// Two numbers rather than one, because four hundred reviews spread over
+    /// five cards is not evidence about a memory and a surface should be able
+    /// to say which half is missing.
+    pub fn weight_fit_progress(&self) -> (usize, usize, usize, usize) {
+        self.projections.knowledge.weight_fit_progress()
+    }
+
+    /// What the companion would say right now, and what to do with the time.
+    ///
+    /// One call, because the popup opens on a keystroke and a companion that
+    /// arrives a beat after the screen is a companion that startles people.
+    ///
+    /// `minutes` is how long the user has - from their stated routine, from a
+    /// control they just moved, or a default. It is a parameter rather than
+    /// something read from the routine here, because "how long have I got right
+    /// now" is a question only the person in front of the screen can answer.
+    pub fn check_in(&self, now: Now, minutes: u32, utc_offset_minutes: i16) -> CheckIn {
+        let companion = self.companion();
+        let facts = self.facts(now, utc_offset_minutes);
+
+        let notice = companion.notice(&facts, now);
+        let plan = companion.plan(&facts, minutes, now);
+
+        CheckIn {
+            tone: companion.tone(),
+            said: notice.as_ref().map(|n| n.say(companion.tone())),
+            notice,
+            plan,
+            archetype: companion.archetype(&facts),
+        }
+    }
+
+    /// Everything the companion reads, assembled.
+    ///
+    /// Lives here because it is the only place that can see the graph and the
+    /// syllabus at the same time as the projections - which is exactly what
+    /// "how much of the scope have you not touched" needs.
+    fn facts(&self, now: Now, utc_offset_minutes: i16) -> Facts<'_> {
+        let knowledge = self.knowledge();
+        let scope = self.scope();
+
+        let uncovered = scope
+            .keys()
+            .filter(|concept| knowledge.temperature(concept, now) == Temperature::Unlit)
+            .count();
+
+        let days_to_exam = self
+            .companion()
+            .exam_date()
+            .map(|target| now.instant().days_until(target).floor() as i64);
+
+        // The same total the review screen will show. A companion that said
+        // nothing was due while the queue held ten first sights would be
+        // wrong in the one place a reader can check it against.
+        let settled = knowledge.due(now).len();
+        let due = settled + self.fresh(settled, now).len();
+
+        Facts {
+            knowledge,
+            library: self.library(),
+            due,
+            review_minutes: minutes_for_cards(due),
+            days_to_exam,
+            uncovered,
+            utc_offset_minutes,
+        }
+    }
+
+    /// Where this reader stands with the app.
+    ///
+    /// Rapport, how many days they have actually shown up, and the shape of how
+    /// they study. All three already existed on [`Companion`] and none of them
+    /// could be reached from outside this crate, so the one thing the core knew
+    /// about how well it knows somebody was invisible to every surface that
+    /// talks to them.
+    ///
+    /// Bundled into one call because they are read together and separately they
+    /// tempt a caller into deriving the band from the count itself - which is
+    /// how a threshold ends up written down in three places.
+    pub fn standing(&self, now: Now, utc_offset_minutes: i16) -> Standing {
+        let companion = self.companion();
+        let facts = self.facts(now, utc_offset_minutes);
+        Standing {
+            rapport: companion.rapport(),
+            active_days: self.readiness().active_days(),
+            archetype: companion.archetype(&facts),
+        }
+    }
+
+    /// The review queue, ready to be asked.
+    ///
+    /// [`Agenda::due`] answers *how many*; this answers *which, and what do
+    /// they say*. Kept separate because Today needs the count on every open and
+    /// the text on none of them.
+    pub fn due_cards(&self, now: Now) -> Vec<DueCard> {
+        let knowledge = self.knowledge();
+        let mut queue = knowledge.due_cards(now);
+
+        // Recall first, then first sights. Never the other way round: new
+        // material at the front of a queue is how somebody runs out of
+        // attention before reaching the thing they were about to lose, and
+        // losing what you had in order to gain what you did not is the one
+        // trade a spaced-repetition queue exists to prevent.
+        for (card, entry) in self.fresh(queue.len(), now) {
+            queue.push(knowledge.first_sight(&card, &entry));
+        }
+
+        queue
+    }
+
+    /// Which curated questions to introduce, given `waiting` already due.
+    ///
+    /// # Why new material is rationed by the backlog and not by the calendar
+    ///
+    /// The obvious rule is *n new cards a day*. It needs a local midnight,
+    /// which means a timezone, which means every caller of the review queue
+    /// grows an argument it has no reason to know - and it is the wrong rule
+    /// anyway. Somebody who has not opened the app in a fortnight does not
+    /// need twenty new questions on top of the two hundred they already owe.
+    ///
+    /// So: new questions arrive only while the backlog is short, and stop
+    /// entirely once it is long. One sentence to a reader - *new material
+    /// waits until you are on top of the old* - no clock, and self-limiting
+    /// in exactly the case where a daily quota does the most harm.
+    ///
+    /// # The order they arrive in
+    ///
+    /// Prerequisites first, from the curated graph's own learning order, so
+    /// nobody is asked about quadratics before they have been asked about
+    /// factoring. Within that, concepts the reader has already met come
+    /// before ones they have not: a question about something read yesterday
+    /// is a review, and one about something never seen is a diagnostic. Both
+    /// belong here, but the first is likelier to be answered right, and an
+    /// opening run of failures is how somebody decides this is not for them.
+    ///
+    /// Concepts the graph has never heard of come last rather than being
+    /// dropped. A deck may be published ahead of the syllabus that will hold
+    /// it, and silently refusing those questions would hide the authoring
+    /// mistake instead of showing it.
+    fn fresh(&self, waiting: usize, now: Now) -> Vec<(CardId, DeckCard)> {
+        let room = NEW_CARD_CEILING.saturating_sub(waiting).min(NEW_CARDS_AT_ONCE);
+        if room == 0 || self.deck.is_empty() {
+            return Vec::new();
+        }
+
+        let knowledge = self.knowledge();
+        let order = self.learning_rank();
+        let unplaced = order.len();
+
+        let mut candidates: Vec<(bool, usize, &CardId, &DeckCard)> = self
+            .deck
+            .iter()
+            .filter(|(card, _)| !knowledge.holds(card))
+            .map(|(card, entry)| {
+                let met = knowledge.temperature(&entry.concept, now) != Temperature::Unlit;
+                let rank = order.get(&entry.concept).copied().unwrap_or(unplaced);
+                (!met, rank, card, entry)
+            })
+            .collect();
+
+        // Met-first, then learning order, then id. Every key is total, so the
+        // queue comes out the same on every surface and on every rebuild,
+        // which is invariant I-2 and I-9 in one sort.
+        candidates.sort_unstable_by(|a, b| (a.0, a.1, a.2).cmp(&(b.0, b.1, b.2)));
+
+        candidates
+            .into_iter()
+            .take(room)
+            .map(|(_, _, card, entry)| (card.clone(), entry.clone()))
+            .collect()
+    }
+
+    /// Every concept's position in the curated learning order.
+    ///
+    /// `learning_order` fails only on a prerequisite cycle, which
+    /// `ConceptGraph::build` already refuses. An empty ranking on failure
+    /// keeps a deck askable even so - unordered questions beat no questions.
+    fn learning_rank(&self) -> BTreeMap<ConceptId, usize> {
+        self.graph
+            .learning_order()
+            .map(|concepts| concepts.into_iter().enumerate().map(|(r, c)| (c, r)).collect())
+            .unwrap_or_default()
+    }
+
+    /// Chance of recalling `concept` on a future date.
+    ///
+    /// The forgetting view draws a curve by calling this across a range of
+    /// days. Nothing new was needed for it: every projection query already
+    /// takes the clock as an argument, so asking about a Tuesday next month is
+    /// the same call as asking about today.
+    pub fn recall_on(&self, concept: &ConceptId, when: Now) -> f64 {
+        self.knowledge().recall(concept, when)
+    }
+
+    /// The plan through everything the user is preparing for.
+    pub fn roadmap(&self, now: Now) -> Roadmap {
+        Roadmap::build(&self.graph, &self.scope(), self.knowledge(), now)
+    }
+
+    /// Why the repeatedly-failed cards are being failed.
+    ///
+    /// The product's best feature, and it is only possible because three parts
+    /// meet here: readiness knows *which* cards keep failing, the graph knows
+    /// what sits underneath them, and knowledge knows whether that foundation is
+    /// warm. None of them can answer it alone.
+    pub fn diagnose(&self, now: Now) -> Vec<Diagnosis> {
+        self.readiness()
+            .repeatedly_failed(DIAGNOSE_AFTER)
+            .into_iter()
+            .filter_map(|card| self.diagnose_card(&card, now))
+            .collect()
+    }
+
+    /// What `concept` stands on that is not warm enough to stand on.
+    ///
+    /// **There are two edge stores and this reads both.** A prerequisite the
+    /// user drew themselves is an op and lives in the knowledge projection; a
+    /// prerequisite that shipped with the syllabus is a curated edge and the
+    /// log has never seen it. Almost every real reader has only the second
+    /// kind, so anything that consults the projection alone is silent for
+    /// exactly the people it was built for - which is the bug
+    /// `projection::knowledge` records `workings` having had.
+    ///
+    /// Asserted edges win when there are any, because a user who drew their own
+    /// map of a concept has said something about it that the bundle did not.
+    fn missing_under(&self, concept: &ConceptId, now: Now) -> Vec<ConceptId> {
+        let asserted = self.knowledge().missing_prerequisites(concept, now);
+        if !asserted.is_empty() || !self.graph.contains(concept) {
+            return asserted;
+        }
+        self.graph
+            .prerequisites_of(concept)
+            .into_iter()
+            .filter(|prerequisite| {
+                matches!(
+                    self.knowledge().temperature(prerequisite, now),
+                    Temperature::Unlit | Temperature::Seen | Temperature::Cooling
+                )
+            })
+            .collect()
+    }
+
+    /// Why one card keeps being failed.
+    pub fn diagnose_card(&self, card: &CardId, now: Now) -> Option<Diagnosis> {
+        let state = self.knowledge().card(card)?;
+        let missing = self.missing_under(&state.concept, now);
+
+        let verdict = if state.lapses < DIAGNOSE_AFTER {
+            Verdict::NotStruggling
+        } else if missing.is_empty() {
+            Verdict::NeedsRepetition
+        } else {
+            Verdict::MissingFoundation
+        };
+
+        Some(Diagnosis {
+            card: card.clone(),
+            concept: state.concept.clone(),
+            lapses: state.lapses,
+            missing_prerequisites: missing,
+            verdict,
+        })
+    }
+
+    /// Everything one concept's sheet shows, in one answer.
+    ///
+    /// The screen behind a star on the map, and the only screen in the product
+    /// that explains itself: a number, the date it stops being true, and the
+    /// prerequisites underneath with their own temperatures - so a cold row
+    /// under a warm one *is* the diagnosis, visible before anything says a
+    /// word.
+    ///
+    /// Composed here rather than on a surface because it needs the graph, the
+    /// syllabus and two projections at once, and three surfaces assembling that
+    /// independently is three chances to give one person three different
+    /// verdicts about the same concept.
+    ///
+    /// Answers for a concept nobody has touched and for one the graph has never
+    /// heard of. An empty sheet is a truthful sheet; refusing would put a gate
+    /// on curiosity, and arriving at an idea from outside the syllabus is
+    /// something this product deliberately allows.
+    pub fn concept_sheet(&self, concept: &ConceptId, now: Now) -> ConceptSheet {
+        let knowledge = self.knowledge();
+
+        // The curated graph when it has one, the log's own edges otherwise. A
+        // reader can assert an edge the syllabus never shipped, and a sheet
+        // that ignored those would be missing exactly the prerequisites that
+        // person thought hardest about.
+        let prerequisites = if self.graph.contains(concept) {
+            self.graph.prerequisites_of(concept)
+        } else {
+            knowledge.prerequisites_of(concept)
+        };
+
+        let built_on: Vec<(ConceptId, Temperature)> = prerequisites
+            .iter()
+            .map(|prerequisite| {
+                (prerequisite.clone(), knowledge.temperature(prerequisite, now))
+            })
+            .collect();
+
+        let missing: Vec<ConceptId> = built_on
+            .iter()
+            .filter(|(_, temperature)| {
+                matches!(
+                    temperature,
+                    Temperature::Unlit | Temperature::Seen | Temperature::Cooling
+                )
+            })
+            .map(|(prerequisite, _)| prerequisite.clone())
+            .collect();
+
+        let cards = knowledge.cards_for(concept);
+        let due: Vec<CardId> = knowledge.due(now);
+        let due_here = cards.iter().filter(|card| due.contains(card)).count();
+
+        // The worst verdict any card here has earned. A concept with one card
+        // failed four times and nine answered cleanly is a concept with a
+        // missing foundation, and averaging that away is how the single most
+        // valuable thing this product can say gets lost.
+        let verdict = cards
+            .iter()
+            .filter_map(|card| self.diagnose_card(card, now))
+            .map(|diagnosis| diagnosis.verdict)
+            .min_by_key(|verdict| match verdict {
+                Verdict::MissingFoundation => 0,
+                Verdict::NeedsRepetition => 1,
+                Verdict::NotStruggling => 2,
+            });
+
+        // Days since the most recent answer, from the cards themselves - the
+        // only record of when this concept was last actually tested.
+        let last_seen = cards
+            .iter()
+            .filter_map(|card| knowledge.card(card))
+            .filter_map(|state| state.last_review)
+            .max();
+
+        let examined_by: Vec<(ExamId, Weight)> = self
+            .syllabus
+            .exams()
+            .filter_map(|exam| {
+                self.syllabus
+                    .get(exam)
+                    .and_then(|syllabus| syllabus.node(concept))
+                    .map(|node| (exam.clone(), node.weight))
+            })
+            .collect();
+
+        ConceptSheet {
+            concept: concept.clone(),
+            temperature: knowledge.temperature(concept, now),
+            // `Knowledge::recall` answers 1.0 for a concept with nothing to
+            // recall, which is right for a caller asking "is anything being
+            // lost" and exactly wrong for a dial captioned *chance you could
+            // recall this right now*: it would read 100% for something the
+            // reader has never met. None is the truthful answer, and the
+            // surface has something else to say.
+            recall: cards
+                .iter()
+                .filter_map(|card| knowledge.card(card))
+                .any(|state| state.reps > 0)
+                .then(|| knowledge.recall(concept, now)),
+            days_since_seen: last_seen
+                .map(|at| at.days_until(now.instant()).floor().max(0.0) as i64),
+            unlocks: self.graph.downstream(concept).len(),
+            cards: cards.len(),
+            due: due_here,
+            built_on,
+            missing,
+            examined_by,
+            verdict,
+        }
+    }
+
+    /// What is slipping, worst first.
+    ///
+    /// Ordered by how much has been lost rather than by when it was learned -
+    /// the thing closest to gone is the thing worth an evening.
+    pub fn forgetting(&self, now: Now) -> Vec<(ConceptId, f64)> {
+        let knowledge = self.knowledge();
+        let mut cooling: Vec<(ConceptId, f64)> = knowledge
+            .concepts()
+            .filter(|concept| knowledge.temperature(concept, now) == Temperature::Cooling)
+            .map(|concept| (concept.clone(), knowledge.recall(concept, now)))
+            .collect();
+
+        cooling.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+        cooling
+    }
+
+    /// How far through the chosen exams the user is.
+    pub fn progress(&self, now: Now) -> Progress {
+        let roadmap = self.roadmap(now);
+        let census = self.knowledge().census(now);
+
+        Progress {
+            in_scope: roadmap.len(),
+            mastered: roadmap.mastery_fraction(),
+            touched: census.values().sum(),
+            cooling: census.get("cooling").copied().unwrap_or(0),
+        }
+    }
+
+    /// The scheduler's parameters, for a surface that wants to show intervals.
+    ///
+    /// Delegates rather than constructing a default, so this can never disagree
+    /// with the weights the knowledge projection actually used.
+    pub fn scheduling(&self) -> Params {
+        self.projections.knowledge.params()
+    }
+
+    /// What a model should be told about this learner, and nothing more.
+    ///
+    /// The one call that crosses the AI port. `about` narrows it to a concept
+    /// when the question is about one - *explain this*, *draft cards for this*,
+    /// *mark this recall attempt* - and is `None` for a question about the
+    /// person rather than a topic.
+    ///
+    /// # Why this is a method on `Session` and not a constructor on `Brief`
+    ///
+    /// It needs the graph, the syllabus and four projections at once, and
+    /// `Session` is the only thing that holds all of them. Putting it here also
+    /// means there is exactly **one** function in the codebase that decides
+    /// what leaves the device, which is the property worth having: a reviewer
+    /// asking "what do we send?" has one place to read rather than a habit to
+    /// audit.
+    ///
+    /// See `brief.rs` for what is deliberately absent from it.
+    pub fn brief(&self, about: Option<&ConceptId>, now: Now) -> Brief {
+        let knowledge = self.knowledge();
+        let companion = self.companion();
+        let scope = self.scope();
+
+        let days_to_exam = companion
+            .exam_date()
+            .map(|target| now.instant().days_until(target).floor() as i64)
+            .filter(|days| *days >= 0);
+
+        let mut brief = Brief {
+            exams: self.exams(),
+            days_to_exam,
+            archetype: companion.archetype(&self.facts(now, 0)),
+            rapport: companion.rapport(),
+            covered: self.outlook(now).covered(),
+            ..Brief::default()
+        };
+
+        let Some(concept) = about else {
+            return brief;
+        };
+
+        brief.concept = Some(concept.clone());
+        brief.temperature = Some(knowledge.temperature(concept, now));
+        brief.recall = Some(knowledge.recall(concept, now));
+        brief.missing = self.missing_under(concept, now);
+        brief.lapses = knowledge
+            .cards_for(concept)
+            .iter()
+            .filter_map(|card| knowledge.card(card))
+            .map(|state| state.lapses)
+            .sum();
+
+        // The verdict comes from whichever of this concept's cards is going
+        // worst, because that is the one the reader is actually stuck on. A
+        // concept with nine easy cards and one that has beaten them four times
+        // is not "fine on average".
+        brief.verdict = self
+            .diagnose(now)
+            .into_iter()
+            .filter(|found| found.concept == *concept)
+            .max_by_key(|found| found.lapses)
+            .map(|found| found.verdict.word().to_string());
+
+        // What an explanation is allowed to stand on. In-scope first, because
+        // an analogy drawn from the syllabus is one the reader will meet again;
+        // then by id, so two surfaces send the same twelve.
+        let mut held: Vec<ConceptId> = knowledge
+            .concepts()
+            .filter(|other| *other != concept)
+            .filter(|other| knowledge.temperature(other, now) == Temperature::Mastered)
+            .cloned()
+            .collect();
+        held.sort_by(|a, b| {
+            scope.contains_key(b).cmp(&scope.contains_key(a)).then_with(|| a.cmp(b))
+        });
+        held.truncate(LEAN_ON);
+        brief.can_lean_on = held;
+
+        brief
+    }
+
+    /// Whether another call of this purpose is inside the account's allowance.
+    ///
+    /// `allowance` comes from the server, never from the log - see
+    /// `projection::meter`. This is a courtesy so a surface can grey out a
+    /// button rather than making a call it knows will be refused; the server
+    /// is the enforcement point.
+    pub fn may_call(&self, purpose: AiPurpose, now: Now, allowance: Option<u32>) -> bool {
+        self.projections.meter.within(purpose, now, allowance)
+    }
+
+    /// What the exam looks like from here.
+    ///
+    /// # It projects decay, and refuses to predict behaviour
+    ///
+    /// This is the question every candidate actually has - *am I going to be
+    /// ready* - and it is one sentence away from being the most dishonest thing
+    /// in the product. A number that says **you will be 84% ready** has to
+    /// assume how much studying happens between now and then, and the moment it
+    /// assumes that it is a horoscope: right for the person it flattered,
+    /// devastating for the person it did not, and unfalsifiable until the day
+    /// it stops mattering.
+    ///
+    /// So this answers a narrower question it can actually answer. Every number
+    /// below is **what the forgetting curve says about what is already in
+    /// there, if nothing further is done.** No study is assumed, no rate is
+    /// extrapolated, nothing is predicted about the person. It is a floor, and
+    /// a floor is the only honest thing to give somebody who is about to plan
+    /// around it - every hour of work between now and the exam moves it up.
+    ///
+    /// The one that motivates is [`Outlook::at_risk`]: concepts held **now**
+    /// that the curve says will be cold on the day. Those are hours that have
+    /// already been paid for and are about to be lost, which is a far better
+    /// reason to open the app than a streak.
+    pub fn outlook(&self, now: Now) -> Outlook {
+        let scope = self.scope();
+        let knowledge = self.knowledge();
+        let Some(sits_on) = self.projections.companion.exam_date() else {
+            return Outlook { day: None, ..Outlook::default() };
+        };
+
+        let days = now.instant().days_until(sits_on);
+        // An exam already sat is not an exam. Reporting decay towards a date in
+        // the past would give a rising "at risk" count for ever after it.
+        let then = Now::at(if days > 0.0 { sits_on } else { now.instant() });
+
+        let mut outlook =
+            Outlook { day: Some(sits_on), days_left: days.max(0.0), ..Outlook::default() };
+
+        for (concept, weight) in &scope {
+            let factor = weight.factor();
+            outlook.weight_total += factor;
+
+            let temperature = knowledge.temperature(concept, now);
+            if temperature == Temperature::Unlit {
+                outlook.untouched += 1;
+                continue;
+            }
+
+            // `recall` is the mean retrievability of the concept's reviewed
+            // cards, so asking it at the exam date is the decay curve run
+            // forward with no reviews in between - exactly the floor.
+            let held_now = knowledge.recall(concept, now);
+            let held_then = knowledge.recall(concept, then);
+            outlook.weight_holding += factor * held_then;
+
+            let warm_now = held_now >= HOLDING;
+            let warm_then = held_then >= HOLDING;
+            match (warm_now, warm_then) {
+                (true, true) => outlook.holding += 1,
+                (true, false) => {
+                    outlook.at_risk += 1;
+                    outlook.at_risk_weight += factor;
+                }
+                // Already below the line today. Not *at risk* - already gone,
+                // and counted by `cooling` on every other screen. Saying it
+                // twice under a second name would double the bad news.
+                (false, _) => outlook.cold += 1,
+            }
+        }
+
+        outlook
+    }
+
+    /// The due queue, ordered by what each card is worth **on exam day**.
+    ///
+    /// The queue is otherwise ordered by what is due, which is the scheduler's
+    /// opinion and a good one. It is not the same question as *what is the best
+    /// use of the twenty minutes I have*, and for somebody with a date and a
+    /// syllabus those two answers separate sharply: a card in a Core concept
+    /// that will be cold by the exam is worth several in a Rare one that will
+    /// still be warm without any help.
+    ///
+    /// The score is a product of three things the core already knows, and no
+    /// weights were tuned to get it:
+    ///
+    /// 1. **How heavily the exam tests this**, from the syllabus - `Weight`
+    ///    already spreads Core to Rare across a factor of eight.
+    /// 2. **What reviewing it buys by exam day**: retrievability then if it is
+    ///    reviewed now, less retrievability then if it is not. A card that will
+    ///    be fine either way scores zero, which is correct and is the part a
+    ///    due-date ordering cannot express.
+    /// 3. **How much it unlocks**, from the graph, so a prerequisite outranks a
+    ///    leaf worth the same on its own.
+    ///
+    /// With no exam date it returns the queue untouched. There is no such thing
+    /// as exam value without an exam, and inventing a horizon - "assume ninety
+    /// days" - would silently reorder the queue of somebody who never asked for
+    /// one.
+    pub fn worth_doing(&self, now: Now) -> Vec<DueCard> {
+        let mut queue = self.due_cards(now);
+        let Some(sits_on) = self.projections.companion.exam_date() else {
+            return queue;
+        };
+        if now.instant().days_until(sits_on) <= 0.0 {
+            return queue;
+        }
+
+        let scope = self.scope();
+        let params = self.scheduling();
+        let knowledge = self.knowledge();
+
+        let mut scored: Vec<(f64, DueCard)> = queue
+            .drain(..)
+            .map(|card| {
+                let weight =
+                    scope.get(&card.concept).map_or(Weight::Rare.factor(), |w| w.factor());
+
+                // What it is worth is the difference the review makes *at the
+                // exam*, not now. A new card has no memory state to project
+                // from, so it is scored on the whole of what it would establish.
+                let gain = match knowledge.card(&card.card).and_then(|state| state.memory) {
+                    Some(memory) => {
+                        let elapsed = knowledge
+                            .card(&card.card)
+                            .and_then(|state| state.last_review)
+                            .map_or(0.0, |last| last.days_until(sits_on))
+                            .max(0.0);
+                        let without = params.retrievability(elapsed, memory.stability);
+                        // Grade::Good is the honest assumption: it is what the
+                        // scheduler itself treats as the ordinary outcome, and
+                        // scoring on Easy would rank every card by how well it
+                        // might go rather than by how much it is worth.
+                        let good = card.schedule[2].memory;
+                        let with = params
+                            .retrievability(now.instant().days_until(sits_on), good.stability);
+                        (with - without).max(0.0)
+                    }
+                    None => 1.0 - card.recall,
+                };
+
+                let unlocks = self
+                    .graph
+                    .downstream(&card.concept)
+                    .into_iter()
+                    .filter(|onward| scope.contains_key(onward))
+                    .count();
+
+                (weight * gain * (1.0 + unlocks as f64), card)
+            })
+            .collect();
+
+        // Descending by score, then by card id. The id is the tie-break rather
+        // than the queue's original order because a total, value-independent
+        // key is what keeps two surfaces agreeing (I-9) when two cards score
+        // identically - which they do constantly, since a great many cards are
+        // worth exactly nothing by exam day.
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.card.cmp(&b.1.card)));
+        scored.into_iter().map(|(_, card)| card).collect()
+    }
+
+    /// What just arrived, and what it means for *this* reader.
+    ///
+    /// The butler's half of the share sheet. [`Shot`] took the app furniture
+    /// off the screenshot and [`Sort`] said what shape the text is; this is the
+    /// part that could only be answered by something that knows the person -
+    /// which concept they just handed it, whether they have ever studied it,
+    /// whether it stands on something they never learned.
+    ///
+    /// **It writes nothing.** Reading a screenshot is not saving one. The op is
+    /// written when the person presses the button, the same as every other
+    /// capture path, and this exists so that the button is not a shot in the
+    /// dark (rule 4 of `AGENTS.md`, and the reason `CaptureSheet` shows what a
+    /// page touches before it commits).
+    pub fn arrival(&self, shot: &Shot, now: Now) -> Arrival {
+        let lexicon = self.lexicon();
+        let text = shot.text();
+        let knowledge = self.knowledge();
+
+        let mut arrival = Arrival {
+            sort: Sort::of(&text),
+            words: text.split_whitespace().count(),
+            furniture: shot.furniture().len(),
+            suggestions: lexicon
+                .near_misses(&text)
+                .into_iter()
+                .map(|near| Alias {
+                    said: near.said,
+                    title: lexicon.title(&near.concept),
+                    concept: near.concept,
+                    why: near.why,
+                })
+                .collect(),
+            ..Arrival::default()
+        };
+
+        // Strongest by total matched words, not by count: one three-word name
+        // is better evidence of what a page is about than three glancing
+        // one-word hits, and a long question mentions its subject once and its
+        // furniture repeatedly.
+        //
+        // A tie goes to whichever was **named first**, because a page tends to
+        // say what it is about before it says anything else - a heading, a
+        // stem, a first sentence. The id breaks a remaining tie only so that
+        // two surfaces reading one screenshot cannot disagree (I-9); it is a
+        // determinism device and not an opinion, and reaching it means the two
+        // concepts were named equally often at the same character.
+        let mut weight: BTreeMap<ConceptId, (usize, usize)> = BTreeMap::new();
+        for mention in lexicon.scan(&text) {
+            let seen = weight.entry(mention.concept).or_insert((0, mention.start));
+            seen.0 += mention.words;
+            seen.1 = seen.1.min(mention.start);
+        }
+        let named = |concept: ConceptId| Named { title: lexicon.title(&concept), concept };
+        arrival.touched = weight.keys().cloned().map(named).collect();
+        arrival.about = weight
+            .iter()
+            .max_by(|a, b| {
+                a.1 .0.cmp(&b.1 .0).then_with(|| b.1 .1.cmp(&a.1 .1)).then_with(|| b.0.cmp(a.0))
+            })
+            .map(|(concept, _)| named(concept.clone()));
+
+        let Some(concept) = arrival.about.as_ref().map(|about| about.concept.clone()) else {
+            return arrival;
+        };
+
+        // `None` rather than `false` when no exam has been chosen. "Not in
+        // what you are preparing for" is a false statement to somebody who is
+        // not yet preparing for anything, and it is the sort of false
+        // statement that reads as the app being broken.
+        let scope = self.scope();
+        arrival.in_scope = (!scope.is_empty()).then(|| scope.contains_key(&concept));
+        arrival.missing = self.missing_under(&concept, now).into_iter().map(named).collect();
+
+        let temperature = knowledge.temperature(&concept, now);
+        arrival.temperature = Some(temperature);
+        // A recall probability for something never studied is 0.0, and 0.0
+        // shown to a reader says "you have forgotten this". They have not; they
+        // have never met it. The absence is the honest value.
+        arrival.recall =
+            (temperature != Temperature::Unlit).then(|| knowledge.recall(&concept, now));
+
+        arrival
+    }
+
+    // ---- finding things again ----------------------------------------------
+
+    /// Search everything the reader has saved, written or marked.
+    ///
+    /// The index ranks; this is the part that makes it *this* product's search.
+    /// Every result comes back knowing **which concepts the text names and how
+    /// warm each of them is for this reader** - so a row can say "you are
+    /// forgetting this" beside a note from March, and a search box can be
+    /// sorted by what is going cold rather than only by what is relevant.
+    ///
+    /// That annotation is the whole reason this lives on `Session` rather than
+    /// on [`Index`]: the index folds ops and knows nothing, the lexicon is
+    /// content and not in the log, and the temperature needs a clock. Three
+    /// things that must not be in one place, joined in the one place that has
+    /// all three.
+    ///
+    /// `limit` is applied by the index, before annotation, because annotating a
+    /// thousand hits to show ten is work nobody asked for.
+    pub fn search(&self, query: &str, scope: Scope, limit: usize, now: Now) -> Vec<Found> {
+        self.projections
+            .index
+            .look(query, scope, limit)
+            .into_iter()
+            .map(|hit| self.dress(hit, now))
+            .collect()
+    }
+
+    /// The same search, ordered by what is going coldest rather than by what
+    /// matches best.
+    ///
+    /// The query a library cannot answer and a second brain should: *of the
+    /// things I have about ratios, which am I closest to losing?* Relevance
+    /// still decides who is in the list - a cold note about something else is
+    /// not an answer - and warmth decides the order within it.
+    ///
+    /// Rows naming no concept at all sort last. They are not cold; they are
+    /// unmeasured, and putting them at the top would be the map claiming
+    /// knowledge of something it has never seen.
+    pub fn search_coldest(
+        &self,
+        query: &str,
+        scope: Scope,
+        limit: usize,
+        now: Now,
+    ) -> Vec<Found> {
+        let mut found = self.search(query, scope, limit, now);
+        found.sort_by(|left, right| {
+            left.warmth()
+                .total_cmp(&right.warmth())
+                .then_with(|| right.score.total_cmp(&left.score))
+                .then_with(|| left.at.cmp(&right.at))
+        });
+        found
+    }
+
+    /// Puts a title, an excerpt and the reader's own temperatures on a hit.
+    fn dress(&self, hit: Ranked, now: Now) -> Found {
+        let library = self.library();
+        let notes = &self.projections.notes;
+
+        let (title, text) = match &hit.at {
+            Where::Capture(capture) => (
+                library.item(capture).map(|item| item.title.clone()).unwrap_or_default(),
+                String::new(),
+            ),
+            Where::Note(note) => (
+                notes.page(note).and_then(|page| page.title.clone()).unwrap_or_default(),
+                notes.page(note).map(Page::plain).unwrap_or_default(),
+            ),
+            Where::Block(note, block) => (
+                notes
+                    .page(note)
+                    .and_then(|page| page.title.clone())
+                    .or_else(|| notes.page(note).and_then(|page| page.opening(48)))
+                    .unwrap_or_default(),
+                notes
+                    .page(note)
+                    .and_then(|page| page.block(block))
+                    .map(|held| held.text.clone())
+                    .unwrap_or_default(),
+            ),
+            Where::Highlight(capture, highlight) => (
+                library.item(capture).map(|item| item.title.clone()).unwrap_or_default(),
+                library.highlight(highlight).map(|mark| mark.anchor.exact.clone()).unwrap_or_default(),
+            ),
+        };
+
+        // A capture's body is never stored (ADR-0006), so its only text is its
+        // title - which the excerpt would then repeat underneath itself.
+        let excerpt = if text.is_empty() {
+            String::new()
+        } else {
+            crate::search::excerpt(&text, &hit.matched, EXCERPT)
+        };
+
+        let knowledge = self.knowledge();
+        let named: Vec<(ConceptId, Temperature)> = self
+            .lexicon()
+            .concepts_in(&format!("{title} {text}"))
+            .into_iter()
+            .map(|concept| {
+                let temperature = knowledge.temperature(&concept, now);
+                (concept, temperature)
+            })
+            .collect();
+
+        Found { at: hit.at, score: hit.score, how: hit.how, title, excerpt, names: named }
+    }
+}
+
+/// How many characters of a result's own text to show under it.
+///
+/// Two lines on a phone. Long enough that the matched word has context around
+/// it, short enough that a row stays a row.
+const EXCERPT: usize = 128;
+
+/// One search result, with everything a row needs on it.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Found {
+    /// Where it is.
+    pub at: Where,
+    /// How well it matched.
+    pub score: f64,
+    /// Whether the match was the reader's own word or a guess at it.
+    pub how: Match,
+    /// What to call it.
+    pub title: String,
+    /// A passage around the matched word. Empty for a capture, which has a
+    /// title and no stored body.
+    pub excerpt: String,
+    /// The concepts this text names, and how warm each is for this reader.
+    ///
+    /// The thing a library index cannot say. Empty is a real answer and a
+    /// common one: most of what somebody saves is not on the syllabus.
+    pub names: Vec<(ConceptId, Temperature)>,
+}
+
+impl Found {
+    /// How warm this result is, as a number, for ordering.
+    ///
+    /// The **coldest** concept it names, because a passage is at risk as soon
+    /// as any part of it is. A result naming nothing scores warmest, so it
+    /// sorts last in a coldest-first list rather than pretending to be at risk.
+    pub fn warmth(&self) -> f64 {
+        self.names
+            .iter()
+            .map(|(_, temperature)| match temperature {
+                Temperature::Unlit => 0.0,
+                Temperature::Cooling => 1.0,
+                Temperature::Seen => 2.0,
+                Temperature::Encoded => 3.0,
+                Temperature::Mastered => 4.0,
+            })
+            .fold(f64::MAX, f64::min)
+    }
+
+    /// Whether anything here is going cold.
+    ///
+    /// What a surface reads to decide whether the row gets a mark on it. Only
+    /// `Cooling` counts: `Unlit` means never studied, which is a different
+    /// thing and must not be drawn as forgetting.
+    pub fn is_cooling(&self) -> bool {
+        self.names.iter().any(|(_, temperature)| *temperature == Temperature::Cooling)
+    }
+}
+
+/// A concept and what this user's syllabus calls it.
+///
+/// Every surface that lists concepts needs both halves, and looking the title
+/// up separately is how one surface ends up showing an id.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Named {
+    /// The concept.
+    pub concept: ConceptId,
+    /// Its name, from the lexicon.
+    pub title: String,
+}
+
+/// A phrase that nearly named a concept: a candidate alias for the bundle.
+///
+/// [`crate::lexicon::NearMiss`] with the title attached, because the whole
+/// value of a near miss is being able to show both spellings side by side and
+/// let a person judge (ADR-0031). One without the title cannot be shown.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Alias {
+    /// What the text actually said.
+    pub said: String,
+    /// The concept it nearly named.
+    pub concept: ConceptId,
+    /// What the syllabus calls that concept.
+    pub title: String,
+    /// Which rule nearly fired.
+    pub why: Why,
+}
+
+/// What a captured screenshot or photograph is, for this reader.
+///
+/// Facts only, and every one of them traceable to something already in the log:
+/// the concepts are the lexicon's, the temperature and the recall are the
+/// knowledge projection's, the missing prerequisites are the graph's. Nothing
+/// here is inferred by a model and nothing here is written down.
+#[derive(Clone, Default, PartialEq, Debug)]
+pub struct Arrival {
+    /// Whether this is something to attempt or something to read.
+    pub sort: Sort,
+    /// How many words survived the furniture.
+    pub words: usize,
+    /// How many lines of app chrome were taken off. Shown so the person can
+    /// see that something was removed and check that it should have been.
+    pub furniture: usize,
+    /// The concept this is most about, if any.
+    pub about: Option<Named>,
+    /// Every concept named, in id order.
+    pub touched: Vec<Named>,
+    /// How well [`Arrival::about`] is known.
+    pub temperature: Option<Temperature>,
+    /// Chance of recalling it right now. `None` when it has never been
+    /// studied, because zero would read as forgetting rather than as never
+    /// having met it.
+    pub recall: Option<f64>,
+    /// Whether it is in what the user is preparing for. `None` when no exam
+    /// has been chosen, because then there is nothing for it to be outside of.
+    pub in_scope: Option<bool>,
+    /// What it stands on that has not been learned.
+    pub missing: Vec<Named>,
+    /// Phrases that nearly named something. Suggestions, never matches.
+    pub suggestions: Vec<Alias>,
+}
+
+impl Arrival {
+    /// The one line a surface leads with.
+    ///
+    /// Built here rather than on each surface so that a phone and a browser
+    /// say the same sentence about the same screenshot (I-9). It is plain and
+    /// factual; the styling is the surface's business.
+    ///
+    /// The order of the branches is the order of what a reader most needs to
+    /// know, and the **missing foundation comes before everything else**. It is
+    /// the one thing a person cannot work out by looking at the screenshot they
+    /// just took, and it is the sentence this whole product exists to be able
+    /// to say.
+    pub fn note(&self) -> String {
+        if self.words == 0 {
+            return "Nothing readable in that.".to_string();
+        }
+
+        let Some(about) = self.about.as_ref() else {
+            return match self.suggestions.first() {
+                Some(near) => format!(
+                    "Nothing matched. That says \u{201c}{}\u{201d}; the syllabus says \u{201c}{}\u{201d}.",
+                    near.said, near.title
+                ),
+                None if self.sort == Sort::Slight => {
+                    "Not enough text here to place it.".to_string()
+                }
+                None => "Nothing here matches your syllabus.".to_string(),
+            };
+        };
+
+        let opening = match self.sort {
+            Sort::Question => format!("A question on {}", about.title),
+            Sort::Passage => format!("A passage on {}", about.title),
+            Sort::Slight => about.title.clone(),
+        };
+
+        if let Some(under) = self.missing.first() {
+            return format!("{opening}. You have not learned {} underneath it.", under.title);
+        }
+        if self.in_scope == Some(false) {
+            return format!("{opening} — not in what you are preparing for.");
+        }
+        match self.temperature {
+            Some(Temperature::Unlit) => format!("{opening}, which you have not started."),
+            Some(Temperature::Cooling) => format!("{opening}, which is slipping."),
+            Some(Temperature::Mastered) => format!("{opening}. You know this one."),
+            _ => format!("{opening}."),
+        }
+    }
+
+    /// Whether anything at all was read off the image.
+    pub fn is_empty(&self) -> bool {
+        self.words == 0
+    }
+}
+
+/// Where the line between *held* and *lost* is drawn.
+///
+/// 0.9 is the scheduler's own `desired_retention`: it is the probability every
+/// interval in the system is chosen to land on, so a concept below it is one
+/// the scheduler would already consider overdue. Picking a different number
+/// here would give the exam screen an opinion about retention that the rest of
+/// the app does not share.
+const HOLDING: f64 = 0.9;
+
+/// What the exam looks like from here, assuming no further study.
+///
+/// A floor, never a forecast - see [`Session::outlook`]. Every field is what
+/// the forgetting curve says about what is already in there.
+#[derive(Clone, Default, PartialEq, Debug)]
+pub struct Outlook {
+    /// When the exam is, if one has been named. Everything else is zero
+    /// without it - not because the numbers are unavailable, but because
+    /// "cold by the exam" is meaningless with no exam.
+    pub day: Option<crate::time::Timestamp>,
+    /// Days from now until then. Never negative.
+    pub days_left: f64,
+    /// In-scope concepts held now that will still be held on the day.
+    pub holding: usize,
+    /// **Held now, cold by then.** The number worth acting on: hours already
+    /// paid for that are about to be lost.
+    pub at_risk: usize,
+    /// Already below the line today.
+    pub cold: usize,
+    /// In scope and never started.
+    pub untouched: usize,
+    /// Exam weight of everything at risk, so a surface can say whether what is
+    /// slipping is the part that matters.
+    pub at_risk_weight: f64,
+    /// Weighted retrievability across the whole scope on the day.
+    pub weight_holding: f64,
+    /// What that is out of.
+    pub weight_total: f64,
+}
+
+impl Outlook {
+    /// Weighted fraction of the exam still held on the day, 0 to 1.
+    ///
+    /// Weighted rather than counted, because an exam does not test its topics
+    /// equally and a percentage that pretends it does is the wrong number in
+    /// the most reassuring direction.
+    pub fn covered(&self) -> f64 {
+        if self.weight_total <= 0.0 {
+            return 0.0;
+        }
+        self.weight_holding / self.weight_total
+    }
+
+    /// Whether there is an exam to be ready for at all.
+    pub fn has_date(&self) -> bool {
+        self.day.is_some()
+    }
+}
+
+/// The companion's whole answer: one observation, and a plan for the time.
+///
+/// `said` is the observation already in words, at the user's chosen tone. It is
+/// pre-rendered here rather than left to a surface for the reason in
+/// `companion.rs`: a notice is a claim about the user's data, and three
+/// surfaces must not be free to disagree about what that data says.
+///
+/// A model can rewrite `said` to sound like someone. Nothing waits on it - if
+/// that call never happens, or the free tier is spent, this sentence is what
+/// ships, and it is a real sentence.
+#[derive(Clone, PartialEq, Debug)]
+pub struct CheckIn {
+    /// The one thing worth saying, if anything is.
+    pub notice: Option<Notice>,
+    /// That observation in words, at the chosen tone.
+    pub said: Option<String>,
+    /// What to do with the time available, best first.
+    pub plan: Vec<Suggestion>,
+    /// The voice this was written in.
+    pub tone: Tone,
+    /// How this person appears to study, right now.
+    ///
+    /// Derived, never stored, and it changes the moment the behaviour does. It
+    /// shapes what gets offered and which tone the setup screen leads with -
+    /// never what is true, and never which notice fires.
+    pub archetype: Archetype,
+}
+
+/// Where a reader stands with the app, as one value.
+///
+/// Not persisted and never an op: it is a reading of behaviour that must change
+/// the moment the behaviour does. Storing it would freeze a label onto somebody
+/// who has since stopped deserving it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Standing {
+    /// How well the app can claim to know this person.
+    pub rapport: Rapport,
+    /// Days they actually did something. Never days since install.
+    pub active_days: usize,
+    /// The shape of how they study.
+    pub archetype: Archetype,
+}
+
+/// What to do right now.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Agenda {
+    /// Cards due, worst recall first.
+    pub due: Vec<CardId>,
+    /// Roughly how long clearing them takes.
+    pub review_minutes: u32,
+    /// Concepts measurably slipping.
+    pub slipping: Vec<ConceptId>,
+    /// The next few things worth learning, skipping anything blocked.
+    pub next_to_learn: Vec<ConceptId>,
+    /// How much is saved and unread.
+    pub inbox: usize,
+    /// How long the backlog would take.
+    pub inbox_minutes: u32,
+    /// The one feature worth volunteering, if any.
+    pub offer: Option<Feature>,
+}
+
+impl Agenda {
+    /// Whether there is anything at all to do.
+    pub fn is_quiet(&self) -> bool {
+        self.due.is_empty()
+            && self.slipping.is_empty()
+            && self.inbox == 0
+            && self.next_to_learn.is_empty()
+    }
+
+    /// Whether the reader is genuinely ahead and owed a day off.
+    ///
+    /// Deliberately **not** [`is_quiet`](Self::is_quiet), and the difference is
+    /// the whole point. `is_quiet` also requires that there is nothing left to
+    /// learn, which is true only for somebody who has finished an entire
+    /// syllabus - so it is nearly never true and cannot drive a screen.
+    ///
+    /// Being at rest means the *maintenance* is clear: nothing due, nothing
+    /// slipping, nothing unread. There is always more to learn, and having
+    /// more to learn is not a reason to deny somebody the day they earned.
+    /// A product that treats an empty queue as a failure of engagement is one
+    /// that cannot be believed later when it says something is urgent.
+    pub fn is_at_rest(&self) -> bool {
+        self.due.is_empty() && self.slipping.is_empty() && self.inbox == 0
+    }
+}
+
+/// Why a card keeps being failed.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Diagnosis {
+    /// The card.
+    pub card: CardId,
+    /// What it tests.
+    pub concept: ConceptId,
+    /// How many times it has been failed.
+    pub lapses: u32,
+    /// Prerequisites not warm enough to build on.
+    pub missing_prerequisites: Vec<ConceptId>,
+    /// What to do about it.
+    pub verdict: Verdict,
+}
+
+/// What a repeated failure actually means.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Verdict {
+    /// Something underneath is missing. Go there instead - repeating this card
+    /// will not work, and telling someone to try harder at something they are
+    /// not ready for is how people quit.
+    MissingFoundation,
+    /// The foundation is solid; it just has not stuck yet. Keep going.
+    NeedsRepetition,
+    /// Not actually struggling.
+    NotStruggling,
+}
+
+impl Verdict {
+    /// The verdict as a word, for a [`Brief`].
+    ///
+    /// Named rather than derived through `Debug`, which is a rendering for
+    /// programmers and is free to change. This string crosses to a model and
+    /// may end up inside a cached prompt prefix, so it is a decision and not an
+    /// accident.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Verdict::MissingFoundation => "missing_foundation",
+            Verdict::NeedsRepetition => "needs_repetition",
+            Verdict::NotStruggling => "not_struggling",
+        }
+    }
+}
+
+/// Everything one concept's sheet shows.
+#[derive(Clone, PartialEq, Debug)]
+pub struct ConceptSheet {
+    /// The concept this is about.
+    pub concept: ConceptId,
+    /// How well it is known now.
+    pub temperature: Temperature,
+    /// The chance of recalling it at this instant, 0.0 to 1.0.
+    ///
+    /// `None` when no card here has ever been answered - there is nothing to
+    /// have forgotten, and reporting full recall for something never met would
+    /// put a 100% on a screen about a concept the reader has not seen.
+    pub recall: Option<f64>,
+    /// Days since the last answer about it. `None` if never tested.
+    pub days_since_seen: Option<i64>,
+    /// How many concepts it opens up.
+    pub unlocks: usize,
+    /// Cards testing it.
+    pub cards: usize,
+    /// How many of those are due now.
+    pub due: usize,
+    /// What it is built on, each with its own temperature. Order is the
+    /// graph's, which is stable, so the rows do not reshuffle between opens.
+    pub built_on: Vec<(ConceptId, Temperature)>,
+    /// The subset of `built_on` not warm enough to build on.
+    pub missing: Vec<ConceptId>,
+    /// Which exams test it, and how heavily.
+    pub examined_by: Vec<(ExamId, Weight)>,
+    /// The worst verdict any card here has earned, if any card has.
+    pub verdict: Option<Verdict>,
+}
+
+/// How far through.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Progress {
+    /// Concepts the chosen exams cover.
+    pub in_scope: usize,
+    /// Fraction mastered, 0.0 to 1.0. Cooling does not count.
+    pub mastered: f64,
+    /// Concepts engaged with at all.
+    pub touched: usize,
+    /// Concepts currently slipping.
+    pub cooling: usize,
+}
+
+/// Roughly how long one review takes, in seconds.
+const SECONDS_PER_CARD: u32 = 30;
+
+fn minutes_for_cards(count: usize) -> u32 {
+    if count == 0 {
+        return 0;
+    }
+    (count as u32 * SECONDS_PER_CARD).div_ceil(60).max(1)
+}
+
+/// The position immediately before `seq`, so a read-after returns `seq` itself.
+fn before(seq: Seq) -> Seq {
+    Seq::new(seq.get().saturating_sub(1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fsrs::Grade;
+    use crate::ids::{CaptureId, OpId};
+    use crate::ingest::{Line, Scan};
+    use crate::op::{CaptureKind, EdgeKind, OpKind, TouchDepth, TouchSource};
+    use crate::syllabus::{Syllabus, SyllabusNode};
+    use crate::time::Timestamp;
+
+    const DAY: i64 = 86_400_000;
+
+    fn c(name: &str) -> ConceptId {
+        ConceptId::new(name)
+    }
+
+    fn now(day: i64) -> Now {
+        Now::at(Timestamp::from_millis(day * DAY))
+    }
+
+    fn graph() -> ConceptGraph {
+        let mut builder = ConceptGraph::builder();
+        builder.edge(c("fractions"), EdgeKind::Requires, c("ratio")).edge(
+            c("ratio"),
+            EdgeKind::Requires,
+            c("speed"),
+        );
+        builder.build().expect("acyclic")
+    }
+
+    fn syllabus() -> SyllabusSet {
+        SyllabusSet::new().with(
+            Syllabus::new(ExamId::new("gmat"))
+                .with(SyllabusNode::new(c("fractions"), Weight::Core))
+                .with(SyllabusNode::new(c("ratio"), Weight::Core))
+                .with(SyllabusNode::new(c("speed"), Weight::Common)),
+        )
+    }
+
+    struct Fixture {
+        session: Session,
+        next: u64,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            Self {
+                session: Session::new()
+                    .with_graph(graph())
+                    .with_syllabus(syllabus())
+                    .studying(vec![ExamId::new("gmat")]),
+                next: 0,
+            }
+        }
+
+        fn on(mut self, day: i64, kind: OpKind) -> Self {
+            self.next += 1;
+            self.session
+                .record(PendingOp::new(
+                    OpId::new(format!("op-{}", self.next)),
+                    Timestamp::from_millis(day * DAY),
+                    kind,
+                ))
+                .expect("records");
+            self
+        }
+    }
+
+    fn card(id: &str, concept: &str) -> OpKind {
+        OpKind::CardCreated {
+            card: CardId::new(id),
+            concept: c(concept),
+            source: None,
+            prompt: "q".into(),
+            answer: "a".into(),
+        }
+    }
+
+    fn review(id: &str, grade: Grade) -> OpKind {
+        OpKind::CardReviewed { card: CardId::new(id), grade, took_ms: 5_000 }
+    }
+
+    // ---- Reading a screenshot --------------------------------------------
+
+    fn lexicon() -> Lexicon {
+        let mut lexicon = Lexicon::new();
+        lexicon.insert(c("fractions"), "Fractions");
+        lexicon.insert(c("ratio"), "Ratio");
+        lexicon.insert(c("speed"), "Speed");
+        lexicon
+    }
+
+    /// A screenshot on a 10-unit grid: a status bar, then lines of body text.
+    fn shot(body: &[&str]) -> Shot {
+        let mut lines = vec![
+            Line::new("9:41", 0.0, 0.0, 30.0, 8.0),
+            Line::new("87%", 285.0, 0.0, 320.0, 8.0),
+        ];
+        for (index, text) in body.iter().enumerate() {
+            let top = (index as f32 + 8.0) * 10.0;
+            lines.push(Line::new(*text, 0.0, top, 300.0, top + 8.0));
+        }
+        Shot::read(Scan::new(lines))
+    }
+
+    #[test]
+    fn a_screenshot_is_read_as_a_question_with_the_phone_taken_off_it() {
+        let session = Fixture::new().session.with_lexicon(lexicon());
+        let read = session.arrival(
+            &shot(&[
+                "A car covers a fixed distance and the",
+                "speed is increased by a fifth. By what",
+                "fraction does the time taken fall?",
+            ]),
+            now(0),
+        );
+
+        assert_eq!(read.sort, Sort::Question);
+        assert_eq!(read.furniture, 2, "the clock and the battery");
+        assert_eq!(read.words, 22, "the clock and the battery are not words of the question");
+        assert!(read.touched.iter().any(|named| named.concept == c("speed")));
+    }
+
+    #[test]
+    fn the_note_leads_with_the_foundation_that_was_never_learned() {
+        // The sentence the whole product exists to be able to say, arriving in
+        // a new place: the reader photographed a question about fractions, and
+        // the thing to tell them is not about fractions.
+        let session = Fixture::new().session.with_lexicon(lexicon());
+        let read = session.arrival(
+            &shot(&[
+                "Express the ratio in its simplest form and",
+                "then give the answer as a decimal, correct",
+                "to two places.",
+            ]),
+            now(0),
+        );
+
+        assert_eq!(read.about.as_ref().map(|about| about.concept.clone()), Some(c("ratio")));
+        assert_eq!(
+            read.missing.first().map(|under| under.title.clone()),
+            Some("Fractions".into())
+        );
+        assert_eq!(
+            read.note(),
+            "A passage on Ratio. You have not learned Fractions underneath it."
+        );
+    }
+
+    #[test]
+    fn the_brief_names_a_foundation_only_the_syllabus_knows_about() {
+        // The fix that fell out of building the butler. `ratio` requires
+        // `fractions` as a *curated* edge - it shipped with the content and the
+        // log has never seen it - and a reader who has never drawn their own
+        // map has no other kind. Reading only the projection meant the rails
+        // sent a model no foundation at all for almost everybody, and the one
+        // sentence the rails exist to enable is the one about the foundation.
+        let session = Fixture::new().session;
+        assert!(
+            session.log().iter().next().is_none(),
+            "no link op: the edge exists only in the curated graph"
+        );
+
+        assert_eq!(session.brief(Some(&c("ratio")), now(0)).missing, vec![c("fractions")]);
+    }
+
+    #[test]
+    fn a_concept_never_studied_is_reported_with_no_recall_number() {
+        // Zero would read as "you have forgotten this". They have not met it.
+        let session = Fixture::new().session.with_lexicon(lexicon());
+        let read =
+            session.arrival(&shot(&["Speed, distance and time are related by one"]), now(0));
+
+        assert_eq!(read.temperature, Some(Temperature::Unlit));
+        assert_eq!(read.recall, None);
+    }
+
+    #[test]
+    fn something_already_known_is_said_to_be_known() {
+        // Fractions, because it is the root of the fixture graph and so has no
+        // prerequisite that could out-rank the good news.
+        let fixture = Fixture::new()
+            .on(1, card("f1", "fractions"))
+            .on(1, review("f1", Grade::Good))
+            .on(3, review("f1", Grade::Good))
+            .on(8, review("f1", Grade::Good));
+        let session = fixture.session.with_lexicon(lexicon());
+
+        let read = session.arrival(
+            &shot(&[
+                "Fractions are compared by putting them over a",
+                "common denominator before you add or subtract",
+                "them at all.",
+            ]),
+            now(9),
+        );
+
+        assert_eq!(read.temperature, Some(Temperature::Mastered));
+        assert!(read.recall.is_some_and(|chance| chance > 0.5));
+        assert_eq!(read.note(), "A passage on Fractions. You know this one.");
+    }
+
+    #[test]
+    fn a_screenshot_of_nothing_on_the_syllabus_says_so() {
+        let session = Fixture::new().session.with_lexicon(lexicon());
+        let read = session.arrival(
+            &shot(&[
+                "Dinner tonight is at eight, and they have",
+                "asked us to bring the wine.",
+            ]),
+            now(0),
+        );
+
+        assert!(read.about.is_none());
+        assert_eq!(read.note(), "Nothing here matches your syllabus.");
+    }
+
+    #[test]
+    fn a_near_miss_is_offered_as_a_spelling_and_never_as_a_match() {
+        // ADR-0031, reaching a reader for the first time. The concept does not
+        // light; the difference in wording is shown so a person can judge it.
+        let mut lex = lexicon();
+        lex.insert(c("factorisation"), "Factorisation");
+        let session = Fixture::new().session.with_lexicon(lex);
+
+        let read = session.arrival(
+            &shot(&[
+                "Write 84 as a product using prime",
+                "factorization, then compare the two.",
+            ]),
+            now(0),
+        );
+
+        assert!(read.about.is_none(), "an American spelling is not a match");
+        let offered = read.suggestions.first().expect("a suggestion");
+        assert_eq!(offered.said, "factorization");
+        assert_eq!(offered.title, "Factorisation");
+        assert_eq!(
+            read.note(),
+            "Nothing matched. That says \u{201c}factorization\u{201d}; the syllabus says \u{201c}Factorisation\u{201d}."
+        );
+    }
+
+    #[test]
+    fn the_longest_name_matched_decides_what_it_is_about() {
+        // Two glancing one-word hits do not outweigh one three-word name.
+        let mut lex = lexicon();
+        lex.insert(c("hcf"), "Highest common factor");
+        let session = Fixture::new().session.with_lexicon(lex);
+
+        let read = session.arrival(
+            &shot(&[
+                "Find the highest common factor of the two",
+                "numbers, then give the ratio in its simplest",
+                "form and state the ratio the other way round.",
+            ]),
+            now(0),
+        );
+
+        assert_eq!(read.about.map(|about| about.concept), Some(c("hcf")));
+    }
+
+    #[test]
+    fn reading_a_screenshot_writes_nothing() {
+        // Rule 4 of AGENTS.md. Looking at what arrived is not saving it, and
+        // the op is written by the button, not by the read.
+        let session = Fixture::new().session.with_lexicon(lexicon());
+        let before = session.op_count();
+        session.arrival(&shot(&["Fractions, ratio and speed all at once here now"]), now(0));
+        assert_eq!(session.op_count(), before);
+    }
+
+    #[test]
+    fn two_reads_of_one_screenshot_agree() {
+        let session = Fixture::new().session.with_lexicon(lexicon());
+        let shot =
+            shot(&["The ratio of the speeds is three to two,", "so the times are inverse."]);
+        assert_eq!(session.arrival(&shot, now(0)), session.arrival(&shot, now(0)));
+    }
+
+    #[test]
+    fn a_screenshot_with_no_text_left_on_it_is_empty_rather_than_wrong() {
+        let session = Fixture::new().session.with_lexicon(lexicon());
+        let read = session.arrival(&Shot::read(Scan::default()), now(0));
+
+        assert!(read.is_empty());
+        assert_eq!(read.note(), "Nothing readable in that.");
+    }
+
+    #[test]
+    fn a_refit_needs_a_history_and_changes_nothing_without_one() {
+        // Silence on a thin log, and no wasted replay. The population average
+        // is the right answer until there is evidence against it.
+        let mut session = Session::new();
+        assert!(session.refit(Budget::default()).is_none());
+
+        let (have, need) = session.fit_progress();
+        assert_eq!(have, 0);
+        assert!(need > 0, "a surface can say '0 of {need}' rather than shrugging");
+    }
+
+    #[test]
+    fn a_refit_rebuilds_the_schedule_against_the_fitted_curve() {
+        // Somebody who forgets faster than the population average: reviewed
+        // every fortnight, failing most of the time. The fit should notice, and
+        // the schedule they get afterwards should differ from the one they had.
+        let mut ops = Fixture::new().on(0, card("card-1", "ratio"));
+
+        let mut day = 0;
+        for n in 0..260 {
+            day += 14;
+            // Fails twice as often as it passes at this spacing.
+            let grade = if n % 3 == 0 { Grade::Good } else { Grade::Again };
+            ops = ops.on(day, review("card-1", grade));
+        }
+
+        let mut session = ops.session;
+        let before = session.scheduling();
+        let observations = session.knowledge().observations();
+        assert!(observations >= brain_core_minimum(), "{observations} observations");
+
+        let fitted = session.refit(Budget::default()).expect("enough history to fit");
+        let after = session.scheduling();
+
+        assert_ne!(before.w[20], after.w[20], "the fitted curve is in place");
+        assert_eq!(after.w[20], fitted.w20);
+        assert!(fitted.loss <= fitted.baseline, "a fit is never worse than the default");
+
+        // The point of the whole thing: the intervals this person gets are not
+        // the intervals the population average would have given them.
+        assert_ne!(before.days_until(10.0, 0.8), after.days_until(10.0, 0.8));
+
+        // Refitting is iterative and it settles. Each rebuild changes the
+        // stabilities, which changes the observations, which can move the curve
+        // again - so the honest guarantee is convergence, not one-and-done.
+        // Left unbounded this would be a loop with no stopping condition, and
+        // the test is what says how few rounds "settles" actually means.
+        let mut rounds = 1;
+        while session.refit(Budget::default()).is_some() {
+            rounds += 1;
+            assert!(rounds < 10, "refitting should settle, not oscillate");
+        }
+    }
+
+    #[test]
+    fn a_refit_is_deterministic_across_two_sessions_of_the_same_log() {
+        // I-9: two devices replaying the same log with the same budget must
+        // land on the same curve, or they will disagree about what is due.
+        let build = || {
+            let mut ops = Fixture::new().on(0, card("card-1", "ratio"));
+            let mut day = 0;
+            for n in 0..260 {
+                day += 9;
+                let grade = if n % 4 == 0 { Grade::Again } else { Grade::Good };
+                ops = ops.on(day, review("card-1", grade));
+            }
+            ops.session
+        };
+
+        let mut one = build();
+        let mut two = build();
+
+        let left = one.refit(Budget { steps: 96 });
+        let right = two.refit(Budget { steps: 96 });
+
+        assert_eq!(left, right);
+        assert_eq!(one.scheduling().w[20], two.scheduling().w[20]);
+    }
+
+    fn brain_core_minimum() -> usize {
+        crate::fsrs::FIT_MINIMUM
+    }
+
+    /// The cross-target parity fixture (invariant I-9).
+    ///
+    /// A fixed review history whose answer depends on `exp`, `ln` and `powf` -
+    /// the three functions whose implementations differ between a native target
+    /// and `wasm32-unknown-unknown`. Native pins the number here;
+    /// `extension/test/smoke.cjs` drives the identical ops through the WASM
+    /// build and compares. If the two ever disagree, the extension and the
+    /// Flutter app disagree about a user's review queue, and nothing else in
+    /// the suite would notice.
+    ///
+    /// **Keep the two in step.** Changing the chain here without changing
+    /// smoke.cjs makes the parity check compare two different things and pass
+    /// for the wrong reason.
+    fn parity_chain() -> Fixture {
+        Fixture::new()
+            .on(0, card("card-p", "ratio"))
+            .on(0, review("card-p", Grade::Good))
+            .on(1, review("card-p", Grade::Hard))
+            .on(4, review("card-p", Grade::Good))
+            .on(12, review("card-p", Grade::Again))
+            .on(13, review("card-p", Grade::Good))
+    }
+
+    fn touch(concept: &str, depth: TouchDepth) -> OpKind {
+        OpKind::ConceptTouched {
+            concept: c(concept),
+            depth,
+            via: TouchSource::Capture { capture: CaptureId::new("cap-1") },
+        }
+    }
+
+    /// An op ready to record, with a predictable id so a test can look for it.
+    fn pending(n: u64, kind: OpKind) -> PendingOp {
+        PendingOp::new(
+            OpId::new(format!("op-{n}")),
+            Timestamp::from_millis(n as i64 * DAY),
+            kind,
+        )
+    }
+
+    fn saved(n: u64) -> OpKind {
+        OpKind::CaptureSaved {
+            capture: CaptureId::new(format!("cap-{n}")),
+            url: format!("https://example.test/{n}"),
+            title: format!("Item {n}"),
+            kind: CaptureKind::Article,
+            content_hash: format!("hash-{n}"),
+            words: 440,
+        }
+    }
+
+    #[test]
+    fn a_new_session_has_a_quiet_agenda() {
+        let agenda = Session::new().agenda(now(0));
+        assert!(agenda.is_quiet());
+        assert_eq!(agenda.offer, None);
+    }
+
+    #[test]
+    fn recording_updates_every_projection_at_once() {
+        // The registry doing its job: one call, three projections moved.
+        let fixture =
+            Fixture::new().on(0, saved(1)).on(0, touch("fractions", TouchDepth::Encoded));
+
+        assert_eq!(fixture.session.library().inbox().len(), 1);
+        assert_eq!(fixture.session.knowledge().concepts().count(), 1);
+        assert_eq!(fixture.session.readiness().inbox_size(), 1);
+    }
+
+    #[test]
+    fn a_replayed_op_does_not_move_projections_twice() {
+        let mut session = Session::new();
+        let op = PendingOp::new(OpId::new("op-1"), Timestamp::from_millis(0), saved(1));
+
+        session.record(op.clone()).expect("records");
+        session.record(op).expect("records");
+
+        assert_eq!(session.library().inbox().len(), 1);
+        assert_eq!(session.log().len(), 1);
+    }
+
+    #[test]
+    fn the_agenda_composes_every_part() {
+        let fixture = Fixture::new()
+            .on(0, saved(1))
+            .on(0, saved(2))
+            .on(0, card("card-1", "fractions"))
+            .on(0, review("card-1", Grade::Again));
+
+        let agenda = fixture.session.agenda(now(20));
+
+        assert!(!agenda.is_quiet());
+        assert_eq!(agenda.due, vec![CardId::new("card-1")]);
+        assert_eq!(agenda.review_minutes, 1);
+        assert_eq!(agenda.inbox, 2);
+        assert_eq!(agenda.inbox_minutes, 4);
+        assert_eq!(agenda.next_to_learn.first(), Some(&c("fractions")));
+    }
+
+    #[test]
+    fn diagnosis_blames_the_missing_foundation_not_the_learner() {
+        // ratio requires fractions. The card is on ratio; fractions is cold.
+        let mut fixture = Fixture::new().on(0, card("card-1", "ratio"));
+        for day in 0..3 {
+            fixture = fixture.on(day, review("card-1", Grade::Again));
+        }
+
+        let diagnoses = fixture.session.diagnose(now(3));
+        assert_eq!(diagnoses.len(), 1);
+
+        let diagnosis = &diagnoses[0];
+        assert_eq!(diagnosis.verdict, Verdict::MissingFoundation);
+        assert_eq!(diagnosis.missing_prerequisites, vec![c("fractions")]);
+        assert_eq!(diagnosis.lapses, 3);
+    }
+
+    #[test]
+    fn a_warm_foundation_means_it_just_needs_repetition() {
+        let mut fixture = Fixture::new()
+            .on(0, touch("fractions", TouchDepth::Encoded))
+            .on(0, card("card-1", "ratio"));
+        for day in 0..3 {
+            fixture = fixture.on(day, review("card-1", Grade::Again));
+        }
+
+        let diagnoses = fixture.session.diagnose(now(3));
+        assert_eq!(diagnoses[0].verdict, Verdict::NeedsRepetition);
+        assert!(diagnoses[0].missing_prerequisites.is_empty());
+    }
+
+    #[test]
+    fn two_failures_are_not_yet_worth_diagnosing() {
+        let mut fixture = Fixture::new().on(0, card("card-1", "ratio"));
+        for day in 0..2 {
+            fixture = fixture.on(day, review("card-1", Grade::Again));
+        }
+        assert!(fixture.session.diagnose(now(2)).is_empty());
+    }
+
+    #[test]
+    fn forgetting_puts_the_worst_first() {
+        let fixture = Fixture::new()
+            .on(0, card("card-1", "fractions"))
+            .on(0, review("card-1", Grade::Good))
+            .on(1, review("card-1", Grade::Good))
+            .on(0, card("card-2", "ratio"))
+            .on(0, review("card-2", Grade::Easy))
+            .on(1, review("card-2", Grade::Easy))
+            .on(4, review("card-2", Grade::Easy));
+
+        let forgetting = fixture.session.forgetting(now(4_000));
+        assert!(!forgetting.is_empty());
+        // Weaker memory first: the Good-graded card decays faster than the Easy one.
+        assert_eq!(forgetting[0].0, c("fractions"));
+        assert!(forgetting[0].1 <= forgetting[forgetting.len() - 1].1);
+    }
+
+    #[test]
+    fn progress_does_not_count_what_is_slipping() {
+        let fixture = Fixture::new()
+            .on(0, card("card-1", "fractions"))
+            .on(0, review("card-1", Grade::Good))
+            .on(1, review("card-1", Grade::Good))
+            .on(4, review("card-1", Grade::Good));
+
+        let fresh = fixture.session.progress(now(4));
+        assert_eq!(fresh.in_scope, 3);
+        assert!(fresh.mastered > 0.0);
+
+        let stale = fixture.session.progress(now(3_000));
+        assert_eq!(stale.mastered, 0.0, "a cooling concept is not mastered");
+        assert_eq!(stale.cooling, 1);
+    }
+
+    #[test]
+    fn loading_a_stored_v1_log_migrates_and_replays_in_one_call() {
+        // The whole point of tying migration to load: no caller can skip it.
+        let stored = serde_json::json!([{
+            "id": "op-1", "seq": 1, "at": 0,
+            "kind": {
+                "op": "capture_saved", "capture": "cap-1",
+                "url": "https://example.test/1", "title": "Old article",
+                "kind": "article", "content_hash": "hash-1"
+            }
+        }]);
+
+        let mut session = Session::new();
+        let count = session.load_stored(1, &stored).expect("migrates and loads");
+
+        assert_eq!(count, 1);
+        assert_eq!(session.library().inbox().len(), 1);
+        // Unmeasured, because v1 never counted words - not invented.
+        assert_eq!(session.library().inbox()[0].minutes(), None);
+    }
+
+    /// I-3, at the seam where it was actually being broken.
+    ///
+    /// Every other I-3 test drives one session from empty. The real system
+    /// never does that: an MV3 worker is killed every thirty seconds and each
+    /// wake builds a new `Session` and replays the store into it. For a while
+    /// `load_stored` replayed into the projections only, so the log came back
+    /// up empty, the next `record` handed out sequence 1 again, and a store
+    /// keyed by sequence overwrote its own oldest op. Two hundred and fifty
+    /// three tests passed throughout.
+    #[test]
+    fn a_reloaded_session_keeps_counting_where_the_stored_log_stopped() {
+        let mut first = Session::new();
+        for n in 1..=3 {
+            first.record(pending(n, saved(n))).expect("records");
+        }
+        assert_eq!(first.head().get(), 3);
+
+        let stored =
+            serde_json::to_value(first.log().iter().collect::<Vec<_>>()).expect("encodes");
+
+        let mut woken = Session::new();
+        assert_eq!(woken.load_stored(crate::SCHEMA_VERSION, &stored).expect("loads"), 3);
+        assert_eq!(woken.op_count(), 3, "the log came back, not just the projections");
+        assert_eq!(woken.head().get(), 3);
+
+        let next = woken.record(pending(4, saved(4))).expect("records");
+        assert_eq!(next.seq.get(), 4, "a new op must never reuse a stored position");
+    }
+
+    #[test]
+    fn replaying_the_same_stored_log_twice_changes_nothing() {
+        // A retried wake, or a store read twice. Idempotence here is what keeps
+        // a projection from double-counting a review it already folded in.
+        let mut first = Session::new();
+        for n in 1..=3 {
+            first.record(pending(n, saved(n))).expect("records");
+        }
+        let stored =
+            serde_json::to_value(first.log().iter().collect::<Vec<_>>()).expect("encodes");
+
+        let mut woken = Session::new();
+        assert_eq!(woken.load_stored(crate::SCHEMA_VERSION, &stored).expect("loads"), 3);
+        assert_eq!(woken.load_stored(crate::SCHEMA_VERSION, &stored).expect("loads"), 0);
+        assert_eq!(woken.op_count(), 3);
+        assert_eq!(woken.library().inbox().len(), 3, "captures were not doubled");
+    }
+
+    /// The property that makes an export a backup rather than a file.
+    ///
+    /// Not "the ops came back" - that is `archive`'s own test. This is the one
+    /// that matters to a person: everything the app *knew* about them came
+    /// back. Projections are folds of the log (I-2), so if the log survives
+    /// intact the answers must be identical, and asserting on the answers
+    /// rather than the ops is what would catch a fold that quietly depends on
+    /// something outside the log.
+    #[test]
+    fn exporting_and_importing_restores_every_answer_not_merely_every_op() {
+        let original = Fixture::new()
+            .on(0, card("card-1", "fractions"))
+            .on(0, card("card-2", "ratios"))
+            .on(1, review("card-1", Grade::Good))
+            .on(3, review("card-1", Grade::Easy))
+            .on(3, review("card-2", Grade::Again))
+            .on(4, saved(1))
+            .on(4, saved(2))
+            .session;
+
+        let archive = original.export(now(5));
+
+        // Rebuilt the way a fresh install is: the graph and syllabus arrive
+        // with the *build*, not with the backup. An archive carries what the
+        // user did, and content is not something they did.
+        let mut restored = Session::new()
+            .with_graph(graph())
+            .with_syllabus(syllabus())
+            .studying(vec![ExamId::new("gmat")]);
+        let outcome = restored.import(&archive).expect("imports");
+        assert_eq!(outcome.added.len(), 7);
+        assert_eq!(outcome.already_had, 0);
+        assert_eq!(outcome.manifest.schema, crate::SCHEMA_VERSION);
+
+        assert_eq!(restored.op_count(), original.op_count());
+        assert_eq!(
+            restored.due_cards(now(30)).len(),
+            original.due_cards(now(30)).len(),
+            "the review queue must be the one the user left behind"
+        );
+        assert_eq!(restored.progress(now(5)), original.progress(now(5)));
+        assert_eq!(restored.library().inbox().len(), original.library().inbox().len());
+        assert_eq!(
+            restored.recall_on(&ConceptId::new("fractions"), now(30)),
+            original.recall_on(&ConceptId::new("fractions"), now(30)),
+            "forgetting must resume where it was, not restart"
+        );
+    }
+
+    #[test]
+    fn importing_the_same_archive_twice_adds_nothing_the_second_time() {
+        let original = Fixture::new().on(0, saved(1)).on(0, saved(2)).session;
+        let archive = original.export(now(1));
+
+        let mut restored = Session::new();
+        assert_eq!(restored.import(&archive).expect("first").added.len(), 2);
+
+        let again = restored.import(&archive).expect("second");
+        assert!(again.added.is_empty(), "nothing new");
+        assert_eq!(again.already_had, 2);
+        assert_eq!(restored.op_count(), 2);
+        assert_eq!(restored.library().inbox().len(), 2, "captures were not doubled");
+    }
+
+    #[test]
+    fn importing_into_a_used_session_merges_rather_than_replaces() {
+        // Someone restores a laptop backup onto a phone that already has a
+        // week of its own work on it. Losing either side would be a disaster,
+        // and "which one wins" is the wrong question - both are true.
+        let laptop = Fixture::new().on(0, saved(1)).on(0, saved(2)).session;
+        let archive = laptop.export(now(1));
+
+        // Recorded by hand rather than through `Fixture`, whose ids restart at
+        // op-1 for every fixture. Real ids are ULIDs and never collide across
+        // devices; a fixture that pretends otherwise would have this test
+        // asserting that a merge silently drops half of one side.
+        let mut phone = Session::new();
+        phone.record(pending(90, saved(90))).expect("records");
+        let outcome = phone.import(&archive).expect("imports");
+
+        assert_eq!(outcome.added.len(), 2);
+        assert_eq!(phone.op_count(), 3, "its own op plus both imported");
+        assert_eq!(phone.library().inbox().len(), 3);
+        assert_eq!(phone.head().get(), 3, "imported ops took fresh positions");
+    }
+
+    #[test]
+    fn an_export_of_an_empty_session_is_a_valid_archive_of_nothing() {
+        // Day one, before anything has happened. An export button that throws
+        // on an empty log is an export button that fails exactly when a nervous
+        // new user first presses it.
+        let session = Session::new();
+        let archive = session.export(now(0));
+
+        let mut restored = Session::new();
+        let outcome = restored.import(&archive).expect("reads an empty archive");
+        assert!(outcome.added.is_empty());
+        assert_eq!(outcome.manifest.ops, 0);
+    }
+
+    #[test]
+    fn a_refused_archive_leaves_the_session_exactly_as_it_was() {
+        let mut session = Fixture::new().on(0, saved(1)).session;
+        let before = session.op_count();
+
+        let theirs = serde_json::json!({"app": "notion", "format": 1, "schema": 1,
+            "exported_at": 0, "ops": []});
+        assert!(session.import(&theirs).is_err());
+
+        assert_eq!(session.op_count(), before);
+        assert_eq!(session.library().inbox().len(), 1);
+    }
+
+    #[test]
+    fn two_ops_claiming_one_position_are_refused_rather_than_half_kept() {
+        let mut session = Session::new();
+        let corrupt = serde_json::json!([
+            {"id": "op-a", "seq": 1, "at": 0, "kind": {"op": "session_started"}},
+            {"id": "op-b", "seq": 1, "at": 1, "kind": {"op": "session_started"}}
+        ]);
+
+        let error = session.load_stored(crate::SCHEMA_VERSION, &corrupt).expect_err("refuses");
+        assert!(error.to_string().contains("position 1"), "got {error}");
+    }
+
+    #[test]
+    fn the_agenda_carries_the_next_disclosure_offer() {
+        let mut fixture = Fixture::new();
+        for n in 1..=5 {
+            fixture = fixture.on(0, saved(n));
+        }
+        assert_eq!(fixture.session.agenda(now(0)).offer, Some(Feature::Highlighting));
+    }
+
+    #[test]
+    fn an_outlook_says_nothing_at_all_without_a_date() {
+        // There is no such thing as "ready by then" with no then. Every number
+        // stays zero rather than being computed against an invented horizon,
+        // because a horizon nobody asked for is a deadline nobody agreed to.
+        let session = Fixture::new()
+            .on(0, card("card-1", "ratio"))
+            .on(1, review("card-1", Grade::Good))
+            .session;
+
+        let outlook = session.outlook(now(2));
+        assert!(!outlook.has_date());
+        assert_eq!(outlook.at_risk, 0);
+        assert_eq!(outlook.untouched, 0);
+        assert_eq!(outlook.covered(), 0.0);
+    }
+
+    #[test]
+    fn an_outlook_counts_what_is_held_now_and_cold_by_the_day() {
+        // The one number worth acting on: reviewed today, gone by the exam.
+        // Everything here is decay on what already exists - no study is
+        // assumed between now and the date.
+        let session = Fixture::new()
+            .on(
+                0,
+                OpKind::GoalSet {
+                    exam: ExamId::new("gmat"),
+                    target: Timestamp::from_millis(200 * DAY),
+                },
+            )
+            .on(1, card("card-1", "ratio"))
+            .on(1, review("card-1", Grade::Good))
+            .session;
+
+        let outlook = session.outlook(now(2));
+        assert!(outlook.has_date());
+        assert!((outlook.days_left - 198.0).abs() < 1.0, "{} days", outlook.days_left);
+
+        // `ratio` was reviewed yesterday and will not survive six months
+        // untouched. `fractions` and `speed` were never started.
+        assert_eq!(outlook.at_risk, 1, "held now, cold by the day");
+        assert_eq!(outlook.untouched, 2);
+        assert!(outlook.at_risk_weight > 0.0);
+        assert!(outlook.covered() < 0.5, "most of the exam is not held: {}", outlook.covered());
+    }
+
+    #[test]
+    fn an_exam_already_sat_stops_generating_bad_news() {
+        // Left unguarded, a date in the past means an ever-growing "at risk"
+        // count for somebody whose exam is over - the app nagging about a
+        // deadline that has already happened.
+        let session = Fixture::new()
+            .on(
+                0,
+                OpKind::GoalSet {
+                    exam: ExamId::new("gmat"),
+                    target: Timestamp::from_millis(10 * DAY),
+                },
+            )
+            .on(1, card("card-1", "ratio"))
+            .on(1, review("card-1", Grade::Good))
+            .session;
+
+        let outlook = session.outlook(now(400));
+        assert_eq!(outlook.days_left, 0.0);
+        assert_eq!(outlook.at_risk, 0, "nothing is at risk from an exam already sat");
+    }
+
+    #[test]
+    fn the_queue_is_left_alone_when_there_is_no_exam_to_value_it_against() {
+        // Reordering somebody's queue by a horizon they never named would be
+        // the app quietly deciding what their study is for.
+        let session = Fixture::new()
+            .on(0, card("card-1", "ratio"))
+            .on(0, card("card-2", "speed"))
+            .on(1, review("card-1", Grade::Good))
+            .on(1, review("card-2", Grade::Good))
+            .session;
+
+        let plain: Vec<CardId> =
+            session.due_cards(now(90)).into_iter().map(|card| card.card).collect();
+        let valued: Vec<CardId> =
+            session.worth_doing(now(90)).into_iter().map(|card| card.card).collect();
+
+        assert_eq!(plain, valued);
+    }
+
+    #[test]
+    fn what_the_exam_tests_heavily_comes_before_what_it_does_not() {
+        // Two cards, both due, both equally forgotten. `ratio` is Core and
+        // unlocks `speed`; `speed` is Common and unlocks nothing. The due-date
+        // ordering cannot tell them apart and this can.
+        let session = Fixture::new()
+            .on(
+                0,
+                OpKind::GoalSet {
+                    exam: ExamId::new("gmat"),
+                    target: Timestamp::from_millis(120 * DAY),
+                },
+            )
+            .on(0, card("card-speed", "speed"))
+            .on(0, card("card-ratio", "ratio"))
+            .on(1, review("card-speed", Grade::Good))
+            .on(1, review("card-ratio", Grade::Good))
+            .session;
+
+        let order: Vec<String> = session
+            .worth_doing(now(60))
+            .into_iter()
+            .map(|card| card.card.as_str().to_string())
+            .collect();
+
+        assert_eq!(
+            order.first().map(String::as_str),
+            Some("card-ratio"),
+            "core and unlocking outranks common and terminal: {order:?}"
+        );
+    }
+
+    #[test]
+    fn valuing_the_queue_keeps_every_card_that_was_in_it() {
+        // A ranking, never a filter. Dropping a card because it scored zero
+        // would mean the queue silently stopped offering work the scheduler
+        // said was due, which is the scheduler's call and not this function's.
+        let session = Fixture::new()
+            .on(
+                0,
+                OpKind::GoalSet {
+                    exam: ExamId::new("gmat"),
+                    target: Timestamp::from_millis(120 * DAY),
+                },
+            )
+            .on(0, card("card-1", "ratio"))
+            .on(0, card("card-2", "speed"))
+            .on(1, review("card-1", Grade::Good))
+            .on(1, review("card-2", Grade::Good))
+            .session;
+
+        let mut plain: Vec<CardId> =
+            session.due_cards(now(60)).into_iter().map(|card| card.card).collect();
+        let mut valued: Vec<CardId> =
+            session.worth_doing(now(60)).into_iter().map(|card| card.card).collect();
+        plain.sort();
+        valued.sort();
+
+        assert_eq!(plain, valued, "the same cards, in a different order");
+    }
+
+    #[test]
+    fn valuing_the_queue_is_the_same_on_every_surface() {
+        // I-9. A great many cards are worth exactly nothing by exam day, so
+        // ties are the common case rather than the edge one, and an unstable
+        // tie-break would put two devices in a different order most of the time.
+        let build = || {
+            Fixture::new()
+                .on(
+                    0,
+                    OpKind::GoalSet {
+                        exam: ExamId::new("gmat"),
+                        target: Timestamp::from_millis(120 * DAY),
+                    },
+                )
+                .on(0, card("card-a", "ratio"))
+                .on(0, card("card-b", "ratio"))
+                .on(0, card("card-c", "ratio"))
+                .on(1, review("card-a", Grade::Good))
+                .on(1, review("card-b", Grade::Good))
+                .on(1, review("card-c", Grade::Good))
+                .session
+        };
+
+        let one: Vec<CardId> =
+            build().worth_doing(now(60)).into_iter().map(|c| c.card).collect();
+        let two: Vec<CardId> =
+            build().worth_doing(now(60)).into_iter().map(|c| c.card).collect();
+        assert_eq!(one, two);
+    }
+
+    #[test]
+    fn a_session_without_a_syllabus_still_answers() {
+        // A user who has not chosen an exam yet must not hit an empty roadmap
+        // panic on the home screen.
+        let mut session = Session::new();
+        session
+            .record(PendingOp::new(OpId::new("op-1"), Timestamp::from_millis(0), saved(1)))
+            .expect("records");
+
+        let agenda = session.agenda(now(0));
+        assert_eq!(agenda.inbox, 1);
+        assert!(agenda.next_to_learn.is_empty());
+        assert_eq!(session.progress(now(0)).in_scope, 0);
+    }
+
+    #[test]
+    fn cross_target_parity_fixture() {
+        // Printed rather than only asserted so the value is recoverable when it
+        // needs regenerating: `cargo test cross_target_parity -- --nocapture`.
+        let session = parity_chain().session;
+        let slipping = session.forgetting(now(60));
+        assert_eq!(slipping.len(), 1, "expected exactly one cooling concept");
+
+        let (concept, recall) = &slipping[0];
+        assert_eq!(concept.as_str(), "ratio");
+        println!("PARITY recall = {recall:.17}");
+
+        // The constant smoke.cjs compares against. Not round - that is the
+        // point; a value this specific cannot match by coincidence.
+        assert!(
+            (recall - 0.652_932_796_379_620_8).abs() < 1e-15,
+            "parity fixture moved: {recall:.17}. If this was deliberate, update              the expected value in extension/test/smoke.cjs in the same change."
+        );
+    }
+}

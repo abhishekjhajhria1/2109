@@ -1,0 +1,141 @@
+# AGENTS.md — read this first
+
+You are a developer or an AI agent about to work on this repository.
+**Read this file completely before touching anything.** It takes four minutes
+and it will save you a day.
+
+## What this project is
+
+A second brain + learning roadmap for people preparing for GMAT / GRE / CAT
+(UPSC later). It captures what you read, maps it onto a syllabus, and tells you
+what to study and when. The differentiator is that it **models the learner, not
+just the library** — every concept carries state (seen / encoded / recalled /
+decaying / blocked).
+
+## Read these three files, in this order, then stop
+
+1. **`docs/glossary.md`** — mandatory. This project has a dozen words that sound
+   interchangeable and are not (`note`, `block`, `concept`, `card`, `capture`,
+   `op`, `node`). Using the wrong one produces code that looks right and is wrong.
+2. **`docs/architecture.md`** — the module map and where the boundaries are.
+3. **`DECISIONS.md`** — what is settled and what is still open. Do not relitigate
+   settled items; do not assume open items.
+
+Then find the module you're changing and read its `README.md`. Every module has
+one. It states what the module owns, what it exposes, its invariants, and its traps.
+
+**The app was deleted on 2 Sep 2026 and rebuilt from nothing on 2-3 Sep 2026.**
+`app/` now holds six screens (arrival, today, path, map, you, review), the
+design system, the shell, and the Dart side of the FFI boundary. It **runs**:
+built and driven on an Android emulator on 3 Sep 2026, choosing an exam and
+grading a card through the real core, with the ops landing in
+`files/ops.jsonl`.
+
+Two things did **not** come back, and their absence is load-bearing:
+
+- **`docs/phone.md` is gone.** There is no single file holding every phone
+  decision any more; the design book (`docs/prototypes/design-book.html`) and
+  the screens themselves are the record.
+- **Seven ADRs are gone** - 0009, 0010, 0024, 0025, 0028, 0032, 0033 - and the
+  rebuilt code still cites three of them (`ADR-0010` in `review.dart`,
+  `ADR-0024` and `ADR-0025` elsewhere). **Those references do not resolve.**
+  The decisions behind them are described in
+  [`WHAT-WE-ARE-BUILDING.md`](WHAT-WE-ARE-BUILDING.md); if you settle one again,
+  write it a new ADR rather than reinstating a number.
+
+Everything deleted is in `../constellation-surfaces-removed-2026-09-02.zip`, and
+`WHAT-WE-ARE-BUILDING.md` describes all of it in one file - read that before
+rebuilding any surface, so a rebuild does not start by re-deriving decisions
+that were already made.
+
+**Verifying app work:** `flutter analyze`, then `flutter test` (assertions), then
+`flutter test test/shots/shots.dart` (the camera - 58 golden screenshots at two
+device widths, both themes, three type sizes). The camera is deliberately not
+collected by `flutter test`; a camera has no business failing the suite. **None
+of the three catches a dead tap** - see the `ShellScope` entry in
+`docs/known-traps.md` - so run it on a device before calling a surface done.
+
+## Before you change anything
+
+- **Check `docs/known-traps.md`.** It lists things that look like bugs and are
+  deliberate. Agents "fix" these constantly. Don't.
+- **Check `docs/invariants.md`.** These must never break. Each one names the test
+  that proves it. If your change breaks one, you are doing something wrong or you
+  need an ADR.
+- **Look for a runbook.** `docs/runbooks/` has recipes for common tasks (add a
+  capture source, add a syllabus, debug sync, cut a release). If one exists for
+  your task, follow it rather than improvising.
+
+## The skills, and which one you want
+
+`.claude/skills/` holds nine. They are the accumulated *how*, and they name the
+traps this repo has actually fallen into. Load the relevant one before you start,
+not after something breaks.
+
+Four were **rewritten from scratch on 2 Sep 2026** against current sources —
+Apple's *Designing Fluid Interfaces*, the Liquid Glass rules from iOS 26, and
+the Impeller performance guidance — rather than restored from the zip:
+`apple-feel`, `motion`, `glass-and-depth`, `flutter-craft`. Where the wider
+world's advice conflicts with this project's rules, each skill says so and says
+which wins. `run-on-android` and `build-for-ios` are still only in the zip —
+there is an app to run again, so they are worth restoring. Until then: an
+`x86_64` emulator image is already installed, `avdmanager` will make an AVD from
+it, and `app/android/app/src/main/jniLibs/` already holds `libbrain.so` for all
+three ABIs.
+
+| You are about to | Load |
+|---|---|
+| Judge whether a design is good, or make something "cooler" / "cleaner" | `taste` |
+| Make it feel native — gestures, springs, interruptibility | `apple-feel` |
+| Animate, transition, drag, stagger | `motion` |
+| Add a blur, a shadow, a sheet, a floating panel | `glass-and-depth` |
+| Write any Dart | `flutter-craft` |
+| Write core Rust | `rust-core` |
+| Touch scheduling, calibration, or anything "smarter" | `learner-model` |
+| Record something new in the log | `new-op` |
+| Say a change is done | `ship-check` |
+
+`taste` and `ship-check` are the two most often skipped and the two most often
+needed: one decides whether the work should exist, the other whether it is
+actually finished.
+
+## Rules that are not negotiable
+
+1. **The op log is append-only.** Never mutate or delete an op. Corrections are
+   new ops. Everything — sync, undo, analytics, the learning model — depends on this.
+2. **Derived state is never authoritative.** Mastery, the graph, the roadmap and
+   search indexes are all *computed from ops*. If you find yourself writing derived
+   state that cannot be rebuilt from the log, stop.
+3. **The Rust core owns all logic. UI layers own no logic.** If you're writing a
+   scheduling rule or a graph algorithm in Dart or TypeScript, it belongs in the
+   core instead — three surfaces consume that core and they must agree.
+4. **Nothing is captured without an explicit user action.** See `DECISIONS.md`.
+   This is a trust commitment, not a preference. Consent to use any signal is
+   itself an op — `WatchingAllowed` — so that it defaults to off, can be
+   withdrawn, and is auditable a year later. A manifest permission means the API
+   *can* be called; only the op means the user agreed it *should* be. Never
+   read a signal without checking `Companion::may_watch`. See ADR-0015.
+5. **A schema change requires an ADR.** No exceptions. See below.
+
+## When you make a decision
+
+If you chose between real alternatives, write an **ADR** — `docs/adr/`, numbered,
+using `docs/adr/0000-template.md`. ADRs are **immutable**: you supersede one, you
+never edit it. The *why* is the thing that cannot be recovered from reading code
+later, and it is the single most valuable thing you can leave behind.
+
+Small choices with an obvious default don't need one. "We picked X over Y and it
+was close" always does.
+
+## When you are stuck or the docs are wrong
+
+Say so explicitly rather than guessing. A wrong assumption written confidently
+into this codebase costs more than a question. If a doc is stale, fix the doc in
+the same change — a stale doc is worse than no doc because it is trusted.
+
+## What NOT to do
+
+- Don't add a dependency without checking `docs/architecture.md` for one already doing the job.
+- Don't introduce a second way to do something that already has a way.
+- Don't optimize before there's a measurement. Nothing here is performance-critical yet.
+- Don't expand scope. If you notice something else broken, note it, don't fix it in the same change.

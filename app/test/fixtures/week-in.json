@@ -1,0 +1,939 @@
+{
+  "about": "GMAT chosen, seven cards reviewed. Written by the real core, not by hand.",
+  "now": 1788341715000,
+  "today": {
+    "headline": "10 cards due.",
+    "due_cards": 10,
+    "due_minutes": 5,
+    "inbox_count": 0,
+    "inbox_minutes": 0,
+    "slipping": 0,
+    "next_to_learn": [
+      "quant/arithmetic/integers",
+      "quant/arithmetic/factors-multiples",
+      "quant/arithmetic/fractions"
+    ],
+    "census": {
+      "encoded": 2,
+      "mastered": 1,
+      "unlit": 38
+    },
+    "exams": [
+      "gmat"
+    ],
+    "offer": "review_queue",
+    "concepts_known": 3,
+    "mastered": 0.024390243902439025
+  },
+  "exams": [
+    {
+      "id": "cat",
+      "concepts": 48,
+      "chosen": false,
+      "shares": 40
+    },
+    {
+      "id": "gmat",
+      "concepts": 41,
+      "chosen": true,
+      "shares": 0
+    },
+    {
+      "id": "gre",
+      "concepts": 48,
+      "chosen": false,
+      "shares": 40
+    }
+  ],
+  "mapNodes": [
+    {
+      "id": "quant/arithmetic/factors-multiples",
+      "state": "encoded",
+      "recall": 0.9993769935813996
+    },
+    {
+      "id": "quant/arithmetic/fractions",
+      "state": "mastered",
+      "recall": 0.9999740850787576
+    },
+    {
+      "id": "quant/arithmetic/integers",
+      "state": "encoded",
+      "recall": 0.9998739477624696
+    }
+  ],
+  "roadmap": {
+    "slipping": [],
+    "ready": [
+      {
+        "concept": "quant/arithmetic/integers",
+        "state": "encoded",
+        "unlocks": 38,
+        "blocked_by": [],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/factors-multiples",
+        "state": "encoded",
+        "unlocks": 20,
+        "blocked_by": [],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/fractions",
+        "state": "mastered",
+        "unlocks": 14,
+        "blocked_by": [],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/algebra/variables",
+        "state": "unlit",
+        "unlocks": 8,
+        "blocked_by": [],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/ratio-proportion",
+        "state": "unlit",
+        "unlocks": 6,
+        "blocked_by": [],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/averages",
+        "state": "unlit",
+        "unlocks": 3,
+        "blocked_by": [],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/exponents",
+        "state": "unlit",
+        "unlocks": 3,
+        "blocked_by": [],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/primes",
+        "state": "unlit",
+        "unlocks": 2,
+        "blocked_by": [],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/stats/sets",
+        "state": "unlit",
+        "unlocks": 4,
+        "blocked_by": [],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/arithmetic/decimals",
+        "state": "unlit",
+        "unlocks": 3,
+        "blocked_by": [],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/reasoning/data-sufficiency",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/divisibility-rules",
+        "state": "unlit",
+        "unlocks": 1,
+        "blocked_by": [],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/arithmetic/number-line",
+        "state": "unlit",
+        "unlocks": 2,
+        "blocked_by": [],
+        "weight": "occasional"
+      },
+      {
+        "concept": "quant/arithmetic/odd-even",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/reasoning/estimation",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [],
+        "weight": "common"
+      }
+    ],
+    "blocked": [
+      {
+        "concept": "quant/algebra/linear-equations",
+        "state": "unlit",
+        "unlocks": 5,
+        "blocked_by": [
+          "quant/algebra/variables"
+        ],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/percentages",
+        "state": "unlit",
+        "unlocks": 2,
+        "blocked_by": [
+          "quant/arithmetic/decimals"
+        ],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/rates",
+        "state": "unlit",
+        "unlocks": 2,
+        "blocked_by": [
+          "quant/arithmetic/ratio-proportion"
+        ],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/stats/mean-median-mode",
+        "state": "unlit",
+        "unlocks": 1,
+        "blocked_by": [
+          "quant/arithmetic/averages"
+        ],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/stats/counting",
+        "state": "unlit",
+        "unlocks": 3,
+        "blocked_by": [
+          "quant/stats/sets"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/algebra/inequalities",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/algebra/linear-equations",
+          "quant/arithmetic/absolute-value"
+        ],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/algebra/simultaneous-equations",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/algebra/linear-equations"
+        ],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/algebra/word-problems",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/algebra/linear-equations",
+          "quant/arithmetic/ratio-proportion"
+        ],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/percent-change",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/arithmetic/percentages"
+        ],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/arithmetic/speed-distance-time",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/arithmetic/rates"
+        ],
+        "weight": "core"
+      },
+      {
+        "concept": "quant/algebra/factoring",
+        "state": "unlit",
+        "unlocks": 1,
+        "blocked_by": [
+          "quant/algebra/variables",
+          "quant/arithmetic/exponents"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/arithmetic/absolute-value",
+        "state": "unlit",
+        "unlocks": 1,
+        "blocked_by": [
+          "quant/arithmetic/number-line"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/arithmetic/prime-factorisation",
+        "state": "unlit",
+        "unlocks": 1,
+        "blocked_by": [
+          "quant/arithmetic/primes"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/stats/permutations",
+        "state": "unlit",
+        "unlocks": 2,
+        "blocked_by": [
+          "quant/stats/counting"
+        ],
+        "weight": "occasional"
+      },
+      {
+        "concept": "quant/algebra/quadratics",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/algebra/factoring"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/arithmetic/gcd-lcm",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/arithmetic/prime-factorisation"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/arithmetic/remainders",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/arithmetic/divisibility-rules"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/arithmetic/roots",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/arithmetic/exponents"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/arithmetic/weighted-average",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/arithmetic/averages",
+          "quant/arithmetic/ratio-proportion"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/arithmetic/work-rate",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/arithmetic/rates"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/stats/probability",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/stats/combinations"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/stats/range-deviation",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/stats/mean-median-mode"
+        ],
+        "weight": "common"
+      },
+      {
+        "concept": "quant/algebra/functions",
+        "state": "unlit",
+        "unlocks": 1,
+        "blocked_by": [
+          "quant/algebra/linear-equations"
+        ],
+        "weight": "occasional"
+      },
+      {
+        "concept": "quant/stats/combinations",
+        "state": "unlit",
+        "unlocks": 1,
+        "blocked_by": [
+          "quant/stats/permutations"
+        ],
+        "weight": "occasional"
+      },
+      {
+        "concept": "quant/algebra/sequences",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/algebra/functions"
+        ],
+        "weight": "occasional"
+      },
+      {
+        "concept": "quant/arithmetic/mixtures",
+        "state": "unlit",
+        "unlocks": 0,
+        "blocked_by": [
+          "quant/arithmetic/percentages",
+          "quant/arithmetic/ratio-proportion"
+        ],
+        "weight": "occasional"
+      }
+    ],
+    "mastery": 0.024390243902439025,
+    "total": 41,
+    "exams": [
+      "gmat"
+    ]
+  },
+  "dueCards": [
+    {
+      "card": "gq-var-01",
+      "concept": "quant/algebra/variables",
+      "prompt": "Expand (a + b)^2.",
+      "answer": "a^2 + 2ab + b^2. The middle term is what gets dropped.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    },
+    {
+      "card": "gq-lin-01",
+      "concept": "quant/algebra/linear-equations",
+      "prompt": "Solve 3x - 7 = 14.",
+      "answer": "x = 7.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    },
+    {
+      "card": "gq-lin-02",
+      "concept": "quant/algebra/linear-equations",
+      "prompt": "Solve (x + 2)/3 = 4.",
+      "answer": "x = 10. Multiply through first.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    },
+    {
+      "card": "gq-rat-01",
+      "concept": "quant/arithmetic/ratio-proportion",
+      "prompt": "If a:b = 3:4 and b:c = 6:5, what is a:c?",
+      "answer": "9:10. Scale b to match: a:b:c = 9:12:10.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    },
+    {
+      "card": "gq-rat-02",
+      "concept": "quant/arithmetic/ratio-proportion",
+      "prompt": "60 sweets split 2:3:5. How many in the largest share?",
+      "answer": "30. Ten parts in all, so each part is 6.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    },
+    {
+      "card": "gq-lin-ang-01",
+      "concept": "quant/geometry/lines-angles",
+      "prompt": "Angles on a straight line, and around a point?",
+      "answer": "180 degrees and 360 degrees.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    },
+    {
+      "card": "gq-exp-01",
+      "concept": "quant/arithmetic/exponents",
+      "prompt": "What is 2^0?",
+      "answer": "1. Every non-zero base to the power 0 is 1.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    },
+    {
+      "card": "gq-exp-02",
+      "concept": "quant/arithmetic/exponents",
+      "prompt": "(x^3)^4 and x^3 x x^4?",
+      "answer": "x^12 and x^7. Powers of powers multiply; powers of products add.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    },
+    {
+      "card": "gq-exp-03",
+      "concept": "quant/arithmetic/exponents",
+      "prompt": "What is 2^-3?",
+      "answer": "1/8. A negative exponent is a reciprocal, not a negative number.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    },
+    {
+      "card": "gq-nml-01",
+      "concept": "quant/arithmetic/number-line",
+      "prompt": "If -1 < x < 0, how do x, x^2 and x^3 compare?",
+      "answer": "x^2 is largest, then x, then x^3. Squaring a proper fraction shrinks it; the odd power keeps the sign.",
+      "recall": 0,
+      "lapses": 0,
+      "is_new": true,
+      "schedule": [
+        {
+          "grade": 1,
+          "intervalDays": 1,
+          "stability": 0.212
+        },
+        {
+          "grade": 2,
+          "intervalDays": 1.2930999999999997,
+          "stability": 1.2931
+        },
+        {
+          "grade": 3,
+          "intervalDays": 2.3064999999999993,
+          "stability": 2.3065
+        },
+        {
+          "grade": 4,
+          "intervalDays": 8.295599999999999,
+          "stability": 8.2956
+        }
+      ]
+    }
+  ],
+  "concept": {
+    "concept": "quant/arithmetic/integers",
+    "state": "encoded",
+    "recall": 0.9998739477624696,
+    "days_since_seen": 0,
+    "unlocks": 41,
+    "cards": 2,
+    "due": 0,
+    "built_on": [],
+    "missing": [],
+    "examined_by": [
+      {
+        "exam": "cat",
+        "weight": "core"
+      },
+      {
+        "exam": "gmat",
+        "weight": "core"
+      },
+      {
+        "exam": "gre",
+        "weight": "core"
+      }
+    ],
+    "verdict": "not_struggling"
+  },
+  "ladder": [
+    {
+      "feature": "highlighting",
+      "position": 1,
+      "needs": "captures_saved",
+      "count": 5,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "flashcards",
+      "position": 2,
+      "needs": "highlights_made",
+      "count": 3,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "review_queue",
+      "position": 3,
+      "needs": "cards_reviewed",
+      "count": 1,
+      "met": true,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "map",
+      "position": 4,
+      "needs": "concepts_lit",
+      "count": 10,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "roadmap_lens",
+      "position": 5,
+      "needs": "concepts_lit",
+      "count": 20,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "prerequisite_diagnosis",
+      "position": 6,
+      "needs": "same_card_failed",
+      "count": 3,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "decay_view",
+      "position": 7,
+      "needs": "something_cooling",
+      "count": 0,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "triage_tools",
+      "position": 8,
+      "needs": "inbox_unread",
+      "count": 20,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "watch_queue",
+      "position": 9,
+      "needs": "videos_saved",
+      "count": 3,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "linking",
+      "position": 10,
+      "needs": "notes_written",
+      "count": 1,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "progress_over_time",
+      "position": 12,
+      "needs": "active_days",
+      "count": 30,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "subject_filters",
+      "position": 13,
+      "needs": "exams_chosen",
+      "count": 2,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "free_recall",
+      "position": 14,
+      "needs": "active_days",
+      "count": 14,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    },
+    {
+      "feature": "overlap_view",
+      "position": 15,
+      "needs": "concepts_lit",
+      "count": 40,
+      "met": false,
+      "enabled": false,
+      "handled": false
+    }
+  ],
+  "titles": {
+    "quant/arithmetic/integers": "Integers",
+    "quant/arithmetic/factors-multiples": "Factors and multiples",
+    "quant/arithmetic/primes": "Prime numbers",
+    "quant/arithmetic/prime-factorisation": "Prime factorisation",
+    "quant/arithmetic/gcd-lcm": "GCD and LCM",
+    "quant/arithmetic/divisibility-rules": "Divisibility rules",
+    "quant/arithmetic/remainders": "Remainders",
+    "quant/arithmetic/odd-even": "Odd and even",
+    "quant/arithmetic/fractions": "Fractions",
+    "quant/arithmetic/decimals": "Decimals",
+    "quant/arithmetic/percentages": "Percentages",
+    "quant/arithmetic/percent-change": "Percent change",
+    "quant/arithmetic/ratio-proportion": "Ratio and proportion",
+    "quant/arithmetic/rates": "Rates",
+    "quant/arithmetic/speed-distance-time": "Speed, distance and time",
+    "quant/arithmetic/work-rate": "Work and rate",
+    "quant/arithmetic/mixtures": "Mixtures",
+    "quant/arithmetic/averages": "Averages",
+    "quant/arithmetic/weighted-average": "Weighted averages",
+    "quant/arithmetic/exponents": "Exponents",
+    "quant/arithmetic/roots": "Roots and radicals",
+    "quant/arithmetic/number-line": "The number line",
+    "quant/arithmetic/absolute-value": "Absolute value",
+    "quant/algebra/variables": "Variables and expressions",
+    "quant/algebra/linear-equations": "Linear equations",
+    "quant/algebra/simultaneous-equations": "Simultaneous equations",
+    "quant/algebra/inequalities": "Inequalities",
+    "quant/algebra/factoring": "Factoring",
+    "quant/algebra/quadratics": "Quadratic equations",
+    "quant/algebra/functions": "Functions",
+    "quant/algebra/sequences": "Sequences",
+    "quant/algebra/word-problems": "Translating word problems",
+    "quant/stats/mean-median-mode": "Mean, median and mode",
+    "quant/stats/range-deviation": "Range and standard deviation",
+    "quant/stats/sets": "Sets and overlapping groups",
+    "quant/stats/counting": "Counting principles",
+    "quant/stats/permutations": "Permutations",
+    "quant/stats/combinations": "Combinations",
+    "quant/stats/probability": "Probability",
+    "quant/geometry/lines-angles": "Lines and angles",
+    "quant/geometry/triangles": "Triangles",
+    "quant/geometry/right-triangles": "Right triangles",
+    "quant/geometry/pythagoras": "The Pythagorean theorem",
+    "quant/geometry/quadrilaterals": "Quadrilaterals",
+    "quant/geometry/circles": "Circles",
+    "quant/geometry/coordinate-plane": "The coordinate plane",
+    "quant/geometry/slope": "Slope",
+    "quant/reasoning/data-sufficiency": "Data sufficiency",
+    "quant/reasoning/estimation": "Estimation"
+  },
+  "titles_note": "Stands in for brain_titles, which is FFI-only and not on the WASM boundary the rest of these fixtures were generated through. Same id-to-title pairs the lexicon loads from the content bundle. The app itself always calls brain_titles - ADR-0026 - and never this."
+}

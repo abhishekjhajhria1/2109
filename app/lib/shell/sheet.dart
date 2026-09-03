@@ -1,0 +1,277 @@
+/// A bottom sheet, and the second — and last — place glass is spent.
+///
+/// The shell draws whatever `pushSheet` is handed at `Positioned.fill`, so a
+/// sheet owns the whole window: a scrim that dismisses on tap, and a panel that
+/// rises from the bottom. Two things make it feel native rather than webby, and
+/// both are the `apple-feel` rules made concrete:
+///
+/// - **The present is the curve; the release is a spring.** Opening is
+///   system-initiated — a tap somewhere caused it, there was no finger on the
+///   sheet — so it rises on `ease`. A drag is a finger, so its velocity is
+///   inherited by [Springs.thrown] on release. Getting this backwards is the
+///   most common motion defect in the project's history.
+/// - **The drag lives on the handle, never the body.** The body scrolls; a
+///   sheet that dismisses when you try to scroll its contents is a sheet that
+///   fights you. The handle is the one grip that moves the whole panel.
+///
+/// Under Reduce Motion the panel simply appears and simply goes — the state
+/// change is kept, the travel dropped.
+library;
+
+import 'package:flutter/widgets.dart';
+
+import '../design/kit.dart';
+import '../design/metrics.dart';
+import '../design/motion.dart';
+import '../design/skin.dart';
+import '../design/tokens.dart';
+import '../design/zone.dart';
+import 'shell.dart';
+
+/// Presents [child] as a bottom sheet through the shell.
+///
+/// A convenience so a caller writes `showSheet(context, (c) => …)` instead of
+/// reaching for `ShellScope` and wrapping the content in a [Sheet] by hand —
+/// the two are always used together.
+void showSheet(BuildContext context, WidgetBuilder child) {
+  ShellScope.of(context).pushSheet((BuildContext c) => Sheet(child: child(c)));
+}
+
+/// The scrim-and-panel chrome. The content is [child] and owns its own layout;
+/// this widget owns only how the panel arrives, leaves, and follows a finger.
+class Sheet extends StatefulWidget {
+  const Sheet({super.key, required this.child});
+
+  /// What sits inside the panel. Given the panel's inner padding already, so a
+  /// caller passes a bare `Column`.
+  final Widget child;
+
+  @override
+  State<Sheet> createState() => _SheetState();
+}
+
+class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
+  /// 0 is fully below the screen, 1 is at rest. The panel translates by
+  /// `1 - value` of its **own** height, so nothing here needs to measure it in
+  /// advance — [FractionalTranslation] does that against the laid-out child.
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: D.sheet,
+    value: 0,
+  );
+
+  /// Measured on demand from the panel, so a drag is normalised against the
+  /// distance actually on screen rather than against the whole window.
+  final GlobalKey _panelKey = GlobalKey();
+
+  bool _presented = false;
+  bool _closing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_presented) return;
+    _presented = true;
+    // The present is system-initiated — the curve, not a spring. Reduce Motion
+    // keeps the state change and drops the rise.
+    if (reduced(context)) {
+      _c.value = 1;
+    } else {
+      _c.animateTo(1, curve: ease, duration: D.sheet);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  double get _extent => _panelKey.currentContext?.size?.height ?? 1;
+
+  void _drag(DragUpdateDetails d) {
+    _c.value -= d.primaryDelta! / _extent;
+  }
+
+  /// On release, a finger's velocity decides between settling home and leaving,
+  /// and either way the spring inherits the speed the finger had.
+  void _release(DragEndDetails d) {
+    final double v = d.primaryVelocity ?? 0; // px/s, downward positive
+    final bool flung = v > 700;
+    if (flung || _c.value < 0.6) {
+      _close(velocity: v);
+    } else {
+      // Settle back up. Screen-up is negative dy, and value grows upward, so
+      // the spring's velocity is the finger's, negated.
+      handOff(
+        _c,
+        target: 1,
+        pixelsPerSecond: -v,
+        extent: _extent,
+        spring: Springs.thrown,
+      );
+    }
+  }
+
+  void _pop() {
+    if (mounted) ShellScope.of(context).dismissTop();
+  }
+
+  void _close({double velocity = 0}) {
+    if (_closing) return;
+    _closing = true;
+    if (reduced(context)) {
+      _pop();
+      return;
+    }
+    handOff(
+      _c,
+      target: 0,
+      pixelsPerSecond: -velocity,
+      extent: _extent,
+      spring: Springs.thrown,
+    );
+    // Pop the moment the panel is essentially gone, rather than waiting for the
+    // spring's last settling millimetres off-screen.
+    void watch() {
+      if (_c.value <= 0.02) {
+        _c.removeListener(watch);
+        _pop();
+      }
+    }
+
+    _c.addListener(watch);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double maxH = MediaQuery.sizeOf(context).height * 0.9;
+
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (BuildContext context, Widget? panel) {
+        // `panel` is the child below, built once and only slid by this builder.
+        return Stack(
+          children: [
+            // The scrim deepens as the panel rises and dismisses on a tap. Its
+            // opacity is tied to the panel's position, so dragging the sheet
+            // down lightens the room in step.
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _close,
+                child: ColoredBox(
+                  color: const Color(
+                    0xFF000000,
+                  ).withValues(alpha: 0.44 * _c.value),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: FractionalTranslation(
+                translation: Offset(0, 1 - _c.value),
+                child: panel,
+              ),
+            ),
+          ],
+        );
+      },
+      // Built once and slid by the builder — the content does not rebuild per
+      // frame of the animation.
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        // A sheet holds itself narrower than a phone on a wide window rather
+        // than stretching a column of prose across it.
+        child: Measured(
+          width: 560,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxH),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(R.sheet),
+                ),
+                border: p.isDark
+                    ? Border(
+                        top: BorderSide(color: p.rule, width: M.hair),
+                      )
+                    : null,
+                boxShadow: [
+                  BoxShadow(
+                    color: p.isDark
+                        ? const Color(0xB3000000)
+                        : const Color(0x33171A22),
+                    blurRadius: 40,
+                    offset: const Offset(0, -8),
+                  ),
+                ],
+              ),
+              child: Squircle(
+                radius: R.sheet,
+                topOnly: true,
+                child: Column(
+                  key: _panelKey,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _Handle(onDrag: _drag, onRelease: _release),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.only(
+                          left: M.margin,
+                          right: M.margin,
+                          top: 4,
+                          bottom: bottomRoom(context),
+                        ),
+                        child: widget.child,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The grip. A short bar, and the only part of the sheet that a drag moves —
+/// the body underneath is free to scroll.
+class _Handle extends StatelessWidget {
+  const _Handle({required this.onDrag, required this.onRelease});
+
+  final ValueChanged<DragUpdateDetails> onDrag;
+  final ValueChanged<DragEndDetails> onRelease;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: onDrag,
+      onVerticalDragEnd: onRelease,
+      child: SizedBox(
+        // A comfortable grab target above the content, reached with height
+        // rather than by drawing a bar anyone could mistake for content.
+        height: 26,
+        child: Center(
+          child: Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: p.inkFaint.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,30 @@
+[package]
+name = "brain-wasm"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "WASM boundary. An adapter over brain-wire; holds no logic and no wire format."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+brain-core = { path = "../core" }
+brain-wire = { path = "../wire" }
+wasm-bindgen = "0.2"
+serde = { workspace = true }
+serde_json = "1"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+# The binaryen bundled with wasm-pack predates these being on by default, but
+# modern rustc emits both. Disabling wasm-opt entirely would cost roughly a
+# third of the binary size, so enable the features instead.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ['-O', '--enable-bulk-memory', '--enable-nontrapping-float-to-int']
+
+[package.metadata.wasm-pack.profile.dev]
+wasm-opt = false

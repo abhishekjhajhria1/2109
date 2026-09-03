@@ -1,0 +1,24 @@
+[package]
+name = "brain-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The brain. All logic lives here; surfaces render and decide nothing."
+
+[lib]
+name = "brain_core"
+crate-type = ["rlib"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = "1"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[lints.clippy]
+# Time and randomness must never enter the core - they break replay purity (I-4).
+disallowed_types = "deny"
+disallowed_methods = "deny"

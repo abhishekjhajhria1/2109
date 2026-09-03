@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "Constellation",
+  "version": "0.1.0",
+  "description": "Save what you read. Watch what you know take shape.",
+  "minimum_chrome_version": "110",
+
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "unlimitedStorage",
+    "alarms",
+    "notifications",
+    "idle"
+  ],
+  "host_permissions": ["<all_urls>"],
+
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "Constellation",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+
+  "commands": {
+    "save-page": {
+      "suggested_key": { "default": "Alt+S" },
+      "description": "Save this page"
+    }
+  },
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+
+  "web_accessible_resources": [
+    {
+      "resources": ["src/lib/extract.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

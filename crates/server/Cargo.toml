@@ -1,0 +1,50 @@
+[package]
+name = "brain-server"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Sequences ops and stores blobs. Holds no logic - the protocol lives in brain-core."
+
+[lib]
+name = "brain_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "brain-server"
+path = "src/main.rs"
+
+[dependencies]
+brain-core = { path = "../core" }
+brain-store = { path = "../store" }
+serde = { workspace = true }
+serde_json = "1"
+sha2 = "0.10"
+
+# Blocking HTTP/1.1, four small crates, no async runtime.
+#
+# axum was tried first and rejected on two counts. It drags in tokio and mio,
+# which need `windows-sys`, which cannot be built by the GNU toolchain this repo
+# pins - and that toolchain was chosen deliberately so nobody needs seven
+# gigabytes of Visual Studio to run the tests. And it would take the workspace
+# from three dependencies to roughly two hundred, for a service whose entire
+# protocol is two verbs over a cursor.
+#
+# Nothing about this choice is load-bearing: routing lives in `handle`, which
+# takes a plain struct and returns one. Swapping the transport rewrites the
+# adapter in `serve` and nothing else.
+tiny_http = "0.12"
+
+# Password hashing. Argon2id is what OWASP recommends and the only thing here
+# that is genuinely hard to get right by hand: a fast hash over a password is
+# a leaked-database problem waiting to happen, and sha2 - already a dependency
+# for blob addressing - is exactly the wrong tool for this one job.
+argon2 = "0.5"
+
+# Session tokens. The OS entropy source and nothing else; a token a caller can
+# predict is not a token.
+getrandom = "0.2"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"

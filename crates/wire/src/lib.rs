@@ -1,0 +1,2505 @@
+//! The wire format: what every surface says, in one place.
+//!
+//! The extension, the phone app and the desktop app all ask the core the same
+//! questions and must get back the same answers, byte for byte. That is
+//! invariant I-9, and the only way to keep it true as three surfaces drift is
+//! to give them **one implementation of the answer** rather than three careful
+//! ones.
+//!
+//! So this crate owns the shape of every reply and the construction of every
+//! op. `brain-wasm` and `brain-ffi` are adapters over it: one turns these
+//! functions into JavaScript methods, the other into a C ABI, and neither is
+//! allowed to decide anything.
+//!
+//! ```text
+//!                        ┌── brain-wasm ──> the extension
+//!   Session ──> wire ────┤
+//!                        └── brain-ffi  ──> iOS, Android, desktop
+//! ```
+//!
+//! # Why this is not in the core
+//!
+//! The core's types are internal and must stay free to change. These DTOs are a
+//! deliberate, separate contract with the UI, so a rename inside `Knowledge`
+//! cannot silently break a screen, and a field a screen needs does not force
+//! itself into a projection.
+//!
+//! # Why it is not in `brain-wasm` any more
+//!
+//! It was, while there was one surface. The moment a second one existed,
+//! keeping it there meant either a wasm-bindgen dependency inside an iOS binary
+//! or a second copy of every DTO - and a second copy is two contracts that
+//! agree until the day they do not. See ADR-0019.
+//!
+//! # Adding an endpoint
+//!
+//! Ask [`Session`] for the answer and shape it into a DTO here. Every function
+//! below is one `session.*` call plus a struct; if a new one needs more than
+//! that, the missing composition belongs in `Session`, not here. See ADR-0007.
+
+use brain_core::fsrs::{Budget, Grade};
+use brain_core::ids::{CaptureId, CardId, ConceptId, ExamId, OpId, PartnerId, Seq};
+use brain_core::ingest::{Line, Scan, Shot};
+use brain_core::log::OpLog;
+use brain_core::op::{
+    CaptureKind, Feature, NoticeKind, Op, OpKind, PendingOp, ShareGrain, SuggestionKind, Tone,
+    TouchDepth, TouchSource, TriageState, Weekday,
+};
+use brain_core::projection::{
+    Archetype, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
+};
+use brain_core::roadmap::Priority;
+use brain_core::session::{Named, Session, Verdict};
+use brain_core::syllabus::{QuestionFormat, Weight};
+use brain_core::time::{Now, Timestamp};
+use brain_core::voice::{self, Recall};
+use serde::Serialize;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// The op schema this build speaks.
+pub fn schema_version() -> u32 {
+    brain_core::SCHEMA_VERSION
+}
+
+/// The content format this build reads.
+///
+/// Separate from the op schema on purpose. Content and user data version
+/// independently: a syllabus is republished far more often than the log format
+/// changes, and tying them would mean a schema migration every time a concept
+/// was renamed.
+pub const CONTENT_FORMAT: u32 = 1;
+
+/// A syllabus bundle: the concepts that exist and how they relate.
+///
+/// **Content, not user data.** It ships with the app, never through the log,
+/// and every reader on a given release has the same one. That is why it is
+/// loaded rather than replayed, and why loading it writes nothing: the log is
+/// the user's, and a syllabus update must not appear in it as though they had
+/// done something.
+///
+/// Loading is idempotent and destructive of the previous graph only - no op, no
+/// projection, no temperature is touched. Concepts that are new simply begin
+/// unlit, which is the truth about them.
+#[derive(serde::Deserialize)]
+struct ContentDto {
+    /// [`CONTENT_FORMAT`]. Refused if it is from the future, for the same
+    /// reason a newer log is: guessing at a format we do not know is how a
+    /// syllabus silently loses half its edges.
+    format: u32,
+    /// Every concept, whether or not it has edges. Isolated concepts matter -
+    /// an unlit node with no prerequisites is exactly what a beginner should be
+    /// shown first.
+    #[serde(default)]
+    concepts: Vec<ConceptDto>,
+    /// Typed relationships. Only `requires` constrains learning order; the rest
+    /// are what the explainer pages are built from.
+    #[serde(default)]
+    edges: Vec<EdgeDto>,
+    /// The curated questions.
+    ///
+    /// Optional, and absent from the first published bundles. A build that
+    /// predates them reads such a file and simply has no deck, which is the
+    /// same state it was already in - so this stays format 1 rather than
+    /// stranding every installed copy on a version check.
+    #[serde(default)]
+    cards: Vec<CardDto>,
+    /// What each exam tests, and how heavily.
+    ///
+    /// Also optional, and for the same reason as `cards`: a bundle published
+    /// before this existed still loads, and a reader on it simply has no exam
+    /// to pick. Without this block the concept graph is a shape with no
+    /// priority on it, which is why the roadmap - the one screen that ranks
+    /// rather than lists - had nothing to rank.
+    #[serde(default)]
+    exams: Vec<ExamDto>,
+}
+
+/// One exam's opinion about the shared concepts - ADR-0003.
+#[derive(serde::Deserialize)]
+struct ExamDto {
+    id: String,
+    /// Ignored here, like a concept's title and for the same reason: the core
+    /// renders nothing, and a display name it only carried around would be a
+    /// second source of truth about what an exam is called. The surface reads
+    /// names out of this same file.
+    #[serde(default)]
+    #[allow(dead_code)]
+    name: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    blurb: Option<String>,
+    #[serde(default)]
+    concepts: Vec<ScopeDto>,
+}
+
+/// One concept's place in one exam.
+#[derive(serde::Deserialize)]
+struct ScopeDto {
+    concept: String,
+    /// `rare`, `occasional`, `common` or `core`.
+    weight: String,
+    /// Roughly how many of the last ten papers contained it. Zero means
+    /// nobody has counted, which ranks the same as rare but reads honestly.
+    #[serde(default)]
+    papers_in_ten: u8,
+    /// The formats it is examined in, if the curator has said.
+    #[serde(default)]
+    formats: Vec<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct ConceptDto {
+    id: String,
+    /// What to call it.
+    ///
+    /// This was deliberately dropped once, on the reasoning that the core never
+    /// renders anything and a surface could read the same file. That held until
+    /// the core had to *match* prose against concept names - speech, OCR and
+    /// captured pages all need it - at which point the names were in the core
+    /// anyway and a surface reading them separately was a second answer to
+    /// "what is this called". Two surfaces already disagreed. See ADR-0026.
+    #[serde(default)]
+    title: Option<String>,
+    /// Anything else somebody might call it: `bayes rule`, `hcf`, `nCr`.
+    ///
+    /// The escape hatch for every name the folds in [`brain_core::lexicon`]
+    /// cannot reach. Optional, and absent from every bundle written before it
+    /// existed, which is why it defaults rather than being required.
+    #[serde(default)]
+    aliases: Vec<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct EdgeDto {
+    from: String,
+    /// `requires`, `part_of`, `example_of` or `contradicts`.
+    kind: String,
+    to: String,
+}
+
+#[derive(serde::Deserialize)]
+struct CardDto {
+    /// Stable across republishes. It becomes the `CardId` in the reader's own
+    /// log the first time they answer, so changing it later orphans their
+    /// history and asks the question again from zero.
+    id: String,
+    concept: String,
+    prompt: String,
+    answer: String,
+}
+
+/// The census, including the part of the syllabus nobody has met.
+///
+/// `Knowledge::census` folds over the log, so it can only count concepts
+/// somebody has touched. That makes it exactly wrong for a proportion bar:
+/// three answered cards out of a forty-nine concept syllabus came out as a
+/// full bar of *learned*, which reads as "you are done" on day one.
+///
+/// The remainder comes from the loaded graph, which is the only thing that
+/// knows how much syllabus there is. A concept in the log but not in the
+/// graph — arriving at an idea from outside the syllabus is allowed — cannot
+/// make the remainder negative, because `saturating_sub` floors it at zero.
+fn census_of(session: &Session, now: Now) -> BTreeMap<String, usize> {
+    let mut census: BTreeMap<String, usize> = session
+        .knowledge()
+        .census(now)
+        .into_iter()
+        .map(|(state, count)| (state.to_owned(), count))
+        .collect();
+
+    // The syllabus once one is chosen, the whole graph before that. A reader
+    // sitting GMAT should not have their bar diluted by concepts their exam
+    // does not test, and a reader who has chosen nothing should still see the
+    // size of what is in front of them.
+    let scope = session.scope();
+    let total = if scope.is_empty() { session.graph().len() } else { scope.len() };
+
+    let touched: usize = census.values().sum();
+    let untouched = total.saturating_sub(touched);
+    if untouched > 0 {
+        *census.entry("unlit".to_owned()).or_insert(0) += untouched;
+    }
+
+    census
+}
+
+/// The roadmap, in its three bands.
+#[derive(Serialize)]
+struct RoadmapDto {
+    /// Known and now fading. Recovered first, always.
+    slipping: Vec<StepDto>,
+    /// Every prerequisite warm. Ready to be learned.
+    ready: Vec<StepDto>,
+    /// Something underneath is missing. Shown, not hidden.
+    blocked: Vec<StepDto>,
+    /// How much of the scope is mastered, 0 to 1. Cooling does not count.
+    mastery: f64,
+    total: usize,
+    /// The exams this plan is for. What the header names and the chips filter.
+    exams: Vec<String>,
+}
+
+/// Everything saved, in the three states a capture can be in.
+///
+/// The three counts are carried as well as the three lists, and that is not
+/// redundancy for its own sake: a surface that only wants "is there anything
+/// waiting" - the phone's fourth destination, the standing row on **You** -
+/// otherwise counts a list itself, which is a second definition of the same
+/// number living somewhere the core cannot see. Both halves are computed here,
+/// from the same source, in the same breath, so they cannot disagree. See I-9.
+#[derive(Serialize)]
+struct LibraryDto {
+    /// Saved and not yet dealt with.
+    inbox: Vec<ItemDto>,
+    /// Deliberately deferred.
+    later: Vec<ItemDto>,
+    /// Done with, kept for reference.
+    archived: Vec<ItemDto>,
+    /// How many are in the inbox. The same number `today` calls `inbox_count`.
+    inbox_count: usize,
+    /// How many were deferred.
+    later_count: usize,
+    /// How many were archived.
+    archived_count: usize,
+}
+
+/// One rung of the disclosure ladder.
+#[derive(Serialize)]
+struct RungDto {
+    /// The feature it unlocks, as `feature_name` spells it.
+    feature: String,
+    /// Position in the ladder. Lower fires first when several qualify.
+    position: u8,
+    /// What has to be true, as a name: `active_days`, `concepts_lit`, ...
+    needs: String,
+    /// How many of that thing. Zero for a trigger that is not a count.
+    count: u32,
+    /// Whether the condition is already true.
+    met: bool,
+    /// Whether the feature is switched on.
+    enabled: bool,
+    /// Whether it has been offered or declined already, so it is not offered
+    /// again.
+    handled: bool,
+}
+
+/// One concept's sheet.
+#[derive(Serialize)]
+struct ConceptSheetDto {
+    concept: String,
+    /// One of `unlit`, `seen`, `encoded`, `mastered`, `cooling`.
+    state: String,
+    /// The chance of recalling it right now, 0.0 to 1.0. The dial.
+    ///
+    /// Null when nothing here has ever been answered. A surface that drew a
+    /// full ring for that would be reporting perfect recall of something the
+    /// reader has never met.
+    recall: Option<f64>,
+    /// Days since the last answer about it. Null if never tested.
+    days_since_seen: Option<i64>,
+    unlocks: usize,
+    cards: usize,
+    due: usize,
+    /// What it is built on, each with its own temperature. A cold row under a
+    /// warm one is the diagnosis, visible before anything says a word.
+    built_on: Vec<BuiltOnDto>,
+    /// The subset of `built_on` that is not warm enough to build on.
+    missing: Vec<String>,
+    examined_by: Vec<ExaminedDto>,
+    /// `missing_foundation`, `needs_repetition`, `not_struggling`, or null
+    /// when no card here has been answered enough times to have a verdict.
+    verdict: Option<String>,
+}
+
+/// One prerequisite, with its temperature.
+#[derive(Serialize)]
+struct BuiltOnDto {
+    concept: String,
+    state: String,
+}
+
+/// One exam's opinion about this concept.
+#[derive(Serialize)]
+struct ExaminedDto {
+    exam: String,
+    /// rare, occasional, common or core.
+    weight: String,
+}
+
+/// One exam, as a picker needs it.
+#[derive(Serialize)]
+struct ExamOfferDto {
+    id: String,
+    /// How many concepts it examines.
+    concepts: usize,
+    /// Whether it is already in scope.
+    chosen: bool,
+    /// How many of its concepts another chosen exam already covers. Zero when
+    /// nothing else is chosen, which is the truth on first launch.
+    shares: usize,
+}
+
+/// One step on the roadmap.
+#[derive(Serialize)]
+struct StepDto {
+    concept: String,
+    state: String,
+    /// How many concepts this one opens up. What makes an order defensible.
+    unlocks: usize,
+    /// Prerequisites not warm enough to build on. Empty unless blocked.
+    blocked_by: Vec<String>,
+    /// How heavily the exam tests it: rare, occasional, common or core.
+    weight: String,
+}
+
+/// A page of the log, for pushing.
+#[derive(Serialize)]
+struct SinceDto {
+    /// The position of the last op held, so a caller can tell how far behind
+    /// the page leaves it.
+    head: u64,
+    /// Whether another page follows.
+    more: bool,
+    ops: Vec<brain_core::Op>,
+}
+
+/// What a pull actually added.
+#[derive(Serialize)]
+struct MergedDto {
+    /// How many were new. An overlapping pull answers 0, which is a success.
+    merged: usize,
+    head: u64,
+    /// Exactly the ops taken, at their new local positions, for a caller that
+    /// persists the log.
+    ops: Vec<brain_core::Op>,
+}
+
+/// What a load changed.
+#[derive(Serialize)]
+struct LoadedDto {
+    concepts: usize,
+    edges: usize,
+    cards: usize,
+    exams: usize,
+    /// How many concepts arrived with a title. Anything short of `concepts` is
+    /// a bundle written before titles reached the core, and those fall back to
+    /// a readable form of their id.
+    named: usize,
+    /// Phrases that name more than one concept, and therefore name none.
+    ///
+    /// Reported rather than hidden: every one is a content defect that a reader
+    /// would otherwise meet as a concept that silently refuses to light up. A
+    /// content check should fail on a non-zero count.
+    ambiguous: usize,
+}
+
+/// Replaces the concept graph from a content bundle.
+///
+/// The only way content reaches the core. Without it every surface runs on an
+/// empty graph: no map, no prerequisites, no explainer with anything on it -
+/// which is exactly where all three surfaces were until this existed.
+///
+/// A cycle is refused rather than repaired. `Requires` edges that loop mean
+/// there is no order to learn them in, and a graph that quietly drops one edge
+/// to break a cycle would teach the wrong thing forever.
+pub fn load_content(session: &mut Session, content_json: &str) -> Result<String, String> {
+    let content: ContentDto = serde_json::from_str(content_json)
+        .map_err(|error| format!("this is not a content bundle: {error}"))?;
+
+    if content.format > CONTENT_FORMAT {
+        return Err(format!(
+            "the content is format {} and this build reads {CONTENT_FORMAT}; update the app",
+            content.format
+        ));
+    }
+
+    let mut builder = brain_core::graph::ConceptGraph::builder();
+    let mut lexicon = brain_core::lexicon::Lexicon::new();
+
+    for concept in &content.concepts {
+        let id = ConceptId::new(&concept.id);
+        builder.concept(id.clone());
+
+        // A concept with no title still gets an entry, so the lexicon can find
+        // it by its own id leaf and `title` has one place to fall back in.
+        lexicon.insert(id.clone(), concept.title.clone().unwrap_or_default());
+        for alias in &concept.aliases {
+            lexicon.alias(&id, alias);
+        }
+    }
+
+    for edge in &content.edges {
+        let kind = match edge.kind.as_str() {
+            "requires" => brain_core::op::EdgeKind::Requires,
+            "part_of" => brain_core::op::EdgeKind::PartOf,
+            "example_of" => brain_core::op::EdgeKind::ExampleOf,
+            "contradicts" => brain_core::op::EdgeKind::Contradicts,
+            other => {
+                return Err(format!(
+                    "unknown edge kind {other:?} from {:?} to {:?}; expected requires, \
+                     part_of, example_of or contradicts",
+                    edge.from, edge.to
+                ))
+            }
+        };
+        builder.edge(ConceptId::new(&edge.from), kind, ConceptId::new(&edge.to));
+    }
+
+    let graph = builder.build().map_err(|error| format!("{error}"))?;
+
+    let mut deck = brain_core::deck::CardDeck::new();
+    for card in content.cards {
+        if card.id.is_empty() {
+            return Err(format!(
+                "a card about {:?} has no id; an id is what ties a question to the \
+                 history of answering it",
+                card.concept
+            ));
+        }
+        deck.insert(
+            CardId::new(&card.id),
+            brain_core::deck::DeckCard {
+                concept: ConceptId::new(&card.concept),
+                prompt: card.prompt,
+                answer: card.answer,
+            },
+        );
+    }
+
+    let mut syllabi = brain_core::syllabus::SyllabusSet::new();
+    for exam in content.exams {
+        if exam.id.is_empty() {
+            return Err("an exam has no id; the id is what an ExamChosen op names".to_owned());
+        }
+        let mut syllabus = brain_core::syllabus::Syllabus::new(ExamId::new(&exam.id));
+        for entry in exam.concepts {
+            let weight = weight_from(&entry.weight, &exam.id, &entry.concept)?;
+            let mut node =
+                brain_core::syllabus::SyllabusNode::new(ConceptId::new(&entry.concept), weight)
+                    .seen_in(entry.papers_in_ten);
+            for format in &entry.formats {
+                node = node.in_format(format_from(format, &entry.concept)?);
+            }
+            syllabus = syllabus.with(node);
+        }
+        syllabi = syllabi.with(syllabus);
+    }
+
+    let loaded = LoadedDto {
+        concepts: graph.len(),
+        edges: graph.edges().count(),
+        cards: deck.len(),
+        exams: syllabi.exams().count(),
+        named: lexicon.len(),
+        ambiguous: lexicon.ambiguous().len(),
+    };
+    session.set_graph(graph);
+    session.set_deck(deck);
+    session.set_syllabus(syllabi);
+    session.set_lexicon(lexicon);
+
+    encode(&loaded)
+}
+
+/// A weight word from the bundle.
+///
+/// Refused rather than defaulted. A typo silently landing on `rare` would put a
+/// core concept at the bottom of every roadmap, and nothing downstream could
+/// tell that from a curator's honest judgement.
+fn weight_from(word: &str, exam: &str, concept: &str) -> Result<Weight, String> {
+    match word {
+        "rare" => Ok(Weight::Rare),
+        "occasional" => Ok(Weight::Occasional),
+        "common" => Ok(Weight::Common),
+        "core" => Ok(Weight::Core),
+        other => Err(format!(
+            "unknown weight {other:?} for {concept:?} in {exam:?}; expected rare,              occasional, common or core"
+        )),
+    }
+}
+
+/// A question format from the bundle.
+fn format_from(word: &str, concept: &str) -> Result<QuestionFormat, String> {
+    match word {
+        "problem_solving" => Ok(QuestionFormat::ProblemSolving),
+        "data_sufficiency" => Ok(QuestionFormat::DataSufficiency),
+        "data_interpretation" => Ok(QuestionFormat::DataInterpretation),
+        "quant_comparison" => Ok(QuestionFormat::QuantComparison),
+        "reading_comprehension" => Ok(QuestionFormat::ReadingComprehension),
+        "critical_reasoning" => Ok(QuestionFormat::CriticalReasoning),
+        "sentence_correction" => Ok(QuestionFormat::SentenceCorrection),
+        "text_completion" => Ok(QuestionFormat::TextCompletion),
+        "logical_reasoning" => Ok(QuestionFormat::LogicalReasoning),
+        other => Err(format!("unknown question format {other:?} on {concept:?}")),
+    }
+}
+
+// ---- sync ----
+
+/// Everything after `after`, up to `limit` ops, ready to send.
+///
+/// The client half of the protocol in `brain_core::sync`, and the door that
+/// was missing: the routes existed, the protocol existed, and no surface
+/// could say which of its ops the server had not seen yet - so every surface
+/// had exactly two options, send the whole archive or send nothing.
+///
+/// `more` is what makes a large first sync finish. A caller that ignored it
+/// would push one page and believe it was done, and the ops past the page
+/// boundary would sit on the device forever with nothing ever asking again.
+pub fn ops_since(session: &Session, after: u64, limit: usize) -> Result<String, String> {
+    let mut ops = Vec::new();
+    session
+        .log()
+        .read_after(Seq::new(after), &mut ops)
+        .map_err(|error| format!("could not read the log: {error}"))?;
+
+    let limit = if limit == 0 { brain_core::sync::PAGE } else { limit };
+    let more = ops.len() > limit;
+    ops.truncate(limit);
+
+    encode(&SinceDto { head: session.head().get(), more, ops })
+}
+
+/// Folds ops pulled from a server in, and answers with the ones it took.
+///
+/// # Why the server's sequence numbers are dropped on the way in
+///
+/// `Session::absorb` reinstates ops at the positions they carry, and that is
+/// right for the client `brain_core::sync` describes - one that holds a
+/// synced log of server-numbered ops beside an outbox of unnumbered ones.
+///
+/// This app is not that client and cannot be. It records locally the moment
+/// something happens, because a review has to change the queue while the
+/// phone is in a tunnel, and recording mints a local position. So this
+/// device already has a #5, the server has its own #5, and they are not the
+/// same op. Reinstating a pulled op at the number it arrived with would put
+/// somebody else's op on top of one of theirs.
+///
+/// So an op's **id** is its identity here and its sequence number is local
+/// bookkeeping. Pulled ops are offered as pending, exactly as an archive
+/// import is: the log mints fresh local positions and skips any id it
+/// already holds. The server's numbering survives where it is actually
+/// needed - as the cursor saying what to ask for next - and nowhere else.
+///
+/// The reply carries the ops actually taken, because a caller that persists
+/// the log has to write exactly those and nothing else.
+pub fn merge(session: &mut Session, ops_json: &str) -> Result<String, String> {
+    let ops: Vec<brain_core::Op> = serde_json::from_str(ops_json)
+        .map_err(|error| format!("these are not ops: {error}"))?;
+
+    let mut taken = Vec::new();
+    for op in ops {
+        // The count is what says whether the log had it already. `record`
+        // answers with the committed op either way - by design, so a replay
+        // is not an error - and a caller that persisted its answer
+        // unconditionally would write a duplicate line on every pull.
+        let before = session.op_count();
+        let committed = session
+            .record(PendingOp::new(op.id, op.at, op.kind))
+            .map_err(|error| format!("could not merge: {error}"))?;
+
+        if session.op_count() > before {
+            taken.push(committed);
+        }
+    }
+
+    encode(&MergedDto { merged: taken.len(), head: session.head().get(), ops: taken })
+}
+
+/// What migrating a log from `stored_version` would do, one line per step.
+///
+/// Worth logging before a migration runs: if something goes wrong after,
+/// knowing which steps ran is most of the diagnosis.
+pub fn migration_plan(stored_version: u32) -> Result<String, String> {
+    encode(&brain_core::migrate::plan(stored_version))
+}
+
+/// Replays stored ops, migrating them forward first.
+///
+/// `stored_version` is the schema the ops were written at. Older logs come
+/// forward automatically; a log from a *newer* build is refused, because
+/// guessing at a field this build has never heard of would corrupt it.
+pub fn load(
+    session: &mut Session,
+    stored_version: u32,
+    ops_json: &str,
+) -> Result<usize, String> {
+    let payload: serde_json::Value = serde_json::from_str(ops_json)
+        .map_err(|e| format!("could not read stored ops: {e}"))?;
+
+    session.load_stored(stored_version, &payload).map_err(|e| e.to_string())
+}
+
+/// Packs the whole log into a portable archive.
+///
+/// Returns the archive as a JSON string ready to be written to a file. This
+/// is the one call that is linear in the size of the log and returns all of
+/// it, so a surface should treat it as a download rather than a query.
+pub fn export(session: &Session, now_ms: f64) -> Result<String, String> {
+    encode(&session.export(at(now_ms)))
+}
+
+/// Merges an archive back in.
+///
+/// Returns what it did: the ops that were new, committed at their new
+/// positions and ready to persist, plus how many were already held. Never
+/// destroys anything - see [`brain_core::archive`].
+pub fn import(session: &mut Session, archive_json: &str) -> Result<String, String> {
+    let payload: serde_json::Value = serde_json::from_str(archive_json)
+        .map_err(|e| format!("this file is not JSON: {e}"))?;
+
+    let outcome = session.import(&payload).map_err(|e| e.to_string())?;
+
+    encode(&ImportedDto {
+        added: outcome.added.len(),
+        already_had: outcome.already_had,
+        from_schema: outcome.manifest.schema,
+        exported_at: outcome.manifest.exported_at.as_millis() as f64,
+        // Serialised straight from the ops. Going through `serde_json::Value`
+        // first builds a whole intermediate tree per op, which measured at
+        // 1.93s for a 36k-op import against 272ms without it - the tree,
+        // not the import, was the cost. See `extension/test/cost.cjs`.
+        ops: &outcome.added,
+    })
+}
+
+/// Records something that happened.
+///
+/// Takes a pending op as JSON, returns the committed op as JSON for the
+/// caller to persist. The returned op carries its sequence number, so
+/// storage never has to invent one.
+pub fn append(session: &mut Session, pending_json: &str) -> Result<String, String> {
+    let pending: PendingOp =
+        serde_json::from_str(pending_json).map_err(|e| format!("malformed op: {e}"))?;
+
+    let op = session.record(pending).map_err(|e| e.to_string())?;
+
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
+/// Everything a home screen needs, in one call.
+///
+/// One round trip rather than six, because each crossing of this boundary
+/// costs a serialisation and the popup opens on a keystroke.
+pub fn today(session: &Session, now_ms: f64) -> Result<String, String> {
+    let now = at(now_ms);
+    let agenda = session.agenda(now);
+    let progress = session.progress(now);
+
+    encode(&TodayDto {
+        headline: session.headline(now),
+        due_cards: agenda.due.len(),
+        due_minutes: agenda.review_minutes,
+        inbox_count: agenda.inbox,
+        inbox_minutes: agenda.inbox_minutes,
+        slipping: agenda.slipping.len(),
+        next_to_learn: agenda.next_to_learn.iter().map(id_of).collect(),
+        census: census_of(session, now),
+        exams: session.exams().iter().map(|exam| exam.as_str().to_owned()).collect(),
+        offer: agenda.offer.map(|feature| feature_name(&feature).to_owned()),
+        concepts_known: progress.touched,
+        mastered: progress.mastered,
+        rest: agenda.is_at_rest(),
+    })
+}
+
+/// Where this reader stands with the app, and how long they have stood there.
+///
+/// `Rapport` and `Archetype` have existed since ADR-0016 and no surface could
+/// reach either of them, which meant the one thing the core knew about how well
+/// it knows somebody was unreachable by the only things that talk to people.
+///
+/// **The count travels; the threshold does not.** A surface gets the number of
+/// days somebody has actually shown up and the band that puts them in. It does
+/// not get "seventeen more days until X", because a countdown to a feature is
+/// the thing that turns disclosure into a wall - see the phone book, part one.
+///
+/// Days are days the reader *did something*, never days since install. Somebody
+/// who installed in March and opened it twice is a stranger in August, and the
+/// app should still be treating them like one.
+pub fn phase(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let standing = session.standing(at(now_ms), utc_offset_minutes);
+
+    encode(&PhaseDto {
+        rapport: match standing.rapport {
+            Rapport::New => "new",
+            Rapport::Familiar => "familiar",
+            Rapport::Known => "known",
+        }
+        .to_owned(),
+        active_days: standing.active_days,
+        // The name only. `Archetype::describe` renders English, and this crate
+        // renders nothing - "you save more than you review" is a sentence in
+        // one language for one surface, the same reasoning as `trigger_of`.
+        archetype: match standing.archetype {
+            Archetype::Unknown => "unknown",
+            Archetype::Magpie => "magpie",
+            Archetype::Crammer => "crammer",
+            Archetype::Steady => "steady",
+            Archetype::Deliberate => "deliberate",
+        }
+        .to_owned(),
+    })
+}
+
+/// The inbox, newest first.
+pub fn inbox(session: &Session) -> Result<String, String> {
+    let items: Vec<ItemDto> = session
+        .library()
+        .in_state(TriageState::Inbox)
+        .into_iter()
+        .map(|item| ItemDto {
+            id: item.capture.as_str().to_owned(),
+            title: item.title.clone(),
+            url: item.url.clone(),
+            kind: format!("{:?}", item.kind).to_lowercase(),
+            minutes: item.minutes(),
+            highlights: item.highlights.len(),
+            saved_at: item.saved_at.as_millis(),
+            state: temperature_name(item.temperature()).to_owned(),
+        })
+        .collect();
+
+    encode(&items)
+}
+
+/// The whole library, in its three states.
+///
+/// [`inbox`] answers one of these and was the only way in, which meant a
+/// surface could show what was waiting and nothing else: everything a reader
+/// deliberately deferred, and everything they finished, was written to the log
+/// and unreachable from the phone forever.
+///
+/// All three in one call rather than three, because the chips above the list
+/// carry counts and a screen that had to ask three times to draw its own header
+/// would draw it in stages.
+pub fn library(session: &Session) -> Result<String, String> {
+    let library = session.library();
+
+    let listed = |state: TriageState| -> Vec<ItemDto> {
+        library
+            .in_state(state)
+            .into_iter()
+            .map(|item| ItemDto {
+                id: item.capture.as_str().to_owned(),
+                title: item.title.clone(),
+                url: item.url.clone(),
+                kind: format!("{:?}", item.kind).to_lowercase(),
+                minutes: item.minutes(),
+                highlights: item.highlights.len(),
+                saved_at: item.saved_at.as_millis(),
+                state: temperature_name(item.temperature()).to_owned(),
+            })
+            .collect()
+    };
+
+    let inbox = listed(TriageState::Inbox);
+    let later = listed(TriageState::Later);
+    let archived = listed(TriageState::Archived);
+
+    encode(&LibraryDto {
+        inbox_count: inbox.len(),
+        later_count: later.len(),
+        archived_count: archived.len(),
+        inbox,
+        later,
+        archived,
+    })
+}
+
+/// Concepts and their temperatures, for drawing the map.
+///
+/// Returns every concept the user has touched. The unlit remainder of a
+/// syllabus is the caller's to draw from its own copy - shipping thousands
+/// of untouched nodes across this boundary on every render would be wasteful
+/// when none of them have changed.
+pub fn map_nodes(session: &Session, now_ms: f64) -> Result<String, String> {
+    let now = at(now_ms);
+    let knowledge = session.knowledge();
+
+    let nodes: Vec<NodeDto> = knowledge
+        .concepts()
+        .map(|concept| NodeDto {
+            id: id_of(concept),
+            state: temperature_name(knowledge.temperature(concept, now)).to_owned(),
+            recall: knowledge.recall(concept, now),
+        })
+        .collect();
+
+    encode(&nodes)
+}
+
+/// Why the repeatedly-failed cards are being failed.
+///
+/// Came for free when this crate moved onto `Session` - the composition of
+/// readiness, the graph and knowledge already lived there.
+pub fn diagnose(session: &Session, now_ms: f64) -> Result<String, String> {
+    let found: Vec<DiagnosisDto> = session
+        .diagnose(at(now_ms))
+        .into_iter()
+        .map(|diagnosis| DiagnosisDto {
+            card: diagnosis.card.as_str().to_owned(),
+            concept: id_of(&diagnosis.concept),
+            lapses: diagnosis.lapses,
+            missing: diagnosis.missing_prerequisites.iter().map(id_of).collect(),
+            verdict: match diagnosis.verdict {
+                Verdict::MissingFoundation => "missing_foundation",
+                Verdict::NeedsRepetition => "needs_repetition",
+                Verdict::NotStruggling => "not_struggling",
+            }
+            .to_owned(),
+        })
+        .collect();
+
+    encode(&found)
+}
+
+/// What is slipping, worst first.
+pub fn forgetting(session: &Session, now_ms: f64) -> Result<String, String> {
+    let slipping: Vec<ForgettingDto> = session
+        .forgetting(at(now_ms))
+        .into_iter()
+        .map(|(concept, recall)| ForgettingDto { concept: id_of(&concept), recall })
+        .collect();
+
+    encode(&slipping)
+}
+
+/// The review queue, each card ready to be asked.
+///
+/// One call for a whole session rather than one per card: the popup dies
+/// after thirty idle seconds, and a queue fetched card by card would be a
+/// queue that stops working halfway through.
+pub fn due_cards(session: &Session, now_ms: f64) -> Result<String, String> {
+    let cards: Vec<DueCardDto> = session
+        .due_cards(at(now_ms))
+        .into_iter()
+        .map(|card| DueCardDto {
+            card: card.card.as_str().to_owned(),
+            concept: id_of(&card.concept),
+            prompt: card.prompt,
+            answer: card.answer,
+            recall: card.recall,
+            lapses: card.lapses,
+            is_new: card.is_new,
+            schedule: card
+                .schedule
+                .iter()
+                .map(|step| ScheduledDto {
+                    grade: step.grade as u8,
+                    interval_days: step.interval,
+                    stability: step.memory.stability,
+                })
+                .collect(),
+        })
+        .collect();
+
+    encode(&cards)
+}
+
+/// The roadmap: what to learn, in the order the graph says to learn it.
+///
+/// The Path screen, which is a destination in the design book and had no
+/// boundary call behind it - so the tab existed on paper and could not be
+/// built. `Session::roadmap` has been correct and unreachable since it was
+/// written.
+///
+/// Three bands, and the order between them is not negotiable: **recovering
+/// something you already knew always beats learning something new.** It
+/// costs less and it protects everything built on top of it. Blocked steps
+/// stay visible at the end rather than being hidden, because hiding them
+/// would make the path feel short and the syllabus feel small.
+///
+/// Empty until an exam is chosen: the scope comes from the syllabus, and a
+/// roadmap over no scope is a roadmap to nowhere rather than an error.
+pub fn roadmap(session: &Session, now_ms: f64) -> Result<String, String> {
+    let now = at(now_ms);
+    let roadmap = session.roadmap(now);
+
+    let band = |priority: Priority| -> Vec<StepDto> {
+        roadmap
+            .in_band(priority)
+            .into_iter()
+            .map(|step| StepDto {
+                concept: id_of(&step.concept),
+                state: temperature_name(step.temperature).to_owned(),
+                unlocks: step.unlocks,
+                blocked_by: step.blocked_by.iter().map(id_of).collect(),
+                // The word, not the multiplier. A surface that received 8.0
+                // would have to know the scale to say "core", and inventing that
+                // mapping in four places is how two of them end up wrong.
+                weight: weight_name(step.weight).to_owned(),
+            })
+            .collect()
+    };
+
+    encode(&RoadmapDto {
+        slipping: band(Priority::Slipping),
+        ready: band(Priority::Ready),
+        blocked: band(Priority::Blocked),
+        mastery: roadmap.mastery_fraction(),
+        total: roadmap.len(),
+        exams: session.exams().iter().map(|exam| exam.as_str().to_owned()).collect(),
+    })
+}
+
+/// The whole disclosure policy, and where the reader stands on it.
+///
+/// Every rung: what it unlocks, what has to be true first, whether that is
+/// already true, and whether the feature is on. In ladder order.
+///
+/// **A system that decides what you can see owes you the list.** Progressive
+/// disclosure without this screen is indistinguishable from a product that is
+/// simply missing features, and the difference matters: nothing here is held
+/// back as a reward, and every rung can be switched on early by anybody who
+/// wants it.
+pub fn ladder(session: &Session, now_ms: f64) -> Result<String, String> {
+    let now = at(now_ms);
+    let readiness = session.readiness();
+    let knowledge = session.knowledge();
+
+    let rungs: Vec<RungDto> = LADDER
+        .iter()
+        .map(|rung| {
+            let (needs, count) = trigger_of(rung.trigger);
+            RungDto {
+                feature: feature_name(&rung.feature).to_owned(),
+                position: rung.position,
+                needs: needs.to_owned(),
+                count,
+                met: readiness.satisfies(rung.trigger, knowledge, now),
+                enabled: readiness.is_enabled(rung.feature),
+                handled: readiness.already_handled(rung.feature),
+            }
+        })
+        .collect();
+
+    encode(&rungs)
+}
+
+/// A trigger, as a name and a number.
+///
+/// Structural rather than a sentence, for the same reason a concept has no
+/// title in the core: this crate renders nothing, and "twenty concepts lit"
+/// is a sentence in one language for one surface. The number travels with the
+/// name so a caller can say `day 14` or `20 concepts` in its own words.
+fn trigger_of(trigger: Trigger) -> (&'static str, u32) {
+    match trigger {
+        Trigger::CapturesSaved(n) => ("captures_saved", n),
+        Trigger::HighlightsMade(n) => ("highlights_made", n),
+        Trigger::CardsReviewed(n) => ("cards_reviewed", n),
+        Trigger::ConceptsLit(n) => ("concepts_lit", n),
+        Trigger::SameCardFailed(n) => ("same_card_failed", n),
+        Trigger::SomethingCooling => ("something_cooling", 0),
+        Trigger::InboxUnread(n) => ("inbox_unread", n),
+        Trigger::VideosSaved(n) => ("videos_saved", n),
+        Trigger::NotesWritten(n) => ("notes_written", n),
+        Trigger::ActiveDays(n) => ("active_days", n),
+        Trigger::ExamsChosen(n) => ("exams_chosen", n),
+    }
+}
+
+/// Everything one concept's sheet shows, in one call.
+///
+/// The screen behind a star on the map. One call rather than five, because the
+/// sheet opens on a tap and a surface that had to ask separately for the
+/// recall, the prerequisites, their temperatures, the weighting and the verdict
+/// would draw itself in stages.
+///
+/// Answers for a concept nobody has touched, and for one that is not in the
+/// graph at all - an empty sheet is a truthful sheet.
+pub fn concept(session: &Session, concept: &str, now_ms: f64) -> Result<String, String> {
+    let now = at(now_ms);
+    let id = ConceptId::new(concept);
+    let sheet = session.concept_sheet(&id, now);
+
+    encode(&ConceptSheetDto {
+        concept: id_of(&sheet.concept),
+        state: temperature_name(sheet.temperature).to_owned(),
+        recall: sheet.recall,
+        days_since_seen: sheet.days_since_seen,
+        unlocks: sheet.unlocks,
+        cards: sheet.cards,
+        due: sheet.due,
+        built_on: sheet
+            .built_on
+            .iter()
+            .map(|(prerequisite, temperature)| BuiltOnDto {
+                concept: id_of(prerequisite),
+                state: temperature_name(*temperature).to_owned(),
+            })
+            .collect(),
+        missing: sheet.missing.iter().map(id_of).collect(),
+        examined_by: sheet
+            .examined_by
+            .iter()
+            .map(|(exam, weight)| ExaminedDto {
+                exam: exam.as_str().to_owned(),
+                weight: weight_name(*weight).to_owned(),
+            })
+            .collect(),
+        verdict: sheet.verdict.map(|verdict| {
+            match verdict {
+                Verdict::MissingFoundation => "missing_foundation",
+                Verdict::NeedsRepetition => "needs_repetition",
+                Verdict::NotStruggling => "not_struggling",
+            }
+            .to_owned()
+        }),
+    })
+}
+
+/// Every exam the loaded content knows, and where the reader stands with it.
+///
+/// What the first-launch picker is built from. `shares` is the honest version
+/// of a claim this product wants to make - *you have already covered a third
+/// of the GRE from your CAT work* - and it is a set intersection rather than a
+/// similarity guess, so it is either true or the content is wrong.
+///
+/// Answers with an empty list when the bundle carries no syllabus. A surface
+/// showing nothing is right in that case: there is genuinely nothing to pick.
+pub fn exams(session: &Session) -> Result<String, String> {
+    let syllabi = session.syllabus();
+    let chosen = session.exams();
+
+    let offers: Vec<ExamOfferDto> = syllabi
+        .exams()
+        .map(|exam| {
+            // Against everything else already chosen, not against one other
+            // exam. Somebody sitting CAT and GRE asking about GMAT wants the
+            // head start they actually have, which is the union of the two.
+            let others: Vec<&ExamId> = chosen.iter().filter(|other| *other != exam).collect();
+
+            let (concepts, shares) = syllabi.get(exam).map_or((0, 0), |syllabus| {
+                let shares = syllabus
+                    .concepts()
+                    .filter(|concept| {
+                        others.iter().any(|other| {
+                            syllabi.get(other).is_some_and(|theirs| theirs.covers(concept))
+                        })
+                    })
+                    .count();
+                (syllabus.len(), shares)
+            });
+
+            ExamOfferDto {
+                id: exam.as_str().to_owned(),
+                concepts,
+                chosen: chosen.contains(exam),
+                shares,
+            }
+        })
+        .collect();
+
+    encode(&offers)
+}
+
+/// One workings page: how a thing works, drawn at this reader's temperature.
+///
+/// Everything the page needs in one call, temperatures included. A surface
+/// that had to ask for each principle's warmth separately would make N
+/// calls to colour a diagram, and a surface that has to do that renders
+/// grey instead - which would cost the feature the only thing an
+/// encyclopaedia cannot do. See ADR-0013.
+///
+/// Answers for a concept nobody has ever touched, and for one that is not
+/// in the graph at all: an empty page is a truthful page, and refusing
+/// would put a gate on curiosity.
+pub fn workings(session: &Session, concept: &str, now_ms: f64) -> Result<String, String> {
+    let now = at(now_ms);
+    let concept = ConceptId::new(concept);
+    let knowledge = session.knowledge();
+    let found = session.workings(&concept, now);
+
+    let kin = |lit: &[Lit]| -> Vec<LitDto> { lit.iter().map(lit_dto).collect() };
+
+    // `same_principles` is unbounded by design - a principle under two
+    // hundred machines has two hundred siblings - and the core has already
+    // sorted the good part to the front. Slicing here is transport, not
+    // policy: the count travels too, so a surface can say how many it is
+    // not showing rather than pretending the list ended.
+    let total = found.same_principles.len();
+    let shown = found.same_principles.iter().take(SAME_PRINCIPLES_SHOWN);
+
+    encode(&WorkingsDto {
+        concept: id_of(&found.concept),
+        state: temperature_name(knowledge.temperature(&found.concept, now)).to_owned(),
+        rests_on: kin(&found.rests_on),
+        made_of: kin(&found.made_of),
+        shown_by: kin(&found.shown_by),
+        same_principles: shown.map(lit_dto).collect(),
+        same_principles_total: total,
+        leads_to: kin(&found.leads_to),
+        gaps: found.gaps.iter().map(id_of).collect(),
+    })
+}
+
+/// The companion: one thing worth saying, and what to do with the time.
+///
+/// `minutes` is how long the user has right now. One call rather than two,
+/// because the observation and the plan are read together or not at all.
+///
+/// The sentence arrives already written, at the user's chosen tone. A model
+/// may rewrite it to sound like someone; nothing waits on that, and if the
+/// call never happens this is what ships. See ADR-0015.
+/// `utc_offset_minutes` is the caller's own offset - in JavaScript,
+/// `-new Date().getTimezoneOffset()`, which is positive east of UTC. It
+/// crosses the boundary for the same reason `now_ms` does: the core holds
+/// no timezone, so anything needing one takes it as an argument.
+pub fn check_in(
+    session: &Session,
+    now_ms: f64,
+    minutes: u32,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let found = session.check_in(at(now_ms), minutes, utc_offset_minutes);
+    let library = session.library();
+
+    encode(&CheckInDto {
+        tone: tone_name(found.tone).to_owned(),
+        said: found.said,
+        notice: found.notice.as_ref().map(|notice| notice_name(notice.kind()).to_owned()),
+        plan: found
+            .plan
+            .iter()
+            .map(|step| {
+                // The url is resolved here rather than carried through the
+                // core: a `Suggestion` is a decision, and a decision does
+                // not need to know how to open a browser tab.
+                let capture = match step {
+                    Suggestion::Watch { capture, .. }
+                    | Suggestion::Read { capture, .. }
+                    | Suggestion::Look { capture, .. } => Some(capture),
+                    _ => None,
+                };
+
+                PlanStepDto {
+                    kind: suggestion_name(step).to_owned(),
+                    said: step.say(),
+                    minutes: step.minutes(),
+                    capture: capture.map(|id| id.as_str().to_owned()),
+                    url: capture.and_then(|id| library.item(id)).map(|item| item.url.clone()),
+                    concept: match step {
+                        Suggestion::Wander { concept } => Some(id_of(concept)),
+                        _ => None,
+                    },
+                }
+            })
+            .collect(),
+    })
+}
+
+/// When the user said they mean to work, and for how long.
+///
+/// Always answers. With no routine set it returns the default one rather
+/// than null, so the caller has no branch to forget - and the default has
+/// no days in it, which means "never speak first" without anyone having to
+/// encode that rule twice.
+pub fn routine(session: &Session) -> Result<String, String> {
+    let companion = session.companion();
+
+    encode(&match companion.routine() {
+        Some(routine) => RoutineDto {
+            days: routine.days.iter().map(|day| weekday_name(*day).to_owned()).collect(),
+            hour: routine.hour,
+            minutes: u32::from(routine.minutes),
+            set: true,
+        },
+        None => RoutineDto { days: Vec::new(), hour: 19, minutes: 25, set: false },
+    })
+}
+
+/// The party: who is here, in the order they must be drawn, and what they see.
+///
+/// Liveness is deliberately absent. Whether somebody showed up today is not in
+/// the log and not on the device - it is a day-resolution answer from the
+/// server, cached by the surface. ADR-0033 section 1 is why, and
+/// `projection::party` carries the argument in full.
+pub fn party(session: &Session) -> Result<String, String> {
+    let party = session.party();
+
+    encode(&PartyDto {
+        partners: party
+            .roster()
+            .into_iter()
+            .map(|partner| PartnerDto { id: partner.id.to_string(), name: partner.name })
+            .collect(),
+        grain: match party.grain() {
+            ShareGrain::Nothing => "nothing",
+            ShareGrain::Shape => "shape",
+            ShareGrain::Warmth => "warmth",
+        }
+        .to_owned(),
+        shares: party.shares_anything(),
+        any: !party.is_empty(),
+    })
+}
+
+/// Whether the user allowed activity signals to be used.
+///
+/// Returns false until an op says otherwise. A surface that collects a
+/// signal without checking this is breaking rule 4 of `AGENTS.md`, and this
+/// method existing is what makes that a choice rather than an accident.
+pub fn may_watch(session: &Session) -> bool {
+    session.companion().may_watch()
+}
+
+/// Fits the forgetting curve to this user, and rebuilds against it.
+///
+/// The one thing here that genuinely gets better with use. Costs a full
+/// replay, so a caller should run it when the device is idle rather than on
+/// every open - on a phone, that means charging or backgrounded.
+///
+/// `steps` is the work budget, in **candidate values, never milliseconds**:
+/// a slow phone and a fast desktop given the same number reach the same
+/// curve, which is what keeps two devices agreeing about what is due.
+/// Pass 0 for the default.
+///
+/// Returns `null` when there is not enough history or nothing to gain.
+pub fn refit(session: &mut Session, steps: u32) -> Result<String, String> {
+    let budget = if steps == 0 { Budget::default() } else { Budget { steps } };
+
+    encode(&session.refit(budget).map(|fitted| FittedDto {
+        decay: fitted.decay,
+        samples: fitted.samples,
+        improvement: fitted.improvement(),
+    }))
+}
+
+// ---- prose in, knowledge out ----------------------------------------------
+//
+// Three surfaces, three sources of text - a captured page, a photograph, a
+// sentence somebody said - and one pipeline after that. Everything below is a
+// projection of `brain_core::lexicon` and its two callers, and none of it
+// touches the log: matching is a question, not an event. The op that records
+// what a person decided to keep is written separately, by an explicit act.
+
+/// What every concept is called.
+///
+/// The one answer to "what do I put on this row". Surfaces used to work this
+/// out themselves - the phone by parsing the content bundle a second time, the
+/// extension by splitting the id on `/` - and they disagreed, which is exactly
+/// the drift I-9 exists to stop. See ADR-0026.
+///
+/// Every concept the graph knows is present, titled or not: an untitled one
+/// gets a readable form of its own id rather than a blank.
+pub fn titles(session: &Session) -> Result<String, String> {
+    let lexicon = session.lexicon();
+    let named: BTreeMap<String, String> = session
+        .knowledge()
+        .concepts()
+        .chain(session.graph().concepts())
+        .map(|concept| (id_of(concept), lexicon.title(concept)))
+        .collect();
+
+    encode(&named)
+}
+
+/// The concepts a stretch of prose names.
+///
+/// Used live, on a partial transcript, while somebody is still speaking - and
+/// on the text of a photographed page, and on a captured article. Same
+/// function, because after the first step they are the same problem.
+///
+/// `known` is what the caller has already lit, so the reply can say which of
+/// these is **new** without the surface diffing two lists. Pass an empty array
+/// on the first call.
+pub fn heard(session: &Session, said: &str, known: &[String]) -> Result<String, String> {
+    let lexicon = session.lexicon();
+    let already: BTreeSet<ConceptId> = known.iter().map(ConceptId::new).collect();
+
+    let mut named = Vec::new();
+    let mut fresh = Vec::new();
+
+    for concept in lexicon.concepts_in(said) {
+        let dto = TouchedDto { id: id_of(&concept), title: lexicon.title(&concept) };
+        if !already.contains(&concept) {
+            fresh.push(dto.clone());
+        }
+        named.push(dto);
+    }
+
+    encode(&HeardDto { named, fresh })
+}
+
+/// A transcript, cleaned up the way the speaker would have typed it.
+///
+/// Fillers out, a repeated word collapsed, a concept's real spelling restored
+/// where the difference is only spelling, a capital at the front and a full
+/// stop at the end. Nothing else - see `brain_core::voice::polish` for why each
+/// of those and no more.
+pub fn polish(session: &Session, said: &str) -> Result<String, String> {
+    encode(&voice::polish(said, session.lexicon()))
+}
+
+/// Reads a page of OCR lines into paragraphs.
+///
+/// Takes what iOS Vision and Android ML Kit both hand back - lines with boxes,
+/// in no particular order - and returns prose in reading order, columns
+/// resolved and hyphenated words repaired. The concepts it touched come back
+/// with it, because that is the only reason a photograph is worth taking.
+pub fn read_scan(session: &Session, scan_json: &str) -> Result<String, String> {
+    let lines: Vec<ScanLineDto> = serde_json::from_str(scan_json)
+        .map_err(|error| format!("this is not a page of scanned lines: {error}"))?;
+
+    let scan = Scan::new(
+        lines
+            .into_iter()
+            .map(|line| Line::new(line.text, line.left, line.top, line.right, line.bottom))
+            .collect(),
+    );
+
+    let lexicon = session.lexicon();
+    let text = scan.text();
+    let touched = lexicon
+        .concepts_in(&text)
+        .into_iter()
+        .map(|concept| TouchedDto { id: id_of(&concept), title: lexicon.title(&concept) })
+        .collect();
+
+    encode(&ScanDto {
+        paragraphs: scan.paragraphs(),
+        words: text.split_whitespace().count(),
+        text,
+        touched,
+    })
+}
+
+/// A phrase that nearly named a concept, with both spellings.
+#[derive(Serialize)]
+struct AliasDto {
+    said: String,
+    concept: String,
+    title: String,
+    why: &'static str,
+}
+
+/// A screenshot, read and placed against what the reader knows.
+#[derive(Serialize)]
+struct ArrivalDto {
+    /// `question`, `passage` or `slight`.
+    sort: &'static str,
+    /// The one line a surface leads with, built in the core so that a phone and
+    /// a browser say the same sentence about the same image (I-9).
+    note: String,
+    paragraphs: Vec<String>,
+    /// Everything, as markdown - paragraphs separated by a blank line.
+    text: String,
+    /// Word count, for `CaptureSaved { words }`.
+    words: usize,
+    /// Lines of app furniture taken off, and what they said. Shown so a person
+    /// can check that the rule was right.
+    furniture: Vec<String>,
+    about: Option<TouchedDto>,
+    touched: Vec<TouchedDto>,
+    /// `unlit`, `seen`, `encoded`, `mastered` or `cooling`. Absent when nothing
+    /// on the syllabus was named.
+    temperature: Option<&'static str>,
+    /// Chance of recalling it now. Absent when it has never been studied -
+    /// which is not the same as zero, and must not be drawn as zero.
+    recall: Option<f64>,
+    /// Absent when no exam has been chosen: nothing is outside a scope that
+    /// does not exist yet.
+    in_scope: Option<bool>,
+    missing: Vec<TouchedDto>,
+    suggestions: Vec<AliasDto>,
+}
+
+/// Reads a screenshot: the page, minus the app it was taken in.
+///
+/// The same OCR lines [`read_scan`] takes, read as a *screen* rather than a
+/// page - a status bar and a tab bar come off first - and then placed against
+/// what this reader knows. See `core::ingest::Shot` for the two rules and
+/// `Session::arrival` for what is added on top of them.
+///
+/// Writes nothing. The op is written when the person presses save.
+pub fn read_shot(session: &Session, scan_json: &str, now_ms: f64) -> Result<String, String> {
+    let lines: Vec<ScanLineDto> = serde_json::from_str(scan_json)
+        .map_err(|error| format!("this is not a page of scanned lines: {error}"))?;
+
+    let shot = Shot::read(Scan::new(
+        lines
+            .into_iter()
+            .map(|line| Line::new(line.text, line.left, line.top, line.right, line.bottom))
+            .collect(),
+    ));
+
+    let read = session.arrival(&shot, at(now_ms));
+    let page = shot.page();
+    let named =
+        |found: &Named| TouchedDto { id: id_of(&found.concept), title: found.title.clone() };
+
+    encode(&ArrivalDto {
+        sort: read.sort.word(),
+        note: read.note(),
+        paragraphs: page.paragraphs(),
+        text: shot.text(),
+        words: read.words,
+        furniture: shot.furniture().iter().map(|line| line.text.clone()).collect(),
+        about: read.about.as_ref().map(named),
+        touched: read.touched.iter().map(named).collect(),
+        temperature: read.temperature.map(temperature_name),
+        recall: read.recall,
+        in_scope: read.in_scope,
+        missing: read.missing.iter().map(named).collect(),
+        suggestions: read
+            .suggestions
+            .iter()
+            .map(|alias| AliasDto {
+                said: alias.said.clone(),
+                concept: id_of(&alias.concept),
+                title: alias.title.clone(),
+                why: alias.why.word(),
+            })
+            .collect(),
+    })
+}
+
+/// What somebody who knew this concept would be likely to mention.
+///
+/// Free recall, rung fourteen. The list comes from the concept's own cards -
+/// nothing is invented - and never includes the concept itself, because saying
+/// the name of the thing you were asked about is not evidence.
+pub fn recall_prompt(session: &Session, concept: &str) -> Result<String, String> {
+    let target = ConceptId::new(concept);
+    let lexicon = session.lexicon();
+    let recall = Recall::about(&target, session.deck(), lexicon);
+
+    encode(&RecallPromptDto {
+        concept: id_of(&target),
+        title: lexicon.title(&target),
+        expects: recall.expected.len(),
+    })
+}
+
+/// Marks a spoken free-recall attempt.
+///
+/// `missed` is the half that matters: the things somebody thought they knew.
+/// The grade is derived from coverage and is the grade to record - the caller
+/// writes a `CardReviewed` with it, exactly as a flashcard would.
+pub fn mark_recall(session: &Session, concept: &str, said: &str) -> Result<String, String> {
+    let target = ConceptId::new(concept);
+    let lexicon = session.lexicon();
+    let marked = Recall::about(&target, session.deck(), lexicon).mark(said, lexicon);
+
+    let name =
+        |concept: &ConceptId| TouchedDto { id: id_of(concept), title: lexicon.title(concept) };
+
+    encode(&MarkedDto {
+        covered: marked.covered.iter().map(name).collect(),
+        missed: marked.missed.iter().map(name).collect(),
+        extra: marked.extra.iter().map(name).collect(),
+        grade: marked.grade as u8,
+    })
+}
+
+/// One concept, named.
+#[derive(Clone, Serialize)]
+struct TouchedDto {
+    id: String,
+    title: String,
+}
+
+/// What a stretch of prose named, and what was new about it.
+#[derive(Serialize)]
+struct HeardDto {
+    named: Vec<TouchedDto>,
+    /// Those not in the caller's `known` list. What to animate.
+    fresh: Vec<TouchedDto>,
+}
+
+/// One line off a photographed page, with its box.
+#[derive(serde::Deserialize)]
+struct ScanLineDto {
+    text: String,
+    left: f32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+}
+
+/// A photographed page, read.
+#[derive(Serialize)]
+struct ScanDto {
+    paragraphs: Vec<String>,
+    /// Everything, as markdown - paragraphs separated by a blank line.
+    text: String,
+    /// Word count, for `CaptureSaved { words }`.
+    words: usize,
+    touched: Vec<TouchedDto>,
+}
+
+/// What a free-recall attempt is about.
+#[derive(Serialize)]
+struct RecallPromptDto {
+    concept: String,
+    title: String,
+    /// How many concepts the cards expect to hear. Zero means coverage cannot
+    /// be measured and the attempt will be graded on whether anything was said.
+    expects: usize,
+}
+
+/// How a free-recall attempt went.
+#[derive(Serialize)]
+struct MarkedDto {
+    covered: Vec<TouchedDto>,
+    missed: Vec<TouchedDto>,
+    extra: Vec<TouchedDto>,
+    /// 1 Again to 4 Easy - the same number `card_reviewed_op` takes.
+    grade: u8,
+}
+
+/// How many review outcomes are available to fit against, and how many are
+/// needed.
+///
+/// So a surface can answer "why has nothing been personalised yet?" with a
+/// number rather than a shrug.
+pub fn fit_progress(session: &Session) -> Result<String, String> {
+    let (have, needed) = session.fit_progress();
+    encode(&FitProgressDto { have, needed })
+}
+
+/// Chance of recalling a concept on a given date.
+///
+/// Takes the date rather than an offset, so the caller cannot disagree with
+/// the core about how long a day is.
+pub fn recall_on(session: &Session, concept: &str, when_ms: f64) -> f64 {
+    session.recall_on(&ConceptId::new(concept), at(when_ms))
+}
+
+/// How many ops are held.
+pub fn op_count(session: &Session) -> usize {
+    session.op_count()
+}
+
+/// The position of the newest op.
+pub fn head(session: &Session) -> u64 {
+    session.head().get()
+}
+
+/// Builds a `CaptureSaved` op without the caller hand-writing JSON.
+///
+/// The extension calls this from a content script where getting a field name
+/// wrong would fail at runtime rather than at build time. Everything else is
+/// constructed in TypeScript, where the shapes are simple enough to be obvious.
+#[allow(clippy::too_many_arguments)]
+pub fn capture_saved_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+    url: &str,
+    title: &str,
+    kind: &str,
+    content_hash: &str,
+    words: u32,
+) -> Result<String, String> {
+    let kind = match kind {
+        "article" => CaptureKind::Article,
+        "video" => CaptureKind::Video,
+        "pdf" => CaptureKind::Pdf,
+        "selection" => CaptureKind::Selection,
+        "bookmark" => CaptureKind::Bookmark,
+        other => {
+            return Err(format!(
+                "unknown capture kind {other:?}; expected article, video, pdf, selection or bookmark"
+            ))
+        }
+    };
+
+    let op = PendingOp::new(
+        OpId::new(op_id),
+        Timestamp::from_millis(at_ms as i64),
+        OpKind::CaptureSaved {
+            capture: CaptureId::new(capture_id),
+            url: url.to_owned(),
+            title: title.to_owned(),
+            kind,
+            content_hash: content_hash.to_owned(),
+            words,
+        },
+    );
+
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
+/// Builds a `CardReviewed` op.
+///
+/// The single most important op in the system, and the one a surface is most
+/// likely to get wrong by hand: `grade` is the model's own 1-4 scale, and a
+/// silent off-by-one there would corrupt every schedule without failing.
+pub fn card_reviewed_op(
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    grade: u8,
+    took_ms: u32,
+) -> Result<String, String> {
+    let grade = match grade {
+        1 => Grade::Again,
+        2 => Grade::Hard,
+        3 => Grade::Good,
+        4 => Grade::Easy,
+        other => return Err(format!("unknown grade {other}; expected 1 Again to 4 Easy")),
+    };
+
+    let op = PendingOp::new(
+        OpId::new(op_id),
+        Timestamp::from_millis(at_ms as i64),
+        OpKind::CardReviewed { card: CardId::new(card_id), grade, took_ms },
+    );
+
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
+/// Builds a `CardCreated` op.
+///
+/// The door that did not exist. Every projection over review history was
+/// built and tested, the scheduler was fitted to real curves, and no surface
+/// could put a single card into a log - so the review queue was structurally
+/// empty for every reader who ever installed this.
+///
+/// `concept` may be one the graph has never heard of. Arriving at an idea
+/// from outside the syllabus is a thing this product deliberately allows, and
+/// refusing the card would be the app telling somebody their own question was
+/// not on the list.
+pub fn card_created_op(
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    concept: &str,
+    prompt: &str,
+    answer: &str,
+) -> Result<String, String> {
+    if prompt.trim().is_empty() {
+        return Err("a card needs a question; an empty prompt can never be answered".to_owned());
+    }
+    if answer.trim().is_empty() {
+        return Err("a card needs an answer; there would be nothing to reveal".to_owned());
+    }
+
+    let op = PendingOp::new(
+        OpId::new(op_id),
+        Timestamp::from_millis(at_ms as i64),
+        OpKind::CardCreated {
+            card: CardId::new(card_id),
+            concept: ConceptId::new(concept),
+            // `source` is for a card cut from something the reader wrote, and
+            // is left for the note editor to fill in when there is one. A
+            // fabricated block id here would point at nothing.
+            source: None,
+            prompt: prompt.to_owned(),
+            answer: answer.to_owned(),
+        },
+    );
+
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
+/// Everything answering one card writes: one op, or two.
+///
+/// **The call a review screen should make.** `card_reviewed_op` alone is
+/// correct only for a card the log already holds, and a surface that used it
+/// on a curated question would write a review of a card that, as far as every
+/// projection is concerned, does not exist - `Knowledge` drops such a review
+/// on the floor by design, so the answer would vanish silently and the
+/// question would come back tomorrow unchanged.
+///
+/// So the decision lives here, once, rather than in three surfaces that would
+/// each have to remember it (invariant I-9). A curated question is copied
+/// into the reader's own log the first time they answer it - prompt, answer
+/// and all - and from then on it is theirs: it survives being dropped from a
+/// later syllabus, and their history stays readable, which is the whole
+/// promise of an append-only log. See [`brain_core::deck`].
+///
+/// The ops come back in the order they must be recorded, creation first.
+/// Stopping between them leaves a card that exists and has not been answered,
+/// which is a true statement about the world; the other order would leave a
+/// review of nothing.
+///
+/// The creation op's id is derived from the one given, so a retry after a
+/// crash produces the same two ids and the log refuses both as duplicates -
+/// which is what op ids are for.
+pub fn review_ops(
+    session: &Session,
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    grade: u8,
+    took_ms: u32,
+) -> Result<String, String> {
+    let card = CardId::new(card_id);
+    let mut ops: Vec<serde_json::Value> = Vec::with_capacity(2);
+
+    if !session.knowledge().holds(&card) {
+        let Some(entry) = session.deck().get(&card) else {
+            return Err(format!(
+                "no card {card_id}: it is not in this reader's log and not in the \
+                 loaded deck, so there is nothing to review"
+            ));
+        };
+
+        let created = card_created_op(
+            &format!("{op_id}~new"),
+            at_ms,
+            card_id,
+            entry.concept.as_str(),
+            &entry.prompt,
+            &entry.answer,
+        )?;
+        ops.push(decode(&created)?);
+    }
+
+    let reviewed = card_reviewed_op(op_id, at_ms, card_id, grade, took_ms)?;
+    ops.push(decode(&reviewed)?);
+
+    encode(&ops)
+}
+
+/// Reads an op back out of the string it was just encoded into.
+///
+/// Only used to put ops into an array. Cheap next to what a caller does with
+/// them, and it keeps every op in this module built by exactly one function.
+fn decode(op_json: &str) -> Result<serde_json::Value, String> {
+    serde_json::from_str(op_json).map_err(|e| format!("could not re-read an op: {e}"))
+}
+
+/// Builds the `ConceptTouched` op a workings page writes when it is opened.
+///
+/// Narrow on purpose. `TouchSource` is a tagged enum and `TouchDepth` is an
+/// ordered one, and both are the kind of shape a caller hand-writing JSON gets
+/// wrong in a way nothing catches until a temperature is quietly wrong months
+/// later. A page can only ever record *read it, here*, so neither is a
+/// parameter - see ADR-0013.
+pub fn concept_read_op(op_id: &str, at_ms: f64, concept: &str) -> Result<String, String> {
+    let op = PendingOp::new(
+        OpId::new(op_id),
+        Timestamp::from_millis(at_ms as i64),
+        OpKind::ConceptTouched {
+            concept: ConceptId::new(concept),
+            depth: TouchDepth::Seen,
+            via: TouchSource::Workings,
+        },
+    );
+
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
+/// Builds the op recording that the user took the companion up on something.
+///
+/// The only feedback signal in the system, and deliberately not a question.
+/// "Was this helpful?" measures politeness as much as usefulness; what someone
+/// actually clicks cannot be answered dishonestly. See ADR-0016.
+pub fn suggestion_followed_op(op_id: &str, at_ms: f64, kind: &str) -> Result<String, String> {
+    let kind = match kind {
+        "review" => SuggestionKind::Review,
+        "watch" => SuggestionKind::Watch,
+        "read" => SuggestionKind::Read,
+        "look" => SuggestionKind::Look,
+        "wander" => SuggestionKind::Wander,
+        other => {
+            return Err(format!(
+                "unknown suggestion {other:?}; expected review, watch, read, look or wander"
+            ))
+        }
+    };
+
+    build(op_id, at_ms, OpKind::SuggestionFollowed { kind })
+}
+
+/// Builds the op recording that the companion said something.
+///
+/// Written the moment a notice is *shown*, not when it is dismissed: the rule
+/// is one hearing, and a user who closes the popup mid-sentence has still heard
+/// it. Recording on dismissal would let the same line return forever to anyone
+/// who never clicks.
+pub fn notice_shown_op(op_id: &str, at_ms: f64, notice: &str) -> Result<String, String> {
+    let notice = match notice {
+        "known_but_slow" => NoticeKind::KnownButSlow,
+        "saved_and_never_opened" => NoticeKind::SavedAndNeverOpened,
+        "reading_without_reviewing" => NoticeKind::ReadingWithoutReviewing,
+        "slipping_while_saving" => NoticeKind::SlippingWhileSaving,
+        "nothing_due" => NoticeKind::NothingDue,
+        "back_after_absence" => NoticeKind::BackAfterAbsence,
+        "exam_pace" => NoticeKind::ExamPace,
+        "principle_travelled" => NoticeKind::PrincipleTravelled,
+        "best_hour" => NoticeKind::BestHour,
+        "known_rhythm" => NoticeKind::KnownRhythm,
+        "never_takes_these" => NoticeKind::NeverTakesThese,
+        other => return Err(format!("unknown notice {other:?}")),
+    };
+
+    build(op_id, at_ms, OpKind::NoticeShown { notice })
+}
+
+/// Builds the op recording how the user wants to be spoken to.
+pub fn tone_chosen_op(op_id: &str, at_ms: f64, tone: &str) -> Result<String, String> {
+    let tone = match tone {
+        "plain" => Tone::Plain,
+        "warm" => Tone::Warm,
+        "roast" => Tone::Roast,
+        other => return Err(format!("unknown tone {other:?}; expected plain, warm or roast")),
+    };
+
+    build(op_id, at_ms, OpKind::ToneChosen { tone })
+}
+
+/// Builds the op recording when the user means to work.
+///
+/// `days` is a comma-separated list of `mon`..`sun`. A list rather than a
+/// bitmask because these ops get read in diffs, and `"mon,wed,fri"` can be read.
+pub fn routine_set_op(
+    op_id: &str,
+    at_ms: f64,
+    days: &str,
+    hour: u8,
+    minutes: u16,
+) -> Result<String, String> {
+    if hour > 23 {
+        return Err(format!("hour {hour} is not a time of day"));
+    }
+
+    let days: Result<Vec<Weekday>, String> = days
+        .split(',')
+        .map(str::trim)
+        .filter(|day| !day.is_empty())
+        .map(|day| match day {
+            "mon" => Ok(Weekday::Mon),
+            "tue" => Ok(Weekday::Tue),
+            "wed" => Ok(Weekday::Wed),
+            "thu" => Ok(Weekday::Thu),
+            "fri" => Ok(Weekday::Fri),
+            "sat" => Ok(Weekday::Sat),
+            "sun" => Ok(Weekday::Sun),
+            other => Err(format!("unknown day {other:?}; expected mon..sun")),
+        })
+        .collect();
+
+    let days = days?;
+    if days.is_empty() {
+        return Err("a routine needs at least one day".to_owned());
+    }
+
+    build(op_id, at_ms, OpKind::RoutineSet { days, hour, minutes })
+}
+
+/// Builds the op recording that the user allowed - or withdrew - the use of
+/// activity signals.
+///
+/// Separate from every other preference on purpose. This is the one the user is
+/// asked for out loud, and having it as its own op means the answer, and every
+/// change of mind, is auditable in the log rather than buried in a settings
+/// blob. See ADR-0015 and rule 4 of `AGENTS.md`.
+pub fn watching_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    build(op_id, at_ms, OpKind::WatchingAllowed { granted })
+}
+
+/// Builds the op naming when the exam is.
+pub fn goal_set_op(
+    op_id: &str,
+    at_ms: f64,
+    exam: &str,
+    target_ms: f64,
+) -> Result<String, String> {
+    build(
+        op_id,
+        at_ms,
+        OpKind::GoalSet {
+            exam: ExamId::new(exam),
+            target: Timestamp::from_millis(target_ms as i64),
+        },
+    )
+}
+
+/// Builds the op that switches a feature on.
+///
+/// The other half of the ladder screen. A policy that decides what somebody
+/// can see has to be overridable by them, or it is not disclosure, it is a
+/// gate - see ADR-0007 and the book's *Starting, and seeing the ladder*.
+pub fn feature_enabled_op(op_id: &str, at_ms: f64, feature: &str) -> Result<String, String> {
+    build(op_id, at_ms, OpKind::FeatureEnabled { feature: feature_from(feature)? })
+}
+
+/// Builds the op recording that a feature was declined. Never offered again.
+pub fn feature_dismissed_op(op_id: &str, at_ms: f64, feature: &str) -> Result<String, String> {
+    build(op_id, at_ms, OpKind::FeatureDismissed { feature: feature_from(feature)? })
+}
+
+/// A feature name from a surface, back into the enum.
+///
+/// The exact inverse of `feature_name`, and refused rather than defaulted: a
+/// typo silently enabling the wrong feature would be indistinguishable from
+/// the reader having asked for it.
+fn feature_from(name: &str) -> Result<Feature, String> {
+    match name {
+        "highlighting" => Ok(Feature::Highlighting),
+        "flashcards" => Ok(Feature::Flashcards),
+        "review_queue" => Ok(Feature::ReviewQueue),
+        "map" => Ok(Feature::Map),
+        "roadmap_lens" => Ok(Feature::RoadmapLens),
+        "prerequisite_diagnosis" => Ok(Feature::PrerequisiteDiagnosis),
+        "decay_view" => Ok(Feature::DecayView),
+        "triage_tools" => Ok(Feature::TriageTools),
+        "watch_queue" => Ok(Feature::WatchQueue),
+        "linking" => Ok(Feature::Linking),
+        "suggested_links" => Ok(Feature::SuggestedLinks),
+        "progress_over_time" => Ok(Feature::ProgressOverTime),
+        "subject_filters" => Ok(Feature::SubjectFilters),
+        "free_recall" => Ok(Feature::FreeRecall),
+        "overlap_view" => Ok(Feature::OverlapView),
+        other => Err(format!("unknown feature {other:?}")),
+    }
+}
+
+/// Builds the op that fills the sky.
+///
+/// The single most consequential op a reader writes: every concept the exam
+/// covers enters scope unlit, and with it the roadmap, the census denominator
+/// and the map's untouched remainder. Before it there is a graph and no
+/// opinion about any of it.
+pub fn exam_chosen_op(op_id: &str, at_ms: f64, exam: &str) -> Result<String, String> {
+    if exam.is_empty() {
+        return Err("an exam needs an id".to_owned());
+    }
+    build(op_id, at_ms, OpKind::ExamChosen { exam: ExamId::new(exam) })
+}
+
+/// Builds the op that takes an exam back out of scope.
+///
+/// Nothing learned is lost - see `OpKind::ExamDropped`. Only the scope
+/// narrows, which is what somebody who picked the wrong one actually wants.
+pub fn exam_dropped_op(op_id: &str, at_ms: f64, exam: &str) -> Result<String, String> {
+    if exam.is_empty() {
+        return Err("an exam needs an id".to_owned());
+    }
+    build(op_id, at_ms, OpKind::ExamDropped { exam: ExamId::new(exam) })
+}
+
+/// Builds the op adding somebody to the party.
+///
+/// `name` is what *this* reader calls them, and it rides on the op rather than
+/// being looked up, because applying an op may never require a lookup outside
+/// the log - the row has to draw with the server unreachable. See ADR-0033.
+pub fn partner_pinned_op(
+    op_id: &str,
+    at_ms: f64,
+    partner: &str,
+    name: &str,
+) -> Result<String, String> {
+    if partner.is_empty() {
+        return Err("a partner needs an id".to_owned());
+    }
+    let name = name.trim();
+    if name.is_empty() {
+        // A nameless row cannot be drawn and cannot be sorted, and the roster's
+        // only ordering is by name. Refuse here rather than write an op that
+        // makes a screen guess.
+        return Err("a partner needs a name".to_owned());
+    }
+    build(
+        op_id,
+        at_ms,
+        OpKind::PartnerPinned { partner: PartnerId::new(partner), name: name.to_owned() },
+    )
+}
+
+/// Builds the op taking somebody out of the party.
+///
+/// A retraction, not an erasure: the pinning stays in the log forever (I-1).
+pub fn partner_released_op(op_id: &str, at_ms: f64, partner: &str) -> Result<String, String> {
+    if partner.is_empty() {
+        return Err("a partner needs an id".to_owned());
+    }
+    build(op_id, at_ms, OpKind::PartnerReleased { partner: PartnerId::new(partner) })
+}
+
+/// Builds the op recording how much of the graph the party may see.
+///
+/// `grain` is `"nothing"`, `"shape"` or `"warmth"`. **An unrecognised value is
+/// refused rather than defaulted**, because the two plausible defaults sit on
+/// opposite sides of a consent decision: falling back to `nothing` silently
+/// ignores somebody turning sharing on, and falling back to anything else
+/// shares a graph nobody asked to share. See ADR-0033 section 3.
+pub fn sharing_allowed_op(op_id: &str, at_ms: f64, grain: &str) -> Result<String, String> {
+    let grain = match grain {
+        "nothing" => ShareGrain::Nothing,
+        "shape" => ShareGrain::Shape,
+        "warmth" => ShareGrain::Warmth,
+        other => return Err(format!("no such share grain: {other}")),
+    };
+    build(op_id, at_ms, OpKind::SharingAllowed { grain })
+}
+
+/// The shared tail of every op builder above.
+fn build(op_id: &str, at_ms: f64, kind: OpKind) -> Result<String, String> {
+    let op = PendingOp::new(OpId::new(op_id), Timestamp::from_millis(at_ms as i64), kind);
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
+// ---- wire format ----
+
+/// The home screen, in one payload.
+#[derive(Serialize)]
+struct TodayDto {
+    /// The sentence the screen leads with. Written by the core so that all
+    /// four surfaces describe one morning the same way.
+    headline: String,
+    due_cards: usize,
+    due_minutes: u32,
+    inbox_count: usize,
+    inbox_minutes: u32,
+    slipping: usize,
+    next_to_learn: Vec<String>,
+    census: BTreeMap<String, usize>,
+    /// Which exams are in scope. Empty means nobody has chosen one yet, and
+    /// that is the single fact a first launch turns on: no exam, no scope, no
+    /// path, and a home screen that should be asking the question instead.
+    exams: Vec<String>,
+    /// The one feature worth volunteering, if any.
+    offer: Option<String>,
+    concepts_known: usize,
+    mastered: f64,
+    /// Whether the maintenance is clear and the reader is owed a day off.
+    ///
+    /// Not "is there nothing at all to do" - there is always more to learn, and
+    /// having more to learn is not a reason to deny somebody the day they
+    /// earned. See `Agenda::is_at_rest`.
+    rest: bool,
+}
+
+/// Where the reader stands, and how long they have stood there.
+#[derive(Serialize)]
+struct PhaseDto {
+    /// `new`, `familiar` or `known`.
+    rapport: String,
+    /// Days they actually did something.
+    active_days: usize,
+    /// How they appear to study. Derived, never stored.
+    archetype: String,
+}
+
+/// One saved thing, as a list needs it.
+#[derive(Serialize)]
+struct ItemDto {
+    id: String,
+    title: String,
+    url: String,
+    kind: String,
+    /// `None` when the content was never measured.
+    minutes: Option<u32>,
+    highlights: usize,
+    saved_at: i64,
+    /// How far this item has been worked, as a temperature.
+    ///
+    /// An item's warmth is not its concept's warmth - see `Item::temperature`.
+    /// It travels here because three surfaces draw this row, and the one that
+    /// invented the rule locally drew it a different colour from the other two.
+    state: String,
+}
+
+/// One concept on the map.
+#[derive(Serialize)]
+struct NodeDto {
+    id: String,
+    /// One of `unlit`, `seen`, `encoded`, `mastered`, `cooling`.
+    state: String,
+    /// Current recall probability, 0.0 to 1.0.
+    recall: f64,
+}
+
+/// Why one card keeps being failed.
+#[derive(Serialize)]
+struct DiagnosisDto {
+    card: String,
+    concept: String,
+    lapses: u32,
+    missing: Vec<String>,
+    /// One of `missing_foundation`, `needs_repetition`, `not_struggling`.
+    verdict: String,
+}
+
+/// One slipping concept.
+#[derive(Serialize)]
+struct ForgettingDto {
+    concept: String,
+    recall: f64,
+}
+
+/// One card, ready to be asked.
+#[derive(Serialize)]
+struct DueCardDto {
+    card: String,
+    concept: String,
+    prompt: String,
+    answer: String,
+    recall: f64,
+    lapses: u32,
+    /// True the first time a card will ever be asked, when `recall` is 0
+    /// because there is nothing to predict from rather than because the
+    /// answer is about to be lost.
+    is_new: bool,
+    /// Four entries, worst grade first. Ordered by the core, not by the caller.
+    schedule: Vec<ScheduledDto>,
+}
+
+/// What one grade would schedule.
+#[derive(Serialize)]
+struct ScheduledDto {
+    /// 1 Again, 2 Hard, 3 Good, 4 Easy - the numbers the model itself uses.
+    grade: u8,
+    #[serde(rename = "intervalDays")]
+    interval_days: f64,
+    stability: f64,
+}
+
+/// One concept beside its warmth, as every section of a workings page needs it.
+#[derive(Serialize)]
+struct LitDto {
+    concept: String,
+    /// One of `unlit`, `seen`, `encoded`, `mastered`, `cooling`.
+    state: String,
+}
+
+/// A whole workings page.
+#[derive(Serialize)]
+struct WorkingsDto {
+    /// The thing being explained.
+    concept: String,
+    /// How warm the subject itself is for this reader.
+    state: String,
+    /// The principles it stands on.
+    rests_on: Vec<LitDto>,
+    /// The parts it is made from - the cutaway.
+    made_of: Vec<LitDto>,
+    /// What illustrates it.
+    shown_by: Vec<LitDto>,
+    /// Other things on the same principles, most recognisable first, capped at
+    /// [`SAME_PRINCIPLES_SHOWN`].
+    same_principles: Vec<LitDto>,
+    /// How many there were before the cap. Never smaller than the list above.
+    same_principles_total: usize,
+    /// What this concept is a prerequisite for. The only section a root
+    /// concept has, and the reason its page is worth opening.
+    leads_to: Vec<LitDto>,
+    /// The principles in `rests_on` this reader does not hold. Named on the
+    /// page, never a gate on it.
+    gaps: Vec<String>,
+}
+
+/// How many cross-references cross the boundary.
+///
+/// The section exists to be *recognised*, and recognition happens in the first
+/// few or not at all. Nine is what fits a 372px popup without the page becoming
+/// a list of everything - the count travels alongside, so nothing is hidden.
+const SAME_PRINCIPLES_SHOWN: usize = 9;
+
+fn lit_dto(lit: &Lit) -> LitDto {
+    LitDto { concept: id_of(&lit.concept), state: temperature_name(lit.temperature).to_owned() }
+}
+
+/// The companion's whole answer.
+#[derive(Serialize)]
+struct CheckInDto {
+    /// One of `plain`, `warm`, `roast`.
+    tone: String,
+    /// The observation, already in words. `None` when there is nothing to say -
+    /// which is most of the time, and is correct rather than a failure.
+    said: Option<String>,
+    /// Which observation it was, so the surface can record it as heard.
+    notice: Option<String>,
+    /// What to do with the time, best first.
+    plan: Vec<PlanStepDto>,
+}
+
+/// One thing worth doing.
+#[derive(Serialize)]
+struct PlanStepDto {
+    /// One of `review`, `watch`, `read`, `look`, `wander`.
+    kind: String,
+    /// The offer, in words.
+    said: String,
+    /// How long it would take, when knowable.
+    minutes: Option<u32>,
+    /// The capture to open, for the three that name one.
+    capture: Option<String>,
+    /// Where it lives, resolved here so the surface does not have to join.
+    url: Option<String>,
+    /// The concept to open, for `wander`.
+    concept: Option<String>,
+}
+
+/// What a fit changed.
+#[derive(Serialize)]
+struct FittedDto {
+    /// The fitted decay exponent. Negative; closer to zero is a flatter curve
+    /// and longer intervals.
+    decay: f64,
+    /// How many review outcomes it was fitted from.
+    samples: usize,
+    /// How much better calibrated it is than the population average, 0 to 1.
+    improvement: f64,
+}
+
+/// Progress towards being able to fit at all.
+#[derive(Serialize)]
+struct FitProgressDto {
+    have: usize,
+    needed: usize,
+}
+
+/// What importing an archive did.
+#[derive(Serialize)]
+struct ImportedDto<'a> {
+    /// How many ops were new to this log.
+    added: usize,
+    /// How many were already held, and left untouched.
+    already_had: usize,
+    /// The schema the archive was written at, before any migration.
+    from_schema: u32,
+    /// When the archive was written, in epoch milliseconds.
+    exported_at: f64,
+    /// The new ops, committed, for the caller to persist. Only these - writing
+    /// the whole log back would rewrite rows that never changed.
+    ops: &'a [Op],
+}
+
+/// Somebody in the party, as a row.
+///
+/// **There is no count here and there never will be.** ADR-0033 section 4: no
+/// surface that appears without being asked for may draw another person's
+/// knowledge, and nothing in this struct can be put next to the same field on
+/// another row and compared.
+#[derive(Serialize)]
+struct PartnerDto {
+    /// The account to ask the server about.
+    id: String,
+    /// What this reader calls them. Already in roster order.
+    name: String,
+}
+
+/// The party, and what it may see.
+#[derive(Serialize)]
+struct PartyDto {
+    /// Everybody, **alphabetically** - the only ordering this list is ever
+    /// allowed to have (ADR-0033 section 5). A surface must draw them in the
+    /// order given and must not re-sort.
+    partners: Vec<PartnerDto>,
+    /// `nothing`, `shape` or `warmth`.
+    grain: String,
+    /// Whether any of the graph leaves this device.
+    shares: bool,
+    /// Whether the block is drawn at all. False means draw nothing - not an
+    /// empty state, not an invitation. The book: *"an empty party is a lonely
+    /// screen that says so"*.
+    any: bool,
+}
+
+/// When the user means to work.
+#[derive(Serialize)]
+struct RoutineDto {
+    /// `mon`..`sun`. Empty means "never speak first".
+    days: Vec<String>,
+    /// Hour of day, local, 0-23.
+    hour: u8,
+    /// Minutes they can give it.
+    minutes: u32,
+    /// Whether this was chosen or is just the default.
+    set: bool,
+}
+
+/// Encodes a response.
+///
+/// Errors are plain `String`s rather than `JsError` throughout this crate.
+/// `JsError` cannot be constructed off-wasm, which would make every error path
+/// here untestable under a normal `cargo test` - and the error paths are
+/// exactly the ones worth testing. wasm-bindgen turns a `String` error into a
+/// thrown JavaScript string, which the extension wraps back into an `Error` at
+/// the call site.
+/// What the exam looks like from here, assuming no further study.
+///
+/// See `Session::outlook` for why every number is a floor rather than a
+/// forecast. The wire shape keeps that distinction visible: there is no
+/// `predicted_score` field and there will not be one.
+#[derive(Serialize)]
+struct OutlookDto {
+    has_date: bool,
+    days_left: f64,
+    holding: usize,
+    at_risk: usize,
+    cold: usize,
+    untouched: usize,
+    /// Weighted fraction of the exam still held on the day, 0 to 1.
+    covered: f64,
+    at_risk_weight: f64,
+}
+
+/// The exam outlook.
+pub fn outlook(session: &Session, now_ms: f64) -> Result<String, String> {
+    let outlook = session.outlook(at(now_ms));
+    encode(&OutlookDto {
+        has_date: outlook.has_date(),
+        days_left: outlook.days_left,
+        holding: outlook.holding,
+        at_risk: outlook.at_risk,
+        cold: outlook.cold,
+        untouched: outlook.untouched,
+        covered: outlook.covered(),
+        at_risk_weight: outlook.at_risk_weight,
+    })
+}
+
+/// The review queue, ordered by what each card is worth on exam day.
+pub fn worth_doing(session: &Session, now_ms: f64) -> Result<String, String> {
+    let cards: Vec<DueCardDto> = session
+        .worth_doing(at(now_ms))
+        .into_iter()
+        .map(|card| DueCardDto {
+            card: card.card.as_str().to_owned(),
+            concept: id_of(&card.concept),
+            prompt: card.prompt,
+            answer: card.answer,
+            recall: card.recall,
+            lapses: card.lapses,
+            is_new: card.is_new,
+            schedule: card
+                .schedule
+                .iter()
+                .map(|step| ScheduledDto {
+                    grade: step.grade as u8,
+                    interval_days: step.interval,
+                    stability: step.memory.stability,
+                })
+                .collect(),
+        })
+        .collect();
+
+    encode(&cards)
+}
+
+/// The four numbers that used to be constants.
+///
+/// **Every one is nullable and usually null.** A surface must draw the absence
+/// rather than a default: "not enough yet" is the honest state for most of a
+/// user's life with the app, and a screen that filled in Anki's eight would be
+/// claiming a personalisation that has not happened.
+#[derive(Serialize)]
+struct CalibrationDto {
+    reviews: u32,
+    session_length: Option<u32>,
+    leech_threshold: Option<u32>,
+    weekly_intake: Option<u32>,
+    overall_recall: Option<f64>,
+}
+
+/// What the calibrations currently say about this reader.
+pub fn calibration(session: &Session) -> Result<String, String> {
+    let calibration = session.calibration();
+    encode(&CalibrationDto {
+        reviews: calibration.reviews(),
+        session_length: calibration.session_length(),
+        leech_threshold: calibration.leech_threshold(),
+        weekly_intake: calibration.weekly_intake(),
+        overall_recall: calibration.overall(),
+    })
+}
+
+fn encode<T: Serialize>(value: &T) -> Result<String, String> {
+    serde_json::to_string(value).map_err(|e| format!("could not encode response: {e}"))
+}
+
+fn at(now_ms: f64) -> Now {
+    Now::at(Timestamp::from_millis(now_ms as i64))
+}
+
+fn id_of(concept: &ConceptId) -> String {
+    concept.as_str().to_owned()
+}
+
+fn weight_name(weight: brain_core::syllabus::Weight) -> &'static str {
+    use brain_core::syllabus::Weight;
+    match weight {
+        Weight::Rare => "rare",
+        Weight::Occasional => "occasional",
+        Weight::Common => "common",
+        Weight::Core => "core",
+    }
+}
+
+fn temperature_name(temperature: Temperature) -> &'static str {
+    match temperature {
+        Temperature::Unlit => "unlit",
+        Temperature::Seen => "seen",
+        Temperature::Encoded => "encoded",
+        Temperature::Mastered => "mastered",
+        Temperature::Cooling => "cooling",
+    }
+}
+
+fn weekday_name(day: Weekday) -> &'static str {
+    match day {
+        Weekday::Mon => "mon",
+        Weekday::Tue => "tue",
+        Weekday::Wed => "wed",
+        Weekday::Thu => "thu",
+        Weekday::Fri => "fri",
+        Weekday::Sat => "sat",
+        Weekday::Sun => "sun",
+    }
+}
+
+fn tone_name(tone: Tone) -> &'static str {
+    match tone {
+        Tone::Plain => "plain",
+        Tone::Warm => "warm",
+        Tone::Roast => "roast",
+    }
+}
+
+fn notice_name(notice: NoticeKind) -> &'static str {
+    match notice {
+        NoticeKind::KnownButSlow => "known_but_slow",
+        NoticeKind::SavedAndNeverOpened => "saved_and_never_opened",
+        NoticeKind::ReadingWithoutReviewing => "reading_without_reviewing",
+        NoticeKind::SlippingWhileSaving => "slipping_while_saving",
+        NoticeKind::NothingDue => "nothing_due",
+        NoticeKind::BackAfterAbsence => "back_after_absence",
+        NoticeKind::ExamPace => "exam_pace",
+        NoticeKind::PrincipleTravelled => "principle_travelled",
+        NoticeKind::BestHour => "best_hour",
+        NoticeKind::KnownRhythm => "known_rhythm",
+        NoticeKind::NeverTakesThese => "never_takes_these",
+    }
+}
+
+fn suggestion_name(suggestion: &Suggestion) -> &'static str {
+    match suggestion {
+        Suggestion::Review { .. } => "review",
+        Suggestion::Watch { .. } => "watch",
+        Suggestion::Read { .. } => "read",
+        Suggestion::Look { .. } => "look",
+        Suggestion::Wander { .. } => "wander",
+    }
+}
+
+fn feature_name(feature: &Feature) -> &'static str {
+    match feature {
+        Feature::Highlighting => "highlighting",
+        Feature::Flashcards => "flashcards",
+        Feature::ReviewQueue => "review_queue",
+        Feature::Map => "map",
+        Feature::RoadmapLens => "roadmap_lens",
+        Feature::PrerequisiteDiagnosis => "prerequisite_diagnosis",
+        Feature::DecayView => "decay_view",
+        Feature::TriageTools => "triage_tools",
+        Feature::WatchQueue => "watch_queue",
+        Feature::Linking => "linking",
+        Feature::SuggestedLinks => "suggested_links",
+        Feature::ProgressOverTime => "progress_over_time",
+        Feature::SubjectFilters => "subject_filters",
+        Feature::FreeRecall => "free_recall",
+        Feature::OverlapView => "overlap_view",
+    }
+}

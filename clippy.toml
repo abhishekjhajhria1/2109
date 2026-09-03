@@ -1,0 +1,14 @@
+# Enforces ADR-0005: no wall-clock, no randomness, no nondeterministic iteration
+# inside the core. These break invariant I-4 (replay purity) in ways that only
+# surface weeks later as drifting mastery scores.
+disallowed-types = [
+    { path = "std::time::SystemTime", reason = "core must be pure; take Now as a parameter (ADR-0005)" },
+    { path = "std::time::Instant",    reason = "core must be pure; take Now as a parameter (ADR-0005)" },
+    { path = "std::collections::HashMap", reason = "iteration order varies per process and breaks I-2; use BTreeMap" },
+    { path = "std::collections::HashSet", reason = "iteration order varies per process and breaks I-2; use BTreeSet" },
+]
+
+disallowed-methods = [
+    { path = "std::time::SystemTime::now", reason = "core must be pure (ADR-0005)" },
+    { path = "std::time::Instant::now",    reason = "core must be pure (ADR-0005)" },
+]

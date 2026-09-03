@@ -1,0 +1,38 @@
+# Build output. 5.5G of `target/` alone — none of it is source.
+/target/
+**/target/
+app/build/
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+app/android/.gradle/
+app/android/.kotlin/
+app/android/app/build/
+app/ios/Flutter/ephemeral/
+app/ios/Pods/
+app/.metadata
+
+# Machine-local paths. `local.properties` names an SDK directory that is
+# correct on exactly one computer, and wrong on the MacBook.
+app/android/local.properties
+app/ios/Flutter/Generated.xcconfig
+app/ios/Flutter/flutter_export_environment.sh
+
+# Editor state, not decisions.
+.idea/
+.vscode/
+*.iml
+app/*.iml
+app/android/*.iml
+
+# Stray files from an interrupted run.
+app/shots_err.txt
+272ms.
+577ms.
+
+# NOT ignored, deliberately:
+#   app/android/app/src/main/jniLibs/**/libbrain.so — the prebuilt core. It is
+#   the only reason a fresh clone can run on Android without a Rust toolchain,
+#   and nothing in `app/` knows how to rebuild it. ~3.7MB for three ABIs.
+#   app/test/shots/golden/*.png — the camera's 58 photographs. They are the
+#   record of what the app looked like; a golden you cannot diff is not a golden.
+#   Cargo.lock — this ships a binary, so the lock file is part of the build.

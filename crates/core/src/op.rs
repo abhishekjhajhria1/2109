@@ -1,0 +1,853 @@
+//! The op schema - see ADR-0005.
+//!
+//! Ops are the only truth in the system. Everything else is a projection that
+//! can be deleted and rebuilt from these.
+//!
+//! Four rules govern every variant:
+//!
+//! 1. **Self-contained.** Applying an op must never require looking anything up
+//!    outside the log.
+//! 2. **Past tense, domain language.** `HighlightAdded`, never `AddHighlight`
+//!    and never `ClickedHighlightButton`. Ops record what happened, not what a
+//!    surface was asked to do.
+//! 3. **No ids minted here.** They arrive from the edge.
+//! 4. **No wall clock.** Every op carries its own `at`.
+//!
+//! There is no edit and no delete. `HighlightRemoved` supersedes
+//! `HighlightAdded`; the original stays in the log forever. That is what makes
+//! undo, history, and "what did you know last month" fall out for free instead
+//! of being features.
+
+use crate::fsrs::Grade;
+use crate::ids::{
+    BlockId, CaptureId, CardId, ConceptId, ExamId, HighlightId, NoteId, OpId, PartnerId, Seq,
+};
+use crate::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+/// An op authored by a surface, before a log has given it a place in the order.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct PendingOp {
+    /// Client-generated, and the idempotency key: the same id arriving twice is
+    /// applied once.
+    pub id: OpId,
+    /// When the surface says this happened.
+    pub at: Timestamp,
+    /// What happened.
+    pub kind: OpKind,
+}
+
+impl PendingOp {
+    /// Builds a pending op.
+    pub fn new(id: OpId, at: Timestamp, kind: OpKind) -> Self {
+        Self { id, at, kind }
+    }
+
+    /// Stamps this op with the position a log assigned it.
+    pub fn commit(self, seq: Seq) -> Op {
+        Op { id: self.id, seq, at: self.at, kind: self.kind }
+    }
+}
+
+/// An op committed to a log.
+///
+/// Immutable. Never mutated, never deleted - invariant I-1.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Op {
+    /// Idempotency key.
+    pub id: OpId,
+    /// Position in this user's log. Strictly monotonic, no gaps (I-3).
+    pub seq: Seq,
+    /// When the surface says this happened.
+    pub at: Timestamp,
+    /// What happened.
+    pub kind: OpKind,
+}
+
+/// Everything that can happen.
+///
+/// Adding a variant requires an ADR and a schema version bump. The count is
+/// deliberately small; if it passes roughly forty, the domain has outgrown one
+/// log.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum OpKind {
+    // ---- Captures: source material the user explicitly saved ----
+    /// Source material was saved. Captures are immutable once saved.
+    CaptureSaved {
+        /// The new capture.
+        capture: CaptureId,
+        /// Where it came from.
+        url: String,
+        /// Title as found, before any user edit.
+        title: String,
+        /// What kind of thing it is.
+        kind: CaptureKind,
+        /// Hash of the stored content, so a re-save is recognisable as one.
+        content_hash: String,
+        /// Word count of the extracted content at save time.
+        ///
+        /// Zero means unmeasured - a bookmark kept without its body. Reading
+        /// time is derived from this rather than stored, so the words-per-minute
+        /// constant stays tunable. See ADR-0006.
+        words: u32,
+    },
+    /// A capture moved through the queue.
+    CaptureTriaged {
+        /// The capture.
+        capture: CaptureId,
+        /// Where it moved to.
+        state: TriageState,
+    },
+    /// A range inside a capture was marked.
+    HighlightAdded {
+        /// The new highlight.
+        highlight: HighlightId,
+        /// The capture it lives in.
+        capture: CaptureId,
+        /// How to find the range again after a re-render.
+        anchor: TextAnchor,
+        /// What the colour means to this user.
+        colour: HighlightColour,
+        /// An optional note attached at the moment of marking.
+        note: Option<String>,
+    },
+    /// A highlight was taken back. Supersedes; does not erase.
+    HighlightRemoved {
+        /// The highlight being superseded.
+        highlight: HighlightId,
+    },
+
+    // ---- Notes: what the user writes ----
+    /// A note was started.
+    NoteCreated {
+        /// The new note.
+        note: NoteId,
+    },
+    /// A note was retitled.
+    NoteTitled {
+        /// The note.
+        note: NoteId,
+        /// Its new title.
+        title: String,
+    },
+    /// A block was written or rewritten.
+    ///
+    /// Upsert rather than separate create and update, because a block's identity
+    /// is its id and a surface should not have to know whether one exists yet.
+    BlockUpserted {
+        /// The note it belongs to.
+        note: NoteId,
+        /// The block. Stable across edits to its neighbours - invariant I-7.
+        block: BlockId,
+        /// Its parent, or `None` at the top level.
+        parent: Option<BlockId>,
+        /// Position among siblings.
+        order: u32,
+        /// The markdown source.
+        text: String,
+    },
+    /// A block was removed from its note.
+    BlockRemoved {
+        /// The block being superseded.
+        block: BlockId,
+    },
+
+    // ---- Knowledge: the graph ----
+    /// A concept was engaged with.
+    ///
+    /// This is what lights a node. `Seen` and `Encoded` come from here;
+    /// mastery is earned through [`OpKind::CardReviewed`], and cooling is
+    /// computed rather than recorded.
+    ConceptTouched {
+        /// The concept.
+        concept: ConceptId,
+        /// How deeply.
+        depth: TouchDepth,
+        /// What caused it.
+        via: TouchSource,
+    },
+    /// The user asserted a relationship between two concepts.
+    ///
+    /// Curated edges arrive with the syllabus content, not through the log -
+    /// only user-authored and accepted-suggestion edges appear here.
+    EdgeAsserted {
+        /// The concept the edge starts at.
+        from: ConceptId,
+        /// The concept it points to.
+        to: ConceptId,
+        /// What kind of relationship. Untyped edges are not permitted; an
+        /// untyped graph is what makes a knowledge view decorative.
+        kind: EdgeKind,
+    },
+    /// An asserted edge was taken back.
+    EdgeRetracted {
+        /// Start of the edge.
+        from: ConceptId,
+        /// End of the edge.
+        to: ConceptId,
+        /// Which relationship is being retracted.
+        kind: EdgeKind,
+    },
+
+    // ---- Learning ----
+    /// A review item was created.
+    CardCreated {
+        /// The new card.
+        card: CardId,
+        /// What it tests.
+        concept: ConceptId,
+        /// Where it came from, when it came from a block.
+        source: Option<BlockId>,
+        /// The prompt shown.
+        prompt: String,
+        /// The expected recall.
+        answer: String,
+    },
+    /// A card was reviewed.
+    ///
+    /// The single most important op in the system: mastery is computed from
+    /// these and nothing else.
+    CardReviewed {
+        /// The card.
+        card: CardId,
+        /// How it went.
+        grade: Grade,
+        /// How long the answer took, for later difficulty analysis.
+        took_ms: u32,
+    },
+    /// A card was taken out of rotation without being deleted.
+    CardSuspended {
+        /// The card.
+        card: CardId,
+    },
+
+    // ---- Intent ----
+    /// The user chose what they are preparing for.
+    ///
+    /// This is the op that fills the map on day one: the exam's whole syllabus
+    /// loads, unlit.
+    ExamChosen {
+        /// Which exam.
+        exam: ExamId,
+    },
+    /// The user took an exam back out.
+    ///
+    /// Chosen and dropped are two ops rather than one op with a flag, because
+    /// the log is a record of what somebody did and "I am also sitting the GRE"
+    /// and "actually I am not" are two different things that happened. It also
+    /// keeps `ExamChosen` the shape every earlier build already reads.
+    ///
+    /// The concepts a dropped exam contributed stay lit. Nothing about what was
+    /// learned becomes untrue because the reason for learning it changed - only
+    /// the scope narrows, and with it the roadmap and the census.
+    ExamDropped {
+        /// Which exam.
+        exam: ExamId,
+    },
+    /// The user set a date to be ready by.
+    GoalSet {
+        /// Which exam.
+        exam: ExamId,
+        /// When they sit it.
+        target: Timestamp,
+    },
+
+    // ---- Progressive disclosure ----
+    /// A feature was offered, because a rule detected the user hitting the
+    /// problem it solves.
+    FeatureOffered {
+        /// Which feature.
+        feature: Feature,
+    },
+    /// The user declined a feature. Never offered again.
+    FeatureDismissed {
+        /// Which feature.
+        feature: Feature,
+    },
+    /// A feature was turned on - by accepting an offer, or from settings.
+    FeatureEnabled {
+        /// Which feature.
+        feature: Feature,
+    },
+
+    // ---- The companion ----
+    /// The user said when they intend to work.
+    ///
+    /// The whole of the companion's right to speak first. Without this op it
+    /// waits to be opened; with it, it knows when showing up is welcome. Asked
+    /// for once, in the user's own words, and changeable - a later `RoutineSet`
+    /// supersedes an earlier one the way every correction in this log does.
+    RoutineSet {
+        /// Days they mean to work.
+        days: Vec<Weekday>,
+        /// Hour of the day, 0-23, in the user's local time.
+        ///
+        /// Local, not UTC, and deliberately: "evenings" is a fact about a
+        /// person's life, not about a moment, and storing it as an instant
+        /// would make it wrong the first time they travelled.
+        hour: u8,
+        /// Minutes they can give it.
+        minutes: u16,
+    },
+    /// The user chose how the companion talks to them.
+    ToneChosen {
+        /// Which voice.
+        tone: Tone,
+    },
+    /// The user allowed, or withdrew, the companion's use of activity signals.
+    ///
+    /// Defaults to *not granted* and is never assumed. Rule 4 in `AGENTS.md`
+    /// is the reason this is an op at all rather than a setting: consent that
+    /// is not in the log is consent nobody can audit.
+    WatchingAllowed {
+        /// Whether the companion may use them.
+        granted: bool,
+    },
+    /// The user took the companion up on something it offered.
+    ///
+    /// The only feedback signal in the system, and it is deliberately not a
+    /// question. "Was this helpful?" is its own kind of nagging and it measures
+    /// politeness as much as usefulness; *what someone actually clicks* is free
+    /// to collect, impossible to answer dishonestly, and is the thing the plan
+    /// needs in order to stop leading with the kind of thing this person never
+    /// picks. See ADR-0016.
+    SuggestionFollowed {
+        /// Which kind of offer was taken.
+        kind: SuggestionKind,
+    },
+    /// The companion said something. Recorded so it never says it twice.
+    ///
+    /// Exactly the role [`OpKind::FeatureOffered`] plays for the ladder. An
+    /// observation is worth hearing once; the second time it is nagging.
+    NoticeShown {
+        /// Which observation.
+        notice: NoticeKind,
+    },
+
+    // ---- Company: the first ops about somebody other than the author ----
+    /// Somebody was added to the party.
+    ///
+    /// The roster is in the log rather than in a setting for the reason
+    /// [`OpKind::WatchingAllowed`] is: it is durable, it has to reach this
+    /// person's other devices, and "who could see me in March" has to be
+    /// answerable a year later. See ADR-0033.
+    PartnerPinned {
+        /// Who. The account id they are known by on the server.
+        partner: PartnerId,
+        /// What *this* reader calls them.
+        ///
+        /// Carried here rather than looked up, because applying an op may never
+        /// require a lookup outside the log - the row has to draw with the
+        /// server unreachable.
+        name: String,
+    },
+    /// Somebody was taken out of the party.
+    ///
+    /// A retraction, not an erasure: the pinning stays in the log forever
+    /// (I-1). The projection stops carrying them, and the server stops
+    /// answering about them once either side has released the other.
+    PartnerReleased {
+        /// Who is no longer in the party.
+        partner: PartnerId,
+    },
+    /// The user chose how much of their graph the party may see, or took it
+    /// back.
+    ///
+    /// One switch for the whole party; the per-person control is removing the
+    /// person. **The safe state is the absence of this op** - a log that has
+    /// never carried one shares nothing - so nothing has to be written on first
+    /// run to make the default true. ADR-0033 section 3.
+    SharingAllowed {
+        /// How much a partner may see.
+        grain: ShareGrain,
+    },
+
+    // ---- Sessions: the auto-log ----
+    /// The user opened the app.
+    SessionStarted,
+    /// The user put it down.
+    SessionEnded,
+
+    // ---- Metering ----
+    /// An AI call was made on this user's behalf.
+    ///
+    /// Free-tier accounting rides on the op log rather than a separate ledger,
+    /// so usage history and undo work the way everything else does.
+    AiCallMade {
+        /// What it was for.
+        purpose: AiPurpose,
+        /// Tokens sent.
+        tokens_in: u32,
+        /// Tokens returned.
+        tokens_out: u32,
+    },
+}
+
+/// What an op is *about*.
+///
+/// Exists to make the enum extensible safely. [`OpKind::category`] matches
+/// exhaustively with no wildcard, so **adding a variant to [`OpKind`] will not
+/// compile until it has been categorised** - which forces whoever adds it to
+/// think about where it belongs, instead of it slipping in and being silently
+/// ignored by every projection.
+///
+/// It also earns its keep at runtime: the activity log groups by this, undo
+/// batches by it, and metering filters on it.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Category {
+    /// Saving and triaging source material.
+    Capture,
+    /// Marking up something already saved.
+    Annotation,
+    /// Writing something of one's own.
+    Authoring,
+    /// Claims about how concepts relate.
+    Knowledge,
+    /// Review items and their history.
+    Learning,
+    /// What the user is preparing for.
+    Intent,
+    /// Which features have been volunteered.
+    Disclosure,
+    /// Showing up. The passive activity record.
+    Activity,
+    /// Who else is here, and what they may see. The only ops in the log that
+    /// are about somebody other than its author. See ADR-0033.
+    Company,
+    /// Resources spent on the user's behalf.
+    Metering,
+}
+
+impl OpKind {
+    /// What this op is about.
+    ///
+    /// **Deliberately has no wildcard arm.** That is the whole point: a new
+    /// variant breaks this match, and the compiler error is the prompt to go
+    /// and decide which projections should care. See ADR-0007.
+    pub fn category(&self) -> Category {
+        match self {
+            OpKind::CaptureSaved { .. } | OpKind::CaptureTriaged { .. } => Category::Capture,
+
+            OpKind::HighlightAdded { .. } | OpKind::HighlightRemoved { .. } => {
+                Category::Annotation
+            }
+
+            OpKind::NoteCreated { .. }
+            | OpKind::NoteTitled { .. }
+            | OpKind::BlockUpserted { .. }
+            | OpKind::BlockRemoved { .. } => Category::Authoring,
+
+            OpKind::ConceptTouched { .. }
+            | OpKind::EdgeAsserted { .. }
+            | OpKind::EdgeRetracted { .. } => Category::Knowledge,
+
+            OpKind::CardCreated { .. }
+            | OpKind::CardReviewed { .. }
+            | OpKind::CardSuspended { .. } => Category::Learning,
+
+            OpKind::ExamChosen { .. }
+            | OpKind::ExamDropped { .. }
+            | OpKind::GoalSet { .. }
+            | OpKind::RoutineSet { .. }
+            | OpKind::ToneChosen { .. }
+            | OpKind::WatchingAllowed { .. } => Category::Intent,
+
+            OpKind::FeatureOffered { .. }
+            | OpKind::FeatureDismissed { .. }
+            | OpKind::FeatureEnabled { .. }
+            | OpKind::NoticeShown { .. }
+            | OpKind::SuggestionFollowed { .. } => Category::Disclosure,
+
+            OpKind::PartnerPinned { .. }
+            | OpKind::PartnerReleased { .. }
+            | OpKind::SharingAllowed { .. } => Category::Company,
+
+            OpKind::SessionStarted | OpKind::SessionEnded => Category::Activity,
+
+            OpKind::AiCallMade { .. } => Category::Metering,
+        }
+    }
+
+    /// Whether this op supersedes an earlier one rather than adding something.
+    ///
+    /// Nothing is ever deleted (invariant I-1), so "undo" means "find the op
+    /// that took something back". Grouping these makes an undo stack possible
+    /// without any new storage.
+    pub fn is_retraction(&self) -> bool {
+        matches!(
+            self,
+            OpKind::HighlightRemoved { .. }
+                | OpKind::BlockRemoved { .. }
+                | OpKind::EdgeRetracted { .. }
+                | OpKind::CardSuspended { .. }
+                | OpKind::ExamDropped { .. }
+                | OpKind::FeatureDismissed { .. }
+                | OpKind::PartnerReleased { .. }
+        )
+    }
+}
+
+/// What kind of thing a capture is.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CaptureKind {
+    /// A readable web page.
+    Article,
+    /// A video, usually with a transcript.
+    Video,
+    /// A PDF.
+    Pdf,
+    /// A selected passage rather than a whole page.
+    Selection,
+    /// A link saved without its content.
+    Bookmark,
+    /// An image the user kept - a screenshot of a question, a page of a book.
+    ///
+    /// Has no word count and never will, so `Item::minutes` reports `None` for
+    /// one rather than inventing a reading time. A companion suggesting one has
+    /// to say "a couple of minutes" from the kind, not from the content.
+    Screenshot,
+}
+
+/// Where a capture sits in the queue.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TriageState {
+    /// Newly saved, not yet dealt with.
+    Inbox,
+    /// Deliberately deferred.
+    Later,
+    /// Done with, kept for reference.
+    Archived,
+}
+
+/// How a range is found again after the page re-renders.
+///
+/// A character offset breaks the moment a page changes. Quoting the text with
+/// its surrounding context survives, which is why the W3C annotation model
+/// works this way.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct TextAnchor {
+    /// The marked text itself.
+    pub exact: String,
+    /// A little of what came before, to disambiguate repeats.
+    pub prefix: String,
+    /// A little of what came after.
+    pub suffix: String,
+    /// Where it was found last time, as a starting guess.
+    pub start_hint: u32,
+}
+
+/// What a highlight colour means.
+///
+/// Colours carry meaning rather than decoration, so the same vocabulary can
+/// drive scheduling later.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HighlightColour {
+    /// Worth remembering.
+    Important,
+    /// Not understood yet.
+    Confusing,
+    /// Already known.
+    Known,
+}
+
+/// How deeply a concept was engaged with.
+///
+/// The first two states on the map. Ordering is meaningful: a deeper touch must
+/// never be downgraded by a later shallow one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TouchDepth {
+    /// Read it, saved it. Exposure without effort.
+    Seen,
+    /// Wrote about it in their own words. The first state that predicts recall.
+    Encoded,
+}
+
+/// What caused a concept to be touched.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(tag = "source", rename_all = "snake_case")]
+pub enum TouchSource {
+    /// Something was saved about it.
+    Capture {
+        /// The capture.
+        capture: CaptureId,
+    },
+    /// Something was marked in it.
+    Highlight {
+        /// The highlight.
+        highlight: HighlightId,
+    },
+    /// Something was written about it.
+    Block {
+        /// The block.
+        block: BlockId,
+    },
+    /// It was read about on a workings page.
+    ///
+    /// The one source with nothing to point at, deliberately: a workings page
+    /// *is* the concept, so carrying an id here would be a field that always
+    /// equalled the one beside it. See ADR-0013.
+    ///
+    /// Only ever `Seen`. Reading an explanation is exposure without effort,
+    /// which is the definition of the shallowest touch - a page cannot promote
+    /// you past what you did on it.
+    Workings,
+}
+
+/// The kind of relationship between two concepts.
+///
+/// Every edge is typed. "These are related" carries no information, and an
+/// untyped graph is a decoration rather than a tool.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EdgeKind {
+    /// `from` must be understood before `to`. The edges the roadmap walks.
+    Requires,
+    /// `from` is a component of `to`.
+    PartOf,
+    /// `from` illustrates `to`.
+    ExampleOf,
+    /// `from` and `to` are in tension - worth surfacing, not resolving.
+    Contradicts,
+}
+
+/// A feature that can be unlocked by the disclosure ladder.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Feature {
+    /// Marking passages inside a capture.
+    Highlighting,
+    /// Turning highlights into review items.
+    Flashcards,
+    /// The scheduled queue.
+    ReviewQueue,
+    /// The constellation.
+    Map,
+    /// The prerequisite-ordered lens on the map.
+    RoadmapLens,
+    /// "You keep missing this; you may be missing what's underneath it."
+    PrerequisiteDiagnosis,
+    /// What you are currently forgetting.
+    DecayView,
+    /// Bulk actions on a full inbox.
+    TriageTools,
+    /// Saved videos, with timestamped marks.
+    WatchQueue,
+    /// Links between notes.
+    Linking,
+    /// Links the system proposes.
+    SuggestedLinks,
+    /// What you knew a month ago against what you know now.
+    ProgressOverTime,
+    /// Filtering when more than one subject is live.
+    SubjectFilters,
+    /// Blank-page recall, graded.
+    FreeRecall,
+    /// What a second exam shares with the first.
+    OverlapView,
+}
+
+/// A day of the week, in the user's own life.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Weekday {
+    /// Monday.
+    Mon,
+    /// Tuesday.
+    Tue,
+    /// Wednesday.
+    Wed,
+    /// Thursday.
+    Thu,
+    /// Friday.
+    Fri,
+    /// Saturday.
+    Sat,
+    /// Sunday.
+    Sun,
+}
+
+/// How the companion talks.
+///
+/// The user's choice, recorded, and never inferred. Tone changes only the
+/// wording of a notice - never which notice fires, never what is true. That
+/// separation is the whole reason a voice this sharp is safe to ship: at worst
+/// a badly-worded true thing, never a confidently-worded false one.
+#[derive(
+    Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Tone {
+    /// States the observation and stops. The default, because it is the only
+    /// one that cannot land badly on a bad day.
+    #[default]
+    Plain,
+    /// Kind about it. For people who are already being hard on themselves.
+    Warm,
+    /// Blunt, and allowed to be funny about it. Opt-in, obviously.
+    Roast,
+}
+
+/// One thing the companion can notice.
+///
+/// The tag half of [`crate::companion::Notice`], which carries the evidence.
+/// Split because this is what goes in the log - an op recording *that* an
+/// observation was made must not carry a snapshot of the numbers behind it, or
+/// the log would hold derived state and rule 2 would be broken.
+///
+/// **Every variant must be provable from the projections.** If you cannot write
+/// the query that decides it, it is an opinion, and the companion does not have
+/// opinions - see ADR-0015.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NoticeKind {
+    /// A concept answered right, and slowly, every time.
+    ///
+    /// The one these exams punish hardest and no other app measures. `took_ms`
+    /// has been recorded on every review since v1 and this is the first thing
+    /// that reads it.
+    KnownButSlow,
+    /// Things saved and never opened, piling up.
+    SavedAndNeverOpened,
+    /// Plenty of saving, no reviewing. The library is growing and the learner
+    /// is not.
+    ReadingWithoutReviewing,
+    /// Concepts are cooling while new material keeps arriving.
+    SlippingWhileSaving,
+    /// Genuinely caught up. Rare, worth saying out loud, and the best possible
+    /// moment to offer something from the second brain instead of work.
+    NothingDue,
+    /// Back after a stretch away, with the queue still standing.
+    BackAfterAbsence,
+    /// The exam is close and the scope is not covered.
+    ExamPace,
+    /// A principle they already hold turned up under something new.
+    ///
+    /// The only cheerful one that is not a milestone: it is the cross-reference
+    /// from ADR-0013 noticed on the user's behalf, and it is the moment that
+    /// makes learning a principle feel like it paid.
+    PrincipleTravelled,
+
+    // ---- Only available once there is enough history to be true ----
+    //
+    // These are the companion's character, and it is not a costume: each one is
+    // a claim that *cannot be made* about a stranger, because the evidence for
+    // it does not exist yet. They surface as the app gets to know someone. See
+    // ADR-0016.
+    /// This person is measurably better at one time of day.
+    BestHour,
+    /// They come back on a rhythm, and the app has learned what it is.
+    KnownRhythm,
+    /// They have never once taken a kind of suggestion they keep being offered.
+    NeverTakesThese,
+}
+
+/// A kind of thing the companion can offer to do.
+///
+/// The tag half of `companion::Suggestion`. In the log so that "what does this
+/// person actually pick" is a fold rather than a guess.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SuggestionKind {
+    /// Work the review queue.
+    Review,
+    /// Watch something saved.
+    Watch,
+    /// Read something saved.
+    Read,
+    /// Look at something kept as an image.
+    Look,
+    /// Open a workings page, with no goal at all.
+    Wander,
+}
+
+/// What an AI call was for. Drives free-tier metering.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AiPurpose {
+    /// Summarising a capture.
+    Summarise,
+    /// Filing a capture against the syllabus.
+    Tag,
+    /// Pulling concepts out of saved material.
+    ExtractConcepts,
+    /// Writing review items.
+    GenerateCards,
+    /// Answering "explain this more deeply".
+    ExplainDeeper,
+    /// Marking a free-recall attempt.
+    GradeRecall,
+    /// Putting a companion's notice into words.
+    ///
+    /// The cheapest call in the system and the only one that is purely
+    /// cosmetic: the core has already decided what is true and written a
+    /// sentence for it. This one makes that sentence sound like someone. If it
+    /// never runs, the app still speaks - see ADR-0015.
+    Companion,
+}
+
+/// How much of a reader's graph the party may see.
+///
+/// Ordered least to most, and [`ShareGrain::Nothing`] is first so that
+/// `default()` and the absence of a [`OpKind::SharingAllowed`] agree. Nothing
+/// here carries a number, a total or a date: the anti-comparison rule in
+/// ADR-0009 and ADR-0033 section 4 is what these variants are constrained by.
+#[derive(
+    Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum ShareGrain {
+    /// Nobody sees the graph. The default, and the state of a log that has
+    /// never carried a [`OpKind::SharingAllowed`].
+    #[default]
+    Nothing,
+    /// Which concepts have been met, and how they connect. One ink, no
+    /// temperature - a dense graph means "has read widely", not "is ahead".
+    Shape,
+    /// The shape, plus how well each concept is held: the same temperature the
+    /// Map draws, teal for mastered.
+    Warmth,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_kind() -> OpKind {
+        OpKind::ConceptTouched {
+            concept: ConceptId::new("quant/arithmetic/ratio-proportion"),
+            depth: TouchDepth::Seen,
+            via: TouchSource::Capture { capture: CaptureId::new("cap-1") },
+        }
+    }
+
+    #[test]
+    fn committing_preserves_identity_and_payload() {
+        let pending =
+            PendingOp::new(OpId::new("op-1"), Timestamp::from_millis(1_000), sample_kind());
+        let committed = pending.clone().commit(Seq::new(7));
+
+        assert_eq!(committed.id, pending.id);
+        assert_eq!(committed.at, pending.at);
+        assert_eq!(committed.kind, pending.kind);
+        assert_eq!(committed.seq, Seq::new(7));
+    }
+
+    #[test]
+    fn touch_depth_orders_shallow_before_deep() {
+        // The knowledge projection depends on this: a deeper touch must never
+        // be downgraded by a later shallow one.
+        assert!(TouchDepth::Seen < TouchDepth::Encoded);
+    }
+
+    #[test]
+    fn triage_states_are_distinct() {
+        assert_ne!(TriageState::Inbox, TriageState::Later);
+        assert_ne!(TriageState::Later, TriageState::Archived);
+    }
+}

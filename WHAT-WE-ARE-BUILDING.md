@@ -1,0 +1,1517 @@
+# What we are building
+
+Everything this project is, in one file, written so that it survives a fresh
+start. If the repository were deleted tomorrow, this document plus
+`content/gmat-quant.json` is what you would want back.
+
+Written 2 Sep 2026 against the code as it actually stands, not as the docs
+claim. Where the two disagreed, the code won and the disagreement is noted.
+
+Working name: **Constellation**. Not settled.
+
+> **Update, 2 Sep 2026 — the surfaces were deleted after this was written.**
+> The Flutter app, the design system, `docs/phone.md`, `docs/prototypes/`,
+> `design/`, seven app/design ADRs and six app-only skills are gone from the
+> repository and live in `../constellation-surfaces-removed-2026-09-02.zip`.
+> What is left is the Rust core, its two boundaries, the server, the browser
+> extension and the content.
+>
+> **Nothing in this document was rewritten to hide that.** Parts 9, 10 and 11
+> describe surfaces that no longer exist, on purpose: they are the specification
+> to rebuild from, and they are now the only full record of the design. Part 14
+> says what is actually on disk today.
+
+---
+
+## Part 0 — The one paragraph
+
+A second brain and learning roadmap for people preparing for GMAT, GRE or CAT
+(UPSC later). It captures what you read, maps it onto an exam syllabus, and
+tells you what to study and when. **The differentiator is that it models the
+learner, not just the library.** Obsidian knows a note exists. This knows
+whether you understood it, whether you are forgetting it, and what it depends
+on. Every concept carries a state — unlit, seen, encoded, recalled, cooling,
+blocked — and once that number exists, the graph, the roadmap, the reminders
+and the review queue stop being separate features and become four views of one
+underlying thing.
+
+---
+
+## Part 1 — The product
+
+### The wedge
+
+Obsidian stores knowledge and has no model of the learner. Anki models memory
+and has no model of a syllabus. Neither can say that you are not failing Bayes'
+Theorem — you never learned conditional probability. That sentence is the
+product. It is computable from a prerequisite DAG plus per-concept memory
+state, and nothing on the market computes it.
+
+### Who it is for, first
+
+College students preparing for **GMAT / GRE / CAT**. Specifically people who
+would benefit from Obsidian but either have not found it or find it too heavy.
+UPSC is later and deliberately so — it needs a current-affairs editorial
+pipeline, which is an operation, not a software feature.
+
+### The three acts, and the test each must pass
+
+The product starts narrow on purpose. Everything in acts two and three is
+already built in the core; none of it is mentioned on day one.
+
+| Act | What it is | Passes when |
+|---|---|---|
+| One | A guide to an exam | Somebody who opens it on day one and never returns still got a straight answer about what to study |
+| Two | A second brain | The map is worth opening on a day nothing is due |
+| Three | Something in your life | It is useful without being opened — the shade tile, the widget, the one notification |
+
+### The second life
+
+**The app must not die when the exam does.** Once someone stops preparing, the
+value moves to the map they built and to what can be said across it. The shape
+of that is **How Things Work** (ADR-0013), after Macaulay's book: principles
+rather than topics, cross-references as the payload, openable anywhere with no
+chapter one — and every principle drawn at *this reader's* temperature, so the
+same page reads differently to two people. Reading it lights stars, so
+curiosity keeps feeding the same second brain.
+
+There is no authored prose anywhere in it. **The graph is the article.** A
+Workings page is a query.
+
+This is also the reason storage is not end-to-end encrypted by default: an
+assistant that cannot read the corpus cannot do any of it. That trade is stated
+out loud rather than hidden (ADR-0011 §4).
+
+### The design principle
+
+**Over-engineered substrate, deliberately minimal surface.** Features unlock on
+*detected need*, never on time or usage milestones. Fifty notes with zero links
+→ offer linking, once, in context. Power users get one switch that turns
+everything on.
+
+### What this product refuses, permanently
+
+Product rules, not preferences. Each is enforced somewhere in code or in a
+test, and each has cost something to hold.
+
+- **No streaks.** Nothing that can be broken, nothing that punishes a day off.
+- **No badges, ranks, levels, scores or leaderboards.** The moment two numbers
+  sit next to one another, one of them is losing.
+- **No countdown.** The exam view is a *floor* — what you hold now, and what
+  you would still hold on the day assuming no further study — never a forecast
+  and never a prediction about the person (I-30).
+- **No daily nag.** At most one interruption a day, and only when the companion
+  has evidence worth spending it on.
+- **No badge count on the app icon.**
+- **Nothing drawn locked.** A feature that has not arrived is not in the widget
+  tree at all. There is no list of what you cannot have (ADR-0028).
+- **No ambient capture.** Nothing is recorded without an explicit user action.
+- **No signal read without a recorded grant.** Consent is itself an op
+  (`WatchingAllowed`), so it defaults to off, can be withdrawn, and is
+  auditable a year later.
+
+### Business model
+
+Free tier metered off the op log, then paid to go deeper. The app works
+completely with the AI switched off — scheduling, the map, the roadmap and
+review are local and always will be. Metering rides on `AiCallMade` ops, so the
+free tier is a fold over the log rather than a billing system.
+
+**Entitlement is server-side and is never an op.** The log is client-writable
+by design, so a `TierChanged` op would have been a free upgrade for anybody who
+read the schema. It is the one fact about a reader the reader must not be able
+to assert.
+
+### Milestones
+
+| | | |
+|---|---|---|
+| **M1 — Capture** | ~4 weeks | Extension + Rust core (WASM) + local storage + a minimal web view where the library and graph visibly self-assemble as you save. Free, no account, no server. Useful standalone. Top of funnel. |
+| **M2 — Prepare** | ~8–10 weeks after M1 | Account + sync + Flutter mobile + GMAT/GRE/CAT roadmaps + FSRS review. The paid product and the real GTM. |
+| **M3 — Later** | | UPSC, richer editing, ambient logging. |
+
+Estimates are rough. The ordering is the point.
+
+---
+
+## Part 2 — The five rules that explain the whole codebase
+
+1. **The op log is append-only.** Never mutate or delete an op. Corrections are
+   new ops. Sync, undo, analytics and the learning model all depend on this.
+2. **Derived state is never authoritative.** Mastery, the graph, the roadmap
+   and the search indexes are all computed from ops. If you cannot delete a
+   projection and rebuild it identically from the log, it is a bug.
+3. **The Rust core owns all logic. UI layers own none.** Three surfaces consume
+   that core and they must agree exactly. A scheduling rule in Dart or
+   TypeScript is in the wrong place.
+4. **Nothing is captured without an explicit user action.** A trust commitment,
+   not a preference.
+5. **A schema change requires an ADR.** No exceptions.
+
+Two corollaries that catch people:
+
+- **Replay must be pure.** `Projection::apply` receives no clock. Ops carry
+  their own timestamps; elapsed time is derived from the log, never observed.
+  Anything needing *now* takes a `Now`, which makes it a Query and forbids it
+  during replay. `clippy.toml` denies `SystemTime`, `Instant`, `HashMap` and
+  `HashSet` inside the core, each with the reason in the error message. If
+  replay is impure, mastery drifts silently and nobody ever reports it.
+- **A budget is counted in steps, never milliseconds.** A time-boxed optimiser
+  gives a fast phone and a slow phone different answers from the same log,
+  which is two devices disagreeing about what is due.
+
+---
+
+## Part 3 — The vocabulary
+
+Half of these sound interchangeable in English and are strictly distinct here.
+Using the wrong one produces code that compiles, passes review, and is wrong.
+
+### What the user brings in
+
+- **Capture** — raw source material explicitly saved: a clipped article, a
+  video, a highlighted selection, a PDF. **Immutable.** We never edit one; it
+  is a record of what the world said. Annotations point at it.
+- **Item** — a Capture as it appears in the queue, with triage state (inbox /
+  later / archived) and estimated time. One Capture, one Item. "Item" is the
+  queue-facing view; "Capture" the content-facing one.
+- **Highlight** — a user-marked range inside a Capture, with an anchor that
+  survives re-rendering.
+
+### What the user writes
+
+- **Note** — a user-authored markdown document. Editable, versioned through ops.
+- **Block** — an individually addressable unit inside a Note or Capture, with a
+  **stable ID** that survives edits to surrounding blocks. Cards and Highlights
+  anchor to Blocks. Not a synonym for "paragraph".
+
+### Knowledge
+
+- **Concept** — a unit of knowledge, **exam-agnostic**. There is exactly one
+  "Time, Speed & Distance" in the system. Concepts are the nodes of the DAG.
+- **Edge** — a *typed* relation: `requires`, `part-of`, `example-of`,
+  `contradicts`. An untyped "these are related" link is not an Edge — that is
+  what made Obsidian's graph useless. Only `requires` constrains learning order.
+- **Syllabus Node** — an exam-specific overlay *onto* a Concept: in scope for
+  GMAT? what weight? what formats? what PYQ frequency? One Concept can carry
+  Syllabus Nodes for GMAT, GRE and CAT at once. **A Syllabus Node is not a
+  Concept.** This distinction is the entire reason three exams cost ~1.3× one
+  rather than 3×.
+- **Workings** — one Concept's page: what it stands on, what it is made of,
+  what illustrates it, and what else runs on the same principles — all drawn at
+  this reader's temperature. A query, not content.
+- **Gap** — a principle a Workings page stands on that this reader does not
+  hold. **Named, never a gate**: the page renders in full and says which part
+  will not land yet. Deliberately the same test as `missing_prerequisites`, so
+  the explainer and the review diagnosis can never tell two different stories
+  about one hole.
+
+### Learning state
+
+- **Card** — one review item, anchored to a Concept and usually a Block.
+- **Review** — one attempt at a Card, with a grade. An op. Never deleted.
+- **Mastery** — derived, per-user, per-Concept. Never stored as truth.
+- **Decay** — the FSRS prediction that the user has forgotten something.
+- **Roadmap** — this user's ordered traversal of the DAG, filtered by chosen
+  exams and ordered by what unlocks the most. **Not** the Syllabus: the
+  Syllabus is the exam's fixed content, the Roadmap is this person's path.
+
+### The companion
+
+- **Companion** — the tier that decides *what is worth saying and when*, over a
+  core that decides what is true. It computes nothing about knowledge itself.
+- **Notice** — one observation **carrying the evidence that produced it**:
+  `KnownButSlow { concept, pace_ms, typical_ms }`, never a bare sentence. If
+  you cannot write the query, it is an opinion, and the companion does not have
+  opinions. Made once, ever — recorded as `NoticeShown`.
+- **Tone** — `plain`, `warm`, `roast`. The user's choice, recorded, never
+  inferred. **Tone changes only the wording**, never which Notice fires and
+  never what is true. That separation is the whole reason a sharp voice is safe.
+- **Routine** — when the user said they mean to work. It is the entire basis of
+  the companion's right to speak first; with no Routine it waits to be opened.
+- **Archetype** — `Magpie`, `Crammer`, `Steady`, `Deliberate`. **Derived, never
+  stored**, because it is a reading of behaviour that must change when the
+  behaviour does. It shapes what is offered, never what is true.
+- **Fit** — fitting the forgetting curve's shape to one person's own history.
+  The one thing in the system that genuinely gets better with use.
+- **Rapport** — `New`, `Familiar`, `Known`, counted in **days they actually
+  showed up**, never days since install. An *honesty* gate: a Notice above
+  `New` is one whose evidence cannot exist for a stranger. Nobody has a best
+  hour after four reviews.
+- **Plan** — the answer to "what should I do with the next N minutes": at most
+  four suggestions, best first, nothing that does not fit, at most one of each
+  kind. A list of everything that fits is not a Plan.
+
+### The party
+
+- **Party** — the people a reader has pinned. Uncapped, **alphabetical and
+  nothing else**, absent from the screen entirely when empty. No total, no rank.
+- **Partner** — one person, held as an id and *the name this reader calls
+  them*. The name rides on the op rather than being fetched, so the row still
+  draws with the server unreachable.
+- **Peer** — a *device* that trades ops directly with another on the same
+  network. **Not a Partner.** One of your own phones is a Peer and never a
+  Partner. Getting these two words the wrong way round produces code that
+  authenticates a person and trusts a device.
+- **Liveness** — whether a Partner showed up, to **day resolution and no
+  finer**. A server answer a surface caches. Not an op, not a projection, not
+  on disk.
+- **Grain** — how much of your graph the Party may see: `nothing`, `shape`,
+  `warmth`. One switch for everyone; the per-person control is removing the
+  person. The default is the **absence** of the op.
+
+### The machinery
+
+- **Op** — one immutable, append-only entry. The atomic unit of change *and* of
+  sync.
+- **Op Log** — the per-user, ordered, monotonically-sequenced sequence of Ops.
+  The single source of truth. Sync is "give me every Op after sequence N".
+- **Projection** — any derived structure built by replaying the log. Disposable
+  by definition.
+- **Core** — the Rust library holding all logic, compiled three ways.
+- **Surface** — a UI layer. Surfaces render and collect input. They decide
+  nothing.
+
+### Words we deliberately do not use
+
+"Atom" (banned, ambiguous). Bare "node" (say Concept or Syllabus Node).
+"Document" (say Note or Capture). "Event" (say Op). "Nudge" or "reminder" for
+what the companion says (say Notice — a nudge is something an app does *at*
+you). "Tracking" for the idle signal (we do not track). "Explainer" or
+"article" for a Workings page. "Topic". "Friend", "following", "connection"
+(say Partner). "Streak", "activity", "online" for Liveness. "Leaderboard",
+"score", "progress vs."
+
+---
+
+## Part 4 — The architecture
+
+### The shape
+
+```
+                    ┌──────────────────────────────┐
+                    │        RUST CORE             │
+                    │  all logic lives here        │
+                    │                              │
+                    │  oplog · projection · graph  │
+                    │  fsrs  · syllabus   · roadmap│
+                    │  lexicon · voice · ingest    │
+                    │  blocks · sync · migrate     │
+                    │  brief · archive · calibrate │
+                    └───┬────────┬────────────┬────┘
+                        │        │            │
+                     WASM      FFI          native
+                        │        │            │
+              ┌─────────▼──┐ ┌───▼──────┐ ┌───▼───────┐
+              │ Extension  │ │ Flutter  │ │  Server   │
+              │ (TS, MV3)  │ │ 5 platf. │ │ (tiny_http)│
+              └────────────┘ └──────────┘ └─────┬─────┘
+                                                │
+                                        append-only files
+                                        one per user
+```
+
+### The seams, and exactly what crosses each
+
+Every boundary carries a **JSON string**. Nothing carries an object, and nothing
+on the far side of a seam holds a decision.
+
+| Seam | Crate | Shape | Size |
+|---|---|---|---|
+| Phone / desktop → core | `crates/ffi` | plain `extern "C"`, hand-written `include/brain.h` | 43 functions |
+| Browser → core | `crates/wasm` | wasm-bindgen, called from a worker | — |
+| Both bridges → answers | `crates/wire` | one DTO set shared by every surface (I-9) | 51 functions |
+| Answers → decisions | `Session` | the bridge asks; it never decides | — |
+| Decisions → disk | `crates/store` | one op per line, JSON, appended | 31 op kinds |
+| Device ↔ server | HTTP | pull after a cursor, push an outbox | 11 routes |
+| Device ↔ device | LAN | unsequenced `PendingOp`s only, never a `Seq` | ADR-0012, not built |
+
+A bridge function that is more than one `brain_wire::` call, or a wire function
+that is more than one `session.*` call plus a struct, means the missing
+composition belongs one layer down.
+
+**One wire format, two adapters** (ADR-0019). `brain-wasm` used to own the DTOs,
+which meant a second surface was either a duplicated DTO set or wasm-bindgen
+inside an iOS binary. The format moved to `crates/wire`, and
+`the_c_and_wasm_boundaries_return_identical_bytes` compares the actual bytes out
+of each. I-9 stopped being a promise.
+
+### Data flow
+
+1. A user does something on a **Surface**.
+2. The Surface calls the **Core**.
+3. The Core appends an **Op**. Ops are immutable.
+4. The Core updates **Projections** by applying the Op.
+5. The Surface reads projections and renders.
+6. **Sync** is "give me every Op after sequence N". Projections never cross the
+   wire — each client rebuilds its own.
+
+The graph is never transferred as a graph. It is derived locally from ops. This
+is why "fast graph sync" is not a hard problem for us.
+
+### Modules, and what each owns
+
+| Module | Owns |
+|---|---|
+| `core/log` | Append, sequence, read. The only writer of truth. |
+| `core/projection` | Replay ops into derived state. Must be pure (I-4). |
+| `core/graph` | Concepts, typed Edges, DAG traversal, prerequisite ordering. |
+| `core/syllabus` | Syllabus Nodes, per-exam overlays, weighting. |
+| `core/fsrs` | Card scheduling, decay, review queue, the per-user fit. |
+| `core/roadmap` | What to study next: graph + syllabus + knowledge. |
+| `core/projection/knowledge` | Per-concept memory state. The number everything else is a view of. |
+| `core/projection/library` | Captures, triage, highlights, queue time. |
+| `core/projection/readiness` | The disclosure ladder, as a rule table. |
+| `core/projection/calibrate` | The four numbers that used to be constants. Silent until evidence exists. |
+| `core/projection/companion` | What is worth saying and when. |
+| `core/projection/meter` | What has been spent on models, by purpose, over a rolling month. Counts; never judges. |
+| `core/projection/party` | Who else is here, and how much of the graph they may see. Holds no liveness. |
+| `core/brief` | The AI port: what the core tells a model, and the closed set it will accept back. |
+| `core/lexicon` | What a concept is called, and which concepts a stretch of text names. |
+| `core/voice` | Live matching on a partial transcript, cleanup, free-recall marking. |
+| `core/ingest` | OCR lines with boxes → paragraphs in reading order. |
+| `core/blocks` | Which block is which after an edit (I-7). |
+| `core/session` | Where features meet: agenda, diagnosis, forgetting, progress, outlook. |
+| `core/migrate` | Version chain bringing stored ops forward. |
+| `core/sync` | Delta protocol, client cursor, conflict policy. |
+| `core/archive` | Export and import. Plain JSON, readable without our code. |
+| `core/search` | FTS + vector search. **Not built.** |
+| `core/markdown` | Parse markdown into a *tree* of blocks. **Not built** — flat paragraphs already work. |
+
+### Boundaries that matter
+
+- **Surfaces never touch storage directly.** Everything goes through the Core.
+- **The server is a relay, not an authority.** It stores and forwards ops. It
+  does not compute mastery — clients do, identically.
+- **AI calls go through the server**, never from a client, so keys stay
+  server-side and usage can be metered (ADR-0004).
+- **The core never calls out.** A network call inside `brain-core` would be
+  worse than the `SystemTime` the lints already deny.
+
+### Storage
+
+- **Client:** the op log as JSON Lines on disk (`files/ops.jsonl`, mode 0600 on
+  Android); IndexedDB in the extension; projections held in the core in memory.
+- **Server:** one append-only file per user under `root/logs`, via
+  `brain-store`. **Not Postgres** — ADR-0020 reversed the earlier choice.
+  Postgres remains the answer when one process is not enough, and the
+  conformance suite is how it gets proved equivalent.
+- **Not a graph database.** Per-user graphs are 1k–100k nodes and fit in client
+  memory. Adjacency lives in a normal table. Layout is computed client-side.
+
+### Stack decisions, settled
+
+| | |
+|---|---|
+| Core | Rust. `brain-core` (lib `brain_core`) — **not** `core`, which collides with the built-in. |
+| App | Flutter, `WidgetsApp` not `MaterialApp` (Material arrives carrying a brand colour). Windows / macOS / Linux / iOS / Android. |
+| Bridge | Plain C ABI with a hand-written header — **not** `flutter_rust_bridge` in the end. |
+| Extension | MV3, TypeScript/plain ES modules. Forced: Flutter cannot build extensions. |
+| Extension build | **No bundler, no npm install.** Plain ES modules; the only compiled artefact is the WASM core. |
+| Extension storage | IndexedDB holds the op log; the WASM core holds projections; the service worker replays the log on every wake. |
+| Server | Rust, `tiny_http`, append-only files. |
+| Accounts | Argon2id passwords, opaque session tokens stored hashed, one append-only file. The user id is a random `u_…`, never the email. |
+| Editor | **Tiered.** T1 (M1–M2): plain markdown `TextField` + `flutter_markdown`. T2 (M3): `appflowy_editor` if block editing is demanded. T3 (maybe never): CodeMirror in a WebView. `super_editor` rejected — flat document model, no nesting. |
+| Sync | Delta pull by sequence number. **No CRDTs in v1.** The server assigns every sequence number; clients hold an outbox of unsequenced ops, which removes seq conflicts entirely. |
+| Imports | Pocket / Raindrop / Instapaper. Simple export formats, ~2–3 days, and Pocket's shutdown left a large audience with exportable libraries and nowhere to land. |
+
+---
+
+## Part 5 — The data model
+
+### The op schema
+
+A closed, typed `OpKind` enum. **31 variants** at schema v7. The hardest thing
+in the project to change later — every projection, the sync protocol and the
+on-disk format depend on it.
+
+| Group | Variants |
+|---|---|
+| Capture | `CaptureSaved`, `CaptureTriaged`, `HighlightAdded`, `HighlightRemoved` |
+| Authoring | `NoteCreated`, `NoteTitled`, `BlockUpserted`, `BlockRemoved` |
+| Knowledge | `ConceptTouched`, `EdgeAsserted`, `EdgeRetracted` |
+| Review | `CardCreated`, `CardReviewed`, `CardSuspended` |
+| Goals | `ExamChosen`, `ExamDropped`, `GoalSet` |
+| Disclosure | `FeatureOffered`, `FeatureDismissed`, `FeatureEnabled` |
+| Companion | `RoutineSet`, `ToneChosen`, `WatchingAllowed`, `SuggestionFollowed`, `NoticeShown` |
+| Party | `PartnerPinned`, `PartnerReleased`, `SharingAllowed` |
+| Sessions | `SessionStarted`, `SessionEnded` |
+| Metering | `AiCallMade` |
+
+Rules the enum enforces structurally:
+
+- **Every variant is categorised** — `OpKind::category` matches with no
+  wildcard arm, so a new variant cannot compile until it has been placed (I-15).
+- **`CaptureSaved` carries `words`.** Reading time is derived at 220 wpm rather
+  than stored (ADR-0006), because the interface promises it in two places and it
+  is not otherwise computable from the log.
+- **There is no `PartnerSeen` op** and there will not be one. A fact about
+  somebody else has no business being permanent in your log or your archive
+  export, with no way for them to withdraw it (ADR-0033 §1).
+- **There is no `TierChanged` op.** Entitlement is server-side.
+- **There is no `ReminderSet` op.** What a user wants reminding *of* turned out
+  to be answerable from the log already, so the op records when they are willing
+  to be spoken to (`RoutineSet`) instead of what to say.
+- **There is no `ParamsFitted` op and no fit cache.** Observations are collected
+  during the fold, the fit is a query, and applying it is a rebuild. Nothing
+  derived goes into the log.
+- **Archetype is not an op.** It is a reading of behaviour, not a fact.
+
+### Concept identity
+
+Curated concepts use namespaced slugs — `quant/arithmetic/ratio-proportion`.
+User concepts use ULIDs. Both are interned to dense indices inside graph
+algorithms only.
+
+**Still open:** whether global concept IDs are content-addressed or centrally
+issued. They are shared across users, so they must be stable.
+
+### Schema evolution
+
+Two kinds of version bump, and the distinction is load-bearing (ADR-0014):
+
+- A **rewriting** step changes stored ops and is load-bearing.
+- A **widening** step adds a variant or a field and **touches nothing** — old
+  ops decode unchanged.
+
+Old logs migrate forward automatically. A log from a *newer* build is refused
+rather than guessed at. The chain must be contiguous and reach
+`SCHEMA_VERSION` (I-16), and every step must be idempotent (I-17).
+
+### The archive
+
+Export and import, `crates/core/src/archive.rs`. Plain JSON, readable with
+`serde_json` alone and no code of ours (I-28). **Import merges and never
+replaces** (I-27), so restore, cross-device merge and re-importing the same file
+are one code path.
+
+Still missing underneath it: no automatic backup — a user who never presses the
+button still has exactly one copy — and export is a single-shot call linear in
+the size of the log.
+
+---
+
+## Part 6 — The learning model
+
+### FSRS-6, pinned
+
+**FSRS-6** (21 weights), not SM-2 and not FSRS-5. FSRS-7 has no fitted
+production default anywhere yet. Pinned against `open-spaced-repetition/fsrs-rs`
+reference vectors — eight vectors across two parameter sets (I-11).
+
+The pinning found **three divergences and one missing formula** that no
+structural test could have caught:
+
+| What was wrong | Effect |
+|---|---|
+| Post-lapse stability capped at `S` rather than `S / e^(w17·w18)` | Forgetting a card could cost nothing at all |
+| Mean reversion pulled towards a *clamped* `D0(Easy)` | With fitted defaults `D0(Easy)` is about **−4.8**; clamping it to 1.0 weakened every difficulty update in the system |
+| `w[17]` and `w[18]` declared and never read | The two weights above were dead, which is what hid the first bug |
+| No same-day formula at all | Under the long-term formula alone, a review at zero elapsed time has R = 1, the spacing term collapses to zero, and stability comes out **exactly unchanged**. Failing a card and relearning it in the same sitting taught the model nothing — and for exam prep that is the main path, not an edge case. |
+
+A trap worth keeping: `fsrs-rs`'s own `test_next_states` builds its scheduler
+from a test-local `PARAMETERS` constant, **not** `DEFAULT_PARAMETERS`. Checking
+FSRS-6 defaults against FSRS-5 numbers looks exactly like a transcription bug in
+your own code and is not one. Both sets are kept and run, so a weight index that
+happens to look right under one curve has to be right under both.
+
+### The per-user fit
+
+`Params::fit_shape`, `Session::refit` (ADR-0017). Fits the **shape of the
+forgetting curve** — `w[20]`, the one weight FSRS-6 added for it — to one
+person's own review history.
+
+- Deterministic, on-device, no model call.
+- **Grid search, not gradient descent**, and counted in steps, not milliseconds
+  (I-24).
+- Iterative: each rebuild changes the stabilities the next fit sees.
+- **Never worse calibrated than the population default**, and still pins
+  `R = 0.9` at `elapsed == stability` (I-25).
+
+**The other twenty weights are still the population average** and need a real
+optimiser under the same step-budget rule. That is the single biggest remaining
+model win.
+
+### The four calibrations (ADR-0029)
+
+Four numbers that were previously constants, now deterministic folds over the
+log:
+
+1. New-concept pacing (weekly intake)
+2. Session length
+3. Personal difficulty prior
+4. Leech threshold
+
+**Each is silent until its evidence exists** (I-29). Most readers see nothing
+from them for months, and a surface must draw the *absence* rather than a
+default. Two of the tests assert the absence of a finding, which is the half a
+threshold gets dangerously wrong.
+
+`difficulty_prior` is computed and **deliberately not yet consumed**: feeding it
+into `Params::initial_state` changes every new card's schedule, and that needs a
+measurement that it beats the population prior before it ships.
+
+### The evidence gate
+
+The rule under all of this: **a personalisation must be proved to beat the
+population default before it ships.** A bad schedule is invisible for weeks and
+then irreversible.
+
+### The exam outlook, which is not a forecast
+
+`Session::outlook` reads only `Knowledge::recall` at two instants plus the
+syllabus scope. It assumes **no future study**, so no number in it is a
+prediction about the person (I-30). `OutlookDto` has no score field. An exam
+already sat stops generating bad news.
+
+This is the anti-countdown: it says what you hold now and what you would still
+hold on the day if you did nothing, which is a floor, not a threat.
+
+---
+
+## Part 7 — The companion
+
+The tier that decides what is worth saying and when. **It already works with no
+model attached** (ADR-0015) — the core computes the observation and writes the
+sentence in three tones. A model's only job would be to make that sentence sound
+more like someone. It is the cheapest call in the system, it is purely cosmetic,
+and nothing breaks when it does not happen. Every other AI feature should copy
+that pattern.
+
+### The rules, enforced by tests
+
+- **At most one notice at a time, and never twice** (I-19). `NoticeShown` is
+  written the moment it is said.
+- **Tone changes the wording and never which notice fires** (I-21). `Tone`
+  reaches only `Notice::say`, never `Companion::notice`.
+- **Every notice has copy in every tone** (I-22) — which also proves the app is
+  articulate with no model involved.
+- **Every notice gated on rapport is one whose evidence cannot exist for a
+  stranger** (I-23). The test runs every gated cue against a nearly-empty log
+  and requires silence.
+- **Activity signals are never used without a recorded grant, and the grant can
+  be withdrawn** (I-20). `Companion::may_watch` is the only reader and defaults
+  to false.
+
+### The one interruption
+
+At most one notification a day, and only once there is evidence worth spending
+it on. `RoutineSet` is the entire basis of the right to speak first.
+
+### What is weak about it
+
+- **The repertoire is eleven entries and its ordering is a guess.** Precedence
+  in `REPERTOIRE` is judgement, not evidence. `SuggestionFollowed` measures
+  which *plan steps* land; nothing measures which *notices* do — deliberately,
+  since a "was this helpful?" prompt is its own kind of nagging. This leaves the
+  ordering the least-defended thing in the tier.
+- **Rapport is a global gate, not a per-notice one.** Someone with 300 reviews
+  over 5 active days stays `New`, so `BestHour` says nothing even though the
+  reviews would support it. Accepted for now: showing up is part of what makes a
+  pattern real, and the alternative is a per-notice sufficiency rule nobody can
+  read in one screen.
+
+---
+
+## Part 8 — The AI rails
+
+Settled by ADR-0004: **hosted Claude API, not self-hosted.** Self-hosting is
+roughly 20× more expensive at our scale. Haiku for interactive work, Opus for
+one-time content generation, the Batch API for anything non-interactive, prompt
+caching for syllabus context.
+
+### The shape of the port (ADR-0030)
+
+**A brief out, a proposal back, and nothing else.**
+
+- **The assistant is fed the projection, not the corpus.** A prompt is the
+  learner state — temperature, recall, lapses, prerequisites, verdict — which is
+  about eighty tokens, is cacheable, and lets it say the one thing a generic
+  chatbot structurally cannot: *"you are not failing Bayes, you never learned
+  conditional probability."* That sentence comes from `Session::diagnose`, which
+  already exists.
+- **A brief carries learner state and no captured content and no identity**
+  (I-33). One function, `Session::brief`, decides what leaves the device, and
+  the test searches the serialised brief for the fields deliberately left out.
+- **Nothing a model returns reaches the log without existing ids and an explicit
+  confirmation** (I-31). `Proposed::check` refuses a concept id absent from the
+  graph whether it was hallucinated, injected, or simply wrong.
+  `Proposed::into_op` requires a `Confirmed` and returns an `OpKind`, never an
+  `Op`, so `Session::record` still mints the position.
+- **Text from outside the user's own typing cannot become an instruction**
+  (I-32). `brief::Untrusted` has no `Display`, no `Deref` and no `AsRef<str>` —
+  the characters are reachable only through `fenced`, which truncates against
+  displacement and defuses the characters that would close the tag.
+
+The real defence is `Proposed::check`, not the fence. The fence lowers the odds;
+the closed set is what makes injection uninteresting.
+
+### Metering
+
+`projection::meter::Meter` folds `AiCallMade` into calls and tokens, per
+purpose, over a rolling 31 days. `Session::may_call` answers whether another one
+is inside an allowance. **The allowance is an argument, not an op.** The
+client's count is a courtesy so a surface can grey out a button; **the server is
+the enforcement point** and does not enforce it yet.
+
+### Build order for AI features
+
+1. Draft a card from a highlight — batch API, user edits before it saves.
+2. Explain something using only concepts already mastered.
+3. Grade free recall — on-device match first, model only if the tier allows.
+4. Extend the concept DAG — one-time, Opus, human-reviewed, not a per-user cost.
+
+When the free tier runs out the app keeps working.
+
+### Where a model does not belong
+
+- Concept matching against prose. `core/lexicon` does it deterministically, and
+  a **near miss is a suggestion for the content bundle, never a match**
+  (ADR-0031, I-34) — a separate return type from a separate call, so the two can
+  never be confused.
+- Perception at the edge, meaning in the core (ADR-0027): the platform
+  recogniser and the platform OCR produce text; every decision about what that
+  text *means* happens in Rust.
+
+---
+
+## Part 9 — The surfaces
+
+### The browser extension (first surface, M1)
+
+MV3, plain ES modules, no bundler, no `npm install`. The only compiled artefact
+is the WASM core. IndexedDB holds the op log; the core holds the projections;
+the service worker replays the log on every wake.
+
+What it does: capture a page, capture a selection, highlight, triage, review,
+and the Workings surface (press any star on the map or any concept name on a
+page). Plus the companion pane.
+
+MV3 constraints that shaped it, found by audit so nobody rediscovers them:
+
+- Chrome kills the service worker after **30 seconds** idle. `setTimeout` and
+  `setInterval` do not survive it.
+- `chrome.alarms` is the only timer that does, and will not fire more often than
+  **once every 30 seconds**.
+- Alarm listeners must be registered **synchronously at the top level**.
+  Registering after an `await` misses the event on a cold start, which is most
+  of them.
+- The manifest is checked against the code by `extension/test/wiring.cjs`, which
+  needs no build and no browser. Permissions, web-accessible resources and
+  import paths all fail silently in Chrome otherwise.
+
+The reminder design that came out of this: one repeating alarm asking the core
+what is due — no per-reminder alarms, since the log already holds the state and
+the worker rebuilds on every wake anyway.
+
+### The phone (the product)
+
+Flutter. `WidgetsApp`, not `MaterialApp`. Nine screens under `app/lib/screens/`.
+Only `lib/core/brain.dart` touches `dart:ffi`.
+
+**Four destinations, and Library is not one of them:**
+
+| # | Destination | For | Arrives |
+|---|---|---|---|
+| 1 | **Today** | What to do right now | day one |
+| 2 | **Path** | The syllabus as an ordered spine | act two |
+| 3 | **Map** | What you know, as a sky | rung 4 |
+| 4 | **You** | The person: standing, what arrived, who is with you, switches | day one |
+
+Review is a **mode, not a destination** — full-bleed, no navbar. Library appears
+**as a row on Today when the inbox has contents**, and lives in You when it does
+not: an inbox tab with a zero on it is a chore you were given.
+
+**What You holds, in order — and the order is the argument:** your standing
+(days shown up, archetype) → your sky (census, style picker) → what arrived
+(the receipt, newest first, with its true reason, then one *turn everything on
+now*) → studying with you (the party) → library (when the inbox is empty) →
+voice, routine, exams, export.
+
+**You must never grow** a level, a rank, a score, a badge shelf, or a comparison
+against another person.
+
+### Progressive disclosure, and the screen that was deleted
+
+The first design gave disclosure its own screen: fifteen features, most locked,
+each labelled with the condition that would open it. **That is a paywall with no
+price** — it manufactures a want the reader did not arrive with and then refuses
+it. It was deleted (ADR-0028) and replaced by three rules:
+
+1. **A feature arrives in place** — on Today, on Map, in You, wherever it will
+   live. Never in a modal, a tour, or a screen of its own.
+2. **It is said once.** One line, naming what arrived and why it arrived now.
+   `FeatureOffered` is written the moment it is shown.
+3. **Nothing is ever drawn locked.** A feature that has not arrived is not in
+   the widget tree.
+
+What discharges the obligation — that a system deciding what you see owes you
+the list — is **a receipt plus a switch**, in You.
+
+**The ladder as the core holds it** (`projection/readiness.rs`, `LADDER` — data,
+not control flow):
+
+| # | Trigger | Feature | Lands in |
+|---|---|---|---|
+| 1 | `CapturesSaved(5)` | Highlighting | a capture |
+| 2 | `HighlightsMade(3)` | Flashcards | a capture |
+| 3 | `CardsReviewed(1)` | Review queue | Today |
+| 4 | `ConceptsLit(10)` | Map | navbar |
+| 5 | `ConceptsLit(20)` | Roadmap lens | Path |
+| 6 | `SameCardFailed(3)` | Prerequisite diagnosis | Review |
+| 7 | `SomethingCooling` | Decay view | Map |
+| 8 | `InboxUnread(20)` | Triage tools | You · inbox |
+| 9 | `VideosSaved(3)` | Watch queue | You · inbox |
+| 10 | `NotesWritten(1)` | Linking | a note |
+| ~~11~~ | *absent* | *Suggested links* | needs a `LinkCreated` op → needs an ADR |
+| 12 | `ActiveDays(30)` | Progress over time | You |
+| 13 | `ExamsChosen(2)` | Subject filters | Path |
+| 14 | `ActiveDays(14)` | Free recall | Review |
+| 15 | `ConceptsLit(40)` | Overlap view | Map |
+
+Engine rules a surface must not work around: **at most one offer** (`next_offer`
+returns `Option`, not a list — two arrivals in one sitting reads as a tutorial);
+**offered once, ever**; **dismissed is forever**; **lowest rung wins**; and
+**hidden is not absent** — nothing on this ladder *gates* anything. You must
+expose everything. The ladder decides only what to volunteer. Position 5 is a
+marked **proxy** — the real trigger is "opened the map three times" and no op
+records that.
+
+### The sky
+
+The map is not a graph layout. **Position always comes from
+`FNV-1a(concept_id, salt)` with two salts.** A style decides only what to do
+with those two numbers; colour, size and identity are untouched. Switch styles
+and every star is exactly where it was — that is what stops personalisation from
+costing the spatial memory the map exists to build.
+
+| Style | Arrangement |
+|---|---|
+| **Constellation** *(default)* | Hashed scatter, threads between near neighbours. The only one that is *only* the hash. |
+| **Stellar stream** | The same stars on a slow current; threads stretch and relax. |
+| **Orbit** | Concentric rings by temperature — mastered at centre, unlit at rim, angle from the hash. |
+| **Strata** | Horizontal bands, one per syllabus section. |
+
+The stream is a **pure function of time and the star's own hash** — not a
+particle system, not force-directed. A star whose position is a simulation is a
+star that cannot be relied on. 18pt amplitude, 90s seamless loop, 30fps, stops
+entirely off-screen, and renders as static Constellation under Reduce Motion or
+Low Power.
+
+**The band on Today** is 84pt — ten percent of an 844pt frame — full-bleed,
+fading into the ground over its last quarter. At that size it cannot be the
+interactive map, and the size decides the interaction: **one gesture, a tap,
+which opens the Map tab.** That deletes the focus state, the hairline, the
+gesture capture, the scroll lock and every tap-to-explore hint. The scroll
+conflict stops existing rather than being solved.
+
+### Voice (designed, core built, UI not)
+
+The extension captures what you are **reading**. The phone captures what you are
+**thinking**.
+
+Hold to talk → release to read it back → tap to commit. Three states, one hand,
+no keyboard.
+
+- **Release is not commit.** A recogniser deciding what you said is not an
+  explicit user action. The capture is written when you send it.
+- **Concepts match on-device while you speak**, against the bundled syllabus, on
+  partial text. Watching a concept light up mid-sentence is the moment the
+  product explains itself.
+- **The audio is never kept.** The transcript is the capture.
+- iOS `SFSpeechRecognizer` with `requiresOnDeviceRecognition`; Android
+  `SpeechRecognizer` with `EXTRA_PREFER_OFFLINE`.
+
+**The shade tile** — Android `TileService`, iOS Control Center `ControlWidget`.
+**Tap it and it is already recording**, not a switch that arms a feature: a
+thought survives about eight seconds of friction, and unlock-find-open-tap loses
+it by step two. Three rules make it safe: off until turned on by one switch in
+You; from a locked phone it records and lands in the inbox unread, with no
+lock-screen transcript; audio discarded the moment the transcript exists, with a
+live glyph and an ongoing notification as the promise that the mic is visible.
+
+**Free recall (rung 14)** is spoken, not typed. The live matcher becomes the
+marker: what you cover ticks off as you say it, and **what is left is the honest
+part**. On-device first; a model call only if the tier allows.
+
+### The server
+
+Rust, `tiny_http`, append-only files, one per user. Eleven routes:
+`/v1/health`, `/v1/signup`, `/v1/login`, `/v1/me`, `/v1/ops`, `/v1/content`,
+`/v1/content/<name>`, `/v1/blobs/…`, `/v1/admin/tier`.
+
+- **Accounts:** Argon2id, opaque session tokens stored hashed, user id is a
+  random `u_…` so a directory listing leaks no addresses. Signing up logs you
+  in. **A wrong password and an unknown email answer identically**, because
+  anything else is an oracle for who uses this.
+- **Content:** unauthenticated, cached by the sha256 of its own bytes,
+  `If-None-Match` answering 304. The app keeps its bundled copy as the offline
+  floor. This is how a corrected prerequisite reaches readers **without an app
+  store review** — for the part of the product most likely to be wrong, the
+  difference between a two-day fix and a two-week one.
+- **Entitlement:** a tier per account, changed only through an operator-token
+  route that is **off** unless one is configured.
+
+### The client's networking
+
+`app/lib/net/server.dart` speaks HTTP and decides nothing. `app/lib/net/sync.dart`
+decides whether to. Two independent halves, and **only one needs an account**:
+content is public and fetched with no token; ops are the reader's and do nothing
+until there is an account. `dart:io` rather than `package:http` — a dozen
+requests against one known server, and a dependency that ships in every release
+is a dependency that can break every release.
+
+**Nothing here is ever on the path to a working screen.** Every call starts
+after the first frame and every failure is swallowed into a line the account
+screen can show. A reader in a tunnel gets the bundled syllabus and a queue
+computed on the device, which is the whole app.
+
+---
+
+## Part 10 — The design system
+
+### Colour
+
+**Colour means a learning temperature and nothing else. There is no brand
+accent anywhere.** This is the single hardest rule in the design and the reason
+the app is not `MaterialApp` — Material arrives carrying a brand colour.
+
+The stellar sequence, muted a step from full chroma so five can sit together
+without any one shouting:
+
+| Token | Light | Meaning |
+|---|---|---|
+| `--t-unlit` | `#c8ccd8` | never touched |
+| `--t-seen` | `#a85436` | exposure without effort |
+| `--t-encoded` | `#9d711f` | learned |
+| `--t-mastered` | `#157f6b` | held (teal — ADR-0025) |
+| `--t-cooling` | `#8a4a63` | forgetting |
+
+Neutrals carry a slight blue bias so the ground reads as paper under a night
+sky rather than unconsidered grey: `--ground #f1f3f7`, `--surface #ffffff`,
+`--ink #171a22`. Dark is deep space, not dark grey: `--ground #06070e`,
+`--surface #10131e`.
+
+**Colour is never the only thing carrying a meaning** (I-35). The word travels
+with the colour, from the one place that draws each. Eight percent of men have a
+colour vision deficiency; teal and amber four points across on a phone in
+daylight may be the same dot twice.
+
+Stars glow in the sky and do not glow on paper — **a glow on paper is a smudge.**
+
+### Type
+
+The extension uses **system stacks, deliberately**: MV3 pages cannot load remote
+fonts, so naming a webfont would silently fall back and the design would be
+describing something no user ever sees. `ui-serif` resolves to New York on macOS
+and Georgia on Windows — both real display faces, both already present.
+
+The app ships **Fraunces / IBM Plex Sans / IBM Plex Mono**, with
+`fontVariations`.
+
+**Every screen must survive 85% and 200% text scaling.** Never a fixed height
+around text — `minHeight`, never `height`. Row titles and sublines: one line,
+then ellipsis. Headlines and questions wrap freely; they are the content. **Do
+not scale the sky** — the canvas is a picture, and scaling it would make the map
+mean different things to two people. Grade buttons stack 2×2 at 200%.
+
+### Motion
+
+**One curve: `cubic-bezier(.32,.72,0,1)`.** A second curve is a second voice.
+Springs appear in exactly one place — something being physically dragged.
+
+Under Reduce Motion the rule is **keep the state change, drop the travel**, not
+"make it faster".
+
+| Moment | Duration |
+|---|---|
+| Row press | 0 in / 120ms out |
+| Reveal an answer (grade row 40ms behind the words) | 180ms |
+| Grade a card | 220ms |
+| A feature arrives (whisper 80ms later) | 340ms |
+| Whisper dismissed | 200ms |
+| Map style change (staggered 0.4ms/star by distance) | 520ms |
+| Census changes | 320ms |
+| Session close (moved stars ignite 90ms apart) | ~700ms |
+| Voice hold begins (haptic on the fill, not touch-down) | 160ms |
+| Voice concept matches | 240ms |
+| Switch destination — **cross-fade only** | 140ms |
+| Push a sheet (page behind to 0.92, interruptible) | 300–400ms |
+| Toast (rises 10pt, holds 2.4s) | 160ms |
+
+Destinations cross-fade because they are four peers; a slide between siblings
+implies one is inside the other. Style transitions hold colour and radius
+constant — only position may change, which is what makes it read as the same sky
+moving.
+
+### Haptics
+
+Three rules: **on the state change, never on touch-down; never on scroll; never
+for something the person did not cause.**
+
+Grade picked → `selectionClick`. Star tapped → `selectionClick`. Capture commits
+→ `lightImpact`. Voice starts/stops → `lightImpact`. End of queue →
+`mediumImpact`. **A feature arrives → nothing** — they did not do it.
+`Feel.arrived()` exists and is empty on purpose, so the next person to wonder
+finds the answer rather than the silence.
+
+### Numbers
+
+Base unit 4pt, preferring 8. Frame 390×844 logical. Screen margin 20pt. Block
+gap 18pt. Bottom reserve 96pt with a navbar, 28–30 without. **Read the safe-area
+inset; never hardcode 34.**
+
+**Concentric radii: inner = outer − padding**, binding at insets of 8pt or less.
+Navbar 24 / pill 19. Panel rows 16. Review card 22. Sheet 26 top only. Tile 9 at
+32pt square. Buttons 14. Chip 99. Field 12. **Sky inline: 0** — full-bleed,
+never a card. Sky in the Map tab: 18, where it *is* a panel.
+
+Row min-height 60pt. Separator inset **58 with a tile, 15 without** — and it
+moves with the tile when type scales. Tile 32×32, glyph 18. Glyph stroke 2.0pt
+on a 24 grid. Pip 8pt. Census bar height 8.
+
+**Touch is a different number from everything above: 44×44pt minimum on
+everything**, reached with padding inside the gesture detector, never by drawing
+something bigger. A star draws at 2.6–4.8pt and hit-tests at **22pt radius,
+nearest wins**. A chevron is never a target — it is an affordance drawn *on*
+one. The whole row is the target, not the control inside it.
+
+Star radius = `scale × (1.8 + state) × (0.72 + 0.28 × recall)`, state adding 2.4
+mastered / 1.5 encoded / 0.7 otherwise.
+
+Sky tunings: Today band 84pt / scale 0.95 / density 900. Map tab fills / 1.40 /
+5200. Session close 196pt / 1.05 / 2900. Home widget 170pt / 1.00 / 2600. Party
+row 62×34 / 0.55 / 900.
+
+### Layout
+
+**The window decides the layout, never the device** (I-36, ADR-0032). `Zone.of`
+reads `MediaQuery.sizeOf` and there is no device check anywhere in `app/lib`. A
+portrait tablet keeps the bar at the bottom. **A column of content never grows
+past `measure`** (I-37) — checked at 390, 834 and 1194.
+
+**Scroll is `BouncingScrollPhysics` on every platform** (ADR-0024). One scroll
+feel, and it is Apple's.
+
+### What a surface may never do
+
+- **No screen computes anything.** Reading time, ordering, what is slipping,
+  what to say — all of it arrives already worded from `brain-wire`. A screen
+  that computes `words / 200` has made a second source of truth and the
+  extension will disagree with it.
+- **A screen never patches its own state.** One `_reread()` refreshes every
+  projection after any op. A surface that patches state is a surface holding an
+  opinion.
+- **The op id is minted on the surface**, before the op exists anywhere, which
+  is what makes duplicate pushes detectable.
+
+### The camera
+
+`app/test/shots/shots.dart` renders the real screens at real device metrics
+against a real core with a real op log, and writes PNGs. Named `shots.dart`, not
+`shots_test.dart`, so `flutter test` does not collect it — a camera has no
+business failing the suite.
+
+Two phones: `pixel` (412×915) and `small` (360×800) — **the width that breaks
+things**, where four grade columns, four navbar labels and a two-line row all run
+out of slack. Both themes, three type sizes, twenty-two frames.
+
+Three things make it worth trusting: the log is **written, not faked** (five
+weeks of real ops, every number then computed by the core); the frame is the
+shell's own; the fonts are the shipped ones.
+
+Fourteen real bugs were found this way, and **none of them broke a test**.
+Almost all were *a number transcribed without the rule that produced it* — a pip
+aligned to a baseline it does not have, a chevron scaled by width when its box
+is not square, a 32pt tile that did not grow with 200% type, a hairline inset
+that stayed at 58 while the tile moved. Together they were most of what made the
+app look poorly designed.
+
+---
+
+## Part 11 — The party (ADR-0033)
+
+Designed and folded into the core; the screens are not built.
+
+- **Server-mediated, so there is no `PartnerSeen` op.** An append-only record of
+  somebody else's study habits would sit in your archive export forever with no
+  way for them to withdraw it.
+- **Alphabetical is the only ordering there will ever be** (I-38), pinned at 40
+  people, where a cap would have hidden the rule. Any ordering that moves
+  because of what somebody did is a rank with the numbers filed off.
+- **One switch for the whole party, three grains** — `nothing` / `shape` /
+  `warmth` — and **the safe state is the absence of the op** (I-39).
+  `wire::sharing_allowed_op` refuses an unrecognised grain rather than
+  defaulting either way.
+- **No always-on surface may draw another person's knowledge** (I-40). A
+  friend's graph is a place you navigate to. A partner row is exactly two
+  fields, and the test asserts the *absence* of every field a comparison could
+  be built from.
+- **Liveness is day-resolution and no finer.** "Showed up today", "last here
+  Tuesday", and nothing else expressible. The day *is* the privacy budget.
+- **The social image is rendered on device into the share sheet.** No upload, no
+  link, no invite code.
+
+---
+
+## Part 12 — The content, which is the actual moat
+
+**A correct, PYQ-weighted prerequisite DAG is far harder to clone than the app.**
+Budget curation time accordingly.
+
+| Layer | Source |
+|---|---|
+| Syllabus skeleton (must be correct) | Official: GMAC, ETS, IIM CAT, UPSC. Published and free. |
+| Explanations | Open-licensed: OpenStax (CC-BY), Khan Academy (CC-BY-NC), Wikipedia (CC-BY-SA), NCERT |
+| Tone and prioritisation | Reddit (r/GMAT, r/CATpreparation, r/UPSC) — **mined for what people struggle with, never as a source of truth** |
+| The rewrite | AI rewrites open-licensed content into our plain-language voice, checked against the official syllabus |
+
+Reddit content is user-owned and licensed to Reddit, which enforces against
+scraping. Facts are not copyrightable; expression is. We mine Reddit for pain
+points and vocabulary, never as a content source.
+
+### What exists
+
+`content/gmat-quant.json` — **49 concepts, 66 edges, 92 cards**, covering the
+arithmetic and algebra spine of GMAT Quant: the part where prerequisite order is
+uncontroversial. **Deliberately small and correct rather than large and
+plausible.**
+
+Three exams weighted over that spine: **GMAT Focus (41 concepts, no geometry),
+GRE Quant (48), CAT Quant (48)**. The weights are honest bands taken from how
+these exams are generally understood, not a paper-by-paper count, and
+`papers_in_ten` says so.
+
+`cargo test -p brain-wire` loads the real file and requires it to be acyclic,
+have a learning order, name no concept it has not declared, and give a reader
+with no history a page with something on it.
+
+**Content is loaded, not logged** (ADR-0021). It is not user data and never
+enters the op log.
+
+### What does not exist
+
+The rest of quant, all of verbal, all of DILR and data insights, every word of
+explainer prose, and UPSC entirely. `ExampleOf` and `PartOf` edges barely exist
+in the data — the DAG is almost entirely `Requires` — so most Workings pages
+render two of their four sections. The page is honest about a thin graph; it
+cannot make it less thin.
+
+---
+
+## Part 13 — The invariants
+
+Forty properties that must hold, each naming the test that proves it. An
+invariant with no test is a wish.
+
+| # | Invariant |
+|---|---|
+| I-1 | Ops are never mutated or deleted once written. |
+| I-2 | Every projection can be dropped and rebuilt from the log alone, identically. |
+| I-3 | Op sequence numbers are strictly monotonic per user, with no gaps. |
+| I-4 | Replaying the same log twice yields identical projections. No clock, no RNG. |
+| I-5 | No content is recorded without an explicit user action. **(test still TODO)** |
+| I-6 | The concept graph contains no `requires` cycle. |
+| I-7 | A Block ID is stable across edits to surrounding blocks. |
+| I-8 | Every Syllabus Node references an existing Concept. |
+| I-9 | Every surface gives the same answer to the same question about the same log. |
+| I-10 | The app functions fully offline except for AI. **(test still TODO)** |
+| I-11 | The scheduler matches the reference FSRS implementation on its published vectors. |
+| I-12 | Client and server refuse to sync across differing schema versions. |
+| I-13 | Projections tolerate ops arriving out of wall-clock order. |
+| I-14 | At most one feature is ever volunteered at a time, and never twice. |
+| I-15 | Every `OpKind` variant is categorised; a new one cannot compile until it is. |
+| I-16 | The migration chain is contiguous and reaches `SCHEMA_VERSION`. |
+| I-17 | Every migration step is idempotent. |
+| I-18 | Recording an op updates every projection; a replay updates none. |
+| I-19 | At most one notice is ever made at a time, and never twice. |
+| I-20 | Activity signals are never used without a recorded grant, and it can be withdrawn. |
+| I-21 | Tone changes the wording of a notice and never which notice fires. |
+| I-22 | Every notice has copy in every tone. |
+| I-23 | Every notice gated on rapport is one whose evidence cannot exist for a stranger. |
+| I-24 | A fit is a function of the log and the budget alone. |
+| I-25 | A fitted curve is never worse calibrated than the population default. |
+| I-26 | A session rebuilt from a stored log continues it rather than restarting it. |
+| I-27 | Importing an archive never destroys or alters an op the log already holds. |
+| I-28 | An archive is readable without any of our code. |
+| I-29 | A calibration is silent until its evidence exists. |
+| I-30 | The exam outlook assumes no future study, so no number in it predicts the person. |
+| I-31 | Nothing a model returns reaches the log without existing ids and explicit confirmation. |
+| I-32 | Text from outside the user's own typing cannot become an instruction. |
+| I-33 | A brief carries learner state and no captured content or identity. |
+| I-34 | A near miss never becomes a match. |
+| I-35 | Colour is never the only thing carrying a meaning. |
+| I-36 | The layout is decided by the window's width, never by the device. |
+| I-37 | A column of content never grows past `measure`. |
+| I-38 | The party is ordered alphabetically and by nothing else, at any length. |
+| I-39 | Nothing of a reader's graph leaves the device until an op says so. |
+| I-40 | No unbidden surface may draw another person's knowledge. |
+
+---
+
+## Part 14 — Where it actually stands
+
+Counted 2 Sep 2026 from the files, not from the docs. **This part is the one
+that was updated after the surfaces were deleted; everything above it describes
+the design, not the directory.**
+
+### What is on disk now
+
+| | |
+|---|---|
+| Rust | ~29,200 lines across 6 crates (`core`, `wire`, `store`, `wasm`, `ffi`, `server`) |
+| Extension | ~4,600 lines, no bundler |
+| Content | 49 concepts, 66 edges, 92 cards, 3 exams |
+| Ops | 31 kinds, schema v7 |
+| Boundary | 43 C functions, 51 wire functions, 11 server routes |
+| ADRs | 26 + template (seven removed with the app) |
+| Skills | 5 (`rust-core`, `learner-model`, `new-op`, `ship-check`, `taste`) |
+| Tests | **599 Rust across 22 binaries, 0 failed** — re-run 2 Sep 2026 after the deletion |
+
+### What was deleted on 2 Sep 2026
+
+All of it is in `../constellation-surfaces-removed-2026-09-02.zip` — 214 files,
+verified byte-identical against the originals before anything was removed.
+
+| | |
+|---|---|
+| `app/` | ~9,500 lines of Dart: 9 screens, 5 design files, 2 net files, the FFI binding, the iOS pod and `keep.c`, the Android scaffolding, 74 passing tests, and 22 camera PNGs |
+| `design/` | The Claude Design canvas files |
+| `docs/prototypes/` | The design book, the How Things Work prototype and its checker |
+| `docs/design-system.html`, `docs/phone.md`, `docs/brand/` | |
+| 7 ADRs | 0009, 0010, 0024, 0025, 0028, 0032, 0033 |
+| 6 skills | `new-screen`, `motion`, `flutter-craft`, `apple-feel`, `run-on-android`, `build-for-ios` |
+| 1 Rust test | `every_export_is_held_open_for_ios`, which read the deleted `keep.c`. **Its hazard is still real** — see the note at the top of `crates/ffi/tests/header.rs` |
+
+Kept back from the deletion: the popup preview and its builder, relocated to
+`extension/tools/preview/`, because the extension they generate from survives.
+
+**Three invariants lost their test.** I-35, I-36 and I-37 were proved by
+`app/test/screens_test.dart`. By this project's own rule they are wishes until a
+surface exists again.
+
+### Built and verified on real hardware or over real HTTP
+
+- The whole Rust core, every crate. `cargo test --workspace` re-run 2 Sep 2026
+  **after the deletion**: **599 passed, 0 failed**, across 22 test binaries.
+  Before the deletion it was 600 Rust and 74 Flutter, all passing.
+- `libbrain.so` links for all three Android ABIs against NDK 28.2.13676358; all
+  22 `brain_*` symbols exported.
+- **The Android app runs on an emulator.** The core loads, answers, and keeps
+  its log across a force-stop. `files/ops.jsonl` is real JSON Lines at mode
+  0600, sequence numbers assigned by the core.
+- Every screen verified on the emulator, screen by screen, and photographed by
+  the camera at two device sizes, both themes, three type sizes.
+- The server over real HTTP: signup, login, ops push and pull with persistence
+  across a restart, content with `If-None-Match` answering 304 (10,649 bytes on
+  a miss, 0 on a hit).
+- **I-9 measured: bit-identical.** A fixed five-review chain run natively and
+  through WASM, compared to 1e-12. Drift exactly zero — which also proves the
+  JSON boundary is lossless for `f64`.
+
+### Written, and never run
+
+- **iOS has never been compiled.** Everything not needing Apple's linker is
+  done: `app/ios/`, the Podfile line, `ios/brain/brain.podspec` vendoring an
+  xcframework, `ios/brain/keep.c` holding all 22 exports open. All three iOS
+  targets type-check from Windows. **Nobody has watched any of it link.** First
+  build on a Mac is a debugging session.
+- **Nothing has run in a real browser.** `extension/test/worker.cjs` executes
+  the real `background.js` against a fake `chrome` and a fake IndexedDB, and it
+  bites — reintroduce the sequence bug and ten checks fail. What the fakes stand
+  in for and nobody has tested: WASM instantiation inside a real service worker,
+  content-script injection, real IndexedDB, `URL.createObjectURL` and the
+  `<a download>` click, and Chrome's actual worker lifecycle.
+- **No physical phone of either kind.** An emulator is an x86_64 Linux kernel;
+  arm64 links and is packaged and has never executed.
+- `launchUrl` has never opened anything — every capture on the emulator points
+  at `example.test`.
+
+### Known-broken or known-missing
+
+| | |
+|---|---|
+| **No version control, no CI** | Four commands must pass before a change lands and nothing enforces it but a person remembering. This is the single biggest process gap. |
+| **No LICENSE** | Decides whether the syllabus DAG — the stated moat — is copyable. Needs an owner decision before anything is published. |
+| **No crash reporting, no logging** | The first real user is also the first monitoring. |
+| **No billing** | A tier is granted by an operator by hand. When there is a processor, its webhook calls `set_tier` and nothing else moves — the point of building the mechanism first. |
+| **Server has no TLS, no rate limiting, no password reset** | `/v1/login` answers as fast as anybody can ask. A forgotten password is a lost account, an email is never verified, a session never expires, there is no logout. The startup banner says so out loud. |
+| **Server is one process with no file locking** | Two servers over one directory would interleave writes and corrupt them. A wall the day horizontal scaling matters; needs a design, not a quick `flock`. |
+| **Cold replay climbs past 25k ops** | ~4µs/op to 25k, then 577ms at 37k. ADR-0005 targets 200ms for 100k. Suspect: WASM linear-memory growth with the parsed JSON tree and the decoded ops both alive. Direction: decode in chunks rather than parsing the whole log first. |
+| **A panic in the core kills the host app in release** | The workspace sets `panic = "abort"` to keep the WASM bundle small, so `catch_unwind` in `crates/ffi` holds only in debug and test. The real fix is an audit of every `expect`/`unwrap` reachable from the boundary. |
+| **Two of the Map's three lenses do not draw** | Roadmap and mindmap are the same DAG under a hierarchical and a collapsible layout. `ConceptGraph` already answers `learning_order`, `roots` and `downstream`, so both are rendering jobs. |
+| **No goal date** | `GoalSet` is in the schema with a wire builder and nothing asks for it, so the companion's exam-pace notice can never fire. |
+| **Duplicate detection unreachable** | The library projection matches on content hash; the WASM boundary has no `duplicatesOfHash` query, so re-saving an article creates a second capture. |
+| **Nothing stores the content it hashes** | `CaptureSaved.content_hash` has a store to point at; the extension still throws the extracted text away after hashing it. |
+| **Content extraction is a density heuristic, not Readability.js** | Worse on SPAs and heavy comment sections. Readability is Apache-2.0 and safe to vendor when quality starts to matter. |
+| **Accessibility half-done** | `Semantics` now exists on the pips, census and map (I-35). Still missing: any keyboard path through the popup, focus management on overlays, reduced-motion handling for the sky, and a real screen reader on a real device. |
+| **No empty state has been designed** | Every screen has been looked at with a seeded log. Day one is the screen every user sees. |
+| **The design book has no builder and no check** | The popup preview is generated from source and the explainer prototype is asserted against Rust tests. The book is hand-authored and will drift silently. Either give it a generator or demote it in writing to a record of intent. |
+| **Nothing writes `AiCallMade`** | Because nothing makes a call yet. The meter reads an op nothing produces. |
+
+### The one architectural decision still unresolved in the schema
+
+**`Feature::SuggestedLinks` has no rung.** `readiness::LADDER` holds fourteen
+entries for fifteen features; position 11 is deliberately vacant because nobody
+has decided what makes two notes look like they are about the same thing.
+
+---
+
+## Part 15 — What is left, and what blocks each
+
+| | Work | Blocked by |
+|---|---|---|
+| 1 | Voice capture UI — hold to talk, live matching, release to review | a platform channel per OS. The Rust half is done and tested |
+| 2 | The shade tile | 1, plus Kotlin `TileService` and a Swift `ControlWidget` |
+| 3 | Camera capture into `brain_read_scan` | a platform channel per OS. The Rust half is done and tested |
+| 4 | Free recall, spoken | 1 |
+| 5 | The party — roster row, friend's graph, share-sheet image | a server that answers liveness for two paired accounts, and the screens. The core is built |
+| 6 | Aliases in the content bundle | nothing. The field is read; no bundle uses it yet |
+| 7 | Two panes at 840pt | a shell state machine: selection lives in the left pane, the right pane never navigates |
+| 8 | The study desk, three panes | 7, **plus a core change** — the desk's right column is the passage you first met a concept in, and `Library` does not index captures by concept |
+| 9 | The AI route — transport, system prompt, server proxy | nothing in the core. The shape it must fit is built |
+| 10 | The remaining twenty FSRS weights | a real optimiser under the same step-budget rule |
+| 11 | Roadmap and mindmap map lenses | nothing but the layouts |
+| 12 | The rest of the syllabus | curation time. This is the moat |
+
+**Nothing on this list is blocked on a decision.** What remains is hardware, a
+server, screens, and content.
+
+---
+
+## Part 16 — Still genuinely open
+
+Do not settle these by assuming an answer.
+
+### Product
+
+- **Who are the patient zeros, concretely?** There is no dogfooding — the owner
+  is not preparing for any of these exams. This is the highest-value unknown in
+  the project. Do we have access to actual GMAT/CAT candidates?
+- **Where exactly is the free/paid line drawn?** And what does Pro unlock?
+- **Who builds the Concept DAG** — curated by us, AI-generated then reviewed, or
+  crowd-sourced? Leaning: AI-generated from official syllabi, human-reviewed.
+- **Who writes the flashcards** — user, AI, or AI-drafts-user-edits?
+- **The name.** Working name: Constellation.
+
+### Technical
+
+- **Concept ID scheme** — content-addressed or centrally issued. They are global
+  and shared across users, so they must be stable.
+- **Sync conflict policy** for the same op arriving twice.
+- **Block ID generation strategy** (I-7 has tests; the strategy is not settled).
+- **Auth in M1 or M2?** Currently assumed M2.
+- **The extension's `<all_urls>` permission.** It injects a content script into
+  every page, and both are needed only for the ambient selection button.
+  Everything else could run on `activeTab` plus `chrome.scripting.executeScript`.
+  This is the hardest part of a Chrome Web Store review and the biggest trust
+  cost at install — and the tradeoff is real, because `activeTab` cannot give
+  you a button that appears when you select text. Needs a decision, not a patch.
+- **The workings surface has no rung**, deliberately for now. It is reached by
+  pressing a star and nothing says a star is pressable. Candidates: "has opened
+  the Map three times", or the first time a page the reader is already on would
+  have more than one lit principle.
+- **Nine cross-references cross the boundary; the rest are a count.** Nobody has
+  seen a page where the real number is two hundred, because no such page exists
+  yet in the data.
+
+### The three that share only a word
+
+- **"In-house voice"** — an owned *product surface* over the platform recogniser
+  (designed, ships now), or owned *models* (a departure from ADR-0004, a
+  different project entirely).
+- **"Our own AI"** — ADR-0004 settled that inference is a hosted API. Training
+  models, an owned prompt-and-eval layer, or more on-device matching? These are
+  three different projects wearing one phrase.
+- **A core that evolves further** — the calibrations are the current answer.
+
+---
+
+## Part 17 — The risks, named honestly
+
+1. **Build and release ops across five platforms plus a Rust dylib requires the
+   owner directly** — Apple developer account, code signing, certs, store
+   listings. Cannot be delegated.
+2. **Debugging dependency.** The owner does not write code and is still learning
+   Rust, so Rust-level failures block on external help.
+3. **The syllabus content is the moat, not the code.** Budget curation time.
+4. **No dogfooding.** Real candidates are needed early and deliberately.
+5. **UPSC current affairs is an editorial operation, not a software feature.**
+   Do not start it casually.
+6. **Artifact URLs are not durable — the files are.** Verified across two
+   sessions: seven prototypes for this project were deleted server-side, one
+   fifteen minutes after publishing, twice. Everything lives in
+   `docs/prototypes/` now. Do not record artifact URLs in a document.
+
+---
+
+## Part 18 — Traps that cost somebody an afternoon
+
+These look like bugs and are deliberate. The full list is `docs/known-traps.md`
+— seventy entries. These are the ones most worth carrying into a rewrite.
+
+**Core**
+
+- `OpKind::category()` has no wildcard arm on purpose — that is what makes a new
+  variant fail to compile until it is placed.
+- `Projections::apply` is a hand-written list of calls, not a loop.
+- Migrations patch untyped JSON, not typed values — a typed migration would have
+  to compile against a schema that no longer exists.
+- `Session` holds a graph and syllabus that never came from the op log. Content
+  is loaded, not logged.
+- Ops are never updated or deleted, even for obvious mistakes.
+- Projections can be deleted entirely and it is not data loss.
+- **A widening migration step does nothing at all**, and that is the point.
+
+**FSRS**
+
+- FSRS treats anything under 24 hours as "same day", not just zero elapsed.
+- `initial_difficulty` is not clamped, and its caller depends on that.
+- Temperature right after a review is the same for every grade.
+- `Params::interval` never returns less than a day.
+- `interval()` at 90% retention is the same for every curve shape.
+- The fit is a grid search in a codebase that could obviously do calculus —
+  because determinism across devices beats elegance.
+- `refit` returning `Some` twice in a row is not a bug.
+
+**Companion**
+
+- Rapport counts days shown up, not days since install, and there is no way to
+  skip it.
+- Nothing records which suggestions were *offered*, only which were taken.
+- `Notice::say` is recorded on being shown, not on being clicked.
+- The companion writes its own sentences instead of asking a model.
+
+**Extension**
+
+- The WASM bundle is deliberately *not* web-accessible.
+- `chrome.tabs` does not need the `tabs` permission.
+- `getElementById` returns null for a typo, and null waits.
+- `worker.cjs` rewrites two import specifiers and will break if you rename.
+
+**Build and platform**
+
+- The pinned GNU toolchain cannot build `windows-sys` 0.53 or newer.
+- Two build systems, and neither knows the other exists.
+- The Rust target name is not the Android ABI name.
+- `minSdk` and the NDK linker's API level are the same number written twice.
+- **iOS throws away every export, because nothing references them** — hence
+  `keep.c`, which must learn about every new C export in the same change.
+- `lipo` cannot merge a device and a simulator slice, and it is right not to.
+- A release APK cannot be inspected, so verify storage with the debug one.
+- `canLaunchUrl` answers false on Android 11 and true on Android 10.
+- **The two status-bar brightness flags are set to opposite values**, because
+  the two platforms name the flags after opposite things.
+
+**Flutter**
+
+- There is no `Navigator`, and back is handled by hand.
+- A widget test's surface is 800×600, and every screen is a lazy list.
+- `flutter test` measures a font the app does not ship.
+- An emoji font can break the one rule the palette has.
+- A `double` where Dart expected an `int` produces a grey screen.
+- `drawScale` is clamped at 1.5 when the type it follows goes to 2.0.
+- `SkyBand` ignores text scaling while everything around it obeys it.
+- **A screen reading a field the core does not send fails silently, and did** —
+  `library['inbox_count']` was never sent, so You said *nothing yet* with five
+  unread saves behind it.
+- `brain_map_nodes` returns touched concepts only, and that is deliberate.
+
+**Two that are about testing itself**
+
+- **A fake that is wrong in the direction of passing is worse than no fake.**
+  Writing the worker harness produced two such faults — firing a transaction's
+  `oncomplete` before its requests' `onsuccess`, so a full store read back
+  empty; and cache-busting `background.js` while Node reused the same
+  `lib/db.js`, so a "fresh install" was quietly the old one.
+- **A projection replay that leaves the log empty passes every test.** This was
+  the worst bug the project has had: `load_stored` replayed into the projections
+  only, so the log came back up empty, the next `record` reissued sequence 1,
+  and IndexedDB — keyed by `seq` — overwrote its own oldest op. Every service
+  worker wake, roughly every thirty idle seconds. **253 tests passed
+  throughout**, because none of them replayed a log and then recorded, which is
+  the only thing the real system ever does. Fixed by `MemoryLog::reinstate`,
+  pinned by I-26 at both boundaries.
+
+---
+
+## Part 19 — If you are starting over
+
+### Keep, without reconsidering
+
+1. **The append-only op log.** Everything good in this design falls out of it.
+2. **The Rust core with surfaces that decide nothing.** The moment logic exists
+   in two languages it exists in two versions.
+3. **One wire format, two adapters.** Learned the hard way when `brain-wasm`
+   owned the DTOs and a second surface meant either duplication or wasm-bindgen
+   inside an iOS binary.
+4. **Pure replay, enforced by lints rather than by review.** `clippy.toml`
+   denying `SystemTime` with the reason in the error message is worth more than
+   any amount of documentation.
+5. **The glossary.** It is the highest-leverage document in the repository.
+6. **The invariant list, where each one names its test.**
+7. **ADRs, immutable, for anything that was a real choice.** The *why* is the
+   thing that cannot be recovered from reading code later.
+8. **`content/gmat-quant.json`.** It is small, it is correct, and it is the only
+   part of this that is genuinely hard to reproduce.
+9. **The refusals** — no streaks, no badges, no countdown, no locked rows, no
+   ambient capture. They are the product's spine, not its decoration.
+
+### Do differently
+
+1. **Put it in git on day one.** No version control is why "start over" is even
+   a phrase that came up. Everything else on this list is downstream of it.
+2. **Add CI in the first week.** Four commands. Three separate documents claimed
+   CI ran them and none did.
+3. **Pick the LICENSE before publishing anything.**
+4. **Write the empty state first, not last.** It is the screen every single user
+   sees and it is the last one anyone drew.
+5. **Get one real candidate in front of it before building act two.** No
+   dogfooding is the highest-value unknown and it has stayed unknown for the
+   entire project.
+6. **Test the thing the real system actually does.** The worst bug survived 253
+   passing tests because no test replayed a log and then recorded. Write the
+   full-cycle test first.
+7. **Do not let a design document be the source of truth for a number.**
+   Fourteen visual bugs were all *a number transcribed without the rule that
+   produced it*. Either generate the surface from the source or accept that the
+   book is a record of intent.
+8. **Build the camera early.** Every one of those fourteen was invisible to
+   assertions and obvious in a screenshot at 360×800 at 200% type.
+9. **Do not build a feature the core cannot already answer.** The four unreachable
+   plates existed because the design book had screens with no boundary call
+   behind them, and `with_graph` went unexposed for the entire project — every
+   surface ever built ran on an empty graph, and it looked new rather than broken.
+
+### The order to build in
+
+1. Core: log, ops, projections, migration. Nothing else compiles usefully first.
+2. Content: the smallest correct DAG for one exam.
+3. One surface, end to end, on real hardware, before a second exists.
+4. FSRS pinned against reference vectors **before** anything renders a schedule.
+5. Then the second surface, which is what proves the boundary.
+6. Server last. It is a relay, and everything works without it.
+
+---
+
+## Part 20 — The documents this replaces, and which still matter
+
+| File | Still worth keeping |
+|---|---|
+| `docs/glossary.md` | **Yes, first.** The vocabulary is the design. |
+| `docs/invariants.md` | Yes — this file lists the invariants, that file names their tests. |
+| `docs/known-traps.md` | Yes. Seventy entries; Part 18 is a selection. |
+| `docs/adr/` (33 ADRs) | Yes. The reasoning, immutable. |
+| `docs/phone.md` | **Deleted.** Its behaviour rules are Part 9 here. |
+| `docs/prototypes/design-book.html` | **Deleted.** Its measurements are Part 10 here. It was never regenerated or checked, which is why it was the first thing to go. |
+| `docs/architecture.md` | Superseded by Part 4 here, but keep it near the code. |
+| `DECISIONS.md` | Superseded by this file for the *what*; keep it as the running open/settled ledger. |
+| `AGENTS.md` | Yes — it is the entry point that makes any of the above get read. |
+
+**Precedence when two documents disagree:** the code, then an ADR, then the
+design book for appearance, then `phone.md` for behaviour, then everything else.
+
+---
+
+*Written 2 Sep 2026. Every number in Part 14 was counted from the files on that
+day. Every claim about what has run somewhere says where.*

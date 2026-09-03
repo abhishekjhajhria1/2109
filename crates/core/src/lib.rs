@@ -1,0 +1,114 @@
+//! The brain.
+//!
+//! All logic lives here. The browser extension, the Flutter app and the server
+//! are surfaces: they render and collect input, and they decide nothing. This
+//! crate compiles three ways - WASM for the extension, FFI for Flutter, native
+//! for the server - so that all three necessarily agree. See ADR-0002.
+//!
+//! # How it fits together
+//!
+//! ```text
+//!   surface  ──>  PendingOp  ──>  OpLog (append-only, the only truth)
+//!                                    │
+//!                                    │  replay
+//!                                    v
+//!                              Projections  ──>  Queries (take Now)
+//!                              graph · mastery · queue · readiness
+//! ```
+//!
+//! # The three rules
+//!
+//! 1. **Ops are truth.** Everything else is derived and disposable. Deleting a
+//!    projection and rebuilding it is the repair procedure, not a disaster.
+//! 2. **Projections cannot see time.** Ops carry their own timestamps. Anything
+//!    needing "now" takes [`time::Now`] explicitly, which makes it a Query.
+//! 3. **Nothing is captured without an explicit user action.**
+//!
+//! # Reading order
+//!
+//! [`op`] for what can happen, [`log`] for where it goes, [`projection`] for
+//! what is made of it, [`fsrs`] for how forgetting is modelled.
+//!
+//! ```
+//! use brain_core::fsrs::Grade;
+//! use brain_core::ids::{CardId, ConceptId, OpId, Seq};
+//! use brain_core::log::{MemoryLog, OpLog};
+//! use brain_core::op::{OpKind, PendingOp};
+//! use brain_core::projection::{Knowledge, Projection, Temperature};
+//! use brain_core::time::{Now, Timestamp};
+//!
+//! let mut log = MemoryLog::new();
+//! let concept = ConceptId::new("quant/arithmetic/ratio-proportion");
+//!
+//! log.append(PendingOp::new(
+//!     OpId::new("op-1"),
+//!     Timestamp::from_millis(0),
+//!     OpKind::CardCreated {
+//!         card: CardId::new("card-1"),
+//!         concept: concept.clone(),
+//!         source: None,
+//!         prompt: "a:b = 3:4, b:c = 6:5. a:c?".into(),
+//!         answer: "9:10".into(),
+//!     },
+//! ))
+//! .unwrap();
+//!
+//! log.append(PendingOp::new(
+//!     OpId::new("op-2"),
+//!     Timestamp::from_millis(0),
+//!     OpKind::CardReviewed { card: CardId::new("card-1"), grade: Grade::Good, took_ms: 3_000 },
+//! ))
+//! .unwrap();
+//!
+//! let knowledge = Knowledge::rebuild(log.iter());
+//! let today = Now::at(Timestamp::from_millis(0));
+//! assert_eq!(knowledge.temperature(&concept, today), Temperature::Encoded);
+//! ```
+
+pub mod archive;
+pub mod blocks;
+pub mod brief;
+pub mod deck;
+pub mod fsrs;
+pub mod graph;
+pub mod ids;
+pub mod ingest;
+pub mod lexicon;
+pub mod log;
+pub mod markdown;
+pub mod migrate;
+pub mod op;
+pub mod projection;
+pub mod roadmap;
+pub mod search;
+pub mod session;
+pub mod syllabus;
+pub mod sync;
+pub mod time;
+pub mod voice;
+
+pub use archive::{ArchiveError, Manifest};
+pub use ids::{
+    BlockId, CaptureId, CardId, ConceptId, ExamId, HighlightId, NoteId, OpId, Seq, UserId,
+};
+pub use op::{Op, OpKind, PendingOp};
+pub use projection::{
+    Companion, DueCard, Facts, Knowledge, Lit, Notice, Projection, Projections, Routine,
+    Scheduled, Suggestion, Temperature, Workings,
+};
+pub use session::{Agenda, CheckIn, Diagnosis, Imported, LoadError, Session, Verdict};
+pub use time::{Now, Timestamp};
+
+/// The op schema version this build speaks.
+///
+/// Bumped whenever the set of shapes an op can hold changes - a new [`OpKind`]
+/// variant, a changed field, or a new variant of a type an op carries, such as
+/// `TouchSource`. All of them require an ADR.
+///
+/// The last of those looks harmless and is not: it leaves every stored op
+/// valid while making *new* ops unreadable to an older build. Clients and
+/// servers compare this number before syncing, so it is the only thing that
+/// makes a stale client fail loudly instead of silently dropping ops it cannot
+/// parse. A widening bump carries no migration work - see
+/// [`migrate::Change::Widens`] and ADR-0014.
+pub const SCHEMA_VERSION: u32 = 7;

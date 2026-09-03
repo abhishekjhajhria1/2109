@@ -1,0 +1,2344 @@
+{
+  "format": 1,
+  "about": "One shared quant graph with three exams' opinions about it - ADR-0003. The concepts and edges are exam-agnostic; `exams` is where GMAT, GRE and CAT differ, which is what lets them share content at roughly 1.3x the cost of one rather than 3x. Prerequisite order only where it is uncontroversial. See content/README.md.",
+  "concepts": [
+    {
+      "id": "quant/arithmetic/integers",
+      "title": "Integers"
+    },
+    {
+      "id": "quant/arithmetic/factors-multiples",
+      "title": "Factors and multiples"
+    },
+    {
+      "id": "quant/arithmetic/primes",
+      "title": "Prime numbers"
+    },
+    {
+      "id": "quant/arithmetic/prime-factorisation",
+      "title": "Prime factorisation"
+    },
+    {
+      "id": "quant/arithmetic/gcd-lcm",
+      "title": "GCD and LCM"
+    },
+    {
+      "id": "quant/arithmetic/divisibility-rules",
+      "title": "Divisibility rules"
+    },
+    {
+      "id": "quant/arithmetic/remainders",
+      "title": "Remainders"
+    },
+    {
+      "id": "quant/arithmetic/odd-even",
+      "title": "Odd and even"
+    },
+    {
+      "id": "quant/arithmetic/fractions",
+      "title": "Fractions"
+    },
+    {
+      "id": "quant/arithmetic/decimals",
+      "title": "Decimals"
+    },
+    {
+      "id": "quant/arithmetic/percentages",
+      "title": "Percentages"
+    },
+    {
+      "id": "quant/arithmetic/percent-change",
+      "title": "Percent change"
+    },
+    {
+      "id": "quant/arithmetic/ratio-proportion",
+      "title": "Ratio and proportion"
+    },
+    {
+      "id": "quant/arithmetic/rates",
+      "title": "Rates"
+    },
+    {
+      "id": "quant/arithmetic/speed-distance-time",
+      "title": "Speed, distance and time"
+    },
+    {
+      "id": "quant/arithmetic/work-rate",
+      "title": "Work and rate"
+    },
+    {
+      "id": "quant/arithmetic/mixtures",
+      "title": "Mixtures"
+    },
+    {
+      "id": "quant/arithmetic/averages",
+      "title": "Averages"
+    },
+    {
+      "id": "quant/arithmetic/weighted-average",
+      "title": "Weighted averages"
+    },
+    {
+      "id": "quant/arithmetic/exponents",
+      "title": "Exponents"
+    },
+    {
+      "id": "quant/arithmetic/roots",
+      "title": "Roots and radicals"
+    },
+    {
+      "id": "quant/arithmetic/number-line",
+      "title": "The number line"
+    },
+    {
+      "id": "quant/arithmetic/absolute-value",
+      "title": "Absolute value"
+    },
+    {
+      "id": "quant/algebra/variables",
+      "title": "Variables and expressions"
+    },
+    {
+      "id": "quant/algebra/linear-equations",
+      "title": "Linear equations"
+    },
+    {
+      "id": "quant/algebra/simultaneous-equations",
+      "title": "Simultaneous equations"
+    },
+    {
+      "id": "quant/algebra/inequalities",
+      "title": "Inequalities"
+    },
+    {
+      "id": "quant/algebra/factoring",
+      "title": "Factoring"
+    },
+    {
+      "id": "quant/algebra/quadratics",
+      "title": "Quadratic equations"
+    },
+    {
+      "id": "quant/algebra/functions",
+      "title": "Functions"
+    },
+    {
+      "id": "quant/algebra/sequences",
+      "title": "Sequences"
+    },
+    {
+      "id": "quant/algebra/word-problems",
+      "title": "Translating word problems"
+    },
+    {
+      "id": "quant/stats/mean-median-mode",
+      "title": "Mean, median and mode"
+    },
+    {
+      "id": "quant/stats/range-deviation",
+      "title": "Range and standard deviation"
+    },
+    {
+      "id": "quant/stats/sets",
+      "title": "Sets and overlapping groups"
+    },
+    {
+      "id": "quant/stats/counting",
+      "title": "Counting principles"
+    },
+    {
+      "id": "quant/stats/permutations",
+      "title": "Permutations"
+    },
+    {
+      "id": "quant/stats/combinations",
+      "title": "Combinations"
+    },
+    {
+      "id": "quant/stats/probability",
+      "title": "Probability"
+    },
+    {
+      "id": "quant/geometry/lines-angles",
+      "title": "Lines and angles"
+    },
+    {
+      "id": "quant/geometry/triangles",
+      "title": "Triangles"
+    },
+    {
+      "id": "quant/geometry/right-triangles",
+      "title": "Right triangles"
+    },
+    {
+      "id": "quant/geometry/pythagoras",
+      "title": "The Pythagorean theorem"
+    },
+    {
+      "id": "quant/geometry/quadrilaterals",
+      "title": "Quadrilaterals"
+    },
+    {
+      "id": "quant/geometry/circles",
+      "title": "Circles"
+    },
+    {
+      "id": "quant/geometry/coordinate-plane",
+      "title": "The coordinate plane"
+    },
+    {
+      "id": "quant/geometry/slope",
+      "title": "Slope"
+    },
+    {
+      "id": "quant/reasoning/data-sufficiency",
+      "title": "Data sufficiency"
+    },
+    {
+      "id": "quant/reasoning/estimation",
+      "title": "Estimation"
+    }
+  ],
+  "edges": [
+    {
+      "from": "quant/arithmetic/integers",
+      "kind": "requires",
+      "to": "quant/arithmetic/factors-multiples"
+    },
+    {
+      "from": "quant/arithmetic/integers",
+      "kind": "requires",
+      "to": "quant/arithmetic/odd-even"
+    },
+    {
+      "from": "quant/arithmetic/integers",
+      "kind": "requires",
+      "to": "quant/arithmetic/number-line"
+    },
+    {
+      "from": "quant/arithmetic/factors-multiples",
+      "kind": "requires",
+      "to": "quant/arithmetic/primes"
+    },
+    {
+      "from": "quant/arithmetic/factors-multiples",
+      "kind": "requires",
+      "to": "quant/arithmetic/divisibility-rules"
+    },
+    {
+      "from": "quant/arithmetic/primes",
+      "kind": "requires",
+      "to": "quant/arithmetic/prime-factorisation"
+    },
+    {
+      "from": "quant/arithmetic/prime-factorisation",
+      "kind": "requires",
+      "to": "quant/arithmetic/gcd-lcm"
+    },
+    {
+      "from": "quant/arithmetic/divisibility-rules",
+      "kind": "requires",
+      "to": "quant/arithmetic/remainders"
+    },
+    {
+      "from": "quant/arithmetic/number-line",
+      "kind": "requires",
+      "to": "quant/arithmetic/absolute-value"
+    },
+    {
+      "from": "quant/arithmetic/factors-multiples",
+      "kind": "requires",
+      "to": "quant/arithmetic/fractions"
+    },
+    {
+      "from": "quant/arithmetic/fractions",
+      "kind": "requires",
+      "to": "quant/arithmetic/decimals"
+    },
+    {
+      "from": "quant/arithmetic/fractions",
+      "kind": "requires",
+      "to": "quant/arithmetic/ratio-proportion"
+    },
+    {
+      "from": "quant/arithmetic/decimals",
+      "kind": "requires",
+      "to": "quant/arithmetic/percentages"
+    },
+    {
+      "from": "quant/arithmetic/percentages",
+      "kind": "requires",
+      "to": "quant/arithmetic/percent-change"
+    },
+    {
+      "from": "quant/arithmetic/ratio-proportion",
+      "kind": "requires",
+      "to": "quant/arithmetic/rates"
+    },
+    {
+      "from": "quant/arithmetic/ratio-proportion",
+      "kind": "requires",
+      "to": "quant/arithmetic/mixtures"
+    },
+    {
+      "from": "quant/arithmetic/rates",
+      "kind": "requires",
+      "to": "quant/arithmetic/speed-distance-time"
+    },
+    {
+      "from": "quant/arithmetic/rates",
+      "kind": "requires",
+      "to": "quant/arithmetic/work-rate"
+    },
+    {
+      "from": "quant/arithmetic/percentages",
+      "kind": "requires",
+      "to": "quant/arithmetic/mixtures"
+    },
+    {
+      "from": "quant/arithmetic/fractions",
+      "kind": "requires",
+      "to": "quant/arithmetic/averages"
+    },
+    {
+      "from": "quant/arithmetic/averages",
+      "kind": "requires",
+      "to": "quant/arithmetic/weighted-average"
+    },
+    {
+      "from": "quant/arithmetic/ratio-proportion",
+      "kind": "requires",
+      "to": "quant/arithmetic/weighted-average"
+    },
+    {
+      "from": "quant/arithmetic/integers",
+      "kind": "requires",
+      "to": "quant/arithmetic/exponents"
+    },
+    {
+      "from": "quant/arithmetic/exponents",
+      "kind": "requires",
+      "to": "quant/arithmetic/roots"
+    },
+    {
+      "from": "quant/arithmetic/integers",
+      "kind": "requires",
+      "to": "quant/algebra/variables"
+    },
+    {
+      "from": "quant/algebra/variables",
+      "kind": "requires",
+      "to": "quant/algebra/linear-equations"
+    },
+    {
+      "from": "quant/algebra/linear-equations",
+      "kind": "requires",
+      "to": "quant/algebra/simultaneous-equations"
+    },
+    {
+      "from": "quant/algebra/linear-equations",
+      "kind": "requires",
+      "to": "quant/algebra/inequalities"
+    },
+    {
+      "from": "quant/arithmetic/absolute-value",
+      "kind": "requires",
+      "to": "quant/algebra/inequalities"
+    },
+    {
+      "from": "quant/algebra/variables",
+      "kind": "requires",
+      "to": "quant/algebra/factoring"
+    },
+    {
+      "from": "quant/arithmetic/exponents",
+      "kind": "requires",
+      "to": "quant/algebra/factoring"
+    },
+    {
+      "from": "quant/algebra/factoring",
+      "kind": "requires",
+      "to": "quant/algebra/quadratics"
+    },
+    {
+      "from": "quant/algebra/linear-equations",
+      "kind": "requires",
+      "to": "quant/algebra/functions"
+    },
+    {
+      "from": "quant/algebra/functions",
+      "kind": "requires",
+      "to": "quant/algebra/sequences"
+    },
+    {
+      "from": "quant/algebra/linear-equations",
+      "kind": "requires",
+      "to": "quant/algebra/word-problems"
+    },
+    {
+      "from": "quant/arithmetic/ratio-proportion",
+      "kind": "requires",
+      "to": "quant/algebra/word-problems"
+    },
+    {
+      "from": "quant/arithmetic/averages",
+      "kind": "requires",
+      "to": "quant/stats/mean-median-mode"
+    },
+    {
+      "from": "quant/stats/mean-median-mode",
+      "kind": "requires",
+      "to": "quant/stats/range-deviation"
+    },
+    {
+      "from": "quant/arithmetic/integers",
+      "kind": "requires",
+      "to": "quant/stats/sets"
+    },
+    {
+      "from": "quant/stats/sets",
+      "kind": "requires",
+      "to": "quant/stats/counting"
+    },
+    {
+      "from": "quant/stats/counting",
+      "kind": "requires",
+      "to": "quant/stats/permutations"
+    },
+    {
+      "from": "quant/stats/permutations",
+      "kind": "requires",
+      "to": "quant/stats/combinations"
+    },
+    {
+      "from": "quant/stats/combinations",
+      "kind": "requires",
+      "to": "quant/stats/probability"
+    },
+    {
+      "from": "quant/arithmetic/fractions",
+      "kind": "requires",
+      "to": "quant/stats/probability"
+    },
+    {
+      "from": "quant/geometry/lines-angles",
+      "kind": "requires",
+      "to": "quant/geometry/triangles"
+    },
+    {
+      "from": "quant/geometry/triangles",
+      "kind": "requires",
+      "to": "quant/geometry/right-triangles"
+    },
+    {
+      "from": "quant/geometry/right-triangles",
+      "kind": "requires",
+      "to": "quant/geometry/pythagoras"
+    },
+    {
+      "from": "quant/arithmetic/roots",
+      "kind": "requires",
+      "to": "quant/geometry/pythagoras"
+    },
+    {
+      "from": "quant/geometry/lines-angles",
+      "kind": "requires",
+      "to": "quant/geometry/quadrilaterals"
+    },
+    {
+      "from": "quant/geometry/lines-angles",
+      "kind": "requires",
+      "to": "quant/geometry/circles"
+    },
+    {
+      "from": "quant/arithmetic/number-line",
+      "kind": "requires",
+      "to": "quant/geometry/coordinate-plane"
+    },
+    {
+      "from": "quant/geometry/coordinate-plane",
+      "kind": "requires",
+      "to": "quant/geometry/slope"
+    },
+    {
+      "from": "quant/algebra/linear-equations",
+      "kind": "requires",
+      "to": "quant/geometry/slope"
+    },
+    {
+      "from": "quant/geometry/right-triangles",
+      "kind": "part_of",
+      "to": "quant/geometry/triangles"
+    },
+    {
+      "from": "quant/arithmetic/percent-change",
+      "kind": "part_of",
+      "to": "quant/arithmetic/percentages"
+    },
+    {
+      "from": "quant/arithmetic/prime-factorisation",
+      "kind": "part_of",
+      "to": "quant/arithmetic/factors-multiples"
+    },
+    {
+      "from": "quant/arithmetic/gcd-lcm",
+      "kind": "part_of",
+      "to": "quant/arithmetic/factors-multiples"
+    },
+    {
+      "from": "quant/stats/mean-median-mode",
+      "kind": "part_of",
+      "to": "quant/stats/range-deviation"
+    },
+    {
+      "from": "quant/geometry/slope",
+      "kind": "part_of",
+      "to": "quant/geometry/coordinate-plane"
+    },
+    {
+      "from": "quant/arithmetic/speed-distance-time",
+      "kind": "example_of",
+      "to": "quant/arithmetic/rates"
+    },
+    {
+      "from": "quant/arithmetic/work-rate",
+      "kind": "example_of",
+      "to": "quant/arithmetic/rates"
+    },
+    {
+      "from": "quant/arithmetic/mixtures",
+      "kind": "example_of",
+      "to": "quant/arithmetic/weighted-average"
+    },
+    {
+      "from": "quant/geometry/pythagoras",
+      "kind": "example_of",
+      "to": "quant/geometry/right-triangles"
+    },
+    {
+      "from": "quant/arithmetic/percent-change",
+      "kind": "example_of",
+      "to": "quant/arithmetic/ratio-proportion"
+    },
+    {
+      "from": "quant/stats/combinations",
+      "kind": "example_of",
+      "to": "quant/stats/counting"
+    },
+    {
+      "from": "quant/stats/permutations",
+      "kind": "example_of",
+      "to": "quant/stats/counting"
+    }
+  ],
+  "cards": [
+    {
+      "id": "gq-int-01",
+      "concept": "quant/arithmetic/integers",
+      "prompt": "Is zero even, odd, or neither?",
+      "answer": "Even. It is divisible by 2 with no remainder - and it is neither positive nor negative, which is the part people mix it up with."
+    },
+    {
+      "id": "gq-int-02",
+      "concept": "quant/arithmetic/integers",
+      "prompt": "Is 0 a multiple of every integer?",
+      "answer": "Yes. n x 0 = 0 for every n, so 0 is a multiple of everything - but a factor of nothing except itself."
+    },
+    {
+      "id": "gq-fac-01",
+      "concept": "quant/arithmetic/factors-multiples",
+      "prompt": "How many factors does 36 have?",
+      "answer": "Nine. 36 = 2^2 x 3^2, so (2+1)(2+1) = 9."
+    },
+    {
+      "id": "gq-fac-02",
+      "concept": "quant/arithmetic/factors-multiples",
+      "prompt": "From a prime factorisation, how do you count the factors?",
+      "answer": "Add one to each exponent and multiply. 2^3 x 5^1 gives (3+1)(1+1) = 8."
+    },
+    {
+      "id": "gq-pri-01",
+      "concept": "quant/arithmetic/primes",
+      "prompt": "How many primes are less than 20?",
+      "answer": "Eight: 2, 3, 5, 7, 11, 13, 17, 19."
+    },
+    {
+      "id": "gq-pri-02",
+      "concept": "quant/arithmetic/primes",
+      "prompt": "Why is 1 not prime?",
+      "answer": "A prime has exactly two distinct factors. 1 has one. Excluding it is what makes prime factorisation unique."
+    },
+    {
+      "id": "gq-pri-03",
+      "concept": "quant/arithmetic/primes",
+      "prompt": "To test whether 91 is prime, how far do you divide?",
+      "answer": "Up to the square root, about 9.5. So test 2, 3, 5, 7 - and 7 divides it: 91 = 7 x 13."
+    },
+    {
+      "id": "gq-pfa-01",
+      "concept": "quant/arithmetic/prime-factorisation",
+      "prompt": "Prime factorise 360.",
+      "answer": "2^3 x 3^2 x 5."
+    },
+    {
+      "id": "gq-pfa-02",
+      "concept": "quant/arithmetic/prime-factorisation",
+      "prompt": "What does the largest power of 3 dividing 90 tell you?",
+      "answer": "90 = 2 x 3^2 x 5, so 3^2 divides it and 3^3 does not."
+    },
+    {
+      "id": "gq-gcd-01",
+      "concept": "quant/arithmetic/gcd-lcm",
+      "prompt": "What are the GCD and LCM of 12 and 18?",
+      "answer": "GCD 6, LCM 36."
+    },
+    {
+      "id": "gq-gcd-02",
+      "concept": "quant/arithmetic/gcd-lcm",
+      "prompt": "What is GCD x LCM for two numbers?",
+      "answer": "Their product. GCD(a,b) x LCM(a,b) = a x b, which gets you the second one free."
+    },
+    {
+      "id": "gq-div-01",
+      "concept": "quant/arithmetic/divisibility-rules",
+      "prompt": "How do you test divisibility by 3?",
+      "answer": "The digit sum is divisible by 3. 4,713 gives 15, so yes."
+    },
+    {
+      "id": "gq-div-02",
+      "concept": "quant/arithmetic/divisibility-rules",
+      "prompt": "How do you test divisibility by 8?",
+      "answer": "The last three digits are divisible by 8. 17,224 ends in 224 = 8 x 28, so yes."
+    },
+    {
+      "id": "gq-div-03",
+      "concept": "quant/arithmetic/divisibility-rules",
+      "prompt": "How do you test divisibility by 11?",
+      "answer": "Alternately add and subtract the digits. 918,082 gives 9-1+8-0+8-2 = 22, so yes."
+    },
+    {
+      "id": "gq-rem-01",
+      "concept": "quant/arithmetic/remainders",
+      "prompt": "What is the remainder when 7^100 is divided by 5?",
+      "answer": "1. Powers of 7 cycle mod 5 as 2, 4, 3, 1 with period 4, and 100 is a multiple of 4."
+    },
+    {
+      "id": "gq-rem-02",
+      "concept": "quant/arithmetic/remainders",
+      "prompt": "If n leaves remainder 3 on division by 7, what does 2n leave?",
+      "answer": "6. Remainders multiply: 2 x 3 = 6, which is still under 7."
+    },
+    {
+      "id": "gq-oev-01",
+      "concept": "quant/arithmetic/odd-even",
+      "prompt": "odd x odd, odd + odd, even x anything?",
+      "answer": "odd x odd = odd. odd + odd = even. even x anything = even."
+    },
+    {
+      "id": "gq-oev-02",
+      "concept": "quant/arithmetic/odd-even",
+      "prompt": "If n^2 is even, what is n?",
+      "answer": "Even. Squaring preserves parity, so an even square can only come from an even root."
+    },
+    {
+      "id": "gq-fra-01",
+      "concept": "quant/arithmetic/fractions",
+      "prompt": "1/2 + 1/3 = ?",
+      "answer": "5/6."
+    },
+    {
+      "id": "gq-fra-02",
+      "concept": "quant/arithmetic/fractions",
+      "prompt": "How do you divide by a fraction?",
+      "answer": "Multiply by its reciprocal. 3/4 divided by 2/5 = 3/4 x 5/2 = 15/8."
+    },
+    {
+      "id": "gq-fra-03",
+      "concept": "quant/arithmetic/fractions",
+      "prompt": "Which is larger, 7/9 or 8/11?",
+      "answer": "7/9. Cross-multiply: 7 x 11 = 77 beats 8 x 9 = 72."
+    },
+    {
+      "id": "gq-dec-01",
+      "concept": "quant/arithmetic/decimals",
+      "prompt": "Which fractions give terminating decimals?",
+      "answer": "Those whose denominator, in lowest terms, has only 2s and 5s in it."
+    },
+    {
+      "id": "gq-pct-01",
+      "concept": "quant/arithmetic/percentages",
+      "prompt": "What is 15% of 80?",
+      "answer": "12. Ten per cent is 8, half of that is 4."
+    },
+    {
+      "id": "gq-pct-02",
+      "concept": "quant/arithmetic/percentages",
+      "prompt": "30 is what per cent of 250?",
+      "answer": "12%. 30/250 = 3/25 = 12/100."
+    },
+    {
+      "id": "gq-pcc-01",
+      "concept": "quant/arithmetic/percent-change",
+      "prompt": "A price rises 20% then falls 20%. Where does it end?",
+      "answer": "Down 4%. 1.2 x 0.8 = 0.96 - percentage changes multiply, they do not cancel."
+    },
+    {
+      "id": "gq-pcc-02",
+      "concept": "quant/arithmetic/percent-change",
+      "prompt": "A number rises from 40 to 50. What per cent increase is that?",
+      "answer": "25%. The change is over the ORIGINAL, not the new value: 10/40."
+    },
+    {
+      "id": "gq-pcc-03",
+      "concept": "quant/arithmetic/percent-change",
+      "prompt": "Successive increases of 10% and 10% total what?",
+      "answer": "21%. 1.1 x 1.1 = 1.21."
+    },
+    {
+      "id": "gq-rat-01",
+      "concept": "quant/arithmetic/ratio-proportion",
+      "prompt": "If a:b = 3:4 and b:c = 6:5, what is a:c?",
+      "answer": "9:10. Scale b to match: a:b:c = 9:12:10."
+    },
+    {
+      "id": "gq-rat-02",
+      "concept": "quant/arithmetic/ratio-proportion",
+      "prompt": "60 sweets split 2:3:5. How many in the largest share?",
+      "answer": "30. Ten parts in all, so each part is 6."
+    },
+    {
+      "id": "gq-rte-01",
+      "concept": "quant/arithmetic/rates",
+      "prompt": "What is the one relation behind every rate problem?",
+      "answer": "rate x time = amount. Distance, work and cost are all the same equation with different nouns."
+    },
+    {
+      "id": "gq-sdt-01",
+      "concept": "quant/arithmetic/speed-distance-time",
+      "prompt": "Out at 30 mph, back at 60 mph, same road. Average speed?",
+      "answer": "40 mph, not 45. Average speed is total distance over total time, and the slow leg takes twice as long."
+    },
+    {
+      "id": "gq-sdt-02",
+      "concept": "quant/arithmetic/speed-distance-time",
+      "prompt": "Two trains 300 km apart close at 40 and 60 km/h. When do they meet?",
+      "answer": "After 3 hours. Closing speed is 100 km/h."
+    },
+    {
+      "id": "gq-wrk-01",
+      "concept": "quant/arithmetic/work-rate",
+      "prompt": "A takes 4 hours, B takes 6. Together?",
+      "answer": "2.4 hours. Rates add: 1/4 + 1/6 = 5/12, so the time is 12/5."
+    },
+    {
+      "id": "gq-wrk-02",
+      "concept": "quant/arithmetic/work-rate",
+      "prompt": "Why can you not average the two times in a work problem?",
+      "answer": "Because time is not what adds - rate is. Add the reciprocals, then invert."
+    },
+    {
+      "id": "gq-mix-01",
+      "concept": "quant/arithmetic/mixtures",
+      "prompt": "10 L at 20% acid plus 10 L at 40%. Strength?",
+      "answer": "30%. Equal volumes, so the plain average is right this once."
+    },
+    {
+      "id": "gq-avg-01",
+      "concept": "quant/arithmetic/averages",
+      "prompt": "The mean of 5 numbers is 12. One more makes it 13. What was added?",
+      "answer": "18. The total went from 60 to 78."
+    },
+    {
+      "id": "gq-avg-02",
+      "concept": "quant/arithmetic/averages",
+      "prompt": "What is the mean of the integers 1 to 100?",
+      "answer": "50.5. For evenly spaced numbers the mean is the midpoint of the ends."
+    },
+    {
+      "id": "gq-wav-01",
+      "concept": "quant/arithmetic/weighted-average",
+      "prompt": "30 students average 80, 20 average 90. Overall?",
+      "answer": "84. (30x80 + 20x90)/50 - the bigger group pulls the answer toward it."
+    },
+    {
+      "id": "gq-exp-01",
+      "concept": "quant/arithmetic/exponents",
+      "prompt": "What is 2^0?",
+      "answer": "1. Every non-zero base to the power 0 is 1."
+    },
+    {
+      "id": "gq-exp-02",
+      "concept": "quant/arithmetic/exponents",
+      "prompt": "(x^3)^4 and x^3 x x^4?",
+      "answer": "x^12 and x^7. Powers of powers multiply; powers of products add."
+    },
+    {
+      "id": "gq-exp-03",
+      "concept": "quant/arithmetic/exponents",
+      "prompt": "What is 2^-3?",
+      "answer": "1/8. A negative exponent is a reciprocal, not a negative number."
+    },
+    {
+      "id": "gq-roo-01",
+      "concept": "quant/arithmetic/roots",
+      "prompt": "What does the square root symbol mean about sign?",
+      "answer": "It is the non-negative root. sqrt(9) = 3, never -3, even though both square to 9."
+    },
+    {
+      "id": "gq-roo-02",
+      "concept": "quant/arithmetic/roots",
+      "prompt": "Simplify sqrt(50).",
+      "answer": "5 sqrt(2). Pull out the largest square factor, 25."
+    },
+    {
+      "id": "gq-abs-01",
+      "concept": "quant/arithmetic/absolute-value",
+      "prompt": "Solve |x - 3| = 5.",
+      "answer": "x = 8 or x = -2. Two cases, always."
+    },
+    {
+      "id": "gq-abs-02",
+      "concept": "quant/arithmetic/absolute-value",
+      "prompt": "Solve |x| < 4.",
+      "answer": "-4 < x < 4. Less-than becomes one band; greater-than becomes two rays."
+    },
+    {
+      "id": "gq-nml-01",
+      "concept": "quant/arithmetic/number-line",
+      "prompt": "If -1 < x < 0, how do x, x^2 and x^3 compare?",
+      "answer": "x^2 is largest, then x, then x^3. Squaring a proper fraction shrinks it; the odd power keeps the sign."
+    },
+    {
+      "id": "gq-var-01",
+      "concept": "quant/algebra/variables",
+      "prompt": "Expand (a + b)^2.",
+      "answer": "a^2 + 2ab + b^2. The middle term is what gets dropped."
+    },
+    {
+      "id": "gq-lin-01",
+      "concept": "quant/algebra/linear-equations",
+      "prompt": "Solve 3x - 7 = 14.",
+      "answer": "x = 7."
+    },
+    {
+      "id": "gq-lin-02",
+      "concept": "quant/algebra/linear-equations",
+      "prompt": "Solve (x + 2)/3 = 4.",
+      "answer": "x = 10. Multiply through first."
+    },
+    {
+      "id": "gq-sim-01",
+      "concept": "quant/algebra/simultaneous-equations",
+      "prompt": "Solve x + y = 10, x - y = 4.",
+      "answer": "x = 7, y = 3. Adding the equations kills y."
+    },
+    {
+      "id": "gq-sim-02",
+      "concept": "quant/algebra/simultaneous-equations",
+      "prompt": "When do two linear equations have no solution?",
+      "answer": "When the lines are parallel: same ratio of coefficients, different constant."
+    },
+    {
+      "id": "gq-ine-01",
+      "concept": "quant/algebra/inequalities",
+      "prompt": "What happens when you multiply an inequality by a negative?",
+      "answer": "The sign flips. -2x > 6 becomes x < -3."
+    },
+    {
+      "id": "gq-ine-02",
+      "concept": "quant/algebra/inequalities",
+      "prompt": "Can you multiply both sides by x without knowing its sign?",
+      "answer": "No. That is the single most common error in this topic - you do not know whether to flip."
+    },
+    {
+      "id": "gq-fct-01",
+      "concept": "quant/algebra/factoring",
+      "prompt": "Factor x^2 - 9.",
+      "answer": "(x - 3)(x + 3). Difference of two squares."
+    },
+    {
+      "id": "gq-fct-02",
+      "concept": "quant/algebra/factoring",
+      "prompt": "Factor x^2 + 7x + 12.",
+      "answer": "(x + 3)(x + 4). Two numbers multiplying to 12 and adding to 7."
+    },
+    {
+      "id": "gq-fct-03",
+      "concept": "quant/algebra/factoring",
+      "prompt": "Factor x^2 - 5x + 6.",
+      "answer": "(x - 2)(x - 3)."
+    },
+    {
+      "id": "gq-qua-01",
+      "concept": "quant/algebra/quadratics",
+      "prompt": "What is the discriminant, and what does it tell you?",
+      "answer": "b^2 - 4ac. Positive means two real roots, zero means one, negative means none."
+    },
+    {
+      "id": "gq-qua-02",
+      "concept": "quant/algebra/quadratics",
+      "prompt": "For ax^2 + bx + c = 0, what are the sum and product of the roots?",
+      "answer": "Sum -b/a, product c/a. Faster than the formula when the question only wants one of them."
+    },
+    {
+      "id": "gq-fun-01",
+      "concept": "quant/algebra/functions",
+      "prompt": "If f(x) = 2x + 1, what is f(f(2))?",
+      "answer": "11. f(2) = 5, then f(5) = 11 - work outwards from the inside."
+    },
+    {
+      "id": "gq-seq-01",
+      "concept": "quant/algebra/sequences",
+      "prompt": "What is the nth term of an arithmetic sequence?",
+      "answer": "a + (n-1)d. The trap is (n-1), not n."
+    },
+    {
+      "id": "gq-seq-02",
+      "concept": "quant/algebra/sequences",
+      "prompt": "Sum the first 50 positive integers.",
+      "answer": "1275. n(n+1)/2 with n = 50."
+    },
+    {
+      "id": "gq-wor-01",
+      "concept": "quant/algebra/word-problems",
+      "prompt": "What is the first move on any word problem?",
+      "answer": "Name the unknown in one sentence before writing anything. Most errors here are translation, not algebra."
+    },
+    {
+      "id": "gq-mmm-01",
+      "concept": "quant/stats/mean-median-mode",
+      "prompt": "Which of mean and median moves when one value is extreme?",
+      "answer": "The mean. The median only cares about position, which is why skewed data is reported with it."
+    },
+    {
+      "id": "gq-mmm-02",
+      "concept": "quant/stats/mean-median-mode",
+      "prompt": "Median of 3, 7, 8, 12?",
+      "answer": "7.5 - the mean of the middle two, because the count is even."
+    },
+    {
+      "id": "gq-rng-01",
+      "concept": "quant/stats/range-deviation",
+      "prompt": "Adding a value equal to the mean does what to the standard deviation?",
+      "answer": "Lowers it. Spread is unchanged but it is now divided among more values."
+    },
+    {
+      "id": "gq-rng-02",
+      "concept": "quant/stats/range-deviation",
+      "prompt": "What is the standard deviation of 5, 5, 5, 5?",
+      "answer": "Zero. No spread at all."
+    },
+    {
+      "id": "gq-set-01",
+      "concept": "quant/stats/sets",
+      "prompt": "30 do A, 20 do B, 12 do both. How many do at least one?",
+      "answer": "38. Add and subtract the overlap once: 30 + 20 - 12."
+    },
+    {
+      "id": "gq-cnt-01",
+      "concept": "quant/stats/counting",
+      "prompt": "Four shirts and three ties. How many outfits?",
+      "answer": "12. Independent choices multiply."
+    },
+    {
+      "id": "gq-per-01",
+      "concept": "quant/stats/permutations",
+      "prompt": "How many ways to order 5 distinct books?",
+      "answer": "120, which is 5!."
+    },
+    {
+      "id": "gq-per-02",
+      "concept": "quant/stats/permutations",
+      "prompt": "Arrangements of the letters in LEVEL?",
+      "answer": "60. 5! over 2! x 2! for the repeated Ls and Es."
+    },
+    {
+      "id": "gq-com-01",
+      "concept": "quant/stats/combinations",
+      "prompt": "How many 3-person teams from 8 people?",
+      "answer": "56. C(8,3) = 8x7x6 / 3x2x1."
+    },
+    {
+      "id": "gq-com-02",
+      "concept": "quant/stats/combinations",
+      "prompt": "Permutation or combination - how do you tell?",
+      "answer": "Ask whether order changes the answer. Team of three: no, so combination. Podium of three: yes, so permutation."
+    },
+    {
+      "id": "gq-pro-01",
+      "concept": "quant/stats/probability",
+      "prompt": "Two fair coins. Probability of exactly one head?",
+      "answer": "1/2. HT and TH out of four equally likely outcomes."
+    },
+    {
+      "id": "gq-pro-02",
+      "concept": "quant/stats/probability",
+      "prompt": "When is P(A and B) = P(A) x P(B)?",
+      "answer": "Only when the events are independent. Assuming it otherwise is the classic mistake."
+    },
+    {
+      "id": "gq-pro-03",
+      "concept": "quant/stats/probability",
+      "prompt": "At least one six in two rolls?",
+      "answer": "11/36. Easier as 1 minus the chance of no six: 1 - 25/36."
+    },
+    {
+      "id": "gq-lin-ang-01",
+      "concept": "quant/geometry/lines-angles",
+      "prompt": "Angles on a straight line, and around a point?",
+      "answer": "180 degrees and 360 degrees."
+    },
+    {
+      "id": "gq-tri-01",
+      "concept": "quant/geometry/triangles",
+      "prompt": "What must the third side of a triangle with sides 5 and 9 be?",
+      "answer": "Between 4 and 14, strictly. The triangle inequality, both ways."
+    },
+    {
+      "id": "gq-tri-02",
+      "concept": "quant/geometry/triangles",
+      "prompt": "Area of a triangle with base 10 and height 6?",
+      "answer": "30. Half base times height."
+    },
+    {
+      "id": "gq-rtr-01",
+      "concept": "quant/geometry/right-triangles",
+      "prompt": "Which right-triangle side ratios are worth memorising?",
+      "answer": "3-4-5, 5-12-13, 8-15-17, and the 45-45-90 and 30-60-90 shapes."
+    },
+    {
+      "id": "gq-rtr-02",
+      "concept": "quant/geometry/right-triangles",
+      "prompt": "Sides of a 30-60-90 triangle?",
+      "answer": "1 : sqrt(3) : 2, shortest opposite the 30."
+    },
+    {
+      "id": "gq-pyt-01",
+      "concept": "quant/geometry/pythagoras",
+      "prompt": "Hypotenuse of a right triangle with legs 6 and 8?",
+      "answer": "10."
+    },
+    {
+      "id": "gq-qud-01",
+      "concept": "quant/geometry/quadrilaterals",
+      "prompt": "Area of a trapezium?",
+      "answer": "The average of the parallel sides, times the height."
+    },
+    {
+      "id": "gq-cir-01",
+      "concept": "quant/geometry/circles",
+      "prompt": "Circumference and area of a circle radius r?",
+      "answer": "2 pi r and pi r^2. Mixing them up costs more marks in this topic than anything else."
+    },
+    {
+      "id": "gq-cir-02",
+      "concept": "quant/geometry/circles",
+      "prompt": "A 60-degree sector of a circle radius 6 has what area?",
+      "answer": "6 pi. One sixth of 36 pi."
+    },
+    {
+      "id": "gq-cor-01",
+      "concept": "quant/geometry/coordinate-plane",
+      "prompt": "Distance between (1,2) and (4,6)?",
+      "answer": "5. Pythagoras on a 3-4 right triangle."
+    },
+    {
+      "id": "gq-cor-02",
+      "concept": "quant/geometry/coordinate-plane",
+      "prompt": "Midpoint of (2,3) and (8,7)?",
+      "answer": "(5,5). Average each coordinate."
+    },
+    {
+      "id": "gq-slo-01",
+      "concept": "quant/geometry/slope",
+      "prompt": "Slope through (1,2) and (3,8)?",
+      "answer": "3. Rise over run: 6/2."
+    },
+    {
+      "id": "gq-slo-02",
+      "concept": "quant/geometry/slope",
+      "prompt": "Slopes of perpendicular lines?",
+      "answer": "Negative reciprocals: their product is -1."
+    },
+    {
+      "id": "gq-dsu-01",
+      "concept": "quant/reasoning/data-sufficiency",
+      "prompt": "In data sufficiency, what are you actually deciding?",
+      "answer": "Whether the question can be answered - never what the answer is. Solving all the way through is how you run out of time."
+    },
+    {
+      "id": "gq-dsu-02",
+      "concept": "quant/reasoning/data-sufficiency",
+      "prompt": "How should the two statements be tested?",
+      "answer": "Separately first, and never letting what you learned from one leak into the other. Only combine them if both fail alone."
+    },
+    {
+      "id": "gq-dsu-03",
+      "concept": "quant/reasoning/data-sufficiency",
+      "prompt": "Statement gives x^2 = 16. Is x determined?",
+      "answer": "No. x = 4 or -4. An even power hides a sign, and that is the most-used trap in the format."
+    },
+    {
+      "id": "gq-est-01",
+      "concept": "quant/reasoning/estimation",
+      "prompt": "When should you estimate rather than compute?",
+      "answer": "When the options are far apart. Answering \"roughly 12%\" in ten seconds beats an exact 12.4% in ninety."
+    }
+  ],
+  "exams": [
+    {
+      "id": "gmat",
+      "name": "GMAT Focus",
+      "blurb": "quant reasoning · no geometry",
+      "concepts": [
+        {
+          "concept": "quant/arithmetic/integers",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/factors-multiples",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/primes",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/prime-factorisation",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/gcd-lcm",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/divisibility-rules",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/remainders",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/odd-even",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/fractions",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/decimals",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/percentages",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/percent-change",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/ratio-proportion",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/rates",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/speed-distance-time",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/work-rate",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/mixtures",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/averages",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/weighted-average",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/exponents",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/roots",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/number-line",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/absolute-value",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/algebra/variables",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/algebra/linear-equations",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/algebra/simultaneous-equations",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/algebra/inequalities",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/algebra/factoring",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/algebra/quadratics",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/algebra/functions",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/algebra/sequences",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/algebra/word-problems",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/stats/mean-median-mode",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/stats/range-deviation",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/stats/sets",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/stats/counting",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/stats/permutations",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/stats/combinations",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/stats/probability",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/reasoning/data-sufficiency",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        },
+        {
+          "concept": "quant/reasoning/estimation",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "data_sufficiency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gre",
+      "name": "GRE Quant",
+      "blurb": "quant comparison and data interpretation",
+      "concepts": [
+        {
+          "concept": "quant/arithmetic/integers",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/factors-multiples",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/primes",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/prime-factorisation",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/gcd-lcm",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/divisibility-rules",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/remainders",
+          "weight": "rare",
+          "papers_in_ten": 2,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/odd-even",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/fractions",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/decimals",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/percentages",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/percent-change",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/ratio-proportion",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/rates",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/speed-distance-time",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/work-rate",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/mixtures",
+          "weight": "rare",
+          "papers_in_ten": 2,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/averages",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/weighted-average",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/exponents",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/roots",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/number-line",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/absolute-value",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/algebra/variables",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/algebra/linear-equations",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/algebra/simultaneous-equations",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/algebra/inequalities",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/algebra/factoring",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/algebra/quadratics",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/algebra/functions",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/algebra/sequences",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/algebra/word-problems",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/stats/mean-median-mode",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/stats/range-deviation",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/stats/sets",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/stats/counting",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/stats/permutations",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/stats/combinations",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/stats/probability",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/geometry/lines-angles",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/geometry/triangles",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/geometry/right-triangles",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/geometry/pythagoras",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/geometry/quadrilaterals",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/geometry/circles",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/geometry/coordinate-plane",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/geometry/slope",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        },
+        {
+          "concept": "quant/reasoning/estimation",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving",
+            "quant_comparison",
+            "data_interpretation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cat",
+      "name": "CAT Quant",
+      "blurb": "arithmetic-heavy, no data sufficiency",
+      "concepts": [
+        {
+          "concept": "quant/arithmetic/integers",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/factors-multiples",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/primes",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/prime-factorisation",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/gcd-lcm",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/divisibility-rules",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/remainders",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/odd-even",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/fractions",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/decimals",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/percentages",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/percent-change",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/ratio-proportion",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/rates",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/speed-distance-time",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/work-rate",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/mixtures",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/averages",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/weighted-average",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/exponents",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/roots",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/number-line",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/arithmetic/absolute-value",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/algebra/variables",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/algebra/linear-equations",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/algebra/simultaneous-equations",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/algebra/inequalities",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/algebra/factoring",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/algebra/quadratics",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/algebra/functions",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/algebra/sequences",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/algebra/word-problems",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/stats/mean-median-mode",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/stats/range-deviation",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/stats/sets",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/stats/counting",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/stats/permutations",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/stats/combinations",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/stats/probability",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/geometry/lines-angles",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/geometry/triangles",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/geometry/right-triangles",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/geometry/pythagoras",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/geometry/quadrilaterals",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/geometry/circles",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/geometry/coordinate-plane",
+          "weight": "common",
+          "papers_in_ten": 7,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/geometry/slope",
+          "weight": "occasional",
+          "papers_in_ten": 4,
+          "formats": [
+            "problem_solving"
+          ]
+        },
+        {
+          "concept": "quant/reasoning/estimation",
+          "weight": "core",
+          "papers_in_ten": 9,
+          "formats": [
+            "problem_solving"
+          ]
+        }
+      ]
+    }
+  ]
+}

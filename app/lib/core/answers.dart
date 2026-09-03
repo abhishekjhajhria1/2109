@@ -1,0 +1,577 @@
+/// What the core answers, as types.
+///
+/// Everything crossing the boundary is a JSON string, and **`num` decoding is
+/// the single most common cause of a blank screen in this app**. A JSON number
+/// that happens to be whole decodes as `int`, not `double`; `as double?` on it
+/// throws, the build method dies, and the reader gets grey. So there is no bare
+/// `as int?` or `as double?` anywhere below — only [_int] and [_real].
+///
+/// The second failure is quieter and did real damage: **a screen reading a field
+/// the core does not send fails silently.** `library['inbox_count']` was never
+/// sent, so *You* said "nothing yet" with five unread saves behind it. A missing
+/// key reads as a legitimate zero. Every field here was checked against a
+/// literal answer from the real core — see `test/fixtures/`, which is generated
+/// by running the core rather than written by hand.
+library;
+
+import 'dart:convert';
+
+int _int(Map<String, dynamic> m, String key) => (m[key] as num?)?.toInt() ?? 0;
+
+double _real(Map<String, dynamic> m, String key) =>
+    (m[key] as num?)?.toDouble() ?? 0;
+
+String _str(Map<String, dynamic> m, String key) => (m[key] as String?) ?? '';
+
+List<String> _strings(Map<String, dynamic> m, String key) =>
+    ((m[key] as List?) ?? const []).whereType<String>().toList(growable: false);
+
+Map<String, dynamic> _obj(String json) =>
+    jsonDecode(json) as Map<String, dynamic>;
+
+List<Map<String, dynamic>> _rows(String json) =>
+    ((jsonDecode(json) as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList(growable: false);
+
+/// The five temperatures, as the core names them on the wire.
+///
+/// Parsed from the string rather than from an index, because an enum's ordinal
+/// is not a wire format and reordering the Rust enum would silently relabel
+/// every star in the app.
+enum Heat {
+  unlit,
+  seen,
+  encoded,
+  mastered,
+  cooling;
+
+  /// The word the core sends. Unknown values fall back to [unlit] rather than
+  /// throwing: a new temperature added in the core should grey out here, not
+  /// take the screen down.
+  static Heat parse(String? wire) => switch (wire) {
+    'seen' => Heat.seen,
+    'encoded' => Heat.encoded,
+    'mastered' => Heat.mastered,
+    'cooling' => Heat.cooling,
+    _ => Heat.unlit,
+  };
+}
+
+/// Everything the Today screen shows.
+///
+/// [headline] is **already worded by the core**. A screen that composes its own
+/// sentence has made a second source of truth, and the extension will disagree
+/// with it inside a week.
+class TodayView {
+  const TodayView({
+    required this.headline,
+    required this.dueCards,
+    required this.dueMinutes,
+    required this.inboxCount,
+    required this.inboxMinutes,
+    required this.slipping,
+    required this.nextToLearn,
+    required this.census,
+    required this.exams,
+    required this.offer,
+    required this.conceptsKnown,
+    required this.mastered,
+  });
+
+  factory TodayView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    final Map<String, dynamic> rawCensus =
+        (m['census'] as Map?)?.cast<String, dynamic>() ?? const {};
+    return TodayView(
+      headline: _str(m, 'headline'),
+      dueCards: _int(m, 'due_cards'),
+      dueMinutes: _int(m, 'due_minutes'),
+      inboxCount: _int(m, 'inbox_count'),
+      inboxMinutes: _int(m, 'inbox_minutes'),
+      slipping: _int(m, 'slipping'),
+      nextToLearn: _strings(m, 'next_to_learn'),
+      census: {
+        for (final MapEntry<String, dynamic> e in rawCensus.entries)
+          Heat.parse(e.key): (e.value as num?)?.toInt() ?? 0,
+      },
+      exams: _strings(m, 'exams'),
+      offer: m['offer'] as String?,
+      conceptsKnown: _int(m, 'concepts_known'),
+      mastered: _real(m, 'mastered'),
+    );
+  }
+
+  /// The one sentence at the top. Never composed on the surface.
+  final String headline;
+
+  /// How many cards are due now.
+  final int dueCards;
+
+  /// How long they will take, in minutes. Computed by the core — a screen that
+  /// divides words by 200 has made a second source of truth.
+  final int dueMinutes;
+
+  /// Unread captures.
+  final int inboxCount;
+
+  /// How long the inbox would take to read.
+  final int inboxMinutes;
+
+  /// How many concepts are cooling.
+  final int slipping;
+
+  /// Concept ids to learn next, best first.
+  final List<String> nextToLearn;
+
+  /// How many concepts sit at each temperature. The whole sky, counted.
+  final Map<Heat, int> census;
+
+  /// Which exams this reader has chosen. **Empty means day one** — and that is
+  /// the only reliable signal for it, because a fresh core still reports cards
+  /// due from the bundled deck.
+  final List<String> exams;
+
+  /// The one feature ready to be volunteered, or null.
+  ///
+  /// **At most one, ever** — two arrivals in one sitting reads as a tutorial.
+  final String? offer;
+
+  /// How many concepts are lit at all.
+  final int conceptsKnown;
+
+  /// Fraction of the chosen exams' concepts held, 0..1.
+  final double mastered;
+
+  /// Whether this reader has told the app what they are preparing for.
+  bool get hasChosenExam => exams.isNotEmpty;
+}
+
+/// One star.
+class MapNode {
+  const MapNode({required this.id, required this.heat, required this.recall});
+
+  static List<MapNode> parseAll(String json) => [
+    for (final Map<String, dynamic> m in _rows(json))
+      MapNode(
+        id: _str(m, 'id'),
+        heat: Heat.parse(m['state'] as String?),
+        recall: _real(m, 'recall'),
+      ),
+  ];
+
+  /// The concept id. Also the seed for this star's position — the sky is a pure
+  /// function of these strings, never of a layout pass.
+  final String id;
+
+  /// Its temperature.
+  final Heat heat;
+
+  /// Probability of recall right now, 0..1.
+  final double recall;
+}
+
+/// One exam, and where this reader stands with it.
+class ExamStanding {
+  const ExamStanding({
+    required this.id,
+    required this.concepts,
+    required this.chosen,
+    required this.shares,
+  });
+
+  static List<ExamStanding> parseAll(String json) => [
+    for (final Map<String, dynamic> m in _rows(json))
+      ExamStanding(
+        id: _str(m, 'id'),
+        concepts: _int(m, 'concepts'),
+        chosen: (m['chosen'] as bool?) ?? false,
+        shares: _int(m, 'shares'),
+      ),
+  ];
+
+  /// `gmat`, `gre`, `cat`.
+  final String id;
+
+  /// How many concepts this exam examines.
+  final int concepts;
+
+  /// Whether the reader has chosen it.
+  final bool chosen;
+
+  /// How many concepts it shares with what is already chosen.
+  ///
+  /// The number that makes ADR-0003 visible to a reader: a second exam is not a
+  /// second syllabus, it is an overlay, and this says by how much.
+  final int shares;
+}
+
+/// One card, ready to be asked.
+class DueCard {
+  const DueCard({
+    required this.card,
+    required this.concept,
+    required this.prompt,
+    required this.answer,
+    required this.recall,
+    required this.lapses,
+    required this.isNew,
+    required this.schedule,
+  });
+
+  static List<DueCard> parseAll(String json) => [
+    for (final Map<String, dynamic> m in _rows(json))
+      DueCard(
+        card: _str(m, 'card'),
+        concept: _str(m, 'concept'),
+        prompt: _str(m, 'prompt'),
+        answer: _str(m, 'answer'),
+        recall: _real(m, 'recall'),
+        lapses: _int(m, 'lapses'),
+        isNew: (m['is_new'] as bool?) ?? false,
+        schedule: [
+          for (final Object? s in (m['schedule'] as List?) ?? const [])
+            if (s is Map<String, dynamic>)
+              GradeOutcome(
+                grade: _int(s, 'grade'),
+                intervalDays: _real(s, 'intervalDays'),
+                stability: _real(s, 'stability'),
+              ),
+        ],
+      ),
+  ];
+
+  /// The card id, and what a review op names.
+  final String card;
+
+  /// Which concept it belongs to.
+  final String concept;
+
+  /// The question.
+  final String prompt;
+
+  /// The answer.
+  final String answer;
+
+  /// Probability of recall now.
+  final double recall;
+
+  /// How many times it has been forgotten.
+  final int lapses;
+
+  /// Whether it has never been reviewed.
+  final bool isNew;
+
+  /// What each grade would do to the schedule.
+  final List<GradeOutcome> schedule;
+}
+
+/// What one grade would do — the interval, not the temperature (ADR-0010).
+class GradeOutcome {
+  const GradeOutcome({
+    required this.grade,
+    required this.intervalDays,
+    required this.stability,
+  });
+
+  /// 1 again, 2 hard, 3 good, 4 easy.
+  final int grade;
+
+  /// When the card would come back, in days.
+  final double intervalDays;
+
+  /// The memory stability this grade would leave behind.
+  final double stability;
+}
+
+/// The core's verdict on a concept, when a card here has earned one.
+///
+/// Parsed from the string, never an index — the same rule as [Heat]. An unknown
+/// value, and the plain "not struggling", both become null: the concept sheet
+/// says nothing rather than inventing a diagnosis, because a sentence about a
+/// person the core did not word is exactly what this app refuses to compose.
+enum Verdict {
+  /// Something underneath is missing. Repeating the card will not work; the
+  /// sheet points at the prerequisite instead.
+  missingFoundation,
+
+  /// The foundation is solid and it simply has not stuck yet. Keep going.
+  needsRepetition;
+
+  /// The word the core sends. `not_struggling` and anything unknown are null —
+  /// only the two *actionable* verdicts are surfaced, so a quiet concept says
+  /// nothing about the reader at all.
+  static Verdict? parse(String? wire) => switch (wire) {
+    'missing_foundation' => Verdict.missingFoundation,
+    'needs_repetition' => Verdict.needsRepetition,
+    _ => null,
+  };
+}
+
+/// A prerequisite: a concept another is built on, carrying its own temperature.
+class BuiltOn {
+  const BuiltOn({required this.concept, required this.heat});
+
+  /// The prerequisite's id.
+  final String concept;
+
+  /// How well the reader holds it — the same colour it has everywhere else.
+  final Heat heat;
+}
+
+/// Which exam tests a concept, and how heavily.
+class ExaminedBy {
+  const ExaminedBy({required this.exam, required this.weight});
+
+  /// `gmat`, `gre`, `cat`.
+  final String exam;
+
+  /// `core`, `common`, `occasional`.
+  final String weight;
+}
+
+/// Everything one concept's sheet shows. From `brain_concept`.
+///
+/// **[recall] and [daysSinceSeen] are nullable, and null is not zero.** The core
+/// sends null when no card here has ever been answered — there is nothing to
+/// have forgotten, and a `0` decoded from a missing key would put "0% recall,
+/// last seen today" on a concept the reader has never met. So both are `num?`
+/// and [tested] is the one question the sheet asks before drawing a figure.
+class ConceptView {
+  const ConceptView({
+    required this.concept,
+    required this.heat,
+    required this.recall,
+    required this.daysSinceSeen,
+    required this.unlocks,
+    required this.cards,
+    required this.due,
+    required this.builtOn,
+    required this.missing,
+    required this.examinedBy,
+    required this.verdict,
+  });
+
+  factory ConceptView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return ConceptView(
+      concept: _str(m, 'concept'),
+      heat: Heat.parse(m['state'] as String?),
+      // Nullable on purpose — see the class doc. Never `_real`, which would
+      // turn "never tested" into a confident zero.
+      recall: (m['recall'] as num?)?.toDouble(),
+      daysSinceSeen: (m['days_since_seen'] as num?)?.toInt(),
+      unlocks: _int(m, 'unlocks'),
+      cards: _int(m, 'cards'),
+      due: _int(m, 'due'),
+      builtOn: [
+        for (final Object? row in (m['built_on'] as List?) ?? const [])
+          if (row is Map<String, dynamic>)
+            BuiltOn(
+              concept: _str(row, 'concept'),
+              heat: Heat.parse(row['state'] as String?),
+            ),
+      ],
+      missing: _strings(m, 'missing'),
+      examinedBy: [
+        for (final Object? row in (m['examined_by'] as List?) ?? const [])
+          if (row is Map<String, dynamic>)
+            ExaminedBy(exam: _str(row, 'exam'), weight: _str(row, 'weight')),
+      ],
+      verdict: Verdict.parse(m['verdict'] as String?),
+    );
+  }
+
+  /// The concept id.
+  final String concept;
+
+  /// Its temperature.
+  final Heat heat;
+
+  /// Probability of recall now, or null if no card here was ever answered.
+  final double? recall;
+
+  /// Days since the last answer about it, or null if never tested.
+  final int? daysSinceSeen;
+
+  /// How many concepts downstream open up once this is held.
+  final int unlocks;
+
+  /// Cards testing it.
+  final int cards;
+
+  /// How many of those are due now.
+  final int due;
+
+  /// What it is built on, in the graph's stable order.
+  final List<BuiltOn> builtOn;
+
+  /// The subset of [builtOn] not warm enough to build on. Concept ids.
+  final List<String> missing;
+
+  /// Which exams test it, and how heavily.
+  final List<ExaminedBy> examinedBy;
+
+  /// The core's diagnosis, when a card here has earned an actionable one.
+  final Verdict? verdict;
+
+  /// Whether any card here has ever been answered. Gates the recall and
+  /// last-seen figures: null there means never met, not perfectly forgotten.
+  bool get tested => recall != null;
+}
+
+/// One concept on the roadmap.
+class RoadmapEntry {
+  const RoadmapEntry({
+    required this.concept,
+    required this.heat,
+    required this.unlocks,
+    required this.blockedBy,
+    required this.weight,
+  });
+
+  /// The concept id.
+  final String concept;
+
+  /// Its temperature.
+  final Heat heat;
+
+  /// How many concepts downstream depend on it. **The honest measure of what
+  /// learning something buys you.**
+  final int unlocks;
+
+  /// What has to be learned first. Empty means ready.
+  final List<String> blockedBy;
+
+  /// `core`, `common`, or how the syllabus weights it.
+  final String weight;
+}
+
+/// The roadmap: what to study, in order, with the reasons.
+class RoadmapView {
+  const RoadmapView({
+    required this.slipping,
+    required this.ready,
+    required this.blocked,
+    required this.mastery,
+    required this.total,
+    required this.exams,
+  });
+
+  factory RoadmapView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    List<RoadmapEntry> entries(String key) => [
+      for (final Object? row in (m[key] as List?) ?? const [])
+        if (row is Map<String, dynamic>)
+          RoadmapEntry(
+            concept: _str(row, 'concept'),
+            heat: Heat.parse(row['state'] as String?),
+            unlocks: _int(row, 'unlocks'),
+            blockedBy: _strings(row, 'blocked_by'),
+            weight: _str(row, 'weight'),
+          ),
+    ];
+    return RoadmapView(
+      slipping: entries('slipping'),
+      ready: entries('ready'),
+      blocked: entries('blocked'),
+      mastery: _real(m, 'mastery'),
+      total: _int(m, 'total'),
+      exams: _strings(m, 'exams'),
+    );
+  }
+
+  /// Known once, and going. Comes first because **the product leads with what
+  /// is about to be lost**, never with a countdown.
+  final List<RoadmapEntry> slipping;
+
+  /// Nothing stands in the way of these.
+  final List<RoadmapEntry> ready;
+
+  /// These are waiting on something else.
+  final List<RoadmapEntry> blocked;
+
+  /// Fraction of the chosen exams held, 0..1.
+  final double mastery;
+
+  /// How many concepts the chosen exams examine.
+  final int total;
+
+  /// Which exams this is for.
+  final List<String> exams;
+}
+
+/// One rung of the disclosure ladder, as the core holds it.
+///
+/// **The ladder is data, not control flow.** It decides only what to *volunteer*;
+/// it gates nothing. Everything on it is reachable by a reader who goes looking,
+/// and `enabled` is how they say so — nothing is held back as a reward.
+///
+/// Engine rules a surface must not work around: at most one offer at a time
+/// (two arrivals in one sitting reads as a tutorial), offered once ever,
+/// dismissed is forever, lowest rung wins, and **hidden is not absent**.
+class LadderRung {
+  const LadderRung({
+    required this.feature,
+    required this.position,
+    required this.needs,
+    required this.count,
+    required this.met,
+    required this.enabled,
+    required this.handled,
+  });
+
+  static List<LadderRung> parseAll(String json) => [
+    for (final Map<String, dynamic> m in _rows(json))
+      LadderRung(
+        feature: _str(m, 'feature'),
+        position: _int(m, 'position'),
+        needs: _str(m, 'needs'),
+        count: _int(m, 'count'),
+        met: (m['met'] as bool?) ?? false,
+        enabled: (m['enabled'] as bool?) ?? false,
+        handled: (m['handled'] as bool?) ?? false,
+      ),
+  ];
+
+  /// `highlighting`, `map`, `review_queue`, and so on.
+  final String feature;
+
+  /// Where it sits on the ladder. Position 11 is deliberately absent.
+  final int position;
+
+  /// The trigger, as a name rather than a sentence — the core renders nothing.
+  final String needs;
+
+  /// The trigger's number.
+  final int count;
+
+  /// Whether the trigger has fired.
+  final bool met;
+
+  /// Whether the reader switched it on themselves.
+  final bool enabled;
+
+  /// Whether it has already been offered or dismissed.
+  final bool handled;
+
+  /// Whether this feature should be on screen at all.
+  ///
+  /// The one question a surface asks the ladder. A feature that has not arrived
+  /// is **not in the widget tree** — never drawn locked, never greyed, never
+  /// listed as something you cannot have.
+  bool get arrived => met || enabled;
+}
+
+/// Concept id to title, as `brain_titles` sends it.
+Map<String, String> parseTitles(String json) {
+  final Map<String, dynamic> m = _obj(json);
+  return {
+    for (final MapEntry<String, dynamic> e in m.entries)
+      if (e.value is String) e.key: e.value as String,
+  };
+}
+
+/// Whether a named feature has arrived.
+bool hasArrived(List<LadderRung> ladder, String feature) =>
+    ladder.any((LadderRung r) => r.feature == feature && r.arrived);

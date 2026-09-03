@@ -1,0 +1,528 @@
+//! The library - what has been saved, and what is waiting.
+//!
+//! The second-brain half of the product. Deliberately the plainest projection in
+//! the crate: a queue's job is to be got through, not admired.
+//!
+//! # Why the backlog is measured, not counted
+//!
+//! "23 unread" tells a user nothing they can act on. "4h 20m waiting" tells
+//! them whether tonight is realistic. Read-it-later queues become graveyards
+//! precisely when their true size is invisible, so time is the unit here and
+//! count is the afterthought. See ADR-0006.
+
+use crate::ids::{CaptureId, HighlightId};
+use crate::op::{CaptureKind, HighlightColour, Op, OpKind, TextAnchor, TriageState};
+use crate::projection::knowledge::Temperature;
+use crate::projection::Projection;
+use crate::time::Timestamp;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Words a minute, for turning a length into an estimate.
+///
+/// Adult non-fiction reading sits around here. Deliberately a constant rather
+/// than something stored in the log - it should become a per-user fit from
+/// observed pace, and baking it into ops would make that impossible.
+const WORDS_PER_MINUTE: u32 = 220;
+
+/// One saved thing.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Item {
+    /// Its id.
+    pub capture: CaptureId,
+    /// Where it came from.
+    pub url: String,
+    /// Title as found.
+    pub title: String,
+    /// What kind of thing it is.
+    pub kind: CaptureKind,
+    /// Where it sits in the queue.
+    pub state: TriageState,
+    /// When it was saved.
+    pub saved_at: Timestamp,
+    /// Length of the extracted content, in words. Zero when unmeasured.
+    pub words: u32,
+    /// Live highlights inside it.
+    pub highlights: BTreeSet<HighlightId>,
+}
+
+impl Item {
+    /// Estimated minutes to read.
+    ///
+    /// Rounds up with a one-minute floor: nothing worth saving takes zero
+    /// minutes, and rounding down would let a queue quietly under-report itself.
+    /// Returns `None` for unmeasured items rather than guessing - an invented
+    /// estimate is worse than an absent one, because it silently corrupts the
+    /// queue total.
+    pub fn minutes(&self) -> Option<u32> {
+        (self.words > 0).then(|| self.words.div_ceil(WORDS_PER_MINUTE).max(1))
+    }
+
+    /// How far this item has been worked, as a temperature.
+    ///
+    /// **An item's warmth is not its concept's warmth.** A concept is warm
+    /// because you can recall it; a capture is warm because you did something
+    /// with it. Marking it up is the act that turns reading into keeping, so
+    /// the ladder is the count of live highlights - none, some, enough to have
+    /// built cards from.
+    ///
+    /// This lives here rather than on a screen because three surfaces draw
+    /// this row and a rule invented in one of them is a rule the other two
+    /// will disagree with. It was invented on the phone once, silently, and
+    /// the popup drew the same item a different colour.
+    ///
+    /// Never returns [`Temperature::Cooling`]: a saved page does not decay.
+    /// Only memory does, and the item is not the memory.
+    pub fn temperature(&self) -> Temperature {
+        match self.highlights.len() {
+            0 => Temperature::Seen,
+            1..=2 => Temperature::Encoded,
+            _ => Temperature::Mastered,
+        }
+    }
+}
+
+/// A marked range inside a capture.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Highlight {
+    /// Its id.
+    pub highlight: HighlightId,
+    /// What it lives in.
+    pub capture: CaptureId,
+    /// How to find it again after a re-render.
+    pub anchor: TextAnchor,
+    /// What the colour means.
+    pub colour: HighlightColour,
+    /// A note attached when it was made.
+    pub note: Option<String>,
+    /// When it was made.
+    pub made_at: Timestamp,
+}
+
+/// Everything saved, folded from the log.
+#[derive(Clone, Default, Debug)]
+pub struct Library {
+    items: BTreeMap<CaptureId, Item>,
+    highlights: BTreeMap<HighlightId, Highlight>,
+    /// Content hash to the captures carrying it, for duplicate detection.
+    by_content: BTreeMap<String, BTreeSet<CaptureId>>,
+}
+
+impl Projection for Library {
+    fn apply(&mut self, op: &Op) {
+        match &op.kind {
+            OpKind::CaptureSaved { capture, url, title, kind, content_hash, words } => {
+                // Captures are immutable, so a repeat save of the same id keeps
+                // the first. Re-saving is not editing.
+                if self.items.contains_key(capture) {
+                    return;
+                }
+
+                self.by_content
+                    .entry(content_hash.clone())
+                    .or_default()
+                    .insert(capture.clone());
+
+                self.items.insert(
+                    capture.clone(),
+                    Item {
+                        capture: capture.clone(),
+                        url: url.clone(),
+                        title: title.clone(),
+                        kind: *kind,
+                        state: TriageState::Inbox,
+                        saved_at: op.at,
+                        words: *words,
+                        highlights: BTreeSet::new(),
+                    },
+                );
+            }
+
+            OpKind::CaptureTriaged { capture, state } => {
+                if let Some(item) = self.items.get_mut(capture) {
+                    item.state = *state;
+                }
+            }
+
+            OpKind::HighlightAdded { highlight, capture, anchor, colour, note } => {
+                self.highlights.insert(
+                    highlight.clone(),
+                    Highlight {
+                        highlight: highlight.clone(),
+                        capture: capture.clone(),
+                        anchor: anchor.clone(),
+                        colour: *colour,
+                        note: note.clone(),
+                        made_at: op.at,
+                    },
+                );
+                if let Some(item) = self.items.get_mut(capture) {
+                    item.highlights.insert(highlight.clone());
+                }
+            }
+
+            OpKind::HighlightRemoved { highlight } => {
+                // Removed from the projection, never from the log. The original
+                // HighlightAdded op stays forever - invariant I-1.
+                if let Some(removed) = self.highlights.remove(highlight) {
+                    if let Some(item) = self.items.get_mut(&removed.capture) {
+                        item.highlights.remove(highlight);
+                    }
+                }
+            }
+
+            _ => {}
+        }
+    }
+}
+
+impl Library {
+    /// Items in one triage state, newest first.
+    ///
+    /// Newest first because an inbox read oldest-first is a guilt list. The
+    /// thing saved an hour ago is the thing still worth reading.
+    pub fn in_state(&self, state: TriageState) -> Vec<&Item> {
+        let mut items: Vec<&Item> =
+            self.items.values().filter(|item| item.state == state).collect();
+        items.sort_by(|a, b| {
+            b.saved_at.cmp(&a.saved_at).then_with(|| a.capture.cmp(&b.capture))
+        });
+        items
+    }
+
+    /// Everything waiting to be dealt with.
+    pub fn inbox(&self) -> Vec<&Item> {
+        self.in_state(TriageState::Inbox)
+    }
+
+    /// Total reading time for a set of items, in minutes.
+    ///
+    /// Unmeasured items contribute nothing, so the total is a floor rather than
+    /// a guess. Under-promising here is the safe direction.
+    pub fn minutes_in(&self, state: TriageState) -> u32 {
+        self.in_state(state).iter().filter_map(|item| item.minutes()).sum()
+    }
+
+    /// One item.
+    pub fn item(&self, capture: &CaptureId) -> Option<&Item> {
+        self.items.get(capture)
+    }
+
+    /// One highlight.
+    pub fn highlight(&self, highlight: &HighlightId) -> Option<&Highlight> {
+        self.highlights.get(highlight)
+    }
+
+    /// Live highlights inside a capture, in the order they were made.
+    pub fn highlights_in(&self, capture: &CaptureId) -> Vec<&Highlight> {
+        let mut found: Vec<&Highlight> = self
+            .highlights
+            .values()
+            .filter(|highlight| highlight.capture == *capture)
+            .collect();
+        found.sort_by(|a, b| {
+            a.made_at.cmp(&b.made_at).then_with(|| a.highlight.cmp(&b.highlight))
+        });
+        found
+    }
+
+    /// Highlights of one colour, across everything.
+    ///
+    /// [`HighlightColour::Confusing`] is the interesting query: it is a
+    /// user-authored list of what they did not understand, which is exactly
+    /// what should become cards first.
+    pub fn highlights_coloured(&self, colour: HighlightColour) -> Vec<&Highlight> {
+        self.highlights.values().filter(|highlight| highlight.colour == colour).collect()
+    }
+
+    /// Captures sharing content with something already saved.
+    ///
+    /// Matched on content hash rather than URL, so the same article saved from a
+    /// newsletter, a share link and a search result is recognised once.
+    pub fn duplicates_of(&self, capture: &CaptureId) -> Vec<CaptureId> {
+        let Some(item) = self.items.get(capture) else {
+            return Vec::new();
+        };
+        let Some(hash) = self.hash_of(&item.capture) else {
+            return Vec::new();
+        };
+        self.by_content
+            .get(&hash)
+            .map(|group| group.iter().filter(|id| *id != capture).cloned().collect())
+            .unwrap_or_default()
+    }
+
+    fn hash_of(&self, capture: &CaptureId) -> Option<String> {
+        self.by_content
+            .iter()
+            .find(|(_, group)| group.contains(capture))
+            .map(|(hash, _)| hash.clone())
+    }
+
+    /// How many things are saved, in any state.
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+
+    /// Whether nothing is saved.
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+
+    /// How many live highlights exist.
+    pub fn highlight_count(&self) -> usize {
+        self.highlights.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ids::{OpId, Seq};
+    use crate::op::PendingOp;
+
+    const DAY: i64 = 86_400_000;
+
+    #[derive(Default)]
+    struct Ops {
+        ops: Vec<Op>,
+        next: u64,
+    }
+
+    impl Ops {
+        fn push(mut self, day: i64, kind: OpKind) -> Self {
+            self.next += 1;
+            self.ops.push(
+                PendingOp::new(
+                    OpId::new(format!("op-{}", self.next)),
+                    Timestamp::from_millis(day * DAY),
+                    kind,
+                )
+                .commit(Seq::new(self.next)),
+            );
+            self
+        }
+
+        fn library(&self) -> Library {
+            Library::rebuild(self.ops.iter())
+        }
+    }
+
+    fn saved(n: u64, words: u32) -> OpKind {
+        OpKind::CaptureSaved {
+            capture: CaptureId::new(format!("cap-{n}")),
+            url: format!("https://example.test/{n}"),
+            title: format!("Item {n}"),
+            kind: CaptureKind::Article,
+            content_hash: format!("hash-{n}"),
+            words,
+        }
+    }
+
+    fn anchor() -> TextAnchor {
+        TextAnchor {
+            exact: "a:b = 3:4".into(),
+            prefix: "given ".into(),
+            suffix: " find".into(),
+            start_hint: 12,
+        }
+    }
+
+    fn highlighted(n: u64, capture: u64, colour: HighlightColour) -> OpKind {
+        OpKind::HighlightAdded {
+            highlight: HighlightId::new(format!("hl-{n}")),
+            capture: CaptureId::new(format!("cap-{capture}")),
+            anchor: anchor(),
+            colour,
+            note: None,
+        }
+    }
+
+    #[test]
+    fn saving_puts_something_in_the_inbox() {
+        let library = Ops::default().push(0, saved(1, 440)).library();
+        assert_eq!(library.inbox().len(), 1);
+        assert_eq!(library.inbox()[0].state, TriageState::Inbox);
+    }
+
+    #[test]
+    fn reading_time_rounds_up_with_a_one_minute_floor() {
+        let library = Ops::default()
+            .push(0, saved(1, 440)) // exactly 2 minutes
+            .push(0, saved(2, 441)) // 3 minutes, rounded up
+            .push(0, saved(3, 5)) // floored at 1
+            .library();
+
+        assert_eq!(library.item(&CaptureId::new("cap-1")).unwrap().minutes(), Some(2));
+        assert_eq!(library.item(&CaptureId::new("cap-2")).unwrap().minutes(), Some(3));
+        assert_eq!(library.item(&CaptureId::new("cap-3")).unwrap().minutes(), Some(1));
+    }
+
+    #[test]
+    fn an_unmeasured_item_declines_to_guess() {
+        let library = Ops::default().push(0, saved(1, 0)).library();
+        assert_eq!(library.item(&CaptureId::new("cap-1")).unwrap().minutes(), None);
+        // And contributes nothing to the total, so the queue under-promises.
+        assert_eq!(library.minutes_in(TriageState::Inbox), 0);
+    }
+
+    #[test]
+    fn the_backlog_is_measured_in_time() {
+        let library = Ops::default()
+            .push(0, saved(1, 2_200)) // 10 min
+            .push(0, saved(2, 1_100)) // 5 min
+            .library();
+        assert_eq!(library.minutes_in(TriageState::Inbox), 15);
+    }
+
+    #[test]
+    fn triaging_moves_an_item_and_its_time_out_of_the_inbox() {
+        let library = Ops::default()
+            .push(0, saved(1, 2_200))
+            .push(0, saved(2, 1_100))
+            .push(
+                1,
+                OpKind::CaptureTriaged {
+                    capture: CaptureId::new("cap-1"),
+                    state: TriageState::Later,
+                },
+            )
+            .library();
+
+        assert_eq!(library.minutes_in(TriageState::Inbox), 5);
+        assert_eq!(library.minutes_in(TriageState::Later), 10);
+    }
+
+    #[test]
+    fn the_inbox_reads_newest_first() {
+        // Oldest-first turns an inbox into a guilt list.
+        let library = Ops::default()
+            .push(0, saved(1, 100))
+            .push(5, saved(2, 100))
+            .push(2, saved(3, 100))
+            .library();
+
+        let order: Vec<&str> =
+            library.inbox().iter().map(|item| item.capture.as_str()).collect();
+        assert_eq!(order, vec!["cap-2", "cap-3", "cap-1"]);
+    }
+
+    #[test]
+    fn highlights_attach_to_their_capture() {
+        let library = Ops::default()
+            .push(0, saved(1, 500))
+            .push(1, highlighted(1, 1, HighlightColour::Important))
+            .push(2, highlighted(2, 1, HighlightColour::Confusing))
+            .library();
+
+        let item = library.item(&CaptureId::new("cap-1")).unwrap();
+        assert_eq!(item.highlights.len(), 2);
+        assert_eq!(library.highlights_in(&CaptureId::new("cap-1")).len(), 2);
+    }
+
+    #[test]
+    fn removing_a_highlight_detaches_it_from_both_sides() {
+        let library = Ops::default()
+            .push(0, saved(1, 500))
+            .push(1, highlighted(1, 1, HighlightColour::Important))
+            .push(2, OpKind::HighlightRemoved { highlight: HighlightId::new("hl-1") })
+            .library();
+
+        assert_eq!(library.highlight_count(), 0);
+        assert!(library.item(&CaptureId::new("cap-1")).unwrap().highlights.is_empty());
+        assert!(library.highlight(&HighlightId::new("hl-1")).is_none());
+    }
+
+    #[test]
+    fn confusing_highlights_can_be_pulled_out_across_everything() {
+        // The best source of first flashcards: what the user said they did not
+        // understand.
+        let library = Ops::default()
+            .push(0, saved(1, 500))
+            .push(0, saved(2, 500))
+            .push(1, highlighted(1, 1, HighlightColour::Confusing))
+            .push(1, highlighted(2, 2, HighlightColour::Important))
+            .push(1, highlighted(3, 2, HighlightColour::Confusing))
+            .library();
+
+        assert_eq!(library.highlights_coloured(HighlightColour::Confusing).len(), 2);
+        assert_eq!(library.highlights_coloured(HighlightColour::Known).len(), 0);
+    }
+
+    #[test]
+    fn duplicates_are_found_by_content_not_url() {
+        // The same article from a newsletter and from search is one article.
+        let same_content = |n: u64, url: &str| OpKind::CaptureSaved {
+            capture: CaptureId::new(format!("cap-{n}")),
+            url: url.into(),
+            title: "Ratio shortcuts".into(),
+            kind: CaptureKind::Article,
+            content_hash: "shared-hash".into(),
+            words: 800,
+        };
+
+        let library = Ops::default()
+            .push(0, same_content(1, "https://a.test/x?utm=news"))
+            .push(1, same_content(2, "https://a.test/x"))
+            .push(2, saved(3, 400))
+            .library();
+
+        assert_eq!(
+            library.duplicates_of(&CaptureId::new("cap-1")),
+            vec![CaptureId::new("cap-2")]
+        );
+        assert!(library.duplicates_of(&CaptureId::new("cap-3")).is_empty());
+    }
+
+    #[test]
+    fn re_saving_the_same_capture_keeps_the_original() {
+        // Captures are immutable; a repeat save is not an edit.
+        let library = Ops::default()
+            .push(0, saved(1, 500))
+            .push(5, {
+                let mut op = saved(1, 9_999);
+                if let OpKind::CaptureSaved { title, .. } = &mut op {
+                    *title = "Rewritten".into();
+                }
+                op
+            })
+            .library();
+
+        let item = library.item(&CaptureId::new("cap-1")).unwrap();
+        assert_eq!(item.title, "Item 1");
+        assert_eq!(item.words, 500);
+        assert_eq!(item.saved_at, Timestamp::from_millis(0));
+    }
+
+    #[test]
+    fn triaging_an_unknown_capture_is_ignored_rather_than_panicking() {
+        let library = Ops::default()
+            .push(
+                0,
+                OpKind::CaptureTriaged {
+                    capture: CaptureId::new("never-saved"),
+                    state: TriageState::Archived,
+                },
+            )
+            .library();
+        assert!(library.is_empty());
+    }
+
+    #[test]
+    fn rebuilding_gives_the_same_library() {
+        let ops = Ops::default()
+            .push(0, saved(1, 440))
+            .push(1, highlighted(1, 1, HighlightColour::Important))
+            .push(
+                2,
+                OpKind::CaptureTriaged {
+                    capture: CaptureId::new("cap-1"),
+                    state: TriageState::Later,
+                },
+            );
+
+        let first = ops.library();
+        let second = ops.library();
+        assert_eq!(first.inbox().len(), second.inbox().len());
+        assert_eq!(first.item(&CaptureId::new("cap-1")), second.item(&CaptureId::new("cap-1")));
+    }
+}

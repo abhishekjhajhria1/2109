@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Constellation</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main id="app">
+      <!-- The sliver. Present from the first frame so the popup never reflows
+           once data arrives — it opens on a keystroke and a jump would be felt. -->
+      <canvas id="sliver" class="sky" width="720" height="152" aria-hidden="true"></canvas>
+
+      <!-- ── Today: what to do now ───────────────────────────────────────── -->
+      <section id="today" class="pane on" aria-labelledby="today-title">
+        <div class="pane-head">
+          <h1 id="today-title">Today</h1>
+          <span class="label" id="today-date"></span>
+        </div>
+
+        <p class="headline" id="headline">&nbsp;</p>
+
+        <div class="census" id="census-group" hidden>
+          <div class="census-bar" id="census-bar"></div>
+          <ul class="legend" id="census-legend"></ul>
+        </div>
+
+        <!-- Skeleton rows mirror the real geometry — tile, two lines — so the
+             list does not resize the instant data lands. -->
+        <div class="rows skeleton" id="today-rows">
+          <div class="row"><span class="tile"></span><div class="row-main"><div class="row-t">&nbsp;</div><div class="row-s">&nbsp;</div></div></div>
+          <div class="row"><span class="tile"></span><div class="row-main"><div class="row-t">&nbsp;</div><div class="row-s">&nbsp;</div></div></div>
+        </div>
+
+        <!-- The companion. One observation, then what to do with the time.
+             Silence is the common case and it is correct — a companion that
+             finds something to say every day is one that is making things up,
+             so this whole block is hidden far more often than it is shown. -->
+        <div class="companion" id="companion" hidden>
+          <p class="voice" id="companion-said" hidden></p>
+          <div class="rows" id="companion-plan"></div>
+          <button class="tune" id="companion-tune" type="button">Tune this</button>
+        </div>
+
+        <div class="group" id="next-group" hidden>
+          <span class="label">Up next</span>
+          <div class="rows" id="next-rows"></div>
+        </div>
+
+        <p class="offer" id="offer" hidden></p>
+
+        <button class="primary" id="save-page" type="button">Save this page</button>
+      </section>
+
+      <!-- ── Map: the constellation ──────────────────────────────────────── -->
+      <section id="map" class="pane" aria-labelledby="map-title">
+        <div class="pane-head">
+          <h1 id="map-title">Map</h1>
+          <span class="label" id="map-count"></span>
+        </div>
+
+        <canvas id="atlas" class="sky" width="660" height="620" role="img"
+                aria-label="Your concepts, drawn by how well you know them"></canvas>
+
+        <ul class="legend inline" id="map-legend"></ul>
+
+        <p class="empty" id="map-empty" hidden>
+          An empty sky. Every concept you touch lights one star, and the warmer
+          it burns the better you know it.
+        </p>
+      </section>
+
+      <!-- ── Library: what you saved ─────────────────────────────────────── -->
+      <section id="library" class="pane" aria-labelledby="library-title">
+        <div class="pane-head">
+          <h1 id="library-title">Library</h1>
+          <span class="label" id="library-count"></span>
+        </div>
+
+        <div class="rows" id="inbox-rows"></div>
+
+        <p class="empty" id="inbox-empty" hidden>
+          Nothing saved yet. Press <kbd>Alt</kbd>+<kbd>S</kbd> on a page worth
+          keeping, or select any text and send it here.
+        </p>
+      </section>
+
+      <!-- ── Review: the only screen that takes over ─────────────────────
+           Not a pane and not a tab: a session is a mode, and a navbar you can
+           press mid-card is a navbar that loses your place. Esc is the way
+           out, and leaving costs nothing because every grade is already an
+           op on disk. -->
+      <section id="review" class="review" hidden aria-labelledby="review-title">
+        <h2 id="review-title" class="sr-only">Review</h2>
+
+        <div class="ribbon" id="ribbon" aria-hidden="true"></div>
+
+        <div class="review-head">
+          <span class="label" id="review-count"></span>
+          <button class="quit" id="review-quit" type="button">Esc to stop</button>
+        </div>
+
+        <div class="asking" id="asking">
+          <div class="qwrap">
+            <div class="qcard" id="qcard" role="button" tabindex="0" aria-expanded="false">
+              <div class="whence">
+                <span class="pip" id="q-pip"></span>
+                <span class="label" id="q-concept"></span>
+              </div>
+              <p class="q" id="q-prompt">&nbsp;</p>
+              <div class="veil" id="q-veil"><span>Space to reveal</span><span class="bar"></span></div>
+              <p class="a" id="q-answer" hidden></p>
+            </div>
+          </div>
+
+          <div class="grades" id="grades" hidden></div>
+          <p class="after-note" id="q-hint">Answer honestly. The schedule is only as good as the grade.</p>
+        </div>
+
+        <div class="closing" id="closing" hidden>
+          <canvas id="afterglow" class="sky" width="720" height="300" role="img"
+                  aria-label="Your sky after the session"></canvas>
+          <p class="headline" id="close-line">&nbsp;</p>
+          <div class="rows" id="moved"></div>
+          <p class="sub" id="close-sub"></p>
+          <button class="primary" id="close-done" type="button">Done</button>
+        </div>
+      </section>
+
+      <!-- ── Workings: how one thing works ──────────────────────────────
+           A mode like Review, and for the opposite reason: Review takes over
+           because you must not lose your place, this takes over because it has
+           its own place to lose. Every name on it opens its own page, so the
+           trail is the navigation and the navbar underneath would be lying
+           about where you are. -->
+      <section id="workings" class="workings" hidden aria-labelledby="workings-title">
+        <div class="workings-head">
+          <button class="back" id="workings-back" type="button" hidden></button>
+          <button class="quit" id="workings-close" type="button">Close</button>
+        </div>
+
+        <div class="workings-body" id="workings-body">
+          <div class="subject">
+            <span class="pip" id="workings-pip"></span>
+            <h2 id="workings-title" tabindex="-1">&nbsp;</h2>
+          </div>
+          <p class="you" id="workings-you"></p>
+
+          <p class="gapline" id="workings-gap" hidden></p>
+
+          <div id="workings-sections"></div>
+
+          <p class="empty" id="workings-empty" hidden>
+            Nothing is connected to this yet. Concepts arrive with a syllabus and
+            grow as you read — this page fills itself in as they do.
+          </p>
+
+          <ul class="legend inline" id="workings-legend"></ul>
+        </div>
+      </section>
+
+      <!-- ── Tuning the companion ────────────────────────────────────────
+           Three questions, and the app asks all of them out loud rather than
+           deciding any of them. The third one is the reason this screen is a
+           screen: consent to use an activity signal is not something to bury
+           in a settings list, and the answer becomes an op so it is auditable
+           a year later. -->
+      <section id="setup" class="setup" hidden aria-labelledby="setup-title">
+        <div class="workings-head">
+          <h2 id="setup-title" class="setup-title">The companion</h2>
+          <button class="quit" id="setup-close" type="button">Done</button>
+        </div>
+
+        <div class="setup-body">
+          <section class="part">
+            <span class="label">What are you preparing for?</span>
+            <div class="choices" id="exam-choices" aria-label="Exams"></div>
+            <p class="sub">
+              Every concept the exam covers becomes a star — unlit until you
+              touch it, so you can see the whole of it from day one. The choice
+              is part of your log, so it is already true on your other devices.
+            </p>
+          </section>
+
+          <section class="part">
+            <span class="label">How should it talk to you?</span>
+            <div class="choices" id="tone-choices" role="radiogroup"
+                 aria-label="Tone"></div>
+            <p class="sub" id="tone-sample">&nbsp;</p>
+          </section>
+
+          <section class="part">
+            <span class="label">When do you mean to work?</span>
+            <div class="choices days" id="day-choices" aria-label="Days"></div>
+            <div class="dials">
+              <label class="dial">
+                <span>around</span>
+                <select id="routine-hour"></select>
+              </label>
+              <label class="dial">
+                <span>for</span>
+                <select id="routine-minutes"></select>
+              </label>
+            </div>
+            <p class="sub">
+              It will say at most one thing a day, inside that window, and only
+              when it has something true to say. Leave every day off and it
+              never speaks first.
+            </p>
+          </section>
+
+          <section class="part">
+            <span class="label">May it notice when you are free?</span>
+            <div class="choices" id="watch-choices" role="radiogroup"
+                 aria-label="Activity"></div>
+            <p class="sub">
+              Chrome can tell the extension that your machine went from idle to
+              active — nothing about which apps you use, which sites you visit,
+              or what you are doing. It is off until you turn it on, and you can
+              turn it back off here.
+            </p>
+          </section>
+
+          <section class="part">
+            <span class="label">Your record</span>
+            <div class="choices">
+              <button class="choice" id="export-btn" type="button">Save a copy</button>
+              <button class="choice" id="import-btn" type="button">Restore a copy</button>
+            </div>
+            <input id="import-file" class="hidden-file" type="file"
+                   accept="application/json,.json" aria-label="Choose an archive" />
+            <p class="sub" id="archive-note">
+              Everything you have saved, read and reviewed, as one plain JSON
+              file you can open in anything. Restoring merges — it never
+              replaces what is already here, and the same file twice does
+              nothing the second time.
+            </p>
+          </section>
+        </div>
+      </section>
+
+      <nav class="navbar" role="tablist" aria-label="Sections">
+        <button class="nav-btn" role="tab" aria-selected="true" aria-controls="today"
+                data-pane="today" type="button">
+          <span class="dot"></span>Today
+        </button>
+        <button class="nav-btn" role="tab" aria-selected="false" aria-controls="map"
+                data-pane="map" type="button">
+          <span class="dot"></span>Map
+        </button>
+        <button class="nav-btn" role="tab" aria-selected="false" aria-controls="library"
+                data-pane="library" type="button">
+          <span class="dot"></span>Library
+        </button>
+      </nav>
+    </main>
+
+    <p id="fault" class="fault" hidden></p>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

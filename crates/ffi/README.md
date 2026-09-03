@@ -1,0 +1,90 @@
+# ffi
+
+The C ABI. What iOS, Android and desktop call.
+
+Plain `extern "C"` with JSON strings — no UniFFI, no flutter_rust_bridge, no
+code generator in the build. See ADR-0019.
+
+## Owns
+
+Turning `brain-wire`'s functions into a C ABI, and nothing else.
+
+## Does NOT own
+
+- **Any decision.** Those are in `brain-core`.
+- **The wire format.** That is `brain-wire`, so the phone and the extension
+  return byte-identical answers. A DTO defined here would be a second contract.
+- **Storage policy.** `brain_open` gives an app a durable log via
+  `brain-store` — no SQLite, no persistence code in Swift or Kotlin. What it
+  does not own is *where*: the app picks the path.
+
+## The three rules
+
+1. **Every non-null `char *` returned must be freed** with `brain_string_free`.
+   Payloads and error messages alike, no exceptions.
+2. **Null means failure.** `brain_last_error` says why, and that string must be
+   freed too.
+3. **Every pointer argument may be null** and returns a failure, never a crash.
+
+`include/brain.h` states these where a caller will actually meet them.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `src/lib.rs` | The boundary. Every function is one `brain_wire::` call plus pointer handling. |
+| — | `brain_open` also carries a `brain_store::FileLog` and writes through on every append. |
+| `include/brain.h` | Hand-written header. Where a Swift or Kotlin developer meets the rules. |
+| `tests/header.rs` | Fails if the header and the crate disagree about which functions exist. |
+
+## Traps
+
+- **`catch_unwind` does not save you in release.** The workspace sets
+  `panic = "abort"`, so an aborting panic cannot be caught and a panic in the
+  core takes the host app down. The wrapping is still correct — it holds in
+  debug and test builds, and it means nothing needs revisiting if that profile
+  changes — but the real protection is that the core must not panic. See
+  ADR-0019.
+- **The lib is named `brain`, not `brain_ffi`.** So the artefacts are
+  `libbrain.a` and `libbrain.so`, which is what an Xcode or Gradle build
+  expects. From Rust the crate is `brain`; `brain-ffi` is only the package name.
+- **`brain_refit` returning the JSON `null` is a success.** It means there is
+  not enough history yet, or the fitted curve was no better than the default.
+  A null *pointer* is the failure; the four bytes `null` are an answer.
+- **`brain_load` takes the schema the ops were WRITTEN at**, not the current
+  one. Passing `brain_schema_version()` for an old store skips the migration
+  and the ops fail to decode. Store the version alongside the ops.
+- **Persist what `brain_append` returns, not what you passed in.** The reply
+  carries the sequence number; the argument does not.
+- **`brain_may_watch` returns false for a null handle.** Deliberate: rule 4 of
+  `AGENTS.md` says no signal is read without a recorded grant, and a broken
+  handle has certainly not granted anything.
+
+## Tests
+
+```bash
+cargo test -p brain-ffi        # 13 unit + 2 header tests
+
+# Prove it is portable (needs no NDK or Xcode - it does not link)
+cargo check -p brain-ffi --target aarch64-apple-ios
+cargo check -p brain-ffi --target aarch64-linux-android
+```
+
+The unit tests cover the whole hostile surface: a null handle into every entry
+point, a null string into every one that takes one, a failure followed by
+`brain_last_error`, a success clearing a stale error, panic containment, and a
+full export/import round trip through the C boundary.
+
+`the_c_and_wasm_boundaries_return_identical_bytes` is the important one. It
+drives the same log through this crate and through `brain-wasm` and compares
+the actual strings — I-9 as a test rather than a promise.
+
+**Never linked or run on a device.** Both targets type-check, which proves
+there is no host dependency. Nothing here has been built into an `.a` or an
+`.so`, loaded by an app, or executed on hardware. See
+[docs/runbooks/build-for-mobile.md](../../docs/runbooks/build-for-mobile.md).
+
+## Related
+
+ADR-0002 (three surfaces), ADR-0019 (one wire format, two boundaries),
+ADR-0018 (the archive). Upstream: `crates/wire`, `crates/core`.

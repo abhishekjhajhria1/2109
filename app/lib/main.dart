@@ -1,0 +1,207 @@
+/// The root, and the four things it does that a `MaterialApp` would have done
+/// differently and worse.
+///
+/// 1. **`WidgetsApp`, not `MaterialApp`.** Material arrives carrying a seed
+///    colour and paints selection, focus and every default control with it. In
+///    this product colour means a learning temperature and nothing else, and
+///    deleting Material is the only way to make that enforceable rather than
+///    aspirational.
+/// 2. **Text scaling is clamped, never disabled.** `withNoTextScaling` makes
+///    Dynamic Type and Android's font-size setting do nothing at all, and it is
+///    invisible unless somebody changes the setting — which a developer rarely
+///    does and a reader with poor eyesight always has.
+/// 3. **The two status-bar flags are named after opposite things.** iOS's
+///    `statusBarBrightness` describes the *background*; Android's
+///    `statusBarIconBrightness` describes the *icons*. Set both to the same
+///    value and one platform's status bar goes invisible.
+/// 4. **Portrait is locked on phones and freed above 600pt**, measured on the
+///    shortest side. An unconditional lock overrides the plist and portrait-locks
+///    a tablet.
+library;
+
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'core/view.dart';
+import 'design/chrome.dart';
+import 'design/metrics.dart';
+import 'design/skin.dart';
+import 'design/tokens.dart';
+import 'design/type.dart';
+import 'screens/arrival.dart';
+import 'screens/map.dart';
+import 'screens/path.dart';
+import 'screens/review.dart';
+import 'screens/today.dart';
+import 'screens/you.dart';
+import 'shell/navbar.dart';
+import 'shell/prefs.dart';
+import 'shell/shell.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  _lockOrientationForPhones();
+  runApp(const ConstellationApp());
+}
+
+/// Portrait on a phone, free on anything larger.
+///
+/// The shortest side, from the platform dispatcher rather than from a
+/// `MediaQuery` that does not exist yet at this point in startup. A tablet is
+/// not a device check — it is a window wider than 600pt in both orientations,
+/// which is the same ruler every layout in this app uses.
+void _lockOrientationForPhones() {
+  final view = PlatformDispatcher.instance.views.first;
+  final Size size = view.physicalSize / view.devicePixelRatio;
+  final double shortest = size.shortestSide;
+  if (shortest > 0 && shortest < 600) {
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+  }
+}
+
+/// The app.
+class ConstellationApp extends StatelessWidget {
+  const ConstellationApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return WidgetsApp(
+      // No `home`, no `routes`, no `onGenerateRoute` — which is what keeps
+      // `WidgetsApp` from installing a Navigator. Sheets are a stack the shell
+      // owns; there are no routes in this app.
+      color: Palette.light.ground,
+      debugShowCheckedModeBanner: false,
+      builder: (BuildContext context, Widget? _) => const _Themed(),
+    );
+  }
+}
+
+class _Themed extends StatelessWidget {
+  const _Themed();
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark =
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final Palette palette = dark ? Palette.dark : Palette.light;
+
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: const Color(0x00000000),
+        // Android: describes the ICONS. Dark ground wants light icons.
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        // iOS: describes the BACKGROUND. Dark ground is a dark background.
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: const Color(0x00000000),
+        systemNavigationBarIconBrightness: dark
+            ? Brightness.light
+            : Brightness.dark,
+      ),
+    );
+
+    // The sky's style is shared above both the Map and You, and above the core
+    // so a re-read never resets which way the reader is looking at their sky.
+    return SkyStyleHost(
+      child: Chrome(
+        palette: palette,
+        child: CoreHost(
+          loading: ColoredBox(color: palette.ground),
+          failed: (BuildContext context, String reason) => _Failed(reason),
+          child: (BuildContext context, CoreView view) => Shell(
+            // Nothing is ever drawn locked. Map is absent from the bar until the
+            // core says it has arrived, and on day one there is **no bar at all**:
+            // one decision, nowhere else to go, so navigation would be three tabs
+            // pointing at screens with nothing on them yet. The shell draws no bar
+            // for a single destination, so this list is the whole rule.
+            destinations: [
+              Dest.today,
+              if (view.today.hasChosenExam) ...[
+                Dest.path,
+                if (view.mapArrived) Dest.map,
+                Dest.you,
+              ],
+            ],
+            build: (BuildContext context, Dest dest) =>
+                _screen(context, dest, view),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The core could not be opened at all.
+///
+/// A real screen rather than a crash: the reader is told plainly what happened
+/// and what it means, because a blank app teaches nobody anything. Every failure
+/// on the way to a working screen ends here.
+class _Failed extends StatelessWidget {
+  const _Failed(this.reason);
+
+  final String reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(M.margin),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'The core did not open.',
+              style: Typo.title(context).copyWith(color: p.ink),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Nothing has been lost — the log is a text file and it is still '
+              'there. This is what the core said:',
+              style: Typo.body.copyWith(color: p.inkSoft),
+            ),
+            const SizedBox(height: 14),
+            Text(reason, style: Typo.numeral.copyWith(color: p.inkFaint)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Widget _screen(
+  BuildContext context,
+  Dest dest,
+  CoreView view,
+) => switch (dest) {
+  // Day one is the exam picker, and `exams.isEmpty` is the only reliable signal
+  // for it — a fresh core still reports ten cards due from the bundled deck.
+  Dest.today when !view.today.hasChosenExam => Arrival(
+    exams: view.exams,
+    onChoose: (String exam) => CoreHost.actOn(
+      context,
+    ).act((brain) => brain.chooseExam(exam, DateTime.now())),
+  ),
+  Dest.today => Today(
+    view: view,
+    // Only tappable once the Map exists to open. A gesture that goes nowhere is
+    // worse than no gesture, and "nothing is drawn locked" applies to
+    // affordances as much as to rows.
+    onOpenMap: view.mapArrived
+        ? () => ShellScope.of(context).go(Dest.map)
+        : null,
+    // Review is a mode, not a destination: pushed over everything, full-bleed,
+    // with no navbar to slip out through mid-answer.
+    onReview: () =>
+        ShellScope.of(context).pushSheet((BuildContext _) => const Review()),
+  ),
+  Dest.path => PathScreen(view: view),
+  Dest.map => MapScreen(view: view),
+  Dest.you => You(view: view),
+};

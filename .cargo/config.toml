@@ -1,0 +1,22 @@
+# Android cross-compilation.
+#
+# The NDK supplies the linker; rustc supplies everything else. The number in
+# each linker name is the **minimum API level** the .so will run on, and it must
+# match `minSdkVersion` in the app or the app installs on devices the library
+# refuses to load on.
+#
+# 24 is Android 7.0 (2016). Flutter's own floor is 21; 24 is where 64-bit
+# `dlopen` behaviour and the `getrandom` syscall stop needing special cases.
+#
+# The path is absolute and machine-specific, which is why this file is not
+# something to copy blindly - regenerate it with
+# `docs/runbooks/build-for-mobile.md` on a new machine.
+
+[target.aarch64-linux-android]
+linker = "C:/Users/jhajh/AppData/Local/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/bin/aarch64-linux-android24-clang.cmd"
+
+[target.armv7-linux-androideabi]
+linker = "C:/Users/jhajh/AppData/Local/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/bin/armv7a-linux-androideabi24-clang.cmd"
+
+[target.x86_64-linux-android]
+linker = "C:/Users/jhajh/AppData/Local/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/bin/x86_64-linux-android24-clang.cmd"

@@ -1,0 +1,129 @@
+# extension
+
+The capture surface. MV3, plain ES modules, **no bundler and no npm install** —
+load the folder unpacked and it runs.
+
+That was a deliberate choice. A build step is one more thing to be broken at 2am,
+and nothing here is large enough to need one. The only compiled artefact is the
+WASM core, and that has its own command.
+
+## Owns
+
+Getting things out of a web page and into the op log, and showing the user what
+is waiting.
+
+## Does NOT own
+
+- **Any decision.** Reading time, the disclosure ladder, temperatures, duplicate
+  detection — all of it happens in `brain-core`. This code renders answers.
+- **The op schema.** Ops are constructed here but defined in the core. When a
+  shape is easy to get wrong, the core exports a builder (`captureSavedOp`)
+  rather than trusting hand-written JSON.
+- **Sync.** Everything is local. The server does not exist yet.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `manifest.json` | MV3 manifest. Note the `wasm-unsafe-eval` CSP — without it the worker cannot instantiate the core. |
+| `src/background.js` | The service worker. The only context that talks to the core. |
+| `src/content.js` | Runs in the page: extraction, the selection button, the toast. |
+| `src/popup.html/css/js` | Today, Map and Library, plus the glass navbar, and the two modes that cover them: Review and Workings. |
+| `src/lib/db.js` | IndexedDB. A filing cabinet with no opinions. |
+| `src/lib/extract.js` | Readable-content heuristic and hashing. |
+| `src/lib/ulid.js` | Id minting. Happens here because it needs randomness. |
+| `icons/` | Generated. Run `node tools/make-icons.cjs`; do not hand-edit. |
+| `tools/make-icons.cjs` | Draws the icons. `chrome.notifications` needs one or the companion is mute. |
+| `vendor/brain/` | Built WASM. Regenerate it; do not edit it. Built from `crates/wasm`, an adapter over `crates/wire`. |
+| `test/smoke.cjs` | Proves the WASM bridge works from JavaScript. |
+| `test/wiring.cjs` | Compares the manifest against the code. Needs no build. |
+| `test/preview.cjs` | Builds a design gallery from the real stylesheet, so it cannot drift. |
+| `test/cost.cjs` | What the core costs to run. Not in CI; run it when you change a fold. |
+| `test/worker.cjs` | Runs `background.js` for real, against a fake `chrome` and a fake IndexedDB. |
+
+## Build and run
+
+```bash
+# 1. Build the core into vendor/ (from crates/wasm)
+wasm-pack build --target web --out-dir ../../extension/vendor/brain \
+  --out-name brain --release
+
+# 2. chrome://extensions -> Developer mode -> Load unpacked -> this folder
+```
+
+Full instructions, including how to read the service worker's console, are in
+[docs/runbooks/build-and-load-the-extension.md](../docs/runbooks/build-and-load-the-extension.md).
+
+## Traps
+
+- **The service worker is ephemeral.** Chrome kills it after ~30s idle. It holds
+  no state between wakes; every message replays the whole op log from IndexedDB
+  first. That is cheap and it is the architecture working, not a workaround.
+- **`return true` in the message listener is load-bearing.** Remove it and every
+  async reply silently becomes `undefined` in the popup, with no error anywhere.
+- **The selection button listens on `mousedown`, not `click`.** A click collapses
+  the selection before the handler runs, so the thing being saved is gone.
+- **`content/` is generated.** `node app/tool/sync-content.cjs` copies the
+  syllabus from `content/` at the repo root. An unpacked extension cannot
+  reach outside its own directory, so it needs a copy — and until it had one
+  the worker ran on an empty graph: no map, no prerequisites, no deck, no
+  syllabus, every one of which looks like a bug in the extension rather than
+  a file nobody shipped. `--check` fails if the copy is stale; the worker
+  harness asserts it arrived.
+- **`vendor/brain/` is generated.** wasm-pack writes a `.gitignore` in there;
+  the files must exist on disk for an unpacked load, but they are build output.
+- **An author `display` outranks the UA sheet's `[hidden]`.** Any element given
+  `display:` in `popup.css` needs its own `[hidden] { display: none }` or
+  `element.hidden = true` does nothing at all. `wiring.cjs` derives the list of
+  elements needing this from the markup rather than holding one, because a
+  hand-kept list goes stale exactly when someone adds the overlay that needed it.
+- **The alarm listener must stay at the top level of the worker.** Registering
+  `chrome.alarms.onAlarm` after an `await` misses the event on a cold start,
+  which is most of them — the worker is dead until the alarm wakes it.
+- **The companion is silent most days and that is correct.** At most one
+  unprompted notification a day, only inside the routine the user set, and only
+  when a cue actually fires. No routine means it never speaks first.
+- **Activity signals are gated on an op, not on the manifest.** The `idle`
+  permission means the API *can* be called; `brain.mayWatch()` says the user
+  agreed that it *should* be. Check the second one.
+- **Opening a workings page can write an op.** The first time a concept's page is
+  opened it records a `Seen` touch, which is what makes reading light stars. No
+  page content is stored - the op says only that this concept was read about.
+- **Export and import live in the popup, not the worker.** A service worker has
+  no DOM, so no `URL.createObjectURL` and no anchor to click. Doing it from the
+  worker would need the `downloads` permission - a third broad permission for
+  one button. The popup makes the blob and reads the file; the worker only
+  talks to the core. See ADR-0018.
+- **The file input is clipped, not `display: none`.** Hiding it outright takes
+  it and its label out of the accessibility tree, so the only control for
+  restoring a backup would be invisible to a screen reader. `.hidden-file` in
+  `popup.css` clips it instead: unseen, still focusable, still announced.
+- **Errors from the core arrive as thrown strings**, not `Error` objects — see
+  the note in `crates/wasm/src/lib.rs` on why. Wrap them at the call site.
+
+## Tests
+
+```bash
+node --check src/background.js      # after copying to .mjs; see the runbook
+node extension/test/smoke.cjs       # needs the nodejs-target build first
+node extension/test/worker.cjs      # runs the worker itself; same build
+```
+
+**Still not verified in a browser**, but no longer entirely unrun. `worker.cjs`
+executes the real `background.js` against a fake `chrome` and a fake IndexedDB,
+so the module graph, the top-level listener registration, every message handler
+and the save → persist → restart → replay cycle are all exercised. It caught
+nothing in the worker on its first green run, and it demonstrably catches the
+one severe bug this project has had — reintroduce it and ten checks fail.
+
+What remains genuinely unproven is everything the fakes stand in for: WASM init
+inside a real service worker, content-script injection, real IndexedDB, and
+Chrome's own lifecycle. Treat the first real load as a debugging session, not a
+demo — just a shorter one than before.
+
+## Related
+
+ADR-0002 (surfaces hold no logic), ADR-0005 (op schema), ADR-0006 (word counts),
+ADR-0009 (both surfaces designed first), ADR-0013 (the workings surface),
+ADR-0018 (the archive).
+Upstream: `crates/wasm`, `crates/core`.

@@ -1,0 +1,250 @@
+# Glossary
+
+**This is the most important document in the repository.**
+
+Half the words below sound interchangeable in English and are strictly distinct
+here. Using the wrong one produces code that compiles, passes review, and is
+wrong. If you introduce a new term, add it here in the same change.
+
+If you are an AI agent: do not invent synonyms. Use exactly these words.
+
+---
+
+## Content the user brings in
+
+**Capture**
+Raw source material the user explicitly saved: a clipped article, a video, a
+highlighted selection, a PDF. **Immutable.** We never edit a Capture — it is a
+record of what the world said. Annotations point *at* it; they don't change it.
+
+**Item**
+A Capture as it appears in the user's queue, with triage state (inbox / later /
+archived), estimated time, and reminders. One Capture, one Item. "Item" is the
+*queue-facing* view; "Capture" is the *content-facing* one.
+
+**Highlight**
+A user-marked range inside a Capture. Has an anchor (so it survives re-rendering),
+an optional colour with meaning, and an optional attached note.
+
+## Content the user writes
+
+**Note**
+A user-authored markdown document. Editable, versioned through ops. Distinct from
+a Capture: the user wrote it.
+
+**Block**
+An individually addressable unit inside a Note or Capture — a paragraph, a list
+item, a heading. Has a **stable ID** that survives edits to surrounding blocks.
+Blocks are what Cards and Highlights anchor to. **Not** a synonym for "paragraph"
+in the display sense.
+
+## Knowledge
+
+**Concept**
+A unit of knowledge, **exam-agnostic**. "Time, Speed & Distance." "Bayes'
+Theorem." Concepts are global and shared across all exams and all users — there
+is exactly one "Time, Speed & Distance" in the system. Concepts are the nodes of
+the knowledge DAG.
+
+**Edge**
+A *typed* relation between two Concepts. Types: `requires` (prerequisite),
+`part-of`, `example-of`, `contradicts`. An untyped "these are related" link is
+not an Edge — that's what made Obsidian's graph useless. Every Edge has a type.
+
+**Syllabus Node**
+An **exam-specific overlay onto a Concept**. Says: is this in scope for GMAT?
+what weight? what question formats? what PYQ frequency? One Concept can have a
+Syllabus Node for GMAT, GRE, and CAT simultaneously, each with different weights.
+**A Syllabus Node is not a Concept.** This distinction is the reason we can
+support several exams without triplicating content.
+
+**Knowledge Graph**
+The Concepts + Edges, as a whole. Global structure, per-user state.
+
+**Workings**
+One Concept's page: what it stands on, what it is made of, what illustrates it,
+and what else runs on the same principles - every one of them drawn at *this*
+reader's Temperature. A Workings page is a **query**, not content: there is no
+authored article anywhere, the graph is the article. Named for Macaulay's *The
+Way Things Work*, and it is the surface a user can arrive at with no goal. See
+ADR-0013.
+
+**Gap**
+A principle a Workings page stands on that this reader does not hold - `Unlit`,
+`Seen` or `Cooling`, since none of the three is safe to build an explanation on.
+A Gap is **named, never a gate**: the page renders in full and says which part
+will not land yet. Deliberately the same test as `missing_prerequisites`, so the
+explainer and the review diagnosis can never tell a user two different stories
+about the same hole.
+
+## Learning state
+
+**Card**
+A single review item — a prompt and an expected recall — anchored to a Concept
+and usually to a Block. Scheduled by FSRS. A Card is not a Note and not a Concept.
+
+**Review**
+One attempt at a Card, with a grade. Recorded as an op. Never deleted.
+
+**Mastery**
+**Derived**, per-user, per-Concept. Computed from the op log — never stored as
+truth, always recomputable. Roughly: exposure + encoding + recall success +
+decay since last successful recall.
+
+**Decay**
+The FSRS-modelled prediction that a user has forgotten a Concept. Drives the
+review queue and dims nodes in the graph view.
+
+**Roadmap**
+A user's personal ordered traversal of the Concept DAG, filtered by their chosen
+exam(s) and ordered by what unlocks the most. Derived, not stored. **Not** the
+same as a Syllabus — the Syllabus is the exam's fixed content; the Roadmap is
+this user's path through it.
+
+## The companion
+
+**Companion**
+The tier that decides *what is worth saying and when*, over a core that decides
+what is true. It computes nothing about the user's knowledge itself — it reads
+the projections and judges the moment. See ADR-0015.
+
+**Notice**
+One observation the Companion can make, **carrying the evidence that produced
+it**: `KnownButSlow { concept, pace_ms, typical_ms }`, never a bare sentence.
+Every Notice must be provable from a projection. If you cannot write the query,
+it is an opinion, and the Companion does not have opinions.
+
+A Notice is made **once, ever** — recorded as a `NoticeShown` op, exactly as a
+`FeatureOffered` op spends a rung of the ladder.
+
+**Tone**
+How the Companion talks: `plain`, `warm`, `roast`. The user's choice, recorded,
+never inferred. **Tone changes only the wording** — never which Notice fires and
+never what is true. That separation is the whole reason a sharp voice is safe.
+
+**Routine**
+When the user said they mean to work: days, hour, minutes. It is the whole of
+the Companion's right to speak first — with no Routine it waits to be opened.
+Not a schedule the app enforces; a window in which it is welcome.
+
+**Archetype**
+The shape of how somebody studies: `Magpie`, `Crammer`, `Steady`, `Deliberate`.
+**Derived, never stored** — there is no op for it, because it is not a fact
+about the user but a reading of their behaviour that must change when the
+behaviour does. It shapes what gets *offered* and which Tone the setup screen
+leads with. It never decides what is true and never gates a Notice. See
+ADR-0017.
+
+**Fit**
+Fitting the forgetting curve's shape (`w[20]`) to one person's own review
+history. **The one thing in the system that genuinely gets better with use** —
+not a threshold calibrated to somebody, but the memory model itself refitted to
+the person it is modelling. Deterministic, on-device, no model call. Iterative:
+each rebuild changes the stabilities the next fit sees. See ADR-0017.
+
+**Budget**
+How much work a Fit may do, **counted in steps and never in milliseconds**. A
+time-boxed optimiser would give a fast phone and a slow one different answers
+from the same log, which is I-4 and I-9 broken in a way that only shows up as
+two devices disagreeing about what is due. The core is told how much work to do;
+the caller decides when it is affordable.
+
+**Rapport**
+How well the app knows someone: `New`, `Familiar`, `Known`, counted in **days
+they actually showed up** — never days since install. It gates Notices, and the
+gate is an *honesty* gate rather than pacing: a Notice above `New` is one whose
+evidence cannot exist for a stranger. Nobody has a best hour after four reviews.
+See ADR-0016.
+
+**Plan**
+The Companion's answer to "what should I do with the next N minutes": at most
+four Suggestions, best first, nothing that does not fit, at most one of each
+kind. A list of everything that fits is not a Plan.
+
+## The party
+
+**Party**
+The people a reader has pinned. Uncapped, **alphabetical and nothing else**, and
+absent from the screen entirely when it is empty — there is no empty state and no
+invitation to recruit. It carries no total and no rank at any length, because
+the moment two numbers sit next to each other one of them is losing. ADR-0033.
+
+**Partner**
+One person in the Party, held as an id and *the name this reader calls them*.
+The name rides on the `PartnerPinned` op rather than being fetched, so a row
+still draws with the server unreachable.
+
+**Peer**
+A *device* that trades ops or blobs directly with another device on the same
+network (ADR-0012). **Not a Partner.** A Partner is a person you can see; a Peer
+is a machine you sync with, and one of your own phones is a Peer while never
+being a Partner. Getting these two words the wrong way round produces code that
+authenticates a person and trusts a device, or the reverse.
+
+**Liveness**
+Whether a Partner showed up, to **day resolution and no finer** — "showed up
+today", "last here Tuesday", and nothing else expressible. It is a server answer
+that a surface caches. **It is not an op, not a projection and not on disk.**
+`docs/phone.md` proposed a `PartnerSeen` op for a fortnight; ADR-0033 §1 rejects
+it, because an append-only record of somebody else's study habits would sit in
+your archive export forever with no way for them to withdraw it.
+
+**Grain**
+How much of your graph the Party may see: `nothing`, `shape` (which concepts,
+and how they connect, in one ink) or `warmth` (the same, plus how well each is
+held). One switch for the whole Party; the per-person control is removing the
+person. **The default is the absence of the op**, so a log that has never
+carried a `SharingAllowed` shares nothing.
+
+## The machinery
+
+**Op**
+One immutable, append-only entry in the log. The atomic unit of change *and* of
+sync. Every user action becomes an Op. Ops are never mutated and never deleted;
+a correction is a new Op. **Everything else in the system is derived from Ops.**
+
+**Op Log**
+The per-user, ordered, monotonically-sequenced sequence of Ops. The single source
+of truth. Sync is "give me every Op after sequence N."
+
+**Projection**
+Any derived structure built by replaying the Op Log: the graph, mastery scores,
+the queue, search indexes, the roadmap. Projections are disposable by definition
+— if you cannot delete a projection and rebuild it from the log, it is a bug.
+
+**Core**
+The Rust library holding all logic. Compiled three ways: WASM (extension), FFI
+(Flutter), native (server). If logic exists in only one surface, it is in the
+wrong place.
+
+**Surface**
+A UI layer consuming the Core: the browser extension, the Flutter app, the web
+view. Surfaces render and collect input. Surfaces do not decide anything.
+
+---
+
+## Words we deliberately do not use
+
+- **"Atom"** — too vague, means Block to some people and Concept to others. Banned.
+- **"Node"** *unqualified* — say "Concept" or "Syllabus Node". A bare "node" is ambiguous.
+- **"Document"** — say Note or Capture. They behave differently and the distinction matters.
+- **"Event"** — say Op. Same idea, one name.
+- **"Nudge" / "reminder"** for what the Companion says — both describe the
+  delivery and hide the claim. A Notice is an observation with evidence; a nudge
+  is something an app does at you. Say Notice.
+- **"Tracking"** for the idle signal — we do not track. The Companion may be
+  told the machine went from idle to active, if the user granted it, and that is
+  the entire extent of it. See ADR-0015 section 6.
+- **"Explainer" / "article"** for a Workings page — both imply authored prose
+  sitting in a table somewhere. There is none, and there is not going to be
+  (ADR-0013, first rejected alternative). Say Workings, or say "the page".
+- **"Topic"** — say Concept or Syllabus Node depending on which you mean.
+- **"Friend" / "following" / "connection"** — say Partner. The other three carry
+  a social network's expectations (a count, a feed, a graph of people) and this
+  product has none of them.
+- **"Streak" / "activity" / "online"** for Liveness — all three imply something
+  finer than a day, and the day *is* the privacy budget. Say "showed up today"
+  or "last here Tuesday", which are the only two sentences the data can make.
+- **"Leaderboard" / "score" / "progress vs."** — there is nowhere in the design
+  to put a second number next to a first one, and adding one supersedes
+  ADR-0033 rather than extending it.

@@ -1,0 +1,979 @@
+//! The WASM boundary - what the browser extension talks to.
+//!
+//! This crate holds **no logic and no wire format**. It turns the functions in
+//! `brain-wire` into JavaScript methods and does nothing else. If you find
+//! yourself writing a rule here it belongs in `brain-core`; if you find
+//! yourself shaping a reply, it belongs in `brain-wire`, where the phone and
+//! the desktop will produce the identical bytes. See ADR-0002 and ADR-0019.
+//!
+//! # Who stores what
+//!
+//! The extension owns persistence; the core owns correctness.
+//!
+//! ```text
+//!   IndexedDB  ──load(ops)──>  Session (WASM)  ──queries──>  popup UI
+//!       ^                          │
+//!       └────persist(op)───────────┘
+//! ```
+//!
+//! On startup JavaScript reads every stored op and hands them here in one
+//! [`Brain::load`] call, along with the schema version they were written at.
+//! Migration happens inside, so no caller can skip it. From then on each user
+//! action goes through [`Brain::append`], which returns the committed op for
+//! JavaScript to write back.
+//!
+//! # Errors
+//!
+//! Every fallible method returns `Result<String, String>`, which wasm-bindgen
+//! turns into a thrown JavaScript *string* rather than an `Error`. Callers wrap
+//! it at the call site; see the note in `extension/src/background.js`.
+
+use brain_core::session::Session;
+use wasm_bindgen::prelude::*;
+
+/// Everything the extension needs, in one object.
+#[wasm_bindgen]
+pub struct Brain {
+    session: Session,
+}
+
+impl Default for Brain {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[wasm_bindgen]
+impl Brain {
+    /// An empty brain.
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Brain {
+        Brain { session: Session::new() }
+    }
+
+    /// The op schema this build speaks.
+    #[wasm_bindgen(js_name = schemaVersion)]
+    pub fn schema_version() -> u32 {
+        brain_core::SCHEMA_VERSION
+    }
+
+    /// What migrating a log from `stored_version` would do, one line per step.
+    #[wasm_bindgen(js_name = migrationPlan)]
+    pub fn migration_plan(stored_version: u32) -> Result<String, String> {
+        brain_wire::migration_plan(stored_version)
+    }
+
+    /// Replays stored ops, migrating them forward first.
+    ///
+    /// A log from a *newer* build is refused, because guessing at a field this
+    /// build has never heard of would corrupt it.
+    pub fn load(&mut self, stored_version: u32, ops_json: &str) -> Result<usize, String> {
+        brain_wire::load(&mut self.session, stored_version, ops_json)
+    }
+
+    /// Whether the user allowed activity signals to be used.
+    ///
+    /// Returns false until an op says otherwise. A surface that collects a
+    /// signal without checking this is breaking rule 4 of `AGENTS.md`.
+    #[wasm_bindgen(js_name = mayWatch)]
+    pub fn may_watch(&self) -> bool {
+        brain_wire::may_watch(&self.session)
+    }
+
+    /// Chance of recalling a concept on a given date.
+    #[wasm_bindgen(js_name = recallOn)]
+    pub fn recall_on(&self, concept: &str, when_ms: f64) -> f64 {
+        brain_wire::recall_on(&self.session, concept, when_ms)
+    }
+
+    /// How many ops are held.
+    #[wasm_bindgen(js_name = opCount)]
+    pub fn op_count(&self) -> usize {
+        brain_wire::op_count(&self.session)
+    }
+
+    /// The position of the newest op.
+    pub fn head(&self) -> u64 {
+        brain_wire::head(&self.session)
+    }
+
+    /// Packs the whole log into a portable archive, ready to write to a file.
+    ///
+    /// See `brain_wire::export`.
+    pub fn export(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::export(&self.session, now_ms)
+    }
+
+    /// Merges an archive back in. Never destroys anything.
+    ///
+    /// See `brain_wire::import`.
+    pub fn import(&mut self, archive_json: &str) -> Result<String, String> {
+        brain_wire::import(&mut self.session, archive_json)
+    }
+
+    /// Loads a syllabus bundle: which concepts exist, and how they relate.
+    ///
+    /// Content, not user data - nothing is written to the log and no
+    /// temperature changes. Call it at startup, before anything is asked.
+    /// Without it the core runs on an empty graph.
+    ///
+    /// See `brain_wire::load_content`.
+    #[wasm_bindgen(js_name = loadContent)]
+    pub fn load_content(&mut self, content_json: &str) -> Result<String, String> {
+        brain_wire::load_content(&mut self.session, content_json)
+    }
+
+    /// Records something that happened, returning the committed op to persist.
+    ///
+    /// See `brain_wire::append`.
+    pub fn append(&mut self, pending_json: &str) -> Result<String, String> {
+        brain_wire::append(&mut self.session, pending_json)
+    }
+
+    /// Everything a home screen needs, in one call.
+    ///
+    /// See `brain_wire::today`.
+    pub fn today(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::today(&self.session, now_ms)
+    }
+
+    /// The inbox, newest first.
+    ///
+    /// See `brain_wire::inbox`.
+    pub fn inbox(&self) -> Result<String, String> {
+        brain_wire::inbox(&self.session)
+    }
+
+    /// Concepts and their temperatures, for drawing the map.
+    ///
+    /// See `brain_wire::map_nodes`.
+    #[wasm_bindgen(js_name = mapNodes)]
+    pub fn map_nodes(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::map_nodes(&self.session, now_ms)
+    }
+
+    /// Why the repeatedly-failed cards are being failed.
+    ///
+    /// See `brain_wire::diagnose`.
+    pub fn diagnose(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::diagnose(&self.session, now_ms)
+    }
+
+    /// What is slipping, worst first.
+    ///
+    /// See `brain_wire::forgetting`.
+    pub fn forgetting(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::forgetting(&self.session, now_ms)
+    }
+
+    /// The review queue, each card ready to be asked.
+    ///
+    /// See `brain_wire::due_cards`.
+    #[wasm_bindgen(js_name = dueCards)]
+    pub fn due_cards(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::due_cards(&self.session, now_ms)
+    }
+
+    /// One workings page: how a thing works, at this reader's temperature.
+    ///
+    /// See `brain_wire::workings`.
+    pub fn workings(&self, concept: &str, now_ms: f64) -> Result<String, String> {
+        brain_wire::workings(&self.session, concept, now_ms)
+    }
+
+    /// The companion: one thing worth saying, and what to do with the time.
+    ///
+    /// See `brain_wire::check_in`.
+    #[wasm_bindgen(js_name = checkIn)]
+    pub fn check_in(
+        &self,
+        now_ms: f64,
+        minutes: u32,
+        utc_offset_minutes: i16,
+    ) -> Result<String, String> {
+        brain_wire::check_in(&self.session, now_ms, minutes, utc_offset_minutes)
+    }
+
+    /// When the user said they mean to work, and for how long.
+    ///
+    /// See `brain_wire::routine`.
+    pub fn routine(&self) -> Result<String, String> {
+        brain_wire::routine(&self.session)
+    }
+
+    /// Who is in the party, and how much of the graph they may see.
+    ///
+    /// Carries no liveness - that is a server answer the surface caches. See
+    /// `brain_wire::party` and ADR-0033.
+    pub fn party(&self) -> Result<String, String> {
+        brain_wire::party(&self.session)
+    }
+
+    /// Fits the forgetting curve to this user and rebuilds against it.
+    ///
+    /// See `brain_wire::refit`.
+    pub fn refit(&mut self, steps: u32) -> Result<String, String> {
+        brain_wire::refit(&mut self.session, steps)
+    }
+
+    /// What to learn, in three bands. See `brain_wire::roadmap`.
+    pub fn roadmap(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::roadmap(&self.session, now_ms)
+    }
+
+    /// The whole disclosure policy. See `brain_wire::ladder`.
+    pub fn ladder(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::ladder(&self.session, now_ms)
+    }
+
+    /// Everything saved, in its three states. See `brain_wire::library`.
+    pub fn library(&self) -> Result<String, String> {
+        brain_wire::library(&self.session)
+    }
+
+    /// Everything one concept's sheet shows. See `brain_wire::concept`.
+    pub fn concept(&self, concept: &str, now_ms: f64) -> Result<String, String> {
+        brain_wire::concept(&self.session, concept, now_ms)
+    }
+
+    /// Every exam the content knows, and where the reader stands with each.
+    ///
+    /// What a picker is built from. See `brain_wire::exams`.
+    pub fn exams(&self) -> Result<String, String> {
+        brain_wire::exams(&self.session)
+    }
+
+    /// Everything after `after`, up to `limit` ops. See `brain_wire::ops_since`.
+    #[wasm_bindgen(js_name = opsSince)]
+    pub fn ops_since(&self, after: u64, limit: usize) -> Result<String, String> {
+        brain_wire::ops_since(&self.session, after, limit)
+    }
+
+    /// Folds pulled ops in, by id. See `brain_wire::merge`.
+    pub fn merge(&mut self, ops_json: &str) -> Result<String, String> {
+        brain_wire::merge(&mut self.session, ops_json)
+    }
+
+    /// Every op answering one card writes: one, or two.
+    ///
+    /// See `brain_wire::review_ops`. A method rather than a free builder
+    /// because it has to look in the loaded deck, and the reply is an array
+    /// of pending ops for the caller to `append` in order.
+    #[wasm_bindgen(js_name = reviewOps)]
+    pub fn review_ops(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        card_id: &str,
+        grade: u8,
+        took_ms: u32,
+    ) -> Result<String, String> {
+        brain_wire::review_ops(&self.session, op_id, at_ms, card_id, grade, took_ms)
+    }
+
+    /// How many review outcomes are available to fit against, and how many are needed.
+    ///
+    /// See `brain_wire::fit_progress`.
+    #[wasm_bindgen(js_name = fitProgress)]
+    pub fn fit_progress(&self) -> Result<String, String> {
+        brain_wire::fit_progress(&self.session)
+    }
+}
+
+/// Builds the op of the same name. See `brain_wire::capture_saved_op`.
+#[wasm_bindgen(js_name = captureSavedOp)]
+#[allow(clippy::too_many_arguments)]
+pub fn capture_saved_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+    url: &str,
+    title: &str,
+    kind: &str,
+    content_hash: &str,
+    words: u32,
+) -> Result<String, String> {
+    brain_wire::capture_saved_op(
+        op_id,
+        at_ms,
+        capture_id,
+        url,
+        title,
+        kind,
+        content_hash,
+        words,
+    )
+}
+
+/// Builds the op of the same name. See `brain_wire::card_reviewed_op`.
+#[wasm_bindgen(js_name = cardReviewedOp)]
+pub fn card_reviewed_op(
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    grade: u8,
+    took_ms: u32,
+) -> Result<String, String> {
+    brain_wire::card_reviewed_op(op_id, at_ms, card_id, grade, took_ms)
+}
+
+/// Builds the op of the same name. See `brain_wire::card_created_op`.
+#[wasm_bindgen(js_name = cardCreatedOp)]
+pub fn card_created_op(
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    concept: &str,
+    prompt: &str,
+    answer: &str,
+) -> Result<String, String> {
+    brain_wire::card_created_op(op_id, at_ms, card_id, concept, prompt, answer)
+}
+
+/// Builds the op of the same name. See `brain_wire::concept_read_op`.
+#[wasm_bindgen(js_name = conceptReadOp)]
+pub fn concept_read_op(op_id: &str, at_ms: f64, concept: &str) -> Result<String, String> {
+    brain_wire::concept_read_op(op_id, at_ms, concept)
+}
+
+/// Builds the op of the same name. See `brain_wire::notice_shown_op`.
+#[wasm_bindgen(js_name = noticeShownOp)]
+pub fn notice_shown_op(op_id: &str, at_ms: f64, notice: &str) -> Result<String, String> {
+    brain_wire::notice_shown_op(op_id, at_ms, notice)
+}
+
+/// Builds the op of the same name. See `brain_wire::tone_chosen_op`.
+#[wasm_bindgen(js_name = toneChosenOp)]
+pub fn tone_chosen_op(op_id: &str, at_ms: f64, tone: &str) -> Result<String, String> {
+    brain_wire::tone_chosen_op(op_id, at_ms, tone)
+}
+
+/// Builds a `PartnerPinned` op.
+#[wasm_bindgen(js_name = partnerPinnedOp)]
+pub fn partner_pinned_op(
+    op_id: &str,
+    at_ms: f64,
+    partner: &str,
+    name: &str,
+) -> Result<String, String> {
+    brain_wire::partner_pinned_op(op_id, at_ms, partner, name)
+}
+
+/// Builds a `PartnerReleased` op.
+#[wasm_bindgen(js_name = partnerReleasedOp)]
+pub fn partner_released_op(op_id: &str, at_ms: f64, partner: &str) -> Result<String, String> {
+    brain_wire::partner_released_op(op_id, at_ms, partner)
+}
+
+/// Builds a `SharingAllowed` op. `grain` is `"nothing"`, `"shape"` or
+/// `"warmth"`; anything else is an error rather than a default.
+#[wasm_bindgen(js_name = sharingAllowedOp)]
+pub fn sharing_allowed_op(op_id: &str, at_ms: f64, grain: &str) -> Result<String, String> {
+    brain_wire::sharing_allowed_op(op_id, at_ms, grain)
+}
+
+/// Builds the op of the same name. See `brain_wire::routine_set_op`.
+#[wasm_bindgen(js_name = routineSetOp)]
+pub fn routine_set_op(
+    op_id: &str,
+    at_ms: f64,
+    days: &str,
+    hour: u8,
+    minutes: u16,
+) -> Result<String, String> {
+    brain_wire::routine_set_op(op_id, at_ms, days, hour, minutes)
+}
+
+/// Builds the op of the same name. See `brain_wire::watching_allowed_op`.
+#[wasm_bindgen(js_name = watchingAllowedOp)]
+pub fn watching_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    brain_wire::watching_allowed_op(op_id, at_ms, granted)
+}
+
+/// Builds the op of the same name. See `brain_wire::feature_enabled_op`.
+#[wasm_bindgen(js_name = featureEnabledOp)]
+pub fn feature_enabled_op(op_id: &str, at_ms: f64, feature: &str) -> Result<String, String> {
+    brain_wire::feature_enabled_op(op_id, at_ms, feature)
+}
+
+/// Builds the op of the same name. See `brain_wire::feature_dismissed_op`.
+#[wasm_bindgen(js_name = featureDismissedOp)]
+pub fn feature_dismissed_op(op_id: &str, at_ms: f64, feature: &str) -> Result<String, String> {
+    brain_wire::feature_dismissed_op(op_id, at_ms, feature)
+}
+
+/// Builds the op of the same name. See `brain_wire::exam_chosen_op`.
+#[wasm_bindgen(js_name = examChosenOp)]
+pub fn exam_chosen_op(op_id: &str, at_ms: f64, exam: &str) -> Result<String, String> {
+    brain_wire::exam_chosen_op(op_id, at_ms, exam)
+}
+
+/// Builds the op of the same name. See `brain_wire::exam_dropped_op`.
+#[wasm_bindgen(js_name = examDroppedOp)]
+pub fn exam_dropped_op(op_id: &str, at_ms: f64, exam: &str) -> Result<String, String> {
+    brain_wire::exam_dropped_op(op_id, at_ms, exam)
+}
+
+/// Builds the op of the same name. See `brain_wire::goal_set_op`.
+#[wasm_bindgen(js_name = goalSetOp)]
+pub fn goal_set_op(
+    op_id: &str,
+    at_ms: f64,
+    exam: &str,
+    sitting_on_ms: f64,
+) -> Result<String, String> {
+    brain_wire::goal_set_op(op_id, at_ms, exam, sitting_on_ms)
+}
+
+/// Builds the op of the same name. See `brain_wire::suggestion_followed_op`.
+#[wasm_bindgen(js_name = suggestionFollowedOp)]
+pub fn suggestion_followed_op(op_id: &str, at_ms: f64, kind: &str) -> Result<String, String> {
+    brain_wire::suggestion_followed_op(op_id, at_ms, kind)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CURRENT: u32 = brain_core::SCHEMA_VERSION;
+
+    fn capture(n: u64) -> String {
+        capture_saved_op(
+            &format!("op-{n}"),
+            (n as f64) * 1_000.0,
+            &format!("cap-{n}"),
+            &format!("https://example.test/{n}"),
+            &format!("Item {n}"),
+            "article",
+            &format!("hash-{n}"),
+            440,
+        )
+        .expect("builds")
+    }
+
+    #[derive(serde::Deserialize)]
+    struct LitShape {
+        concept: String,
+        state: String,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct WorkingsShape {
+        concept: String,
+        state: String,
+        rests_on: Vec<LitShape>,
+        made_of: Vec<LitShape>,
+        same_principles: Vec<LitShape>,
+        same_principles_total: usize,
+        gaps: Vec<String>,
+    }
+
+    fn names(lit: &[LitShape]) -> Vec<&str> {
+        lit.iter().map(|one| one.concept.as_str()).collect()
+    }
+
+    fn states(lit: &[LitShape]) -> Vec<&str> {
+        lit.iter().map(|one| one.state.as_str()).collect()
+    }
+
+    #[derive(serde::Deserialize)]
+    struct TodayShape {
+        inbox_count: usize,
+        inbox_minutes: u32,
+        offer: Option<String>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct ImportShape {
+        added: usize,
+        already_had: usize,
+        from_schema: u32,
+        ops: Vec<serde_json::Value>,
+    }
+
+    #[test]
+    fn a_log_survives_a_round_trip_through_a_file() {
+        let mut brain = Brain::new();
+        for n in 1..=3 {
+            brain.append(&capture(n)).expect("appends");
+        }
+        let archive = brain.export(0.0).expect("exports");
+
+        let mut restored = Brain::new();
+        let outcome: ImportShape =
+            serde_json::from_str(&restored.import(&archive).expect("imports"))
+                .expect("decodes");
+
+        assert_eq!(outcome.added, 3);
+        assert_eq!(outcome.already_had, 0);
+        assert_eq!(outcome.from_schema, CURRENT);
+        assert_eq!(outcome.ops.len(), 3, "the caller gets exactly what to persist");
+        assert_eq!(restored.op_count(), 3);
+    }
+
+    #[test]
+    fn importing_a_file_that_is_not_an_archive_says_so_in_words() {
+        let mut brain = Brain::new();
+
+        let not_json = brain.import("this is a photo, actually").expect_err("refuses");
+        assert!(not_json.contains("not JSON"), "got {not_json}");
+
+        let not_ours = brain
+            .import(r#"{"app":"notion","format":1,"schema":1,"exported_at":0,"ops":[]}"#)
+            .expect_err("refuses");
+        assert!(not_ours.contains("notion"), "got {not_ours}");
+
+        assert_eq!(brain.op_count(), 0, "a refused import changed nothing");
+    }
+
+    /// The bug this whole seam exists to prevent, at the boundary the extension
+    /// actually calls. A worker wakes, replays the store, and records one more
+    /// thing: that op must not reuse a position the store already has, because
+    /// IndexedDB is keyed by it and `put` would overwrite.
+    #[test]
+    fn recording_after_a_reload_does_not_reuse_a_stored_position() {
+        let mut first = Brain::new();
+        for n in 1..=3 {
+            first.append(&capture(n)).expect("appends");
+        }
+        let stored = first.export(0.0).expect("exports");
+        let ops =
+            serde_json::from_str::<serde_json::Value>(&stored).expect("json")["ops"].clone();
+
+        let mut woken = Brain::new();
+        woken.load(CURRENT, &ops.to_string()).expect("loads");
+        assert_eq!(woken.op_count(), 3, "the log came back, not just the projections");
+
+        let next = woken.append(&capture(4)).expect("appends");
+        assert!(next.contains("\"seq\":4"), "got {next}");
+    }
+
+    #[test]
+    fn appending_returns_a_sequenced_op() {
+        let mut brain = Brain::new();
+        let committed = brain.append(&capture(1)).expect("appends");
+
+        assert!(committed.contains("\"seq\":1"));
+        assert_eq!(brain.op_count(), 1);
+        assert_eq!(brain.head(), 1);
+    }
+
+    #[test]
+    fn a_replayed_op_is_recognised_and_not_double_counted() {
+        let mut brain = Brain::new();
+        let op = capture(1);
+        brain.append(&op).expect("appends");
+        brain.append(&op).expect("appends");
+
+        assert_eq!(brain.op_count(), 1, "the same op id must land once");
+    }
+
+    #[test]
+    fn loading_stored_ops_rebuilds_everything() {
+        let mut writer = Brain::new();
+        let stored: Vec<String> =
+            (1..=3).map(|n| writer.append(&capture(n)).expect("appends")).collect();
+
+        let mut reader = Brain::new();
+        let count = reader.load(CURRENT, &format!("[{}]", stored.join(","))).expect("loads");
+
+        assert_eq!(count, 3);
+        let today: TodayShape =
+            serde_json::from_str(&reader.today(10_000.0).expect("today")).expect("json");
+        assert_eq!(today.inbox_count, 3);
+        assert_eq!(today.inbox_minutes, 6);
+    }
+
+    #[test]
+    fn a_v1_log_is_migrated_on_the_way_in() {
+        // The extensibility test that matters: yesterday's data still loads.
+        let stored = r#"[{
+            "id": "op-1", "seq": 1, "at": 0,
+            "kind": {
+                "op": "capture_saved", "capture": "cap-1",
+                "url": "https://example.test/1", "title": "Old article",
+                "kind": "article", "content_hash": "hash-1"
+            }
+        }]"#;
+
+        let mut brain = Brain::new();
+        assert_eq!(brain.load(1, stored).expect("migrates and loads"), 1);
+
+        let today: TodayShape =
+            serde_json::from_str(&brain.today(1_000.0).expect("today")).expect("json");
+        assert_eq!(today.inbox_count, 1);
+        // Unmeasured rather than invented - v1 never counted words.
+        assert_eq!(today.inbox_minutes, 0);
+    }
+
+    #[test]
+    fn a_log_from_a_newer_build_is_refused_with_a_readable_reason() {
+        let mut brain = Brain::new();
+        let error = brain.load(CURRENT + 1, "[]").expect_err("must refuse");
+        assert!(error.contains("newer build"), "got {error}");
+    }
+
+    #[test]
+    fn the_migration_plan_explains_itself() {
+        let plan = Brain::migration_plan(1).expect("plans");
+        assert!(plan.contains("words"), "got {plan}");
+        assert_eq!(Brain::migration_plan(CURRENT).expect("plans"), "[]");
+    }
+
+    #[test]
+    fn malformed_stored_ops_are_refused_whole() {
+        let mut brain = Brain::new();
+        assert!(brain.load(CURRENT, "[{\"nonsense\":true}]").is_err());
+        assert_eq!(brain.op_count(), 0);
+    }
+
+    /// A zipper, its principles and its parts - the book's own example.
+    fn a_zipper() -> Vec<String> {
+        let edge = |n: u64, from: &str, kind: &str, to: &str| {
+            format!(
+                r#"{{"id":"op-e{n}","at":{n}000,"kind":{{"op":"edge_asserted","from":"{from}","to":"{to}","kind":"{kind}"}}}}"#
+            )
+        };
+
+        vec![
+            edge(1, "inclined-plane", "requires", "zipper"),
+            edge(2, "friction", "requires", "zipper"),
+            edge(3, "slider", "part_of", "zipper"),
+            // The screw stands on the inclined plane too. That shared principle
+            // is what puts it on the zipper's page.
+            edge(4, "inclined-plane", "requires", "screw"),
+        ]
+    }
+
+    #[test]
+    fn a_workings_page_crosses_the_boundary_whole() {
+        let mut brain = Brain::new();
+        for op in a_zipper() {
+            brain.append(&op).expect("appends");
+        }
+
+        let page: WorkingsShape =
+            serde_json::from_str(&brain.workings("zipper", 0.0).expect("workings"))
+                .expect("json");
+
+        assert_eq!(page.concept, "zipper");
+        assert_eq!(names(&page.rests_on), ["friction", "inclined-plane"]);
+        assert_eq!(names(&page.made_of), ["slider"]);
+        assert_eq!(names(&page.same_principles), ["screw"]);
+        assert_eq!(page.same_principles_total, 1);
+    }
+
+    #[test]
+    fn the_same_page_arrives_warmer_for_a_reader_who_has_been_here() {
+        // The claim the whole feature rests on, asserted at the boundary this
+        // time: two readers, one graph, two different pages.
+        let mut stranger = Brain::new();
+        for op in a_zipper() {
+            stranger.append(&op).expect("appends");
+        }
+
+        let mut reader = Brain::new();
+        for op in a_zipper() {
+            reader.append(&op).expect("appends");
+        }
+        reader
+            .append(&concept_read_op("op-r1", 1_000.0, "inclined-plane").expect("builds"))
+            .expect("appends");
+
+        let cold: WorkingsShape =
+            serde_json::from_str(&stranger.workings("zipper", 2_000.0).expect("workings"))
+                .expect("json");
+        let warm: WorkingsShape =
+            serde_json::from_str(&reader.workings("zipper", 2_000.0).expect("workings"))
+                .expect("json");
+
+        assert_eq!(states(&cold.rests_on), ["unlit", "unlit"]);
+        assert_eq!(states(&warm.rests_on), ["unlit", "seen"], "friction cold, the plane lit");
+
+        // Named, not gating: the page still arrives whole for both.
+        assert_eq!(cold.gaps.len(), 2);
+        assert_eq!(
+            warm.gaps,
+            ["friction", "inclined-plane"],
+            "seen is exposure, not a foundation"
+        );
+        assert_eq!(warm.rests_on.len(), 2);
+    }
+
+    #[test]
+    fn a_page_for_something_nobody_has_ever_touched_is_empty_not_an_error() {
+        // Curiosity has to be able to arrive anywhere, including at a concept
+        // the graph has never heard of. An error here would be a gate.
+        let brain = Brain::new();
+        let page: WorkingsShape =
+            serde_json::from_str(&brain.workings("the-mammoth", 0.0).expect("workings"))
+                .expect("json");
+
+        assert_eq!(page.concept, "the-mammoth");
+        assert_eq!(page.state, "unlit");
+        assert!(page.rests_on.is_empty() && page.gaps.is_empty());
+    }
+
+    #[test]
+    fn reading_a_page_lights_its_subject_and_nothing_else() {
+        let mut brain = Brain::new();
+        for op in a_zipper() {
+            brain.append(&op).expect("appends");
+        }
+        brain
+            .append(&concept_read_op("op-r1", 1_000.0, "zipper").expect("builds"))
+            .expect("appends");
+
+        let page: WorkingsShape =
+            serde_json::from_str(&brain.workings("zipper", 2_000.0).expect("workings"))
+                .expect("json");
+
+        assert_eq!(page.state, "seen", "the subject lights");
+        assert_eq!(
+            states(&page.rests_on),
+            ["unlit", "unlit"],
+            "seeing a principle named on a page is not reading about it"
+        );
+    }
+
+    #[derive(serde::Deserialize)]
+    struct PlanStepShape {
+        kind: String,
+        said: String,
+        url: Option<String>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct CheckInShape {
+        tone: String,
+        said: Option<String>,
+        notice: Option<String>,
+        plan: Vec<PlanStepShape>,
+    }
+
+    #[test]
+    fn the_companion_arrives_with_a_sentence_already_written() {
+        // The point of the whole tier: no model ran, and it still speaks.
+        let mut brain = Brain::new();
+        for n in 1..=6 {
+            brain.append(&capture(n)).expect("appends");
+        }
+
+        let check: CheckInShape =
+            serde_json::from_str(&brain.check_in(10_000.0, 30, 0).expect("checks in"))
+                .expect("json");
+
+        assert_eq!(check.tone, "plain");
+        assert_eq!(check.notice.as_deref(), Some("reading_without_reviewing"));
+        let said = check.said.expect("a sentence");
+        assert!(said.contains('6'), "the evidence travels with it: {said}");
+    }
+
+    #[test]
+    fn a_chosen_tone_reaches_the_words() {
+        let mut brain = Brain::new();
+        for n in 1..=6 {
+            brain.append(&capture(n)).expect("appends");
+        }
+        brain
+            .append(&tone_chosen_op("op-tone", 5_000.0, "roast").expect("builds"))
+            .expect("appends");
+
+        let check: CheckInShape =
+            serde_json::from_str(&brain.check_in(10_000.0, 30, 0).expect("checks in"))
+                .expect("json");
+
+        assert_eq!(check.tone, "roast");
+        assert_eq!(
+            check.notice.as_deref(),
+            Some("reading_without_reviewing"),
+            "tone changes the words, never the finding"
+        );
+    }
+
+    #[test]
+    fn a_heard_notice_does_not_come_back() {
+        let mut brain = Brain::new();
+        for n in 1..=6 {
+            brain.append(&capture(n)).expect("appends");
+        }
+        brain
+            .append(
+                &notice_shown_op("op-heard", 6_000.0, "reading_without_reviewing")
+                    .expect("builds"),
+            )
+            .expect("appends");
+
+        let check: CheckInShape =
+            serde_json::from_str(&brain.check_in(10_000.0, 30, 0).expect("checks in"))
+                .expect("json");
+
+        assert_ne!(check.notice.as_deref(), Some("reading_without_reviewing"));
+    }
+
+    #[test]
+    fn a_plan_step_carries_what_it_takes_to_open_it() {
+        // The surface must not have to join the plan against the inbox to find
+        // a url - a join is where two lists quietly disagree.
+        let mut brain = Brain::new();
+        brain.append(&capture(1)).expect("appends");
+
+        let check: CheckInShape =
+            serde_json::from_str(&brain.check_in(10_000.0, 30, 0).expect("checks in"))
+                .expect("json");
+
+        let read =
+            check.plan.iter().find(|step| step.kind == "read").expect("something to read");
+        assert_eq!(read.url.as_deref(), Some("https://example.test/1"));
+        assert!(read.said.contains("Item 1"), "{}", read.said);
+    }
+
+    #[test]
+    fn a_routine_refuses_a_day_that_is_not_one() {
+        let error = routine_set_op("op-1", 0.0, "mon,funday", 19, 40).expect_err("must refuse");
+        assert!(error.contains("funday"), "the error names the bad value: {error}");
+
+        assert!(routine_set_op("op-1", 0.0, "", 19, 40).is_err(), "a routine needs a day");
+        assert!(routine_set_op("op-1", 0.0, "mon", 25, 40).is_err(), "25 is not an hour");
+        assert!(
+            routine_set_op("op-1", 0.0, "mon, wed ,fri", 19, 40).is_ok(),
+            "spaces are fine"
+        );
+    }
+
+    #[test]
+    fn an_unknown_tone_or_notice_is_named_in_the_error() {
+        let error = tone_chosen_op("op-1", 0.0, "sarcastic").expect_err("must refuse");
+        assert!(error.contains("sarcastic"), "{error}");
+
+        let error =
+            notice_shown_op("op-1", 0.0, "you_are_doing_great").expect_err("must refuse");
+        assert!(error.contains("you_are_doing_great"), "{error}");
+    }
+
+    #[test]
+    fn an_unknown_capture_kind_is_named_in_the_error() {
+        let error =
+            capture_saved_op("op-1", 0.0, "cap-1", "https://x.test", "T", "podcast", "h", 100)
+                .expect_err("unknown kind");
+        assert!(error.contains("podcast"), "the error should name the bad value");
+    }
+
+    #[test]
+    fn today_reports_an_offer_once_a_rung_is_earned() {
+        let mut brain = Brain::new();
+        for n in 1..=5 {
+            brain.append(&capture(n)).expect("appends");
+        }
+
+        let today: TodayShape =
+            serde_json::from_str(&brain.today(10_000.0).expect("today")).expect("json");
+        assert_eq!(today.offer.as_deref(), Some("highlighting"));
+    }
+
+    #[test]
+    fn the_new_endpoints_are_valid_json_when_empty() {
+        let brain = Brain::new();
+        assert_eq!(brain.diagnose(0.0).expect("diagnoses"), "[]");
+        assert_eq!(brain.forgetting(0.0).expect("forgetting"), "[]");
+        assert_eq!(brain.map_nodes(0.0).expect("nodes"), "[]");
+        assert_eq!(brain.due_cards(0.0).expect("due cards"), "[]");
+    }
+
+    #[test]
+    fn a_due_card_crosses_the_boundary_with_everything_needed_to_ask_it() {
+        const DAY: f64 = 86_400_000.0;
+
+        let mut brain = Brain::new();
+        brain
+            .append(
+                r#"{"id":"op-c","at":0,"kind":{"op":"card_created","card":"card-1",
+                    "concept":"quant/ratio","source":null,
+                    "prompt":"a:b = 3:4, b:c = 6:5. a:c?","answer":"9:10"}}"#,
+            )
+            .expect("creates a card");
+        brain
+            .append(
+                r#"{"id":"op-r","at":0,"kind":{"op":"card_reviewed","card":"card-1",
+                    "grade":"good","took_ms":3200}}"#,
+            )
+            .expect("reviews it");
+
+        let due: Vec<DueShape> =
+            serde_json::from_str(&brain.due_cards(40.0 * DAY).expect("due cards"))
+                .expect("json");
+
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].card, "card-1");
+        assert_eq!(due[0].prompt, "a:b = 3:4, b:c = 6:5. a:c?");
+        assert_eq!(due[0].answer, "9:10");
+        assert!(due[0].recall < 0.9);
+
+        // Four buttons, worst first, each further out than the last. The UI
+        // renders this array in order and must never have to sort it.
+        let grades: Vec<u8> = due[0].schedule.iter().map(|s| s.grade).collect();
+        assert_eq!(grades, vec![1, 2, 3, 4]);
+        for pair in due[0].schedule.windows(2) {
+            assert!(pair[1].interval_days >= pair[0].interval_days);
+        }
+    }
+
+    #[test]
+    fn recall_can_be_asked_about_a_future_date() {
+        const DAY: f64 = 86_400_000.0;
+
+        let mut brain = Brain::new();
+        brain
+            .append(
+                r#"{"id":"op-c","at":0,"kind":{"op":"card_created","card":"card-1",
+                    "concept":"quant/ratio","source":null,"prompt":"q","answer":"a"}}"#,
+            )
+            .expect("creates a card");
+        brain
+            .append(
+                r#"{"id":"op-r","at":0,"kind":{"op":"card_reviewed","card":"card-1",
+                    "grade":"good","took_ms":3200}}"#,
+            )
+            .expect("reviews it");
+
+        // The forgetting curve is drawn by walking this forward. Memory only
+        // decays, so the walk must be monotonically downward.
+        let mut previous = 1.1;
+        for day in [0.0, 5.0, 15.0, 40.0, 120.0] {
+            let recall = brain.recall_on("quant/ratio", day * DAY);
+            assert!(recall <= previous, "recall rose between samples at day {day}");
+            assert!((0.0..=1.0).contains(&recall));
+            previous = recall;
+        }
+    }
+
+    #[test]
+    fn a_review_op_refuses_a_grade_the_model_does_not_have() {
+        assert!(card_reviewed_op("op-1", 0.0, "card-1", 3, 3200).is_ok());
+
+        let refused = card_reviewed_op("op-1", 0.0, "card-1", 5, 3200).expect_err("refuses");
+        assert!(refused.contains('5'), "the message must name the bad value: {refused}");
+        assert!(card_reviewed_op("op-1", 0.0, "card-1", 0, 3200).is_err());
+    }
+
+    #[derive(serde::Deserialize)]
+    struct DueShape {
+        card: String,
+        prompt: String,
+        answer: String,
+        recall: f64,
+        schedule: Vec<ScheduledShape>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct ScheduledShape {
+        grade: u8,
+        #[serde(rename = "intervalDays")]
+        interval_days: f64,
+    }
+
+    #[test]
+    fn schema_version_is_exposed_for_the_caller_to_check() {
+        assert_eq!(Brain::schema_version(), brain_core::SCHEMA_VERSION);
+    }
+}

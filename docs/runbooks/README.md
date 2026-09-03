@@ -1,0 +1,44 @@
+# Runbooks
+
+Task recipes. If a task is done more than twice, it gets a runbook.
+
+A runbook is not documentation of how the system works - that is
+`../architecture.md`. A runbook is **the exact steps to accomplish one thing**,
+written so someone who has never done it can follow it without understanding the
+whole system.
+
+## Format
+
+```
+# <Task>
+**When:** the situation that brings you here.
+**Time:** rough.
+**You need:** access, tools, prerequisites.
+
+## Steps
+1. ...
+
+## Verify
+How you know it worked.
+
+## If it goes wrong
+The two or three common failures and their fixes.
+```
+
+## Planned
+
+| Runbook | Purpose | Status |
+|---|---|---|
+| [`add-a-feature.md`](add-a-feature.md) | The one to read before adding anything | **Written** |
+| [`build-and-load-the-extension.md`](build-and-load-the-extension.md) | Build the WASM and load the extension in Chrome | **Written** |
+| [`build-and-test.md`](build-and-test.md) | Build and test the Rust core, and check the extension wiring | **Written** |
+| [`run-on-android.md`](run-on-android.md) | Run the app on an emulator - the only harness that catches a dead tap | **Written** |
+| `add-a-capture-source.md` | Support a new site or content type in the extension | TODO |
+| `add-a-syllabus.md` | Add a new exam overlay onto the Concept DAG | TODO |
+| `add-a-concept.md` | Add or correct a Concept and its edges | TODO |
+| `rebuild-projections.md` | Repair a corrupt index by replaying the op log | TODO |
+| `debug-sync.md` | Diagnose a client that is out of date or diverged | TODO |
+| `add-an-op-type.md` | Extend the op schema (requires an ADR) | TODO |
+| `release-extension.md` | Ship to Chrome/Firefox stores | TODO |
+| `release-mobile.md` | Ship to App Store / Play Store | TODO |
+| `run-batch-generation.md` | Generate flashcards or explanations via the Batch API | TODO |

@@ -1,0 +1,199 @@
+/// Everything the core currently answers, and the one path that refreshes it.
+///
+/// **A screen never patches its own state.** After any op, [CoreHost.act] runs
+/// exactly one `_reread`, which refreshes every projection from the core. A
+/// surface that patches its own state is a surface holding an opinion, and it
+/// will disagree with the core inside a week — usually about a count, quietly,
+/// on one screen.
+///
+/// **Nothing here is ever on the path to a working screen.** Opening the core
+/// and loading content happen after the first frame; a failure becomes a line
+/// the reader can be shown, never a crash and never a blank app.
+library;
+
+import 'dart:io';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'answers.dart';
+import 'brain.dart';
+
+/// One snapshot of what the core says. Immutable; replaced whole on a reread.
+@immutable
+class CoreView {
+  const CoreView({
+    required this.today,
+    required this.exams,
+    required this.nodes,
+    required this.roadmap,
+    required this.ladder,
+    required this.titles,
+  });
+
+  /// Today's answer.
+  final TodayView today;
+
+  /// The exams the content knows.
+  final List<ExamStanding> exams;
+
+  /// Every concept this reader has touched.
+  final List<MapNode> nodes;
+
+  /// What to study next.
+  final RoadmapView roadmap;
+
+  /// The disclosure ladder, as the core holds it.
+  final List<LadderRung> ladder;
+
+  /// Concept id to title, from the core's lexicon (ADR-0026).
+  final Map<String, String> titles;
+
+  /// What a concept is called.
+  ///
+  /// Falls back to the id rather than to a name assembled from it: an id on
+  /// screen is obviously a missing title, and "Factors multiples" is not.
+  String nameOf(String conceptId) => titles[conceptId] ?? conceptId;
+
+  /// Which peers belong in the navbar right now.
+  ///
+  /// **Map is not in the list until it arrives** (rung 4, ten concepts lit). A
+  /// feature that has not arrived is not in the widget tree at all — there is no
+  /// greyed tab, because a greyed tab is a list of what you cannot have, which
+  /// is a paywall with no price.
+  bool get mapArrived => hasArrived(ladder, 'map');
+}
+
+/// Opens the core, holds it, and hands its answers down the tree.
+class CoreHost extends StatefulWidget {
+  const CoreHost({
+    super.key,
+    required this.child,
+    required this.loading,
+    required this.failed,
+  });
+
+  /// The app, once the core is open.
+  final Widget Function(BuildContext, CoreView) child;
+
+  /// What to show before the first answer arrives. One frame, usually.
+  final Widget loading;
+
+  /// What to show when the core could not be opened at all.
+  final Widget Function(BuildContext, String) failed;
+
+  @override
+  State<CoreHost> createState() => CoreHostState();
+
+  /// The current answers.
+  static CoreView of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_CoreScope>()!.view;
+
+  /// The host, for running an op.
+  static CoreHostState actOn(BuildContext context) =>
+      context.findAncestorStateOfType<CoreHostState>()!;
+}
+
+/// Public so a screen can call [act] without reaching through a private type.
+class CoreHostState extends State<CoreHost> {
+  Brain? _brain;
+  CoreView? _view;
+  String? _failure;
+
+  @override
+  void initState() {
+    super.initState();
+    _boot();
+  }
+
+  @override
+  void dispose() {
+    _brain?.close();
+    super.dispose();
+  }
+
+  Future<void> _boot() async {
+    try {
+      // `getApplicationSupportDirectory` **is** `filesDir` on Android, so the
+      // log goes straight into it. Appending another "files" gave
+      // `files/files/ops.jsonl` on the device — which worked, and quietly wrote
+      // to the wrong place, beside the previous build's log rather than at it.
+      // Caught by listing the directory on a real emulator; nothing in a test
+      // would have noticed, because a wrong path that the core happily creates
+      // is indistinguishable from a right one until you go and look.
+      final Directory dir = await getApplicationSupportDirectory();
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+
+      final Brain brain = Brain.open(
+        '${dir.path}${Platform.pathSeparator}ops.jsonl',
+      );
+      // The bundled syllabus is the offline floor. The server's copy supersedes
+      // it when there is one, which is how a corrected prerequisite reaches a
+      // reader without an app store review.
+      brain.loadContent(await rootBundle.loadString('content/gmat-quant.json'));
+
+      if (!mounted) {
+        brain.close();
+        return;
+      }
+      _brain = brain;
+      _reread();
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _failure = '$e');
+    }
+  }
+
+  /// Runs an op and refreshes everything.
+  ///
+  /// The single write path. Every screen calls this and no screen calls the
+  /// core directly, which is what keeps "what happens after an op" in one place.
+  void act(void Function(Brain) op) {
+    final Brain? brain = _brain;
+    if (brain == null) return;
+    op(brain);
+    _reread();
+  }
+
+  /// Refreshes every projection. Never partial.
+  void _reread() {
+    final Brain? brain = _brain;
+    if (brain == null) return;
+    final DateTime now = DateTime.now();
+    final CoreView next = CoreView(
+      today: TodayView.parse(brain.today(now)),
+      exams: ExamStanding.parseAll(brain.exams()),
+      nodes: MapNode.parseAll(brain.mapNodes(now)),
+      roadmap: RoadmapView.parse(brain.roadmap(now)),
+      ladder: LadderRung.parseAll(brain.ladder(now)),
+      titles: parseTitles(brain.titles()),
+    );
+    setState(() => _view = next);
+  }
+
+  /// The open core, for the one screen that needs a call this class does not
+  /// wrap — the review queue, which asks for cards as it goes.
+  Brain? get brain => _brain;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? failure = _failure;
+    if (failure != null) return widget.failed(context, failure);
+    final CoreView? view = _view;
+    if (view == null) return widget.loading;
+    return _CoreScope(
+      view: view,
+      child: Builder(builder: (c) => widget.child(c, view)),
+    );
+  }
+}
+
+class _CoreScope extends InheritedWidget {
+  const _CoreScope({required this.view, required super.child});
+
+  final CoreView view;
+
+  @override
+  bool updateShouldNotify(_CoreScope old) => !identical(old.view, view);
+}

@@ -1,0 +1,1237 @@
+# Known traps
+
+Things in this codebase that **look like bugs and are deliberate**.
+
+Developers and AI agents "fix" these constantly. Every entry costs someone an
+afternoon before it gets reverted. If you are about to correct something that
+looks obviously wrong, check here first.
+
+## Some of these describe the app that was deleted, not the one that is here
+
+The Flutter app was deleted on 2 Sep 2026 and **rebuilt from nothing on 2-3 Sep
+2026**. Its Flutter, Dart, Android, iOS, NDK, Gradle and emulator entries were
+kept through the deletion deliberately: each one cost somebody an afternoon,
+none is discoverable from an empty directory, and the rebuild was going to meet
+them all again.
+
+It did. `keep.c` throwing away every export, `lipo` refusing a device and a
+simulator slice, the two status-bar flags named after opposite things, a
+`double` where Dart wanted an `int` - all still true of the app in `app/`.
+
+**Some entries name code the rebuild wrote differently, and a `See:` line can
+then point at a symbol that does not exist.** Six were found and corrected on
+3 Sep 2026 - `screens_test.dart` (twice), `loadDesignFonts`, `readInt`/
+`readReal` in the wrong file, `_Grades._widestWord`, and a `_seed` helper the
+new camera does not have. Treat a `See:` that does not resolve as a sign the
+entry predates the rebuild: the *trap* is still real, the *citation* is stale.
+Fix the citation rather than doubting the entry, and assume there are more -
+this list was written by grepping, not by reading every line.
+
+The deleted code is in `../../constellation-surfaces-removed-2026-09-02.zip`.
+
+## How to add an entry
+
+When you catch yourself thinking "why on earth is it done this way" and the
+answer turns out to be good, add it. Format:
+
+```
+### <the thing that looks wrong>
+**Looks like:** what a reader assumes is broken.
+**Actually:** why it is correct.
+**If you change it:** what breaks.
+**See:** ADR / issue / commit.
+```
+
+---
+
+## Entries
+
+### `OpKind::category()` has no wildcard arm and looks like an oversight
+**Looks like:** a match begging for `_ => Category::Other`.
+**Actually:** the missing wildcard is the entire point. It makes adding an
+`OpKind` variant a compile error until someone decides where it belongs, which
+is the only mechanism stopping a new op from being silently ignored by every
+projection.
+**If you change it:** new features quietly do nothing and nobody finds out for
+weeks.
+**See:** ADR-0007.
+
+### `Projections::apply` is a hand-written list of calls, not a loop
+**Looks like:** boilerplate that wants a `Vec<Box<dyn Projection>>`.
+**Actually:** the set is known at compile time. Dynamic dispatch would cost a
+virtual call per op per projection and buy nothing, since nothing registers
+projections at runtime.
+**If you change it:** slower replay, and the compiler stops checking that every
+projection is wired.
+**See:** ADR-0007.
+
+### Migrations patch untyped JSON instead of typed values
+**Looks like:** throwing away type safety exactly where it matters most.
+**Actually:** a migration operates on ops written by a build that no longer
+exists. Typed migrations mean keeping every historical `OpKind` compiled in
+forever. The typed decode happens once, after every step has run, so a wrong
+chain fails loudly rather than dropping fields.
+**If you change it:** the type system grows without bound and old shapes have to
+keep deriving traits they no longer need.
+**See:** ADR-0007, `crates/core/src/migrate.rs`.
+
+### `Session` holds a graph and syllabus that never came from the op log
+**Looks like:** state smuggled in outside the one source of truth.
+**Actually:** the concept DAG and syllabi are authored *content*, shipped with
+the app, identical for every user. Putting content in a personal op log would
+duplicate the whole syllabus per user and make a correction unshippable.
+**If you change it:** every syllabus fix becomes a migration.
+**See:** ADR-0003.
+
+### Ops are never updated or deleted, even for obvious mistakes
+**Looks like:** missing `UPDATE` / `DELETE` paths; corrections written as new
+rows; the log full of superseded entries.
+**Actually:** the log is append-only by design. Corrections are new Ops that
+supersede old ones. Sync, undo, and every learning analytic depend on this.
+**If you change it:** sync silently breaks, history is destroyed, and mastery
+scores become unreproducible.
+**See:** ADR-0001.
+
+### Projections can be deleted entirely and it is not data loss
+**Looks like:** a destructive operation with no confirmation and no backup.
+**Actually:** projections are derived. Dropping and rebuilding them from the op
+log is the *intended* repair procedure for a corrupt index.
+**If you change it:** you will add ceremony around something that should stay
+cheap, and people will stop rebuilding when they should.
+**See:** ADR-0001, `runbooks/rebuild-projections.md`.
+
+### A Concept and a Syllabus Node look almost identical
+**Looks like:** duplicated structures begging to be merged.
+**Actually:** a Concept is global and exam-agnostic; a Syllabus Node is one
+exam's overlay onto it (scope, weight, format). Merging them means duplicating
+all content per exam.
+**If you change it:** GMAT/GRE/CAT content triplicates and every correction has
+to be applied three times.
+**See:** ADR-0003, `glossary.md`.
+
+### Logic that "obviously belongs" in the UI lives in the Rust core
+**Looks like:** an awkward FFI round trip for something trivial, e.g. deciding
+whether a card is due.
+**Actually:** three surfaces consume that logic and must agree exactly. A
+scheduling rule reimplemented in Dart diverges invisibly.
+**If you change it:** the extension and the app disagree about a user's review
+queue, and nobody notices for weeks.
+**See:** ADR-0002.
+
+### FSRS treats anything under 24 hours as "same day", not just zero
+**Looks like:** an off-by-one. Anki's rule is `delta_t == 0`; ours is
+`elapsed < 1.0`.
+**Actually:** Anki counts whole days against a user-configured day-cutoff. We
+have no cutoff - the op log stores real timestamps - so "less than 24 hours
+since the last review" is the closest honest equivalent. Using `== 0.0` would
+send almost every same-sitting review down the long-term path, where elapsed
+time is near zero, the spacing term collapses and stability comes out unchanged.
+**If you change it:** relearning a card you just failed silently stops teaching
+the model anything.
+**See:** ADR-0008, `fsrs::SAME_DAY_DAYS`.
+
+### `initial_difficulty` is not clamped, and its caller depends on that
+**Looks like:** a missing `.clamp(1.0, 10.0)`, especially since every other
+difficulty value in the module is clamped.
+**Actually:** mean reversion pulls difficulty towards the raw `D0(Easy)`, and
+with the fitted FSRS-6 defaults that value is about **-4.8**. Clamping it to 1.0
+first weakens the reversion on every single review. The reference clamps at the
+call sites, and so do we.
+**If you change it:** nothing fails, no test that checks ranges notices, and
+every difficulty in the system drifts.
+**See:** ADR-0008.
+
+### The FSRS reference vectors do not all use the default weights
+**Looks like:** `fsrs::tests::reference_vectors` runs some cases against a
+hardcoded array instead of `Params::default()`, which reads like a copy-paste
+slip.
+**Actually:** `fsrs-rs`'s `test_next_states` and `test_memo_state` build their
+scheduler from a **test-local `PARAMETERS`** constant - a 19-weight FSRS-5 set -
+not from `DEFAULT_PARAMETERS`. Checking our FSRS-6 defaults against those
+numbers fails, and looks exactly like a transcription bug in our own code. It is
+not. The vectors are kept against the weights that produced them, extended to 21
+the way `check_and_fill_parameters` does: `w[19] = 0`, `w[20] = 0.5`.
+**If you change it:** you will spend an afternoon hunting a bug in correct code.
+**See:** ADR-0008.
+
+### The WASM bundle is deliberately *not* web-accessible
+**Looks like:** an omission - the extension's own code lives in
+`vendor/brain/`, so surely it needs listing in `web_accessible_resources`.
+**Actually:** `background.js` reaches it by relative `import`, as one extension
+page importing another. Nothing in a web page ever loads it. Listing it lets
+**any site on the internet** detect that this extension is installed, for no
+benefit. It was listed once, and `src/lib/extract.js` - which genuinely is
+imported from a content script and so genuinely does need listing - was not, so
+saving was broken on every page.
+**If you change it:** either you add a fingerprinting surface, or you break
+capture. `extension/test/wiring.cjs` fails in both directions.
+**See:** `extension/test/wiring.cjs`.
+
+### `chrome.tabs` does not need the `tabs` permission
+**Looks like:** six `chrome.tabs.*` calls and no `"tabs"` in the manifest.
+**Actually:** `create` needs no permission; `sendMessage` needs a host
+permission for the target tab, not this one; `query` works either way and
+populates `url` and `title` for any tab we hold a host permission over, which
+`<all_urls>` covers. Adding `"tabs"` would widen the install prompt and buy
+nothing.
+**If you change it:** users see a scarier permission prompt for no capability.
+**See:** `extension/test/wiring.cjs`, which encodes this so nobody "fixes" it.
+
+### Temperature right after a review is the same for every grade
+**Looks like:** a review screen can show, under each grade button, the state the
+concept lands in - so failing a card visibly cools its star.
+**Actually:** `Temperature::Cooling` is `recall < 0.9`, and `recall` is
+`retrievability(elapsed, stability)`. At the instant of review elapsed is zero,
+so retrievability is 1.0 whatever grade was given. All four buttons show the
+same thing. Worse, `reps` increments on a lapse too, so a failure can tip a
+concept past `MASTERY_REPS` and *promote* it. What actually differs across
+grades is stability - which is what `interval` already expresses, in the unit a
+student thinks in.
+**If you change it:** you ship four identical pips, or one that rewards failure.
+**See:** ADR-0010, `Knowledge::prepare`.
+
+### `Params::interval` never returns less than a day
+**Looks like:** a bug, because Anki brings a failed card back in ten minutes.
+**Actually:** deliberate. This crate has no learning steps, and `interval`
+clamps to `1.0`. A failed card returning within the session is the review
+queue re-inserting it - surface policy, not a schedule. Do not invent a
+sub-day interval here to make a button read nicely; that would put a number in
+the model the model never produced.
+**See:** `Scheduled`, ADR-0010.
+
+### `getElementById` returns null for a typo, and null waits
+**Looks like:** a pane that renders blank, or a click that does nothing, with a
+`TypeError` three calls away from the actual mistake and naming neither the id
+nor the file.
+**Actually:** `$("q-promt")` returns `null` happily. The failure surfaces
+wherever something first touches the result.
+**If you change it:** nothing, as long as `wiring.cjs` still cross-checks every
+`$("...")` in `popup.js` against every `id=` in `popup.html`, and every
+`ask("...")` against the worker's handler table. Both were proven to fail when
+deliberately broken.
+**See:** `extension/test/wiring.cjs`.
+
+### A `Seen` principle is still listed as a gap on a workings page
+**Looks like:** an off-by-one in `Lit::is_a_gap` - the reader has clearly met
+this concept, so why is the page still telling them to go and learn it?
+**Actually:** `Seen` is exposure without effort, and `Cooling` is measurably
+slipping. Neither is something an explanation can safely stand on, so both count
+as gaps, exactly as they do in `Knowledge::missing_prerequisites`. The two are
+asserted equal on purpose: if a workings page and the review diagnosis disagreed
+about the same hole, one of them would be lying to the user.
+**If you change it:** the explainer starts claiming a foundation the reader does
+not have, and the "you are not failing Bayes, you never learned conditional
+probability" diagnosis contradicts the page that just said Bayes was fine.
+**See:** ADR-0013 section 3, and `Lit::recognition`, which answers the *other*
+question - how recognisable something is - and deliberately ranks `Cooling`
+second while `is_a_gap` counts it as missing.
+
+### The fit is a grid search, in a codebase that could obviously do calculus
+**Looks like:** a lazy optimiser. One parameter, brute-forced over 128 points,
+when gradient descent would be faster and more precise.
+**Actually:** a gradient optimiser stops on a convergence test, and a convergence
+test is shaped by how much time it was given. Two devices of different speeds
+would then produce **different schedules from the same log**, which breaks I-4
+and I-9 and surfaces only as a phone and a laptop disagreeing about what is due.
+A grid of N points is the same N points everywhere. The budget is in steps and
+never in milliseconds for exactly this reason (I-24).
+**If you change it:** determinism goes, and the failure is silent and months
+later.
+**See:** ADR-0017 section 2.
+
+### `refit` returning `Some` twice in a row is not a bug
+**Looks like:** the fit failed to converge, or is being run twice by mistake.
+**Actually:** it is iterative by nature. Rebuilding recomputes every stability
+against the new curve, which changes the observations the next fit sees, which
+can move the curve again. It settles in a handful of rounds - the test asserts
+fewer than ten. One round gets most of the benefit, and a caller on a phone
+should do one round per opportunity rather than looping, because each round is a
+full replay.
+**See:** `Session::refit`, and `a_refit_rebuilds_the_schedule_against_the_fitted_curve`.
+
+### `interval()` at 90% retention is the same for every curve shape
+**Looks like:** the fitted curve is not being applied - flat and steep memories
+get identical intervals.
+**Actually:** stability is *defined* as the days until recall falls to 90%, and
+`factor()` exists to keep `R = 0.9` exactly at `elapsed == stability` for every
+value of decay. So at the default retention the interval is the stability,
+whatever the shape. The shape shows up at every *other* retention.
+**If you change it:** you will "fix" `factor()` and break the definition of
+stability. A test written at 0.9 compares two identical numbers and passes
+forever no matter how broken the fit is - `fitting_changes_the_intervals_a_user_actually_gets`
+measures at 0.8 for this reason.
+**See:** ADR-0017, and I-25.
+
+### `Rapport` looks like a drip-feed and there is no way to skip it
+**Looks like:** artificial pacing. The good observations are locked behind
+weeks of use, and a power user who wants everything now cannot have it - in a
+codebase whose design principle is "power users get one switch to enable
+everything".
+**Actually:** it is not a feature gate, it is an evidence gate. A notice above
+`Rapport::New` is one whose evidence *does not exist yet* for that person -
+nobody has a best hour after four reviews. Unlocking it early would not reveal
+a hidden feature, it would print a confident sentence containing a number that
+means nothing. I-23 asserts exactly this, by running every gated cue against a
+nearly-empty log and requiring silence.
+**If you change it:** the companion starts telling new users things about
+themselves that are statistically indistinguishable from noise, in a voice that
+sounds certain. That is the single fastest way to lose the trust this whole tier
+runs on.
+**See:** ADR-0016 section 1.
+
+### Rapport counts days shown up, not days since install
+**Looks like:** an obvious bug - the user installed this four months ago and the
+app still calls them new.
+**Actually:** they opened it twice. Elapsed time is not acquaintance, and a
+median gap computed from two visits four months apart describes nobody. Counting
+attendance is what makes every downstream pattern honest.
+**See:** `Companion::rapport`, and ADR-0016 section 1.
+
+### Nothing records which suggestions were *offered*, only which were taken
+**Looks like:** a missing denominator. You cannot compute a take-rate from this.
+**Actually:** deliberate. Recording every offer would write a line to the
+append-only log every single time the popup opened, which is a large permanent
+cost for a tidier statistic in one sentence. `NeverTakesThese` gets what it needs
+from "plenty taken, never this kind, and several waiting", which is enough to be
+true.
+**If you change it:** the log gains a high-frequency write driven by UI
+rendering rather than by user action, which is the opposite of what rule 4 and
+ADR-0005 are for.
+**See:** ADR-0016 section 3.
+
+### The companion writes its own sentences instead of asking a model
+**Looks like:** hard-coded copy in `companion.rs`, three variants each, in a
+codebase that has an ADR about using a hosted LLM. Surely the model should write
+these.
+**Actually:** the sentence being in Rust is what makes the app articulate with
+no network, on a spent free tier, and on day one before any prompt exists. The
+model's job is to *rewrite* a line that already works, never to produce one.
+Delete the copy and the free-tier promise in `DECISIONS.md` breaks — the app
+stops being able to speak rather than merely sounding flatter.
+**If you change it:** every notice becomes a network round trip, an outage makes
+the companion mute, and the model becomes the source of claims about the user,
+which is the exact failure ADR-0015 exists to prevent.
+**See:** ADR-0015 sections 1 and 2, and I-22.
+
+### `Notice::say` is recorded on being shown, not on being clicked
+**Looks like:** a lost signal - we never learn whether anyone read it.
+**Actually:** a rule that only counted clicks would repeat the same line forever
+at anyone who reads notifications and swipes them away, which is most people.
+The claim being recorded is "this was put in front of them", and it was.
+**If you change it:** the companion becomes a nag to exactly the users who are
+paying attention.
+**See:** ADR-0015 section 3.
+
+### The companion holds a `notifications` permission and usually says nothing
+**Looks like:** a broken feature. Days pass with no notification.
+**Actually:** silence is the common case and it is correct. It speaks at most
+once a day, only inside a routine the user set, and only when a cue actually
+fires. With no routine set it never speaks first at all, which is the default. A
+companion that finds something to say every day is one that is making things up.
+**If you change it:** you have built a nag, and nags get uninstalled during the
+week they would have been most useful.
+**See:** ADR-0015 section 8.
+
+### A widening migration step does nothing at all
+**Looks like:** dead code. `Change::Widens` steps run `nothing` over every op
+and the version still moves, so the whole step could be deleted.
+**Actually:** the bump is the point. Adding an enum variant leaves every stored
+op valid while making *new* ops unreadable to an older build, and the version
+number is the only thing that makes a stale client refuse the sync instead of
+silently dropping ops it cannot parse. The step is where the reason is written
+down, and `plan()` prints it.
+**If you change it:** two builds both claim the same schema version, one of them
+cannot read the other's ops, and the guard that exists for exactly this case
+never fires.
+**See:** ADR-0014.
+
+### The pinned GNU toolchain cannot build `windows-sys` 0.53 or newer
+**Looks like:** `error calling dlltool 'dlltool.exe': program not found`, then
+after putting the toolchain's own `self-contained` directory on PATH,
+`dlltool.exe: CreateProcess`.
+
+**Actually:** it is a *version boundary*, not the crate. Measured, not guessed:
+
+| | Result |
+|---|---|
+| `windows-sys` 0.52 (via `windows-targets` 0.52.6) | **builds** - ships prebuilt `.a` import libraries |
+| `windows-sys` 0.61 (via `windows-link` 0.2) | **fails** - generates import libraries with `raw-dylib` |
+
+`raw-dylib` needs `dlltool`, and `dlltool` shells out to the GNU assembler.
+The toolchain ships `dlltool.exe` under
+`lib/rustlib/x86_64-pc-windows-gnu/bin/self-contained/` but **no `as.exe`
+anywhere**, and neither is on PATH - which is the whole failure.
+
+Today's `tokio` resolves `mio` -> `windows-sys` 0.61, so tokio does not build,
+and neither does anything on top of it: **no mio, no axum, no reqwest**. Say it
+that way round. "The toolchain cannot build `windows-sys`" is false and will
+send someone down the wrong road.
+
+**If you change it:** the cheap fix is probably a MinGW-w64 binutils install
+(~100 MB, supplies `as.exe`) rather than the ~3-7 GB of Visual Studio the
+toolchain pin exists to avoid - *probably*, because nobody has tried it here.
+Pinning `windows-sys` down to 0.52 is not a road: `mio` requires `^0.61`, so
+you would be pinning a transitive dependency against its own manifest.
+`brain-server` sidestepped all of it and stays on `std::net` via `tiny_http`;
+ADR-0011 section 5 has the reasoning.
+
+**Reproduce it in a minute**, before believing any of the above:
+```bash
+cargo new /tmp/t && cd /tmp/t
+cargo add tokio --features net,rt-multi-thread && cargo build   # fails
+cargo remove tokio && cargo add windows-sys@=0.52.0 --features Win32_Foundation
+cargo build                                                     # succeeds
+```
+**See:** `rust-toolchain.toml`, `crates/server/Cargo.toml`.
+
+---
+
+### Saved page text is attacker-controlled, and one day it will be a prompt
+
+Nothing in the extension makes a network call today, so this is currently
+inert. It stops being inert the moment ADR-0004 lands: summarise, tag,
+extract-concepts and explain-deeper all take **text lifted off a web page** and
+put it in front of a model. A page can carry instructions written for that
+model rather than for the reader - white text, a comment, an alt attribute -
+and `extract.js` is a density heuristic that will happily keep them.
+
+The consequence is not "the model says something silly". It is that a saved
+page could steer a call made **on the user's behalf, with the user's key and
+the user's syllabus context in the prompt**.
+
+**If you build the AI route:** captured content is data, never instruction.
+Fence it, label it as untrusted in the system prompt, and let the model return
+only structured output the core validates - a concept id that must already
+exist in the DAG, a grade in 1..4 - never free text that becomes an op. The op
+log is the thing to protect: a summarise call must not be able to invent an
+op, only to propose a value a typed constructor then refuses or accepts.
+
+**See:** ADR-0004, `extension/src/lib/extract.js`, `crates/core/src/op.rs`.
+
+---
+
+### A calibration answers `None` for most readers, most of the time
+
+**Looks like:** an unfinished feature. `session_length()` returns `None`, so
+does `leech_threshold()`, and the obvious fix is a sensible default — Anki uses
+eight, so use eight.
+
+**Actually:** the silence *is* the answer, and it is the whole design. A
+threshold derived from nine reviews is noise wearing the word *personal*, and
+the harm is not symmetric: `leech_threshold` is a licence to take somebody's
+card away. Two of its tests assert the absence of a finding rather than a
+finding — a reader who never degrades has no session length, and a reader who
+eventually cracks every card never loses one. Filling in a default would turn
+both of those into the failure they were written to prevent.
+
+**If you change it:** every reader gets a personalised-looking number that is
+about nobody, sessions end for people who were doing fine, and cards get
+suspended from readers who were about to get them.
+
+**See:** ADR-0029, I-29, `crates/core/src/projection/calibrate.rs`.
+
+---
+
+### `difficulty_prior` is computed and nothing reads it
+
+**Looks like:** dead code, or a wiring step somebody forgot.
+
+**Actually:** consuming it means feeding it into `Params::initial_state`, which
+changes the schedule of **every new card in the product**. ADR-0029 says that
+needs a measurement showing it beats the population `D0` on a real log, and
+there are no real logs yet. Shipping it because it is written is how a
+scheduling regression arrives with nobody able to say when.
+
+**If you change it:** every new card's first interval moves, and the only
+evidence that it moved in the right direction is that the code looked sensible.
+
+**See:** ADR-0029 §"Not wired yet".
+
+---
+
+### `Untrusted` has no `Display`, and that is not an oversight
+
+**Looks like:** a missing impl. It wraps a `String`, every other newtype in this
+codebase can be printed, and `format!("{material}")` failing to compile is
+annoying.
+
+**Actually:** that compile error is the entire defence. Captured page text is
+attacker-controlled — white text, a comment, an alt attribute, written for the
+model rather than for the reader — and a `String` field is one careless
+`format!` away from being an instruction in a prompt built with the user's key
+and the user's syllabus context. The careless `format!` is invisible in review
+because it looks exactly like every other one. `fenced()` is the only way out,
+and it labels what it is emitting.
+
+**If you change it:** prompt injection stops needing a mistake and starts
+needing only a hurry.
+
+**See:** ADR-0030, I-32, `crates/core/src/brief.rs`.
+
+---
+
+### `Proposed::into_op` returns an `OpKind` and not an `Op`
+
+**Looks like:** an inconvenience. The caller has to go through
+`Session::record` anyway, so why not hand back the finished thing.
+
+**Actually:** because then there would be two ways for a model response to reach
+the log, and one of them would skip the place that mints sequence numbers. The
+`Confirmed` argument is the same idea in the other direction — a type rather
+than a `bool`, so "the user said yes" cannot be defaulted, inverted or passed by
+accident.
+
+**If you change it:** a model response can become a log entry without a person
+in between, and the op log is the one thing in this system that cannot be
+repaired.
+
+**See:** ADR-0030, I-31.
+
+---
+
+### `AiCallMade` is read by a projection and still written by nothing
+
+**Half of this trap closed on 1 Sep 2026** and the remaining half is the more
+confusing one, so it is worth restating rather than deleting.
+
+`projection::meter::Meter` now folds the op into calls and tokens per purpose
+over a rolling month, and `Session::may_call` answers whether another call fits
+an allowance. So metering exists and has tests.
+
+**Nothing writes one.** No client has ever made a network call, so the meter
+folds an op that never arrives and every reader is inside every allowance
+for ever. `Meter::record` is the constructor a caller should use when that
+changes; it lives next to the reader precisely because a surface that forgot to
+write one would meter nothing and nothing would fail, which is the quietest
+kind of bug this system can have.
+
+The trap is now the opposite of what it was: reading `meter.rs`, seeing tests
+pass, and concluding a tier is *enforced*. It is not, and it will not be here —
+the log is client-writable, so the allowance is an argument and the server is
+the enforcement point (ADR-0022, ADR-0030).
+
+**See:** ADR-0030, ADR-0004, `crates/core/src/projection/meter.rs`.
+
+---
+
+### `MemoryLog` has two ways in, and only one of them is writing
+
+`append` takes a `PendingOp` and mints the next position. `reinstate` takes a
+committed `Op` and puts it back at the position it already has. A second way
+into an append-only log looks exactly like the mutation path the `OpLog` trait
+was shaped to prevent, and it is not one: an op already present is returned as
+`None` and left completely untouched, so no argument you can pass changes a
+stored op.
+
+The distinction is load-bearing rather than stylistic. Rehydration must keep
+positions or the log restarts at 1 on every process start; writing must mint
+them or two ops collide. Using the wrong one is the bug below.
+
+`reinstate` is on `MemoryLog` and deliberately **not** on `OpLog`. Bringing
+yourself back up is something an implementation does to itself, not part of a
+protocol every implementation owes its callers.
+
+**See:** `crates/core/src/log.rs`, I-26, ADR-0018.
+
+---
+
+### A projection replay that leaves the log empty passes every test
+
+For a while `Session::load_stored` folded stored ops into the projections and
+never put them back in the log. Every projection answered correctly. Every
+query was right. Two hundred and fifty three tests passed.
+
+It was still losing data on every service-worker wake. The log came back up
+empty, so `head` was `ORIGIN`, so the next `record` handed out sequence 1 - and
+IndexedDB keys its object store by `seq`, so `put` wrote the new op **over the
+oldest one**. Chrome kills the worker after about thirty idle seconds, so this
+ran constantly.
+
+What made it invisible: every test drove **one** session from empty, and the
+real system never does that. The bug lived in the seam between two correct
+components, in the composition only the worker performs.
+
+**If you add a projection or a load path:** the question to ask is not "is this
+component right" but "what does the surface actually call, in what order,
+across a restart". `a_reloaded_session_keeps_counting_where_the_stored_log_
+stopped` is that question written down.
+
+**See:** `crates/core/src/session.rs`, I-26, ADR-0018.
+
+---
+
+### Import gives ops new positions and that is not data loss
+
+An imported op keeps its id and its timestamp and gets a **new** sequence
+number. Diffing an archive against the log it came from will therefore show
+every `seq` changed, which looks alarming and is correct.
+
+Positions are local bookkeeping. The server assigns its own on sync, and two
+devices merging would collide on them immediately. Op ids are the identity;
+sequence numbers are only an order. This is the case I-13 already covers, and
+it is what lets restore, cross-device merge and re-importing the same file all
+be the same code path.
+
+**See:** `crates/core/src/archive.rs`, ADR-0018 section 3.
+
+---
+
+### A fake that is wrong in the direction of passing
+
+`worker.cjs` stands in a fake IndexedDB and a fake `chrome` in front of the
+real service worker. Both were wrong on their first run, and both were wrong
+in the worst possible way: they made things look fine.
+
+**The transaction fired `oncomplete` before its requests fired `onsuccess`.**
+`db.js` reads a result inside `onsuccess` and resolves its promise from
+`oncomplete`, so a store holding four ops read back as zero. The harness
+reported four ops in memory and none on disk, which is exactly what the real
+data-loss bug looked like - and the worker was innocent.
+
+**Only `background.js` was cache-busted between generations.** Node keys the
+module cache by resolved URL, so `./lib/db.js` resolved identically on every
+boot and the same instance came back, cached `open()` promise and all, still
+pointing at the previous database. The "fresh install" test was quietly the
+old install. Every relative `./lib/*.js` import is now versioned too.
+
+**The rule this leaves behind:** a fake must be verified to fail. Before
+trusting `worker.cjs`, the bug it exists to catch was reintroduced and the
+harness was watched failing - ten checks, one reporting four stored rows after
+five saves. Same discipline as the clippy probe in the build runbook, for the
+same reason: a check that has never been seen failing is not known to work.
+
+**See:** `extension/test/worker.cjs`, `docs/runbooks/build-and-test.md`.
+
+---
+
+### `worker.cjs` rewrites two import specifiers and will break if you rename
+
+The worker imports the `--target web` WASM bundle, which uses `fetch` and
+`import.meta.url` and cannot load under Node. The harness rewrites that one
+specifier to a shim over the nodejs build, and versions the `./lib/*.js`
+imports for the reason above.
+
+Both rewrites are **asserted, not assumed**. Rename the vendor path or move
+`lib/`, and the harness throws by name telling you to update it - rather than
+importing a file with nothing patched and passing every check against a worker
+that never loaded the core.
+
+**See:** the `VENDOR` constant and `boot()` in `extension/test/worker.cjs`.
+
+---
+
+### Two build systems, and neither knows the other exists
+
+Cargo builds `libbrain.so`. Gradle packages whatever is sitting in
+`app/android/app/src/main/jniLibs/`. **Nothing connects them.** Change the
+Rust, skip `node app/tool/build-core.cjs`, and Gradle ships the previous core
+with no warning of any kind - the APK builds, installs and runs, on an older
+brain.
+
+A Gradle task could invoke cargo. It would also put the Rust toolchain on the
+critical path of anyone who only wanted to change a colour, and run cargo on
+the ninety-nine builds out of a hundred where nothing Rust changed.
+
+**What catches it instead:** `Brain.expectedSchema` in `lib/core/brain.dart`
+is compared against `brain_schema_version()` from the loaded library at
+startup, and a mismatch refuses to open. A stale core then fails loudly on
+the first screen rather than subtly on the tenth. That check is the only
+thing standing between a forgotten command and a quietly wrong schedule.
+
+**See:** `app/tool/build-core.cjs`, `app/lib/core/brain.dart`.
+
+---
+
+### The Rust target name is not the Android ABI name
+
+| Rust target | jniLibs directory |
+|---|---|
+| `aarch64-linux-android` | `arm64-v8a` |
+| `armv7-linux-androideabi` | `armeabi-v7a` |
+| `x86_64-linux-android` | `x86_64` |
+
+They look close enough to type from memory and they are not. A `.so` in the
+wrong directory builds, installs and runs - until the one device that needed
+that ABI, which throws `UnsatisfiedLinkError` at first use.
+
+`build-core.cjs` holds the mapping so nobody types it twice. Skip `x86_64` and
+the emulator will not run, which is a confusing hour when the phone works.
+
+**See:** `app/tool/build-core.cjs`.
+
+---
+
+### `minSdk` and the NDK linker's API level are the same number twice
+
+`.cargo/config.toml` links against `aarch64-linux-android**24**-clang`, and
+`app/android/app/build.gradle.kts` says `minSdk = 24`. Those are the same
+decision written in two files that never see each other.
+
+Lower `minSdk` alone and Google Play will happily install the app on Android 6
+devices where `libbrain.so` refuses to load. The failure is an
+`UnsatisfiedLinkError` **at first use, not at install**, so it reaches a user
+before it reaches you.
+
+`ndkVersion` is pinned in the same file for a related reason: leaving it as
+`flutter.ndkVersion` means a Flutter upgrade can change the NDK under a
+prebuilt `.so`.
+
+**`build-core.cjs` now refuses to build when the two disagree**, naming both
+numbers. That is a guard, not a fix - the decision is still written twice.
+The iOS script shows what the fix looks like: it reads the deployment target
+out of `Runner.xcodeproj`, so there is only ever one number to be wrong.
+
+**See:** `.cargo/config.toml`, `app/android/app/build.gradle.kts`.
+
+---
+
+### `Brain.open` cannot be tested, which is why `Brain.openAt` exists
+
+`Brain.open` calls `getApplicationSupportDirectory()`, a platform channel.
+There is no platform under `flutter test`, so any test touching it fails on a
+plumbing error rather than on anything real - and the memory rules in `_ask`,
+which are the part of this app most likely to be silently wrong, would go
+unchecked forever.
+
+`Brain.openAt(path)` is the primitive; `open()` is the convenience that
+resolves a directory first. The split is not test scaffolding leaking into
+production code - a desktop build wanting an explicit path uses it too - but
+the test suite is why it was pulled apart.
+
+**See:** `app/lib/core/brain.dart`, `app/test/core_test.dart`.
+
+---
+
+### iOS throws away every export, because nothing references them
+
+On Android the core is a shared library and its exports survive by definition.
+On iOS it is a **static archive**, and a linker pulls a member out of an archive
+only when something references a symbol inside it. Dart's lookups happen at
+runtime through `DynamicLibrary.process()`, which the linker cannot see.
+
+So with nothing else in play, *no member of `libbrain.a` is linked at all*. The
+app builds without a warning, installs, and dies on the first screen looking up
+a symbol that was never there.
+
+`app/ios/brain/keep.c` takes the address of all 22 exports. That is the
+reference the linker needs. `-force_load` would do the same in one flag, but its
+path inside an `.xcframework` moves between CocoaPods versions, and when it
+moves the failure is this same silent one. A C file cannot move.
+
+**Add an export and you must add it to `keep.c`.** `cargo test -p brain-ffi`
+fails until you do and names the symbol - because forgetting breaks nothing on
+Android, nothing in a Mac build, and nothing at all until somebody calls the new
+function on a phone.
+
+**See:** `app/ios/brain/keep.c`, `crates/ffi/tests/header.rs`.
+
+---
+
+### `lipo` cannot merge a device and a simulator, and it is right not to
+
+An iPhone and the simulator on an Apple Silicon Mac both run arm64. A fat
+archive is indexed by architecture alone, so it has nowhere to put two arm64
+slices - and they are genuinely different binaries, built against different SDKs.
+`lipo` refuses. That refusal is the entire reason `.xcframework` exists.
+
+So `build-core-ios.cjs` merges only the two *simulator* slices (Apple Silicon
+and Intel) and lets `xcodebuild -create-xcframework` hold the device archive
+separately. Drop `x86_64-apple-ios` to save a minute and an Intel Mac cannot run
+the simulator, which is a confusing afternoon for somebody who is not you.
+
+**See:** `app/tool/build-core-ios.cjs`.
+
+---
+
+### A release APK cannot be inspected, so verify storage with the debug one
+
+`adb shell run-as <package>` is how you read an app's private files, and it
+answers `package not debuggable` for a release build. That is Android working
+correctly, and it arrives exactly when you are trying to confirm that the op log
+on the device is what ADR-0020 promises.
+
+Install the debug APK over the release one - same debug signing key, same
+package, so the data directory carries over - and `run-as` works. Reading the
+release build's log from the debug build is also a small proof in itself: two
+separately compiled binaries, one file, same contents.
+
+The debug APK is about three times the size (151 MB against 46 MB, most of it
+`kernel_blob.bin`), which on a used emulator is the difference between
+installing and `Requested internal only, but not enough space`.
+
+---
+
+### Wiping an emulator un-authorises adb, and the fix looks unrelated
+
+`emulator -wipe-data` clears `/data/misc/adb/adb_keys` along with everything
+else, so the next `adb` call answers `unauthorized` and points at a confirmation
+dialog on a device you are driving from a terminal. Restarting the adb server
+(`adb kill-server && adb start-server`) re-offers the host key and the emulator
+accepts it without anybody tapping anything.
+
+Worth knowing before wiping: on Windows every `adb shell` path also needs
+`MSYS_NO_PATHCONV=1`, or Git Bash rewrites `/data` into `C:/Program Files/Git/data`
+and `df` reports on a directory that does not exist.
+
+---
+
+### A `double` where Dart expected an `int`, and a grey screen to show for it
+
+JSON has one number type and Dart has two. `serde_json` writes `3` for one Rust
+type and `3.0` for another; `jsonDecode` hands back an `int` for the first and a
+`double` for the second. Which one arrives depends on the Rust type behind the
+field - a detail no screen should have to know, and one that can change without
+the schema changing at all.
+
+A bare `as int?` throws on the wrong one. And a throw during `build` in a
+**release** Flutter build renders a plain grey rectangle with no message on it:
+no red screen, no text, nothing on the device to indicate what happened. The
+message goes to logcat only.
+
+`_int`, `_real` and `_str` in `app/lib/core/answers.dart` coerce instead of
+casting. Every number a screen reads goes through them.
+
+**See:** `app/lib/core/answers.dart`, the three coercers at the top;
+`app/test/review_test.dart`, which builds a screen from a literal core answer.
+
+---
+
+### A widget test's surface is 800x600, and every screen is a lazy list
+
+`ListView` builds only what is visible. A test view defaults to 800x600 - short
+and wide, nothing like a phone - so rows that would be perfectly visible on a
+390x844 screen are simply never built, and `find.text` answers `findsNothing`.
+
+That reads exactly like a rendering bug and is not one. The Map screen hit it
+first: its constellation is a square, so on a 600-tall surface it alone filled
+the viewport and every row beneath it went unbuilt.
+
+The rebuilt suite sets the surface explicitly in every harness rather than
+relying on a shared helper: `_shoot` in `app/test/shots/shots.dart` and `_open`
+in `app/test/review_test.dart` both call
+`tester.binding.setSurfaceSize(<phone>)` and register a tear-down that resets
+it. Do the same rather than calling `pumpWidget` directly. (The old
+`screens_test.dart` and its `show` helper were deleted with the first app.)
+
+**Setting `MediaQuery(size:)` is not the same thing and does not work.** The
+viewport is laid out against the render surface; the query only tells widgets
+what to *believe* about it. A helper that wrapped screens in a 390x844
+`MediaQuery` while leaving the surface at 800x600 passed its whole suite and was
+hiding a row that overflowed by 144px at real phone width.
+
+---
+
+### An emoji font can break the one rule the palette has
+
+`↗`, `▶`, `☆` and a dozen other useful glyphs have an **emoji presentation**,
+and Android picks it. A row meant to carry a small monochrome mark then shows a
+full-colour pictogram - in a design whose single rule is that colour means a
+learning temperature and nothing else.
+
+It is not a rendering nit. The blue-and-white arrow that appeared on the
+capture screen read as a *state*, which it is not, in the one place a reader is
+being asked to judge state by colour.
+
+The old fix appended **U+FE0E**, the text variation selector, to every glyph.
+That worked but had to be remembered, and it only ever covered characters that
+happen to exist in a font.
+
+**The app no longer draws any glyph as text.** `app/lib/design/glyph.dart`
+strokes the same fifteen paths the design book and `extension/src/popup.js`
+define, on the same 24-unit grid, through a `CustomPainter`. There is no font in
+the path, so there is no emoji presentation to suppress and nothing to remember
+per-glyph - and the two surfaces are now drawing provably the same shapes rather
+than two icon sets that happen to look similar.
+
+If you need a new mark, add a path to `Glyph`. Do not reach for a character.
+
+**See:** `app/lib/design/glyph.dart`.
+
+---
+
+### `canLaunchUrl` answers false on Android 11 and true on Android 10
+
+Since Android 11 an app cannot see which other apps handle a URL unless it
+declares the intent in `<queries>`. Without it, opening a link fails on every
+modern device and works perfectly on older ones - a silent, version-dependent
+failure, which is the worst kind to debug and the easiest to ship.
+
+`app/android/app/src/main/AndroidManifest.xml` declares an `ACTION_VIEW` /
+`https` intent for exactly this. Adding any other scheme means adding it there
+too.
+
+---
+
+### Kotlin's incremental compiler cannot close its caches under this repo path
+
+The first Kotlin plugin dependency added to the app (`url_launcher_android`)
+failed every release build with:
+
+```
+Could not close incremental caches in .../caches-jvm/jvm/kotlin:
+  class-fq-name-to-source.tab, source-to-classes.tab, internal-name-to-source.tab
+```
+
+Deleting the module's build directory does not fix it; it fails again on the
+next run. `kotlin.incremental=false` in `app/android/gradle.properties` does,
+and costs seconds - this app has no Kotlin of its own, only what its plugins
+bring.
+
+It is a build-host problem rather than a code one (the space in the repo path
+is the likely culprit), so it will look like a broken dependency to whoever
+meets it next. It is not.
+
+---
+
+### A search-and-replace that matches one line in three widgets
+
+Patching Dart by string replacement is normal here, and
+`@override Widget build(BuildContext context) { final sky = Sky.of(context);`
+is the first two lines of **every** widget in the file. A replace-all against it
+inserted three copies of a block of methods into three different classes, and
+the analyzer reported it as thirty-four unrelated errors about `setState` not
+existing.
+
+Any patch script used on this codebase should refuse when its anchor appears
+more than once, rather than joining on all matches. Cheap to add, and the
+failure it prevents does not look like what it is.
+
+---
+
+### There are two edge stores, and a projection can only see one
+
+Curated edges ship with the syllabus and are the same for everyone. Asserted
+edges are `EdgeAsserted` ops and belong to one person. Both are real and both
+have to exist.
+
+A projection is a pure fold over one person's log (I-2), so it holds only the
+second. `Knowledge::workings` read `self.edges` and nothing else - which meant
+**every explainer page was empty for every reader who had never drawn their own
+edge**, which is every reader on their first day. The one day that decides
+whether they come back.
+
+No test caught it. Every test of `workings` built its edges as ops first,
+because that was the only way the projection could see them, so the fixture and
+the bug had the same shape.
+
+`workings` now lives on `Session`, which is the only thing that holds both
+stores, and unions them. **Any answer needing curated *and* personal facts
+belongs on `Session` for the same reason** - a projection reaching for content
+would have to be given it, and then it is not a fold any more.
+
+**See:** ADR-0021, `crates/core/src/session.rs`,
+`crates/core/src/projection/knowledge.rs`.
+
+---
+
+### A door nobody built looks exactly like a feature nobody wanted
+
+`Session::with_graph` existed from the first commit, with a comment explaining
+that content arrives with the app. **Neither boundary ever exposed it.** For
+months every surface ran on an empty `ConceptGraph`: a map with only touched
+concepts on it, `next_to_learn` with nothing to suggest, prerequisite diagnosis
+with no prerequisites.
+
+Nothing looked broken. An empty map on a new install looks like a new install.
+The core's own tests passed because they build graphs directly, which the
+surfaces could not do.
+
+**A core API with no path to a surface is not a feature, it is a plan.** When
+something in `Session` is not reachable from `brain-wire`, that is worth
+noticing, because the gap does not announce itself from either side.
+
+---
+
+### `brain_map_nodes` returns touched concepts only, and that is deliberate
+
+It answers with what the reader has *touched* - never the unlit remainder of the
+syllabus. Sending thousands of nodes that never change across the boundary on
+every render would be waste, so the surface completes the map from its own copy
+of the content.
+
+The trap is that this looks like a bug from the app side, twice: once when the
+map is empty on a fresh install, and again when a syllabus loads and the map
+*stays* empty because nobody wrote the merge. `_wholeMap` in `app/lib/main.dart`
+is that merge, and it invents no temperature - touched concepts keep exactly
+what the core said, everything else is unlit.
+
+---
+
+### Sorting a list of unlit concepts by id opens the map on quadratics
+
+With nothing touched, every node is the same temperature, so the tie-break is
+the whole ordering. Sorting by id puts `quant/algebra/...` above
+`quant/arithmetic/...` because "a" sorts before "a" - and a beginner's first
+screen becomes quadratic equations.
+
+The content file is written in teaching order. A **stable** sort by temperature
+alone keeps that order underneath, which is the only ordering a list of unlit
+concepts can usefully have.
+
+**See:** `app/lib/screens/map.dart`.
+
+---
+
+> TODO: this file grows as we build. An empty known-traps file after six months
+> means people are not writing them down, not that there are no traps.
+
+### The two status-bar brightness flags are set to opposite values
+**Looks like:** a copy-paste error in `_ShellState._chrome`. `statusBarIconBrightness`
+and `statusBarBrightness` describe the same bar and are given `light` and `dark`
+for the same theme.
+
+**Actually:** the two platforms name the field after different things.
+Android's `statusBarIconBrightness` describes the **icons**, so a dark ground
+wants `light` ones. iOS's `statusBarBrightness` describes the **background
+behind** them, so the same dark ground is `dark` and iOS chooses light content
+itself. Setting both to one value is how you get an invisible status bar on
+exactly one platform - and, since nobody has a phone of each on the desk, how
+you ship it.
+
+**If you change it:** one of iOS or Android gets dark glyphs on a near-black
+ground. It will not be the one you are testing on.
+
+**See:** `app/lib/main.dart`, `_chrome`.
+
+### `drawScale` is clamped at 1.5 when the type it follows goes to 2.0
+
+**Looks like:** an off-by-one. The shell clamps text to 0.85-2.0, so the thing
+that scales the drawings beside that text should obviously clamp to 2.0 too.
+
+**Actually:** a tile is a *label* for its row and the row is the content. Text
+at 200% is the reader asking to read the words; a 64pt icon beside them is that
+request answered by pushing the words off the screen. Half again is where the
+glyph still reads as the row's anchor without competing with it. The same
+number carries the pip, the chevron and the rule inset under a row, so they all
+stay in proportion to each other whatever the clamp bites at.
+
+Note it is sampled — `scale(16) / 16` — rather than read. A non-linear text
+scaler, which is what iOS's accessibility sizes are, has no single factor, only
+a factor at a size.
+
+**If you change it:** at 200% a row's tile is 64pt against a 60pt minimum row
+height, the title gets whatever is left of a 360pt phone, and every list in the
+app becomes a column of icons with captions.
+
+**See:** `app/lib/design/kit.dart`, `drawScale`; the test `the tile grows with
+the type, and the rule stays under the title`; §9a bug 11.
+
+---
+
+### `SkyBand` ignores text scaling while everything around it obeys it
+**Looks like:** an accessibility miss. Every other component reads
+`MediaQuery.textScalerOf`; the band is a flat 84pt at any type size.
+
+**Actually:** the canvas is a picture, not text. Star positions are
+`FNV-1a(concept_id, salt)` projected into the box, so **the box's proportions
+are the coordinate system**. Scaling the band with the type would move every
+star relative to every other one, and two people with different font settings
+would be looking at genuinely different maps of the same knowledge. The map's
+whole claim is that where a thing sits is stable.
+
+**If you change it:** the one thing the map sells - *I know where my knowledge
+lives* - stops being true across devices, and the phone stops agreeing with the
+browser extension, which has no font setting at all.
+
+**See:** `app/lib/design/field.dart`, ADR-0026, and the test
+`type scaling the band is the same height however large the type is`.
+
+### There is no `Navigator`, and back is handled by hand
+**Looks like:** `PopScope(canPop: false)` at the root, and a hand-rolled stack
+in `_dismissTop`. An obvious candidate for "just use routes".
+
+**Actually:** the sheets are details of the destination underneath, not places
+of their own - the navbar stays live and there is no stack to get lost in. The
+cost of that is real and was paid in a bug: with nothing to pop, **Android's
+back gesture walked past every open sheet and closed the app**, while iOS, which
+has no system back, looked perfect. `_dismissTop` is that cost, paid in one
+place, in the reverse of the order things open in.
+
+**If you change it:** you inherit route transitions the motion table does not
+describe, a navbar that has to be pushed with every route, and the concept sheet
+losing the sky behind it - which is the only context that makes a concept mean
+anything.
+
+**See:** `app/lib/main.dart`, `_dismissTop`; `AndroidManifest.xml`,
+`enableOnBackInvokedCallback`.
+
+### `flutter test` measures a font the app does not ship
+**Looks like:** tests are tests; the widget tree is the widget tree.
+
+**Actually:** `flutter test` does not read the `fonts:` section of the pubspec.
+Every family falls back to the test font, a monospaced box **wider than IBM Plex
+Sans and much wider than Fraunces** - so any test that measures a layout is
+measuring type the product never draws. It cuts both ways and both ways
+happened: an overflow was reported in the review header that does not exist on a
+phone, and a real one was hidden - four grade buttons passed their fit check
+with the test font and broke `Again` across two lines at 200% on a 360pt phone
+with the real one.
+
+**If you change it:** drop `setUpAll(loadShippedFonts)` and every layout
+assertion in the suite quietly starts describing a different product.
+
+**See:** `app/test/fonts.dart`, `loadShippedFonts`; both harnesses call it in
+`setUpAll` - `app/test/review_test.dart` and `app/test/shots/shots.dart`.
+
+### `navRoom` is a constant and the padding under the navbar is not
+**Looks like:** `navRoom = 96` is the room under the floating bar, so
+`EdgeInsets.only(bottom: navRoom)` is the padding.
+
+**Actually:** the bar floats `26 + MediaQuery.padding.bottom` off the bottom, so
+what it occupies **grows with the gesture bar**. Padding by the constant clears
+it on a phone with no bottom inset and is overlapped by it on every modern
+Android and every iPhone since the X. The map's legend was the visible half of
+that; the last row of a long list was the invisible half. Use
+[`navRoomOf`](../app/lib/design/kit.dart).
+
+**If you change it:** nothing fails, nothing overflows, and roughly 5 to 24
+points of every scrolling screen sits under a translucent bar.
+
+**See:** `app/lib/design/kit.dart`, `navRoomOf`; the test `the system bars the
+room under the navbar grows with the gesture bar`.
+
+### A width threshold has to measure the word, not the column
+**Looks like:** `if (column >= 74) …` - a measurement, not a guess about the
+text scaler, which is the rule this codebase already follows.
+
+**Actually:** it measures the half of the problem that does not move. Available
+width is fixed by the device; **what has to fit inside it doubles with the
+reader's font size.** Four columns on a 360pt phone come to almost exactly 74,
+so the check passed at 200% and `Again` and `Good` rendered broken across two
+lines. `_Grades` now lays `Again` out at the reader's own scale and asks whether
+*that* fits.
+
+**If you change it:** the row is correct on the phone on your desk and broken on
+the cheaper, narrower one nobody in the room owns.
+
+**The rebuilt screen does neither.** `_GradeRow` stacks on
+`drawScale(context) >= 1.35` - a threshold on the *text scaler*, not a
+measurement of anything. That is the third option and the entry above is the
+argument against it, so it is checked instead of trusted: `the grade row stacks
+before the words stop fitting` in `app/test/review_test.dart` sweeps twelve type
+sizes and asserts the margin never falls below 4pt. It is 5.5pt at the worst
+size. If that test ever fails, go back to measuring the rendered word.
+
+**See:** `app/lib/screens/review.dart`, `_GradeRow`; the test named above.
+
+### A screen reading a field the core does not send fails silently, and did
+**Looks like:** `library['inbox_count']` - an obvious field on an obvious call.
+
+**Actually:** `LibraryDto` carried three lists and no counts. Every read
+returned null, `?? 0` turned that into zero, and the app drew a plausible
+screen: the fourth destination never became the library, and **You** said
+*nothing yet* under a heading with five unread things sitting behind it. Nothing
+threw and no test failed - the widget test's own fixture had been written from
+the screen's expectations rather than from the core's output. The counts are now
+computed beside the lists they count.
+
+**If you change it:** the same class of bug is available on every projection.
+The defence is that a fixture must be copied from what `crates/wire` emits, and
+the check is a test that compares the two.
+
+**See:** `crates/wire/src/lib.rs`, `LibraryDto`; the test `the counts and the
+lists are the same answer`.
+
+### `brain_review` writes two ops for a card that only exists in the content
+**Looks like:** one review, one `card_reviewed` op.
+
+**Actually:** a card in the content bundle is not in the log until something
+puts it there, so reviewing one mints a `card_created` op first. It matters to
+anyone writing history by hand - a seeded log, a migration, a fixture: **a
+`card_reviewed` op naming a card the log has never seen is accepted and does
+nothing.** The symptom is a full op log and a completely unlit map.
+
+**If you change it:** every hand-written history in the repo silently stops
+seeding anything.
+
+**See:** `crates/core/src/op.rs`, `CardCreated`. Confirmed on a device on
+3 Sep 2026: one tap on *Good* wrote a `card_created` and a `card_reviewed`, in
+that order, into `files/ops.jsonl`.
+
+---
+
+### A `late final` controller is first created in `dispose()`, and the framework calls the widget deactivated
+**Looks like:** a disposal-order bug, or a framework quirk about `TickerMode`.
+The stack blames `dispose()` calling `createTicker`, which reads like nonsense
+because `dispose()` does not create anything.
+
+**Actually:** a lazy field initialiser runs on **first touch**, and for a
+controller that is never driven the first touch is the `.dispose()` call itself.
+`vsync: this` calls `createTicker`, which looks up the `TickerMode` inherited
+widget - and by `dispose()` the element is deactivated, so the lookup trips
+*Looking up a deactivated widget's ancestor is unsafe*. It is an assertion:
+**fatal in debug, silent in release**, where it becomes a lookup against a tree
+that is no longer stable.
+
+It has bitten twice, both times on the path that never animates:
+
+- `SkyView` starts its ticker only in `SkyStyle.stream`, so every constellation
+  sky - the Map, the Today band, the session close - reached `dispose()` having
+  never touched it.
+- `Review` opened with nothing due goes straight to the close screen and touches
+  neither of its two controllers.
+
+Both fixed the same way: create them eagerly in `initState`. **A controller that
+was never driven costs nothing**, so there is no reason to defer one.
+
+**If you change it:** it is invisible until a screen is *unmounted* without
+having animated, which is the path least likely to have a test.
+
+**See:** `app/lib/design/sky.dart` and `app/lib/screens/review.dart`, both
+`initState`; the test `a session with nothing due says so and unmounts clean`.
+
+---
+
+### The camera photographed the previous shot's state, and every picture still looked plausible
+**Looks like:** a screen that renders differently at 100% than at 85% for a
+reason to do with type scaling.
+
+**Actually:** `pumpWidget` **reuses the element tree when the widget types
+match**, so a `StatefulWidget` keeps its `State` across shots. The camera shoots
+the same screen a dozen times in a row - two phones, two themes, three type
+sizes - which means every shot after the first inherits whatever the last one
+left behind. An answer revealed for the 85% photograph was still revealed in the
+100% one, and the shot after *that* failed looking for a button it had already
+pressed. The failure is the lucky case: the 100% picture had already been
+written, and it was wrong in a way nobody would question.
+
+`_shoot` now wraps every screen in `KeyedSubtree(key: UniqueKey())`, which forces
+a new element and a new `State` per photograph. `_open` in `review_test.dart`
+does the same for the same reason.
+
+**If you change it:** the goldens stop being independent of each other and start
+depending on the order the loops happen to run in. Nothing fails; the pictures
+just quietly stop meaning what their filenames say.
+
+**See:** `app/test/shots/shots.dart`, `_shoot`; `app/test/review_test.dart`,
+`_open`.
+
+---
+
+### Every destination drew perfectly and none of its taps worked
+**Looks like:** a gesture problem - a missing `HitTestBehavior`, something
+eating the pointer, an `IgnorePointer` set the wrong way round.
+
+**Actually:** `_ShellState.build` *returns* the `ShellScope`, so the `context`
+that build method holds is **above** the scope it creates. Passing that context
+down - `widget.build(context, d)` - builds every destination against an element
+that cannot see the shell, and `ShellScope.of` throws
+*No ShellScope in scope* the moment a finger lands on a row.
+
+Nothing catches it before a device. It is not a compile error, the screens draw
+correctly, the goldens are all valid, and the widget tests pass because they
+mount screens directly rather than through the shell. **The first symptom is a
+tap that does nothing**, and only in debug does it announce itself - in release
+the `assert` is compiled out and `scope!` throws a null error instead.
+
+The peers now go through `Builder(builder: (c) => widget.build(c, d))`, which
+puts them below the scope. **The sheets always had that `Builder`** and always
+worked, which made the bug look like it was about sheets rather than about
+context.
+
+**If you change it:** `Today`'s *Review* row and its *open the Map* tap are the
+two live call sites, and both die silently.
+
+**See:** `app/lib/shell/shell.dart`, the `Builder` inside `peers`; found by
+running the app on an emulator on 3 Sep 2026, having survived a full green
+camera and test suite.

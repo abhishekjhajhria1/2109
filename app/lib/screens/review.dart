@@ -1,0 +1,825 @@
+/// Review: the one mode, not a destination.
+///
+/// Full-bleed, no navbar — the shell draws it over everything, because a person
+/// answering cards should not be one thumb-slip from leaving. The whole loop is
+/// here: a question in the voice, a tap to read the answer, four grades, and the
+/// sky at the end.
+///
+/// Three rules this screen exists to honour:
+///
+/// - **The grades carry the interval, never a colour** (ADR-0010). There is no
+///   red *Again* and no green *Easy*; colour in this app is a temperature and a
+///   grade is not one. What tells the four apart is the word and the number of
+///   days each would buy — which is the honest thing to weigh anyway.
+/// - **`brain_review`, through the host, is the only write.** It copies the
+///   card into this reader's log before recording the answer; a hand-built
+///   review op would leave every projection dropping a review of a card it has
+///   never heard of. Each grade is one `act`, so it is flushed and the rest of
+///   the app is already correct the moment the session closes.
+/// - **`grade` is 1..4 — the number the buttons name**, never an index. An
+///   off-by-one corrupts every future interval without failing anything.
+library;
+
+import 'package:flutter/widgets.dart';
+
+import '../core/answers.dart';
+import '../core/view.dart';
+import '../design/feel.dart';
+import '../design/glyph.dart';
+import '../design/kit.dart';
+import '../design/metrics.dart';
+import '../design/motion.dart';
+import '../design/skin.dart';
+import '../design/sky.dart';
+import '../design/tokens.dart';
+import '../design/type.dart';
+import '../shell/shell.dart';
+
+/// The four grades, in the order a hand meets them and the order the model
+/// numbers them. The word is all that separates them — see the header.
+const List<(int, String)> _grades = [
+  (1, 'Again'),
+  (2, 'Hard'),
+  (3, 'Good'),
+  (4, 'Easy'),
+];
+
+/// The review session.
+class Review extends StatefulWidget {
+  const Review({
+    super.key,
+    this.previewCards,
+    this.previewTitles,
+    this.previewNodes,
+  });
+
+  /// An injected queue for the camera, which runs on a host with no live core to
+  /// ask. Null in the app, where the cards come from `brain_due_cards` and every
+  /// grade is written back through the core.
+  final List<DueCard>? previewCards;
+
+  /// Injected concept id → title for the camera, standing in for the core's
+  /// lexicon. Null in the app, where names come from the host.
+  final Map<String, String>? previewTitles;
+
+  /// The sky the close screen rises, injected for the camera. Null in the app,
+  /// where it is read from the host **in `build`** so the stars that rise are
+  /// the ones this session's grades just moved.
+  final List<MapNode>? previewNodes;
+
+  @override
+  State<Review> createState() => _ReviewState();
+}
+
+class _ReviewState extends State<Review> with TickerProviderStateMixin {
+  /// The queue, fetched once from the core. A snapshot: grading writes ops, but
+  /// the session works through the cards it opened with rather than re-reading a
+  /// queue that shrinks under its own feet.
+  List<DueCard> _cards = const [];
+  String? _failed;
+  bool _fetched = false;
+
+  int _index = 0;
+  bool _revealed = false;
+  bool _done = false;
+
+  /// Time on the current card, for the model's own timing signal.
+  final Stopwatch _watch = Stopwatch();
+
+  /// The reveal, and the grade row 40ms behind it.
+  ///
+  /// **Both controllers are created eagerly in [initState], not in a lazy field
+  /// initialiser.** `vsync: this` calls `createTicker`, which looks up the
+  /// `TickerMode` inherited widget — and a session that opens with nothing due
+  /// goes straight to the close screen, never touches either controller, and so
+  /// performs that lookup for the first time in [dispose], on a deactivated
+  /// element. That trips the framework's ancestor-lookup assertion: fatal in
+  /// debug, and in release a lookup on a tree that is no longer stable. Same
+  /// trap as the sky's ticker, and it wants the same answer — a controller that
+  /// was never driven costs nothing.
+  late final AnimationController _reveal;
+
+  /// The card advancing: the graded one to −100%, the next in from +40%.
+  late final AnimationController _advance;
+
+  DueCard? _outgoing;
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal = AnimationController(
+      vsync: this,
+      duration: D.reveal + D.revealLag,
+    );
+    _advance = AnimationController(vsync: this, duration: D.grade);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_fetched) return;
+    _fetched = true;
+    final List<DueCard>? injected = widget.previewCards;
+    if (injected != null) {
+      // The camera's queue. Nothing here may touch [CoreHost], which boots a
+      // real log through `path_provider` and a content bundle through
+      // `rootBundle` — a test host has neither, and both are futures anyway.
+      _cards = injected;
+    } else {
+      try {
+        final String? json = CoreHost.actOn(
+          context,
+        ).brain?.dueCards(DateTime.now());
+        if (json != null) _cards = DueCard.parseAll(json);
+      } on Object catch (e) {
+        _failed = '$e';
+      }
+    }
+    if (_cards.isEmpty) {
+      _done = true;
+    } else {
+      _watch.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    _advance.dispose();
+    super.dispose();
+  }
+
+  void _showAnswer() {
+    if (_revealed) return;
+    setState(() => _revealed = true);
+    if (reduced(context)) {
+      _reveal.value = 1;
+    } else {
+      _reveal.forward(from: 0);
+    }
+  }
+
+  void _grade(int grade) {
+    if (_advance.isAnimating) return;
+    final DueCard card = _cards[_index];
+    Feel.graded();
+    // The only write. `act` records the review and re-reads every projection,
+    // so Today, the census and the map are correct behind this sheet before it
+    // is even closed.
+    //
+    // Skipped for an injected queue, and that is the whole reason the injection
+    // exists: the camera drives this loop for real — taps *Show answer*, taps a
+    // grade, watches the card leave — and there is no core behind it to record
+    // the answer in.
+    if (!_injected) {
+      CoreHost.actOn(context).act(
+        (brain) => brain.review(
+          cardId: card.card,
+          grade: grade,
+          took: _watch.elapsed,
+          at: DateTime.now(),
+        ),
+      );
+    }
+    setState(() {
+      _outgoing = card;
+      _revealed = false;
+      _reveal.value = 0;
+    });
+
+    void land() {
+      if (!mounted) return;
+      setState(() {
+        _outgoing = null;
+        _index += 1;
+        _watch
+          ..reset()
+          ..start();
+        if (_index >= _cards.length) {
+          _done = true;
+          _watch.stop();
+          // The one heavier note in the app, and it is earned.
+          Feel.queueDone();
+        }
+      });
+    }
+
+    if (reduced(context)) {
+      land();
+    } else {
+      _advance.forward(from: 0).whenComplete(land);
+    }
+  }
+
+  void _close() => ShellScope.of(context).dismissTop();
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return ColoredBox(
+      color: p.ground,
+      child: _done
+          ? _CloseScreen(
+              reviewed: _index,
+              empty: _cards.isEmpty,
+              nodes: _sky(context),
+              onClose: _close,
+            )
+          : SafeArea(
+              child: Column(
+                children: [
+                  _TopBar(
+                    progress: _cards.isEmpty ? 0 : _index / _cards.length,
+                    onClose: _close,
+                  ),
+                  Expanded(child: _cardArea(context)),
+                  _BottomBar(
+                    revealed: _revealed,
+                    advancing: _outgoing != null,
+                    reveal: _reveal,
+                    card: _index < _cards.length ? _cards[_index] : null,
+                    onShow: _showAnswer,
+                    onGrade: _grade,
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _cardArea(BuildContext context) {
+    if (_failed != null) {
+      final Palette p = Skin.of(context);
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(M.margin),
+          child: Text(
+            'The queue could not be opened.',
+            style: Typo.body.copyWith(color: p.inkSoft),
+          ),
+        ),
+      );
+    }
+    final DueCard current = _cards[_index];
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints c) {
+        final double w = c.maxWidth;
+        return AnimatedBuilder(
+          animation: _advance,
+          builder: (BuildContext context, Widget? _) {
+            final double t = _advance.value;
+            final DueCard? out = _outgoing;
+            if (out == null) {
+              return _Card(
+                card: current,
+                answer: _reveal,
+                concept: _conceptName(current),
+              );
+            }
+            final DueCard? incoming = _index + 1 < _cards.length
+                ? _cards[_index + 1]
+                : null;
+            return Stack(
+              children: [
+                // The graded card leaves to the left; no fade, only travel.
+                Transform.translate(
+                  offset: Offset(-t * w, 0),
+                  child: _Card(
+                    card: out,
+                    answer: kAlwaysCompleteAnimation,
+                    concept: _conceptName(out),
+                  ),
+                ),
+                if (incoming != null)
+                  Transform.translate(
+                    // In from +40%, arriving as the other leaves.
+                    offset: Offset(0.4 * (1 - t) * w, 0),
+                    child: _Card(
+                      card: incoming,
+                      answer: kAlwaysDismissedAnimation,
+                      concept: _conceptName(incoming),
+                    ),
+                  ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Whether this session's queue was handed to it rather than asked for. True
+  /// only under the camera; the app never sets it.
+  bool get _injected => widget.previewCards != null;
+
+  /// What the card's concept is called — the core's lexicon (ADR-0026) in the
+  /// app, the injected map under the camera.
+  ///
+  /// Falls back to the id exactly as [CoreView.nameOf] does: an id on screen is
+  /// obviously a missing title, and a name assembled from one is not.
+  String _conceptName(DueCard card) {
+    final Map<String, String>? titles = widget.previewTitles;
+    if (titles != null) return titles[card.concept] ?? card.concept;
+    if (_injected) return card.concept;
+    return CoreHost.of(context).nameOf(card.concept);
+  }
+
+  /// The stars the close screen rises: every concept this reader has touched, as
+  /// the core sees them **after** this session's grades.
+  ///
+  /// Read here in `build` rather than cached at fetch time. Caching it would
+  /// make the sky that rises the one from before the reviews — a surface
+  /// holding its own opinion, and wrong in exactly the quiet way that is hard
+  /// to notice.
+  List<MapNode> _sky(BuildContext context) =>
+      widget.previewNodes ?? CoreHost.of(context).nodes;
+}
+
+/// A close button and a thin line of progress. The line is orientation, not a
+/// countdown — it says where you are in a queue you chose to open, and there is
+/// no number screaming how many are left.
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.progress, required this.onClose});
+
+  final double progress;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, M.margin, 2),
+      child: Row(
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onClose,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Glyph(_close, size: 18, color: p.inkSoft),
+            ),
+          ),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: SizedBox(
+                height: 3,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: ColoredBox(color: p.surfaceSunk)),
+                    // **`Positioned.fill`, not a bare child.** A non-positioned
+                    // child of a `Stack` is laid out against *loose*
+                    // constraints, and `FractionallySizedBox` passes an axis
+                    // with no factor straight through - so the fill was 89pt
+                    // wide and **zero pt tall**, and this line never drew at
+                    // any progress at all. `ColoredBox` has no child to hold it
+                    // open, nothing overflows, and the bar looks like a bar
+                    // that is simply still at the start.
+                    Positioned.fill(
+                      child: FractionallySizedBox(
+                        widthFactor: progress.clamp(0.0, 1.0),
+                        alignment: Alignment.centerLeft,
+                        // Ink, not a temperature: progress through a queue is
+                        // not a claim about what is known.
+                        child: ColoredBox(color: p.inkFaint),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One card's face: the topic, the question in the voice, and the answer once
+/// it is revealed. Scrolls, because a long question at 200% is the content and
+/// must not be clipped.
+class _Card extends StatelessWidget {
+  const _Card({
+    required this.card,
+    required this.answer,
+    required this.concept,
+  });
+
+  final DueCard card;
+
+  /// Drives the answer's arrival, 0..1. A constant animation for the frozen
+  /// outgoing card, the live controller for the current one.
+  final Animation<double> answer;
+
+  final String concept;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    // The answer leads the reveal; it is fully in before the grades begin.
+    final Animation<double> body = CurvedAnimation(
+      parent: answer,
+      curve: const Interval(0, 0.82, curve: ease),
+    );
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(M.margin, 18, M.margin, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            concept,
+            style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 0.5),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            card.prompt,
+            style: Typo.question(context).copyWith(color: p.ink),
+          ),
+          // The answer is present in the tree only after a reveal, and rises the
+          // last few points as it fades in.
+          AnimatedBuilder(
+            animation: body,
+            builder: (BuildContext context, Widget? child) {
+              if (body.value == 0) return const SizedBox.shrink();
+              return Opacity(
+                opacity: body.value,
+                child: Transform.translate(
+                  offset: Offset(0, (1 - body.value) * 6),
+                  child: child,
+                ),
+              );
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 20),
+                Container(height: M.hair, color: p.rule),
+                const SizedBox(height: 20),
+                Text(card.answer, style: Typo.body.copyWith(color: p.ink)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The action under the card: *Show answer* before the reveal, the four grades
+/// after. Empty while a card is in flight, so nothing can be double-graded.
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.revealed,
+    required this.advancing,
+    required this.reveal,
+    required this.card,
+    required this.onShow,
+    required this.onGrade,
+  });
+
+  final bool revealed;
+  final bool advancing;
+  final Animation<double> reveal;
+  final DueCard? card;
+  final VoidCallback onShow;
+  final ValueChanged<int> onGrade;
+
+  @override
+  Widget build(BuildContext context) {
+    final DueCard? c = card;
+    if (advancing || c == null) {
+      return const SizedBox(height: 0);
+    }
+    return Padding(
+      padding: EdgeInsets.only(
+        left: M.margin,
+        right: M.margin,
+        top: 6,
+        bottom: bottomRoom(context),
+      ),
+      child: revealed
+          ? _GradeRow(card: c, reveal: reveal, onGrade: onGrade)
+          : _ShowAnswer(onTap: onShow),
+    );
+  }
+}
+
+class _ShowAnswer extends StatelessWidget {
+  const _ShowAnswer({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return _Pressable(
+      onTap: onTap,
+      child: Container(
+        alignment: Alignment.center,
+        constraints: BoxConstraints(minHeight: M.touch * drawScale(context)),
+        padding: const EdgeInsets.symmetric(vertical: 15),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(R.button),
+          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
+        ),
+        child: Text('Show answer', style: Typo.row.copyWith(color: p.ink)),
+      ),
+    );
+  }
+}
+
+/// The grades. Four across when there is room; **2×2 once the type is large**,
+/// which is the width where four columns of a word and an interval stop fitting.
+/// The grade row arrives 40ms behind the answer, so the eye reads before it is
+/// asked to judge.
+class _GradeRow extends StatelessWidget {
+  const _GradeRow({
+    required this.card,
+    required this.reveal,
+    required this.onGrade,
+  });
+
+  final DueCard card;
+  final Animation<double> reveal;
+  final ValueChanged<int> onGrade;
+
+  @override
+  Widget build(BuildContext context) {
+    final Animation<double> late = CurvedAnimation(
+      parent: reveal,
+      curve: const Interval(0.18, 1, curve: ease),
+    );
+    final bool stacked = drawScale(context) >= 1.35;
+    final List<Widget> buttons = [
+      for (final (int grade, String word) in _grades)
+        _GradeButton(
+          word: word,
+          days: _daysFor(grade),
+          onTap: () => onGrade(grade),
+        ),
+    ];
+
+    final Widget row = stacked
+        ? Column(
+            children: [
+              _rowOf([buttons[0], buttons[1]]),
+              const SizedBox(height: 10),
+              _rowOf([buttons[2], buttons[3]]),
+            ],
+          )
+        : _rowOf(buttons);
+
+    return AnimatedBuilder(
+      animation: late,
+      builder: (BuildContext context, Widget? child) =>
+          Opacity(opacity: late.value, child: child),
+      child: row,
+    );
+  }
+
+  Widget _rowOf(List<Widget> children) => Row(
+    children: [
+      for (int i = 0; i < children.length; i++) ...[
+        if (i > 0) const SizedBox(width: 10),
+        Expanded(child: children[i]),
+      ],
+    ],
+  );
+
+  /// The interval this grade would buy, from the core's own schedule for this
+  /// card. Never computed here — the model already answered it four ways.
+  double? _daysFor(int grade) {
+    for (final GradeOutcome o in card.schedule) {
+      if (o.grade == grade) return o.intervalDays;
+    }
+    return null;
+  }
+}
+
+class _GradeButton extends StatelessWidget {
+  const _GradeButton({
+    required this.word,
+    required this.days,
+    required this.onTap,
+  });
+
+  final String word;
+  final double? days;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return _Pressable(
+      onTap: onTap,
+      child: Container(
+        alignment: Alignment.center,
+        constraints: BoxConstraints(minHeight: M.touch * drawScale(context)),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(R.button),
+          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              word,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Typo.row.copyWith(color: p.ink),
+            ),
+            if (days != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                humanInterval(days!),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Typo.caption.copyWith(color: p.inkFaint),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A press that fills instantly and releases over 120ms — the app's one press
+/// feel, borrowed from [AppRow] for the surfaces a card session is built from.
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.child, required this.onTap});
+
+  final Widget child;
+  final VoidCallback onTap;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      onTap: widget.onTap,
+      child: AnimatedOpacity(
+        duration: _down ? D.pressIn : D.pressOut,
+        curve: ease,
+        opacity: _down ? 0.6 : 1,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// The end of the queue: the sky, and a plain terminal line. No confetti, no
+/// count-up — the reward for finishing is seeing your own sky, calm.
+class _CloseScreen extends StatefulWidget {
+  const _CloseScreen({
+    required this.reviewed,
+    required this.empty,
+    required this.nodes,
+    required this.onClose,
+  });
+
+  final int reviewed;
+  final bool empty;
+
+  /// The sky, resolved by the session rather than read here. Every core read in
+  /// this screen is in one place, which is what lets the camera stand in for
+  /// the core at all.
+  final List<MapNode> nodes;
+
+  final VoidCallback onClose;
+
+  @override
+  State<_CloseScreen> createState() => _CloseScreenState();
+}
+
+class _CloseScreenState extends State<_CloseScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _in = AnimationController(
+    vsync: this,
+    duration: D.sessionClose,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _in.forward();
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final bool still = reduced(context);
+
+    return SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (!widget.empty)
+                  Positioned.fill(
+                    // The sky rises into view over ~700ms — the moved stars, lit.
+                    child: FadeTransition(
+                      opacity: still ? kAlwaysCompleteAnimation : _in,
+                      child: SkyView(
+                        nodes: widget.nodes,
+                        tuning: SkyTuning.sessionClose,
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(M.margin),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        widget.empty ? 'Nothing is due.' : 'Done.',
+                        style: Typo.hero(context).copyWith(color: p.ink),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.empty
+                            ? 'The queue is clear. This is a good time to close the app.'
+                            : 'The queue is clear.',
+                        textAlign: TextAlign.center,
+                        style: Typo.body.copyWith(color: p.inkSoft),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.only(
+              left: M.margin,
+              right: M.margin,
+              bottom: bottomRoom(context),
+            ),
+            child: _Pressable(
+              onTap: widget.onClose,
+              child: Container(
+                alignment: Alignment.center,
+                constraints: BoxConstraints(
+                  minHeight: M.touch * drawScale(context),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(R.button),
+                  border: p.isDark
+                      ? Border.all(color: p.rule, width: M.hair)
+                      : null,
+                ),
+                child: Text('Close', style: Typo.row.copyWith(color: p.ink)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A number of days as a reader would say it. The days are the core's, four ways
+/// per card; only the wording is here, and it stays short enough to sit under a
+/// grade at 200% without truncating.
+String humanInterval(double days) {
+  if (days < 1) return '< 1 day';
+  final int d = days.round();
+  if (d < 14) return d == 1 ? '1 day' : '$d days';
+  if (days < 60) return '${(days / 7).round()} wk';
+  if (days < 365) return '${(days / 30).round()} mo';
+  return '${(days / 365).round()} yr';
+}
+
+/// The close mark for the top bar — a small X, on the same 24 grid as every
+/// other glyph so its stroke weight matches the app rather than a font's idea
+/// of an X.
+final GlyphSpec _close = GlyphSpec(
+  build: () => Path()
+    ..moveTo(6, 6)
+    ..lineTo(18, 18)
+    ..moveTo(18, 6)
+    ..lineTo(6, 18),
+);

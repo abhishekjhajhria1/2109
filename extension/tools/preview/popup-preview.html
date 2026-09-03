@@ -1,0 +1,3396 @@
+<meta charset="utf-8">
+<title>Constellation Popup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..700,0..100,0..1&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap">
+
+<style>
+/* ── the page around the popup ─────────────────────────────────────────────
+   Deliberately quiet. The only thing on this page worth looking at is the
+   372 × 560 rectangle in the middle, and everything else is chrome that should
+   not compete with it.
+*/
+
+:root {
+  --pg-ground: #eceff5;
+  --pg-plate: #ffffff;
+  --pg-sunk: #e2e6ee;
+  --pg-ink: #12151d;
+  --pg-ink-soft: #525a6d;
+  --pg-ink-faint: #858c9f;
+  --pg-rule: #d8dce6;
+  --pg-accent: #157f6b;
+  --pg-flat: 0 1px 2px rgba(18,21,29,.05);
+  --pg-bezel: 0 24px 56px -20px rgba(18,21,29,.45), 0 2px 8px rgba(18,21,29,.10);
+
+  --display: "Fraunces", ui-serif, Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --data: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pg-ground: #07080d;
+    --pg-plate: #101219;
+    --pg-sunk: #0b0d13;
+    --pg-ink: #e9eaf3;
+    --pg-ink-soft: #8f95aa;
+    --pg-ink-faint: #676d85;
+    --pg-rule: #232636;
+    --pg-accent: #6fe0c8;
+    --pg-flat: 0 0 0 1px rgba(255,255,255,.045);
+    --pg-bezel: 0 28px 64px -22px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.07);
+  }
+}
+
+:root[data-theme="dark"] {
+  --pg-ground: #07080d;
+  --pg-plate: #101219;
+  --pg-sunk: #0b0d13;
+  --pg-ink: #e9eaf3;
+  --pg-ink-soft: #8f95aa;
+  --pg-ink-faint: #676d85;
+  --pg-rule: #232636;
+  --pg-accent: #6fe0c8;
+  --pg-flat: 0 0 0 1px rgba(255,255,255,.045);
+  --pg-bezel: 0 28px 64px -22px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.07);
+}
+
+html, body { min-height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--pg-ground);
+  color: var(--pg-ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 56px 28px 90px;
+  display: grid;
+  grid-template-columns: auto minmax(300px, 1fr);
+  gap: 52px;
+  align-items: start;
+}
+
+.eyebrow {
+  font-family: var(--data); font-size: 10px; letter-spacing: .19em;
+  text-transform: uppercase; color: var(--pg-ink-faint); margin: 0 0 16px;
+}
+
+h1 {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 120, "SOFT" 20, "WONK" 0;
+  font-size: clamp(34px, 5vw, 52px); font-weight: 400; line-height: 1.0;
+  letter-spacing: -.026em; margin: 0 0 18px; text-wrap: balance;
+}
+
+.lede { font-size: 16px; line-height: 1.62; color: var(--pg-ink-soft); margin: 0 0 22px; max-width: 46ch; }
+.lede strong { color: var(--pg-ink); font-weight: 500; }
+
+.spectrum {
+  height: 3px; border-radius: 99px; border: 0; margin: 0 0 24px;
+  background: linear-gradient(90deg, #c3c8d6 0%, #c3c8d6 12%, #a85436 32%, #9d711f 54%, #157f6b 80%, #8a4a63 100%);
+}
+
+.try { margin: 0 0 22px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.try li { display: flex; gap: 12px; align-items: baseline; font-size: 14px; color: var(--pg-ink-soft); }
+.try kbd {
+  font-family: var(--data); font-size: 11px; padding: 2px 6px; border-radius: 5px;
+  border: 1px solid var(--pg-rule); background: var(--pg-plate); color: var(--pg-ink);
+  flex: none; min-width: 5.5ch; text-align: center;
+}
+.try b { color: var(--pg-ink); font-weight: 500; }
+
+.note {
+  font-size: 13px; line-height: 1.6; color: var(--pg-ink-soft);
+  border-top: 1px solid var(--pg-rule); padding-top: 18px; margin: 26px 0 0;
+}
+.note code {
+  font-family: var(--data); font-size: 12px; color: var(--pg-ink);
+  background: var(--pg-sunk); padding: 1px 5px; border-radius: 4px;
+}
+
+/* the stage */
+
+.stage { display: flex; flex-direction: column; gap: 16px; align-items: center; }
+
+.frame {
+  box-sizing: border-box;
+  position: relative;
+  width: 372px;
+  height: 560px;
+  border-radius: 13px;
+  overflow: hidden;
+  box-shadow: var(--pg-bezel);
+  flex: none;
+}
+
+.skytoggle {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px;
+  background: var(--pg-sunk);
+}
+.skytoggle button {
+  border: 0; background: transparent; cursor: pointer; border-radius: 9px;
+  font: 500 12px var(--body); color: var(--pg-ink-soft); padding: 6px 14px;
+  transition: background 140ms ease, color 140ms ease;
+}
+.skytoggle button[aria-pressed="true"] {
+  background: var(--pg-plate); color: var(--pg-ink); box-shadow: var(--pg-flat);
+}
+.skytoggle button:focus-visible { outline: 2px solid var(--pg-accent); outline-offset: 2px; }
+
+.caption {
+  font-family: var(--data); font-size: 10px; letter-spacing: .15em;
+  text-transform: uppercase; color: var(--pg-ink-faint); text-align: center; margin: 0;
+}
+
+@media (max-width: 900px) {
+  .page { grid-template-columns: 1fr; gap: 34px; }
+  .stage { order: -1; align-items: flex-start; }
+}
+@media (max-width: 430px) {
+  .frame { transform: scale(.82); transform-origin: 0 0; margin-bottom: -100px; margin-right: -67px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Below this line is extension/src/popup.css, scoped.
+
+   `:root` became `[data-sky]` so both themes fit on one page, `body` became
+   `.frame`, and every other selector was prefixed. Nothing else was touched —
+   this file is generated from the shipped stylesheet, so it cannot drift from
+   what the extension actually renders.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.frame[data-sky="light"], :root[data-sky="light"] {
+  /* Neutrals carry a slight blue bias, so the ground reads as paper under a
+     night sky rather than as unconsidered grey. */
+  --ground: #f1f3f7;
+  --surface: #ffffff;
+  --surface-sunk: #e8ebf1;
+  --surface-hover: #f6f8fb;
+  --rule: #dbdfe8;
+  --rule-soft: #e9ecf2;
+  --ink: #171a22;
+  --ink-soft: #5b6274;
+  --ink-faint: #8b91a2;
+
+  /* The stellar sequence, as ink on paper. Muted a step from full chroma so
+     five of them can sit together without any one shouting. */
+  --t-unlit: #c8ccd8;
+  --t-seen: #a85436;
+  --t-encoded: #9d711f;
+  --t-mastered: #157f6b;
+  --t-cooling: #8a4a63;
+
+  /* Links on the map, which must recede behind the stars. */
+  --d-link: rgba(23, 26, 34, 0.13);
+
+  --glass: rgba(255, 255, 255, 0.78);
+  --glass-edge: rgba(23, 26, 34, 0.09);
+  --lift: 0 10px 30px rgba(23, 26, 34, 0.14), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
+  --panel: 0 1px 2px rgba(23, 26, 34, 0.05);
+
+  /* Stars glow in the sky and do not glow on paper. Read by popup.js. */
+  --glow: 0;
+
+  --sans: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --serif: ui-serif, Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+.frame[data-sky="dark"], :root[data-sky="dark"] {
+    --ground: #06070e;
+    --surface: #10131e;
+    --surface-sunk: #0a0c15;
+    --surface-hover: #161a27;
+    --rule: #232838;
+    --rule-soft: #1a1e2b;
+    --ink: #e9eaf3;
+    --ink-soft: #8e94a9;
+    --ink-faint: #666c84;
+
+    /* The same sequence, as emitted light. Softened from full brightness so
+       the amber does not glare against a near-black ground. */
+    --t-unlit: #2a2e3b;
+    --t-seen: #bf6d4f;
+    --t-encoded: #dda45c;
+    --t-mastered: #6fe0c8;
+    --t-cooling: #9a5c78;
+
+    --d-link: rgba(233, 234, 243, 0.11);
+
+    --glass: rgba(18, 21, 34, 0.72);
+    --glass-edge: rgba(255, 255, 255, 0.09);
+    --lift: 0 10px 34px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.055) inset;
+    --panel: 0 0 0 1px rgba(255, 255, 255, 0.045);
+
+    --glow: 1;
+  }
+.frame * {
+  box-sizing: border-box;
+}
+.frame {
+  margin: 0;
+  width: 372px;
+  height: 560px;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+.frame #app {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.frame .sky {
+  display: block;
+  width: 100%;
+  flex: none;
+  background: var(--surface-sunk);
+}
+.frame .sky[hidden] {
+  display: none;
+}
+.frame #sliver {
+  height: 82px;
+}
+.frame #atlas {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  border-radius: 13px;
+  box-shadow: var(--panel);
+}
+.frame .pane {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex-direction: column;
+  gap: 16px;
+  padding: 17px 16px 84px;
+}
+.frame .pane.on {
+  display: flex;
+}
+.frame .pane::-webkit-scrollbar {
+  width: 8px;
+}
+.frame .pane::-webkit-scrollbar-thumb {
+  background: var(--rule);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.frame .pane-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.frame h1 {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.018em;
+  margin: 0;
+}
+.frame .label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.frame .group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.frame .group[hidden] {
+  display: none;
+}
+.frame .census {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.frame .census[hidden] {
+  display: none;
+}
+.frame .census-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--t-unlit);
+}
+.frame .census-seg {
+  min-width: 0;
+  transition: flex-grow 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.frame .census-seg[data-state="unlit"] { background: var(--t-unlit); }
+.frame .census-seg[data-state="seen"] { background: var(--t-seen); }
+.frame .census-seg[data-state="encoded"] { background: var(--t-encoded); }
+.frame .census-seg[data-state="mastered"] { background: var(--t-mastered); }
+.frame .census-seg[data-state="cooling"] { background: var(--t-cooling); }
+.frame .legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.frame .legend li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+.frame .legend .pip {
+  align-self: center;
+  width: 6px;
+  height: 6px;
+}
+.frame .legend b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  min-width: 1.6em;
+  text-align: right;
+}
+.frame .legend.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+}
+.frame .headline {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  margin: 0;
+  text-wrap: balance;
+}
+.frame .headline em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.frame .rows {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--panel);
+  overflow: hidden;
+}
+.frame .row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 13px;
+  min-height: 50px;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: default;
+}
+.frame .row + .row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 50px;
+  height: 1px;
+  background: var(--rule-soft);
+}
+.frame button.row {
+  cursor: pointer;
+  transition: background-color 130ms ease;
+}
+.frame button.row:hover {
+  background-color: var(--surface-hover);
+}
+.frame button.row:active {
+  background-color: var(--rule-soft);
+}
+.frame button.row:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.frame .rows.skeleton {
+  opacity: 0.35;
+}
+.frame .tile {
+  width: 26px;
+  height: 26px;
+  border-radius: 7.5px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--t-unlit);
+  color: var(--ground);
+}
+.frame .tile[data-state="seen"] { background: var(--t-seen); }
+.frame .tile[data-state="encoded"] { background: var(--t-encoded); }
+.frame .tile[data-state="mastered"] { background: var(--t-mastered); }
+.frame .tile[data-state="cooling"] { background: var(--t-cooling); }
+.frame .tile svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.frame .tile[data-state="unlit"], .frame .tile:not([data-state]) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--t-unlit);
+  color: var(--ink-faint);
+}
+.frame .row-main {
+  flex: 1;
+  min-width: 0;
+}
+.frame .row-t {
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.frame .row-s {
+  font-size: 11.5px;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.frame .row-n {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--ink-soft);
+  flex: none;
+}
+.frame .chev {
+  flex: none;
+  width: 7px;
+  height: 12px;
+  color: var(--t-unlit);
+}
+.frame .chev svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.frame .pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--t-unlit);
+}
+.frame .pip[data-state="seen"] { background: var(--t-seen); }
+.frame .pip[data-state="encoded"] { background: var(--t-encoded); }
+.frame .pip[data-state="mastered"] { background: var(--t-mastered); }
+.frame .pip[data-state="cooling"] { background: var(--t-cooling); }
+.frame .actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.frame .triage {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-faint);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+.frame .triage:hover {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+.frame .triage:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.frame .triage svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.frame .offer {
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  margin: 0;
+}
+.frame .offer strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.frame .primary {
+  margin-top: auto;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 0;
+  background: var(--ink);
+  color: var(--ground);
+  font: 600 13px var(--sans);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: opacity 130ms ease;
+}
+.frame .primary:hover {
+  opacity: 0.88;
+}
+.frame .primary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.frame .primary[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.frame .empty {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  margin: 0;
+}
+.frame kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+.frame .review {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: var(--ground);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 15px 16px 18px;
+}
+.frame .review[hidden] {
+  display: none;
+}
+.frame .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.frame .ribbon {
+  display: flex;
+  gap: 3px;
+  flex: none;
+}
+.frame .ribbon i {
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--t-unlit);
+  display: block;
+  transition: background-color 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.frame .ribbon i[data-state="seen"] { background: var(--t-seen); }
+.frame .ribbon i[data-state="encoded"] { background: var(--t-encoded); }
+.frame .ribbon i[data-state="mastered"] { background: var(--t-mastered); }
+.frame .ribbon i[data-state="cooling"] { background: var(--t-cooling); }
+.frame .ribbon i.now { background: var(--ink); }
+.frame .review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+}
+.frame .quit {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.frame .quit:hover { color: var(--ink); }
+.frame .quit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.frame .asking, .frame .closing {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.frame .asking[hidden], .frame .closing[hidden] {
+  display: none;
+}
+.frame .qwrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+}
+.frame .qcard {
+  background: var(--surface);
+  border-radius: 18px;
+  box-shadow: var(--panel);
+  padding: 18px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease;
+}
+.frame .qcard:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.frame .qcard.leaving { transform: translateX(-26px); opacity: 0; }
+.frame .qcard.arriving { transform: translateX(26px); opacity: 0; }
+.frame .qcard .whence { display: flex; align-items: center; gap: 9px; }
+.frame .q {
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.018em;
+  margin: 0;
+  text-wrap: balance;
+}
+.frame .veil {
+  padding-top: 13px;
+  border-top: 1px solid var(--rule-soft);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+}
+.frame .veil[hidden] { display: none; }
+.frame .veil .bar { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-sunk); }
+.frame .a {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  margin: 0;
+  padding-top: 13px;
+  border-top: 1px solid var(--rule-soft);
+  animation: rise 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.frame .a b { color: var(--ink); font-weight: 600; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.frame .grades {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  flex: none;
+  animation: rise 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.frame .grades[hidden] { display: none; }
+.frame .grade {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  padding: 10px 3px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font: 600 13px var(--sans);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color 130ms ease, transform 130ms ease;
+}
+.frame .grade:hover { background: var(--surface-hover); }
+.frame .grade:active { transform: scale(0.96); }
+.frame .grade:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.frame .grade .iv {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  color: var(--ink-faint);
+  letter-spacing: 0.03em;
+}
+.frame .grade.lead { background: var(--ink); color: var(--ground); }
+.frame .grade.lead:hover { opacity: 0.9; background: var(--ink); }
+.frame .grade.lead .iv { color: var(--ground); opacity: 0.72; }
+.frame .after-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  margin: 0;
+  flex: none;
+  text-align: center;
+}
+.frame .closing #afterglow {
+  height: 150px;
+  border-radius: 14px;
+  flex: none;
+}
+.frame .closing .rows { overflow-y: auto; }
+.frame .moved-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  min-height: 44px;
+}
+.frame .moved-row + .moved-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 14px;
+  height: 1px;
+  background: var(--rule-soft);
+}
+.frame .moved-row .nm {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.frame .shift { display: flex; align-items: center; gap: 7px; flex: none; }
+.frame .shift .arrow {
+  width: 13px;
+  height: 13px;
+  color: var(--ink-faint);
+  flex: none;
+}
+.frame .shift .arrow svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.frame .sub { font-size: 12px; color: var(--ink-soft); margin: 0; }
+.frame .workings {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: var(--ground);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px 18px;
+}
+.frame .workings[hidden] {
+  display: none;
+}
+.frame .workings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+  min-height: 20px;
+}
+.frame .back {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  max-width: 70%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.frame .back[hidden] { display: none; }
+.frame .back:hover { color: var(--ink); }
+.frame .back:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.frame .back svg {
+  width: 8px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(180deg);
+}
+.frame .workings-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  /* Clears the navbar, which floats over every pane including this one. */
+  padding-bottom: 58px;
+}
+.frame .subject {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.frame .subject .pip {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+.frame .workings h2:focus {
+  outline: none;
+}
+.frame .workings h2:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.frame .workings h2 {
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--ink);
+}
+.frame .you {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin: 5px 0 0;
+}
+.frame .gapline {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 15px 0 0;
+  padding-left: 11px;
+  border-left: 2px solid var(--t-seen);
+}
+.frame .gapline[hidden] { display: none; }
+.frame .gapline .name {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.frame .gapline .name:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.frame .part {
+  margin-top: 18px;
+}
+.frame .part .label {
+  display: block;
+  margin-bottom: 8px;
+}
+.frame .stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.frame .star {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px 6px 9px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease;
+}
+.frame .star:hover { background: var(--surface-hover); }
+.frame .star:active { transform: scale(0.97); }
+.frame .star:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.frame .star[data-state="unlit"] { color: var(--ink-soft); }
+.frame .star .pip { flex: none; }
+.frame .more {
+  align-self: center;
+  font-size: 12px;
+  color: var(--ink-faint);
+  padding: 6px 2px;
+}
+.frame .companion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 11px;
+  border-left: 2px solid var(--rule);
+}
+.frame .companion[hidden] {
+  display: none;
+}
+.frame .voice {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  margin: 0;
+}
+.frame .voice[hidden] {
+  display: none;
+}
+.frame .tune {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  align-self: flex-start;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+.frame .tune:hover {
+  color: var(--ink-soft);
+}
+.frame .tune:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.frame .setup {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--ground);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px 18px;
+}
+.frame .setup[hidden] {
+  display: none;
+}
+.frame .setup-title {
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 500;
+  margin: 0;
+  color: var(--ink);
+}
+.frame .setup-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-bottom: 58px;
+}
+.frame .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.frame .choice {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 96px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-soft);
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+.frame .choice b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.frame .choice:hover {
+  background: var(--surface-hover);
+}
+.frame .choice:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.frame .hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.frame .choice[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+.frame .choice[aria-checked="true"] b {
+  color: var(--ground);
+}
+.frame .choice[aria-checked="true"]:hover {
+  background: var(--ink);
+  opacity: 0.92;
+}
+.frame .days .choice {
+  flex: 0 0 auto;
+  min-width: 34px;
+  align-items: center;
+  padding: 9px 0;
+}
+.frame .dials {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.frame .dial {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.frame .dial select {
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.frame .dial select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.frame .setup .sub {
+  margin-top: 9px;
+  line-height: 1.5;
+}
+.frame .navbar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 15px;
+  display: flex;
+  gap: 1px;
+  padding: 4px;
+  border-radius: 21px;
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--lift);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  z-index: 5;
+}
+.frame .nav-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: 500 11.5px var(--sans);
+  letter-spacing: -0.005em;
+  color: var(--ink-soft);
+  padding: 7px 16px 6px;
+  border-radius: 17px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: color 160ms ease, background 160ms ease;
+}
+.frame .nav-btn .dot {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.frame .nav-btn[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--surface);
+}
+.frame .nav-btn[aria-selected="true"] .dot {
+  opacity: 1;
+}
+.frame .nav-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.frame .fault {
+  position: absolute;
+  inset: auto 13px 84px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  border-left: 3px solid var(--t-cooling);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+  z-index: 6;
+}
+@media (prefers-reduced-motion: reduce) {
+.frame *, .frame *::before, .frame *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+</style>
+
+<div class="page">
+  <div class="stage">
+    <div class="frame" data-sky="light">
+      <main id="app">
+      <!-- The sliver. Present from the first frame so the popup never reflows
+           once data arrives — it opens on a keystroke and a jump would be felt. -->
+      <canvas id="sliver" class="sky" width="720" height="152" aria-hidden="true"></canvas>
+
+      <!-- ── Today: what to do now ───────────────────────────────────────── -->
+      <section id="today" class="pane on" aria-labelledby="today-title">
+        <div class="pane-head">
+          <h1 id="today-title">Today</h1>
+          <span class="label" id="today-date"></span>
+        </div>
+
+        <p class="headline" id="headline">&nbsp;</p>
+
+        <div class="census" id="census-group" hidden>
+          <div class="census-bar" id="census-bar"></div>
+          <ul class="legend" id="census-legend"></ul>
+        </div>
+
+        <!-- Skeleton rows mirror the real geometry — tile, two lines — so the
+             list does not resize the instant data lands. -->
+        <div class="rows skeleton" id="today-rows">
+          <div class="row"><span class="tile"></span><div class="row-main"><div class="row-t">&nbsp;</div><div class="row-s">&nbsp;</div></div></div>
+          <div class="row"><span class="tile"></span><div class="row-main"><div class="row-t">&nbsp;</div><div class="row-s">&nbsp;</div></div></div>
+        </div>
+
+        <!-- The companion. One observation, then what to do with the time.
+             Silence is the common case and it is correct — a companion that
+             finds something to say every day is one that is making things up,
+             so this whole block is hidden far more often than it is shown. -->
+        <div class="companion" id="companion" hidden>
+          <p class="voice" id="companion-said" hidden></p>
+          <div class="rows" id="companion-plan"></div>
+          <button class="tune" id="companion-tune" type="button">Tune this</button>
+        </div>
+
+        <div class="group" id="next-group" hidden>
+          <span class="label">Up next</span>
+          <div class="rows" id="next-rows"></div>
+        </div>
+
+        <p class="offer" id="offer" hidden></p>
+
+        <button class="primary" id="save-page" type="button">Save this page</button>
+      </section>
+
+      <!-- ── Map: the constellation ──────────────────────────────────────── -->
+      <section id="map" class="pane" aria-labelledby="map-title">
+        <div class="pane-head">
+          <h1 id="map-title">Map</h1>
+          <span class="label" id="map-count"></span>
+        </div>
+
+        <canvas id="atlas" class="sky" width="660" height="620" role="img"
+                aria-label="Your concepts, drawn by how well you know them"></canvas>
+
+        <ul class="legend inline" id="map-legend"></ul>
+
+        <p class="empty" id="map-empty" hidden>
+          An empty sky. Every concept you touch lights one star, and the warmer
+          it burns the better you know it.
+        </p>
+      </section>
+
+      <!-- ── Library: what you saved ─────────────────────────────────────── -->
+      <section id="library" class="pane" aria-labelledby="library-title">
+        <div class="pane-head">
+          <h1 id="library-title">Library</h1>
+          <span class="label" id="library-count"></span>
+        </div>
+
+        <div class="rows" id="inbox-rows"></div>
+
+        <p class="empty" id="inbox-empty" hidden>
+          Nothing saved yet. Press <kbd>Alt</kbd>+<kbd>S</kbd> on a page worth
+          keeping, or select any text and send it here.
+        </p>
+      </section>
+
+      <!-- ── Review: the only screen that takes over ─────────────────────
+           Not a pane and not a tab: a session is a mode, and a navbar you can
+           press mid-card is a navbar that loses your place. Esc is the way
+           out, and leaving costs nothing because every grade is already an
+           op on disk. -->
+      <section id="review" class="review" hidden aria-labelledby="review-title">
+        <h2 id="review-title" class="sr-only">Review</h2>
+
+        <div class="ribbon" id="ribbon" aria-hidden="true"></div>
+
+        <div class="review-head">
+          <span class="label" id="review-count"></span>
+          <button class="quit" id="review-quit" type="button">Esc to stop</button>
+        </div>
+
+        <div class="asking" id="asking">
+          <div class="qwrap">
+            <div class="qcard" id="qcard" role="button" tabindex="0" aria-expanded="false">
+              <div class="whence">
+                <span class="pip" id="q-pip"></span>
+                <span class="label" id="q-concept"></span>
+              </div>
+              <p class="q" id="q-prompt">&nbsp;</p>
+              <div class="veil" id="q-veil"><span>Space to reveal</span><span class="bar"></span></div>
+              <p class="a" id="q-answer" hidden></p>
+            </div>
+          </div>
+
+          <div class="grades" id="grades" hidden></div>
+          <p class="after-note" id="q-hint">Answer honestly. The schedule is only as good as the grade.</p>
+        </div>
+
+        <div class="closing" id="closing" hidden>
+          <canvas id="afterglow" class="sky" width="720" height="300" role="img"
+                  aria-label="Your sky after the session"></canvas>
+          <p class="headline" id="close-line">&nbsp;</p>
+          <div class="rows" id="moved"></div>
+          <p class="sub" id="close-sub"></p>
+          <button class="primary" id="close-done" type="button">Done</button>
+        </div>
+      </section>
+
+      <!-- ── Workings: how one thing works ──────────────────────────────
+           A mode like Review, and for the opposite reason: Review takes over
+           because you must not lose your place, this takes over because it has
+           its own place to lose. Every name on it opens its own page, so the
+           trail is the navigation and the navbar underneath would be lying
+           about where you are. -->
+      <section id="workings" class="workings" hidden aria-labelledby="workings-title">
+        <div class="workings-head">
+          <button class="back" id="workings-back" type="button" hidden></button>
+          <button class="quit" id="workings-close" type="button">Close</button>
+        </div>
+
+        <div class="workings-body" id="workings-body">
+          <div class="subject">
+            <span class="pip" id="workings-pip"></span>
+            <h2 id="workings-title" tabindex="-1">&nbsp;</h2>
+          </div>
+          <p class="you" id="workings-you"></p>
+
+          <p class="gapline" id="workings-gap" hidden></p>
+
+          <div id="workings-sections"></div>
+
+          <p class="empty" id="workings-empty" hidden>
+            Nothing is connected to this yet. Concepts arrive with a syllabus and
+            grow as you read — this page fills itself in as they do.
+          </p>
+
+          <ul class="legend inline" id="workings-legend"></ul>
+        </div>
+      </section>
+
+      <!-- ── Tuning the companion ────────────────────────────────────────
+           Three questions, and the app asks all of them out loud rather than
+           deciding any of them. The third one is the reason this screen is a
+           screen: consent to use an activity signal is not something to bury
+           in a settings list, and the answer becomes an op so it is auditable
+           a year later. -->
+      <section id="setup" class="setup" hidden aria-labelledby="setup-title">
+        <div class="workings-head">
+          <h2 id="setup-title" class="setup-title">The companion</h2>
+          <button class="quit" id="setup-close" type="button">Done</button>
+        </div>
+
+        <div class="setup-body">
+          <section class="part">
+            <span class="label">How should it talk to you?</span>
+            <div class="choices" id="tone-choices" role="radiogroup"
+                 aria-label="Tone"></div>
+            <p class="sub" id="tone-sample">&nbsp;</p>
+          </section>
+
+          <section class="part">
+            <span class="label">When do you mean to work?</span>
+            <div class="choices days" id="day-choices" aria-label="Days"></div>
+            <div class="dials">
+              <label class="dial">
+                <span>around</span>
+                <select id="routine-hour"></select>
+              </label>
+              <label class="dial">
+                <span>for</span>
+                <select id="routine-minutes"></select>
+              </label>
+            </div>
+            <p class="sub">
+              It will say at most one thing a day, inside that window, and only
+              when it has something true to say. Leave every day off and it
+              never speaks first.
+            </p>
+          </section>
+
+          <section class="part">
+            <span class="label">May it notice when you are free?</span>
+            <div class="choices" id="watch-choices" role="radiogroup"
+                 aria-label="Activity"></div>
+            <p class="sub">
+              Chrome can tell the extension that your machine went from idle to
+              active — nothing about which apps you use, which sites you visit,
+              or what you are doing. It is off until you turn it on, and you can
+              turn it back off here.
+            </p>
+          </section>
+
+          <section class="part">
+            <span class="label">Your record</span>
+            <div class="choices">
+              <button class="choice" id="export-btn" type="button">Save a copy</button>
+              <button class="choice" id="import-btn" type="button">Restore a copy</button>
+            </div>
+            <input id="import-file" class="hidden-file" type="file"
+                   accept="application/json,.json" aria-label="Choose an archive" />
+            <p class="sub" id="archive-note">
+              Everything you have saved, read and reviewed, as one plain JSON
+              file you can open in anything. Restoring merges — it never
+              replaces what is already here, and the same file twice does
+              nothing the second time.
+            </p>
+          </section>
+        </div>
+      </section>
+
+      <nav class="navbar" role="tablist" aria-label="Sections">
+        <button class="nav-btn" role="tab" aria-selected="true" aria-controls="today"
+                data-pane="today" type="button">
+          <span class="dot"></span>Today
+        </button>
+        <button class="nav-btn" role="tab" aria-selected="false" aria-controls="map"
+                data-pane="map" type="button">
+          <span class="dot"></span>Map
+        </button>
+        <button class="nav-btn" role="tab" aria-selected="false" aria-controls="library"
+                data-pane="library" type="button">
+          <span class="dot"></span>Library
+        </button>
+      </nav>
+    </main>
+<p id="fault" class="fault" hidden></p>
+    </div>
+    <div class="skytoggle" role="group" aria-label="Theme">
+      <button type="button" data-sky="light" aria-pressed="true">Chart</button>
+      <button type="button" data-sky="dark" aria-pressed="false">Sky</button>
+    </div>
+    <p class="caption">372 × 560 · the real popup</p>
+  </div>
+
+  <div>
+    <p class="eyebrow">Constellation · extension preview</p>
+    <h1>The popup, running.</h1>
+    <hr class="spectrum">
+    <p class="lede">
+      This is not a mockup. <strong>popup.html, popup.css and popup.js are read off disk</strong>
+      and put on this page unchanged — the only substitution is the service worker, which is
+      answered from a fixture instead of the WASM core. If something looks wrong here, it looks
+      wrong in Chrome.
+    </p>
+
+    <ul class="try">
+      <li><kbd>tap</kbd><span><b>Due for review</b> on Today starts a session.</span></li>
+      <li><kbd>space</kbd><span>reveals the answer; press it again to grade <b>Good</b>.</span></li>
+      <li><kbd>1–4</kbd><span>grade Again, Hard, Good, Easy. <b>Again</b> puts the card back at the end.</span></li>
+      <li><kbd>esc</kbd><span>leaves mid-session. Nothing is lost — each grade was already recorded.</span></li>
+      <li><kbd>tap</kbd><span>the clock or tick on a <b>Library</b> row to file it.</span></li>
+    </ul>
+
+    <p class="lede">
+      Grade a few cards and finish the session. The close screen redraws the sky and names the
+      stars that moved — it is a census diff, not a score, which is why it can be checked against
+      the map afterwards.
+    </p>
+
+    <p class="note">
+      What the fixture stands in for: the FSRS-6 scheduler. Intervals under the grade buttons are
+      the ones the real model produced for these histories, but nothing recomputes when you press
+      one. Everything else — the review mode, the ribbon, the census, the constellation, triage,
+      the offer, both themes — is the shipped code. <code>Save this page</code> is the one control
+      that cannot work here, because it needs a real tab to extract from.
+    </p>
+  </div>
+</div>
+
+<script>
+// A brain, without the brain.
+//
+// These payloads are exactly the shapes `crates/wasm/src/lib.rs` serialises —
+// TodayDto, ItemDto, NodeDto, DueCardDto — so popup.js cannot tell the
+// difference. The scheduler is not here: intervals are the ones FSRS-6 actually
+// produced for these histories, copied from a run rather than invented, but
+// nothing recomputes when you grade. What is real is every line of interface
+// code between the message and the pixels.
+
+const DAY = 86400000;
+
+const CONCEPTS = [
+  ["quant/probability/bayes-theorem", "cooling", 0.62],
+  ["verbal/grammar/misplaced-modifiers", "cooling", 0.84],
+  ["quant/arithmetic/compound-interest", "mastered", 0.93],
+  ["quant/combinatorics/permutations", "encoded", 0.88],
+  ["quant/arithmetic/ratio-proportion", "mastered", 0.96],
+  ["quant/probability/conditional-probability", "unlit", 1],
+  ["quant/statistics/standard-deviation", "seen", 1],
+  ["quant/probability/sample-space", "mastered", 0.97],
+  ["quant/probability/independence", "encoded", 0.91],
+  ["verbal/reading/assumption-questions", "encoded", 0.9],
+];
+
+/** The rest of the sky, so the map has something to be. */
+function scatter() {
+  const nodes = CONCEPTS.map(([id, state, recall]) => ({ id, state, recall }));
+  const mix = ["mastered", "encoded", "seen", "unlit", "unlit", "cooling"];
+  for (let i = 0; i < 48; i++) {
+    const state = mix[(i * 7 + 3) % mix.length];
+    nodes.push({
+      id: `syllabus/topic-${i}`,
+      state,
+      recall: state === "cooling" ? 0.7 + (i % 9) / 60 : 0.9 + (i % 7) / 100,
+    });
+  }
+  return nodes;
+}
+
+let nodes = scatter();
+
+const QUESTIONS = [
+  ["quant/probability/bayes-theorem",
+   "A test is 99% accurate. The condition affects 1 in 10 000. A result comes back positive — what is the chance it is real?",
+   "About 1%. Of 10 000 people, one true case is caught and ninety-nine healthy people are told they have it. The base rate swamps the accuracy.",
+   0.58, 3, [1.2, 4.1, 12.4, 31.0]],
+  ["verbal/grammar/misplaced-modifiers",
+   "Why is “Walking to class, the rain soaked my notes” wrong?",
+   "The opening phrase has no subject to attach to, so grammatically the rain is doing the walking. Give the clause an owner: “Walking to class, I watched the rain soak my notes.”",
+   0.64, 1, [1.0, 2.3, 6.1, 15.2]],
+  ["quant/arithmetic/compound-interest",
+   "Why does doubling time barely move once the rate is already high?",
+   "Doubling time is ln 2 / r — a reciprocal. Going from 2% to 4% halves it; going from 20% to 22% barely touches it.",
+   0.79, 0, [1.0, 3.4, 9.2, 22.6]],
+  ["quant/combinatorics/permutations",
+   "When do you use nPr rather than nCr?",
+   "When order matters. nPr counts arrangements, nCr counts selections — nPr = nCr × r!, which is the same choices with every ordering of each one.",
+   0.83, 0, [1.0, 4.8, 14.0, 35.5]],
+  ["quant/arithmetic/ratio-proportion",
+   "a : b = 3 : 4 and b : c = 6 : 5. What is a : c?",
+   "9 : 10. Scale so b matches: a : b = 9 : 12 and b : c = 12 : 10.",
+   0.86, 0, [1.1, 6.2, 18.7, 46.0]],
+  ["quant/probability/independence",
+   "Two events have P(A) = 0.4 and P(B) = 0.5, and P(A and B) = 0.2. Independent?",
+   "Yes. 0.4 × 0.5 = 0.2, which is exactly P(A and B) — that equality is the definition, not a consequence of it.",
+   0.87, 0, [1.0, 3.9, 11.1, 27.4]],
+  ["verbal/reading/assumption-questions",
+   "What makes something a necessary assumption rather than a sufficient one?",
+   "Negate it. If the argument collapses when the statement is false, it was necessary. A sufficient assumption would prove the conclusion on its own, which is a stronger claim.",
+   0.88, 0, [1.0, 3.1, 8.8, 21.0]],
+  ["quant/statistics/standard-deviation",
+   "Two sets have the same mean. One has a larger standard deviation. What does that tell you?",
+   "Its values sit further from the mean on average — the same centre, more spread. It says nothing about which set contains the largest single value.",
+   0.885, 0, [1.0, 2.8, 7.4, 18.1]],
+];
+
+function queue() {
+  return QUESTIONS.map(([concept, prompt, answer, recall, lapses, intervals], i) => ({
+    card: `card-${i + 1}`,
+    concept,
+    prompt,
+    answer,
+    recall,
+    lapses,
+    schedule: [1, 2, 3, 4].map((grade, g) => ({
+      grade,
+      intervalDays: intervals[g],
+      stability: intervals[g] * 1.04,
+    })),
+  }));
+}
+
+let due = queue();
+
+let inbox = [
+  { id: "cap-1", title: "Base rates and why we ignore them", url: "https://example.test/base-rates",
+    kind: "article", minutes: 8, highlights: 2, saved_at: Date.now() - 2 * DAY },
+  { id: "cap-2", title: "Permutations, visually", url: "https://example.test/permutations",
+    kind: "video", minutes: 14, highlights: 0, saved_at: Date.now() - 3 * DAY },
+  { id: "cap-3", title: "“the modifier must touch what it modifies”", url: "https://example.test/modifiers",
+    kind: "selection", minutes: 1, highlights: 0, saved_at: Date.now() - 4 * DAY },
+  { id: "cap-4", title: "CAT 2024 quant, solved", url: "https://example.test/cat-2024",
+    kind: "pdf", minutes: 62, highlights: 0, saved_at: Date.now() - 6 * DAY },
+  { id: "cap-5", title: "A short history of the normal distribution", url: "https://example.test/normal",
+    kind: "article", minutes: 11, highlights: 1, saved_at: Date.now() - 9 * DAY },
+];
+
+function census() {
+  const counts = {};
+  for (const node of nodes) counts[node.state] = (counts[node.state] ?? 0) + 1;
+  return counts;
+}
+
+function today() {
+  const slipping = nodes.filter((n) => n.state === "cooling").length;
+  return {
+    due_cards: due.length,
+    due_minutes: Math.max(1, Math.ceil((due.length * 30) / 60)),
+    inbox_count: inbox.length,
+    inbox_minutes: inbox.reduce((sum, item) => sum + (item.minutes ?? 0), 0),
+    slipping,
+    next_to_learn: [
+      "quant/probability/conditional-probability",
+      "quant/statistics/standard-deviation",
+      "verbal/reading/inference-questions",
+    ],
+    census: census(),
+    offer: "prerequisite_diagnosis",
+    concepts_known: nodes.filter((n) => n.state !== "unlit").length,
+    mastered: nodes.filter((n) => n.state === "mastered").length / nodes.length,
+  };
+}
+
+/**
+ * Grading, as the projection would do it.
+ *
+ * Not the real scheduler — but the state transition is the one `Knowledge`
+ * makes: a recalled concept warms, and it only reaches mastered once it has
+ * been recalled more than once. Enough for the close screen to be telling the
+ * truth about its own fixture.
+ */
+function grade(cardId, value) {
+  const card = due.find((c) => c.card === cardId);
+  if (!card) return;
+
+  const node = nodes.find((n) => n.id === card.concept);
+  if (node) {
+    if (value === 1) {
+      node.state = "cooling";
+      node.recall = 0.55;
+    } else if (value === 2) {
+      node.state = node.state === "unlit" || node.state === "seen" ? "encoded" : node.state;
+      node.recall = 0.93;
+    } else {
+      node.state = node.state === "cooling" || node.state === "encoded" ? "mastered" : node.state;
+      node.recall = value === 4 ? 0.99 : 0.97;
+    }
+  }
+
+  due = due.filter((c) => c.card !== cardId);
+}
+
+/**
+ * The theme switch, made to look like the operating system.
+ *
+ * popup.js already listens for `prefers-color-scheme` changing and redraws the
+ * canvas when it does — an OS that flips at sunset while a popup is open would
+ * otherwise leave the sky painted in yesterday's ink. Standing in front of that
+ * listener is how this page gets both themes out of one running instance,
+ * rather than adding a preview-only hook to shipped code.
+ */
+const realMatchMedia = window.matchMedia.bind(window);
+const darkListeners = new Set();
+let darkNow = realMatchMedia("(prefers-color-scheme: dark)").matches;
+
+window.matchMedia = (query) => {
+  if (!/prefers-color-scheme:\s*dark/.test(query)) return realMatchMedia(query);
+  return {
+    media: query,
+    get matches() {
+      return darkNow;
+    },
+    addEventListener: (_type, fn) => darkListeners.add(fn),
+    removeEventListener: (_type, fn) => darkListeners.delete(fn),
+    addListener: (fn) => darkListeners.add(fn),
+    removeListener: (fn) => darkListeners.delete(fn),
+    dispatchEvent: () => true,
+    onchange: null,
+  };
+};
+
+window.__setDark = (value) => {
+  if (darkNow === value) return;
+  darkNow = value;
+  for (const fn of darkListeners) fn({ matches: value, media: "(prefers-color-scheme: dark)" });
+};
+
+// The one seam. Everything above answers it; everything below it is shipped code.
+window.chrome = {
+  runtime: {
+    sendMessage(message) {
+      switch (message?.cmd) {
+        case "today":
+          return Promise.resolve(today());
+        case "inbox":
+          return Promise.resolve(inbox.map((item) => ({ ...item })));
+        case "mapNodes":
+          return Promise.resolve(nodes.map((node) => ({ ...node })));
+        case "dueCards":
+          return Promise.resolve(due.map((card) => ({ ...card })));
+        case "grade":
+          grade(message.card, message.grade);
+          return Promise.resolve({ ok: true });
+        case "triage":
+          inbox = inbox.filter((item) => item.id !== message.capture);
+          return Promise.resolve({ ok: true });
+        default:
+          return Promise.resolve({ error: `unknown command ${message?.cmd}` });
+      }
+    },
+  },
+  tabs: {
+    query: () => Promise.resolve([{ id: 1, url: "https://example.test/base-rates" }]),
+    create: ({ url }) => {
+      window.open(url, "_blank", "noopener");
+      return Promise.resolve({});
+    },
+    sendMessage: () =>
+      Promise.reject(new Error("Saving needs a real page. Load the extension to try it.")),
+  },
+};
+
+</script>
+
+<script>
+// The popup follows the OS; this page has a switch, because showing one theme
+// of a two-theme design is showing half of it. Both the frame and the document
+// carry the attribute: popup.js reads its palette off the root element to keep
+// the canvas and the DOM from ever disagreeing about a colour.
+(() => {
+  const frame = document.querySelector(".frame");
+  const buttons = [...document.querySelectorAll(".skytoggle button")];
+
+  function set(sky) {
+    frame.dataset.sky = sky;
+    document.documentElement.dataset.sky = sky;
+    // Tells popup.js the palette moved, through the same listener the OS uses.
+    window.__setDark?.(sky === "dark");
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.sky === sky));
+    }
+  }
+
+  for (const button of buttons) button.addEventListener("click", () => set(button.dataset.sky));
+  set(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+})();
+</script>
+
+<script type="module">
+// The popup. Renders what the service worker knows; decides nothing itself.
+//
+// Everything shown here comes from one `today` call, one `inbox` call and one
+// `mapNodes` call. Each crossing of the WASM boundary costs a serialisation and
+// the popup opens on a keystroke, so the boundary is designed around whole
+// screens rather than individual fields.
+//
+// No colour is chosen here. Every value comes from a CSS custom property, so
+// the palette lives in exactly one file and the canvas cannot drift from the
+// DOM. See the header of popup.css for the rule.
+
+/** Warmest first — the order the eye should read them in. */
+const TEMPERATURES = ["mastered", "encoded", "seen", "cooling", "unlit"];
+
+const TEMPERATURE_WORDS = {
+  mastered: "mastered",
+  encoded: "learned",
+  seen: "seen",
+  cooling: "slipping",
+  unlit: "untouched",
+};
+
+const OFFERS = {
+  highlighting: ["Mark what matters", "You have saved a few things. You can start marking the parts worth keeping."],
+  flashcards: ["Turn marks into questions", "The parts you highlighted can become questions you actually remember."],
+  review_queue: ["Your review queue", "You reviewed your first card. There is a queue ready when you are."],
+  map: ["See the shape of it", "Enough concepts to draw. Your map is ready."],
+  roadmap_lens: ["Order by what is next", "The map can arrange itself by what to learn next."],
+  prerequisite_diagnosis: ["Look underneath", "You keep missing the same card. Something beneath it may be missing."],
+  decay_view: ["What is slipping", "Something you learned is starting to fade. You can see exactly what."],
+  triage_tools: ["Faster ways through", "Your inbox is filling up. There are quicker ways to clear it."],
+  watch_queue: ["A queue for video", "You have been saving video. It can have a queue of its own."],
+  linking: ["Connect your notes", "You wrote a note. Notes can point at each other."],
+  suggested_links: ["Notes that belong together", "Some of your notes look like they are about the same thing."],
+  progress_over_time: ["A month of history", "There is enough history now to show what changed."],
+  subject_filters: ["One subject at a time", "Two subjects going at once. You can narrow to one."],
+  free_recall: ["Something harder", "You have been consistent. Ready for more than flashcards?"],
+  overlap_view: ["What the exams share", "Your second exam shares a lot with your first."],
+};
+
+const $ = (id) => document.getElementById(id);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function ask(cmd, extra = {}) {
+  return chrome.runtime.sendMessage({ cmd, ...extra });
+}
+
+function fault(message) {
+  const el = $("fault");
+  el.textContent = message;
+  el.hidden = false;
+}
+
+/** Reads a token, so the canvas and the DOM can never disagree about colour. */
+const styles = () => getComputedStyle(document.documentElement);
+const token = (name) => styles().getPropertyValue(name).trim();
+
+// ---- small pieces ----
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/**
+ * Glyphs, as stroke shapes on a 24-unit grid.
+ *
+ * Drawn rather than fetched: an icon font would not load (MV3 blocks remote
+ * fonts) and an image file per icon would need eight round trips and eight
+ * entries in the manifest. These are a line or two each.
+ *
+ * Held as data rather than as markup strings, so they are built with
+ * `createElementNS` and this file contains no `innerHTML` at all. The glyphs
+ * are our own literals today, but a list of shapes cannot turn into an
+ * injection the way a template string can once someone derives one from a
+ * saved item.
+ */
+const GLYPHS = {
+  review: [
+    ["rect", { x: 3.5, y: 5.5, width: 17, height: 13, rx: 2.5 }],
+    ["path", { d: "M3.5 10h17" }],
+  ],
+  slipping: [["path", { d: "M12 5.5v10" }], ["path", { d: "M7.8 11.8 12 16l4.2-4.2" }]],
+  saved: [["path", { d: "M6.5 4.5h11v15l-5.5-4-5.5 4z" }]],
+  concept: [["circle", { cx: 12, cy: 12, r: 6.2 }]],
+  article: [["path", { d: "M6 3.5h7.5L18 8v12.5H6z" }], ["path", { d: "M13.5 3.5V8H18" }]],
+  video: [["path", { d: "M8.5 5.5v13l10.5-6.5z" }]],
+  pdf: [["path", { d: "M6 3.5h7.5L18 8v12.5H6z" }], ["path", { d: "M9 15h6" }]],
+  selection: [
+    ["path", { d: "M6 8h12" }],
+    ["path", { d: "M6 12h12" }],
+    ["path", { d: "M6 16h7" }],
+  ],
+  bookmark: [["path", { d: "M6.5 4.5h11v15l-5.5-4-5.5 4z" }]],
+  chevron: [["path", { d: "m1.5 1.5 5 5.5-5 5.5" }]],
+  arrow: [["path", { d: "M4 12h15" }], ["path", { d: "M14 7.5 18.5 12 14 16.5" }]],
+  later: [["circle", { cx: 12, cy: 12, r: 7.2 }], ["path", { d: "M12 8v4.3l2.8 1.7" }]],
+  done: [["path", { d: "M5.5 12.5 10 17l8.5-9" }]],
+};
+
+/** Builds an `<svg>` from a shape list. */
+function svgOf(shapes, viewBox = "0 0 24 24") {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", viewBox);
+  svg.setAttribute("aria-hidden", "true");
+  for (const [tag, attrs] of shapes) {
+    const shape = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attrs)) shape.setAttribute(name, value);
+    svg.appendChild(shape);
+  }
+  return svg;
+}
+
+/** Which glyph a saved thing gets, by what kind of thing it is. */
+const KIND_GLYPHS = {
+  article: "article",
+  video: "video",
+  pdf: "pdf",
+  selection: "selection",
+  bookmark: "bookmark",
+};
+
+/**
+ * The leading tile: a saturated rounded square carrying the temperature.
+ *
+ * The glyph is punched out in the ground colour, which is near-white on the
+ * chart and near-black in the sky — so one rule keeps it legible in both
+ * themes without a second set of tokens.
+ */
+function tile(state, glyph) {
+  const el = document.createElement("span");
+  el.className = "tile";
+  if (state) el.dataset.state = state;
+  el.appendChild(svgOf(GLYPHS[glyph] ?? GLYPHS.concept));
+  return el;
+}
+
+/** The chevron that says a row goes somewhere. Actionable rows only. */
+function chevron() {
+  const el = document.createElement("span");
+  el.className = "chev";
+  el.appendChild(svgOf(GLYPHS.chevron, "0 0 8 14"));
+  return el;
+}
+
+function pip(state) {
+  const el = document.createElement("span");
+  el.className = "pip";
+  if (state) el.dataset.state = state;
+  return el;
+}
+
+function row({ state, glyph, title, sub, count, onClick }) {
+  const el = document.createElement(onClick ? "button" : "div");
+  el.className = "row";
+  if (onClick) {
+    el.type = "button";
+    el.addEventListener("click", onClick);
+  }
+
+  const main = document.createElement("div");
+  main.className = "row-main";
+
+  const heading = document.createElement("div");
+  heading.className = "row-t";
+  heading.textContent = title;
+  main.appendChild(heading);
+
+  if (sub) {
+    const detail = document.createElement("div");
+    detail.className = "row-s";
+    detail.textContent = sub;
+    main.appendChild(detail);
+  }
+
+  el.append(tile(state, glyph), main);
+
+  if (count !== undefined) {
+    const tally = document.createElement("span");
+    tally.className = "row-n";
+    tally.textContent = count;
+    el.appendChild(tally);
+  }
+
+  if (onClick) el.appendChild(chevron());
+
+  return el;
+}
+
+/** "4h 20m" reads better than "260 min" once a backlog gets real. */
+function formatMinutes(total) {
+  if (total < 60) return `${total}m`;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+}
+
+// ---- Today ----
+
+/**
+ * One sentence naming the state of things.
+ *
+ * Ordered by what deserves attention, not by what is largest: work that is due
+ * beats knowledge that is slipping, which beats reading that is waiting. Only
+ * one of them is ever said, because a headline that lists everything is a list.
+ */
+function headline(today) {
+  const el = $("headline");
+  el.replaceChildren();
+
+  const say = (strong, rest) => {
+    const em = document.createElement("em");
+    em.textContent = strong;
+    el.append(em, document.createTextNode(rest));
+  };
+
+  if (today.due_cards > 0) {
+    say(plural(today.due_cards, "card", "cards"), ` ready to review — about ${today.due_minutes} minutes.`);
+  } else if (today.slipping > 0) {
+    say(plural(today.slipping, "concept", "concepts"), " starting to slip.");
+  } else if (today.inbox_count > 0) {
+    const time = today.inbox_minutes > 0 ? ` — ${formatMinutes(today.inbox_minutes)} of reading.` : ".";
+    say(plural(today.inbox_count, "thing", "things"), ` waiting${time}`);
+  } else if (today.concepts_known > 0) {
+    say(plural(today.concepts_known, "concept", "concepts"), " holding steady. Nothing due.");
+  } else {
+    el.textContent = "Nothing here yet. Save something worth keeping.";
+  }
+}
+
+/**
+ * The census bar: the whole syllabus as one line of temperature.
+ *
+ * Width is proportion and colour is state, so "how much do I know" is one
+ * glance rather than a number to interpret. Unlit is included deliberately —
+ * a bar that only showed progress would hide how far there is to go.
+ */
+function census(counts) {
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  $("census-group").hidden = total === 0;
+  if (total === 0) return;
+
+  const bar = $("census-bar");
+  const legend = $("census-legend");
+  bar.replaceChildren();
+  legend.replaceChildren();
+
+  for (const state of TEMPERATURES) {
+    const n = counts[state] ?? 0;
+    if (n === 0) continue;
+
+    const segment = document.createElement("div");
+    segment.className = "census-seg";
+    segment.dataset.state = state;
+    segment.style.flexGrow = String(n);
+    segment.title = `${n} ${TEMPERATURE_WORDS[state]}`;
+    bar.appendChild(segment);
+
+    const item = document.createElement("li");
+    const value = document.createElement("b");
+    value.textContent = n;
+    item.append(pip(state), value, document.createTextNode(` ${TEMPERATURE_WORDS[state]}`));
+    legend.appendChild(item);
+  }
+}
+
+function renderToday(today) {
+  headline(today);
+  census(today.census ?? {});
+
+  const rows = $("today-rows");
+  rows.classList.remove("skeleton");
+  rows.replaceChildren();
+
+  if (today.due_cards > 0) {
+    rows.appendChild(row({
+      state: today.slipping > 0 ? "cooling" : "encoded",
+      glyph: "review",
+      title: "Due for review",
+      sub: `about ${today.due_minutes} min`,
+      count: today.due_cards,
+      onClick: startReview,
+    }));
+  }
+
+  if (today.slipping > 0) {
+    rows.appendChild(row({
+      state: "cooling",
+      glyph: "slipping",
+      title: "Slipping away",
+      sub: "recall below target",
+      count: today.slipping,
+    }));
+  }
+
+  if (today.inbox_count > 0) {
+    rows.appendChild(row({
+      state: "seen",
+      glyph: "saved",
+      title: "Saved, unread",
+      sub: today.inbox_minutes > 0 ? `${formatMinutes(today.inbox_minutes)} of reading` : "length unknown",
+      count: today.inbox_count,
+      onClick: () => selectPane("library"),
+    }));
+  }
+
+  if (rows.childElementCount === 0) {
+    rows.appendChild(row({
+      title: "Nothing waiting",
+      sub: "you are caught up",
+    }));
+  }
+
+  const next = today.next_to_learn ?? [];
+  $("next-group").hidden = next.length === 0;
+  if (next.length > 0) {
+    const list = $("next-rows");
+    list.replaceChildren();
+    for (const concept of next.slice(0, 3)) {
+      list.appendChild(row({
+        state: "unlit",
+        glyph: "concept",
+        title: conceptName(concept),
+        onClick: () => openWorkings(concept),
+      }));
+    }
+  }
+
+  const offer = $("offer");
+  const copy = today.offer && OFFERS[today.offer];
+  offer.hidden = !copy;
+  if (copy) {
+    offer.replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = copy[0];
+    offer.append(title, document.createTextNode(copy[1]));
+  }
+}
+
+/**
+ * Concept ids are namespaced slugs (`quant/arithmetic/ratio-proportion`).
+ * The last segment is the name; the rest is filing, and filing is not a label.
+ */
+function conceptName(id) {
+  const leaf = id.split("/").pop() ?? id;
+  return leaf.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
+// ---- Library ----
+
+/**
+ * A trailing control on an inbox row.
+ *
+ * Always visible rather than revealed on hover: hover-only controls are
+ * undiscoverable, and on a 372px surface there is no room to be coy about the
+ * two things you actually do with an inbox.
+ */
+function triageButton({ glyph, label, onClick }) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "triage";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.appendChild(svgOf(GLYPHS[glyph]));
+  button.addEventListener("click", (event) => {
+    // The row underneath opens the link; this must not do both.
+    event.stopPropagation();
+    onClick();
+  });
+  return button;
+}
+
+function renderInbox(items) {
+  const rows = $("inbox-rows");
+  rows.replaceChildren();
+
+  $("inbox-empty").hidden = items.length > 0;
+  $("library-count").textContent = items.length > 0 ? plural(items.length, "item", "items") : "";
+
+  for (const item of items) {
+    const parts = [item.kind];
+    if (item.minutes !== null && item.minutes !== undefined) parts.push(`${item.minutes} min`);
+    if (item.highlights > 0) parts.push(`${item.highlights} marked`);
+
+    const entry = row({
+      state: "seen",
+      glyph: KIND_GLYPHS[item.kind] ?? "article",
+      title: item.title || item.url,
+      sub: parts.join(" · "),
+      onClick: () => chrome.tabs.create({ url: item.url }),
+    });
+
+    // The chevron said "this goes somewhere"; the two controls say where else
+    // it can go. Both together is one affordance too many, so the chevron goes.
+    entry.querySelector(".chev")?.remove();
+
+    const actions = document.createElement("span");
+    actions.className = "actions";
+    actions.append(
+      triageButton({
+        glyph: "later",
+        label: "Read later",
+        onClick: () => triage(item.id, "later"),
+      }),
+      triageButton({
+        glyph: "done",
+        label: "Archive",
+        onClick: () => triage(item.id, "archived"),
+      })
+    );
+    entry.appendChild(actions);
+
+    rows.appendChild(entry);
+  }
+}
+
+/**
+ * Moves a capture out of the inbox.
+ *
+ * Optimistic: the row leaves immediately and the op is written behind it. If
+ * the write fails the list is reloaded, which puts the row back - better than
+ * making someone wait on a round trip to clear an inbox item.
+ */
+async function triage(capture, state) {
+  const result = await ask("triage", { capture, state });
+  if (result?.error) {
+    fault(`Could not file that: ${result.error}`);
+  }
+  await refresh();
+}
+
+// ---- the sky ----
+//
+// Concepts drawn by temperature, with a deterministic layout seeded from each
+// id, so a node keeps its position between openings. A map whose stars move is
+// not a map.
+
+function hashToUnit(text, salt) {
+  let hash = 2166136261 ^ salt;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return ((hash >>> 0) % 10000) / 10000;
+}
+
+/**
+ * Matches the drawing buffer to the element's real size and pixel density.
+ *
+ * Without this the canvas is stretched from its attribute size and every star
+ * is soft — most visible on the Map pane, which is laid out by flex and so has
+ * no size at all until it is on screen.
+ */
+function fit(canvas) {
+  const ratio = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width === 0 || height === 0) return null;
+
+  if (canvas.width !== Math.round(width * ratio)) canvas.width = Math.round(width * ratio);
+  if (canvas.height !== Math.round(height * ratio)) canvas.height = Math.round(height * ratio);
+
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return { ctx, width, height };
+}
+
+/**
+ * Draws the sky and returns where every star landed.
+ *
+ * The placements come back because the Map is not only a picture: a star is
+ * the way into that concept's workings page, and hit-testing needs the same
+ * coordinates the paint used. Recomputing them at click time would be a second
+ * copy of the layout rule, and the two would drift.
+ */
+function drawSky(canvas, nodes, { density = 2600, scale = 1 } = {}) {
+  const fitted = fit(canvas);
+  if (!fitted) return [];
+  const { ctx, width, height } = fitted;
+
+  const glowing = token("--glow") === "1";
+  const palette = Object.fromEntries(
+    TEMPERATURES.map((state) => [state, token(`--t-${state}`)])
+  );
+
+  ctx.clearRect(0, 0, width, height);
+
+  if (nodes.length === 0) {
+    // An empty sky, not an empty box. The first concept lights the first star.
+    ctx.fillStyle = palette.unlit;
+    ctx.globalAlpha = 0.55;
+    for (let i = 0; i < Math.round((width * height) / 900); i++) {
+      ctx.beginPath();
+      ctx.arc(hashToUnit(`empty-${i}`, 7) * width, hashToUnit(`empty-${i}`, 13) * height, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    return [];
+  }
+
+  const inset = 14 * scale;
+  const placed = nodes.slice(0, 220).map((node) => ({
+    ...node,
+    x: inset + hashToUnit(node.id, 3) * (width - inset * 2),
+    y: inset + hashToUnit(node.id, 11) * (height - inset * 2),
+    // Size carries state, and recall modulates it — a mastered concept you have
+    // not seen in months should look like it is fading, not like it is fine.
+    r: scale * (1.8 + (node.state === "mastered" ? 2.4 : node.state === "encoded" ? 1.5 : 0.7))
+      * (0.72 + 0.28 * (node.recall ?? 1)),
+  }));
+
+  // Faint links between near neighbours. Structure, not data — the real graph
+  // lives in the core; this only has to read as a sky.
+  ctx.strokeStyle = token("--d-link");
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.6;
+  for (let i = 0; i < placed.length; i++) {
+    for (let j = i + 1; j < placed.length; j++) {
+      const dx = placed[i].x - placed[j].x;
+      const dy = placed[i].y - placed[j].y;
+      if (dx * dx + dy * dy < density) {
+        ctx.beginPath();
+        ctx.moveTo(placed[i].x, placed[i].y);
+        ctx.lineTo(placed[j].x, placed[j].y);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  for (const node of placed) {
+    const fill = palette[node.state] ?? palette.unlit;
+    ctx.fillStyle = fill;
+    if (glowing && (node.state === "mastered" || node.state === "encoded")) {
+      ctx.shadowColor = fill;
+      ctx.shadowBlur = (node.state === "mastered" ? 11 : 6) * scale;
+    } else {
+      ctx.shadowBlur = 0;
+    }
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+
+  return placed;
+}
+
+function renderMap(nodes) {
+  $("map-empty").hidden = nodes.length > 0;
+  $("map-count").textContent = nodes.length > 0 ? plural(nodes.length, "concept", "concepts") : "";
+
+  const legend = $("map-legend");
+  legend.replaceChildren();
+  const present = new Set(nodes.map((node) => node.state));
+  for (const state of TEMPERATURES) {
+    if (!present.has(state)) continue;
+    const item = document.createElement("li");
+    item.append(pip(state), document.createTextNode(TEMPERATURE_WORDS[state]));
+    legend.appendChild(item);
+  }
+
+  drawSliver(nodes);
+  if ($("map").classList.contains("on")) atlas(nodes);
+}
+
+/** Draws the Map's sky and remembers where each star landed, so it can be hit. */
+function atlas(nodes) {
+  atlasStars = drawSky($("atlas"), nodes, { density: 5200, scale: 1.35 });
+}
+
+/**
+ * The star under a click, if there is one.
+ *
+ * Generous by 6px: a mastered star is about four pixels across and an unlit one
+ * is under two, and a target you have to hit exactly is a target nobody presses
+ * twice. Nearest wins, so overlapping stars still resolve to one answer.
+ */
+function starAt(x, y) {
+  let best = null;
+  let bestDistance = Infinity;
+
+  for (const node of atlasStars) {
+    const dx = node.x - x;
+    const dy = node.y - y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    if (distance <= node.r + 6 && distance < bestDistance) {
+      best = node;
+      bestDistance = distance;
+    }
+  }
+
+  return best;
+}
+
+const drawSliver = (nodes) => drawSky($("sliver"), nodes, { density: 2400, scale: 1 });
+
+// ---- Review ----
+
+/**
+ * A session lives here and nowhere else.
+ *
+ * The queue is in memory; the answers are not. Every grade is appended and
+ * persisted the instant it is given, so closing the popup mid-session loses
+ * only the remaining queue — which is one call to rebuild. There is no session
+ * object on disk to go stale, which is the whole point of an append-only log.
+ */
+const session = {
+  active: false,
+  queue: [],
+  index: 0,
+  revealed: false,
+  shownAt: 0,
+  before: new Map(),
+};
+
+const GRADE_NAMES = { 1: "Again", 2: "Hard", 3: "Good", 4: "Easy" };
+
+/** Answered-card colours: how the session went, not what the map now says. */
+const GRADE_MARKS = { 1: "cooling", 2: "encoded", 3: "mastered", 4: "mastered" };
+
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Days, as something readable at a glance.
+ *
+ * `Again` never comes through here: the core has no learning steps, so its
+ * shortest honest interval is a day, and a failed card returning before the
+ * session ends is this file's policy rather than the scheduler's. See ADR-0010.
+ */
+function formatInterval(days) {
+  if (days < 1.5) return "tomorrow";
+  if (days < 30) return `${Math.round(days)} d`;
+  if (days < 365) return `${Math.round(days / 30)} mo`;
+  return `${(days / 365).toFixed(1)} y`;
+}
+
+function buildRibbon(count) {
+  const ribbon = $("ribbon");
+  ribbon.replaceChildren();
+  for (let i = 0; i < count; i++) ribbon.appendChild(document.createElement("i"));
+}
+
+function mark(index, state) {
+  const cell = $("ribbon").children[index];
+  if (!cell) return;
+  cell.classList.remove("now");
+  cell.dataset.state = state;
+}
+
+function here(index) {
+  for (const cell of $("ribbon").children) cell.classList.remove("now");
+  const cell = $("ribbon").children[index];
+  if (!cell) return;
+  // A re-asked card is unanswered again, so its mark goes back to the cursor.
+  // Without this a failed card returns later with no visible position at all.
+  delete cell.dataset.state;
+  cell.classList.add("now");
+}
+
+/**
+ * The four buttons.
+ *
+ * Each shows the interval it would schedule and nothing else. An earlier
+ * design put a temperature pip under every one of them — "this is where the
+ * concept lands" — and building the query for it proved the idea wrong: at the
+ * instant of review elapsed time is zero, so recall is 1.0 whatever grade you
+ * gave, and all four pips would have read the same colour. See ADR-0010.
+ */
+function renderGrades(card) {
+  const grades = $("grades");
+  grades.replaceChildren();
+
+  for (const step of card.schedule) {
+    const button = document.createElement("button");
+    button.type = "button";
+    // Good is the honest answer most of the time, so it is the filled one.
+    button.className = step.grade === 3 ? "grade lead" : "grade";
+
+    const name = document.createElement("span");
+    name.textContent = GRADE_NAMES[step.grade];
+
+    const interval = document.createElement("span");
+    interval.className = "iv";
+    interval.textContent = step.grade === 1 ? "again today" : formatInterval(step.intervalDays);
+
+    button.append(name, interval);
+    button.addEventListener("click", () => answer(step.grade));
+    grades.appendChild(button);
+  }
+}
+
+function renderCard(entry) {
+  const { card } = entry;
+
+  $("review-count").textContent =
+    `Card ${entry.ribbonIndex + 1} of ${$("ribbon").childElementCount}`;
+  here(entry.ribbonIndex);
+
+  const temperature = session.before.get(card.concept);
+  const marker = $("q-pip");
+  if (temperature) marker.dataset.state = temperature;
+  else delete marker.dataset.state;
+
+  const lapses = card.lapses > 0 ? ` · missed ${card.lapses}×` : "";
+  $("q-concept").textContent =
+    `${conceptName(card.concept)} · ${Math.round(card.recall * 100)}%${lapses}`;
+  $("q-prompt").textContent = card.prompt;
+  $("q-answer").textContent = card.answer;
+
+  session.revealed = false;
+  session.shownAt = Date.now();
+  $("qcard").setAttribute("aria-expanded", "false");
+  $("q-veil").hidden = false;
+  $("q-answer").hidden = true;
+  $("grades").hidden = true;
+  $("q-hint").textContent = "Answer honestly. The schedule is only as good as the grade.";
+
+  renderGrades(card);
+}
+
+function reveal() {
+  if (!session.active || session.revealed) return;
+  session.revealed = true;
+
+  const card = session.queue[session.index]?.card;
+  $("qcard").setAttribute("aria-expanded", "true");
+  $("q-veil").hidden = true;
+  $("q-answer").hidden = false;
+  $("grades").hidden = false;
+
+  const good = card?.schedule?.find((step) => step.grade === 3);
+  $("q-hint").textContent = good ? `Good puts this ${formatInterval(good.intervalDays)} out.` : "";
+}
+
+async function answer(grade) {
+  if (!session.active || !session.revealed) return;
+
+  const entry = session.queue[session.index];
+  if (!entry) return;
+
+  // Closes the window where a double press lands two ops for one card.
+  session.revealed = false;
+  const tookMs = Math.min(120000, Math.max(0, Date.now() - session.shownAt));
+
+  mark(entry.ribbonIndex, GRADE_MARKS[grade]);
+
+  const response = await ask("grade", { card: entry.card.card, grade, tookMs });
+  if (response?.error) {
+    fault(`Could not record that answer: ${response.error}`);
+    session.revealed = true;
+    return;
+  }
+
+  // Queue policy, not schedule: a failed card comes back before you stand up.
+  if (grade === 1) session.queue.push({ ...entry });
+
+  session.index += 1;
+  advance();
+}
+
+function advance() {
+  const entry = session.queue[session.index];
+  if (!entry) {
+    finish().catch((error) => fault(`Could not close the session: ${error.message}`));
+    return;
+  }
+
+  const card = $("qcard");
+  const beat = calm() ? 0 : 200;
+
+  card.classList.add("leaving");
+  setTimeout(() => {
+    renderCard(entry);
+    card.classList.remove("leaving");
+    if (beat === 0) return;
+
+    // Two frames: one for the browser to accept the start position, one for it
+    // to notice the change. With one, the arrival is not animated at all.
+    card.classList.add("arriving");
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => card.classList.remove("arriving"))
+    );
+  }, beat);
+}
+
+/**
+ * What the session did, told as a census diff.
+ *
+ * Never a streak and never a score. "Four stars moved" is a fact the user can
+ * check against their own map, and a number they know we invented is worth
+ * less than a smaller one they can.
+ */
+async function finish() {
+  session.active = false;
+  $("asking").hidden = true;
+  $("closing").hidden = false;
+
+  const nodes = await ask("mapNodes");
+  if (nodes?.error) throw new Error(nodes.error);
+
+  lastNodes = nodes;
+  renderMap(nodes);
+  drawSky($("afterglow"), nodes, { density: 2800, scale: 1.05 });
+
+  const moved = nodes.filter((node) => {
+    const was = session.before.get(node.id);
+    return was !== undefined && was !== node.state;
+  });
+
+  const line = $("close-line");
+  line.replaceChildren();
+  if (moved.length > 0) {
+    const value = document.createElement("em");
+    value.textContent = String(moved.length);
+    line.append(
+      document.createTextNode("You moved "),
+      value,
+      document.createTextNode(moved.length === 1 ? " star." : " stars.")
+    );
+  } else {
+    line.textContent = "Nothing changed colour — but all of it is scheduled further out.";
+  }
+
+  const rows = $("moved");
+  rows.replaceChildren();
+  for (const node of moved.slice(0, 5)) {
+    const item = document.createElement("div");
+    item.className = "moved-row";
+
+    const name = document.createElement("span");
+    name.className = "nm";
+    name.textContent = conceptName(node.id);
+
+    const arrow = document.createElement("span");
+    arrow.className = "arrow";
+    arrow.appendChild(svgOf(GLYPHS.arrow));
+
+    const shift = document.createElement("span");
+    shift.className = "shift";
+    shift.append(pip(session.before.get(node.id)), arrow, pip(node.state));
+
+    item.append(name, shift);
+    rows.appendChild(item);
+  }
+
+  $("close-sub").textContent =
+    `${plural(session.index, "answer", "answers")} recorded, each one already on disk.`;
+}
+
+async function startReview() {
+  const cards = await ask("dueCards");
+
+  if (cards?.error) {
+    fault(`Could not load the queue: ${cards.error}`);
+    return;
+  }
+  if (!Array.isArray(cards) || cards.length === 0) {
+    fault("Nothing is due right now.");
+    return;
+  }
+
+  session.active = true;
+  session.queue = cards.map((card, index) => ({ card, ribbonIndex: index }));
+  session.index = 0;
+  // Snapshot before the first answer, so the close screen compares like with like.
+  session.before = new Map(lastNodes.map((node) => [node.id, node.state]));
+
+  buildRibbon(cards.length);
+  $("asking").hidden = false;
+  $("closing").hidden = true;
+  $("review").hidden = false;
+  document.addEventListener("keydown", onReviewKey);
+
+  renderCard(session.queue[0]);
+  $("qcard").focus();
+}
+
+function leaveReview() {
+  session.active = false;
+  session.queue = [];
+  $("review").hidden = true;
+  document.removeEventListener("keydown", onReviewKey);
+  refresh().catch((error) => fault(`Could not refresh: ${error.message}`));
+}
+
+function onReviewKey(event) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    leaveReview();
+    return;
+  }
+  if (!session.active) return;
+
+  if (event.key === " " || event.key === "Enter") {
+    event.preventDefault();
+    if (session.revealed) answer(3);
+    else reveal();
+    return;
+  }
+
+  const grade = Number(event.key);
+  if (grade >= 1 && grade <= 4 && session.revealed) {
+    event.preventDefault();
+    answer(grade);
+  }
+}
+
+// ---- The companion ----
+//
+// One observation, then what to do with the time. Everything here is rendering:
+// which notice fires, whether now is the moment, and what fits in the minutes
+// available are all decided in the core, and the sentence arrives already
+// written. See ADR-0015.
+//
+// The one rule this file owns: a notice is spent when it is *shown*. Recording
+// on dismissal instead would repeat the same line forever at anyone who never
+// clicks, which is the exact behaviour that makes people turn a companion off.
+
+const PLAN_GLYPHS = {
+  review: "review",
+  watch: "video",
+  read: "article",
+  look: "selection",
+  wander: "concept",
+};
+
+/** The temperature a plan row is drawn at. Work is warm; curiosity is not. */
+const PLAN_STATES = {
+  review: "encoded",
+  watch: "seen",
+  read: "seen",
+  look: "seen",
+  wander: "unlit",
+};
+
+const TONES = [
+  ["plain", "Plain", "States it and stops."],
+  ["warm", "Warm", "Kind about it."],
+  ["roast", "Roast", "Blunt, and allowed to be funny."],
+];
+
+const DAYS = [
+  ["mon", "M"],
+  ["tue", "T"],
+  ["wed", "W"],
+  ["thu", "T"],
+  ["fri", "F"],
+  ["sat", "S"],
+  ["sun", "S"],
+];
+
+/** What the companion said last, so it is recorded once and not once per paint. */
+let heard = null;
+
+function renderCompanion(check) {
+  const block = $("companion");
+  const said = $("companion-said");
+  const plan = $("companion-plan");
+
+  plan.replaceChildren();
+
+  const hasWords = Boolean(check?.said);
+  const steps = check?.plan ?? [];
+
+  // Nothing to say and nothing to suggest is the ordinary state of a companion
+  // that only speaks when it has something. Hiding the block entirely is the
+  // honest rendering of that; an empty panel would read as a broken one.
+  block.hidden = !hasWords && steps.length === 0;
+  if (block.hidden) return;
+
+  said.hidden = !hasWords;
+  said.textContent = check.said ?? "";
+
+  for (const step of steps.slice(0, 3)) {
+    plan.appendChild(row({
+      state: PLAN_STATES[step.kind] ?? "seen",
+      glyph: PLAN_GLYPHS[step.kind] ?? "concept",
+      title: step.said,
+      sub: step.minutes ? `${formatMinutes(step.minutes)}` : undefined,
+      onClick: () => followPlan(step),
+    }));
+  }
+
+  // Spent on being shown. `heard` guards the repaint, the op guards forever.
+  if (check.notice && heard !== check.notice) {
+    heard = check.notice;
+    ask("noticeHeard", { notice: check.notice }).catch(() => {
+      // A lost recording means the line may return once. That is a far better
+      // failure than a popup that will not open because a nicety did not save.
+      heard = null;
+    });
+  }
+}
+
+/**
+ * Taking the companion up on something.
+ *
+ * The click is recorded before the thing opens, and deliberately not awaited:
+ * this is the only feedback signal in the system, and it must never be able to
+ * delay or block the thing the user actually asked for.
+ */
+function followPlan(step) {
+  ask("suggestionFollowed", { kind: step.kind }).catch(() => {
+    // A lost signal costs a little learning. Blocking the click would cost the
+    // user the thing they wanted, which is a far worse trade.
+  });
+
+  if (step.kind === "review") return startReview();
+  if (step.kind === "wander" && step.concept) return openWorkings(step.concept);
+  if (step.url) return chrome.tabs.create({ url: step.url });
+}
+
+// ---- tuning it ----
+
+function choice(group, value, label, detail, selected, onPick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "choice";
+  button.role = "radio";
+  button.setAttribute("aria-checked", String(selected));
+  button.dataset.value = value;
+
+  const name = document.createElement("b");
+  name.textContent = label;
+  button.appendChild(name);
+
+  if (detail) {
+    const sub = document.createElement("span");
+    sub.textContent = detail;
+    button.appendChild(sub);
+  }
+
+  button.addEventListener("click", () => onPick(value));
+  group.appendChild(button);
+  return button;
+}
+
+/** The live state of the setup screen, so a save sends one whole routine. */
+const setup = { tone: "plain", days: [], hour: 19, minutes: 25, watching: false };
+
+function renderSetup() {
+  const tones = $("tone-choices");
+  tones.replaceChildren();
+  for (const [value, label, detail] of TONES) {
+    choice(tones, value, label, detail, setup.tone === value, async (picked) => {
+      setup.tone = picked;
+      renderSetup();
+      await ask("setTone", { tone: picked });
+      await refresh();
+    });
+  }
+
+  // The sample is the point of the picker: nobody can choose a tone from the
+  // word "roast", and everybody can choose one from a sentence.
+  $("tone-sample").textContent = TONE_SAMPLES[setup.tone] ?? "";
+
+  const days = $("day-choices");
+  days.replaceChildren();
+  for (const [value, label] of DAYS) {
+    const on = setup.days.includes(value);
+    const button = choice(days, value, label, null, on, async (picked) => {
+      setup.days = setup.days.includes(picked)
+        ? setup.days.filter((day) => day !== picked)
+        : [...setup.days, picked];
+      renderSetup();
+      await saveRoutine();
+    });
+    button.role = "switch";
+    button.title = value;
+  }
+
+  const watching = $("watch-choices");
+  watching.replaceChildren();
+  choice(watching, "no", "No", "It waits to be opened.", !setup.watching, () =>
+    setWatching(false)
+  );
+  choice(watching, "yes", "Yes", "Idle to active, nothing else.", setup.watching, () =>
+    setWatching(true)
+  );
+}
+
+const TONE_SAMPLES = {
+  plain: "“14 saved things are still unopened. The oldest has waited 31 days.”",
+  warm: "“14 things are still waiting, one of them 31 days. No rush — but archiving what you will never read is allowed too.”",
+  roast: "“14 unopened, oldest 31 days. At this point it is not a reading list, it is a museum.”",
+};
+
+async function saveRoutine() {
+  // Days off entirely is a legal answer and means "never speak first", but the
+  // core refuses an empty day list, so that answer is recorded by withdrawing
+  // the routine's reach rather than by writing a routine with nothing in it.
+  if (setup.days.length === 0) return;
+
+  const result = await ask("setRoutine", {
+    days: setup.days.join(","),
+    hour: setup.hour,
+    minutes: setup.minutes,
+  });
+  if (result?.error) fault(`Could not save that: ${result.error}`);
+}
+
+async function setWatching(granted) {
+  // Chrome's permission is already held; this is the user's answer to being
+  // asked, which is a different thing and the one worth recording.
+  setup.watching = granted;
+  renderSetup();
+  const result = await ask("setWatching", { granted });
+  if (result?.error) fault(`Could not save that: ${result.error}`);
+}
+
+// ---- the record, out and back in ----
+//
+// This lives in the popup and not the service worker for a reason that is easy
+// to rediscover the hard way: a worker has no DOM, so no `URL.createObjectURL`
+// and no anchor to click. The alternative is the `downloads` permission, which
+// is a third broad permission asked for one button. The popup is an extension
+// page with a real document, so it does the file handling and the worker does
+// the thinking - which is the same split as everywhere else here.
+
+/** Writes the log to a file the user chooses a home for. */
+async function exportArchive() {
+  const result = await ask("exportArchive");
+  if (result?.error) {
+    fault(`Could not write that out: ${result.error}`);
+    return;
+  }
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  const blob = new Blob([result.archive], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `constellation-${stamp}.json`;
+  link.click();
+
+  // Without this the blob is held for the life of the page. Deferred because
+  // revoking before the download has actually started cancels it.
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+
+  note(`Saved ${result.ops} ${result.ops === 1 ? "thing" : "things"} to ${link.download}.`);
+}
+
+/** Reads an archive the user picked, and says plainly what it did. */
+async function importArchive(file) {
+  if (!file) return;
+
+  note(`Reading ${file.name}…`);
+
+  let text;
+  try {
+    text = await file.text();
+  } catch (error) {
+    fault(`Could not read that file: ${error?.message ?? error}`);
+    return;
+  }
+
+  const result = await ask("importArchive", { text });
+  if (result?.error) {
+    // The core's refusals are written to be read by a person at the worst
+    // possible moment, so they are shown as they are rather than wrapped.
+    fault(result.error);
+    return;
+  }
+
+  await refresh();
+  note(said(result));
+}
+
+/** What an import did, in one sentence a person can act on. */
+function said({ added, alreadyHad }) {
+  if (added === 0 && alreadyHad === 0) return "That archive was empty.";
+  if (added === 0) return `Nothing new — you already had all ${alreadyHad}.`;
+  const brought = `Brought back ${added} ${added === 1 ? "thing" : "things"}`;
+  return alreadyHad === 0
+    ? `${brought}.`
+    : `${brought}; you already had ${alreadyHad}.`;
+}
+
+/** A quiet line under the buttons. Not a fault - these are good outcomes. */
+function note(message) {
+  $("archive-note").textContent = message;
+}
+
+function fillDials() {
+  const hours = $("routine-hour");
+  hours.replaceChildren();
+  for (let hour = 5; hour <= 23; hour++) {
+    const option = document.createElement("option");
+    option.value = String(hour);
+    option.textContent = `${String(hour).padStart(2, "0")}:00`;
+    hours.appendChild(option);
+  }
+
+  const minutes = $("routine-minutes");
+  minutes.replaceChildren();
+  for (const span of [10, 15, 25, 40, 60, 90]) {
+    const option = document.createElement("option");
+    option.value = String(span);
+    option.textContent = formatMinutes(span);
+    minutes.appendChild(option);
+  }
+}
+
+async function openSetup() {
+  const routine = await ask("routine");
+  if (routine?.error) {
+    fault(`Could not open that: ${routine.error}`);
+    return;
+  }
+
+  setup.days = routine.days ?? [];
+  setup.hour = routine.hour ?? 19;
+  setup.minutes = routine.minutes ?? 25;
+  setup.tone = routine.tone ?? "plain";
+  setup.watching = Boolean(routine.watching);
+
+  $("routine-hour").value = String(setup.hour);
+  $("routine-minutes").value = String(setup.minutes);
+
+  renderSetup();
+  $("setup").hidden = false;
+  document.addEventListener("keydown", onSetupKey);
+  $("setup-close").focus();
+}
+
+function leaveSetup() {
+  $("setup").hidden = true;
+  document.removeEventListener("keydown", onSetupKey);
+  refresh().catch((error) => fault(`Could not refresh: ${error.message}`));
+}
+
+function onSetupKey(event) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    leaveSetup();
+  }
+}
+
+// ---- Workings ----
+//
+// How one thing works, drawn at this reader's own temperature. The book this
+// is named for is organised by principle rather than by machine, and its real
+// payload is the cross-reference: the same idea turning up under a dozen
+// unrelated objects is what makes learning the idea feel worth it.
+//
+// Two rules govern everything below, and both come from ADR-0013:
+//
+//   1. A gap is named, never a gate. A principle you do not hold annotates the
+//      page and says where to go first. It never withholds it. Gating curiosity
+//      behind prerequisites would destroy the one property this surface has
+//      that the roadmap does not - that you can open it anywhere.
+//   2. Every name is a door. The trail is the navigation, which is why this is
+//      a mode rather than a pane.
+
+/** Where the reader has been, oldest first. The last entry is the open page. */
+const trail = [];
+
+const YOU = {
+  unlit: "You have not met this one yet.",
+  seen: "You have read about this.",
+  encoded: "You have written about this in your own words.",
+  mastered: "You know this one.",
+  cooling: "You knew this. It is slipping.",
+};
+
+/** One concept as a pressable star: its colour is this reader's warmth for it. */
+function star(lit) {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "star";
+  el.dataset.state = lit.state;
+  el.title = TEMPERATURE_WORDS[lit.state] ?? "";
+  el.append(pip(lit.state), document.createTextNode(conceptName(lit.concept)));
+  el.addEventListener("click", () => openWorkings(lit.concept));
+  return el;
+}
+
+/**
+ * One titled group of stars, or nothing at all.
+ *
+ * An empty section is omitted rather than shown empty: the graph is thin in
+ * places, and four headings with nothing under them would read as a broken
+ * page instead of an honest one.
+ */
+function part(label, lit, hidden = 0) {
+  if (lit.length === 0) return null;
+
+  const section = document.createElement("section");
+  section.className = "part";
+
+  const heading = document.createElement("span");
+  heading.className = "label";
+  heading.textContent = label;
+
+  const stars = document.createElement("div");
+  stars.className = "stars";
+  for (const one of lit) stars.appendChild(star(one));
+
+  // The count of what did not fit travels from the core, so this can say how
+  // many are missing rather than letting the list appear to end.
+  if (hidden > 0) {
+    const more = document.createElement("span");
+    more.className = "more";
+    more.textContent = `+${hidden} more`;
+    stars.appendChild(more);
+  }
+
+  section.append(heading, stars);
+  return section;
+}
+
+/**
+ * The one sentence that makes a gap useful.
+ *
+ * It names the missing principle and points at it - the honest version of a
+ * paywall on understanding. The page below it renders in full either way.
+ */
+function gapline(page) {
+  const el = $("workings-gap");
+  el.replaceChildren();
+
+  const gaps = page.gaps ?? [];
+
+  // Nothing underneath means nothing to say. A page with no principles is not a
+  // page with no gaps worth announcing - it is a page the graph does not reach
+  // yet, and "you hold everything underneath this" would be a lie about an
+  // empty set.
+  if ((page.rests_on ?? []).length === 0) {
+    el.hidden = true;
+    return;
+  }
+
+  el.hidden = false;
+
+  if (gaps.length === 0) {
+    el.textContent = "You already hold everything underneath this.";
+    return;
+  }
+
+  const first = document.createElement("button");
+  first.type = "button";
+  first.className = "name";
+  first.textContent = conceptName(gaps[0]);
+  first.addEventListener("click", () => openWorkings(gaps[0]));
+
+  if (gaps.length === 1) {
+    el.append(
+      document.createTextNode("One part of this will not land yet: "),
+      first,
+      document.createTextNode(". Start there.")
+    );
+  } else {
+    el.append(
+      document.createTextNode(`${gaps.length} of the ideas underneath are not yours yet. Start with `),
+      first,
+      document.createTextNode(".")
+    );
+  }
+}
+
+function renderWorkings(page) {
+  $("workings-title").textContent = conceptName(page.concept);
+  $("workings-pip").dataset.state = page.state;
+
+  const you = YOU[page.state] ?? "";
+  // Curiosity feeds the same second brain: an evening spent reading leaves the
+  // map measurably different in the morning, and the page says so once.
+  $("workings-you").textContent = page.lit ? `${you} Opening this lit it on your map.` : you;
+
+  gapline(page);
+
+  const sections = $("workings-sections");
+  sections.replaceChildren();
+
+  const shown = page.same_principles ?? [];
+  const built = [
+    part("Stands on", page.rests_on ?? []),
+    part("Inside it", page.made_of ?? []),
+    part("Shown by", page.shown_by ?? []),
+    part("The same idea elsewhere", shown, (page.same_principles_total ?? 0) - shown.length),
+  ].filter(Boolean);
+
+  for (const section of built) sections.appendChild(section);
+  $("workings-empty").hidden = built.length > 0;
+
+  const legend = $("workings-legend");
+  legend.replaceChildren();
+  const present = new Set(
+    [page.rests_on ?? [], page.made_of ?? [], page.shown_by ?? [], shown]
+      .flat()
+      .map((one) => one.state)
+  );
+  for (const state of TEMPERATURES) {
+    if (!present.has(state)) continue;
+    const item = document.createElement("li");
+    item.append(pip(state), document.createTextNode(TEMPERATURE_WORDS[state]));
+    legend.appendChild(item);
+  }
+
+  const back = $("workings-back");
+  const previous = trail[trail.length - 2];
+  back.hidden = previous === undefined;
+  if (previous !== undefined) {
+    back.replaceChildren(svgOf(GLYPHS.chevron, "0 0 8 14"), document.createTextNode(conceptName(previous)));
+  }
+
+  $("workings-body").scrollTop = 0;
+}
+
+/** Fetches and draws one page. The trail is the caller's business. */
+async function showWorkings(concept) {
+  const page = await ask("workings", { concept });
+
+  if (page?.error) {
+    fault(`Could not open that: ${page.error}`);
+    return false;
+  }
+
+  renderWorkings(page);
+  return true;
+}
+
+/** Opens a concept, adding it to the trail. Every star on the page calls this. */
+async function openWorkings(concept) {
+  trail.push(concept);
+
+  if (!(await showWorkings(concept))) {
+    trail.pop();
+    return;
+  }
+
+  $("workings").hidden = false;
+  document.addEventListener("keydown", onWorkingsKey);
+  // The title, not the Close button: focus has to leave whatever is behind the
+  // overlay, and parking it on Close makes Enter throw the page away. Escape
+  // works either way - the listener is on the document.
+  $("workings-title").focus();
+}
+
+/**
+ * One step back up the trail, or out if there is nowhere to go back to.
+ *
+ * Escape does this rather than closing outright, because on this surface
+ * "where I just was" is a real place. Close is always one press away and is
+ * labelled as such.
+ */
+async function backWorkings() {
+  if (trail.length <= 1) {
+    leaveWorkings();
+    return;
+  }
+  trail.pop();
+  await showWorkings(trail[trail.length - 1]);
+}
+
+function leaveWorkings() {
+  trail.length = 0;
+  $("workings").hidden = true;
+  document.removeEventListener("keydown", onWorkingsKey);
+  // Reading lights stars, so the map behind this is now out of date.
+  refresh().catch((error) => fault(`Could not refresh: ${error.message}`));
+}
+
+function onWorkingsKey(event) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    backWorkings();
+  }
+}
+
+// ---- wiring ----
+
+
+let lastNodes = [];
+
+/** Where the Map's stars are, as the last paint left them. */
+let atlasStars = [];
+
+function selectPane(name) {
+  for (const button of document.querySelectorAll(".nav-btn")) {
+    button.setAttribute("aria-selected", String(button.dataset.pane === name));
+  }
+  for (const pane of document.querySelectorAll(".pane")) {
+    pane.classList.toggle("on", pane.id === name);
+  }
+  // The sliver belongs to Today; the Map pane draws its own, larger sky.
+  $("sliver").hidden = name === "map";
+
+  // A canvas laid out by flex has no size until its pane is shown, so the map
+  // can only be drawn once it is visible.
+  if (name === "map") atlas(lastNodes);
+}
+
+async function refresh() {
+  const [today, inbox, nodes, check] = await Promise.all([
+    ask("today"),
+    ask("inbox"),
+    ask("mapNodes"),
+    ask("checkIn", { minutes: setup.minutes }),
+  ]);
+
+  for (const response of [today, inbox, nodes]) {
+    if (response?.error) throw new Error(response.error);
+  }
+
+  lastNodes = nodes;
+  renderToday(today);
+  renderInbox(inbox);
+  renderMap(nodes);
+
+  // The companion is the one thing here allowed to fail quietly. If it cannot
+  // answer, the popup is still a working popup — everything above this line is
+  // the app, and this line is the personality.
+  renderCompanion(check?.error ? null : check);
+}
+
+async function savePage() {
+  const button = $("save-page");
+  button.disabled = true;
+  button.textContent = "Saving…";
+
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) throw new Error("no active tab");
+
+    // The content script does the extracting; it is the only context with the
+    // page's DOM. The popup just asks.
+    await chrome.tabs.sendMessage(tab.id, { cmd: "capturePage" });
+
+    // The save is a round trip through the content script and back, so give it
+    // a beat before asking what changed.
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await refresh();
+    button.textContent = "Saved";
+  } catch (error) {
+    button.textContent = "Save this page";
+    fault(
+      /Receiving end does not exist/i.test(error.message)
+        ? "This page will not let extensions run. Chrome blocks its own pages and the web store."
+        : `Could not save: ${error.message}`
+    );
+  } finally {
+    setTimeout(() => {
+      button.disabled = false;
+      button.textContent = "Save this page";
+    }, 1200);
+  }
+}
+
+$("today-date").textContent = new Date().toLocaleDateString(undefined, {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
+for (const button of document.querySelectorAll(".nav-btn")) {
+  button.addEventListener("click", () => selectPane(button.dataset.pane));
+}
+$("save-page").addEventListener("click", savePage);
+
+// The card reveals on a click as well as on space: the popup is opened with a
+// keystroke and used with a mouse, and it should not care which you reach for.
+// Every star is a door into how that thing works. The Map stopped being only a
+// picture the moment there was a page to open underneath it.
+$("atlas").addEventListener("click", (event) => {
+  const box = $("atlas").getBoundingClientRect();
+  const found = starAt(event.clientX - box.left, event.clientY - box.top);
+  if (found) openWorkings(found.id);
+});
+
+// The pointer says which stars are doors. Without it the only way to discover
+// that the map is pressable is to press an empty patch of sky and get nothing.
+$("atlas").addEventListener("mousemove", (event) => {
+  const box = $("atlas").getBoundingClientRect();
+  $("atlas").style.cursor = starAt(event.clientX - box.left, event.clientY - box.top)
+    ? "pointer"
+    : "default";
+});
+
+fillDials();
+$("companion-tune").addEventListener("click", openSetup);
+$("setup-close").addEventListener("click", leaveSetup);
+
+$("export-btn").addEventListener("click", exportArchive);
+
+// The visible button drives the hidden input, because a bare file input cannot
+// be styled to look like anything else and this one has to sit next to a
+// button that is not one.
+$("import-btn").addEventListener("click", () => $("import-file").click());
+$("import-file").addEventListener("change", async (event) => {
+  const [file] = event.target.files;
+  // Cleared before the await so choosing the same file twice fires `change`
+  // again — otherwise a failed import cannot be retried without picking a
+  // different file first.
+  event.target.value = "";
+  await importArchive(file);
+});
+
+$("routine-hour").addEventListener("change", async (event) => {
+  setup.hour = Number(event.target.value);
+  await saveRoutine();
+});
+
+$("routine-minutes").addEventListener("change", async (event) => {
+  setup.minutes = Number(event.target.value);
+  await saveRoutine();
+});
+
+$("workings-back").addEventListener("click", backWorkings);
+$("workings-close").addEventListener("click", leaveWorkings);
+
+$("qcard").addEventListener("click", reveal);
+$("review-quit").addEventListener("click", leaveReview);
+$("close-done").addEventListener("click", leaveReview);
+
+// The palette changes with the OS, and the canvas has already been painted.
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  renderMap(lastNodes);
+});
+
+refresh().catch((error) => {
+  console.error("[constellation]", error);
+  fault(
+    /newer build|schema/i.test(error.message)
+      ? "Your saved items were written by a newer version. Nothing was lost, but this build cannot read them."
+      : `Something went wrong: ${error.message}`
+  );
+});
+
+</script>

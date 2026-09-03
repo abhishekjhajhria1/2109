@@ -1,0 +1,10 @@
+# Narrower than the 100-column default: this codebase is read in review and in
+# side-by-side diffs more often than it is written.
+max_width = 96
+use_small_heuristics = "Max"
+newline_style = "Unix"
+
+# imports_granularity and group_imports are deliberately absent - they are
+# nightly-only and would print a warning on every stable `cargo fmt`. Import
+# grouping is a convention here, not a tool setting: std, then external, then
+# crate.
