@@ -153,8 +153,11 @@ void main() {
           dark: dark,
           scale: 1.0,
           name: screen.key,
-          // The one shared preference the Map and You both read.
-          child: SkyStyleHost(child: screen.value),
+          // The one shared preference the Map and You both read. **No
+          // store**, so the camera never reads or writes the real
+          // `settings.json` — a test that writes to the app support directory
+          // is a test that changes the machine it runs on.
+          child: SettingsHost(child: screen.value),
         );
       }
     }

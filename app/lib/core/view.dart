@@ -93,6 +93,16 @@ class CoreHost extends StatefulWidget {
   /// The host, for running an op.
   static CoreHostState actOn(BuildContext context) =>
       context.findAncestorStateOfType<CoreHostState>()!;
+
+  /// The host if there is one.
+  ///
+  /// **For a screen that must also render with no core above it** — the camera
+  /// photographs destinations standalone, and a `!` on a missing host turns a
+  /// photograph into a crash. A widget that only *reads* something optional
+  /// (how many ops there are, say) should ask this and draw the absence, rather
+  /// than force the whole screen to have a live log behind it.
+  static CoreHostState? maybeActOn(BuildContext context) =>
+      context.findAncestorStateOfType<CoreHostState>();
 }
 
 /// Public so a screen can call [act] without reaching through a private type.

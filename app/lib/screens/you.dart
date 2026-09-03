@@ -14,9 +14,13 @@
 /// with a price under it; the earlier design that did that was deleted.
 library;
 
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../core/answers.dart';
+import '../core/brain.dart';
 import '../core/view.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -56,27 +60,31 @@ class You extends StatelessWidget {
                 children: [
                   Text('You', style: Typo.hero(context).copyWith(color: p.ink)),
                   const SizedBox(height: 20),
-                  // Standing: the sky counted, and two figures the core worked
-                  // out. Not a claim the surface composed.
+                  // Standing: the sky counted. Not a claim the surface
+                  // composed.
                   Census(census: today.census),
                   const SizedBox(height: 18),
-                  Wrap(
-                    spacing: 26,
-                    runSpacing: 16,
-                    children: [
-                      Figure(
-                        value: '${today.conceptsKnown}',
-                        label: 'concepts lit',
-                      ),
-                      Figure(
-                        value: '${(today.mastered * 100).round()}%',
-                        label: 'held',
-                      ),
-                    ],
+                  // **One figure, where there were three statements of the same
+                  // fact.** The census above already says how many concepts are
+                  // mastered and how many encoded; `concepts lit` was that sum
+                  // restated, and `held` was the first of them restated again as
+                  // a fraction. What the census genuinely cannot say is how much
+                  // of the *syllabus* that adds up to, so that is what stays.
+                  Figure(
+                    value: '${(today.mastered * 100).round()}%',
+                    label: 'of your syllabus held',
                   ),
                   const SizedBox(height: 30),
-                  const Heading('Your sky'),
+                  // Both of these are ways of *looking*, not facts about what is
+                  // known, which is why neither is an op and both live in
+                  // `settings.json` beside the log.
+                  const Heading('Appearance'),
+                  const ThemePicker(),
+                  const SizedBox(height: 12),
                   const SkyStylePicker(),
+                  const SizedBox(height: 30),
+                  const Heading('Your data'),
+                  const _Backup(),
                   const SizedBox(height: 30),
                   _Arrived(ladder: view.ladder),
                   const SizedBox(height: 30),
@@ -86,6 +94,110 @@ class You extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Writing the whole log out as a file the reader owns.
+///
+/// **This is the answer to "what happens if I drop my phone".** Everything a
+/// reader has ever done is in the op log, `brain_export` turns it into one
+/// portable archive (ADR-0018), and `brain_import` merges it back on any device
+/// without destroying anything — ops carry ids, so importing twice adds nothing
+/// the second time.
+///
+/// It writes to the app's external files directory rather than opening a share
+/// sheet, because a share sheet needs a platform channel this app does not have
+/// yet. The path is shown because a backup nobody can find is not a backup.
+class _Backup extends StatefulWidget {
+  const _Backup();
+
+  @override
+  State<_Backup> createState() => _BackupState();
+}
+
+class _BackupState extends State<_Backup> {
+  String? _wrote;
+  String? _failed;
+  bool _busy = false;
+
+  Future<void> _save() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _failed = null;
+      _wrote = null;
+    });
+    try {
+      final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+      if (brain == null) throw StateError('the core is not open');
+      final String archive = brain.export(DateTime.now());
+      // External on Android, so a file manager can reach it; documents
+      // everywhere else, where external has no meaning.
+      final Directory dir =
+          await getExternalStorageDirectory() ??
+          await getApplicationDocumentsDirectory();
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      final String stamp = DateTime.now()
+          .toIso8601String()
+          .split('.')
+          .first
+          .replaceAll(':', '-');
+      final File file = File(
+        '${dir.path}${Platform.pathSeparator}constellation-$stamp.json',
+      );
+      file.writeAsStringSync(archive, flush: true);
+      if (!mounted) return;
+      setState(() => _wrote = file.path);
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _failed = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    // Optional on purpose: this row renders with no core above it, which is how
+    // the camera sees it. Zero entries reads as an honest "nothing yet" rather
+    // than taking the screen down.
+    final int ops = CoreHost.maybeActOn(context)?.brain?.opCount ?? 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Panel(
+          children: [
+            AppRow(
+              title: _busy ? 'Saving…' : 'Save a backup',
+              // The op count is the honest measure of what a backup contains:
+              // the log *is* the history, so this is the whole of it.
+              subtitle: switch (ops) {
+                0 => 'Nothing has been recorded yet',
+                1 => 'Everything you have done — 1 entry',
+                _ => 'Everything you have done — $ops entries',
+              },
+              chevron: false,
+              onTap: _busy ? null : _save,
+            ),
+          ],
+        ),
+        if (_wrote != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Saved to $_wrote',
+            style: Typo.caption.copyWith(color: p.inkFaint),
+          ),
+        ],
+        if (_failed != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            'The backup could not be written. $_failed',
+            style: Typo.caption.copyWith(color: p.inkSoft),
+          ),
+        ],
       ],
     );
   }

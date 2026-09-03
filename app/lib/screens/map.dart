@@ -35,7 +35,7 @@ class MapScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final SkyStyle style = SkyStyleHost.of(context);
+    final SkyStyle style = SettingsHost.skyOf(context);
     final double top = MediaQuery.paddingOf(context).top;
 
     return Stack(

@@ -212,6 +212,33 @@ class Brain {
   /// Captures, by triage state.
   String library() => _plain('brain_library');
 
+  /// The whole log as a portable archive (ADR-0018).
+  ///
+  /// **The backup.** Everything a reader has done is in the op log, so this
+  /// string is the reader's entire history: their reviews, their captures, the
+  /// exam they chose. Hand it to them as a file and they own their data in the
+  /// literal sense - it restores through [import] on any device, and it is
+  /// readable text if this app ever stops existing.
+  String export(DateTime now) => _at('brain_export', now);
+
+  /// Merges an archive back in. **Never destroys anything.**
+  ///
+  /// Ops carry ids, so importing the same archive twice adds nothing the second
+  /// time and importing a different device's archive interleaves the two
+  /// histories rather than picking a winner. That is the whole reason the log is
+  /// append-only.
+  String import(String archiveJson) => _withText('brain_import', archiveJson);
+
+  /// Who the reader studies alongside, and what they have agreed to share.
+  String party() => _plain('brain_party');
+
+  /// The days and hour the reader said they mean to work (`RoutineSet`).
+  ///
+  /// **This is the honest version of a streak.** It is a commitment the reader
+  /// set, which the app can be measured against - not a counter the app holds
+  /// over them and not something that can be broken. See ADR-0015.
+  String routine() => _plain('brain_routine');
+
   /// What every concept is called: a JSON object of concept id to title.
   ///
   /// **The one answer — never derive a name from an id** (ADR-0026). An id is a

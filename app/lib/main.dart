@@ -77,7 +77,11 @@ class ConstellationApp extends StatelessWidget {
       // owns; there are no routes in this app.
       color: Palette.light.ground,
       debugShowCheckedModeBanner: false,
-      builder: (BuildContext context, Widget? _) => const _Themed(),
+      // **The settings host is above the theme**, because the theme is one of
+      // the settings. It is also above the core, so a re-read never resets which
+      // way the reader is looking at their sky.
+      builder: (BuildContext context, Widget? _) =>
+          const SettingsHost(store: FileSettings(), child: _Themed()),
     );
   }
 }
@@ -87,9 +91,13 @@ class _Themed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark =
-        MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    final Palette palette = dark ? Palette.dark : Palette.light;
+    // The reader's choice wins; `Automatic` defers to the phone, which is the
+    // default and the right one — somebody who set their phone to dark at night
+    // has already told us.
+    final Palette palette = SettingsHost.of(
+      context,
+    ).paletteFor(MediaQuery.platformBrightnessOf(context));
+    final bool dark = palette.isDark;
 
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
@@ -105,31 +113,27 @@ class _Themed extends StatelessWidget {
       ),
     );
 
-    // The sky's style is shared above both the Map and You, and above the core
-    // so a re-read never resets which way the reader is looking at their sky.
-    return SkyStyleHost(
-      child: Chrome(
-        palette: palette,
-        child: CoreHost(
-          loading: ColoredBox(color: palette.ground),
-          failed: (BuildContext context, String reason) => _Failed(reason),
-          child: (BuildContext context, CoreView view) => Shell(
-            // Nothing is ever drawn locked. Map is absent from the bar until the
-            // core says it has arrived, and on day one there is **no bar at all**:
-            // one decision, nowhere else to go, so navigation would be three tabs
-            // pointing at screens with nothing on them yet. The shell draws no bar
-            // for a single destination, so this list is the whole rule.
-            destinations: [
-              Dest.today,
-              if (view.today.hasChosenExam) ...[
-                Dest.path,
-                if (view.mapArrived) Dest.map,
-                Dest.you,
-              ],
+    return Chrome(
+      palette: palette,
+      child: CoreHost(
+        loading: ColoredBox(color: palette.ground),
+        failed: (BuildContext context, String reason) => _Failed(reason),
+        child: (BuildContext context, CoreView view) => Shell(
+          // Nothing is ever drawn locked. Map is absent from the bar until the
+          // core says it has arrived, and on day one there is **no bar at all**:
+          // one decision, nowhere else to go, so navigation would be three tabs
+          // pointing at screens with nothing on them yet. The shell draws no bar
+          // for a single destination, so this list is the whole rule.
+          destinations: [
+            Dest.today,
+            if (view.today.hasChosenExam) ...[
+              Dest.path,
+              if (view.mapArrived) Dest.map,
+              Dest.you,
             ],
-            build: (BuildContext context, Dest dest) =>
-                _screen(context, dest, view),
-          ),
+          ],
+          build: (BuildContext context, Dest dest) =>
+              _screen(context, dest, view),
         ),
       ),
     );
