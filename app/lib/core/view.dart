@@ -52,6 +52,11 @@ Future<_Bundles> _bundledContent() async {
     'content/gmat-quant.json',
     'content/tech-roles.json',
     'content/roadmaps.json',
+    // **No exam overlay of its own**, deliberately: `world/…` concepts are in
+    // every graph and in nobody's syllabus, which is exactly what makes them
+    // the curious half rather than the assigned half. Reading one still lights
+    // it, so it appears on the map beside everything else.
+    'content/curious.json',
   ];
 
   final List<Object?> concepts = [];

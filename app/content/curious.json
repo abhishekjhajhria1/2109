@@ -1,0 +1,669 @@
+{
+ "format": 1,
+ "about": "How things work. Ordinary facts about the physical, living and built world, for somebody following curiosity rather than a syllabus. Same concept graph as everything else, so reading one lights a star on the map like any other concept. Every word is written for this app - nothing scraped, quoted or adapted.",
+ "concepts": [
+  {
+   "id": "world/light/waves",
+   "title": "Light as a wave"
+  },
+  {
+   "id": "world/light/scattering",
+   "title": "Why the sky is blue"
+  },
+  {
+   "id": "world/light/reflection",
+   "title": "Mirrors and reflection"
+  },
+  {
+   "id": "world/light/lenses",
+   "title": "Lenses and focus"
+  },
+  {
+   "id": "world/heat/motion",
+   "title": "Heat is motion"
+  },
+  {
+   "id": "world/heat/phase",
+   "title": "Melting and boiling"
+  },
+  {
+   "id": "world/heat/fridge",
+   "title": "How a fridge works"
+  },
+  {
+   "id": "world/heat/insulation",
+   "title": "Insulation"
+  },
+  {
+   "id": "world/motion/inertia",
+   "title": "Inertia"
+  },
+  {
+   "id": "world/motion/momentum",
+   "title": "Momentum and collisions"
+  },
+  {
+   "id": "world/motion/rotation",
+   "title": "Spin and balance"
+  },
+  {
+   "id": "world/motion/pressure",
+   "title": "Pressure and flight"
+  },
+  {
+   "id": "world/life/cells",
+   "title": "Cells"
+  },
+  {
+   "id": "world/life/dna",
+   "title": "DNA and inheritance"
+  },
+  {
+   "id": "world/life/immunity",
+   "title": "How immunity works"
+  },
+  {
+   "id": "world/life/sleep",
+   "title": "Why we sleep"
+  },
+  {
+   "id": "world/earth/seasons",
+   "title": "Why there are seasons"
+  },
+  {
+   "id": "world/earth/tides",
+   "title": "Tides"
+  },
+  {
+   "id": "world/earth/moon",
+   "title": "Why the moon shows one face"
+  },
+  {
+   "id": "world/earth/quakes",
+   "title": "Earthquakes"
+  },
+  {
+   "id": "world/made/bridges",
+   "title": "How a bridge holds"
+  },
+  {
+   "id": "world/made/gps",
+   "title": "How GPS knows where you are"
+  },
+  {
+   "id": "world/made/noise",
+   "title": "Noise cancelling"
+  },
+  {
+   "id": "world/made/battery",
+   "title": "Batteries"
+  },
+  {
+   "id": "world/made/touchscreen",
+   "title": "Touchscreens"
+  },
+  {
+   "id": "world/money/interest",
+   "title": "Interest"
+  },
+  {
+   "id": "world/money/inflation",
+   "title": "Inflation"
+  },
+  {
+   "id": "world/money/insurance",
+   "title": "Insurance"
+  },
+  {
+   "id": "world/money/queues",
+   "title": "Why queues form"
+  },
+  {
+   "id": "world/signal/information",
+   "title": "Information"
+  },
+  {
+   "id": "world/signal/compression",
+   "title": "Compression"
+  },
+  {
+   "id": "world/signal/encryption",
+   "title": "Encryption"
+  },
+  {
+   "id": "world/signal/errors",
+   "title": "Error correction"
+  }
+ ],
+ "edges": [
+  {
+   "from": "world/light/waves",
+   "kind": "requires",
+   "to": "world/light/scattering"
+  },
+  {
+   "from": "world/light/waves",
+   "kind": "requires",
+   "to": "world/light/reflection"
+  },
+  {
+   "from": "world/light/waves",
+   "kind": "requires",
+   "to": "world/light/lenses"
+  },
+  {
+   "from": "world/heat/motion",
+   "kind": "requires",
+   "to": "world/heat/phase"
+  },
+  {
+   "from": "world/heat/phase",
+   "kind": "requires",
+   "to": "world/heat/fridge"
+  },
+  {
+   "from": "world/heat/motion",
+   "kind": "requires",
+   "to": "world/heat/insulation"
+  },
+  {
+   "from": "world/motion/inertia",
+   "kind": "requires",
+   "to": "world/motion/momentum"
+  },
+  {
+   "from": "world/motion/momentum",
+   "kind": "requires",
+   "to": "world/motion/rotation"
+  },
+  {
+   "from": "world/motion/inertia",
+   "kind": "requires",
+   "to": "world/motion/pressure"
+  },
+  {
+   "from": "world/life/cells",
+   "kind": "requires",
+   "to": "world/life/dna"
+  },
+  {
+   "from": "world/life/cells",
+   "kind": "requires",
+   "to": "world/life/immunity"
+  },
+  {
+   "from": "world/life/cells",
+   "kind": "requires",
+   "to": "world/life/sleep"
+  },
+  {
+   "from": "world/motion/inertia",
+   "kind": "requires",
+   "to": "world/earth/tides"
+  },
+  {
+   "from": "world/motion/rotation",
+   "kind": "requires",
+   "to": "world/earth/moon"
+  },
+  {
+   "from": "world/earth/tides",
+   "kind": "requires",
+   "to": "world/earth/moon"
+  },
+  {
+   "from": "world/motion/inertia",
+   "kind": "requires",
+   "to": "world/made/bridges"
+  },
+  {
+   "from": "world/light/waves",
+   "kind": "requires",
+   "to": "world/made/gps"
+  },
+  {
+   "from": "world/motion/inertia",
+   "kind": "requires",
+   "to": "world/made/gps"
+  },
+  {
+   "from": "world/light/waves",
+   "kind": "requires",
+   "to": "world/made/noise"
+  },
+  {
+   "from": "world/heat/motion",
+   "kind": "requires",
+   "to": "world/made/battery"
+  },
+  {
+   "from": "world/money/interest",
+   "kind": "requires",
+   "to": "world/money/inflation"
+  },
+  {
+   "from": "world/money/interest",
+   "kind": "requires",
+   "to": "world/money/insurance"
+  },
+  {
+   "from": "world/money/interest",
+   "kind": "requires",
+   "to": "world/money/queues"
+  },
+  {
+   "from": "world/signal/information",
+   "kind": "requires",
+   "to": "world/signal/compression"
+  },
+  {
+   "from": "world/signal/information",
+   "kind": "requires",
+   "to": "world/signal/encryption"
+  },
+  {
+   "from": "world/signal/information",
+   "kind": "requires",
+   "to": "world/signal/errors"
+  }
+ ],
+ "cards": [
+  {
+   "id": "w-light-waves-01",
+   "concept": "world/light/waves",
+   "prompt": "What decides the colour of light?",
+   "answer": "Its wavelength. Long is red, short is violet, and everything we call visible sits in a narrow band of a spectrum that runs far past both ends."
+  },
+  {
+   "id": "w-light-waves-02",
+   "concept": "world/light/waves",
+   "prompt": "Why do we see this particular range?",
+   "answer": "Because it is what the sun sends most of and what water does not absorb. The eye evolved toward the available signal, not toward anything special about those wavelengths."
+  },
+  {
+   "id": "w-light-scattering-01",
+   "concept": "world/light/scattering",
+   "prompt": "Why is the sky blue rather than violet, which is shorter still?",
+   "answer": "There is less violet in sunlight, and the eye is far less sensitive to it. The scattering does favour violet; our response does not."
+  },
+  {
+   "id": "w-light-scattering-02",
+   "concept": "world/light/scattering",
+   "prompt": "Why is a sunset red?",
+   "answer": "Low sun means a longer path through air, so the blue is scattered out of the beam before it reaches you. Red is what survives the trip."
+  },
+  {
+   "id": "w-light-reflection-01",
+   "concept": "world/light/reflection",
+   "prompt": "Why does a mirror show an image and a white wall does not?",
+   "answer": "Both reflect. The mirror is smooth at the scale of light's wavelength, so rays keep their arrangement; the wall scatters them and the picture is lost."
+  },
+  {
+   "id": "w-light-reflection-02",
+   "concept": "world/light/reflection",
+   "prompt": "Why does a mirror appear to swap left and right but not up and down?",
+   "answer": "It swaps neither. It reverses front and back, and we describe the result as left-right because that is the axis we turn around to face it."
+  },
+  {
+   "id": "w-light-lenses-01",
+   "concept": "world/light/lenses",
+   "prompt": "What is actually happening when a lens focuses light?",
+   "answer": "Light changes speed entering glass, which bends it. The curve is shaped so rays from one point arrive together at one other point."
+  },
+  {
+   "id": "w-light-lenses-02",
+   "concept": "world/light/lenses",
+   "prompt": "Why does long-sightedness happen with age?",
+   "answer": "The lens in the eye stiffens and can no longer be squeezed into the fatter shape close focus needs."
+  },
+  {
+   "id": "w-heat-motion-01",
+   "concept": "world/heat/motion",
+   "prompt": "Is cold a thing that moves?",
+   "answer": "No. Only heat moves, and always from hotter to colder. A cold draught is warm air leaving, not cold arriving."
+  },
+  {
+   "id": "w-heat-motion-02",
+   "concept": "world/heat/motion",
+   "prompt": "Why does metal feel colder than wood at the same temperature?",
+   "answer": "It conducts heat away from your hand far faster. You are not sensing its temperature; you are sensing how quickly it takes yours."
+  },
+  {
+   "id": "w-heat-phase-01",
+   "concept": "world/heat/phase",
+   "prompt": "Why does boiling water stay at one temperature however hard you heat it?",
+   "answer": "The extra energy goes into turning liquid into gas rather than into raising temperature. It only climbs again once the water is gone."
+  },
+  {
+   "id": "w-heat-phase-02",
+   "concept": "world/heat/phase",
+   "prompt": "Why does sweating cool you?",
+   "answer": "Evaporating takes a large amount of energy, and it takes it from your skin. The water leaving is carrying your heat with it."
+  },
+  {
+   "id": "w-heat-fridge-01",
+   "concept": "world/heat/fridge",
+   "prompt": "Could you cool a room by leaving the fridge door open?",
+   "answer": "No — it would warm it. The heat moved out plus the energy the compressor used both end up in the room."
+  },
+  {
+   "id": "w-heat-fridge-02",
+   "concept": "world/heat/fridge",
+   "prompt": "What is the fluid actually doing?",
+   "answer": "Evaporating where it should absorb heat and condensing where it should release it. The compressor's job is to decide where each happens."
+  },
+  {
+   "id": "w-heat-insulation-01",
+   "concept": "world/heat/insulation",
+   "prompt": "What is a duvet mostly made of, functionally?",
+   "answer": "Trapped air. The fibres exist to stop the air moving; squash it flat and the insulation is gone even though the material is unchanged."
+  },
+  {
+   "id": "w-heat-insulation-02",
+   "concept": "world/heat/insulation",
+   "prompt": "Why is a survival blanket shiny?",
+   "answer": "It is fighting the third path. A reflective surface sends radiated heat back rather than absorbing it."
+  },
+  {
+   "id": "w-motion-inertia-01",
+   "concept": "world/motion/inertia",
+   "prompt": "Why are you thrown forward when a bus brakes?",
+   "answer": "You are not thrown. You keep going at the old speed while the bus slows under you."
+  },
+  {
+   "id": "w-motion-inertia-02",
+   "concept": "world/motion/inertia",
+   "prompt": "Why does everything seem to stop by itself on Earth?",
+   "answer": "Friction and air resistance are always acting. Remove them and motion needs no maintenance."
+  },
+  {
+   "id": "w-motion-momentum-01",
+   "concept": "world/motion/momentum",
+   "prompt": "What does a crumple zone actually do?",
+   "answer": "It lengthens the time of the stop. The change in momentum is fixed; spreading it over more time means less force."
+  },
+  {
+   "id": "w-motion-momentum-02",
+   "concept": "world/motion/momentum",
+   "prompt": "Why is a head-on collision with a wall roughly like hitting an identical car head-on?",
+   "answer": "Both stop you from the same speed in about the same distance. Two moving cars share the energy but each still stops itself."
+  },
+  {
+   "id": "w-motion-rotation-01",
+   "concept": "world/motion/rotation",
+   "prompt": "Why does pulling your arms in make you spin faster?",
+   "answer": "Spin is conserved. Bringing mass closer to the axis means the same total has to be carried at a higher rate."
+  },
+  {
+   "id": "w-motion-rotation-02",
+   "concept": "world/motion/rotation",
+   "prompt": "Is gyroscopic effect why bicycles stay up?",
+   "answer": "Only partly, and less than people think. Steering into a lean does most of the work, which is why a bicycle with counter-spinning wheels is still rideable."
+  },
+  {
+   "id": "w-motion-pressure-01",
+   "concept": "world/motion/pressure",
+   "prompt": "What actually holds a wing up?",
+   "answer": "It pushes air down, and is pushed up in return. Any correct explanation ends in air with downward momentum it did not have before."
+  },
+  {
+   "id": "w-motion-pressure-02",
+   "concept": "world/motion/pressure",
+   "prompt": "What is wrong with the equal-transit explanation?",
+   "answer": "It assumes air over the top must rejoin its partner underneath, which is not true and gives a number far too small to fly on."
+  },
+  {
+   "id": "w-life-cells-01",
+   "concept": "world/life/cells",
+   "prompt": "What does a cell membrane actually do?",
+   "answer": "It decides what gets in and out, actively. It is a gatekeeper rather than a wall, and most of a cell's energy goes on running it."
+  },
+  {
+   "id": "w-life-cells-02",
+   "concept": "world/life/cells",
+   "prompt": "What makes one cell different from another in the same body?",
+   "answer": "Which of the same instructions it is reading. The DNA is identical; the expression is not."
+  },
+  {
+   "id": "w-life-dna-01",
+   "concept": "world/life/dna",
+   "prompt": "Why do traits skip generations?",
+   "answer": "Because you carry two copies of each instruction and only one may be expressed. The other is still there to pass on."
+  },
+  {
+   "id": "w-life-dna-02",
+   "concept": "world/life/dna",
+   "prompt": "Is more DNA the same as more complexity?",
+   "answer": "No. Some ferns and amphibians carry many times more than humans do. Genome size and complexity are barely related."
+  },
+  {
+   "id": "w-life-immunity-01",
+   "concept": "world/life/immunity",
+   "prompt": "Why is a second infection with the same thing usually milder?",
+   "answer": "The library entry already exists, so the response is immediate rather than taking days to develop."
+  },
+  {
+   "id": "w-life-immunity-02",
+   "concept": "world/life/immunity",
+   "prompt": "What does a vaccine do?",
+   "answer": "It writes the library entry without the illness — the shape without the threat that usually carries it."
+  },
+  {
+   "id": "w-life-sleep-01",
+   "concept": "world/life/sleep",
+   "prompt": "What happens to memory during sleep?",
+   "answer": "It is replayed and consolidated — moved from fragile short-term storage to something more durable. Learning without sleep after it holds far worse."
+  },
+  {
+   "id": "w-life-sleep-02",
+   "concept": "world/life/sleep",
+   "prompt": "Why are tired people bad at judging how tired they are?",
+   "answer": "The faculty doing the judging is the one that is impaired. Performance falls faster than the sense of being sleepy."
+  },
+  {
+   "id": "w-earth-seasons-01",
+   "concept": "world/earth/seasons",
+   "prompt": "Are summers warm because we are closer to the sun?",
+   "answer": "No. The Earth is closest in January. Seasons come from tilt: directness of light and length of day."
+  },
+  {
+   "id": "w-earth-seasons-02",
+   "concept": "world/earth/seasons",
+   "prompt": "Why do the hemispheres have opposite seasons?",
+   "answer": "The same tilt that leans one toward the sun leans the other away."
+  },
+  {
+   "id": "w-earth-tides-01",
+   "concept": "world/earth/tides",
+   "prompt": "Why are there two high tides a day, not one?",
+   "answer": "There is a bulge on both sides — one where the moon pulls hardest, one where it pulls least. The Earth rotates through both."
+  },
+  {
+   "id": "w-earth-tides-02",
+   "concept": "world/earth/tides",
+   "prompt": "Does the sun affect tides?",
+   "answer": "Yes, about half as much as the moon. When they line up the tides are largest; at right angles they partly cancel."
+  },
+  {
+   "id": "w-earth-moon-01",
+   "concept": "world/earth/moon",
+   "prompt": "Is the far side of the moon dark?",
+   "answer": "No. It receives as much sunlight as the near side. It is unseen from Earth, which is a different thing."
+  },
+  {
+   "id": "w-earth-moon-02",
+   "concept": "world/earth/moon",
+   "prompt": "Why does the moon rotate exactly once per orbit?",
+   "answer": "Tidal forces slowed its spin over a very long time until it locked. The same process is slowly doing it to the Earth."
+  },
+  {
+   "id": "w-earth-quakes-01",
+   "concept": "world/earth/quakes",
+   "prompt": "What is an earthquake, mechanically?",
+   "answer": "A sudden slip after a long stick. Strain builds while the fault holds, and releases all at once when it fails."
+  },
+  {
+   "id": "w-earth-quakes-02",
+   "concept": "world/earth/quakes",
+   "prompt": "Is a long quiet period on a fault reassuring?",
+   "answer": "The opposite. The strain has been accumulating the whole time and still has to be released."
+  },
+  {
+   "id": "w-made-bridges-01",
+   "concept": "world/made/bridges",
+   "prompt": "What does an arch need that a beam does not?",
+   "answer": "Something to push against at each end. It converts weight into outward thrust, so its abutments are as much a part of it as the arch."
+  },
+  {
+   "id": "w-made-bridges-02",
+   "concept": "world/made/bridges",
+   "prompt": "What carries the load in a suspension bridge?",
+   "answer": "Cables in tension, into towers in compression, into the ground. The deck mostly carries itself between hangers."
+  },
+  {
+   "id": "w-made-gps-01",
+   "concept": "world/made/gps",
+   "prompt": "Why does GPS need four satellites, not three?",
+   "answer": "Three fix a position if your clock is perfect. It is not, so the fourth solves for the clock error as well."
+  },
+  {
+   "id": "w-made-gps-02",
+   "concept": "world/made/gps",
+   "prompt": "Why does GPS need relativity?",
+   "answer": "Satellite clocks tick differently because of their speed and weaker gravity. Uncorrected the drift puts you kilometres off within a day."
+  },
+  {
+   "id": "w-made-noise-01",
+   "concept": "world/made/noise",
+   "prompt": "Why is noise cancelling better on a plane than in a café?",
+   "answer": "Engine noise is steady and low, so the next instant is predictable. Speech is neither."
+  },
+  {
+   "id": "w-made-noise-02",
+   "concept": "world/made/noise",
+   "prompt": "What is being cancelled, physically?",
+   "answer": "Pressure. A wave that is high where the other is low sums to no change in pressure at your ear."
+  },
+  {
+   "id": "w-made-battery-01",
+   "concept": "world/made/battery",
+   "prompt": "Why does a battery wear out?",
+   "answer": "Charging reverses the reaction imperfectly. A small amount of material is lost or made unreachable on every cycle."
+  },
+  {
+   "id": "w-made-battery-02",
+   "concept": "world/made/battery",
+   "prompt": "Why do batteries fail in the cold?",
+   "answer": "The reaction is slower when everything is jiggling less, so less current is available. Capacity often returns when it warms."
+  },
+  {
+   "id": "w-made-touchscreen-01",
+   "concept": "world/made/touchscreen",
+   "prompt": "Why do most gloves not work on a phone?",
+   "answer": "The screen senses a conductive object changing its charge. Wool is not conductive, and touchscreen gloves have conductive thread."
+  },
+  {
+   "id": "w-made-touchscreen-02",
+   "concept": "world/made/touchscreen",
+   "prompt": "Why does rain cause phantom touches?",
+   "answer": "Water is conductive too. The screen cannot distinguish a drop from a fingertip."
+  },
+  {
+   "id": "w-money-interest-01",
+   "concept": "world/money/interest",
+   "prompt": "Why is compounding so counterintuitive?",
+   "answer": "People extrapolate in straight lines. Growth on previous growth curves, and over long periods the gap between the two is enormous."
+  },
+  {
+   "id": "w-money-interest-02",
+   "concept": "world/money/interest",
+   "prompt": "What does an interest rate actually price?",
+   "answer": "Time, plus the risk you do not repay. Both are reasons the same amount is worth less later than now."
+  },
+  {
+   "id": "w-money-inflation-01",
+   "concept": "world/money/inflation",
+   "prompt": "Who gains from unexpected inflation?",
+   "answer": "Borrowers with fixed-rate debt, who repay in money worth less. Savers holding cash and people on fixed incomes lose."
+  },
+  {
+   "id": "w-money-inflation-02",
+   "concept": "world/money/inflation",
+   "prompt": "Is inflation prices rising or money falling?",
+   "answer": "Money falling. If everything costs more at once, the thing that changed is the measuring stick."
+  },
+  {
+   "id": "w-money-insurance-01",
+   "concept": "world/money/insurance",
+   "prompt": "Why can an insurer predict the total but not the case?",
+   "answer": "Many independent risks average out. The aggregate is stable even though each event is not."
+  },
+  {
+   "id": "w-money-insurance-02",
+   "concept": "world/money/insurance",
+   "prompt": "Which risks is insurance worst at?",
+   "answer": "Correlated ones. A flood or a pandemic makes every policy claim at once, which is exactly what the averaging assumed would not happen."
+  },
+  {
+   "id": "w-money-queues-01",
+   "concept": "world/money/queues",
+   "prompt": "Why does a queue form even when capacity exceeds demand on average?",
+   "answer": "Because arrivals are irregular. Averages hide the bunching, and the bunching is what makes the line."
+  },
+  {
+   "id": "w-money-queues-02",
+   "concept": "world/money/queues",
+   "prompt": "Why does running a system at full capacity go badly?",
+   "answer": "Waiting time rises steeply as utilisation approaches one. The last few percent of usage costs a disproportionate amount of delay."
+  },
+  {
+   "id": "w-signal-information-01",
+   "concept": "world/signal/information",
+   "prompt": "Why does text compress and noise does not?",
+   "answer": "Text is predictable — letters and words follow patterns. Compression is the removal of predictability, and noise has none to remove."
+  },
+  {
+   "id": "w-signal-information-02",
+   "concept": "world/signal/information",
+   "prompt": "What does one bit of information mean?",
+   "answer": "The answer to one question where both outcomes were equally likely. A predictable answer carries less than a bit."
+  },
+  {
+   "id": "w-signal-compression-01",
+   "concept": "world/signal/compression",
+   "prompt": "Why can a photo compress far more than a text file?",
+   "answer": "A photo can be lossy — detail people will not notice is discarded. Text has to come back exactly."
+  },
+  {
+   "id": "w-signal-compression-02",
+   "concept": "world/signal/compression",
+   "prompt": "Why can no compressor shrink every input?",
+   "answer": "Shorter outputs are fewer than longer inputs, so some inputs must grow. Compression is a bet on which inputs are common."
+  },
+  {
+   "id": "w-signal-encryption-01",
+   "concept": "world/signal/encryption",
+   "prompt": "How can two strangers agree a secret in public?",
+   "answer": "Each mixes a private value into a public one, exchanges the results, and mixes again. The eavesdropper sees both halves and cannot combine them."
+  },
+  {
+   "id": "w-signal-encryption-02",
+   "concept": "world/signal/encryption",
+   "prompt": "Where are real systems usually broken?",
+   "answer": "At the ends — stolen keys, reused passwords, people persuaded to hand something over. Rarely the mathematics."
+  },
+  {
+   "id": "w-signal-errors-01",
+   "concept": "world/signal/errors",
+   "prompt": "How can damage be repaired without asking for a resend?",
+   "answer": "The redundancy is structured, so only one valid message is close to what arrived. The receiver reconstructs rather than requests."
+  },
+  {
+   "id": "w-signal-errors-02",
+   "concept": "world/signal/errors",
+   "prompt": "Why does a scratched disc still play?",
+   "answer": "The data is spread out and coded so a physical scratch damages a little of many blocks rather than all of one."
+  }
+ ],
+ "exams": []
+}

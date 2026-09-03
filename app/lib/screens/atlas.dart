@@ -38,6 +38,8 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
 import '../shell/prefs.dart';
+import '../shell/shell.dart';
+import 'curious.dart' show CuriousDest;
 
 /// The third destination. Arrives at rung 4, once ten concepts are lit.
 class Atlas extends StatelessWidget {
@@ -112,7 +114,13 @@ class Atlas extends StatelessWidget {
           top: 0,
           left: 0,
           right: 0,
+          // **Not `IgnorePointer` any more.** It used to ignore everything so
+          // the stars beneath stayed tappable; now it holds a button, and the
+          // gradient itself is `HitTestBehavior.translucent`-free, so only the
+          // button takes a tap and the rest of the strip still lets the sky
+          // through.
           child: IgnorePointer(
+            ignoring: false,
             child: Container(
               padding: EdgeInsets.only(
                 left: M.margin,
@@ -127,17 +135,60 @@ class Atlas extends StatelessWidget {
                   colors: [p.ground, p.ground.withValues(alpha: 0)],
                 ),
               ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Atlas',
-                  style: Typo.hero(context).copyWith(color: p.ink),
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Atlas',
+                      style: Typo.hero(context).copyWith(color: p.ink),
+                    ),
+                  ),
+                  // **The other half of the atlas.** This one is what a reader
+                  // took on; the other is everything the graph knows that
+                  // nobody assigned. A button rather than a fifth tab: it is a
+                  // door out of this screen, not a peer of Today.
+                  //
+                  // Outside the `IgnorePointer` below, or the vignette would
+                  // swallow the tap along with the star taps it is protecting.
+                  const _ToCurious(),
+                ],
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The way through to the curious half.
+class _ToCurious extends StatelessWidget {
+  const _ToCurious();
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => ShellScope.of(context).pushSheet(CuriousDest.builder),
+      child: Container(
+        constraints: BoxConstraints(
+          minHeight: M.touch * drawScale(context),
+          minWidth: M.touch * drawScale(context),
+        ),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(R.chip),
+          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
+        ),
+        child: Text(
+          'Curious',
+          maxLines: 1,
+          style: Typo.label.copyWith(color: p.ink),
+        ),
+      ),
     );
   }
 }

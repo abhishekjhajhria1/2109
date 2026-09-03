@@ -267,6 +267,15 @@ class Brain {
   /// Captures waiting to be dealt with.
   String inbox() => _plain('brain_inbox');
 
+  /// Records that the reader has just read about something.
+  ///
+  /// **How reading lights a star.** The shallowest depth (`Seen`), by way of a
+  /// workings page - exposure without effort, which is what reading an
+  /// explanation is. Deliberately not a review: having read something says
+  /// nothing about being able to recall it, and the schedule is untouched.
+  void readConcept(String conceptId, DateTime at) =>
+      append(_buildOp('brain_concept_read_op', conceptId, at));
+
   /// What the core makes of a screenshot.
   ///
   /// [scanJson] is the lines and boxes the platform's text recogniser produced.

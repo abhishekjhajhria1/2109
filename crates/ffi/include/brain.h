@@ -394,6 +394,18 @@ char *brain_exam_chosen_op(BrainHandle *handle, const char *op_id, double at_ms,
 char *brain_exam_dropped_op(BrainHandle *handle, const char *op_id, double at_ms,
                             const char *exam);
 
+/* Builds a ConceptTouched op for something just read about.
+ *
+ * How reading lights a star. Records the shallowest depth (Seen) by way of a
+ * workings page - exposure without effort, which is what reading an explanation
+ * is. A concept lit this way appears on the map like any other, so curiosity
+ * and a syllabus feed the same sky.
+ *
+ * Deliberately not a review: nothing about having read something says it can be
+ * recalled, and the schedule is untouched. */
+char *brain_concept_read_op(BrainHandle *handle, const char *op_id,
+                            double at_ms, const char *concept);
+
 /* Builds a RoutineSet op, for the caller to pass to brain_append().
  *
  * days is a comma-separated list of "mon".."sun"; an empty list is refused,

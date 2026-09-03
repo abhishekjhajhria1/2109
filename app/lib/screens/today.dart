@@ -28,6 +28,8 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
+import '../shell/shell.dart';
+import 'curious.dart' show CuriousDest, showCurious;
 
 /// The first destination.
 class Today extends StatelessWidget {
@@ -118,6 +120,16 @@ class Today extends StatelessWidget {
                       ],
                     ),
                   ],
+                  // **Underneath the work, not instead of it.** Curiosity sits
+                  // below whatever is due, so a reader who came to study reaches
+                  // it by scrolling past their own queue — and a reader who has
+                  // cleared the queue finds it is what is left on the screen.
+                  //
+                  // It grows as the day empties without anything being animated
+                  // or announced, because the rest of the screen shrinking is
+                  // the whole mechanism.
+                  const SizedBox(height: M.blockGap + 10),
+                  _Curiosity(view: view),
                 ],
               ),
             ),
@@ -136,6 +148,75 @@ class Today extends StatelessWidget {
       if (node.id == concept) return node.heat;
     }
     return Heat.unlit;
+  }
+}
+
+/// The way out of the day's work, and into anything at all.
+///
+/// Three things a reader has not met, drawn from the part of the graph no
+/// syllabus claims. **Not a recommendation and not a nudge**: they are simply
+/// what is there, and the row above them says so. Nothing here is scheduled,
+/// counted, or held against anybody.
+class _Curiosity extends StatelessWidget {
+  const _Curiosity({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final Set<String> met = {for (final MapNode n in view.nodes) n.id};
+
+    // Stable rather than random: a list that reshuffles on every rebuild makes
+    // the screen feel like it is fidgeting, and a reader who half-remembers
+    // seeing something should be able to find it again.
+    final List<MapEntry<String, String>> unmet =
+        view.titles.entries
+            .where(
+              (MapEntry<String, String> e) =>
+                  e.key.startsWith('world/') && !met.contains(e.key),
+            )
+            .toList()
+          ..sort(
+            (MapEntry<String, String> a, MapEntry<String, String> b) =>
+                a.key.compareTo(b.key),
+          );
+    if (unmet.isEmpty) return const SizedBox.shrink();
+
+    final List<MapEntry<String, String>> few = unmet.take(3).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Heading('While you are here'),
+        Text(
+          'Nothing below is on your path.',
+          style: Typo.caption.copyWith(color: p.inkFaint),
+        ),
+        const SizedBox(height: 10),
+        Panel(
+          children: [
+            for (int i = 0; i < few.length; i++) ...[
+              if (i > 0) RowRule(inset: RowRule.forRow(context, hasTile: true)),
+              AppRow(
+                title: few[i].value,
+                leading: Tile(spec: Glyphs.map, color: p.of(Temperature.unlit)),
+                onTap: () => showCurious(context, few[i].key, few[i].value),
+              ),
+            ],
+            RowRule(inset: RowRule.forRow(context, hasTile: false)),
+            AppRow(
+              title: 'How things work',
+              subtitle: unmet.length == 1
+                  ? '1 more'
+                  : '${unmet.length} more',
+              onTap: () =>
+                  ShellScope.of(context).pushSheet(CuriousDest.builder),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 }
 

@@ -980,6 +980,38 @@ pub unsafe extern "C" fn brain_routine(handle: *mut Brain) -> *mut c_char {
     answering(handle, "routine", |brain| brain_wire::routine(&brain.session))
 }
 
+/// Builds a `ConceptTouched` op for something the reader has just read about.
+///
+/// **This is how reading lights a star.** It records the shallowest depth
+/// (`Seen`) via `Workings` - exposure without effort, which is exactly what
+/// reading an explanation is. A concept lit this way appears on the map like
+/// any other, so following curiosity and following a syllabus feed the same
+/// sky.
+///
+/// It is deliberately not a review: nothing about having read something says it
+/// can be recalled, and the schedule is untouched.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_concept_read_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    concept: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let concept = borrow(concept).map(str::to_owned);
+
+    answering(handle, "concept_read_op", move |_| {
+        brain_wire::concept_read_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &concept.ok_or("concept was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// Builds a `RoutineSet` op for the caller to pass to [`brain_append`].
 ///
 /// `days` is a comma-separated list of `mon`..`sun`; an empty list is refused,
