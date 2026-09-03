@@ -141,7 +141,6 @@ void main() {
     final CoreView view = _weekView(weekIn, nodes: _fullSky(base));
 
     final Map<String, Widget> screens = <String, Widget>{
-      'path': PathScreen(view: view),
       'map': MapScreen(view: view),
       'you': You(view: view),
     };
@@ -157,6 +156,30 @@ void main() {
           // The one shared preference the Map and You both read.
           child: SkyStyleHost(child: screen.value),
         );
+      }
+    }
+  });
+
+  testWidgets('path', (WidgetTester tester) async {
+    // **The full matrix, because Path is laid out rather than listed.** Nodes
+    // are placed on a curve and their labels take whatever is left; at 200% on
+    // a 360pt phone a two-line title has to fit a box that the swing already
+    // narrowed. That is exactly the interaction a single shot at one size
+    // cannot see.
+    final CoreView view = _weekView(weekIn, nodes: _fullSky(_weekView(weekIn)));
+
+    for (final Phone phone in phones) {
+      for (final bool dark in [false, true]) {
+        for (final double scale in scales) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: scale,
+            name: 'path',
+            child: PathScreen(view: view),
+          );
+        }
       }
     }
   });
