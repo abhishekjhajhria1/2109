@@ -30,6 +30,8 @@ class CoreView {
     required this.roadmap,
     required this.ladder,
     required this.titles,
+    required this.routine,
+    required this.opCount,
   });
 
   /// Today's answer.
@@ -49,6 +51,19 @@ class CoreView {
 
   /// Concept id to title, from the core's lexicon (ADR-0026).
   final Map<String, String> titles;
+
+  /// When the reader said they mean to work.
+  final RoutineView routine;
+
+  /// How many ops are in the log.
+  ///
+  /// **Part of the snapshot, not read live.** It used to be fetched straight off
+  /// the handle inside the backup row, which registered no dependency on the
+  /// core — and since that row was a `const` widget, Flutter reused the same
+  /// canonicalised instance and never rebuilt it. The count froze at whatever it
+  /// was when the screen was first drawn, so a reader who had done twenty things
+  /// was told their backup held one.
+  final int opCount;
 
   /// What a concept is called.
   ///
@@ -178,6 +193,8 @@ class CoreHostState extends State<CoreHost> {
       roadmap: RoadmapView.parse(brain.roadmap(now)),
       ladder: LadderRung.parseAll(brain.ladder(now)),
       titles: parseTitles(brain.titles()),
+      routine: RoutineView.parse(brain.routine()),
+      opCount: brain.opCount,
     );
     setState(() => _view = next);
   }

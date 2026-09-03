@@ -394,6 +394,18 @@ char *brain_exam_chosen_op(BrainHandle *handle, const char *op_id, double at_ms,
 char *brain_exam_dropped_op(BrainHandle *handle, const char *op_id, double at_ms,
                             const char *exam);
 
+/* Builds a RoutineSet op, for the caller to pass to brain_append().
+ *
+ * days is a comma-separated list of "mon".."sun"; an empty list is refused,
+ * because "never" is said by not setting a routine rather than by setting an
+ * empty one. hour is 0-23 in the reader's LOCAL time, deliberately: "evenings"
+ * is a fact about a person's life, not about a moment.
+ *
+ * This is the honest form of a habit feature - when somebody is willing to be
+ * spoken to, not a count of days they did not miss. */
+char *brain_routine_set_op(BrainHandle *handle, const char *op_id, double at_ms,
+                           const char *days, uint8_t hour, uint16_t minutes);
+
 /* ---- sync ---- */
 
 /* Everything after sequence `after`, up to `limit` ops (0 for the default

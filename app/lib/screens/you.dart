@@ -83,8 +83,15 @@ class You extends StatelessWidget {
                   const SizedBox(height: 12),
                   const SkyStylePicker(),
                   const SizedBox(height: 30),
+                  // The honest form of a habit feature: a commitment the
+                  // reader sets, which the app can be measured against. **Not a
+                  // streak** - nothing here counts days they did not miss, and
+                  // nothing can be broken.
+                  const Heading('When you study'),
+                  _Routine(routine: view.routine),
+                  const SizedBox(height: 30),
                   const Heading('Your data'),
-                  const _Backup(),
+                  _Backup(opCount: view.opCount),
                   const SizedBox(height: 30),
                   _Arrived(ladder: view.ladder),
                   const SizedBox(height: 30),
@@ -95,6 +102,191 @@ class You extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// When the reader means to work, as days and a time of day.
+///
+/// **There is no streak here and there will not be one.** This records when
+/// somebody is willing to be spoken to (`RoutineSet`, ADR-0015). It is a
+/// commitment they set and can change at any time, not a counter the app holds
+/// over them, and nothing about it can be *broken* - the worst that happens is
+/// that it stops being true and they change it.
+///
+/// The hour is stored in the reader's own local time, deliberately: "evenings"
+/// is a fact about a person's life, not about a moment, and storing it as an
+/// instant would make it wrong the first time they travelled.
+class _Routine extends StatelessWidget {
+  const _Routine({required this.routine});
+
+  final RoutineView routine;
+
+  /// The seven days, in the order a week is read. The wire name is what the
+  /// core parses; the letter is all a chip has room for.
+  static const List<(String, String)> _week = [
+    ('mon', 'M'),
+    ('tue', 'T'),
+    ('wed', 'W'),
+    ('thu', 'T'),
+    ('fri', 'F'),
+    ('sat', 'S'),
+    ('sun', 'S'),
+  ];
+
+  /// Times of day rather than a clock. A picker asking for 07:34 asks a
+  /// precision nobody has about their own habits, and the core only wants an
+  /// hour.
+  static const List<(int, String)> _times = [
+    (7, 'Morning'),
+    (12, 'Midday'),
+    (19, 'Evening'),
+    (22, 'Night'),
+  ];
+
+  /// **25 is here because the core's default is 25.** An option set that does
+  /// not contain the default draws a row with nothing selected in it, which
+  /// reads as broken rather than as unset — and the reader cannot tell the
+  /// difference between "no choice made" and "your choice is missing".
+  static const List<(int, String)> _lengths = [
+    (10, '10 min'),
+    (25, '25 min'),
+    (45, '45 min'),
+  ];
+
+  void _write(
+    BuildContext context, {
+    List<String>? days,
+    int? hour,
+    int? minutes,
+  }) {
+    final List<String> next = days ?? routine.days;
+    if (next.isEmpty) {
+      // An empty routine is refused by the core, and rightly: "never" is said by
+      // not setting one, not by setting one with no days in it.
+      return;
+    }
+    CoreHost.actOn(context).act(
+      (brain) => brain.setRoutine(
+        days: next,
+        hour: hour ?? routine.hour,
+        minutes: minutes ?? routine.minutes,
+        at: DateTime.now(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final Set<String> chosen = routine.days.toSet();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            for (int i = 0; i < _week.length; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: _DayChip(
+                  letter: _week[i].$2,
+                  wire: _week[i].$1,
+                  on: chosen.contains(_week[i].$1),
+                  onTap: () {
+                    final Set<String> next = {...chosen};
+                    if (!next.remove(_week[i].$1)) next.add(_week[i].$1);
+                    _write(
+                      context,
+                      days: [
+                        for (final (String wire, _) in _week)
+                          if (next.contains(wire)) wire,
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 12),
+        Segmented<int>(
+          options: [for (final (int h, _) in _times) h],
+          selected: routine.hour,
+          label: (int h) =>
+              _times.firstWhere((t) => t.$1 == h, orElse: () => (h, '$h:00')).$2,
+          onChanged: (int h) => _write(context, hour: h),
+        ),
+        const SizedBox(height: 12),
+        Segmented<int>(
+          options: [for (final (int m, _) in _lengths) m],
+          selected: routine.minutes,
+          label: (int m) => _lengths
+              .firstWhere((l) => l.$1 == m, orElse: () => (m, '$m min'))
+              .$2,
+          onChanged: (int m) => _write(context, minutes: m),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          // Absence is said plainly rather than hedged.
+          routine.set
+              ? 'The app may speak to you then, and not otherwise.'
+              : 'Nothing set. Pick the days you mean to work.',
+          style: Typo.caption.copyWith(color: p.inkFaint),
+        ),
+      ],
+    );
+  }
+}
+
+/// One day of the week, on or off.
+class _DayChip extends StatelessWidget {
+  const _DayChip({
+    required this.letter,
+    required this.wire,
+    required this.on,
+    required this.onTap,
+  });
+
+  final String letter;
+  final String wire;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Semantics(
+      button: true,
+      selected: on,
+      // The letter alone is ambiguous - two Ts and two Ss in a week - and a
+      // screen reader gets no help at all from the shape.
+      label: wire,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          alignment: Alignment.center,
+          constraints: BoxConstraints(
+            minHeight: (M.touch - 6) * drawScale(context),
+          ),
+          decoration: BoxDecoration(
+            color: on ? p.surfaceSunk : p.surface,
+            borderRadius: BorderRadius.circular(R.chip),
+            border: on
+                ? Border.all(color: p.inkFaint, width: M.hair * 2)
+                : (p.isDark
+                      ? Border.all(color: p.rule, width: M.hair)
+                      : null),
+          ),
+          child: Text(
+            letter,
+            maxLines: 1,
+            style: Typo.label.copyWith(color: on ? p.ink : p.inkFaint),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -111,7 +303,10 @@ class You extends StatelessWidget {
 /// sheet, because a share sheet needs a platform channel this app does not have
 /// yet. The path is shown because a backup nobody can find is not a backup.
 class _Backup extends StatefulWidget {
-  const _Backup();
+  const _Backup({required this.opCount});
+
+  /// From the core's snapshot, so this row refreshes with everything else.
+  final int opCount;
 
   @override
   State<_Backup> createState() => _BackupState();
@@ -161,10 +356,7 @@ class _BackupState extends State<_Backup> {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    // Optional on purpose: this row renders with no core above it, which is how
-    // the camera sees it. Zero entries reads as an honest "nothing yet" rather
-    // than taking the screen down.
-    final int ops = CoreHost.maybeActOn(context)?.brain?.opCount ?? 0;
+    final int ops = widget.opCount;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

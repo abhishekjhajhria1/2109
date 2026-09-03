@@ -1235,3 +1235,57 @@ two live call sites, and both die silently.
 **See:** `app/lib/shell/shell.dart`, the `Builder` inside `peers`; found by
 running the app on an emulator on 3 Sep 2026, having survived a full green
 camera and test suite.
+
+---
+
+### A `const` widget showed a number that never changed again
+**Looks like:** a stale projection, or `_reread` not firing. It fires.
+
+**Actually:** two things combined, and neither is wrong alone.
+
+`CoreHost.actOn` and `maybeActOn` use `findAncestorStateOfType`, which
+**registers no dependency** — unlike `CoreHost.of`, which goes through an
+`InheritedWidget`. So a widget reading a number that way is not rebuilt when the
+core re-reads.
+
+Normally its parent rebuilding would carry it along. But the widget was
+`const _Backup()`, and Dart canonicalises const instances: Flutter's
+`updateChild` sees `identical(newWidget, oldWidget)` and **skips the subtree
+entirely**. The element is never rebuilt, so `build` never runs, so the number
+stays at whatever it was the first time the screen was drawn.
+
+The symptom was a backup row telling a reader with five ops in their log that it
+held one. Nothing threw, nothing looked broken, and the number was right once.
+
+**The fix is not to drop `const`.** It is to put the value in the snapshot that
+already refreshes — `CoreView` — so the widget takes it as a parameter, stops
+being const because its argument changes, and is rebuilt for the ordinary reason.
+
+**If you change it:** any widget that reads live state through `actOn` rather
+than `of` has this waiting for it, and `const` is the trigger. If a number on
+screen is a fact from the core, it belongs on `CoreView`.
+
+**See:** `app/lib/core/view.dart`, `CoreView.opCount`; `app/lib/screens/you.dart`,
+`_Backup`.
+
+---
+
+### A segmented control with nothing selected in it
+**Looks like:** the selection failed to save, or the control is broken.
+
+**Actually:** the option list did not contain the value. The core's default
+routine is **25 minutes**, and the control offered 10 / 20 / 40 — so a reader who
+had never set a routine saw three options and no selection, which reads as
+broken rather than as unset.
+
+It is worse than it sounds, because it makes two different states look the same:
+"you have not chosen" and "your choice is not in this list". A reader cannot tell
+those apart and neither can a bug report.
+
+**If you change it:** any control whose options are written on the surface while
+the default lives in the core can drift apart silently. Either the option set
+contains the core's default, or the control has an explicit "not set" state. It
+must not have neither.
+
+**See:** `app/lib/screens/you.dart`, `_Routine._lengths`;
+`crates/wire/src/lib.rs`, the `None` arm of `routine`.

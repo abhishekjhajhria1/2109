@@ -77,8 +77,9 @@ void main() {
   final Map<String, dynamic> weekIn = _fixture('week-in.json');
 
   testWidgets('arrival', (WidgetTester tester) async {
-    final List<ExamStanding> exams =
-        ExamStanding.parseAll(jsonEncode(dayOne['exams']));
+    final List<ExamStanding> exams = ExamStanding.parseAll(
+      jsonEncode(dayOne['exams']),
+    );
 
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
@@ -111,6 +112,11 @@ void main() {
       roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
       ladder: LadderRung.parseAll(jsonEncode(weekIn['ladder'])),
       titles: parseTitles(jsonEncode(weekIn['titles'])),
+      // Nothing set, which is what the core answers for a reader who has not
+      // chosen one - and the state worth photographing, since it is the one
+      // every reader starts in.
+      routine: RoutineView.parse('{}'),
+      opCount: 12,
     );
 
     for (final Phone phone in phones) {
@@ -205,11 +211,8 @@ void main() {
     );
     final List<MapNode> sky = _fullSky(_weekView(weekIn));
 
-    Widget session(List<DueCard> cards) => Review(
-      previewCards: cards,
-      previewTitles: titles,
-      previewNodes: sky,
-    );
+    Widget session(List<DueCard> cards) =>
+        Review(previewCards: cards, previewTitles: titles, previewNodes: sky);
 
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
@@ -272,14 +275,17 @@ void main() {
 }
 
 /// A week-in reader, as a [CoreView], with the sky swappable for a fuller one.
-CoreView _weekView(Map<String, dynamic> weekIn, {List<MapNode>? nodes}) => CoreView(
-  today: TodayView.parse(jsonEncode(weekIn['today'])),
-  exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
-  nodes: nodes ?? MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),
-  roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
-  ladder: LadderRung.parseAll(jsonEncode(weekIn['ladder'])),
-  titles: parseTitles(jsonEncode(weekIn['titles'])),
-);
+CoreView _weekView(Map<String, dynamic> weekIn, {List<MapNode>? nodes}) =>
+    CoreView(
+      today: TodayView.parse(jsonEncode(weekIn['today'])),
+      exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
+      nodes: nodes ?? MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),
+      roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
+      ladder: LadderRung.parseAll(jsonEncode(weekIn['ladder'])),
+      titles: parseTitles(jsonEncode(weekIn['titles'])),
+      routine: RoutineView.parse('{}'),
+      opCount: 12,
+    );
 
 /// Every concept in scope as a star, at the temperature the core reports for it,
 /// so the Map preview shows the true early-game shape — a field of unlit stars
@@ -304,7 +310,9 @@ List<MapNode> _fullSky(CoreView base) {
     ...base.roadmap.blocked,
   ]) {
     if (have.add(e.concept)) {
-      nodes.add(MapNode(id: e.concept, heat: e.heat, recall: recallFor(e.heat)));
+      nodes.add(
+        MapNode(id: e.concept, heat: e.heat, recall: recallFor(e.heat)),
+      );
     }
   }
   return nodes;
@@ -369,4 +377,5 @@ Future<void> _shoot(
 }
 
 Map<String, dynamic> _fixture(String file) =>
-    jsonDecode(File('test/fixtures/$file').readAsStringSync()) as Map<String, dynamic>;
+    jsonDecode(File('test/fixtures/$file').readAsStringSync())
+        as Map<String, dynamic>;

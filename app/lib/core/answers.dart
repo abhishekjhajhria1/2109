@@ -575,3 +575,41 @@ Map<String, String> parseTitles(String json) {
 /// Whether a named feature has arrived.
 bool hasArrived(List<LadderRung> ladder, String feature) =>
     ladder.any((LadderRung r) => r.feature == feature && r.arrived);
+
+/// When the reader said they mean to work.
+///
+/// **Not a streak.** This is a commitment they set and can change, which the
+/// app can be measured against — never a counter it holds over them. `set` is
+/// false when nothing has been chosen and these are only the defaults, and the
+/// difference matters: an unset routine must not be drawn as though the reader
+/// picked it.
+class RoutineView {
+  const RoutineView({
+    required this.days,
+    required this.hour,
+    required this.minutes,
+    required this.set,
+  });
+
+  factory RoutineView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return RoutineView(
+      days: _strings(m, 'days'),
+      hour: _int(m, 'hour'),
+      minutes: _int(m, 'minutes'),
+      set: (m['set'] as bool?) ?? false,
+    );
+  }
+
+  /// `mon`..`sun`. Empty means never speak first.
+  final List<String> days;
+
+  /// Hour of day, 0-23, in the reader's own local time.
+  final int hour;
+
+  /// How long they can give it.
+  final int minutes;
+
+  /// Whether this was chosen, or is just the default.
+  final bool set;
+}

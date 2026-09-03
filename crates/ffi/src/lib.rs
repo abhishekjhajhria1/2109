@@ -980,6 +980,43 @@ pub unsafe extern "C" fn brain_routine(handle: *mut Brain) -> *mut c_char {
     answering(handle, "routine", |brain| brain_wire::routine(&brain.session))
 }
 
+/// Builds a `RoutineSet` op for the caller to pass to [`brain_append`].
+///
+/// `days` is a comma-separated list of `mon`..`sun`; an empty list is refused,
+/// because "never" is said by not setting a routine rather than by setting an
+/// empty one. `hour` is 0-23 **in the reader's local time and deliberately so**:
+/// "evenings" is a fact about a person's life, not about a moment, and storing
+/// it as an instant would make it wrong the first time they travelled.
+///
+/// This is the honest form of a habit feature. It records when somebody is
+/// *willing to be spoken to*, not a counter of days they did not miss - there is
+/// no streak in this product and there will not be one. See ADR-0015.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_routine_set_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    days: *const c_char,
+    hour: u8,
+    minutes: u16,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let days = borrow(days).map(str::to_owned);
+
+    answering(handle, "routine_set_op", move |_| {
+        brain_wire::routine_set_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &days.ok_or("days was null or not valid UTF-8")?,
+            hour,
+            minutes,
+        )
+    })
+}
+
 /// Whether the user allowed activity signals to be used.
 ///
 /// Returns false for a null handle, which is the safe answer: rule 4 of

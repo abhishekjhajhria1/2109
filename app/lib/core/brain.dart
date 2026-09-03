@@ -71,6 +71,27 @@ typedef _AtD = Pointer<Utf8> Function(Pointer<Void>, double);
 typedef _WithTextC = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>);
 typedef _WithTextD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>);
 
+/// `(handle, op_id, at_ms, days, hour, minutes)` — the routine op builder, and
+/// the only export with a shape nothing else shares.
+typedef _RoutineOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Uint8,
+      Uint16,
+    );
+typedef _RoutineOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      int,
+      int,
+    );
+
 typedef _TextAtC = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double);
 typedef _TextAtD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double);
 
@@ -305,6 +326,42 @@ class Brain {
   /// Turns an offer down. Never offered again.
   void dismissFeature(String feature, DateTime at) =>
       append(_buildOp('brain_feature_dismissed_op', feature, at));
+
+  /// Records when the reader means to work.
+  ///
+  /// **The honest form of a habit feature.** It says when somebody is willing to
+  /// be spoken to; it is not a count of days they did not miss, and there is no
+  /// streak in this product. [days] is `mon`..`sun`, [hour] is 0-23 in their
+  /// own local time — "evenings" is a fact about a life, not about a moment.
+  void setRoutine({
+    required List<String> days,
+    required int hour,
+    required int minutes,
+    required DateTime at,
+  }) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> cDays = days.join(',').toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_routine_set_op',
+          _lib.lookupFunction<_RoutineOpC, _RoutineOpD>(
+            'brain_routine_set_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            cDays,
+            hour,
+            minutes,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(cDays);
+    }
+  }
 
   /// Releases the handle. After this the object is unusable.
   void close() {
