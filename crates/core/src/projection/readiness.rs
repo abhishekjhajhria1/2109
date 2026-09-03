@@ -88,7 +88,17 @@ pub const LADDER: &[Rung] = &[
     Rung { position: 1, trigger: Trigger::CapturesSaved(5), feature: Feature::Highlighting },
     Rung { position: 2, trigger: Trigger::HighlightsMade(3), feature: Feature::Flashcards },
     Rung { position: 3, trigger: Trigger::CardsReviewed(1), feature: Feature::ReviewQueue },
-    Rung { position: 4, trigger: Trigger::ConceptsLit(10), feature: Feature::Map },
+    // **Three, not ten.** Ten was chosen when this destination was a sky and
+    // nothing else, and a sky of two stars is not worth a tab. It now also
+    // holds the library - the inbox, what was deferred, what was archived - so
+    // it earns its place as soon as there is anything at all to look at.
+    //
+    // Ten also had a practical cost nobody had measured: `brain_map_nodes`
+    // returns *touched* concepts only, and lighting ten distinct concepts on a
+    // phone takes several real sessions. The result was that the screen the
+    // whole product is a metaphor for was invisible for a week, with nothing on
+    // any surface to say it existed.
+    Rung { position: 4, trigger: Trigger::ConceptsLit(3), feature: Feature::Map },
     // Proxy: the real signal is "opened the map three times". See above.
     Rung { position: 5, trigger: Trigger::ConceptsLit(20), feature: Feature::RoadmapLens },
     Rung {
@@ -620,12 +630,24 @@ mod tests {
     /// installing the app on an emulator and noticing the sky band missing.
     #[test]
     fn answering_a_card_lights_its_concept() {
+        // **The threshold is read from the ladder, not written here.** This test
+        // hardcoded ten, and lowering the rung to three broke it for a reason
+        // that had nothing to do with what it proves - which is that *answering*
+        // a card lights its concept and merely creating one does not.
+        let want = LADDER
+            .iter()
+            .find_map(|rung| match (rung.feature, rung.trigger) {
+                (Feature::Map, Trigger::ConceptsLit(n)) => Some(n as usize),
+                _ => None,
+            })
+            .expect("the map arrives on a count of lit concepts");
+
         let mut ops = Ops::default();
         for rung in LADDER.iter().take_while(|r| r.position < 4) {
             ops = ops.push(0, OpKind::FeatureOffered { feature: rung.feature });
         }
 
-        for n in 0..10 {
+        for n in 0..want {
             ops = ops.push(
                 0,
                 OpKind::CardCreated {
@@ -638,9 +660,9 @@ mod tests {
             );
         }
 
-        // Nine answered. The tenth card exists and has never been seen, which
-        // is not the same as having met the idea.
-        for n in 0..9 {
+        // One short. The last card exists and has never been seen, which is not
+        // the same as having met the idea.
+        for n in 0..want - 1 {
             ops = ops.push(
                 1,
                 OpKind::CardReviewed {
@@ -653,13 +675,13 @@ mod tests {
         assert_ne!(
             ops.readiness().next_offer(&ops.knowledge(), now(1)),
             Some(Feature::Map),
-            "nine is not ten"
+            "a card that was created but never answered is not a concept met"
         );
 
         ops = ops.push(
             1,
             OpKind::CardReviewed {
-                card: CardId::new("card-9"),
+                card: CardId::new(format!("card-{}", want - 1)),
                 grade: Grade::Again,
                 took_ms: 1_000,
             },
@@ -667,7 +689,7 @@ mod tests {
         assert_eq!(
             ops.readiness().next_offer(&ops.knowledge(), now(1)),
             Some(Feature::Map),
-            "ten concepts answered is ten concepts lit - failing one still met it"
+            "answering the last one met it - and failing it still counts as met"
         );
     }
 
