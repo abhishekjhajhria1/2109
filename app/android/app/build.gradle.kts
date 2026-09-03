@@ -43,3 +43,16 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // **On-device text recognition, bundled rather than downloaded.**
+    //
+    // Bundled costs a few MB in the APK and buys two things worth more than
+    // that: it works with no network, and a screenshot never leaves the phone
+    // to become text. A screenshot is whatever happened to be on somebody's
+    // screen, which makes it the most sensitive thing this app touches.
+    //
+    // This is the *edge* half of ADR-0027 — perception here, meaning in the
+    // core. It produces lines and boxes and decides nothing about them.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+}

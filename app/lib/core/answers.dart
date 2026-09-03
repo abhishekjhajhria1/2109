@@ -772,3 +772,136 @@ class LibraryView {
   bool get isEmpty =>
       inboxCount == 0 && laterCount == 0 && archivedCount == 0;
 }
+
+/// A concept the core recognised, with the name it goes by.
+class Touched {
+  const Touched({required this.concept, required this.title});
+
+  static List<Touched> parseAll(Object? rows) => [
+    for (final Object? row in (rows as List?) ?? const [])
+      if (row is Map<String, dynamic>)
+        Touched(concept: _str(row, 'id'), title: _str(row, 'title')),
+  ];
+
+  final String concept;
+  final String title;
+}
+
+/// A phrase that nearly named a concept.
+///
+/// **A suggestion, never a match** (ADR-0031). The reader said something close
+/// to a name the lexicon knows; whether they meant it is theirs to say.
+class NearMiss {
+  const NearMiss({
+    required this.said,
+    required this.concept,
+    required this.title,
+    required this.why,
+  });
+
+  static List<NearMiss> parseAll(Object? rows) => [
+    for (final Object? row in (rows as List?) ?? const [])
+      if (row is Map<String, dynamic>)
+        NearMiss(
+          said: _str(row, 'said'),
+          concept: _str(row, 'concept'),
+          title: _str(row, 'title'),
+          why: _str(row, 'why'),
+        ),
+  ];
+
+  /// What the page actually said.
+  final String said;
+  final String concept;
+  final String title;
+
+  /// Why the core thinks they are close.
+  final String why;
+}
+
+/// What the core made of a screenshot.
+///
+/// **None of this was decided on the surface.** The platform produced lines and
+/// boxes; every judgement below — what it is about, what it touches, what is
+/// missing, what was furniture — came back from `brain_read_shot`.
+class ShotReading {
+  const ShotReading({
+    required this.sort,
+    required this.note,
+    required this.text,
+    required this.paragraphs,
+    required this.words,
+    required this.furniture,
+    required this.about,
+    required this.touched,
+    required this.temperature,
+    required this.recall,
+    required this.inScope,
+    required this.missing,
+    required this.suggestions,
+  });
+
+  factory ShotReading.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    final Object? about = m['about'];
+    return ShotReading(
+      sort: _str(m, 'sort'),
+      note: _str(m, 'note'),
+      text: _str(m, 'text'),
+      paragraphs: _strings(m, 'paragraphs'),
+      words: _int(m, 'words'),
+      furniture: _strings(m, 'furniture'),
+      about: about is Map<String, dynamic>
+          ? Touched(concept: _str(about, 'id'), title: _str(about, 'title'))
+          : null,
+      touched: Touched.parseAll(m['touched']),
+      temperature: m['temperature'] as String?,
+      // **Null is a real answer.** No recall figure exists for a concept that
+      // has never been tested, and inventing a zero would say the reader failed
+      // something they were never asked.
+      recall: (m['recall'] as num?)?.toDouble(),
+      inScope: (m['in_scope'] as bool?) ?? false,
+      missing: Touched.parseAll(m['missing']),
+      suggestions: NearMiss.parseAll(m['suggestions']),
+    );
+  }
+
+  /// `question`, `passage`, or `slight` when there was too little text to tell.
+  final String sort;
+
+  /// The core's own sentence about it.
+  final String note;
+
+  /// Everything readable, as paragraphs joined.
+  final String text;
+  final List<String> paragraphs;
+  final int words;
+
+  /// The lines that were the app's own chrome rather than the page.
+  final List<String> furniture;
+
+  /// What it is mainly about, when one concept dominates.
+  final Touched? about;
+
+  /// Every concept it mentions.
+  final List<Touched> touched;
+
+  /// How warm [about] already is for this reader.
+  final String? temperature;
+
+  /// Probability of recall for [about], when it has ever been tested.
+  final double? recall;
+
+  /// Whether [about] is in the chosen syllabus at all.
+  final bool inScope;
+
+  /// Prerequisites of [about] this reader does not hold. **Named, never a
+  /// gate** — this is a page they are already looking at.
+  final List<Touched> missing;
+
+  /// Phrases that nearly named something.
+  final List<NearMiss> suggestions;
+
+  /// Whether the core found anything to say about it.
+  bool get isBlank => touched.isEmpty && words == 0;
+}

@@ -24,6 +24,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'core/shot.dart' as edge;
 import 'core/view.dart';
 import 'design/chrome.dart';
 import 'design/metrics.dart';
@@ -35,6 +36,7 @@ import 'screens/atlas.dart';
 import 'screens/path.dart';
 import 'screens/review.dart';
 import 'screens/today.dart';
+import 'sheets/shot.dart';
 import 'screens/you.dart';
 import 'shell/navbar.dart';
 import 'shell/prefs.dart';
@@ -133,11 +135,64 @@ class _Themed extends StatelessWidget {
             ],
           ],
           build: (BuildContext context, Dest dest) =>
-              _screen(context, dest, view),
+              _Shared(child: _screen(context, dest, view)),
         ),
       ),
     );
   }
+}
+
+/// Opens a shared screenshot, whenever one arrives.
+///
+/// **Wrapped around the destination rather than owned by one**, because a share
+/// can arrive while any screen is showing and the sheet belongs to the shell in
+/// every case. It sits below the `ShellScope`, which is what lets it push.
+///
+/// Two paths, and both are needed: `pending` for a share that *started* the
+/// app, and the handler for one arriving while it is already open. Handling
+/// only the second means the first share of a cold start does nothing at all.
+class _Shared extends StatefulWidget {
+  const _Shared({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Shared> createState() => _SharedState();
+}
+
+class _SharedState extends State<_Shared> {
+  bool _asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    edge.onSharedShot(_open);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_asked) return;
+    _asked = true;
+    _pending();
+  }
+
+  Future<void> _pending() async {
+    final String? uri = await edge.pendingShot();
+    if (uri != null && mounted) _open(uri);
+  }
+
+  void _open(String uri) {
+    if (!mounted) return;
+    // After the frame: a share can land while the tree is still building, and
+    // pushing a sheet during a build is a setState-during-build error.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showShot(context, uri);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// The core could not be opened at all.

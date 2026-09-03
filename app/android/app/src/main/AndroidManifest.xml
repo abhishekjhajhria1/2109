@@ -29,6 +29,20 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- The share sheet. A screenshot shared into this app arrives
+                 here, and that press is the explicit user action rule 4 in
+                 AGENTS.md requires: nothing reads the screen, nothing runs in
+                 the background, and no permission is held. The system asked and
+                 the person chose us.
+
+                 `singleTop` above matters: without it a share while the app is
+                 already open starts a second activity on top of the first, and
+                 the reader ends up with two of them in the recents list. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

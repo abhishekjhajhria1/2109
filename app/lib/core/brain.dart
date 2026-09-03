@@ -267,6 +267,20 @@ class Brain {
   /// Captures waiting to be dealt with.
   String inbox() => _plain('brain_inbox');
 
+  /// What the core makes of a screenshot.
+  ///
+  /// [scanJson] is the lines and boxes the platform's text recogniser produced.
+  /// **Everything after that is the core's**: what the page is about, which
+  /// concepts it touches, whether it reads as a question or a passage, which
+  /// prerequisites the reader is missing, and which lines were the app's own
+  /// chrome rather than content.
+  ///
+  /// **Writes nothing.** The op is written when the person presses save, which
+  /// is rule 4 in `AGENTS.md` — reading a shared image is not the same as
+  /// keeping it.
+  String readShot(String scanJson, DateTime now) =>
+      _textAt('brain_read_shot', scanJson, now);
+
   /// The days and hour the reader said they mean to work (`RoutineSet`).
   ///
   /// **This is the honest version of a streak.** It is a commitment the reader

@@ -1,0 +1,60 @@
+/// The perception boundary, from Dart's side (ADR-0027).
+///
+/// A screenshot arrives from the share sheet as a `content://` uri. Android
+/// turns it into lines of text with the box each line sat in, and **that is
+/// where the edge stops** — everything about what the text *means* is
+/// `brain_read_shot` in the Rust core: which concepts it touches, what it is
+/// about, whether it is a question or a passage, what the reader is missing to
+/// understand it, and what the app chrome was.
+///
+/// Nothing here decides any of that, and nothing here should ever start to. The
+/// core is where the lexicon lives (ADR-0026) and where near-misses are
+/// suggestions rather than matches (ADR-0031).
+library;
+
+import 'package:flutter/services.dart';
+
+/// Talks to `MainActivity`.
+const MethodChannel _channel = MethodChannel('constellation/shot');
+
+/// What the app was opened with, if a share opened it.
+///
+/// Null is the ordinary case: somebody tapped the icon. **Asking clears it**,
+/// so a rebuild does not reopen the same screenshot twice.
+Future<String?> pendingShot() async {
+  try {
+    return await _channel.invokeMethod<String>('pending');
+  } on MissingPluginException {
+    // No host channel — the camera, a test, or a platform that is not Android
+    // yet. An app that cannot be shared to still runs.
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+/// Every line of text in the image, with its box, as the core's `scan_json`.
+///
+/// **The geometry is the point.** The core rebuilds paragraphs from line
+/// positions and recognises the status bar and navigation as furniture rather
+/// than content; a flat string cannot support either. Sending only the text
+/// would move that problem somewhere with less information.
+Future<String?> readShot(String uri) async {
+  try {
+    return await _channel.invokeMethod<String>('read', uri);
+  } on PlatformException {
+    return null;
+  } on MissingPluginException {
+    return null;
+  }
+}
+
+/// Called when a share arrives while the app is already open.
+void onSharedShot(void Function(String uri) handler) {
+  _channel.setMethodCallHandler((MethodCall call) async {
+    if (call.method == 'shared' && call.arguments is String) {
+      handler(call.arguments as String);
+    }
+    return null;
+  });
+}
