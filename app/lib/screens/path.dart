@@ -25,8 +25,6 @@
 /// a screen that shadows it is a subtle import trap in every file that draws.
 library;
 
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -202,14 +200,13 @@ class _ChapterRun extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // The same `Heading` every other screen uses. One of everything: a
+          // second heading treatment is a second voice, and the eye hears both.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: M.margin),
-            child: Text(
-              chapter.title,
-              style: Typo.title(context).copyWith(color: p.ink),
-            ),
+            child: Heading(chapter.title),
           ),
-          SizedBox(height: 10 * scale),
+          SizedBox(height: 4 * scale),
           LayoutBuilder(
             builder: (BuildContext context, BoxConstraints c) {
               final _Route route = _Route.lay(
@@ -264,9 +261,20 @@ class _Route {
     required this.height,
     required this.radius,
     required this.rowHeight,
+    required this.labelLeft,
   });
 
   /// One stop per node, in order.
+  ///
+  /// **The line moves and the words do not.** The first version swung the curve
+  /// across the whole width and mirrored each label to the far side of it, so
+  /// the text alternated between left- and right-aligned all the way down.
+  /// Every title began in a different place, the eye had nowhere to rest, and
+  /// the screen read as busy however few things were on it.
+  ///
+  /// So the swing is a narrow spine down the left and every label sits in one
+  /// left-aligned column beside it. The route still winds — that is the part
+  /// worth having — and nothing crosses the words.
   factory _Route.lay({
     required int count,
     required double width,
@@ -274,12 +282,13 @@ class _Route {
   }) {
     // Everything that sits beside text grows with the text, or at 200% the dot
     // is smaller than the word next to it.
-    final double rowHeight = 78 * scale;
-    final double radius = 9 * scale;
-    // The swing. Capped so a wide window does not fling the line to the edges
-    // and leave the labels stranded in the middle.
-    final double amplitude = math.min(84, width * 0.22);
-    final double cx = width / 2;
+    final double rowHeight = 74 * scale;
+    final double radius = 6.5 * scale;
+    // Narrow, and a fixed size rather than a fraction of the width: the spine
+    // is a margin ornament, and on a tablet a proportional swing would stretch
+    // it into a slalom.
+    final double amplitude = 21 * scale;
+    final double cx = M.margin + amplitude;
     return _Route(
       centres: [
         for (int i = 0; i < count; i++)
@@ -292,6 +301,7 @@ class _Route {
       height: rowHeight * count,
       radius: radius,
       rowHeight: rowHeight,
+      labelLeft: cx + amplitude + 18 * scale,
     );
   }
 
@@ -301,18 +311,15 @@ class _Route {
   final double radius;
   final double rowHeight;
 
-  /// Whether this node sits left of centre, and so takes its label on the right.
-  bool leftOf(int i) => i.isEven;
+  /// Where the one text column starts. Clear of the spine's widest swing, so a
+  /// title never has the line running under it.
+  final double labelLeft;
 
-  /// The box a node's words get. Always on the far side from the swing, which
-  /// keeps two clean text columns rather than words crossing the line.
+  /// The box a node's words get. **The same column for every node**, so the
+  /// titles stack in a straight edge and only the line weaves.
   Rect labelBox(int i) {
-    final Offset c = centres[i];
-    final double gap = radius + 14;
-    final double top = c.dy - rowHeight / 2;
-    return leftOf(i)
-        ? Rect.fromLTRB(c.dx + gap, top, width - M.margin, top + rowHeight)
-        : Rect.fromLTRB(M.margin, top, c.dx - gap, top + rowHeight);
+    final double top = centres[i].dy - rowHeight / 2;
+    return Rect.fromLTRB(labelLeft, top, width - M.margin, top + rowHeight);
   }
 }
 
@@ -332,13 +339,13 @@ class _RoutePainter extends CustomPainter {
   /// this kind of drawing, even for a picture that repaints rarely.
   late final Paint _line = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 2
+    ..strokeWidth = 1.5
     ..strokeCap = StrokeCap.round
     ..color = palette.rule;
   late final Paint _fill = Paint()..style = PaintingStyle.fill;
   late final Paint _ring = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.5;
+    ..strokeWidth = 2;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -396,11 +403,11 @@ class _RoutePainter extends CustomPainter {
           stop.waiting ? r * 0.7 : r * 0.62,
           _ring
             ..color = colour
-            ..strokeWidth = stop.waiting ? 1.5 : 2.5,
+            ..strokeWidth = stop.waiting ? 1.25 : 2,
         );
     }
     // Reset, since the ring paint is shared across every node in the run.
-    _ring.strokeWidth = 2.5;
+    _ring.strokeWidth = 2;
   }
 
   @override
@@ -428,7 +435,6 @@ class _StopLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     final Rect box = route.labelBox(index);
-    final bool left = route.leftOf(index);
     final String state = heatToken(stop.entry.heat).word;
     final String subtitle = _subtitle();
 
@@ -447,26 +453,22 @@ class _StopLabel extends StatelessWidget {
           // waiting on and goes to clear it.
           onTap: () => showConcept(context, stop.entry.concept),
           child: Align(
-            alignment: left ? Alignment.centerLeft : Alignment.centerRight,
+            alignment: Alignment.centerLeft,
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: left
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   stop.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  textAlign: left ? TextAlign.left : TextAlign.right,
                   style: Typo.row.copyWith(color: p.ink),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textAlign: left ? TextAlign.left : TextAlign.right,
                   style: Typo.caption.copyWith(color: p.inkFaint),
                 ),
               ],
