@@ -117,20 +117,31 @@ class _ShellState extends State<Shell> {
       children: [
         for (final Dest d in dests)
           if (_visited.contains(d))
-            // TickerMode stops every animation in a peer that is not showing.
-            // Without it the sky keeps painting behind three other screens,
-            // which is a battery complaint nobody can reproduce.
-            TickerMode(
-              enabled: d == _current,
-              child: IgnorePointer(
-                ignoring: d != _current,
-                child: AnimatedOpacity(
-                  // Destinations CROSS-FADE because they are peers. A slide
-                  // between siblings implies one is inside the other, and these
-                  // four are not nested.
-                  duration: D.destination,
-                  curve: ease,
-                  opacity: d == _current ? 1 : 0,
+            // **`AnimatedOpacity` OUTSIDE `TickerMode`, and the order is the
+            // whole bug.** `TickerMode(enabled: false)` mutes every ticker in
+            // its subtree - including the one `AnimatedOpacity` needs to run.
+            // With the wrapping the other way round, a peer stopped being
+            // current and was muted in the same frame its opacity target
+            // became 0, so the fade could never run and it **froze at fully
+            // visible**. Every destination you had ever opened stayed painted
+            // on top of the others; the app read as one garbled screen after
+            // two taps. Nothing failed - the goldens shoot screens standalone,
+            // never through the shell.
+            //
+            // Inside, `TickerMode` still does its job: the sky stops painting
+            // behind a screen nobody is looking at, which is the battery
+            // complaint nobody can reproduce.
+            AnimatedOpacity(
+              // Destinations CROSS-FADE because they are peers. A slide
+              // between siblings implies one is inside the other, and these
+              // four are not nested.
+              duration: D.destination,
+              curve: ease,
+              opacity: d == _current ? 1 : 0,
+              child: TickerMode(
+                enabled: d == _current,
+                child: IgnorePointer(
+                  ignoring: d != _current,
                   // **A `Builder`, so the screen is built BELOW the
                   // `ShellScope` this method returns.** `context` here is this
                   // `State`'s own, which sits *above* the scope — a destination
