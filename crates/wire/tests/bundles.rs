@@ -307,3 +307,47 @@ fn every_bundle_in_the_directory_is_one_the_app_actually_loads() {
         );
     }
 }
+
+#[test]
+fn no_two_concepts_are_called_the_same_thing() {
+    // **Two stars with one name is a split.** A reader's progress in
+    // "Accessibility" would land on whichever id the roadmap they chose happens
+    // to use, they would meet the name twice in any list, and the lexicon would
+    // refuse to match it in prose because it names two things and therefore
+    // names none.
+    //
+    // The fix is never to rename one of them: a concept is **global** (ADR-0003),
+    // so two roadmaps that both want Accessibility are two overlays on one
+    // concept. 54 concepts are already shared that way, which is the entire
+    // reason GMAT, GRE and CAT cost 1.3x one exam rather than 3x.
+    //
+    // Found on 4 Sep 2026, when `study.json` shipped a second Accessibility, a
+    // second Infrastructure as code and a second Insurance. Nothing in the repo
+    // noticed - `bundles.rs` checked that ids were unique, and these had
+    // different ids and the same name.
+    let mut seen: BTreeMap<String, (String, String)> = BTreeMap::new();
+
+    for (bundle, id) in field("concepts", "id") {
+        let title = shipped()
+            .into_iter()
+            .find(|(name, _)| *name == bundle)
+            .and_then(|(_, doc)| {
+                doc["concepts"].as_array()?.iter().find_map(|c| {
+                    (c["id"].as_str()? == id)
+                        .then(|| c["title"].as_str().unwrap_or("").to_owned())
+                })
+            })
+            .unwrap_or_default();
+        if title.trim().is_empty() {
+            continue;
+        }
+        let key = title.trim().to_lowercase();
+        if let Some((first_id, first_bundle)) = seen.insert(key, (id.clone(), bundle.clone())) {
+            panic!(
+                "{title:?} is the name of two concepts: {first_id} in {first_bundle} and \
+                 {id} in {bundle}. A concept is global - give the second roadmap an \
+                 overlay on the first concept rather than a concept of its own (ADR-0003)."
+            );
+        }
+    }
+}

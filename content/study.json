@@ -147,10 +147,6 @@
    "title": "What things cost"
   },
   {
-   "id": "tech/cloud/iac",
-   "title": "Infrastructure as code"
-  },
-  {
    "id": "tech/data-eng/sources",
    "title": "Where data comes from"
   },
@@ -259,10 +255,6 @@
    "title": "Colour and contrast"
   },
   {
-   "id": "design/ux/a11y",
-   "title": "Accessibility"
-  },
-  {
    "id": "design/ux/research",
    "title": "Testing with people"
   },
@@ -325,10 +317,6 @@
   {
    "id": "life/money/tax",
    "title": "Tax-advantaged accounts"
-  },
-  {
-   "id": "life/money/insure",
-   "title": "Insurance"
   },
   {
    "id": "life/writing/reader",
@@ -518,7 +506,7 @@
   {
    "from": "tech/cloud/compute",
    "kind": "requires",
-   "to": "tech/cloud/iac"
+   "to": "tech/devops/iac"
   },
   {
    "from": "tech/data-eng/sources",
@@ -638,7 +626,7 @@
   {
    "from": "design/ux/colour",
    "kind": "requires",
-   "to": "design/ux/a11y"
+   "to": "tech/frontend/a11y"
   },
   {
    "from": "design/ux/flows",
@@ -713,7 +701,7 @@
   {
    "from": "life/money/buffer",
    "kind": "requires",
-   "to": "life/money/insure"
+   "to": "world/money/insurance"
   },
   {
    "from": "life/writing/reader",
@@ -1181,13 +1169,13 @@
   },
   {
    "id": "s-cloud-iac-01",
-   "concept": "tech/cloud/iac",
+   "concept": "tech/devops/iac",
    "prompt": "What does infrastructure as code buy beyond automation?",
    "answer": "A reviewable diff of a change to production, and a way to rebuild an environment somebody deleted. The audit trail is worth more than the speed."
   },
   {
    "id": "s-cloud-iac-02",
-   "concept": "tech/cloud/iac",
+   "concept": "tech/devops/iac",
    "prompt": "Why is drift dangerous?",
    "answer": "A change made by hand is invisible to the code, so the next apply either reverts it or fails. The environment stops being described by anything."
   },
@@ -1517,13 +1505,13 @@
   },
   {
    "id": "s-ux-a11y-01",
-   "concept": "design/ux/a11y",
+   "concept": "tech/frontend/a11y",
    "prompt": "What is the minimum size for a touch target, and why?",
    "answer": "About 44 points square. Smaller than a fingertip means misses, and misses are read as the app being broken rather than the target being small."
   },
   {
    "id": "s-ux-a11y-02",
-   "concept": "design/ux/a11y",
+   "concept": "tech/frontend/a11y",
    "prompt": "Why is a screen reader test worth doing early?",
    "answer": "It exposes anything that carries meaning only visually. Late, it means rebuilding structure; early, it is a label."
   },
@@ -1721,13 +1709,13 @@
   },
   {
    "id": "s-money-insure-01",
-   "concept": "life/money/insure",
+   "concept": "world/money/insurance",
    "prompt": "What should you insure?",
    "answer": "Things you could not absorb - a house, a serious illness, your income if others depend on it. Not a phone screen."
   },
   {
    "id": "s-money-insure-02",
-   "concept": "life/money/insure",
+   "concept": "world/money/insurance",
    "prompt": "Why is a high deductible usually the better choice?",
    "answer": "Insurance is priced to make a profit, so on average you lose by claiming often. Buy it for the catastrophe, not the inconvenience."
   },
@@ -2067,7 +2055,7 @@
      "formats": []
     },
     {
-     "concept": "tech/cloud/iac",
+     "concept": "tech/devops/iac",
      "weight": "core",
      "papers_in_ten": 7,
      "formats": []
@@ -2263,7 +2251,7 @@
      "formats": []
     },
     {
-     "concept": "design/ux/a11y",
+     "concept": "tech/frontend/a11y",
      "weight": "core",
      "papers_in_ten": 7,
      "formats": []
@@ -2379,7 +2367,7 @@
      "formats": []
     },
     {
-     "concept": "life/money/insure",
+     "concept": "world/money/insurance",
      "weight": "core",
      "papers_in_ten": 7,
      "formats": []

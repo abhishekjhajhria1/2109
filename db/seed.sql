@@ -3759,11 +3759,6 @@ insert into concept (id, bundle, title, aliases, explanation) values
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cloud/iac', 'study.json', 'Infrastructure as code', '{}', null)
-  on conflict (id) do update set bundle = excluded.bundle,
-      title = excluded.title, aliases = excluded.aliases,
-      explanation = excluded.explanation;
-insert into concept (id, bundle, title, aliases, explanation) values
   ('tech/data-eng/sources', 'study.json', 'Where data comes from', '{}', null)
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
@@ -3899,11 +3894,6 @@ insert into concept (id, bundle, title, aliases, explanation) values
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('design/ux/a11y', 'study.json', 'Accessibility', '{}', null)
-  on conflict (id) do update set bundle = excluded.bundle,
-      title = excluded.title, aliases = excluded.aliases,
-      explanation = excluded.explanation;
-insert into concept (id, bundle, title, aliases, explanation) values
   ('design/ux/research', 'study.json', 'Testing with people', '{}', null)
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
@@ -3980,11 +3970,6 @@ insert into concept (id, bundle, title, aliases, explanation) values
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
   ('life/money/tax', 'study.json', 'Tax-advantaged accounts', '{}', null)
-  on conflict (id) do update set bundle = excluded.bundle,
-      title = excluded.title, aliases = excluded.aliases,
-      explanation = excluded.explanation;
-insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/money/insure', 'study.json', 'Insurance', '{}', null)
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
@@ -4086,7 +4071,7 @@ insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/clou
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/cloud/compute', 'tech/cloud/cost', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
-insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/cloud/compute', 'tech/cloud/iac', 'requires')
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/cloud/compute', 'tech/devops/iac', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/data-eng/sources', 'tech/data-eng/modelling', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
@@ -4134,7 +4119,7 @@ insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux/hierarchy', 'design/ux/colour', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
-insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux/colour', 'design/ux/a11y', 'requires')
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux/colour', 'tech/frontend/a11y', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux/flows', 'design/ux/research', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
@@ -4164,7 +4149,7 @@ insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/mone
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/invest', 'life/money/tax', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
-insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/buffer', 'life/money/insure', 'requires')
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/buffer', 'world/money/insurance', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/reader', 'life/writing/structure', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
@@ -4540,12 +4525,12 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('s-cloud-iac-01', 'study.json', 'tech/cloud/iac', 'What does infrastructure as code buy beyond automation?', 'A reviewable diff of a change to production, and a way to rebuild an environment somebody deleted. The audit trail is worth more than the speed.')
+  ('s-cloud-iac-01', 'study.json', 'tech/devops/iac', 'What does infrastructure as code buy beyond automation?', 'A reviewable diff of a change to production, and a way to rebuild an environment somebody deleted. The audit trail is worth more than the speed.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('s-cloud-iac-02', 'study.json', 'tech/cloud/iac', 'Why is drift dangerous?', 'A change made by hand is invisible to the code, so the next apply either reverts it or fails. The environment stops being described by anything.')
+  ('s-cloud-iac-02', 'study.json', 'tech/devops/iac', 'Why is drift dangerous?', 'A change made by hand is invisible to the code, so the next apply either reverts it or fails. The environment stops being described by anything.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -4820,12 +4805,12 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('s-ux-a11y-01', 'study.json', 'design/ux/a11y', 'What is the minimum size for a touch target, and why?', 'About 44 points square. Smaller than a fingertip means misses, and misses are read as the app being broken rather than the target being small.')
+  ('s-ux-a11y-01', 'study.json', 'tech/frontend/a11y', 'What is the minimum size for a touch target, and why?', 'About 44 points square. Smaller than a fingertip means misses, and misses are read as the app being broken rather than the target being small.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('s-ux-a11y-02', 'study.json', 'design/ux/a11y', 'Why is a screen reader test worth doing early?', 'It exposes anything that carries meaning only visually. Late, it means rebuilding structure; early, it is a label.')
+  ('s-ux-a11y-02', 'study.json', 'tech/frontend/a11y', 'Why is a screen reader test worth doing early?', 'It exposes anything that carries meaning only visually. Late, it means rebuilding structure; early, it is a label.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -4990,12 +4975,12 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('s-money-insure-01', 'study.json', 'life/money/insure', 'What should you insure?', 'Things you could not absorb - a house, a serious illness, your income if others depend on it. Not a phone screen.')
+  ('s-money-insure-01', 'study.json', 'world/money/insurance', 'What should you insure?', 'Things you could not absorb - a house, a serious illness, your income if others depend on it. Not a phone screen.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('s-money-insure-02', 'study.json', 'life/money/insure', 'Why is a high deductible usually the better choice?', 'Insurance is priced to make a profit, so on average you lose by claiming often. Buy it for the catastrophe, not the inconvenience.')
+  ('s-money-insure-02', 'study.json', 'world/money/insurance', 'Why is a high deductible usually the better choice?', 'Insurance is priced to make a profit, so on average you lose by claiming often. Buy it for the catastrophe, not the inconvenience.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -5302,7 +5287,7 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
-  values ('cloud', 'tech/cloud/iac', 'core', 7, '{}')
+  values ('cloud', 'tech/devops/iac', 'core', 7, '{}')
   on conflict (exam, concept) do update set
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
@@ -5482,7 +5467,7 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
-  values ('ux', 'design/ux/a11y', 'core', 7, '{}')
+  values ('ux', 'tech/frontend/a11y', 'core', 7, '{}')
   on conflict (exam, concept) do update set
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
@@ -5590,7 +5575,7 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
-  values ('money', 'life/money/insure', 'core', 7, '{}')
+  values ('money', 'world/money/insurance', 'core', 7, '{}')
   on conflict (exam, concept) do update set
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,

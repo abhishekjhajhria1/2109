@@ -164,7 +164,7 @@ Not here, and each one is real work:
 - **Explainer prose for the syllabus.** The format has a place for it now and
   `curious.json` uses it for all thirty-three of its concepts, but not one
   concept in `gmat-quant.json`, `roadmaps.json`, `tech-roles.json` or
-  `study.json` is explained — 33 of 280. A workings page for those still draws structure and temperature
+  `study.json` is explained — 33 of 277. A workings page for those still draws structure and temperature
   around a name with no paragraph under it.
 
 `DECISIONS.md` says the syllabus is the moat, not the code. This is the first

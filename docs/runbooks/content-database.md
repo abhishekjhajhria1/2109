@@ -72,12 +72,27 @@ file if that is all you want today.
 
 ## 4. Load the content
 
+With psql:
+
 ```bash
 python db/seed.py                                    # regenerates db/seed.sql
 psql "$(grep DATABASE_URL db/.env | cut -d= -f2-)" -f db/seed.sql
 ```
 
-It prints the counts at the end. As of 4 Sep 2026 that is **5 bundles, 280
+Without it — no Postgres client, no 500KB file to paste into a browser:
+
+```bash
+export SUPABASE_URL=https://<ref>.supabase.co
+export SUPABASE_SECRET_KEY=sb_secret_...
+python db/push.py
+```
+
+`push.py` writes over PostgREST instead. It needs the **secret** key, because
+row level security allows `select` and nothing else — which is exactly why the
+publishable key is safe to ship. It reads the key from the environment rather
+than an argument so it does not land in a shell history file.
+
+It prints the counts at the end. As of 4 Sep 2026 that is **5 bundles, 277
 concepts, 274 edges, 554 cards, 29 roadmaps**. Anything less means a file did
 not load.
 
@@ -99,7 +114,7 @@ select jsonb_array_length(body->'concepts') as concepts,
 from bundle_json where name = 'study.json';
 ```
 
-`89` and `178`. If the version changes when nothing changed, something is
+`86` and `178`. If the version changes when nothing changed, something is
 writing to a row on read and the cache will thrash.
 
 ## 6. Point the app at it
@@ -118,6 +133,31 @@ depend on any of this working.
 
 ---
 
+## Prove the database and the files agree
+
+The database now assembles the bundle a reader receives, and nothing in the
+repository would notice if that view started producing something subtly
+different — a dropped alias, a weight arriving null, an exam whose concepts
+vanished because a join changed.
+
+```bash
+mkdir dump
+for n in curious gmat-quant roadmaps study tech-roles; do
+  psql "$DATABASE_URL" -At     -c "select body from bundle_json where name = '$n.json'" > "dump/$n.json"
+done
+BRAIN_BUNDLE_DIR=dump cargo test -p brain-wire --test dumped_bundles -- --nocapture
+```
+
+Three checks: the core loads what the view assembled, the graph still has a
+learning order, and the database holds exactly the concepts, cards and edges the
+files do. Compared by **what the core ends up holding**, never by bytes — the
+two are meant to differ as text, since the view sorts where a curator did not
+and emits no indentation, and a byte comparison would fail on formatting forever
+while missing a dropped card.
+
+Without `BRAIN_BUNDLE_DIR` the test prints why it did nothing and passes. A test
+that silently passes because it ran no checks is worse than no test.
+
 ## Verify
 
 - `select count(*) from bundle_index;` → 5.
@@ -131,6 +171,10 @@ depend on any of this working.
 
 ## If it goes wrong
 
+- **`Could not find the table 'public.bundle_index' in the schema cache`.**
+  `schema.sql` has not been run. Note that this error means the *key worked* —
+  it got past authentication and failed on a missing table, which is a useful
+  thing to be able to tell apart from a 401.
 - **`permission denied for table concept`.** `schema.sql` did not finish, or the
   grants at the bottom of it did not run. Re-run the whole file.
 - **The app shows old content forever.** It loads the cache at *launch* and
