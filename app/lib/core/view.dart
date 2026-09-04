@@ -11,6 +11,7 @@
 /// the reader can be shown, never a crash and never a blank app.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -21,6 +22,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'answers.dart';
 import 'brain.dart';
+import 'updates.dart';
 
 /// Every content bundle the app ships, as one.
 ///
@@ -47,7 +49,7 @@ class _Bundles {
   final Map<String, String> examNames;
 }
 
-Future<_Bundles> _bundledContent() async {
+Future<_Bundles> _bundledContent([ContentCache? cache]) async {
   const List<String> bundles = [
     'content/gmat-quant.json',
     'content/tech-roles.json',
@@ -68,8 +70,26 @@ Future<_Bundles> _bundledContent() async {
   final List<Object?> exams = [];
   int format = 1;
 
-  for (final String path in bundles) {
-    final Object? parsed = jsonDecode(await rootBundle.loadString(path));
+  // Anything the server has sent supersedes the copy that shipped, file by
+  // file — so a corrected `gmat-quant.json` replaces only itself and the rest
+  // stay as built. A bundle the server has and this build does not is taken
+  // too, which is how a new roadmap arrives without an app store review.
+  final Map<String, String> cached = <String, String>{};
+  if (cache != null) {
+    for (final String name in cache.names()) {
+      final String? body = cache.read(name);
+      if (body != null) cached['content/$name'] = body;
+    }
+  }
+  final List<String> paths = <String>[
+    ...bundles,
+    ...cached.keys.where((String p) => !bundles.contains(p)),
+  ];
+
+  for (final String path in paths) {
+    final Object? parsed = jsonDecode(
+      cached[path] ?? await rootBundle.loadString(path),
+    );
     if (parsed is! Map<String, dynamic>) {
       throw StateError('$path is not a content bundle');
     }
@@ -266,8 +286,23 @@ class CoreHostState extends State<CoreHost> {
       // The bundled syllabi are the offline floor. The server's copy supersedes
       // them when there is one, which is how a corrected prerequisite reaches a
       // reader without an app store review.
-      final _Bundles bundles = await _bundledContent();
-      brain.loadContent(bundles.json);
+      final ContentCache cache = ContentCache(
+        Directory('${dir.path}${Platform.pathSeparator}content'),
+      );
+      _Bundles bundles = await _bundledContent(cache);
+      try {
+        brain.loadContent(bundles.json);
+      } on Object {
+        // **A bad bundle must not brick the app.** The core refuses content it
+        // cannot make a graph of — a cycle formed across two files, a weight
+        // that is not a weight — and a cached copy that fails would otherwise
+        // fail at every launch forever, on a phone, with nothing a reader could
+        // do about it. One bad start throws the cache away and comes up on what
+        // the app shipped with.
+        cache.clear();
+        bundles = await _bundledContent();
+        brain.loadContent(bundles.json);
+      }
       _examNames = bundles.examNames;
 
       if (!mounted) {
@@ -276,6 +311,13 @@ class CoreHostState extends State<CoreHost> {
       }
       _brain = brain;
       _reread();
+
+      // **After the screen is up, never before it.** What arrives is written to
+      // disk and read on the next launch: a syllabus that reshuffled itself
+      // mid-session would be worse than a stale one, and a reader part-way
+      // through a review would watch their queue change underneath them.
+      // Unawaited on purpose, and it cannot throw — see `fetchContent`.
+      unawaited(fetchContent(cache));
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _failure = '$e');

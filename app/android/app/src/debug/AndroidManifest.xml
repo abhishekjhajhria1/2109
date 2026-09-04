@@ -4,4 +4,13 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Cleartext to the emulator's view of this machine (10.0.2.2), and to
+         nothing else, in debug builds only. It is how the content route is
+         tested locally before there is a certificate anywhere.
+
+         **Release builds keep the platform default, which forbids cleartext
+         entirely.** A debug-only exception cannot be shipped by accident, which
+         is the whole reason it lives in this file rather than the main one. -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
 </manifest>

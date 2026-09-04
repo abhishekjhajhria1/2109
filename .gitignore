@@ -46,3 +46,11 @@ app/shots_err.txt
 *.keystore
 key.properties
 app/android/key.properties
+
+# Database credentials. `db/.env` holds the Postgres connection string, which
+# carries the password and is therefore the same power as the service_role key:
+# full read and write on every table, past every row level security policy.
+# The publishable anon key is safe to commit; nothing else here is.
+db/.env
+.env
+*.env.local

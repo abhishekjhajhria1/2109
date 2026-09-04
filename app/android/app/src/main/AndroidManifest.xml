@@ -1,4 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Needed to fetch the syllabus from the content route, which is how a
+         corrected prerequisite reaches a reader without an app store review.
+         The release manifest carried no permissions at all, so a release build
+         could not make a request and failed the way a missing permission always
+         does on Android - silently.
+
+         Declaring it is not the same as using it: the app makes zero requests
+         unless the build sets BRAIN_SERVER (see lib/core/updates.dart), and it
+         never sends anything. Cleartext stays blocked by the platform default,
+         so the server must be HTTPS - TLS terminates in front of it. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <!-- Predictive back. Without this flag PopScope never sees the gesture, so
          the shell cannot close its top sheet and back closes the app instead —
          correct on iOS, hostile on Android, and identical code on both. This is

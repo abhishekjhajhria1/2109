@@ -1,0 +1,161 @@
+# Put the roadmaps in a database
+
+**When:** you want to add or correct a roadmap without shipping an app update,
+and you do not want a server to run.
+
+**Time:** about twenty minutes, most of it waiting for a project to provision.
+
+**You need:** a Supabase account. Steps 1, 2 and 6 are a person clicking things;
+the rest is one command each.
+
+---
+
+## Read this before you paste anything
+
+A Supabase project gives you **two keys, and they are not the same kind of
+thing.**
+
+| Key | What it is | Where it may go |
+|---|---|---|
+| **`anon` / publishable** | Designed to be public. Every request with it is still filtered by row level security, so it can read exactly what the policies allow and nothing else. | The app, the build flag, this repo, a chat. Fine. |
+| **`service_role` / secret** | **Bypasses row level security completely.** It is full read and write on every table, as if there were no policies at all. | A `.env` on your machine, a CI secret. **Never** in the app, never in a commit, never pasted into a chat — including to me. |
+
+If a `service_role` key is ever exposed, rotate it in the dashboard
+immediately; anything that had it could read and rewrite every row.
+
+**You do not need to give me the secret key for any of this.** The two commands
+that need it (steps 3 and 4) run on your machine, reading it from a file that
+`.gitignore` covers. The only thing I need is the publishable key and the
+project URL, both of which are safe.
+
+---
+
+## 1. Create the project
+
+At [supabase.com](https://supabase.com) → **New project**. Pick a region near
+your users — for India, Mumbai (`ap-south-1`) — because this is the one setting
+that cannot be changed later without recreating the project.
+
+Save the database password it gives you. It is shown once.
+
+## 2. Collect three things
+
+**Project Settings → API**, and **Settings → Database → Connection string
+(URI)**:
+
+- Project URL — `https://<ref>.supabase.co`
+- `anon` publishable key — a long token starting `eyJ…`
+- Connection string — `postgresql://postgres:…@…pooler.supabase.com:5432/postgres`
+
+Put the last one where it is not committed:
+
+```bash
+cp db/.env.example db/.env      # then edit it
+```
+
+`.gitignore` covers `db/.env`. Check that it still does before your next commit.
+
+## 3. Create the tables
+
+```bash
+psql "$(grep DATABASE_URL db/.env | cut -d= -f2-)" -f db/schema.sql
+psql "$(grep DATABASE_URL db/.env | cut -d= -f2-)" -f db/accounts.sql
+```
+
+No `psql`? The Supabase dashboard has an **SQL Editor** — paste each file in and
+run it. Both are safe to run twice.
+
+`schema.sql` is content: bundles, concepts, edges, cards, roadmaps, and the two
+views that assemble a bundle and hash it. `accounts.sql` is readers: entitlement,
+scope and daily counts. Content works without accounts, so stop after the first
+file if that is all you want today.
+
+## 4. Load the content
+
+```bash
+python db/seed.py                                    # regenerates db/seed.sql
+psql "$(grep DATABASE_URL db/.env | cut -d= -f2-)" -f db/seed.sql
+```
+
+It prints the counts at the end. As of 4 Sep 2026 that is **5 bundles, 280
+concepts, 274 edges, 554 cards, 29 roadmaps**. Anything less means a file did
+not load.
+
+The script is idempotent and deletes each bundle's own rows before writing them,
+so a concept removed from a file is removed from the database. It never touches
+a bundle it was not given.
+
+## 5. Check the bundle the app will actually get
+
+```sql
+select name, version, bytes from bundle_index order by name;
+```
+
+Then compare one against its file — they should carry the same counts:
+
+```sql
+select jsonb_array_length(body->'concepts') as concepts,
+       jsonb_array_length(body->'cards')    as cards
+from bundle_json where name = 'study.json';
+```
+
+`89` and `178`. If the version changes when nothing changed, something is
+writing to a row on read and the cache will thrash.
+
+## 6. Point the app at it
+
+```bash
+cd app
+flutter build apk --split-per-abi --release \
+  --dart-define=BRAIN_SUPABASE_URL=https://<ref>.supabase.co \
+  --dart-define=BRAIN_SUPABASE_KEY=<the anon key>
+```
+
+**A build without those flags makes zero network requests** and runs on the
+content it ships with. That is the default, it is what the store's data-safety
+answer currently claims, and it is why an APK you hand somebody tonight does not
+depend on any of this working.
+
+---
+
+## Verify
+
+- `select count(*) from bundle_index;` → 5.
+- Install the flagged APK on a phone that has never had it. It opens on the exam
+  picker with 29 roadmaps.
+- **Now change something and watch it travel.** Rename a roadmap in the table
+  editor, force-stop the app, open it twice — once to fetch, once to load — and
+  the new name is on the picker. No app update.
+- Turn airplane mode on and open it. Everything still works, on the last content
+  it fetched.
+
+## If it goes wrong
+
+- **`permission denied for table concept`.** `schema.sql` did not finish, or the
+  grants at the bottom of it did not run. Re-run the whole file.
+- **The app shows old content forever.** It loads the cache at *launch* and
+  fetches after the screen is up, so a change needs two launches. That is
+  deliberate — a syllabus that reshuffled itself mid-session would be worse than
+  a stale one.
+- **`roadmap_allowance_reached`.** The limit working. A free reader holds 3
+  roadmaps, or 9 in their first week; dropping one gives the slot back at once
+  and loses no history.
+- **Nothing arrives and nothing is logged.** Every failure path keeps the
+  content already held, on purpose. Check the URL has no trailing slash, and
+  that the key is the `anon` one rather than the secret.
+- **A bad bundle and every launch fails.** It cannot: one failed load clears the
+  cache and the app comes up on what it shipped with. If you have somehow
+  poisoned the cache anyway, clearing the app's storage is the reset.
+
+## What this does not do yet
+
+- **No op sync.** Nobody's study history leaves their phone. `reader_day` holds
+  minutes and counts, not what they know — see the note at the top of
+  `accounts.sql` for what is deliberately absent and why.
+- **No payment.** `tier` is set by hand through the service role until a webhook
+  sets it.
+- **The files are still the source of truth.** `content/*.json` is what the Rust
+  suite validates and what the app ships. The database is a copy that can be
+  edited faster. The day somebody edits a roadmap in the table editor and not in
+  the file, that stops being true — and the first thing to build then is the
+  export that writes the files back, so the tests still have something to check.
