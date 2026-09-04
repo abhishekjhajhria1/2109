@@ -220,6 +220,18 @@ char *brain_check_in(BrainHandle *handle, double now_ms, uint32_t minutes,
  * means "never speak first". */
 char *brain_routine(BrainHandle *handle);
 
+/* What that routine came to, over the last four weeks: { asked, kept, by_day,
+ * never }, or null when nothing was ever promised.
+ *
+ * `never` is the weekdays that came round at least three times and were never
+ * once kept - the ones a surface offers to *remove* from the routine. A
+ * promise made smaller is a promise made true, and it is the opposite of a
+ * nag.
+ *
+ * Deliberately not a streak: no consecutive count, nothing that breaks, and
+ * today is never counted as missed because today is not over. */
+char *brain_kept(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
+
 /* Who is in the party, alphabetically, and how much of the graph they may see.
  *
  * Carries no liveness. Whether somebody showed up today is a day-resolution

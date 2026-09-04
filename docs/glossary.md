@@ -110,6 +110,22 @@ exam(s) and ordered by what unlocks the most. Derived, not stored. **Not** the
 same as a Syllabus — the Syllabus is the exam's fixed content; the Roadmap is
 this user's path through it.
 
+**Promise**
+A [Routine] the reader set - the days they mean to work, the hour, and how many
+minutes - treated as a **claim to be measured against**, not as a preference.
+
+**Kept**
+The Promise joined to the op log: how many of the occasions it asked for, inside
+a fixed four-week window, the reader actually turned up for - split by weekday,
+because the split is what makes it actionable. **Deliberately not a streak**:
+nothing is consecutive, nothing resets, today is never counted as missed, and
+"nothing promised" answers null rather than zero. See ADR-0035.
+
+**Never**
+The weekdays inside a Kept that came round at least three times and were never
+once managed. What a surface offers to *remove from the Promise* - a promise
+made smaller is a promise made true, and it is the opposite of a nag.
+
 ## The companion
 
 **Companion**

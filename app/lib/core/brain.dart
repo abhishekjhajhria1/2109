@@ -71,6 +71,12 @@ typedef _AtD = Pointer<Utf8> Function(Pointer<Void>, double);
 typedef _WithTextC = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>);
 typedef _WithTextD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>);
 
+/// `(handle, now_ms, utc_offset_minutes)` — a query needing both a clock and a
+/// timezone. The core holds neither, deliberately, so both travel as arguments
+/// on every call that needs them.
+typedef _AtLocalC = Pointer<Utf8> Function(Pointer<Void>, Double, Int16);
+typedef _AtLocalD = Pointer<Utf8> Function(Pointer<Void>, double, int);
+
 /// `(handle, op_id, at_ms, days, hour, minutes)` — the routine op builder, and
 /// the only export with a shape nothing else shares.
 typedef _RoutineOpC =
@@ -297,6 +303,16 @@ class Brain {
   /// over them and not something that can be broken. See ADR-0015.
   String routine() => _plain('brain_routine');
 
+  /// What that routine came to: the promise joined to the record.
+  ///
+  /// Returns `null` as JSON when nothing was ever promised, and a surface must
+  /// draw that absence rather than zeroes — "0 of 0" in front of somebody who
+  /// never made a promise reads as an accusation.
+  ///
+  /// **Not a streak.** No consecutive count, nothing that breaks, and today is
+  /// never counted as missed, because today is not over.
+  String kept(DateTime now) => _atLocal('brain_kept', now);
+
   /// What every concept is called: a JSON object of concept id to title.
   ///
   /// **The one answer — never derive a name from an id** (ADR-0026). An id is a
@@ -433,6 +449,21 @@ class Brain {
       calloc.free(arg);
     }
   }
+
+  /// A query that needs the reader's own clock *and* their offset from UTC.
+  ///
+  /// The offset comes from `now` rather than from a setting, so it follows
+  /// somebody who travels — which is the whole reason the core refuses to hold
+  /// one. Thirty- and forty-five-minute offsets are real and pass through
+  /// intact.
+  String _atLocal(String name, DateTime now) => _take(
+    name,
+    _lib.lookupFunction<_AtLocalC, _AtLocalD>(name)(
+      _handle,
+      now.millisecondsSinceEpoch.toDouble(),
+      now.timeZoneOffset.inMinutes,
+    ),
+  );
 
   String _textAt(String name, String text, DateTime now) {
     final Pointer<Utf8> arg = text.toNativeUtf8();

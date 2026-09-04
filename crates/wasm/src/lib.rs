@@ -201,6 +201,15 @@ impl Brain {
         brain_wire::routine(&self.session)
     }
 
+    /// What that routine came to - the promise joined to the record.
+    ///
+    /// See `brain_wire::kept`. Here as well as on the C boundary because I-9
+    /// says both answer identically, and a query only one surface can ask is
+    /// how the two drift.
+    pub fn kept(&self, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
+        brain_wire::kept(&self.session, now_ms, utc_offset_minutes)
+    }
+
     /// Who is in the party, and how much of the graph they may see.
     ///
     /// Carries no liveness - that is a server answer the surface caches. See

@@ -1158,6 +1158,7 @@ invariant with no test is a wish.
 | I-39 | Nothing of a reader's graph leaves the device until an op says so. |
 | I-40 | No unbidden surface may draw another person's knowledge. |
 | I-41 | The content the app ships is byte-identical to the content the tests read. |
+| I-42 | A promise is never reported as a chain, and an unfinished day is never a missed one. |
 
 ---
 

@@ -917,3 +917,75 @@ class ShotReading {
   /// Whether the core found anything to say about it.
   bool get isBlank => touched.isEmpty && words == 0;
 }
+
+/// A promise, and what it came to. From `brain_kept`.
+///
+/// **The join nothing in this app used to make.** `RoutineSet` records what
+/// somebody said they meant to do; the op log records what they did. This is
+/// the two of them in one place.
+///
+/// [parse] answers `null` for the core's `null`, which means nobody ever made a
+/// promise — and that absence must be drawn as an absence. "0 of 0" in front of
+/// somebody who never said anything is an accusation.
+class KeptView {
+  const KeptView({
+    required this.asked,
+    required this.kept,
+    required this.byDay,
+    required this.never,
+  });
+
+  static KeptView? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    return KeptView(
+      asked: _int(decoded, 'asked'),
+      kept: _int(decoded, 'kept'),
+      byDay: [
+        for (final Object? row in (decoded['by_day'] as List?) ?? const [])
+          if (row is Map<String, dynamic>)
+            DayKept(
+              day: _str(row, 'day'),
+              asked: _int(row, 'asked'),
+              kept: _int(row, 'kept'),
+            ),
+      ],
+      never: _strings(decoded, 'never'),
+    );
+  }
+
+  /// Occasions the routine asked for in the last four weeks that have already
+  /// passed. Today is never among them.
+  final int asked;
+
+  /// How many of those they turned up for.
+  final int kept;
+
+  /// The same, split by weekday, in the order the routine names them.
+  ///
+  /// **The split is the feature.** A total alone is a scold; a total plus
+  /// "never once on a Wednesday" is a fact with an obvious next move.
+  final List<DayKept> byDay;
+
+  /// Weekdays that came round at least three times and were never once kept —
+  /// `mon`..`sun`. What the surface offers to *remove* from the routine.
+  final List<String> never;
+
+  /// Whether enough of the promise has come round to say anything at all. A
+  /// routine set yesterday has no evidence yet, and saying nothing is right.
+  bool get tested => asked > 0;
+}
+
+/// One weekday of a promise, and how it went.
+class DayKept {
+  const DayKept({required this.day, required this.asked, required this.kept});
+
+  /// `mon`..`sun`, as the core names them.
+  final String day;
+
+  /// How many times it came round in the window, already past.
+  final int asked;
+
+  /// How many of those they turned up for.
+  final int kept;
+}

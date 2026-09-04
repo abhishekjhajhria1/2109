@@ -95,6 +95,8 @@ to enable everything.
 | Package naming | The core crate is `brain-core` (lib `brain_core`), not `core` — a package named `core` collides with the built-in the moment anything depends on it. | |
 | Pocket/Raindrop/Instapaper import | **Yes.** Simple export formats, ~2-3 days, and Pocket's 2026 shutdown left a large audience with exportable libraries and nowhere to land. | |
 
+| Discipline and follow-through | The promise is joined to the record and reported as a **distribution over four weeks, split by weekday** - never a chain. Nothing is consecutive, nothing resets, today is never counted as missed. The escalation when somebody keeps missing is of **specificity, not cruelty**: soft, then concrete about what is being lost, then an offer to make the promise smaller. Genuine harshness stays `Tone::Roast` - opt-in, chosen while calm. | [0035](docs/adr/0035-the-promise-and-the-refusal-of-the-streak.md) |
+
 ### Content sourcing
 
 | Layer | Source |
@@ -326,6 +328,30 @@ the audit found that the tests cannot.*
       **Still open underneath it:** no keyboard path through the popup, no focus
       management on the overlays, no reduced-motion handling for the sky, and
       nothing has ever been run under a real screen reader on a real device.
+- [ ] **A guardian is asked for and is blocked on the first network call.** An
+      accountability partner - somebody the reader chooses, who sees *that they
+      showed up* and never how they are doing - is the strongest commitment
+      device there is, and ADR-0035 names it as the answer if the mirror turns
+      out not to be enough. The party is built in the core (`PartnerPinned`,
+      three sharing grains) and the server has the routes. **No client in this
+      project has ever made an HTTP request**, so this is blocked on that and
+      nothing else. I-40 constrains the shape: what a guardian sees must not be
+      comparable.
+- [ ] **"Add anything you want to do, and we break it down" has no home.** The
+      product models concepts and cards, not tasks. A user-stated goal
+      decomposed into steps is a small DAG the reader owns, which this codebase
+      is built to hold - but the decomposition itself wants a model call, and
+      ADR-0030's rails have no transport. Two decisions before any code: whether
+      the product takes on arbitrary goals at all, and whether a model may
+      *create* concepts rather than only choose from existing ones, which is a
+      widening of `Proposed::check`.
+- [ ] **Free-time reminders want a signal the platforms will not give.** Screen
+      time on Android needs `PACKAGE_USAGE_STATS` - a special permission granted
+      in system settings and restricted by Play policy - and iOS gives third
+      parties nothing comparable. The grant mechanism exists (`WatchingAllowed`,
+      `brain_may_watch`, rule 4). The portable half - the routine plus the
+      rhythm the core already learns - needs no permission at all and should
+      ship first.
 - [ ] **No empty state has been designed.** Every screen has been looked at with
       a seeded log. Day one is the screen every user sees and nobody has drawn
       it.

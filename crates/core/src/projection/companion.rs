@@ -751,6 +751,78 @@ pub struct Facts<'a> {
     pub utc_offset_minutes: i16,
 }
 
+/// How many whole weeks a promise is judged over.
+///
+/// **Whole weeks, and that is not a detail.** A window of any other length
+/// gives some weekdays more chances than others, so "you have never once done a
+/// Wednesday" would sometimes mean "Wednesday came round twice and Monday four
+/// times". Four weeks is long enough for a weekly promise to have been tested
+/// and short enough that a bad month two years ago is not still being cited.
+const KEPT_WINDOW_DAYS: i64 = 28;
+
+/// How many chances a weekday needs before "never" is a fact rather than a mood.
+const NEVER_AFTER: usize = 3;
+
+/// A promise, and what it came to.
+///
+/// The join nothing in this system performed until it existed: `RoutineSet` is
+/// an **intention** and the op log is a **record**, and they had never been in
+/// the same function. `Cue::KnownRhythm` learns the rhythm somebody actually
+/// has; this measures the one they said they wanted.
+///
+/// **It is deliberately not a streak.** There is no consecutive count, nothing
+/// resets to zero, and a missed week cannot break it - it is a distribution
+/// over a fixed window, so it reports the same fact whether it is read on a
+/// good day or a bad one. A chain gets more frightening every morning whether
+/// or not anything about the reader changed; this only moves when they do.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Kept {
+    /// Occasions the promise asked for inside the window, already past.
+    ///
+    /// Today is never counted. A day that is not over cannot have been missed,
+    /// and telling somebody at nine in the morning that they have failed is the
+    /// exact behaviour this whole design refuses.
+    pub asked: usize,
+    /// How many of those they turned up for.
+    pub kept: usize,
+    /// The same, split by weekday, in the order the routine names them.
+    ///
+    /// **The split is the feature.** "9 of 15" is a scold; "9 of 15, and never
+    /// once on a Wednesday" is a fact somebody can act on - and the action is
+    /// to drop Wednesday, which makes the promise smaller and true.
+    pub by_day: Vec<DayKept>,
+    /// Weekdays that came round at least [`NEVER_AFTER`] times and were never
+    /// once kept. What a surface offers to remove from the routine.
+    pub never: Vec<Weekday>,
+}
+
+/// One weekday of a promise, and how it went.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct DayKept {
+    /// Which day.
+    pub day: Weekday,
+    /// How many times it came round inside the window, already past.
+    pub asked: usize,
+    /// How many of those they turned up for.
+    pub kept: usize,
+}
+
+/// Which weekday a day number is.
+///
+/// Day 0 of the epoch was a Thursday, which is where the 3 comes from. Pure
+/// arithmetic on a *local* day number - the localising happens before this.
+const fn weekday_of(day: i64) -> Weekday {
+    match (day + 3).rem_euclid(7) {
+        0 => Weekday::Mon,
+        1 => Weekday::Tue,
+        2 => Weekday::Wed,
+        3 => Weekday::Thu,
+        4 => Weekday::Fri,
+        5 => Weekday::Sat,
+        _ => Weekday::Sun,
+    }
+}
+
 /// What the companion knows about the user's wishes, and what it has said.
 ///
 /// A projection: pure, no clock. Everything time-dependent is resolved in
@@ -769,6 +841,28 @@ pub struct Companion {
     /// Every day this person did anything, as a day number. The raw material
     /// for both rapport and rhythm.
     active_days: BTreeSet<i64>,
+    /// Every half-hour of the epoch in which they did anything.
+    ///
+    /// Coarser than the ops and finer than `active_days`, and the granularity
+    /// is the entire point: **a day number cannot be moved into somebody's
+    /// local time after the fact**, and "did you turn up on the Wednesdays you
+    /// promised" is a question about *their* Wednesday, not about UTC's. A
+    /// reader at -08:00 studying at seven in the evening is logged on the
+    /// following UTC day, so a routine checked against day numbers would score
+    /// every single kept Wednesday as a missed one.
+    ///
+    /// Half-hours because several real offsets are `:30`, and because it bounds
+    /// the cost - somebody active two hours a day for a decade is fourteen
+    /// thousand entries. The two `:45` offsets that exist (Nepal, Chatham) can
+    /// misplace activity within a quarter hour of local midnight, which is the
+    /// one hour nobody's routine names.
+    active_half_hours: BTreeSet<i64>,
+    /// When the standing routine was promised.
+    ///
+    /// Attendance *before* a promise is not evidence about keeping it, and
+    /// counting it would let somebody set a routine on Friday and be told they
+    /// had kept it all week.
+    routine_at: Option<Timestamp>,
     /// What they actually pick, by kind. The only feedback in the system.
     taken: BTreeMap<SuggestionKind, u32>,
     /// Review outcomes by half-hour slot of the UTC day, as (right, total).
@@ -786,6 +880,7 @@ impl Projection for Companion {
         // the whole of Cue::BackAfterAbsence. Taken from the op, never a clock.
         self.last_op_at = Some(op.at);
         self.active_days.insert(op.at.as_millis().div_euclid(DAY_MS));
+        self.active_half_hours.insert(op.at.as_millis().div_euclid(HALF_HOUR_MS));
 
         match &op.kind {
             OpKind::RoutineSet { days, hour, minutes } => {
@@ -793,6 +888,7 @@ impl Projection for Companion {
                 // correction in this log does. Nothing is edited.
                 self.routine =
                     Some(Routine { days: days.clone(), hour: *hour, minutes: *minutes });
+                self.routine_at = Some(op.at);
             }
 
             OpKind::ToneChosen { tone } => self.tone = *tone,
@@ -848,6 +944,62 @@ impl Companion {
     /// When the user said they mean to work, if they ever said.
     pub fn routine(&self) -> Option<&Routine> {
         self.routine.as_ref()
+    }
+
+    /// What the standing routine came to, over the last four weeks.
+    ///
+    /// `None` when nothing was ever promised - and the default routine, which
+    /// has no days in it, counts as nothing promised. A surface must draw that
+    /// absence rather than a zero: "you have kept 0 of 0" is a sentence about
+    /// somebody who never made a promise, and it reads as an accusation.
+    ///
+    /// A Query, not a projection method, for the usual reason: it takes [`Now`]
+    /// and an offset, and neither may touch `apply`.
+    pub fn kept(&self, now: Now, utc_offset_minutes: i16) -> Option<Kept> {
+        let routine = self.routine.as_ref()?;
+        if routine.days.is_empty() {
+            return None;
+        }
+
+        let offset_ms = i64::from(utc_offset_minutes) * 60_000;
+        let local_day = |millis: i64| (millis + offset_ms).div_euclid(DAY_MS);
+
+        // Yesterday, not today. Today is not over, and a day that is not over
+        // cannot have been missed.
+        let last = local_day(now.instant().as_millis()) - 1;
+
+        // The promise starts counting the day *after* it was made: the hour it
+        // names may already have passed when somebody set it.
+        let promised = self.routine_at.map_or(i64::MIN, |at| local_day(at.as_millis()) + 1);
+        let first = (last - KEPT_WINDOW_DAYS + 1).max(promised);
+
+        let showed_up: BTreeSet<i64> =
+            self.active_half_hours.iter().map(|slot| local_day(slot * HALF_HOUR_MS)).collect();
+
+        let mut by_day: Vec<DayKept> =
+            routine.days.iter().map(|day| DayKept { day: *day, asked: 0, kept: 0 }).collect();
+
+        for day in first..=last {
+            let weekday = weekday_of(day);
+            let Some(row) = by_day.iter_mut().find(|row| row.day == weekday) else {
+                continue;
+            };
+            row.asked += 1;
+            if showed_up.contains(&day) {
+                row.kept += 1;
+            }
+        }
+
+        Some(Kept {
+            asked: by_day.iter().map(|row| row.asked).sum(),
+            kept: by_day.iter().map(|row| row.kept).sum(),
+            never: by_day
+                .iter()
+                .filter(|row| row.asked >= NEVER_AFTER && row.kept == 0)
+                .map(|row| row.day)
+                .collect(),
+            by_day,
+        })
     }
 
     /// How the user asked to be spoken to.
@@ -1416,6 +1568,22 @@ mod tests {
             self
         }
 
+        /// An op at an exact instant rather than at a midnight. The whole of
+        /// the timezone question lives in the hours, so a test that can only
+        /// place things at 00:00 UTC cannot ask it.
+        fn push_at(mut self, millis: i64, kind: OpKind) -> Self {
+            self.next += 1;
+            self.ops.push(
+                PendingOp::new(
+                    OpId::new(format!("op-{}", self.next)),
+                    Timestamp::from_millis(millis),
+                    kind,
+                )
+                .commit(Seq::new(self.next)),
+            );
+            self
+        }
+
         fn saved(self, day: i64, n: u64, kind: CaptureKind) -> Self {
             self.push(
                 day,
@@ -1520,6 +1688,145 @@ mod tests {
         assert_eq!(routine.hour, 19);
         assert_eq!(routine.minutes, 45);
         assert_eq!(routine.days, vec![Weekday::Sat, Weekday::Sun]);
+    }
+
+    #[test]
+    fn a_promise_nobody_made_is_not_a_promise_kept_badly() {
+        // The default routine has no days in it - it means "never speak first"
+        // - and a surface handed `0 of 0` would draw an accusation at somebody
+        // who never said anything.
+        assert_eq!(
+            Ops::default().saved(0, 1, CaptureKind::Article).companion().kept(now(40), 0),
+            None
+        );
+
+        let empty = Ops::default()
+            .push(0, OpKind::RoutineSet { days: vec![], hour: 19, minutes: 20 })
+            .companion();
+        assert_eq!(empty.kept(now(40), 0), None, "an empty routine promises nothing");
+    }
+
+    #[test]
+    fn the_weekday_they_never_do_is_named_and_the_rest_is_not_a_scold() {
+        // Day 0 of the epoch is a Thursday, so day 4 is a Monday and day 6 a
+        // Wednesday. Four weeks of turning up every Monday and never once on a
+        // Wednesday.
+        let mut ops = Ops::default().push(
+            0,
+            OpKind::RoutineSet {
+                days: vec![Weekday::Mon, Weekday::Wed],
+                hour: 19,
+                minutes: 20,
+            },
+        );
+        for monday in [18, 25, 32, 39] {
+            ops = ops.saved(monday, monday as u64, CaptureKind::Article);
+        }
+
+        let kept = ops.companion().kept(now(40), 0).expect("a promise was made");
+
+        assert_eq!(kept.asked, 8, "four Mondays and four Wednesdays in a four-week window");
+        assert_eq!(kept.kept, 4);
+        assert_eq!(kept.never, vec![Weekday::Wed], "the actionable half");
+        assert_eq!(
+            kept.by_day,
+            vec![
+                DayKept { day: Weekday::Mon, asked: 4, kept: 4 },
+                DayKept { day: Weekday::Wed, asked: 4, kept: 0 },
+            ],
+            "the split is the feature; the total alone is a scold"
+        );
+    }
+
+    #[test]
+    fn the_window_is_whole_weeks_so_no_weekday_gets_more_chances_than_another() {
+        // If the window were 30 days, two weekdays would come round five times
+        // and the rest four - and "never once on a Wednesday" would sometimes
+        // mean "Wednesday came round twice".
+        let ops = Ops::default().push(
+            0,
+            OpKind::RoutineSet {
+                days: vec![
+                    Weekday::Mon,
+                    Weekday::Tue,
+                    Weekday::Wed,
+                    Weekday::Thu,
+                    Weekday::Fri,
+                    Weekday::Sat,
+                    Weekday::Sun,
+                ],
+                hour: 19,
+                minutes: 20,
+            },
+        );
+
+        let kept = ops.companion().kept(now(400), 0).expect("a promise was made");
+        assert!(
+            kept.by_day.iter().all(|row| row.asked == 4),
+            "every weekday must come round the same number of times: {:?}",
+            kept.by_day
+        );
+    }
+
+    #[test]
+    fn a_promise_is_measured_from_the_day_after_it_was_made() {
+        // Set a routine on a Monday evening and the Monday it names has already
+        // gone. Counting it would open the mirror on a failure nobody could
+        // have avoided.
+        let ops = Ops::default()
+            .push(4, OpKind::RoutineSet { days: vec![Weekday::Mon], hour: 19, minutes: 20 });
+
+        let kept = ops.companion().kept(now(6), 0).expect("a promise was made");
+        assert_eq!(kept.asked, 0, "the Monday it was set on is not a Monday it was missed on");
+        assert_eq!(kept.never, vec![], "and nothing is 'never' after no chances at all");
+    }
+
+    #[test]
+    fn today_is_never_counted_as_a_day_they_missed() {
+        // Day 39 is a Monday. Asked at nine in the morning on it, with nothing
+        // done yet, the honest answer is that Monday has not happened.
+        let ops = Ops::default()
+            .push(11, OpKind::RoutineSet { days: vec![Weekday::Mon], hour: 19, minutes: 20 });
+
+        let kept = ops
+            .companion()
+            .kept(Now::at(Timestamp::from_millis(39 * DAY + 9 * 3_600_000)), 0)
+            .expect("a promise was made");
+
+        assert_eq!(kept.asked, 3, "days 18, 25 and 32 - not today");
+    }
+
+    #[test]
+    fn a_reader_west_of_utc_studying_in_the_evening_is_not_marked_absent() {
+        // The bug this whole design exists to avoid, and it is invisible at
+        // offset zero. At -08:00, seven in the evening on a Monday is three in
+        // the morning on a UTC Tuesday - so a routine checked against UTC day
+        // numbers would score every kept Monday as a missed one, for everybody
+        // in the Americas.
+        const OFFSET: i16 = -480;
+        const EVENING: i64 = 27 * 3_600_000; // 19:00 local, the next UTC day
+
+        let mut ops = Ops::default()
+            .push_at(0, OpKind::RoutineSet { days: vec![Weekday::Mon], hour: 19, minutes: 20 });
+        for monday in [11_i64, 18, 25, 32] {
+            ops = ops.push_at(
+                monday * DAY + EVENING,
+                OpKind::ConceptTouched {
+                    concept: ConceptId::new("quant/arithmetic/fractions"),
+                    depth: TouchDepth::Seen,
+                    via: TouchSource::Capture { capture: CaptureId::new("cap-1") },
+                },
+            );
+        }
+
+        let kept = ops.companion().kept(now(40), OFFSET).expect("a promise was made");
+
+        assert_eq!(kept.asked, 4);
+        assert_eq!(
+            kept.kept, 4,
+            "every Monday was kept, in the only timezone that matters here"
+        );
+        assert_eq!(kept.never, vec![], "and no weekday is 'never'");
     }
 
     #[test]

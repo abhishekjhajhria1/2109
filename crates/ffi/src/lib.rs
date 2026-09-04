@@ -980,6 +980,24 @@ pub unsafe extern "C" fn brain_routine(handle: *mut Brain) -> *mut c_char {
     answering(handle, "routine", |brain| brain_wire::routine(&brain.session))
 }
 
+/// What that routine came to: the promise joined to the record.
+///
+/// Separate from `brain_routine` because this one needs a clock and that one
+/// does not - the routine is a stored wish, this is a Query about it.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_kept(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "kept", |brain| {
+        brain_wire::kept(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
 /// Builds a `ConceptTouched` op for something the reader has just read about.
 ///
 /// **This is how reading lights a star.** It records the shallowest depth

@@ -1254,6 +1254,37 @@ pub fn routine(session: &Session) -> Result<String, String> {
     })
 }
 
+/// What the standing routine came to, over the last four weeks.
+///
+/// The answer to a question nothing in this system used to ask: `RoutineSet` is
+/// an intention and the op log is a record, and they had never been joined.
+///
+/// **Null when nothing was promised.** A surface must draw that absence rather
+/// than zeroes - "0 of 0" reads as an accusation aimed at somebody who never
+/// said anything. It is also deliberately not a streak: no consecutive count,
+/// nothing to break, and it reports the same fact on a good day as on a bad
+/// one.
+pub fn kept(session: &Session, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
+    let found = session.companion().kept(at(now_ms), utc_offset_minutes);
+
+    encode(&found.map(|kept| {
+        KeptDto {
+            asked: kept.asked,
+            kept: kept.kept,
+            by_day: kept
+                .by_day
+                .iter()
+                .map(|row| DayKeptDto {
+                    day: weekday_name(row.day).to_owned(),
+                    asked: row.asked,
+                    kept: row.kept,
+                })
+                .collect(),
+            never: kept.never.iter().map(|day| weekday_name(*day).to_owned()).collect(),
+        }
+    }))
+}
+
 /// The party: who is here, in the order they must be drawn, and what they see.
 ///
 /// Liveness is deliberately absent. Whether somebody showed up today is not in
@@ -2349,6 +2380,31 @@ struct RoutineDto {
     minutes: u32,
     /// Whether this was chosen or is just the default.
     set: bool,
+}
+
+/// A promise, and what it came to - the join between `RoutineSet` and the log.
+#[derive(Serialize)]
+struct KeptDto {
+    /// Occasions the routine asked for in the last four weeks, already past.
+    /// Today is never among them.
+    asked: usize,
+    /// How many of those they turned up for.
+    kept: usize,
+    /// The same, split by weekday, in the order the routine names them.
+    by_day: Vec<DayKeptDto>,
+    /// Weekdays that came round at least three times and were never once kept.
+    /// What a surface offers to *remove* from the routine, rather than nag
+    /// about - a promise made smaller is a promise made true.
+    never: Vec<String>,
+}
+
+/// One weekday of a promise.
+#[derive(Serialize)]
+struct DayKeptDto {
+    /// `mon`..`sun`.
+    day: String,
+    asked: usize,
+    kept: usize,
 }
 
 /// Encodes a response.
