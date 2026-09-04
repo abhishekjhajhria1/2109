@@ -58,6 +58,16 @@ class Arrival extends StatelessWidget {
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
 
+    // **Ordered by the name on the row, not by the id behind it.** The core
+    // answers in id order, which is right for the core - a stable order is
+    // I-2 - and wrong to draw, because the reader is looking at names. At
+    // seventeen roadmaps `Theory of DSA` under `dsa` merely sat oddly; at
+    // twenty-nine it lands between DevOps and Frontend and the whole list
+    // reads as unsorted.
+    final List<ExamStanding> ordered = [...exams]
+      ..sort((ExamStanding a, ExamStanding b) =>
+          names(a.id).toLowerCase().compareTo(names(b.id).toLowerCase()));
+
     return SafeArea(
       // The bottom inset is spent deliberately below, because the shell has
       // already folded the navigation bar into it. Letting SafeArea eat it here
@@ -104,19 +114,19 @@ class Arrival extends StatelessWidget {
                     const SizedBox(height: 28),
                     Panel(
                       children: [
-                        for (int i = 0; i < exams.length; i++) ...[
+                        for (int i = 0; i < ordered.length; i++) ...[
                           if (i > 0)
                             RowRule(
                               inset: RowRule.forRow(context, hasTile: false),
                             ),
                           AppRow(
-                            title: names(exams[i].id),
-                            subtitle: '${exams[i].concepts} concepts',
+                            title: names(ordered[i].id),
+                            subtitle: '${ordered[i].concepts} concepts',
                             // No chevron. A chevron promises somewhere deeper to
                             // go; these rows *are* the answer to the question
                             // above them, and the screen has already said so.
                             chevron: false,
-                            onTap: () => onChoose(exams[i].id),
+                            onTap: () => onChoose(ordered[i].id),
                           ),
                         ],
                       ],

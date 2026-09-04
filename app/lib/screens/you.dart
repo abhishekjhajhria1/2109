@@ -524,9 +524,15 @@ class _Exams extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Chosen first, because those are the ones a reader came to check - then
+    // everything else. Within each group, by the name on the row rather than
+    // the id behind it; the core answers in id order and that is not what
+    // anybody is reading. See the same rule in `arrival.dart`.
+    int byName(ExamStanding a, ExamStanding b) =>
+        names(a.id).toLowerCase().compareTo(names(b.id).toLowerCase());
     final List<ExamStanding> ordered = [
-      ...exams.where((ExamStanding e) => e.chosen),
-      ...exams.where((ExamStanding e) => !e.chosen),
+      ...exams.where((ExamStanding e) => e.chosen).toList()..sort(byName),
+      ...exams.where((ExamStanding e) => !e.chosen).toList()..sort(byName),
     ];
     if (ordered.isEmpty) return const SizedBox.shrink();
 
