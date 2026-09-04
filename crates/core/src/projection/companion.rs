@@ -39,7 +39,7 @@
 
 use crate::ids::{CaptureId, ConceptId};
 use crate::op::{
-    CaptureKind, NoticeKind, Op, OpKind, SuggestionKind, Tone, TriageState, Weekday,
+    CaptureKind, Category, NoticeKind, Op, OpKind, SuggestionKind, Tone, TriageState, Weekday,
 };
 use crate::projection::{Knowledge, Library, Projection, Temperature};
 use crate::time::{Now, Timestamp};
@@ -807,6 +807,33 @@ pub struct DayKept {
     pub kept: usize,
 }
 
+/// Whether an op is somebody doing something *with the material*, as opposed
+/// to telling the app about themselves or the app talking to itself.
+///
+/// The question [`Companion::kept`] answers is "did you study on the Mondays
+/// you promised", and changing your theme on a Monday is not studying. The one
+/// that caught this was the drop offer itself: taking it writes a `RoutineSet`,
+/// which would have marked the day you gave up on Wednesdays as a day you
+/// turned up.
+///
+/// `active_days` - which feeds rapport and rhythm - deliberately counts **every**
+/// op, because "a sign of life" is a different question with a different right
+/// answer. These two must not be collapsed.
+///
+/// Routed through [`OpKind::category`] rather than listing variants, so a new
+/// op kind cannot silently start or stop counting: it lands in a category and
+/// this follows. See I-15.
+fn is_work(kind: &OpKind) -> bool {
+    matches!(
+        kind.category(),
+        Category::Capture
+            | Category::Annotation
+            | Category::Authoring
+            | Category::Knowledge
+            | Category::Learning
+    )
+}
+
 /// Which weekday a day number is.
 ///
 /// Day 0 of the epoch was a Thursday, which is where the 3 comes from. Pure
@@ -856,13 +883,27 @@ pub struct Companion {
     /// thousand entries. The two `:45` offsets that exist (Nepal, Chatham) can
     /// misplace activity within a quarter hour of local midnight, which is the
     /// one hour nobody's routine names.
-    active_half_hours: BTreeSet<i64>,
-    /// When the standing routine was promised.
     ///
-    /// Attendance *before* a promise is not evidence about keeping it, and
-    /// counting it would let somebody set a routine on Friday and be told they
-    /// had kept it all week.
-    routine_at: Option<Timestamp>,
+    /// **Only work counts here** - see [`is_work`]. `active_days` counts every
+    /// op; this counts the ones where somebody did something with the material.
+    /// A promise to study is not kept by opening the settings.
+    active_half_hours: BTreeSet<i64>,
+    /// When each weekday of the standing routine was first promised.
+    ///
+    /// **Per weekday, not per routine**, and the difference is the whole
+    /// behaviour of the one action this feature offers. Dropping Wednesday does
+    /// not change the Monday commitment, so the Monday record is still evidence
+    /// about it - and a single date for the whole routine would reset on every
+    /// edit, which means **taking the app's own advice would erase your track
+    /// record**. An app whose only suggestion punishes you for following it is
+    /// worse than one that suggests nothing.
+    ///
+    /// A weekday that leaves the routine is forgotten, so adding it back later
+    /// starts its record fresh rather than resurrecting a stale one.
+    ///
+    /// Attendance *before* a promise is still not evidence about keeping it:
+    /// somebody who sets a routine on Friday is not told they kept it all week.
+    promised: BTreeMap<Weekday, Timestamp>,
     /// What they actually pick, by kind. The only feedback in the system.
     taken: BTreeMap<SuggestionKind, u32>,
     /// Review outcomes by half-hour slot of the UTC day, as (right, total).
@@ -880,15 +921,22 @@ impl Projection for Companion {
         // the whole of Cue::BackAfterAbsence. Taken from the op, never a clock.
         self.last_op_at = Some(op.at);
         self.active_days.insert(op.at.as_millis().div_euclid(DAY_MS));
-        self.active_half_hours.insert(op.at.as_millis().div_euclid(HALF_HOUR_MS));
+        if is_work(&op.kind) {
+            self.active_half_hours.insert(op.at.as_millis().div_euclid(HALF_HOUR_MS));
+        }
 
         match &op.kind {
             OpKind::RoutineSet { days, hour, minutes } => {
                 // A later routine supersedes an earlier one, the way every
                 // correction in this log does. Nothing is edited.
+                // Days that stayed keep the date they were first promised;
+                // days that left are forgotten. See `promised`.
+                self.promised.retain(|day, _| days.contains(day));
+                for day in days {
+                    self.promised.entry(*day).or_insert(op.at);
+                }
                 self.routine =
                     Some(Routine { days: days.clone(), hour: *hour, minutes: *minutes });
-                self.routine_at = Some(op.at);
             }
 
             OpKind::ToneChosen { tone } => self.tone = *tone,
@@ -968,27 +1016,43 @@ impl Companion {
         // cannot have been missed.
         let last = local_day(now.instant().as_millis()) - 1;
 
-        // The promise starts counting the day *after* it was made: the hour it
-        // names may already have passed when somebody set it.
-        let promised = self.routine_at.map_or(i64::MIN, |at| local_day(at.as_millis()) + 1);
-        let first = (last - KEPT_WINDOW_DAYS + 1).max(promised);
+        let window = last - KEPT_WINDOW_DAYS + 1;
+
+        // Each weekday starts counting the day *after* it was promised: the
+        // hour it names may already have passed when somebody set it.
+        let from = |day: &Weekday| {
+            self.promised
+                .get(day)
+                .map_or(window, |at| window.max(local_day(at.as_millis()) + 1))
+        };
 
         let showed_up: BTreeSet<i64> =
             self.active_half_hours.iter().map(|slot| local_day(slot * HALF_HOUR_MS)).collect();
 
-        let mut by_day: Vec<DayKept> =
-            routine.days.iter().map(|day| DayKept { day: *day, asked: 0, kept: 0 }).collect();
+        let mut counting: Vec<(DayKept, i64)> = routine
+            .days
+            .iter()
+            .map(|day| (DayKept { day: *day, asked: 0, kept: 0 }, from(day)))
+            .collect();
 
+        let first = counting.iter().map(|(_, from)| *from).min().unwrap_or(window);
         for day in first..=last {
             let weekday = weekday_of(day);
-            let Some(row) = by_day.iter_mut().find(|row| row.day == weekday) else {
+            let Some((row, from)) = counting.iter_mut().find(|(row, _)| row.day == weekday)
+            else {
                 continue;
             };
+            // This weekday may have joined the routine later than another.
+            if day < *from {
+                continue;
+            }
             row.asked += 1;
             if showed_up.contains(&day) {
                 row.kept += 1;
             }
         }
+
+        let by_day: Vec<DayKept> = counting.into_iter().map(|(row, _)| row).collect();
 
         Some(Kept {
             asked: by_day.iter().map(|row| row.asked).sum(),
@@ -1779,6 +1843,72 @@ mod tests {
         let kept = ops.companion().kept(now(6), 0).expect("a promise was made");
         assert_eq!(kept.asked, 0, "the Monday it was set on is not a Monday it was missed on");
         assert_eq!(kept.never, vec![], "and nothing is 'never' after no chances at all");
+    }
+
+    #[test]
+    fn dropping_a_day_does_not_erase_the_record_of_the_days_that_stayed() {
+        // **Found on a device, not by a test.** Dropping Wednesday is the one
+        // action this feature offers, and with a single promise date for the
+        // whole routine, taking it reset everything: four weeks of kept Mondays
+        // vanished the instant somebody followed the app's own advice.
+        let mut ops = Ops::default().push(
+            0,
+            OpKind::RoutineSet {
+                days: vec![Weekday::Mon, Weekday::Wed],
+                hour: 19,
+                minutes: 20,
+            },
+        );
+        for monday in [18, 25, 32] {
+            ops = ops.saved(monday, monday as u64, CaptureKind::Article);
+        }
+        // On day 39, having never managed a Wednesday, they drop it.
+        ops = ops
+            .push(39, OpKind::RoutineSet { days: vec![Weekday::Mon], hour: 19, minutes: 20 });
+
+        let kept = ops.companion().kept(now(40), 0).expect("a promise was made");
+
+        assert_eq!(kept.asked, 4, "Monday still came round four times");
+        assert_eq!(kept.kept, 3, "and three of them are still kept");
+        assert_eq!(kept.by_day, vec![DayKept { day: Weekday::Mon, asked: 4, kept: 3 }]);
+        assert_eq!(kept.never, vec![], "Wednesday is gone, so it is nothing to report");
+    }
+
+    #[test]
+    fn a_weekday_added_later_is_only_judged_from_when_it_was_added() {
+        // The other half of the same rule. Adding Friday today must not report
+        // four missed Fridays from before anybody promised one.
+        let ops = Ops::default()
+            .push(0, OpKind::RoutineSet { days: vec![Weekday::Mon], hour: 19, minutes: 20 })
+            .push(
+                38,
+                OpKind::RoutineSet {
+                    days: vec![Weekday::Mon, Weekday::Fri],
+                    hour: 19,
+                    minutes: 20,
+                },
+            );
+
+        let kept = ops.companion().kept(now(40), 0).expect("a promise was made");
+
+        let friday = kept.by_day.iter().find(|row| row.day == Weekday::Fri).expect("Friday");
+        assert_eq!(friday.asked, 0, "no Friday has come round since it was promised");
+        let monday = kept.by_day.iter().find(|row| row.day == Weekday::Mon).expect("Monday");
+        assert_eq!(monday.asked, 4, "and Monday's own record is untouched by the edit");
+    }
+
+    #[test]
+    fn a_day_taken_out_and_put_back_starts_again_rather_than_resuming() {
+        // Forgetting a departed weekday is deliberate: resurrecting a stale
+        // start date would report failures from a stretch when nobody had
+        // promised anything.
+        let ops = Ops::default()
+            .push(0, OpKind::RoutineSet { days: vec![Weekday::Mon], hour: 19, minutes: 20 })
+            .push(5, OpKind::RoutineSet { days: vec![Weekday::Tue], hour: 19, minutes: 20 })
+            .push(38, OpKind::RoutineSet { days: vec![Weekday::Mon], hour: 19, minutes: 20 });
+
+        let kept = ops.companion().kept(now(40), 0).expect("a promise was made");
+        assert_eq!(kept.asked, 1, "only the Monday since it was put back, not the four before");
     }
 
     #[test]

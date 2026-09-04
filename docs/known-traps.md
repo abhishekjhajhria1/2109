@@ -1329,3 +1329,50 @@ thing the DAG produces for free.
 
 **See:** ADR-0034, ADR-0013; `crates/core/src/prose.rs`; the glossary entries
 for **Workings** and **Explanation**.
+
+### Two sets of activity that look like duplicates of each other
+**Looks like:** `Companion` records every op into `active_days` *and* into
+`active_half_hours`. One of them is obviously redundant.
+
+**Actually:** they answer different questions and deliberately disagree.
+
+- `active_days` counts **every op** — "a sign of life". It feeds rapport and
+  rhythm, where opening the app at all is the thing being measured.
+- `active_half_hours` counts **only work** (`is_work`: capture, annotation,
+  authoring, knowledge, learning). It feeds `kept`, where the question is *did
+  you study on the Mondays you promised*, and changing your theme on a Monday
+  is not studying.
+
+They also differ in granularity, for a separate reason: **a day number cannot
+be re-localised after the fact.** A reader at −08:00 studying at 19:00 is
+logged on the following UTC day, so a routine checked against `active_days`
+scores every kept Monday as a missed one, for everybody in the Americas.
+
+**If you change it:** collapsing them breaks one of the two questions silently —
+the numbers stay plausible either way. The membership rule routes through
+`OpKind::category` rather than listing variants, so a new op kind lands in a
+category and follows the rule (I-15) instead of being forgotten.
+
+**See:** `crates/core/src/projection/companion.rs`, `is_work`; ADR-0035; I-42.
+
+### `promised` is a map per weekday, where one timestamp would obviously do
+**Looks like:** over-engineering. The routine is one thing, set at one moment;
+`Option<Timestamp>` says when.
+
+**Actually:** it was one timestamp, and the bug only appeared on a device.
+`kept`'s single offered action is **Drop Wednesday** — and taking it writes a
+new `RoutineSet`, which reset the promise date, which erased four weeks of kept
+Mondays the instant somebody followed the app's own advice.
+
+Dropping Wednesday does not change the Monday commitment, so the Monday record
+is still evidence about it. Days that stay keep their original date; days that
+leave are forgotten, so putting one back later starts it fresh rather than
+resurrecting failures from a stretch when nobody had promised anything.
+
+**If you change it:** an app whose only suggestion punishes you for following it
+is worse than one that suggests nothing. Three tests pin this —
+`dropping_a_day_does_not_erase_the_record_of_the_days_that_stayed`,
+`a_weekday_added_later_is_only_judged_from_when_it_was_added`, and
+`a_day_taken_out_and_put_back_starts_again_rather_than_resuming`.
+
+**See:** `crates/core/src/projection/companion.rs`, `promised`; ADR-0035.

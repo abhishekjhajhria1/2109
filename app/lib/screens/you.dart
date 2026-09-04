@@ -88,6 +88,10 @@ class You extends StatelessWidget {
                   // nothing can be broken.
                   const Heading('When you study'),
                   _Routine(routine: view.routine),
+                  // The promise, joined to the record - ADR-0035. Directly
+                  // under the control it measures, because a mirror somewhere
+                  // else on the screen is a scoreboard.
+                  _Kept(kept: view.kept, routine: view.routine),
                   const SizedBox(height: 30),
                   const Heading('Your data'),
                   _Backup(opCount: view.opCount),
@@ -576,6 +580,116 @@ class _ExamRow extends StatelessWidget {
       onTap: () => CoreHost.actOn(
         context,
       ).act((brain) => brain.chooseExam(exam.id, DateTime.now())),
+    );
+  }
+}
+
+/// What the routine came to — the promise joined to the record (ADR-0035).
+///
+/// **This is the one thing in the app that measures the reader**, and every
+/// decision in it is about making that a mirror rather than a scoreboard:
+///
+/// - **Nothing is drawn until there is something true to say.** No routine, or
+///   a routine set too recently for a single occasion to have come round, and
+///   this renders nothing at all. A `0 of 0` in front of somebody who never
+///   promised anything is an accusation, and an empty progress bar is the same
+///   accusation with a shape.
+/// - **The split, not the total.** "4 of 8" alone is a scold. "4 of 8, and
+///   never once on a Wednesday" is a fact with an obvious next move.
+/// - **The move is offered.** The only action here *removes* a day from the
+///   promise. A promise made smaller is a promise made true, and it is the
+///   opposite of a nag — every other app in this category escalates, and
+///   escalation is what teaches people to turn notifications off.
+///
+/// There is deliberately no bar, no ring and no percentage. All three read as
+/// completion, and a distribution is not a completion.
+class _Kept extends StatelessWidget {
+  const _Kept({required this.kept, required this.routine});
+
+  final KeptView? kept;
+  final RoutineView routine;
+
+  /// A weekday as the reader reads it, from the wire word the core sends.
+  static const Map<String, String> _named = <String, String>{
+    'mon': 'Monday',
+    'tue': 'Tuesday',
+    'wed': 'Wednesday',
+    'thu': 'Thursday',
+    'fri': 'Friday',
+    'sat': 'Saturday',
+    'sun': 'Sunday',
+  };
+
+  /// Drops one day from the routine, keeping everything else exactly as it is.
+  void _drop(BuildContext context, String day) {
+    final List<String> left = [
+      for (final String kept in routine.days)
+        if (kept != day) kept,
+    ];
+    // The core refuses an empty routine, and rightly — "never" is said by
+    // turning every day off, which is a different act from this one. Dropping
+    // the last remaining day would be that act by accident.
+    if (left.isEmpty) return;
+    CoreHost.maybeActOn(context)?.act(
+      (brain) => brain.setRoutine(
+        days: left,
+        hour: routine.hour,
+        minutes: routine.minutes,
+        at: DateTime.now(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final KeptView? k = kept;
+    if (k == null || !k.tested) return const SizedBox.shrink();
+    final Palette p = Skin.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Figure(
+            value: '${k.kept} of ${k.asked}',
+            label: 'kept, over the last four weeks',
+          ),
+          const SizedBox(height: 12),
+          // Each day the promise names, with its own count. Wrapped rather than
+          // laid out in a row: at 200% type a seven-day promise is wider than
+          // any phone, and a row would clip the last day silently.
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [
+              for (final DayKept day in k.byDay)
+                Text(
+                  '${_named[day.day] ?? day.day} ${day.kept}/${day.asked}',
+                  style: Typo.caption.copyWith(
+                    // The days they never manage are not shouted at in red.
+                    // They are simply quieter, and named underneath.
+                    color: day.kept == 0 ? p.inkFaint : p.inkSoft,
+                  ),
+                ),
+            ],
+          ),
+          for (final String day in k.never) ...[
+            const SizedBox(height: 14),
+            // **The action is the title**, because the row is a tap and a
+            // tappable row says what it does. Leading with the failure would
+            // make the app's one offer of help read as its one telling-off.
+            // Both lines are short enough to survive `AppRow` truncating to a
+            // single line at 200% type - the row is where a long sentence gets
+            // silently eaten.
+            AppRow(
+              title: 'Drop ${_named[day] ?? day}',
+              subtitle: 'Never once managed, in four weeks',
+              onTap: () => _drop(context, day),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

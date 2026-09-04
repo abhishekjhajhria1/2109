@@ -117,6 +117,7 @@ class CoreView {
     required this.ladder,
     required this.titles,
     required this.routine,
+    required this.kept,
     required this.opCount,
     required this.library,
     required this.examNames,
@@ -142,6 +143,10 @@ class CoreView {
 
   /// When the reader said they mean to work.
   final RoutineView routine;
+
+  /// What that routine came to. **Null when nothing was ever promised**, and
+  /// the surface must draw that absence rather than zeroes — see ADR-0035.
+  final KeptView? kept;
 
   /// Everything saved, by where it sits in the queue.
   final LibraryView library;
@@ -298,6 +303,7 @@ class CoreHostState extends State<CoreHost> {
       ladder: LadderRung.parseAll(brain.ladder(now)),
       titles: parseTitles(brain.titles()),
       routine: RoutineView.parse(brain.routine()),
+      kept: KeptView.parse(brain.kept(now)),
       opCount: brain.opCount,
       library: LibraryView.parse(brain.library()),
       examNames: _examNames,

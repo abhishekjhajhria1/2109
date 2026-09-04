@@ -121,6 +121,7 @@ void main() {
       // chosen one - and the state worth photographing, since it is the one
       // every reader starts in.
       routine: RoutineView.parse('{}'),
+      kept: null,
       opCount: 12,
       library: LibraryView.parse('{}'),
       examNames: _examNames,
@@ -174,6 +175,27 @@ void main() {
         );
       }
     }
+
+    // **You, on the small phone at 200%.** Every one of the six design faults
+    // found on 31 Aug 2026 was invisible at 100% on a 412pt frame and obvious
+    // here, and this screen now carries the most text-dependent layout in the
+    // app: a weekday split that has to wrap, and a row that truncates to one
+    // line. A promise measured with the last word cut off is worse than one
+    // not measured at all.
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'you',
+      child: SettingsHost(child: You(view: view)),
+      // **Scrolled to it**, because the frame is a viewport and at 200% the
+      // mirror is a screen and a half below the fold. A golden of the part of
+      // the page that was already fine proves nothing.
+      drive: (WidgetTester t) async {
+        await t.scrollUntilVisible(find.text('kept, over the last four weeks'), 300);
+      },
+    );
   });
 
   testWidgets('path', (WidgetTester tester) async {
@@ -297,7 +319,19 @@ CoreView _weekView(Map<String, dynamic> weekIn, {List<MapNode>? nodes}) =>
       roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
       ladder: LadderRung.parseAll(jsonEncode(weekIn['ladder'])),
       titles: parseTitles(jsonEncode(weekIn['titles'])),
-      routine: RoutineView.parse('{}'),
+      // **A promise with four weeks behind it**, one weekday of which has
+      // never once been managed. This is what the You camera shoots, and it is
+      // the state worth photographing: the only place in the app that measures
+      // the reader, and the only place where wording it wrong turns a mirror
+      // into a scold. The unpromised state is shot by `today` above.
+      routine: RoutineView.parse(
+        '{"days":["mon","wed"],"hour":19,"minutes":20,"set":true}',
+      ),
+      kept: KeptView.parse(
+        '{"asked":8,"kept":4,"never":["wed"],'
+        '"by_day":[{"day":"mon","asked":4,"kept":4},'
+        '{"day":"wed","asked":4,"kept":0}]}',
+      ),
       opCount: 12,
       library: LibraryView.parse('{}'),
       examNames: _examNames,
