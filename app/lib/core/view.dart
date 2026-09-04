@@ -57,6 +57,9 @@ Future<_Bundles> _bundledContent() async {
     // the curious half rather than the assigned half. Reading one still lights
     // it, so it appears on the map beside everything else.
     'content/curious.json',
+    // Twelve roadmaps for things people want to learn that are neither an exam
+    // nor a job title - a language, a platform, statistics, money, writing.
+    'content/study.json',
   ];
 
   final List<Object?> concepts = [];

@@ -286,3 +286,24 @@ fn the_content_the_app_ships_is_the_content_these_tests_read() {
         );
     }
 }
+
+#[test]
+fn every_bundle_in_the_directory_is_one_the_app_actually_loads() {
+    // The app names its bundles in a hardcoded list, because Flutter's asset
+    // directory declaration ships the files without telling anybody they are
+    // there. A bundle can therefore be authored, committed, tested by every
+    // other test in this file - and never reach a reader, because one line in
+    // Dart was not edited. Nothing else in the repo would say so.
+    let dart = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../app/lib/core/view.dart"
+    ))
+    .expect("app/lib/core/view.dart exists");
+
+    for (name, _) in shipped() {
+        assert!(
+            dart.contains(&format!("content/{name}")),
+            "content/{name} is never loaded: add it to `_bundledContent` in view.dart"
+        );
+    }
+}

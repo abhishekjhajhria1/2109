@@ -1072,14 +1072,15 @@ points and vocabulary, never as a content source.
 
 ### What exists
 
-Four bundles, concatenated by the app into one graph before the core reads any
-of it — **191 concepts, 197 edges, 376 cards, 17 exams**:
+Five bundles, concatenated by the app into one graph before the core reads any
+of it — **280 concepts, 274 edges, 554 cards, 29 roadmaps and exams**:
 
 | File | Holds |
 |---|---|
 | `gmat-quant.json` | 49 concepts, 66 edges, 92 cards: the arithmetic and algebra spine of GMAT Quant, the part where prerequisite order is uncontroversial. Weighted for **GMAT Focus (41 concepts, no geometry), GRE Quant (48), CAT Quant (48)** — honest bands from how these exams are generally understood, not a paper-by-paper count, and `papers_in_ten` says so |
 | `tech-roles.json` | 53 concepts, 4 roadmaps |
 | `roadmaps.json` | 56 concepts, 10 more roadmaps — frontend, backend, DevOps, databases, CS fundamentals, ML, security, git, product, data analysis |
+| `study.json` | 89 concepts across **twelve roadmaps for things that are neither an exam nor a job title**: Python, JavaScript and TypeScript, Android, iOS and Swift, Cloud and AWS, data engineering, LLM engineering, testing and QA, UX design, statistics, personal finance, writing well. Everything on a roadmap is weighted `core`, deliberately — a roadmap is the shortest honest path, so anything optional was left out rather than weighted down |
 | `curious.json` | 33 concepts in eight areas, **no exam overlay at all** — in every graph and in nobody's syllabus, which is what makes it the curious half. The only bundle with prose: all 33 carry an `explanation` |
 
 **Deliberately small and correct rather than large and plausible.**
@@ -1100,7 +1101,7 @@ an old build reading the new bundle would be *wrong*, not merely *poorer*.
 ### What does not exist
 
 The rest of quant, all of verbal, all of DILR and data insights, and UPSC
-entirely. **Explainer prose exists for 33 concepts of 191** — all of them in
+entirely. **Explainer prose exists for 33 concepts of 280** — all of them in
 `curious.json`, none in any syllabus — so a Workings page for a GMAT concept
 still draws structure and temperature around a name with no paragraph under it.
 `ExampleOf` and `PartOf` edges barely exist

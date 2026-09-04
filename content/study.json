@@ -1,0 +1,2439 @@
+{
+ "format": 1,
+ "about": "Twelve more roadmaps, so somebody can follow one for whatever they actually want to learn rather than only for an exam or a job title. Same concept graph, same sky. Every word written for this app.",
+ "concepts": [
+  {
+   "id": "tech/python/values",
+   "title": "Values, names and types"
+  },
+  {
+   "id": "tech/python/collections",
+   "title": "Lists, dicts and sets"
+  },
+  {
+   "id": "tech/python/control",
+   "title": "Loops and comprehensions"
+  },
+  {
+   "id": "tech/python/functions",
+   "title": "Functions, arguments and scope"
+  },
+  {
+   "id": "tech/python/errors",
+   "title": "Exceptions and what to catch"
+  },
+  {
+   "id": "tech/python/objects",
+   "title": "Classes and the data model"
+  },
+  {
+   "id": "tech/python/modules",
+   "title": "Modules, packages and imports"
+  },
+  {
+   "id": "tech/python/venv",
+   "title": "Environments and dependencies"
+  },
+  {
+   "id": "tech/jsts/values",
+   "title": "Values, equality and coercion"
+  },
+  {
+   "id": "tech/jsts/scope",
+   "title": "Scope, closures and `this`"
+  },
+  {
+   "id": "tech/jsts/objects",
+   "title": "Objects, prototypes and classes"
+  },
+  {
+   "id": "tech/jsts/async",
+   "title": "Promises and async/await"
+  },
+  {
+   "id": "tech/jsts/modules",
+   "title": "Modules and bundling"
+  },
+  {
+   "id": "tech/jsts/ts-types",
+   "title": "Types in TypeScript"
+  },
+  {
+   "id": "tech/jsts/ts-narrow",
+   "title": "Generics and narrowing"
+  },
+  {
+   "id": "tech/android/kotlin",
+   "title": "Kotlin essentials"
+  },
+  {
+   "id": "tech/android/lifecycle",
+   "title": "Activities and the lifecycle"
+  },
+  {
+   "id": "tech/android/compose",
+   "title": "Compose and layout"
+  },
+  {
+   "id": "tech/android/state",
+   "title": "State and recomposition"
+  },
+  {
+   "id": "tech/android/data",
+   "title": "Storage and Room"
+  },
+  {
+   "id": "tech/android/async",
+   "title": "Coroutines and networking"
+  },
+  {
+   "id": "tech/android/permissions",
+   "title": "Permissions and privacy"
+  },
+  {
+   "id": "tech/android/release",
+   "title": "Signing and release"
+  },
+  {
+   "id": "tech/ios/swift",
+   "title": "Swift essentials"
+  },
+  {
+   "id": "tech/ios/optionals",
+   "title": "Optionals and errors"
+  },
+  {
+   "id": "tech/ios/views",
+   "title": "SwiftUI views"
+  },
+  {
+   "id": "tech/ios/state",
+   "title": "State and bindings"
+  },
+  {
+   "id": "tech/ios/data",
+   "title": "Persistence"
+  },
+  {
+   "id": "tech/ios/concurrency",
+   "title": "async/await and actors"
+  },
+  {
+   "id": "tech/ios/release",
+   "title": "Signing and the App Store"
+  },
+  {
+   "id": "tech/cloud/model",
+   "title": "What you are actually renting"
+  },
+  {
+   "id": "tech/cloud/compute",
+   "title": "Instances, containers and functions"
+  },
+  {
+   "id": "tech/cloud/storage",
+   "title": "Object storage and blocks"
+  },
+  {
+   "id": "tech/cloud/network",
+   "title": "Networks and security groups"
+  },
+  {
+   "id": "tech/cloud/iam",
+   "title": "Identity and least privilege"
+  },
+  {
+   "id": "tech/cloud/cost",
+   "title": "What things cost"
+  },
+  {
+   "id": "tech/cloud/iac",
+   "title": "Infrastructure as code"
+  },
+  {
+   "id": "tech/data-eng/sources",
+   "title": "Where data comes from"
+  },
+  {
+   "id": "tech/data-eng/modelling",
+   "title": "Schemas and modelling"
+  },
+  {
+   "id": "tech/data-eng/pipelines",
+   "title": "Batch pipelines"
+  },
+  {
+   "id": "tech/data-eng/streaming",
+   "title": "Streams and events"
+  },
+  {
+   "id": "tech/data-eng/quality",
+   "title": "Data quality and tests"
+  },
+  {
+   "id": "tech/data-eng/warehouse",
+   "title": "Warehouses and marts"
+  },
+  {
+   "id": "tech/data-eng/orchestration",
+   "title": "Scheduling and orchestration"
+  },
+  {
+   "id": "tech/llm/tokens",
+   "title": "Tokens and context"
+  },
+  {
+   "id": "tech/llm/prompting",
+   "title": "Prompting that survives contact"
+  },
+  {
+   "id": "tech/llm/structured",
+   "title": "Structured output"
+  },
+  {
+   "id": "tech/llm/rag",
+   "title": "Retrieval"
+  },
+  {
+   "id": "tech/llm/evals",
+   "title": "Evaluating output"
+  },
+  {
+   "id": "tech/llm/tools",
+   "title": "Tool use and agents"
+  },
+  {
+   "id": "tech/llm/safety",
+   "title": "Untrusted input and injection"
+  },
+  {
+   "id": "tech/llm/cost",
+   "title": "Latency, cost and caching"
+  },
+  {
+   "id": "tech/testing/why",
+   "title": "What a test is for"
+  },
+  {
+   "id": "tech/testing/unit",
+   "title": "Unit tests"
+  },
+  {
+   "id": "tech/testing/fixtures",
+   "title": "Fixtures and test data"
+  },
+  {
+   "id": "tech/testing/integration",
+   "title": "Integration tests"
+  },
+  {
+   "id": "tech/testing/e2e",
+   "title": "End-to-end tests"
+  },
+  {
+   "id": "tech/testing/flakes",
+   "title": "Flaky tests"
+  },
+  {
+   "id": "tech/testing/coverage",
+   "title": "Coverage, and what it hides"
+  },
+  {
+   "id": "design/ux/users",
+   "title": "Who it is for"
+  },
+  {
+   "id": "design/ux/flows",
+   "title": "Flows and tasks"
+  },
+  {
+   "id": "design/ux/hierarchy",
+   "title": "Visual hierarchy"
+  },
+  {
+   "id": "design/ux/type",
+   "title": "Type and reading"
+  },
+  {
+   "id": "design/ux/colour",
+   "title": "Colour and contrast"
+  },
+  {
+   "id": "design/ux/a11y",
+   "title": "Accessibility"
+  },
+  {
+   "id": "design/ux/research",
+   "title": "Testing with people"
+  },
+  {
+   "id": "math/stats/data",
+   "title": "Kinds of data"
+  },
+  {
+   "id": "math/stats/centre",
+   "title": "Centre and spread"
+  },
+  {
+   "id": "math/stats/dist",
+   "title": "Distributions"
+  },
+  {
+   "id": "math/stats/sampling",
+   "title": "Sampling and error"
+  },
+  {
+   "id": "math/stats/inference",
+   "title": "Confidence and intervals"
+  },
+  {
+   "id": "math/stats/testing",
+   "title": "Hypothesis tests"
+  },
+  {
+   "id": "math/stats/regression",
+   "title": "Regression"
+  },
+  {
+   "id": "math/stats/traps",
+   "title": "Traps"
+  },
+  {
+   "id": "life/money/budget",
+   "title": "Where the money goes"
+  },
+  {
+   "id": "life/money/buffer",
+   "title": "An emergency buffer"
+  },
+  {
+   "id": "life/money/debt",
+   "title": "Debt, and which to kill first"
+  },
+  {
+   "id": "life/money/compound",
+   "title": "Compounding"
+  },
+  {
+   "id": "life/money/invest",
+   "title": "Index investing"
+  },
+  {
+   "id": "life/money/risk",
+   "title": "Risk and horizon"
+  },
+  {
+   "id": "life/money/tax",
+   "title": "Tax-advantaged accounts"
+  },
+  {
+   "id": "life/money/insure",
+   "title": "Insurance"
+  },
+  {
+   "id": "life/writing/reader",
+   "title": "Who is reading"
+  },
+  {
+   "id": "life/writing/structure",
+   "title": "Structure before sentences"
+  },
+  {
+   "id": "life/writing/sentences",
+   "title": "Sentences that carry"
+  },
+  {
+   "id": "life/writing/concrete",
+   "title": "Concrete over abstract"
+  },
+  {
+   "id": "life/writing/cut",
+   "title": "Cutting"
+  },
+  {
+   "id": "life/writing/evidence",
+   "title": "Evidence and claims"
+  },
+  {
+   "id": "life/writing/revise",
+   "title": "Revising"
+  }
+ ],
+ "edges": [
+  {
+   "from": "tech/python/values",
+   "kind": "requires",
+   "to": "tech/python/collections"
+  },
+  {
+   "from": "tech/python/collections",
+   "kind": "requires",
+   "to": "tech/python/control"
+  },
+  {
+   "from": "tech/python/control",
+   "kind": "requires",
+   "to": "tech/python/functions"
+  },
+  {
+   "from": "tech/python/functions",
+   "kind": "requires",
+   "to": "tech/python/errors"
+  },
+  {
+   "from": "tech/python/functions",
+   "kind": "requires",
+   "to": "tech/python/objects"
+  },
+  {
+   "from": "tech/python/functions",
+   "kind": "requires",
+   "to": "tech/python/modules"
+  },
+  {
+   "from": "tech/python/modules",
+   "kind": "requires",
+   "to": "tech/python/venv"
+  },
+  {
+   "from": "tech/jsts/values",
+   "kind": "requires",
+   "to": "tech/jsts/scope"
+  },
+  {
+   "from": "tech/jsts/scope",
+   "kind": "requires",
+   "to": "tech/jsts/objects"
+  },
+  {
+   "from": "tech/jsts/scope",
+   "kind": "requires",
+   "to": "tech/jsts/async"
+  },
+  {
+   "from": "tech/jsts/objects",
+   "kind": "requires",
+   "to": "tech/jsts/modules"
+  },
+  {
+   "from": "tech/jsts/values",
+   "kind": "requires",
+   "to": "tech/jsts/ts-types"
+  },
+  {
+   "from": "tech/jsts/ts-types",
+   "kind": "requires",
+   "to": "tech/jsts/ts-narrow"
+  },
+  {
+   "from": "tech/android/kotlin",
+   "kind": "requires",
+   "to": "tech/android/lifecycle"
+  },
+  {
+   "from": "tech/android/lifecycle",
+   "kind": "requires",
+   "to": "tech/android/compose"
+  },
+  {
+   "from": "tech/android/compose",
+   "kind": "requires",
+   "to": "tech/android/state"
+  },
+  {
+   "from": "tech/android/kotlin",
+   "kind": "requires",
+   "to": "tech/android/async"
+  },
+  {
+   "from": "tech/android/lifecycle",
+   "kind": "requires",
+   "to": "tech/android/data"
+  },
+  {
+   "from": "tech/android/lifecycle",
+   "kind": "requires",
+   "to": "tech/android/permissions"
+  },
+  {
+   "from": "tech/android/state",
+   "kind": "requires",
+   "to": "tech/android/release"
+  },
+  {
+   "from": "tech/ios/swift",
+   "kind": "requires",
+   "to": "tech/ios/optionals"
+  },
+  {
+   "from": "tech/ios/optionals",
+   "kind": "requires",
+   "to": "tech/ios/views"
+  },
+  {
+   "from": "tech/ios/views",
+   "kind": "requires",
+   "to": "tech/ios/state"
+  },
+  {
+   "from": "tech/ios/swift",
+   "kind": "requires",
+   "to": "tech/ios/concurrency"
+  },
+  {
+   "from": "tech/ios/views",
+   "kind": "requires",
+   "to": "tech/ios/data"
+  },
+  {
+   "from": "tech/ios/state",
+   "kind": "requires",
+   "to": "tech/ios/release"
+  },
+  {
+   "from": "tech/cloud/model",
+   "kind": "requires",
+   "to": "tech/cloud/compute"
+  },
+  {
+   "from": "tech/cloud/model",
+   "kind": "requires",
+   "to": "tech/cloud/storage"
+  },
+  {
+   "from": "tech/cloud/model",
+   "kind": "requires",
+   "to": "tech/cloud/network"
+  },
+  {
+   "from": "tech/cloud/network",
+   "kind": "requires",
+   "to": "tech/cloud/iam"
+  },
+  {
+   "from": "tech/cloud/compute",
+   "kind": "requires",
+   "to": "tech/cloud/cost"
+  },
+  {
+   "from": "tech/cloud/compute",
+   "kind": "requires",
+   "to": "tech/cloud/iac"
+  },
+  {
+   "from": "tech/data-eng/sources",
+   "kind": "requires",
+   "to": "tech/data-eng/modelling"
+  },
+  {
+   "from": "tech/data-eng/modelling",
+   "kind": "requires",
+   "to": "tech/data-eng/warehouse"
+  },
+  {
+   "from": "tech/data-eng/modelling",
+   "kind": "requires",
+   "to": "tech/data-eng/pipelines"
+  },
+  {
+   "from": "tech/data-eng/pipelines",
+   "kind": "requires",
+   "to": "tech/data-eng/orchestration"
+  },
+  {
+   "from": "tech/data-eng/pipelines",
+   "kind": "requires",
+   "to": "tech/data-eng/streaming"
+  },
+  {
+   "from": "tech/data-eng/pipelines",
+   "kind": "requires",
+   "to": "tech/data-eng/quality"
+  },
+  {
+   "from": "tech/llm/tokens",
+   "kind": "requires",
+   "to": "tech/llm/prompting"
+  },
+  {
+   "from": "tech/llm/prompting",
+   "kind": "requires",
+   "to": "tech/llm/structured"
+  },
+  {
+   "from": "tech/llm/prompting",
+   "kind": "requires",
+   "to": "tech/llm/rag"
+  },
+  {
+   "from": "tech/llm/structured",
+   "kind": "requires",
+   "to": "tech/llm/tools"
+  },
+  {
+   "from": "tech/llm/prompting",
+   "kind": "requires",
+   "to": "tech/llm/evals"
+  },
+  {
+   "from": "tech/llm/rag",
+   "kind": "requires",
+   "to": "tech/llm/safety"
+  },
+  {
+   "from": "tech/llm/tools",
+   "kind": "requires",
+   "to": "tech/llm/cost"
+  },
+  {
+   "from": "tech/testing/why",
+   "kind": "requires",
+   "to": "tech/testing/unit"
+  },
+  {
+   "from": "tech/testing/unit",
+   "kind": "requires",
+   "to": "tech/testing/fixtures"
+  },
+  {
+   "from": "tech/testing/unit",
+   "kind": "requires",
+   "to": "tech/testing/integration"
+  },
+  {
+   "from": "tech/testing/integration",
+   "kind": "requires",
+   "to": "tech/testing/e2e"
+  },
+  {
+   "from": "tech/testing/e2e",
+   "kind": "requires",
+   "to": "tech/testing/flakes"
+  },
+  {
+   "from": "tech/testing/unit",
+   "kind": "requires",
+   "to": "tech/testing/coverage"
+  },
+  {
+   "from": "design/ux/users",
+   "kind": "requires",
+   "to": "design/ux/flows"
+  },
+  {
+   "from": "design/ux/flows",
+   "kind": "requires",
+   "to": "design/ux/hierarchy"
+  },
+  {
+   "from": "design/ux/hierarchy",
+   "kind": "requires",
+   "to": "design/ux/type"
+  },
+  {
+   "from": "design/ux/hierarchy",
+   "kind": "requires",
+   "to": "design/ux/colour"
+  },
+  {
+   "from": "design/ux/colour",
+   "kind": "requires",
+   "to": "design/ux/a11y"
+  },
+  {
+   "from": "design/ux/flows",
+   "kind": "requires",
+   "to": "design/ux/research"
+  },
+  {
+   "from": "math/stats/data",
+   "kind": "requires",
+   "to": "math/stats/centre"
+  },
+  {
+   "from": "math/stats/centre",
+   "kind": "requires",
+   "to": "math/stats/dist"
+  },
+  {
+   "from": "math/stats/dist",
+   "kind": "requires",
+   "to": "math/stats/sampling"
+  },
+  {
+   "from": "math/stats/sampling",
+   "kind": "requires",
+   "to": "math/stats/inference"
+  },
+  {
+   "from": "math/stats/inference",
+   "kind": "requires",
+   "to": "math/stats/testing"
+  },
+  {
+   "from": "math/stats/inference",
+   "kind": "requires",
+   "to": "math/stats/regression"
+  },
+  {
+   "from": "math/stats/testing",
+   "kind": "requires",
+   "to": "math/stats/traps"
+  },
+  {
+   "from": "life/money/budget",
+   "kind": "requires",
+   "to": "life/money/buffer"
+  },
+  {
+   "from": "life/money/buffer",
+   "kind": "requires",
+   "to": "life/money/debt"
+  },
+  {
+   "from": "life/money/buffer",
+   "kind": "requires",
+   "to": "life/money/compound"
+  },
+  {
+   "from": "life/money/compound",
+   "kind": "requires",
+   "to": "life/money/invest"
+  },
+  {
+   "from": "life/money/invest",
+   "kind": "requires",
+   "to": "life/money/risk"
+  },
+  {
+   "from": "life/money/invest",
+   "kind": "requires",
+   "to": "life/money/tax"
+  },
+  {
+   "from": "life/money/buffer",
+   "kind": "requires",
+   "to": "life/money/insure"
+  },
+  {
+   "from": "life/writing/reader",
+   "kind": "requires",
+   "to": "life/writing/structure"
+  },
+  {
+   "from": "life/writing/structure",
+   "kind": "requires",
+   "to": "life/writing/sentences"
+  },
+  {
+   "from": "life/writing/sentences",
+   "kind": "requires",
+   "to": "life/writing/cut"
+  },
+  {
+   "from": "life/writing/sentences",
+   "kind": "requires",
+   "to": "life/writing/concrete"
+  },
+  {
+   "from": "life/writing/structure",
+   "kind": "requires",
+   "to": "life/writing/evidence"
+  },
+  {
+   "from": "life/writing/cut",
+   "kind": "requires",
+   "to": "life/writing/revise"
+  }
+ ],
+ "cards": [
+  {
+   "id": "s-python-values-01",
+   "concept": "tech/python/values",
+   "prompt": "What does `a = b` actually do in Python?",
+   "answer": "Binds the name `a` to the same object `b` names. Nothing is copied, which is why appending to a list through one name is visible through the other."
+  },
+  {
+   "id": "s-python-values-02",
+   "concept": "tech/python/values",
+   "prompt": "Why does `is` differ from `==`?",
+   "answer": "`==` asks whether two objects are equal; `is` asks whether they are the same object. Small integers and short strings are often cached, so `is` appears to work and then stops."
+  },
+  {
+   "id": "s-python-collections-01",
+   "concept": "tech/python/collections",
+   "prompt": "When is a dict the wrong choice?",
+   "answer": "When order of insertion is the meaning, or when you need to look things up by more than one key. A dict is one key to one value; anything else wants a different shape."
+  },
+  {
+   "id": "s-python-collections-02",
+   "concept": "tech/python/collections",
+   "prompt": "Why is `x in some_set` fast and `x in some_list` slow?",
+   "answer": "A set hashes the value and looks in one place. A list has to compare against every element until it finds one, so the cost grows with its length."
+  },
+  {
+   "id": "s-python-control-01",
+   "concept": "tech/python/control",
+   "prompt": "When should a comprehension become a loop?",
+   "answer": "When it needs a second condition, a side effect, or a line break to be read. A comprehension that has to be parsed is slower to read than the loop it replaced."
+  },
+  {
+   "id": "s-python-control-02",
+   "concept": "tech/python/control",
+   "prompt": "What is the danger of mutating a list while looping over it?",
+   "answer": "The loop tracks an index into a list that is changing underneath it, so elements get skipped. Loop over a copy, or build a new list."
+  },
+  {
+   "id": "s-python-functions-01",
+   "concept": "tech/python/functions",
+   "prompt": "Why is a mutable default argument a trap?",
+   "answer": "The default is created once, when the function is defined, not each time it is called. A list default is shared by every call that does not pass one."
+  },
+  {
+   "id": "s-python-functions-02",
+   "concept": "tech/python/functions",
+   "prompt": "What does `*args` buy you that a list parameter does not?",
+   "answer": "Callers write the arguments directly instead of packing them. It costs you the ability to name them, so use it when the arguments are genuinely a sequence of the same thing."
+  },
+  {
+   "id": "s-python-errors-01",
+   "concept": "tech/python/errors",
+   "prompt": "Why is a bare `except:` almost always wrong?",
+   "answer": "It swallows everything, including the keyboard interrupt and the typo in your own code. Catch the exception you can actually handle and let the rest travel."
+  },
+  {
+   "id": "s-python-errors-02",
+   "concept": "tech/python/errors",
+   "prompt": "When should you raise rather than return a value?",
+   "answer": "When the caller cannot sensibly continue and returning a sentinel would let them ignore it. An exception is unignorable; a `None` return is a bug waiting for a later line."
+  },
+  {
+   "id": "s-python-objects-01",
+   "concept": "tech/python/objects",
+   "prompt": "What does `__len__` get you beyond a method called `length`?",
+   "answer": "The whole language. `len(x)`, truthiness, and anything that asks how big a thing is start working, because they all go through the same protocol."
+  },
+  {
+   "id": "s-python-objects-02",
+   "concept": "tech/python/objects",
+   "prompt": "When is a class worse than a function?",
+   "answer": "When it holds no state between calls. A class with one method and a constructor is a function with extra ceremony and a place to hide mutation."
+  },
+  {
+   "id": "s-python-modules-01",
+   "concept": "tech/python/modules",
+   "prompt": "What breaks when two modules import each other?",
+   "answer": "One of them runs while the other is half-defined, so a name that exists at runtime does not exist at import time. The fix is a third module, not a later import."
+  },
+  {
+   "id": "s-python-modules-02",
+   "concept": "tech/python/modules",
+   "prompt": "Why does `from x import *` cause trouble?",
+   "answer": "Names arrive without saying where they came from, so a later import can silently replace an earlier one and nothing reports it."
+  },
+  {
+   "id": "s-python-venv-01",
+   "concept": "tech/python/venv",
+   "prompt": "Why does a virtual environment exist at all?",
+   "answer": "Two projects want different versions of the same library. Without one, installing for the second breaks the first, and the failure appears in code you did not touch."
+  },
+  {
+   "id": "s-python-venv-02",
+   "concept": "tech/python/venv",
+   "prompt": "What does a lock file give you that a requirements list does not?",
+   "answer": "The exact versions that were actually installed, including the dependencies of your dependencies. A range reproduces a different tree next month."
+  },
+  {
+   "id": "s-js-ts-values-01",
+   "concept": "tech/jsts/values",
+   "prompt": "Why prefer `===` to `==`?",
+   "answer": "`==` converts the operands before comparing, by rules almost nobody remembers. `===` compares what is there, which is what you meant."
+  },
+  {
+   "id": "s-js-ts-values-02",
+   "concept": "tech/jsts/values",
+   "prompt": "What is the difference between `null` and `undefined`?",
+   "answer": "`undefined` is the absence nobody filled in; `null` is an absence somebody chose. Treating them as one loses the distinction between a bug and a decision."
+  },
+  {
+   "id": "s-js-ts-scope-01",
+   "concept": "tech/jsts/scope",
+   "prompt": "What is a closure, in one sentence?",
+   "answer": "A function that still holds the variables of the scope it was created in, after that scope has finished."
+  },
+  {
+   "id": "s-js-ts-scope-02",
+   "concept": "tech/jsts/scope",
+   "prompt": "Why does `this` differ between a method and an arrow function?",
+   "answer": "A normal function gets `this` from how it is called; an arrow function takes it from where it was written. The second is what you usually want in a callback."
+  },
+  {
+   "id": "s-js-ts-objects-01",
+   "concept": "tech/jsts/objects",
+   "prompt": "What is a prototype?",
+   "answer": "The object a lookup falls through to when a property is missing. `class` is a nicer way of writing the same chain."
+  },
+  {
+   "id": "s-js-ts-objects-02",
+   "concept": "tech/jsts/objects",
+   "prompt": "Why is copying an object with the spread operator not enough?",
+   "answer": "It copies one level. Nested objects are still shared, so a change inside one shows up in both."
+  },
+  {
+   "id": "s-js-ts-async-01",
+   "concept": "tech/jsts/async",
+   "prompt": "What does `await` actually do?",
+   "answer": "Yields the thread until the promise settles, and resumes with its value. Nothing is blocked; other work runs in the gap."
+  },
+  {
+   "id": "s-js-ts-async-02",
+   "concept": "tech/jsts/async",
+   "prompt": "Why is a forgotten `await` worse than an error?",
+   "answer": "You get a promise where you expected a value, and it usually behaves like a truthy object rather than failing. The failure surfaces somewhere else entirely."
+  },
+  {
+   "id": "s-js-ts-modules-01",
+   "concept": "tech/jsts/modules",
+   "prompt": "What is a bundler for, when browsers understand modules?",
+   "answer": "Fewer requests, dead code removed, and syntax the target browsers do not have yet translated. Correctness first, then size."
+  },
+  {
+   "id": "s-js-ts-modules-02",
+   "concept": "tech/jsts/modules",
+   "prompt": "What is a side-effect import and why does it matter?",
+   "answer": "An import kept only for what it does when it runs. A tree-shaker cannot remove it and cannot prove it is safe to reorder."
+  },
+  {
+   "id": "s-js-ts-ts-types-01",
+   "concept": "tech/jsts/ts-types",
+   "prompt": "What does TypeScript actually check?",
+   "answer": "The shapes your code claims, at compile time only. Nothing survives to runtime, so data arriving from a network still needs validating."
+  },
+  {
+   "id": "s-js-ts-ts-types-02",
+   "concept": "tech/jsts/ts-types",
+   "prompt": "Why is `any` worse than an unchecked value?",
+   "answer": "It silences the checker everywhere the value travels, so it removes the type safety of code that never mentioned it."
+  },
+  {
+   "id": "s-js-ts-ts-narrow-01",
+   "concept": "tech/jsts/ts-narrow",
+   "prompt": "What is narrowing?",
+   "answer": "The compiler using a check you wrote - a `typeof`, an `in`, a truthiness test - to know a more specific type inside that branch."
+  },
+  {
+   "id": "s-js-ts-ts-narrow-02",
+   "concept": "tech/jsts/ts-narrow",
+   "prompt": "When is a generic worth it?",
+   "answer": "When the return type depends on the argument type. If every call site passes the same type, a plain type is clearer."
+  },
+  {
+   "id": "s-android-kotlin-01",
+   "concept": "tech/android/kotlin",
+   "prompt": "What problem do Kotlin's nullable types solve?",
+   "answer": "The null pointer exception moves from runtime to compile time. A `String` cannot be null; a `String?` must be handled before it is used."
+  },
+  {
+   "id": "s-android-kotlin-02",
+   "concept": "tech/android/kotlin",
+   "prompt": "What is a data class for?",
+   "answer": "Equality, hashing and copying by value rather than identity, without writing them. Two data classes with the same fields are equal, which is what you almost always mean."
+  },
+  {
+   "id": "s-android-lifecycle-01",
+   "concept": "tech/android/lifecycle",
+   "prompt": "Why does an activity get destroyed and recreated on rotation?",
+   "answer": "The configuration changed, so resources may differ. Anything not saved is gone, which is why state belongs somewhere that survives the activity."
+  },
+  {
+   "id": "s-android-lifecycle-02",
+   "concept": "tech/android/lifecycle",
+   "prompt": "What happens to your app when the system needs memory?",
+   "answer": "The process is killed without warning. On return, the user expects to be where they were, so unsaved state is a bug rather than an inconvenience."
+  },
+  {
+   "id": "s-android-compose-01",
+   "concept": "tech/android/compose",
+   "prompt": "What does it mean that Compose is declarative?",
+   "answer": "You describe what the screen should look like for the current state, and the framework works out the change. You never mutate a view."
+  },
+  {
+   "id": "s-android-compose-02",
+   "concept": "tech/android/compose",
+   "prompt": "Why should a composable be free of side effects?",
+   "answer": "It can be called many times, in any order, and skipped entirely. Anything that must happen once belongs in an effect with a defined scope."
+  },
+  {
+   "id": "s-android-state-01",
+   "concept": "tech/android/state",
+   "prompt": "What causes a recomposition?",
+   "answer": "A read of state that has changed. Reading it in a smaller scope means less is redrawn - the granularity is decided by where you read, not where you store."
+  },
+  {
+   "id": "s-android-state-02",
+   "concept": "tech/android/state",
+   "prompt": "Why does hoisting state upward help?",
+   "answer": "A composable that takes state and emits events is testable and reusable. One that owns its own state can only be used one way."
+  },
+  {
+   "id": "s-android-data-01",
+   "concept": "tech/android/data",
+   "prompt": "Why store structured data in a database rather than a file?",
+   "answer": "Queries, migrations and partial updates. A file means reading and rewriting everything, and no answer to what happens when the write is interrupted."
+  },
+  {
+   "id": "s-android-data-02",
+   "concept": "tech/android/data",
+   "prompt": "What makes a schema migration dangerous on a phone?",
+   "answer": "The old data is the user's only copy. A migration that fails halfway has to leave something readable, which is why they are written forward-only and tested."
+  },
+  {
+   "id": "s-android-async-01",
+   "concept": "tech/android/async",
+   "prompt": "What does a coroutine scope decide?",
+   "answer": "When the work is cancelled. Tying a scope to a screen means leaving the screen stops the request, which is the leak most apps ship with."
+  },
+  {
+   "id": "s-android-async-02",
+   "concept": "tech/android/async",
+   "prompt": "Why must network work never run on the main thread?",
+   "answer": "The main thread draws. A blocked frame is a frozen app, and the system will offer to kill it."
+  },
+  {
+   "id": "s-android-permissions-01",
+   "concept": "tech/android/permissions",
+   "prompt": "Why ask for a permission in context rather than at launch?",
+   "answer": "A request with a visible reason is granted far more often, and a denial at launch is permanent in effect - most people never revisit it."
+  },
+  {
+   "id": "s-android-permissions-02",
+   "concept": "tech/android/permissions",
+   "prompt": "What is the cost of a broad permission?",
+   "answer": "Review friction, install-time distrust, and a larger blast radius if the app is ever compromised. Ask for the narrowest thing that works."
+  },
+  {
+   "id": "s-android-release-01",
+   "concept": "tech/android/release",
+   "prompt": "Why is the signing key the most important file in an Android project?",
+   "answer": "Updates must be signed by the same key. Lose it and you cannot update the app - you can only publish a different one and abandon your users."
+  },
+  {
+   "id": "s-android-release-02",
+   "concept": "tech/android/release",
+   "prompt": "What does an app bundle do that an APK does not?",
+   "answer": "Lets the store deliver only the code and resources a given device needs, so the download is a fraction of the whole."
+  },
+  {
+   "id": "s-ios-swift-01",
+   "concept": "tech/ios/swift",
+   "prompt": "What is the difference between a struct and a class in Swift?",
+   "answer": "A struct is copied on assignment; a class is shared by reference. Value semantics remove a whole category of bug where something changed underneath you."
+  },
+  {
+   "id": "s-ios-swift-02",
+   "concept": "tech/ios/swift",
+   "prompt": "Why does Swift distinguish `let` from `var` so strictly?",
+   "answer": "Most things never change after they are set, and saying so lets both the compiler and the reader stop tracking them."
+  },
+  {
+   "id": "s-ios-optionals-01",
+   "concept": "tech/ios/optionals",
+   "prompt": "What does an optional actually encode?",
+   "answer": "That a value may be absent, in the type, so the compiler makes you deal with it. Force-unwrapping opts out and moves the failure to runtime."
+  },
+  {
+   "id": "s-ios-optionals-02",
+   "concept": "tech/ios/optionals",
+   "prompt": "When should a function throw rather than return an optional?",
+   "answer": "When the caller needs to know *why* it failed. An optional says only that it did."
+  },
+  {
+   "id": "s-ios-views-01",
+   "concept": "tech/ios/views",
+   "prompt": "Why is a SwiftUI view a struct rather than a class?",
+   "answer": "It is a description, created and thrown away constantly, not an object that persists. Cheap to make is the whole design."
+  },
+  {
+   "id": "s-ios-views-02",
+   "concept": "tech/ios/views",
+   "prompt": "What is a view modifier really doing?",
+   "answer": "Wrapping the view in another view. Order matters, because padding then background is not background then padding."
+  },
+  {
+   "id": "s-ios-state-01",
+   "concept": "tech/ios/state",
+   "prompt": "When do you use `@State` and when a binding?",
+   "answer": "`@State` when this view owns the value. A binding when it is borrowing somebody else's and needs to write to it."
+  },
+  {
+   "id": "s-ios-state-02",
+   "concept": "tech/ios/state",
+   "prompt": "Why does state need to live outside the view struct?",
+   "answer": "The struct is recreated on every update. The property wrapper keeps the value somewhere that survives, and the view reads it."
+  },
+  {
+   "id": "s-ios-data-01",
+   "concept": "tech/ios/data",
+   "prompt": "What is the cheapest correct place to store a setting?",
+   "answer": "User defaults - a small key-value store. It is the wrong place for anything large, anything secret, or anything with a schema."
+  },
+  {
+   "id": "s-ios-data-02",
+   "concept": "tech/ios/data",
+   "prompt": "Where do secrets belong on iOS?",
+   "answer": "The keychain. It survives reinstall, is encrypted at rest, and can require the device to be unlocked."
+  },
+  {
+   "id": "s-ios-concurrency-01",
+   "concept": "tech/ios/concurrency",
+   "prompt": "What problem does an actor solve?",
+   "answer": "Data races. An actor serialises access to its own state, so two tasks cannot mutate it at once, and the compiler checks that you went through it."
+  },
+  {
+   "id": "s-ios-concurrency-02",
+   "concept": "tech/ios/concurrency",
+   "prompt": "Why must UI updates be on the main actor?",
+   "answer": "The framework is not thread-safe and drawing happens there. Touching a view from a background task is undefined behaviour that usually works until it does not."
+  },
+  {
+   "id": "s-ios-release-01",
+   "concept": "tech/ios/release",
+   "prompt": "Why does iOS development need a paid account before a device test?",
+   "answer": "Every build that runs on hardware must be signed by a certificate Apple issued. There is no unsigned path, unlike Android."
+  },
+  {
+   "id": "s-ios-release-02",
+   "concept": "tech/ios/release",
+   "prompt": "What is the most common cause of a rejected submission?",
+   "answer": "Missing or dishonest privacy disclosure, and features that cannot be reached by the reviewer. Both are avoidable before you submit."
+  },
+  {
+   "id": "s-cloud-model-01",
+   "concept": "tech/cloud/model",
+   "prompt": "What does the cloud sell that a server in a cupboard does not?",
+   "answer": "Elasticity and somebody else's operations. You pay a premium per unit for the right to stop paying when you stop using it."
+  },
+  {
+   "id": "s-cloud-model-02",
+   "concept": "tech/cloud/model",
+   "prompt": "What is the shared responsibility model?",
+   "answer": "The provider secures the infrastructure; you secure what you put on it. Almost every publicised cloud breach was the second half."
+  },
+  {
+   "id": "s-cloud-compute-01",
+   "concept": "tech/cloud/compute",
+   "prompt": "When is a function the wrong shape for a workload?",
+   "answer": "When it runs constantly, holds state, or needs more than the time limit. Per-request billing stops being cheap the moment there is always a request."
+  },
+  {
+   "id": "s-cloud-compute-02",
+   "concept": "tech/cloud/compute",
+   "prompt": "What does a container guarantee that a virtual machine does not?",
+   "answer": "That the thing you tested is the thing that runs, down to the libraries. It does not guarantee isolation to the same degree."
+  },
+  {
+   "id": "s-cloud-storage-01",
+   "concept": "tech/cloud/storage",
+   "prompt": "Why is object storage not a file system?",
+   "answer": "There are no directories, no partial writes and no rename. A key that looks like a path is a string with slashes in it."
+  },
+  {
+   "id": "s-cloud-storage-02",
+   "concept": "tech/cloud/storage",
+   "prompt": "What makes object storage cheap and slow?",
+   "answer": "It is optimised for durability and throughput across many machines, not for latency. A first byte takes tens of milliseconds, every time."
+  },
+  {
+   "id": "s-cloud-network-01",
+   "concept": "tech/cloud/network",
+   "prompt": "What is a private subnet actually private from?",
+   "answer": "Inbound traffic from the internet. It usually still reaches out, through a gateway, which is where the cost and the data exfiltration risk both live."
+  },
+  {
+   "id": "s-cloud-network-02",
+   "concept": "tech/cloud/network",
+   "prompt": "Why is a security group that allows 0.0.0.0/0 usually a mistake?",
+   "answer": "It exposes the port to the entire internet. Automated scanners find it within minutes, which is measured rather than feared."
+  },
+  {
+   "id": "s-cloud-iam-01",
+   "concept": "tech/cloud/iam",
+   "prompt": "What is least privilege in one sentence?",
+   "answer": "Every identity can do exactly what it needs and nothing else, so a compromise is contained rather than total."
+  },
+  {
+   "id": "s-cloud-iam-02",
+   "concept": "tech/cloud/iam",
+   "prompt": "Why are long-lived access keys a liability?",
+   "answer": "They end up in a repository, a log or a laptop, and they never expire on their own. A short-lived role is the same access with a deadline."
+  },
+  {
+   "id": "s-cloud-cost-01",
+   "concept": "tech/cloud/cost",
+   "prompt": "Which cloud charge surprises people most often?",
+   "answer": "Data leaving the provider. Storage and compute are quoted everywhere; egress is charged per gigabyte and rarely budgeted."
+  },
+  {
+   "id": "s-cloud-cost-02",
+   "concept": "tech/cloud/cost",
+   "prompt": "Why does an idle environment still cost money?",
+   "answer": "Provisioned things - addresses, volumes, load balancers, snapshots - bill whether or not anything uses them. Deleting the instance does not delete its disk."
+  },
+  {
+   "id": "s-cloud-iac-01",
+   "concept": "tech/cloud/iac",
+   "prompt": "What does infrastructure as code buy beyond automation?",
+   "answer": "A reviewable diff of a change to production, and a way to rebuild an environment somebody deleted. The audit trail is worth more than the speed."
+  },
+  {
+   "id": "s-cloud-iac-02",
+   "concept": "tech/cloud/iac",
+   "prompt": "Why is drift dangerous?",
+   "answer": "A change made by hand is invisible to the code, so the next apply either reverts it or fails. The environment stops being described by anything."
+  },
+  {
+   "id": "s-data-eng-sources-01",
+   "concept": "tech/data-eng/sources",
+   "prompt": "Why is the source system almost never designed for you?",
+   "answer": "It is designed to run a business process. Its schema optimises writes and its history is whatever the process happened to keep."
+  },
+  {
+   "id": "s-data-eng-sources-02",
+   "concept": "tech/data-eng/sources",
+   "prompt": "What is change data capture for?",
+   "answer": "Reading the database's own log of changes rather than polling for them, so you see deletes and intermediate states you would otherwise miss."
+  },
+  {
+   "id": "s-data-eng-modelling-01",
+   "concept": "tech/data-eng/modelling",
+   "prompt": "What is a fact table and what is a dimension?",
+   "answer": "A fact is a measured event with keys; a dimension is the descriptive thing a key points at. Splitting them stops a rename rewriting history."
+  },
+  {
+   "id": "s-data-eng-modelling-02",
+   "concept": "tech/data-eng/modelling",
+   "prompt": "Why is a slowly changing dimension hard?",
+   "answer": "Somebody moved city last year. Reporting on last year should use where they lived then, and most naive joins use where they live now."
+  },
+  {
+   "id": "s-data-eng-pipelines-01",
+   "concept": "tech/data-eng/pipelines",
+   "prompt": "What makes a pipeline step idempotent, and why insist on it?",
+   "answer": "Running it twice produces the same result as running it once. Without it, a retry - which will happen - corrupts the output."
+  },
+  {
+   "id": "s-data-eng-pipelines-02",
+   "concept": "tech/data-eng/pipelines",
+   "prompt": "Why does backfilling break pipelines that work fine day to day?",
+   "answer": "It runs against volumes and date ranges the daily path never sees, and any step that depends on 'now' rather than the partition date produces wrong answers."
+  },
+  {
+   "id": "s-data-eng-streaming-01",
+   "concept": "tech/data-eng/streaming",
+   "prompt": "What is the difference between event time and processing time?",
+   "answer": "When it happened versus when you saw it. Late data means the two disagree, and every windowed aggregate has to choose which one it means."
+  },
+  {
+   "id": "s-data-eng-streaming-02",
+   "concept": "tech/data-eng/streaming",
+   "prompt": "Why is exactly-once delivery mostly a lie?",
+   "answer": "The network can always fail after the work and before the acknowledgement. What you can have is at-least-once delivery plus idempotent processing."
+  },
+  {
+   "id": "s-data-eng-quality-01",
+   "concept": "tech/data-eng/quality",
+   "prompt": "What should a data test assert that a code test does not?",
+   "answer": "Properties of the data itself - row counts in a range, keys unique, no nulls where none are allowed, distributions that have not shifted."
+  },
+  {
+   "id": "s-data-eng-quality-02",
+   "concept": "tech/data-eng/quality",
+   "prompt": "Why is silent data corruption worse than a failed job?",
+   "answer": "A failure pages somebody. A wrong number reaches a dashboard, gets acted on, and is discovered a quarter later."
+  },
+  {
+   "id": "s-data-eng-warehouse-01",
+   "concept": "tech/data-eng/warehouse",
+   "prompt": "Why is a warehouse column-oriented?",
+   "answer": "Analytical queries touch few columns of many rows. Storing by column means reading only what was asked for, and compressing it well."
+  },
+  {
+   "id": "s-data-eng-warehouse-02",
+   "concept": "tech/data-eng/warehouse",
+   "prompt": "What is a data mart for?",
+   "answer": "A subset shaped for one audience's questions, so they are not re-deriving the same joins and getting slightly different answers each time."
+  },
+  {
+   "id": "s-data-eng-orchestration-01",
+   "concept": "tech/data-eng/orchestration",
+   "prompt": "What does an orchestrator give you beyond cron?",
+   "answer": "Dependencies, retries with state, backfills, and a record of what ran. Cron knows only the time."
+  },
+  {
+   "id": "s-data-eng-orchestration-02",
+   "concept": "tech/data-eng/orchestration",
+   "prompt": "Why should a schedule be based on data arrival rather than the clock?",
+   "answer": "The upstream is late sometimes. A job that runs at 02:00 regardless produces an empty or partial result and reports success."
+  },
+  {
+   "id": "s-llm-tokens-01",
+   "concept": "tech/llm/tokens",
+   "prompt": "Why does the model count tokens rather than words?",
+   "answer": "It only ever sees tokens - subword pieces. Cost, limits and truncation are all measured there, and a language with rare characters costs more per word."
+  },
+  {
+   "id": "s-llm-tokens-02",
+   "concept": "tech/llm/tokens",
+   "prompt": "What actually happens when you exceed the context window?",
+   "answer": "Something is dropped, usually the oldest content, and the model answers confidently from what is left. It does not report the loss."
+  },
+  {
+   "id": "s-llm-prompting-01",
+   "concept": "tech/llm/prompting",
+   "prompt": "Why does an example beat an instruction?",
+   "answer": "It fixes the format, the tone and the edge cases at once, without you having to name them. Two examples beat a paragraph of description."
+  },
+  {
+   "id": "s-llm-prompting-02",
+   "concept": "tech/llm/prompting",
+   "prompt": "What is the most reliable way to reduce a wrong answer?",
+   "answer": "Give it the material to answer from and permission to say it does not know. Most confident errors are the model filling a gap you did not fill."
+  },
+  {
+   "id": "s-llm-structured-01",
+   "concept": "tech/llm/structured",
+   "prompt": "Why ask for structure rather than prose?",
+   "answer": "Structure can be validated. Prose has to be parsed, and a parser for a model's prose is a source of silent failures forever."
+  },
+  {
+   "id": "s-llm-structured-02",
+   "concept": "tech/llm/structured",
+   "prompt": "What do you do when the structure comes back invalid?",
+   "answer": "Reject it and retry, rather than repairing it. A repaired object hides which field the model was unsure about."
+  },
+  {
+   "id": "s-llm-rag-01",
+   "concept": "tech/llm/rag",
+   "prompt": "What does retrieval actually fix?",
+   "answer": "The model not knowing your material and not knowing what happened recently. It does not fix reasoning, and it cannot fix a bad question."
+  },
+  {
+   "id": "s-llm-rag-02",
+   "concept": "tech/llm/rag",
+   "prompt": "Why is chunking the hardest part of retrieval?",
+   "answer": "A chunk has to be small enough to be a precise match and large enough to be understandable alone. Getting it wrong looks like a model problem."
+  },
+  {
+   "id": "s-llm-evals-01",
+   "concept": "tech/llm/evals",
+   "prompt": "Why is 'it looked good in a few tries' not an evaluation?",
+   "answer": "You remember the successes and change the prompt between attempts. Without a fixed set and a recorded score, every change is a guess."
+  },
+  {
+   "id": "s-llm-evals-02",
+   "concept": "tech/llm/evals",
+   "prompt": "What is the cheapest useful eval?",
+   "answer": "A file of twenty real inputs with the answer you would accept, run on every prompt change. It catches the regressions that matter."
+  },
+  {
+   "id": "s-llm-tools-01",
+   "concept": "tech/llm/tools",
+   "prompt": "What makes a good tool description?",
+   "answer": "It says when *not* to use it. Most bad tool calls are a model reaching for the only tool that sounded close."
+  },
+  {
+   "id": "s-llm-tools-02",
+   "concept": "tech/llm/tools",
+   "prompt": "Why does an agent loop need a hard stop?",
+   "answer": "Without one, a model that cannot make progress will try forever, at cost, and each step compounds the earlier mistake."
+  },
+  {
+   "id": "s-llm-safety-01",
+   "concept": "tech/llm/safety",
+   "prompt": "What is prompt injection, concretely?",
+   "answer": "Text from outside - a page, a document, a comment - containing instructions, which the model cannot distinguish from yours because both arrive as tokens."
+  },
+  {
+   "id": "s-llm-safety-02",
+   "concept": "tech/llm/safety",
+   "prompt": "What actually defends against it?",
+   "answer": "Never trusting the output to be authoritative. Validate what comes back against something the model cannot influence, and give it no capability it does not need."
+  },
+  {
+   "id": "s-llm-cost-01",
+   "concept": "tech/llm/cost",
+   "prompt": "What is the single biggest lever on cost?",
+   "answer": "Not sending the same tokens twice. A cached prefix is dramatically cheaper, so a stable prompt followed by variable input beats interleaving them."
+  },
+  {
+   "id": "s-llm-cost-02",
+   "concept": "tech/llm/cost",
+   "prompt": "When should work be batched rather than interactive?",
+   "answer": "When nobody is waiting. Batch pricing is substantially lower, and most content generation has no reader in the moment."
+  },
+  {
+   "id": "s-testing-why-01",
+   "concept": "tech/testing/why",
+   "prompt": "What is a test actually protecting?",
+   "answer": "Your ability to change the code later. A suite that does not let you refactor is a suite that describes the implementation instead of the behaviour."
+  },
+  {
+   "id": "s-testing-why-02",
+   "concept": "tech/testing/why",
+   "prompt": "When is a test not worth writing?",
+   "answer": "When it asserts something the type system already guarantees, or when it would only ever fail if you deliberately broke it."
+  },
+  {
+   "id": "s-testing-unit-01",
+   "concept": "tech/testing/unit",
+   "prompt": "What makes a unit test good rather than merely passing?",
+   "answer": "It fails for one reason, and the name says which. A test that can fail three ways tells you only that something is wrong."
+  },
+  {
+   "id": "s-testing-unit-02",
+   "concept": "tech/testing/unit",
+   "prompt": "Why is a mock a cost as well as a tool?",
+   "answer": "It encodes your belief about the collaborator. When the real one changes, the mock keeps agreeing with you and the suite stays green."
+  },
+  {
+   "id": "s-testing-fixtures-01",
+   "concept": "tech/testing/fixtures",
+   "prompt": "Why is a shared fixture across many tests a trap?",
+   "answer": "Each test grows a small requirement of it until nobody can change it. Build the smallest thing each test needs, in the test."
+  },
+  {
+   "id": "s-testing-fixtures-02",
+   "concept": "tech/testing/fixtures",
+   "prompt": "What is wrong with random test data?",
+   "answer": "A failure that cannot be reproduced is a failure nobody fixes. If you generate, record the seed and print it on failure."
+  },
+  {
+   "id": "s-testing-integration-01",
+   "concept": "tech/testing/integration",
+   "prompt": "What does an integration test catch that unit tests cannot?",
+   "answer": "Disagreement at the boundaries - the wire format, the schema, the assumption each side made about the other. That is where most real bugs live."
+  },
+  {
+   "id": "s-testing-integration-02",
+   "concept": "tech/testing/integration",
+   "prompt": "Why is a fake that is wrong in the direction of passing dangerous?",
+   "answer": "It makes a broken thing look correct. A fake database that returns before it has written will pass a test the real one fails."
+  },
+  {
+   "id": "s-testing-e2e-01",
+   "concept": "tech/testing/e2e",
+   "prompt": "Why keep end-to-end tests few?",
+   "answer": "They are slow, they fail for reasons unrelated to the change, and each one is expensive to diagnose. Cover the paths that cost money if broken."
+  },
+  {
+   "id": "s-testing-e2e-02",
+   "concept": "tech/testing/e2e",
+   "prompt": "What should an end-to-end test assert?",
+   "answer": "That the user's goal was achieved, in the user's terms. Asserting an internal detail there gives you the cost with none of the confidence."
+  },
+  {
+   "id": "s-testing-flakes-01",
+   "concept": "tech/testing/flakes",
+   "prompt": "Why is a flaky test worse than a missing one?",
+   "answer": "It trains everybody to re-run the suite. Once that habit exists, a real failure gets re-run too."
+  },
+  {
+   "id": "s-testing-flakes-02",
+   "concept": "tech/testing/flakes",
+   "prompt": "What causes most flakiness?",
+   "answer": "Time and order - a sleep that is usually long enough, or state left behind by another test. Both are fixable; retries are not a fix."
+  },
+  {
+   "id": "s-testing-coverage-01",
+   "concept": "tech/testing/coverage",
+   "prompt": "What does 100% coverage prove?",
+   "answer": "That every line ran. Not that any of it was checked - a test with no assertions covers everything it touches."
+  },
+  {
+   "id": "s-testing-coverage-02",
+   "concept": "tech/testing/coverage",
+   "prompt": "What is coverage genuinely useful for?",
+   "answer": "Finding whole areas nobody tests. As a target it becomes a number people game; as a map it points at real gaps."
+  },
+  {
+   "id": "s-ux-users-01",
+   "concept": "design/ux/users",
+   "prompt": "Why is 'everyone' the worst answer to who a product is for?",
+   "answer": "Every real decision - what to put first, what to leave out - needs somebody to be right for. Designing for everyone means deciding by preference instead."
+  },
+  {
+   "id": "s-ux-users-02",
+   "concept": "design/ux/users",
+   "prompt": "What is the difference between what people say and what they do?",
+   "answer": "People report intentions and remember charitably. Watching them attempt the task tells you where they hesitate, which is the thing you can fix."
+  },
+  {
+   "id": "s-ux-flows-01",
+   "concept": "design/ux/flows",
+   "prompt": "What is a task flow, and why draw it before a screen?",
+   "answer": "The sequence of steps toward one goal. Drawing it reveals steps that exist only because of how the system is built."
+  },
+  {
+   "id": "s-ux-flows-02",
+   "concept": "design/ux/flows",
+   "prompt": "What is the cost of one extra step in a flow?",
+   "answer": "A measurable fraction of people stop. It compounds, which is why removing a step usually beats improving one."
+  },
+  {
+   "id": "s-ux-hierarchy-01",
+   "concept": "design/ux/hierarchy",
+   "prompt": "What creates hierarchy besides size?",
+   "answer": "Weight, contrast, spacing and position. Space is the most underused - separating things says they are different more quietly than a line does."
+  },
+  {
+   "id": "s-ux-hierarchy-02",
+   "concept": "design/ux/hierarchy",
+   "prompt": "What is the sign that a screen has no hierarchy?",
+   "answer": "Everything is emphasised. When three things are bold, none of them is."
+  },
+  {
+   "id": "s-ux-type-01",
+   "concept": "design/ux/type",
+   "prompt": "Why does line length matter?",
+   "answer": "Past roughly 75 characters the eye loses its place returning to the next line. Wide text is not more efficient; it is harder to read."
+  },
+  {
+   "id": "s-ux-type-02",
+   "concept": "design/ux/type",
+   "prompt": "What does line height do for a paragraph?",
+   "answer": "Separates lines enough that they read as a block rather than a wall. Too much and they stop reading as one paragraph at all."
+  },
+  {
+   "id": "s-ux-colour-01",
+   "concept": "design/ux/colour",
+   "prompt": "Why must colour never be the only carrier of meaning?",
+   "answer": "Roughly eight percent of men cannot reliably distinguish red from green, and nobody can in bright sun. Pair colour with a word or a shape."
+  },
+  {
+   "id": "s-ux-colour-02",
+   "concept": "design/ux/colour",
+   "prompt": "What contrast ratio should body text meet?",
+   "answer": "At least 4.5:1 against its background. Large text can go to 3:1. Below that, people do not complain - they just stop reading."
+  },
+  {
+   "id": "s-ux-a11y-01",
+   "concept": "design/ux/a11y",
+   "prompt": "What is the minimum size for a touch target, and why?",
+   "answer": "About 44 points square. Smaller than a fingertip means misses, and misses are read as the app being broken rather than the target being small."
+  },
+  {
+   "id": "s-ux-a11y-02",
+   "concept": "design/ux/a11y",
+   "prompt": "Why is a screen reader test worth doing early?",
+   "answer": "It exposes anything that carries meaning only visually. Late, it means rebuilding structure; early, it is a label."
+  },
+  {
+   "id": "s-ux-research-01",
+   "concept": "design/ux/research",
+   "prompt": "How many people does a usability test need?",
+   "answer": "Five will find most of the serious problems. The value is in running it repeatedly, not in the sample being large."
+  },
+  {
+   "id": "s-ux-research-02",
+   "concept": "design/ux/research",
+   "prompt": "What is the most common mistake when running one?",
+   "answer": "Explaining what to do. The moment you help, you have stopped measuring whether it can be understood."
+  },
+  {
+   "id": "s-statistics-data-01",
+   "concept": "math/stats/data",
+   "prompt": "Why does the kind of a variable decide the analysis?",
+   "answer": "You can average a length and not a postcode. Treating a category coded as a number as a number is the commonest silent error in analysis."
+  },
+  {
+   "id": "s-statistics-data-02",
+   "concept": "math/stats/data",
+   "prompt": "What is the difference between a population and a sample?",
+   "answer": "The population is everyone you care about; the sample is who you measured. Every statistic is a guess about the first made from the second."
+  },
+  {
+   "id": "s-statistics-centre-01",
+   "concept": "math/stats/centre",
+   "prompt": "When does the mean mislead and the median not?",
+   "answer": "When the distribution has a long tail. One billionaire moves the mean income of a town and leaves the median where it was."
+  },
+  {
+   "id": "s-statistics-centre-02",
+   "concept": "math/stats/centre",
+   "prompt": "Why report spread alongside centre?",
+   "answer": "Two groups with the same average can be completely different. Without spread, the average is a claim with no error bars."
+  },
+  {
+   "id": "s-statistics-dist-01",
+   "concept": "math/stats/dist",
+   "prompt": "What does the normal distribution actually assume?",
+   "answer": "That the value is the sum of many small independent effects. Where that is not true - incomes, city sizes, file sizes - it is the wrong model."
+  },
+  {
+   "id": "s-statistics-dist-02",
+   "concept": "math/stats/dist",
+   "prompt": "Why is the shape of the distribution worth plotting before any test?",
+   "answer": "Most tests assume a shape. A histogram takes a second and rules out the analysis that would have been confidently wrong."
+  },
+  {
+   "id": "s-statistics-sampling-01",
+   "concept": "math/stats/sampling",
+   "prompt": "What is sampling error, and what is it not?",
+   "answer": "The variation from having measured some rather than all. It is not bias - a bigger sample shrinks error and leaves bias exactly where it was."
+  },
+  {
+   "id": "s-statistics-sampling-02",
+   "concept": "math/stats/sampling",
+   "prompt": "Why is a self-selected sample so dangerous?",
+   "answer": "The reason people opted in is usually related to what you are measuring. Size cannot fix it, and it usually hides the direction of the distortion."
+  },
+  {
+   "id": "s-statistics-inference-01",
+   "concept": "math/stats/inference",
+   "prompt": "What does a 95% confidence interval mean?",
+   "answer": "That the procedure captures the true value 95% of the time across repeated samples. It is a statement about the method, not about this one interval."
+  },
+  {
+   "id": "s-statistics-inference-02",
+   "concept": "math/stats/inference",
+   "prompt": "Why prefer an interval to a point estimate?",
+   "answer": "The interval carries the precision. A single number invites a confidence the data does not support."
+  },
+  {
+   "id": "s-statistics-testing-01",
+   "concept": "math/stats/testing",
+   "prompt": "What does a p-value actually say?",
+   "answer": "How surprising this data would be if there were no effect. It says nothing about how large the effect is or how likely your hypothesis is."
+  },
+  {
+   "id": "s-statistics-testing-02",
+   "concept": "math/stats/testing",
+   "prompt": "Why does testing many things at once inflate false positives?",
+   "answer": "At a 5% threshold, one test in twenty comes up positive by chance. Twenty comparisons make a finding almost certain even when nothing is happening."
+  },
+  {
+   "id": "s-statistics-regression-01",
+   "concept": "math/stats/regression",
+   "prompt": "What does a regression coefficient mean?",
+   "answer": "The expected change in the outcome per unit of that variable, holding the others fixed. The last clause is where most misreadings live."
+  },
+  {
+   "id": "s-statistics-regression-02",
+   "concept": "math/stats/regression",
+   "prompt": "Why does correlation not imply causation, in practice?",
+   "answer": "Something else may drive both, or the causation may run the other way. Only a design that intervenes - or very careful assumptions - separates them."
+  },
+  {
+   "id": "s-statistics-traps-01",
+   "concept": "math/stats/traps",
+   "prompt": "What is survivorship bias?",
+   "answer": "Studying only what remains. The planes that came back showed where a plane can be hit and still fly."
+  },
+  {
+   "id": "s-statistics-traps-02",
+   "concept": "math/stats/traps",
+   "prompt": "What is Simpson's paradox?",
+   "answer": "A trend that holds in every subgroup and reverses when they are pooled. It means the grouping variable was doing work you ignored."
+  },
+  {
+   "id": "s-money-budget-01",
+   "concept": "life/money/budget",
+   "prompt": "Why does writing down spending change it, before any decision?",
+   "answer": "Most overspending is unnoticed rather than chosen. Recurring charges and small frequent purchases are invisible until they are in one column."
+  },
+  {
+   "id": "s-money-budget-02",
+   "concept": "life/money/budget",
+   "prompt": "What is the difference between a fixed and a variable cost, and why care?",
+   "answer": "Fixed costs are decided once and paid forever. Cutting one is worth many months of restraint on a variable one."
+  },
+  {
+   "id": "s-money-buffer-01",
+   "concept": "life/money/buffer",
+   "prompt": "What is an emergency fund actually for?",
+   "answer": "So that a surprise does not become debt. Its job is availability, not return - it should be dull and instantly reachable."
+  },
+  {
+   "id": "s-money-buffer-02",
+   "concept": "life/money/buffer",
+   "prompt": "Why build the buffer before investing?",
+   "answer": "Without it, the first emergency forces you to sell, and forced selling tends to happen exactly when prices are low."
+  },
+  {
+   "id": "s-money-debt-01",
+   "concept": "life/money/debt",
+   "prompt": "Which debt should be paid first, mathematically?",
+   "answer": "The highest interest rate, regardless of balance. Every other ordering costs money in exchange for something psychological."
+  },
+  {
+   "id": "s-money-debt-02",
+   "concept": "life/money/debt",
+   "prompt": "Why is credit card debt in a different category?",
+   "answer": "The rate usually exceeds any plausible investment return, so paying it off is a guaranteed return nothing else can match."
+  },
+  {
+   "id": "s-money-compound-01",
+   "concept": "life/money/compound",
+   "prompt": "Why does starting early beat contributing more later?",
+   "answer": "Growth compounds on growth, so the earliest money is multiplied the most times. A decade of delay is rarely recovered by larger contributions."
+  },
+  {
+   "id": "s-money-compound-02",
+   "concept": "life/money/compound",
+   "prompt": "How does a 1% annual fee compound against you?",
+   "answer": "The same way returns compound for you. Over thirty years it can consume a quarter of the final balance."
+  },
+  {
+   "id": "s-money-invest-01",
+   "concept": "life/money/invest",
+   "prompt": "Why do most active funds underperform an index?",
+   "answer": "Fees, and the fact that all investors together hold the market. Beating it requires somebody else to lose, before costs."
+  },
+  {
+   "id": "s-money-invest-02",
+   "concept": "life/money/invest",
+   "prompt": "What does diversification actually reduce?",
+   "answer": "The risk specific to one company or sector. It cannot reduce the risk of the whole market falling, and nothing else can either."
+  },
+  {
+   "id": "s-money-risk-01",
+   "concept": "life/money/risk",
+   "prompt": "What decides how much risk is appropriate?",
+   "answer": "When you need the money and whether you would sell in a crash. A portfolio you abandon at the bottom is riskier than a duller one you keep."
+  },
+  {
+   "id": "s-money-risk-02",
+   "concept": "life/money/risk",
+   "prompt": "Why is volatility not the same as risk?",
+   "answer": "Volatility is movement; risk is not having the money when you need it. For a thirty-year horizon they are barely related."
+  },
+  {
+   "id": "s-money-tax-01",
+   "concept": "life/money/tax",
+   "prompt": "Why use a tax-advantaged account before a taxable one?",
+   "answer": "The tax saved is a guaranteed return, usually larger than any difference in what you invest in."
+  },
+  {
+   "id": "s-money-tax-02",
+   "concept": "life/money/tax",
+   "prompt": "What is the most commonly missed one?",
+   "answer": "An employer match, where it exists. It is an immediate return of the matched percentage and people leave it unclaimed."
+  },
+  {
+   "id": "s-money-insure-01",
+   "concept": "life/money/insure",
+   "prompt": "What should you insure?",
+   "answer": "Things you could not absorb - a house, a serious illness, your income if others depend on it. Not a phone screen."
+  },
+  {
+   "id": "s-money-insure-02",
+   "concept": "life/money/insure",
+   "prompt": "Why is a high deductible usually the better choice?",
+   "answer": "Insurance is priced to make a profit, so on average you lose by claiming often. Buy it for the catastrophe, not the inconvenience."
+  },
+  {
+   "id": "s-writing-reader-01",
+   "concept": "life/writing/reader",
+   "prompt": "What is the first question to answer before writing anything?",
+   "answer": "What the reader should be able to do afterwards. Everything that does not serve it is decoration, and now you can see which parts those are."
+  },
+  {
+   "id": "s-writing-reader-02",
+   "concept": "life/writing/reader",
+   "prompt": "Why is the curse of knowledge the hardest problem in writing?",
+   "answer": "Once you understand something you cannot remember not understanding it, so you skip the step that was hard. Readers experience that as a leap."
+  },
+  {
+   "id": "s-writing-structure-01",
+   "concept": "life/writing/structure",
+   "prompt": "Why does structure come before wording?",
+   "answer": "No sentence rescues the wrong order. Rewriting a paragraph that should not be there is the commonest way to waste an afternoon."
+  },
+  {
+   "id": "s-writing-structure-02",
+   "concept": "life/writing/structure",
+   "prompt": "What belongs in the first line?",
+   "answer": "The thing the reader needs even if they read nothing else. Building to a conclusion works in fiction and fails in everything else."
+  },
+  {
+   "id": "s-writing-sentences-01",
+   "concept": "life/writing/sentences",
+   "prompt": "What makes a sentence hard to read, mechanically?",
+   "answer": "Distance between the subject and its verb. The reader holds everything in between before knowing what happened."
+  },
+  {
+   "id": "s-writing-sentences-02",
+   "concept": "life/writing/sentences",
+   "prompt": "Why prefer the active voice, and when not to?",
+   "answer": "It names who did it, in fewer words. Use the passive when the actor is genuinely unknown or genuinely irrelevant."
+  },
+  {
+   "id": "s-writing-concrete-01",
+   "concept": "life/writing/concrete",
+   "prompt": "Why does a concrete noun beat an abstract one?",
+   "answer": "It can be pictured, so it is remembered and cannot hide a vague claim. 'Reduced load times by half' survives scrutiny; 'improved performance' does not."
+  },
+  {
+   "id": "s-writing-concrete-02",
+   "concept": "life/writing/concrete",
+   "prompt": "What is the test for an empty sentence?",
+   "answer": "Try asserting the opposite. If nobody would ever claim it, your sentence said nothing."
+  },
+  {
+   "id": "s-writing-cut-01",
+   "concept": "life/writing/cut",
+   "prompt": "What should be cut first?",
+   "answer": "Everything before the real first sentence. Most drafts spend a paragraph clearing their throat."
+  },
+  {
+   "id": "s-writing-cut-02",
+   "concept": "life/writing/cut",
+   "prompt": "Why is a shorter draft usually a better one?",
+   "answer": "Cutting forces you to decide what the point is. What survives is what you actually meant."
+  },
+  {
+   "id": "s-writing-evidence-01",
+   "concept": "life/writing/evidence",
+   "prompt": "What separates a claim from an assertion?",
+   "answer": "Something a reader could check. A number, a source, an example - anything that could have come out differently."
+  },
+  {
+   "id": "s-writing-evidence-02",
+   "concept": "life/writing/evidence",
+   "prompt": "Why does one strong example beat three weak ones?",
+   "answer": "Readers judge an argument by its weakest part. Adding a poor example lowers the whole thing."
+  },
+  {
+   "id": "s-writing-revise-01",
+   "concept": "life/writing/revise",
+   "prompt": "What does reading it aloud catch that reading does not?",
+   "answer": "Sentences you cannot finish in one breath, repeated words, and any rhythm that has gone flat. The ear notices what the eye forgives."
+  },
+  {
+   "id": "s-writing-revise-02",
+   "concept": "life/writing/revise",
+   "prompt": "Why leave time between writing and revising?",
+   "answer": "You reread what you meant instead of what you wrote. A day is enough to lose that, and losing it is the point."
+  }
+ ],
+ "exams": [
+  {
+   "id": "python",
+   "name": "Python",
+   "blurb": "the language, in the order it stops surprising you",
+   "concepts": [
+    {
+     "concept": "tech/python/values",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/python/collections",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/python/control",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/python/functions",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/python/errors",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/python/objects",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/python/modules",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/python/venv",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "js-ts",
+   "name": "JavaScript and TypeScript",
+   "blurb": "the language of the browser, and the types people bolt on",
+   "concepts": [
+    {
+     "concept": "tech/jsts/values",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/jsts/scope",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/jsts/objects",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/jsts/async",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/jsts/modules",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/jsts/ts-types",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/jsts/ts-narrow",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "android",
+   "name": "Android",
+   "blurb": "one phone, many states, and a process that can be killed",
+   "concepts": [
+    {
+     "concept": "tech/android/kotlin",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/android/lifecycle",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/android/compose",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/android/state",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/android/data",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/android/async",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/android/permissions",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/android/release",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "ios",
+   "name": "iOS and Swift",
+   "blurb": "the other phone, and the review queue in front of it",
+   "concepts": [
+    {
+     "concept": "tech/ios/swift",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/ios/optionals",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/ios/views",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/ios/state",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/ios/data",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/ios/concurrency",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/ios/release",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "cloud",
+   "name": "Cloud and AWS",
+   "blurb": "renting somebody else's computers without renting a surprise",
+   "concepts": [
+    {
+     "concept": "tech/cloud/model",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/cloud/compute",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/cloud/storage",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/cloud/network",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/cloud/iam",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/cloud/cost",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/cloud/iac",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "data-eng",
+   "name": "Data engineering",
+   "blurb": "moving data without quietly changing what it means",
+   "concepts": [
+    {
+     "concept": "tech/data-eng/sources",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/data-eng/modelling",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/data-eng/pipelines",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/data-eng/streaming",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/data-eng/quality",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/data-eng/warehouse",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/data-eng/orchestration",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "llm",
+   "name": "LLM engineering",
+   "blurb": "building on a model that is confident either way",
+   "concepts": [
+    {
+     "concept": "tech/llm/tokens",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/llm/prompting",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/llm/structured",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/llm/rag",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/llm/evals",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/llm/tools",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/llm/safety",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/llm/cost",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "testing",
+   "name": "Testing and QA",
+   "blurb": "what a test is for, and what it cannot tell you",
+   "concepts": [
+    {
+     "concept": "tech/testing/why",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/testing/unit",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/testing/fixtures",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/testing/integration",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/testing/e2e",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/testing/flakes",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "tech/testing/coverage",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "ux",
+   "name": "UX and interface design",
+   "blurb": "the part of a product a person actually meets",
+   "concepts": [
+    {
+     "concept": "design/ux/users",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "design/ux/flows",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "design/ux/hierarchy",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "design/ux/type",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "design/ux/colour",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "design/ux/a11y",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "design/ux/research",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "statistics",
+   "name": "Statistics",
+   "blurb": "how to be uncertain on purpose",
+   "concepts": [
+    {
+     "concept": "math/stats/data",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "math/stats/centre",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "math/stats/dist",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "math/stats/sampling",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "math/stats/inference",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "math/stats/testing",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "math/stats/regression",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "math/stats/traps",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "money",
+   "name": "Personal finance",
+   "blurb": "the small number of decisions that actually matter",
+   "concepts": [
+    {
+     "concept": "life/money/budget",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/money/buffer",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/money/debt",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/money/compound",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/money/invest",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/money/risk",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/money/tax",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/money/insure",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  },
+  {
+   "id": "writing",
+   "name": "Writing well",
+   "blurb": "being understood the first time",
+   "concepts": [
+    {
+     "concept": "life/writing/reader",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/writing/structure",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/writing/sentences",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/writing/concrete",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/writing/cut",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/writing/evidence",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    },
+    {
+     "concept": "life/writing/revise",
+     "weight": "core",
+     "papers_in_ten": 7,
+     "formats": []
+    }
+   ]
+  }
+ ]
+}

@@ -36,3 +36,13 @@ app/shots_err.txt
 #   app/test/shots/golden/*.png — the camera's 58 photographs. They are the
 #   record of what the app looked like; a golden you cannot diff is not a golden.
 #   Cargo.lock — this ships a binary, so the lock file is part of the build.
+
+# Signing. A keystore in a repository is a keystore anybody who clones it can
+# publish with — and an Android signing key must never change for the life of
+# the app, which makes it the worst possible thing to leak and the worst
+# possible thing to lose. Keep it off this machine as well as out of this repo.
+# See docs/runbooks/ship-it.md.
+*.jks
+*.keystore
+key.properties
+app/android/key.properties

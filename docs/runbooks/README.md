@@ -34,6 +34,7 @@ The two or three common failures and their fixes.
 | [`build-and-test.md`](build-and-test.md) | Build and test the Rust core, and check the extension wiring | **Written** |
 | [`run-on-android.md`](run-on-android.md) | Run the app on an emulator - the only harness that catches a dead tap | **Written** |
 | [`build-for-mobile.md`](build-for-mobile.md) | Build `libbrain.so` for the three Android ABIs, and build an APK small enough to send somebody | **Written** |
+| [`ship-it.md`](ship-it.md) | Get the app into somebody's hands, and eventually onto a store — including the one irreversible step | **Written** |
 | `add-a-capture-source.md` | Support a new site or content type in the extension | TODO |
 | `add-a-syllabus.md` | Add a new exam overlay onto the Concept DAG | TODO |
 | `add-a-concept.md` | Add or correct a Concept and its edges | TODO |
@@ -41,5 +42,4 @@ The two or three common failures and their fixes.
 | `debug-sync.md` | Diagnose a client that is out of date or diverged | TODO |
 | `add-an-op-type.md` | Extend the op schema (requires an ADR) | TODO |
 | `release-extension.md` | Ship to Chrome/Firefox stores | TODO |
-| `release-mobile.md` | Ship to App Store / Play Store | TODO |
 | `run-batch-generation.md` | Generate flashcards or explanations via the Batch API | TODO |
