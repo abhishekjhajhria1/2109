@@ -179,7 +179,8 @@ pub fn reconcile(
         let to = gap_end.unwrap_or(existing.len());
 
         for old_at in from..to {
-            if !taken[old_at] && same_paragraph(&existing[old_at].text, &incoming[new_at].text) {
+            if !taken[old_at] && same_paragraph(&existing[old_at].text, &incoming[new_at].text)
+            {
                 matched[new_at] = Some(old_at);
                 taken[old_at] = true;
                 break;
@@ -197,8 +198,8 @@ pub fn reconcile(
         if matched[new_at].is_some() {
             continue;
         }
-        if let Some(old_at) =
-            (0..existing.len()).find(|at| !taken[*at] && existing[*at].text == incoming[new_at].text)
+        if let Some(old_at) = (0..existing.len())
+            .find(|at| !taken[*at] && existing[*at].text == incoming[new_at].text)
         {
             matched[new_at] = Some(old_at);
             taken[old_at] = true;
@@ -369,8 +370,7 @@ mod tests {
     #[test]
     fn appending_a_sentence_keeps_the_block() {
         let existing = vec![block("a", 0, "Start from the base rate.")];
-        let incoming =
-            flat(&["Start from the base rate. Then multiply by the likelihood."]);
+        let incoming = flat(&["Start from the base rate. Then multiply by the likelihood."]);
 
         assert_eq!(ids(&reconcile(&existing, &incoming, minter())), ["a"]);
     }
@@ -438,8 +438,7 @@ mod tests {
     #[test]
     fn reconciling_twice_is_idempotent() {
         let existing = vec![block("a", 0, "First."), block("b", 1, "Second.")];
-        let incoming =
-            flat(&["Zeroth.", "First.", "Second, edited."]);
+        let incoming = flat(&["Zeroth.", "First.", "Second, edited."]);
 
         let once = reconcile(&existing, &incoming, minter());
         let after = apply(existing, &once);
@@ -512,7 +511,8 @@ mod tests {
 
     #[test]
     fn a_heading_becomes_the_parent_of_what_follows_it() {
-        let changes = reconcile(&[], &typed("# Ratios\n\nCompares two quantities.\n"), minter());
+        let changes =
+            reconcile(&[], &typed("# Ratios\n\nCompares two quantities.\n"), minter());
 
         assert_eq!(
             upserts(&changes),
@@ -527,8 +527,10 @@ mod tests {
     fn order_is_position_among_siblings_and_not_position_in_the_document() {
         // The whole reason order is per-parent: adding a bullet under one
         // heading must not renumber a single block under any other.
-        let changes = reconcile(&[], &typed("# A\n\n- one\n- two\n\n# B\n\n- three\n"), minter());
-        let orders: Vec<u32> = upserts(&changes).into_iter().map(|(_, _, order)| order).collect();
+        let changes =
+            reconcile(&[], &typed("# A\n\n- one\n- two\n\n# B\n\n- three\n"), minter());
+        let orders: Vec<u32> =
+            upserts(&changes).into_iter().map(|(_, _, order)| order).collect();
 
         // A(0) one(0) two(1) B(1) three(0)
         assert_eq!(orders, vec![0, 0, 1, 1, 0]);
@@ -538,9 +540,9 @@ mod tests {
     fn indenting_a_block_keeps_its_id() {
         // A move, not a replacement. If the id changed here, every highlight on
         // that paragraph would die because somebody pressed Tab.
-        let existing =
-            vec![block("a", 0, "About ratios."), block("b", 1, "A worked example.")];
-        let changes = reconcile(&existing, &typed("About ratios.\n\n  A worked example.\n"), minter());
+        let existing = vec![block("a", 0, "About ratios."), block("b", 1, "A worked example.")];
+        let changes =
+            reconcile(&existing, &typed("About ratios.\n\n  A worked example.\n"), minter());
 
         assert_eq!(
             upserts(&changes),

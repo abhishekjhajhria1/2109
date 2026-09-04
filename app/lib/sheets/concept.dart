@@ -122,6 +122,17 @@ class _ConceptSheetState extends State<ConceptSheet> {
           core.nameOf(v.concept),
           style: Typo.title(context).copyWith(color: p.ink),
         ),
+        // **What it is, before how the reader is doing at it.** A definition
+        // read after a recall percentage is a percentage about a word you did
+        // not know. Absent for most concepts, and the sheet closes up rather
+        // than leaving a gap — ADR-0034.
+        if (v.explanation != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            v.explanation!,
+            style: Typo.body.copyWith(color: p.inkSoft, height: 1.55),
+          ),
+        ],
         if (figures.isNotEmpty) ...[
           const SizedBox(height: 20),
           Wrap(spacing: 26, runSpacing: 16, children: figures),

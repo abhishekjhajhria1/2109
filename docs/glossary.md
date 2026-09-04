@@ -77,6 +77,15 @@ will not land yet. Deliberately the same test as `missing_prerequisites`, so the
 explainer and the review diagnosis can never tell a user two different stories
 about the same hole.
 
+**Explanation**
+A paragraph a curator wrote saying what one Concept **is**. Authored content: it
+lives on the Concept in the content bundle, ships with the app, and is the same
+for everybody on a release. **The opposite of a Workings page**, which is a
+query with no authored words in it - and the two are complementary, not
+alternatives: Workings says what an idea stands on and what runs on it, an
+Explanation says what it is. Most Concepts have none, and that is not a defect.
+Plain prose, no markup. See ADR-0034.
+
 ## Learning state
 
 **Card**

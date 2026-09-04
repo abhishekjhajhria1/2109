@@ -26,7 +26,7 @@ their substance is summarised in
 and 11.
 
 Surviving ADRs still link to them. Those links are dead and the numbers are
-**not** to be reused: 0034 is the next free number.
+**not** to be reused: 0035 is the next free number.
 
 ## Index
 
@@ -65,3 +65,4 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0031](0031-near-misses-are-suggestions-not-matches.md) | A near miss is a suggestion for the bundle, never a match | Accepted, no consumer yet |
 | 0032 | The window decides the layout, and a column has a maximum | **REMOVED 2 Sep 2026** — in the zip |
 | 0033 | The party, and what a friend may see | **REMOVED 2 Sep 2026** — in the zip |
+| [0034](0034-prose-in-the-content-bundle.md) | An explanation is a field on the concept, and does not bump the format | Accepted |

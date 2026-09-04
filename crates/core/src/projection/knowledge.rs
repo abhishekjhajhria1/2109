@@ -23,7 +23,9 @@
 //! not a field.
 
 use crate::deck::DeckCard;
-use crate::fsrs::{Budget, Effort, FitAll, Fitted, Grade, MemoryState, Params, Recalled, Rep, Trace};
+use crate::fsrs::{
+    Budget, Effort, FitAll, Fitted, Grade, MemoryState, Params, Recalled, Rep, Trace,
+};
 use crate::graph::ConceptGraph;
 use crate::ids::{BlockId, CardId, ConceptId};
 use crate::op::{EdgeKind, Op, OpKind, TouchDepth};
@@ -376,8 +378,7 @@ impl Projection for Knowledge {
                 // this is an ordered history, and the twenty weights that
                 // govern how a memory evolves can only be scored against the
                 // second one. See `Params::fit_all`.
-                let elapsed_days =
-                    state.last_review.map_or(0.0, |last| last.days_until(op.at));
+                let elapsed_days = state.last_review.map_or(0.0, |last| last.days_until(op.at));
                 let rep = Rep { elapsed_days, grade: *grade };
 
                 match self.traces.get_mut(card) {
@@ -395,7 +396,10 @@ impl Projection for Knowledge {
                                 .traces
                                 .iter()
                                 .min_by(|left, right| {
-                                    left.1.last.cmp(&right.1.last).then_with(|| left.0.cmp(right.0))
+                                    left.1
+                                        .last
+                                        .cmp(&right.1.last)
+                                        .then_with(|| left.0.cmp(right.0))
                                 })
                                 .map(|(id, _)| id.clone());
                             if let Some(stalest) = stalest {
@@ -785,12 +789,7 @@ impl Knowledge {
     pub fn weight_fit_progress(&self) -> (usize, usize, usize, usize) {
         let reviews: usize =
             self.traces.values().map(|chain| chain.reps.len().saturating_sub(1)).sum();
-        (
-            reviews,
-            self.traces.len(),
-            crate::fsrs::FIT_ALL_MINIMUM,
-            crate::fsrs::FIT_ALL_CARDS,
-        )
+        (reviews, self.traces.len(), crate::fsrs::FIT_ALL_MINIMUM, crate::fsrs::FIT_ALL_CARDS)
     }
 
     /// How many review outcomes are available to fit against.
@@ -1661,8 +1660,7 @@ mod tests {
     }
 
     #[test]
-    fn chains_are_rebuilt_identically(
-    ) {
+    fn chains_are_rebuilt_identically() {
         // I-2. Two rebuilds of one log must agree, or a fit performed after a
         // reload would reach different weights from one performed before it.
         let builder = deck_reviewed(6, 4);

@@ -27,6 +27,7 @@
                     │  oplog · projection · graph  │
                     │  fsrs  · syllabus   · roadmap│
                     │  lexicon · voice · ingest    │
+                    │  prose · deck · brief        │
                     │  blocks · sync · migrate     │
                     └───┬────────┬────────────┬────┘
                         │        │            │
@@ -102,6 +103,7 @@ is why "fast graph sync" is not a hard problem for us.
 | `core/projection/party` | Who else is here, and how much of the graph they may see. Holds no liveness — that is a server answer a surface caches, never an op. | **Done** — ADR-0033 |
 | `core/brief` | The AI port: what the core tells a model about a learner, and the closed set it will accept back. | **Done**, no transport — ADR-0030 |
 | `core/lexicon` | What a concept is called, and which concepts a stretch of text names. | **Done** — ADR-0026 |
+| `core/prose` | What a concept *is*: the authored explanation the bundle carries, if anybody wrote one. Stored and returned; never rendered. | **Done** — ADR-0034 |
 | `core/voice` | Live matching on a partial transcript, transcript cleanup, free-recall marking. | **Done** — ADR-0027 |
 | `core/ingest` | OCR lines with boxes → paragraphs in reading order. | **Done** — ADR-0027 |
 | `core/blocks` | Which block is which after an edit. Closes I-7. | **Done** |
@@ -112,7 +114,7 @@ is why "fast graph sync" is not a hard problem for us.
 | `core/migrate` | Version chain bringing stored ops forward. | **Done** |
 | `crates/wasm` | WASM boundary. Owns the wire format, holds no logic. | **Done** |
 | `extension/` | MV3 capture UI. No logic. | **Done** — unverified in a browser |
-| `app/` | *Deleted 2 Sep 2026.* Nine Flutter screens, the design system and 74 tests. In the zip; to be rebuilt from scratch. | **Gone** |
+| `app/` | Deleted 2 Sep 2026 and rebuilt from nothing over 2-3 Sep. Seven screens, the design system, the shell and the Dart side of the FFI boundary. Driven on an Android device against the real core. | **Done** — the old one is in the zip |
 | `content/` | The syllabus. Content, not user data. | **49 concepts, 92 cards, 3 exams** — the GMAT/GRE/CAT quant spine |
 | `server/` | Accounts, content, op relay, blobs, entitlement. | **Running** — no TLS, no rate limit, no billing |
 

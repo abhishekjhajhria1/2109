@@ -167,6 +167,19 @@ struct ConceptDto {
     /// existed, which is why it defaults rather than being required.
     #[serde(default)]
     aliases: Vec<String>,
+    /// What this idea *is*, in a paragraph a curator wrote - ADR-0034.
+    ///
+    /// Plain prose, paragraphs separated by blank lines, no other syntax. Most
+    /// concepts have none and that is not a defect: a syllabus has thousands
+    /// of them and every one of these is written by hand.
+    ///
+    /// Additive and optional, so this stays format 1 - the same judgement as
+    /// `cards` and `exams` above, and the reason it matters is sharper here.
+    /// A bundle at format 2 is *refused whole* by an installed build, so
+    /// bumping to announce a paragraph would trade a reader missing some prose
+    /// for a reader missing their entire syllabus.
+    #[serde(default)]
+    explanation: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
@@ -309,6 +322,10 @@ struct ConceptSheetDto {
     /// `missing_foundation`, `needs_repetition`, `not_struggling`, or null
     /// when no card here has been answered enough times to have a verdict.
     verdict: Option<String>,
+    /// What this idea is, if the bundle explains it - ADR-0034. Null is the
+    /// ordinary answer and means nobody has written one, not that the read
+    /// failed.
+    explanation: Option<String>,
 }
 
 /// One prerequisite, with its temperature.
@@ -391,6 +408,12 @@ struct LoadedDto {
     /// would otherwise meet as a concept that silently refuses to light up. A
     /// content check should fail on a non-zero count.
     ambiguous: usize,
+    /// How many concepts arrived with an explanation - ADR-0034.
+    ///
+    /// Reported like `named`, and low is not a failure. It is here so a
+    /// curator can see the number move, and so a bundle that loses its prose
+    /// to a typo'd key says so at load rather than at the first blank page.
+    explained: usize,
 }
 
 /// Replaces the concept graph from a content bundle.
@@ -415,6 +438,7 @@ pub fn load_content(session: &mut Session, content_json: &str) -> Result<String,
 
     let mut builder = brain_core::graph::ConceptGraph::builder();
     let mut lexicon = brain_core::lexicon::Lexicon::new();
+    let mut prose = brain_core::prose::Prose::new();
 
     for concept in &content.concepts {
         let id = ConceptId::new(&concept.id);
@@ -425,6 +449,20 @@ pub fn load_content(session: &mut Session, content_json: &str) -> Result<String,
         lexicon.insert(id.clone(), concept.title.clone().unwrap_or_default());
         for alias in &concept.aliases {
             lexicon.alias(&id, alias);
+        }
+
+        if let Some(explanation) = &concept.explanation {
+            // Refused rather than stored, so that `Prose::of` answering `None`
+            // means one thing only - nobody has written this yet. A blank
+            // string is a half-finished edit, and storing it would put an
+            // empty page in front of a reader who pressed a name.
+            if explanation.trim().is_empty() {
+                return Err(format!(
+                    "the explanation for {:?} is blank; leave the field out until                      there is something to say",
+                    concept.id
+                ));
+            }
+            prose.insert(id.clone(), explanation.trim());
         }
     }
 
@@ -492,11 +530,13 @@ pub fn load_content(session: &mut Session, content_json: &str) -> Result<String,
         exams: syllabi.exams().count(),
         named: lexicon.len(),
         ambiguous: lexicon.ambiguous().len(),
+        explained: prose.len(),
     };
     session.set_graph(graph);
     session.set_deck(deck);
     session.set_syllabus(syllabi);
     session.set_lexicon(lexicon);
+    session.set_prose(prose);
 
     encode(&loaded)
 }
@@ -1050,6 +1090,7 @@ pub fn concept(session: &Session, concept: &str, now_ms: f64) -> Result<String, 
             }
             .to_owned()
         }),
+        explanation: session.explanation(&id).map(str::to_owned),
     })
 }
 

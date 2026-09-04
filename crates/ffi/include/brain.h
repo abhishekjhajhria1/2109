@@ -356,7 +356,9 @@ char *brain_library(BrainHandle *handle);
 
 /* Everything one concept's sheet shows, in one call: the recall dial, what it
  * is built on with each prerequisite's own temperature, which exams test it,
- * and the verdict if a card here keeps being failed.
+ * the verdict if a card here keeps being failed, and the explanation the
+ * content bundle carries - null when nobody has written one, which is the
+ * ordinary answer (ADR-0034).
  *
  * One call rather than five, because the sheet opens on a tap. Answers for a
  * concept nobody has touched and for one not in the graph at all - an empty

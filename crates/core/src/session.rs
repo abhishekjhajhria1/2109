@@ -37,10 +37,10 @@ use crate::log::{Appended, LogError, MemoryLog, OpLog};
 use crate::migrate::{migrate, MigrationError};
 use crate::op::{AiPurpose, Feature, Op, PendingOp, Tone, TriageState};
 use crate::projection::{
-    Archetype, Calibration, Companion, DueCard, Facts, Knowledge, Library, Meter, Notice,
-    Page, Party, Projection, Projections, Rapport, Readiness, Suggestion, Temperature,
-    Workings,
+    Archetype, Calibration, Companion, DueCard, Facts, Knowledge, Library, Meter, Notice, Page,
+    Party, Projection, Projections, Rapport, Readiness, Suggestion, Temperature, Workings,
 };
+use crate::prose::Prose;
 use crate::roadmap::Roadmap;
 use crate::search::{Match, Ranked, Scope, Where};
 use crate::syllabus::{SyllabusSet, Weight};
@@ -130,6 +130,7 @@ pub struct Session {
     deck: CardDeck,
     syllabus: SyllabusSet,
     lexicon: Lexicon,
+    prose: Prose,
     studying: Vec<ExamId>,
 }
 
@@ -149,6 +150,7 @@ impl Session {
             deck: CardDeck::new(),
             syllabus: SyllabusSet::new(),
             lexicon: Lexicon::new(),
+            prose: Prose::new(),
             studying: Vec::new(),
         }
     }
@@ -185,6 +187,16 @@ impl Session {
     /// matches in prose. See [`crate::lexicon`] and ADR-0026.
     pub fn with_lexicon(mut self, lexicon: Lexicon) -> Self {
         self.lexicon = lexicon;
+        self
+    }
+
+    /// Attaches the authored explanations.
+    ///
+    /// Content, like the three above. Without it every concept is a name with
+    /// no paragraph behind it, which is what every published bundle was until
+    /// the format grew a place to put one. See [`crate::prose`].
+    pub fn with_prose(mut self, prose: Prose) -> Self {
+        self.prose = prose;
         self
     }
 
@@ -405,6 +417,25 @@ impl Session {
     /// What every concept is called, and how to find one in a sentence.
     pub fn lexicon(&self) -> &Lexicon {
         &self.lexicon
+    }
+
+    /// Replaces the authored explanations, as a syllabus update would.
+    pub fn set_prose(&mut self, prose: Prose) {
+        self.prose = prose;
+    }
+
+    /// What each concept means, for the concepts somebody has written about.
+    pub fn prose(&self) -> &Prose {
+        &self.prose
+    }
+
+    /// The explanation of one concept, if the loaded bundle carries one.
+    ///
+    /// The one answer, in the sense of ADR-0026: a surface asks here rather
+    /// than reading a file of its own, so two surfaces cannot explain the same
+    /// idea differently.
+    pub fn explanation(&self, concept: &ConceptId) -> Option<&str> {
+        self.prose.of(concept)
     }
 
     /// The op log.
@@ -1486,7 +1517,10 @@ impl Session {
             ),
             Where::Highlight(capture, highlight) => (
                 library.item(capture).map(|item| item.title.clone()).unwrap_or_default(),
-                library.highlight(highlight).map(|mark| mark.anchor.exact.clone()).unwrap_or_default(),
+                library
+                    .highlight(highlight)
+                    .map(|mark| mark.anchor.exact.clone())
+                    .unwrap_or_default(),
             ),
         };
 

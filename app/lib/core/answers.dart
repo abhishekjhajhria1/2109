@@ -350,6 +350,7 @@ class ConceptView {
     required this.missing,
     required this.examinedBy,
     required this.verdict,
+    required this.explanation,
   });
 
   factory ConceptView.parse(String json) {
@@ -379,6 +380,10 @@ class ConceptView {
             ExaminedBy(exam: _str(row, 'exam'), weight: _str(row, 'weight')),
       ],
       verdict: Verdict.parse(m['verdict'] as String?),
+      // Null is the ordinary answer: most concepts in a syllabus of thousands
+      // have no paragraph written about them yet. Absent and blank are the same
+      // thing here because the loader refuses a blank one — see ADR-0034.
+      explanation: (m['explanation'] as String?)?.trim(),
     );
   }
 
@@ -414,6 +419,13 @@ class ConceptView {
 
   /// The core's diagnosis, when a card here has earned an actionable one.
   final Verdict? verdict;
+
+  /// What this idea *is*, in a paragraph, when the content bundle explains it.
+  ///
+  /// The one answer — ADR-0034. No surface holds prose of its own, so the
+  /// curious pages, this sheet and anything built later all say the same thing
+  /// about the same concept.
+  final String? explanation;
 
   /// Whether any card here has ever been answered. Gates the recall and
   /// last-seen figures: null there means never met, not perfectly forgotten.

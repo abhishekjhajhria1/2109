@@ -65,10 +65,12 @@ to enable everything.
 | App stack | Rust core + Flutter (Windows/macOS/Linux/iOS/Android) | [0002](docs/adr/0002-rust-core-three-surfaces.md) |
 | Rust bridge | `flutter_rust_bridge` v2 | [0002](docs/adr/0002-rust-core-three-surfaces.md) |
 | Core targets | WASM (extension) / FFI (Flutter) / native (server) | [0002](docs/adr/0002-rust-core-three-surfaces.md) |
+| What ships to a phone | **Per-ABI APKs, never the fat one.** One APK carrying all three architectures is 75.7 MB and two thirds of it is libraries the device cannot run; the arm64 split is 28.9 MB. ML Kit stays *bundled* inside that (11 MB) so a screenshot can be read with no network. See `docs/runbooks/build-for-mobile.md`. | |
 | Backend | Rust, `tiny_http`, append-only files. **Not** axum and not Postgres — see ADR-0020 and the note in `crates/server/Cargo.toml`. pgvector when there is something to embed. | [0020](docs/adr/0020-a-file-not-a-database.md) |
 | Accounts | Argon2id passwords, opaque session tokens stored hashed, one append-only file. The user id is a random `u_…`, never the email. | [0022](docs/adr/0022-accounts-content-and-entitlement.md) |
 | Entitlement | **Server-side, never an op.** The log is client-writable, so a `TierChanged` op would have been a free upgrade for anybody who read the schema. | [0022](docs/adr/0022-accounts-content-and-entitlement.md) |
 | Content delivery | Bundled in the app as the offline floor, served from `/v1/content` and cached by the sha256 of its own bytes. A syllabus fix ships without an app store review. | [0022](docs/adr/0022-accounts-content-and-entitlement.md) |
+| Explanations, and when the format bumps | Prose about a concept is a field **on the concept** in the content bundle, held by the core and answered on `brain_concept`, so no surface ships prose of its own. Additive optional fields do **not** bump `format`: the number is a refusal, not a changelog, and an old build refuses a newer bundle whole. Bump only when an old build would be *wrong*, not merely *poorer*. | [0034](docs/adr/0034-prose-in-the-content-bundle.md) |
 | Graph storage | Adjacency table in Postgres. **Not** a graph DB - per-user graphs are 1k-100k nodes and fit in client memory. Layout computed client-side. | |
 | Source of truth | Append-only op log; everything else is a rebuildable projection | [0001](docs/adr/0001-append-only-op-log.md) |
 | Sync | Delta pull by sequence number. Local SQLite on every client. **No CRDTs in v1.** | [0001](docs/adr/0001-append-only-op-log.md) |

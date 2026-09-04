@@ -264,7 +264,11 @@ impl Projection for Index {
             }
 
             OpKind::BlockUpserted { note, block, text, .. } => {
-                self.write(Where::Block(note.clone(), block.clone()), &markdown::plain(text), 1);
+                self.write(
+                    Where::Block(note.clone(), block.clone()),
+                    &markdown::plain(text),
+                    1,
+                );
             }
 
             OpKind::BlockRemoved { block } => {
@@ -380,8 +384,11 @@ impl Index {
     /// identically - which happens constantly in a small corpus - come out the
     /// same way on every device (I-9).
     pub fn look(&self, query: &str, scope: Scope, limit: usize) -> Vec<Ranked> {
-        let words: Vec<String> =
-            normalise(query).split(' ').filter(|word| !word.is_empty()).map(str::to_owned).collect();
+        let words: Vec<String> = normalise(query)
+            .split(' ')
+            .filter(|word| !word.is_empty())
+            .map(str::to_owned)
+            .collect();
 
         if words.is_empty() || self.lengths.is_empty() || limit == 0 {
             return Vec::new();
@@ -490,7 +497,7 @@ impl Index {
                     continue;
                 }
                 let candidate = (distance, usize::MAX - docs.len(), found.clone());
-                if best.as_ref().is_none_or(|held| candidate < *held) {
+                if best.as_ref().map_or(true, |held| candidate < *held) {
                     best = Some(candidate);
                 }
             }
@@ -534,8 +541,8 @@ fn number(word: &str) -> Vec<String> {
 
     if length >= 3 && !word.ends_with('s') {
         out.push(format!("{word}s"));
-        if word.ends_with('y') {
-            out.push(format!("{}ies", &word[..word.len() - 1]));
+        if let Some(stem) = word.strip_suffix('y') {
+            out.push(format!("{stem}ies"));
         }
         if word.ends_with('x') || word.ends_with("ch") || word.ends_with("sh") {
             out.push(format!("{word}es"));
@@ -573,8 +580,7 @@ fn edits(left: &str, right: &str, cap: usize) -> usize {
 
         for j in 1..=b.len() {
             let cost = usize::from(a[i - 1] != b[j - 1]);
-            let mut value =
-                (current[j - 1] + 1).min(prev[j] + 1).min(prev[j - 1] + cost);
+            let mut value = (current[j - 1] + 1).min(prev[j] + 1).min(prev[j - 1] + cost);
 
             if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
                 value = value.min(prev2[j - 2] + 1);
@@ -632,7 +638,7 @@ pub fn excerpt(text: &str, matched: &[String], characters: usize) -> String {
     }
 
     if start > 0 {
-        out.insert_str(0, "…");
+        out.insert(0, '…');
     }
     if out.split_whitespace().count() + start < words.len() {
         out.push('…');
@@ -754,8 +760,10 @@ mod tests {
         let index = corpus().build();
 
         // "ratio" is in b1; "ratios" is the note title and in b2.
-        assert!(found(&index, "ratio").contains(&Where::Block(NoteId::new("n1"), BlockId::new("b2"))));
-        assert!(found(&index, "quantity").contains(&Where::Block(NoteId::new("n1"), BlockId::new("b1"))));
+        assert!(found(&index, "ratio")
+            .contains(&Where::Block(NoteId::new("n1"), BlockId::new("b2"))));
+        assert!(found(&index, "quantity")
+            .contains(&Where::Block(NoteId::new("n1"), BlockId::new("b1"))));
     }
 
     #[test]
@@ -804,8 +812,10 @@ mod tests {
         // a word somebody deleted an hour ago.
         let index = corpus().block("n1", "b1", "Nothing about that subject at all.").build();
 
-        assert!(!found(&index, "compares").contains(&Where::Block(NoteId::new("n1"), BlockId::new("b1"))));
-        assert!(found(&index, "subject").contains(&Where::Block(NoteId::new("n1"), BlockId::new("b1"))));
+        assert!(!found(&index, "compares")
+            .contains(&Where::Block(NoteId::new("n1"), BlockId::new("b1"))));
+        assert!(found(&index, "subject")
+            .contains(&Where::Block(NoteId::new("n1"), BlockId::new("b1"))));
     }
 
     #[test]
@@ -818,8 +828,9 @@ mod tests {
 
     #[test]
     fn a_removed_highlight_leaves_the_index() {
-        let index =
-            corpus().push(OpKind::HighlightRemoved { highlight: HighlightId::new("h1") }).build();
+        let index = corpus()
+            .push(OpKind::HighlightRemoved { highlight: HighlightId::new("h1") })
+            .build();
 
         assert!(found(&index, "variance").is_empty());
     }
@@ -896,7 +907,8 @@ mod tests {
 
     #[test]
     fn an_excerpt_is_cut_around_the_word_that_matched() {
-        let text = "The first part is filler. The standard deviation measures spread. More filler.";
+        let text =
+            "The first part is filler. The standard deviation measures spread. More filler.";
         let cut = excerpt(text, &["deviation".to_owned()], 48);
 
         assert!(cut.contains("deviation"), "got {cut}");

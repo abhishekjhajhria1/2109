@@ -1289,3 +1289,43 @@ must not have neither.
 
 **See:** `app/lib/screens/you.dart`, `_Routine._lengths`;
 `crates/wire/src/lib.rs`, the `None` arm of `routine`.
+
+### There are two copies of the content, and the tests read the one nobody installs
+**Looks like:** a duplicated directory somebody forgot to delete. `content/` and
+`app/content/` hold the same four bundles, byte for byte.
+
+**Actually:** Flutter will not take an asset directory above the package, so
+`pubspec.yaml` can only name `content/` *inside* `app/`. The canonical copy is
+the one at the repo root, because that is what `crates/wire/tests` reads and
+what a server would serve.
+
+The trap is the direction of the failure. Edit `content/gmat-quant.json`, fix a
+wrong prerequisite, run the whole Rust suite: it goes green **against your fix**,
+and the app ships the file from before it. Nothing about the app would look
+wrong, because the old file is perfectly valid content.
+
+**If you change it:** copy both, always. `the_content_the_app_ships_is_the_content_these_tests_read`
+is what makes forgetting loud rather than silent — it compares the bytes of both
+directories and names the file that drifted.
+
+**See:** I-41; `crates/wire/tests/bundles.rs`; `app/pubspec.yaml`, the `assets:`
+block.
+
+### An explanation is content, and a workings page has none
+**Looks like:** two features that overlap and should be merged — a concept has a
+`explanation` in the bundle *and* a `brain_workings` page, both about "what this
+idea is".
+
+**Actually:** they are opposites and complementary. A workings page is a
+**query** — what this stands on, what it is made of, what illustrates it, every
+line drawn at *this* reader's temperature — and it contains no authored words at
+all. An explanation is **authored prose**, the same for everybody on a release,
+and it says what the thing is rather than where it sits.
+
+**If you change it:** generating a workings page into prose would make the
+graph's answer un-recomputable and per-user, and putting structure into an
+explanation would make the moat a thing a curator writes 191 times instead of a
+thing the DAG produces for free.
+
+**See:** ADR-0034, ADR-0013; `crates/core/src/prose.rs`; the glossary entries
+for **Workings** and **Explanation**.

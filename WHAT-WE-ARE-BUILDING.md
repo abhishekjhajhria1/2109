@@ -1072,27 +1072,38 @@ points and vocabulary, never as a content source.
 
 ### What exists
 
-`content/gmat-quant.json` — **49 concepts, 66 edges, 92 cards**, covering the
-arithmetic and algebra spine of GMAT Quant: the part where prerequisite order is
-uncontroversial. **Deliberately small and correct rather than large and
-plausible.**
+Four bundles, concatenated by the app into one graph before the core reads any
+of it — **191 concepts, 197 edges, 376 cards, 17 exams**:
 
-Three exams weighted over that spine: **GMAT Focus (41 concepts, no geometry),
-GRE Quant (48), CAT Quant (48)**. The weights are honest bands taken from how
-these exams are generally understood, not a paper-by-paper count, and
-`papers_in_ten` says so.
+| File | Holds |
+|---|---|
+| `gmat-quant.json` | 49 concepts, 66 edges, 92 cards: the arithmetic and algebra spine of GMAT Quant, the part where prerequisite order is uncontroversial. Weighted for **GMAT Focus (41 concepts, no geometry), GRE Quant (48), CAT Quant (48)** — honest bands from how these exams are generally understood, not a paper-by-paper count, and `papers_in_ten` says so |
+| `tech-roles.json` | 53 concepts, 4 roadmaps |
+| `roadmaps.json` | 56 concepts, 10 more roadmaps — frontend, backend, DevOps, databases, CS fundamentals, ML, security, git, product, data analysis |
+| `curious.json` | 33 concepts in eight areas, **no exam overlay at all** — in every graph and in nobody's syllabus, which is what makes it the curious half. The only bundle with prose: all 33 carry an `explanation` |
 
-`cargo test -p brain-wire` loads the real file and requires it to be acyclic,
-have a learning order, name no concept it has not declared, and give a reader
-with no history a page with something on it.
+**Deliberately small and correct rather than large and plausible.**
+
+`cargo test -p brain-wire` loads the real files — `content.rs` for gmat-quant
+specifically, `bundles.rs` for **every bundle in the directory, concatenated the
+way the app concatenates them**. Between them they require the shipped graph to
+be acyclic, to have a learning order, to name no concept it has not declared, to
+have no id claimed by two bundles, and to hand back every explanation it carries
+through the boundary a surface reads.
 
 **Content is loaded, not logged** (ADR-0021). It is not user data and never
-enters the op log.
+enters the op log. **An explanation is a field on the concept** (ADR-0034), so
+no surface holds prose of its own — and adding it did **not** bump `format`,
+because the format number is a refusal rather than a changelog: bump only when
+an old build reading the new bundle would be *wrong*, not merely *poorer*.
 
 ### What does not exist
 
-The rest of quant, all of verbal, all of DILR and data insights, every word of
-explainer prose, and UPSC entirely. `ExampleOf` and `PartOf` edges barely exist
+The rest of quant, all of verbal, all of DILR and data insights, and UPSC
+entirely. **Explainer prose exists for 33 concepts of 191** — all of them in
+`curious.json`, none in any syllabus — so a Workings page for a GMAT concept
+still draws structure and temperature around a name with no paragraph under it.
+`ExampleOf` and `PartOf` edges barely exist
 in the data — the DAG is almost entirely `Requires` — so most Workings pages
 render two of their four sections. The page is honest about a thin graph; it
 cannot make it less thin.
@@ -1146,6 +1157,7 @@ invariant with no test is a wish.
 | I-38 | The party is ordered alphabetically and by nothing else, at any length. |
 | I-39 | Nothing of a reader's graph leaves the device until an op says so. |
 | I-40 | No unbidden surface may draw another person's knowledge. |
+| I-41 | The content the app ships is byte-identical to the content the tests read. |
 
 ---
 

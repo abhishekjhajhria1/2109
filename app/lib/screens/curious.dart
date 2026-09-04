@@ -11,20 +11,15 @@
 /// schedule and nothing claims you have learned anything. The star is warm
 /// because you met the idea, which is all `Seen` has ever meant.
 ///
-/// ## Why the prose is in a file the surface reads
+/// ## Where the prose comes from
 ///
-/// The core's content format has no field for an explanation — concepts carry a
-/// title, cards carry a prompt and an answer, and that is all. Adding prose is a
-/// content-format bump and an ADR. Until then the explanations live beside the
-/// bundle in `content/curious-pages.json` and are read here. **This is a
-/// stand-in and should not spread**: nothing else on any surface may hold
-/// content, and the moment a second kind of prose wants a home the format
-/// should grow instead.
+/// The core, like every other thing on every other screen. An explanation is a
+/// field on the concept in the content bundle and the core answers with it on
+/// `brain_concept` — ADR-0034. This screen held its own file of pages for one
+/// day, said in this comment that it was a stand-in, and the format grew before
+/// a second surface copied it.
 library;
 
-import 'dart:convert';
-
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -51,40 +46,6 @@ const List<(String, String)> curiousAreas = [
   ('world/signal', 'Signals and secrets'),
   ('world/money', 'Money and people'),
 ];
-
-/// The explanations, loaded once.
-///
-/// Cached in a static rather than fetched per screen: it is a small asset that
-/// never changes at runtime, and re-reading it on every open would make opening
-/// a page an async operation for no reason.
-class CuriousPages {
-  static Map<String, String>? _pages;
-
-  static Future<Map<String, String>> load() async {
-    final Map<String, String>? had = _pages;
-    if (had != null) return had;
-    try {
-      final Object? parsed = jsonDecode(
-        await rootBundle.loadString('content/curious-pages.json'),
-      );
-      final Object? pages =
-          parsed is Map<String, dynamic> ? parsed['pages'] : null;
-      final Map<String, String> read = <String, String>{};
-      if (pages is Map<String, dynamic>) {
-        pages.forEach((String id, Object? text) {
-          if (text is String) read[id] = text;
-        });
-      }
-      return _pages = read;
-    } on Object {
-      // An app that cannot read its own explanations still runs; the list is
-      // drawn and the pages say so.
-      return _pages = const <String, String>{};
-    }
-  }
-
-  static String? of(String conceptId) => _pages?[conceptId];
-}
 
 /// How the curious half is opened, from wherever.
 ///
@@ -252,36 +213,28 @@ class CuriousSheet extends StatefulWidget {
 
 class _CuriousSheetState extends State<CuriousSheet> {
   String? _page;
-  bool _loaded = false;
   bool _recorded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _open();
-  }
-
-  Future<void> _open() async {
-    final Map<String, String> pages = await CuriousPages.load();
-    if (!mounted) return;
-    setState(() {
-      _page = pages[widget.concept];
-      _loaded = true;
-    });
-  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_recorded) return;
     _recorded = true;
+
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    final DateTime now = DateTime.now();
+
+    // `brain_concept` is a synchronous FFI read, like the concept sheet's, so
+    // the page is here before the first frame and there is no loading state to
+    // draw. Read once rather than on every rebuild this sheet is subject to.
+    final String? json = host?.brain?.concept(widget.concept, now);
+    if (json != null) _page = ConceptView.parse(json).explanation;
+
     // **Opening is meeting it.** There is no scroll threshold and no timer,
     // because both would be guesses dressed as measurements, and `Seen` is the
     // shallowest depth there is — it claims only that the idea was in front of
     // you.
-    CoreHost.maybeActOn(
-      context,
-    )?.act((brain) => brain.readConcept(widget.concept, DateTime.now()));
+    host?.act((brain) => brain.readConcept(widget.concept, now));
   }
 
   @override
@@ -297,9 +250,7 @@ class _CuriousSheetState extends State<CuriousSheet> {
         ),
         const SizedBox(height: 16),
         Text(
-          _loaded
-              ? (_page ?? 'There is no explanation for this one yet.')
-              : '…',
+          _page ?? 'There is no explanation for this one yet.',
           style: Typo.body.copyWith(color: p.ink, height: 1.55),
         ),
         const SizedBox(height: 18),

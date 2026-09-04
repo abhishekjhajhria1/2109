@@ -449,13 +449,18 @@ mod tests {
         }
 
         fn titled(self, day: i64, note: &str, title: &str) -> Self {
-            self.push(
-                day,
-                OpKind::NoteTitled { note: NoteId::new(note), title: title.into() },
-            )
+            self.push(day, OpKind::NoteTitled { note: NoteId::new(note), title: title.into() })
         }
 
-        fn block(self, day: i64, note: &str, id: &str, parent: Option<&str>, order: u32, text: &str) -> Self {
+        fn block(
+            self,
+            day: i64,
+            note: &str,
+            id: &str,
+            parent: Option<&str>,
+            order: u32,
+            text: &str,
+        ) -> Self {
             self.push(
                 day,
                 OpKind::BlockUpserted {
@@ -567,14 +572,18 @@ mod tests {
         // A partial pull can end between two ops. Losing somebody's title
         // because it stopped one op early would be indefensible.
         let notes = Builder::new().titled(0, "n1", "Ratios").build();
-        assert_eq!(notes.page(&NoteId::new("n1")).expect("started").title.as_deref(), Some("Ratios"));
+        assert_eq!(
+            notes.page(&NoteId::new("n1")).expect("started").title.as_deref(),
+            Some("Ratios")
+        );
     }
 
     #[test]
     fn a_note_with_no_title_has_no_title_rather_than_a_placeholder() {
         // "Untitled" is a thing a surface draws, not a thing the core claims.
         // A note genuinely called "Untitled" has to be distinguishable.
-        let notes = Builder::new().note(0, "n1").block(0, "n1", "b1", None, 0, "just text").build();
+        let notes =
+            Builder::new().note(0, "n1").block(0, "n1", "b1", None, 0, "just text").build();
         let page = notes.page(&NoteId::new("n1")).expect("exists");
 
         assert_eq!(page.title, None);
@@ -608,9 +617,7 @@ mod tests {
 
     #[test]
     fn a_link_to_a_note_that_does_not_exist_is_a_thing_to_write_not_an_error() {
-        let notes = nested()
-            .block(0, "n1", "b5", None, 9, "see also [[Percentages]]")
-            .build();
+        let notes = nested().block(0, "n1", "b5", None, 9, "see also [[Percentages]]").build();
 
         assert_eq!(notes.wanted(), vec!["Percentages".to_owned()]);
     }

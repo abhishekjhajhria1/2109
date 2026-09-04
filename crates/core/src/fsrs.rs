@@ -316,22 +316,22 @@ const WEIGHT_BOUNDS: [(f64, f64); 21] = [
     (0.001, 100.0),
     (0.001, 100.0),
     (0.001, 100.0),
-    (1.0, 10.0),   // w4: initial difficulty intercept
-    (0.001, 4.0),  // w5: initial difficulty curvature
-    (0.001, 4.0),  // w6: difficulty step per grade
-    (0.001, 0.75), // w7: mean reversion strength
-    (0.0, 4.5),    // w8: stability gain scale
-    (0.0, 0.8),    // w9: diminishing return on stability
-    (0.001, 3.5),  // w10: spacing-effect strength
-    (0.001, 5.0),  // w11: post-lapse recovery scale
-    (0.001, 0.25), // w12: post-lapse difficulty penalty
-    (0.001, 0.9),  // w13: post-lapse stability exponent
-    (0.0, 4.0),    // w14: post-lapse retrievability term
-    (0.0, 1.0),    // w15: hard penalty
-    (1.0, 6.0),    // w16: easy bonus
-    (0.0, 2.0),    // w17: same-day gain scale
-    (0.0, 2.0),    // w18: same-day grade offset
-    (0.0, 0.8),    // w19: same-day damping by stability
+    (1.0, 10.0),                // w4: initial difficulty intercept
+    (0.001, 4.0),               // w5: initial difficulty curvature
+    (0.001, 4.0),               // w6: difficulty step per grade
+    (0.001, 0.75),              // w7: mean reversion strength
+    (0.0, 4.5),                 // w8: stability gain scale
+    (0.0, 0.8),                 // w9: diminishing return on stability
+    (0.001, 3.5),               // w10: spacing-effect strength
+    (0.001, 5.0),               // w11: post-lapse recovery scale
+    (0.001, 0.25),              // w12: post-lapse difficulty penalty
+    (0.001, 0.9),               // w13: post-lapse stability exponent
+    (0.0, 4.0),                 // w14: post-lapse retrievability term
+    (0.0, 1.0),                 // w15: hard penalty
+    (1.0, 6.0),                 // w16: easy bonus
+    (0.0, 2.0),                 // w17: same-day gain scale
+    (0.0, 2.0),                 // w18: same-day grade offset
+    (0.0, 0.8),                 // w19: same-day damping by stability
     (W20_RANGE.0, W20_RANGE.1), // w20: curve shape
 ];
 
@@ -340,9 +340,8 @@ const WEIGHT_BOUNDS: [(f64, f64); 21] = [
 /// All twenty-one, swept low to high. The order is fixed rather than sorted by
 /// sensitivity because coordinate descent's answer depends on it, and a fixed
 /// order is the same on every device (I-24) where a data-dependent one is not.
-const TRAINABLE: [usize; 21] = [
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-];
+const TRAINABLE: [usize; 21] =
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 
 /// One trace in every this many is held out and never trained on.
 ///
@@ -1496,7 +1495,9 @@ mod tests {
     /// property is the one that matters, and it is the one a sweep does not
     /// have.
     fn roll_at(index: usize) -> f64 {
-        let mut z = (index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(0x2545_F491_4F6C_DD1D);
+        let mut z = (index as u64)
+            .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            .wrapping_add(0x2545_F491_4F6C_DD1D);
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
         z ^= z >> 31;
@@ -1558,7 +1559,11 @@ mod tests {
 
         let alone = Trace { reps: vec![Rep { elapsed_days: 0.0, grade: Grade::Good }] };
         assert_eq!(alone.scorable(), 0);
-        assert_eq!(params().loss_over(&[&alone]), None, "nothing to score is not a loss of zero");
+        assert_eq!(
+            params().loss_over(&[&alone]),
+            None,
+            "nothing to score is not a loss of zero"
+        );
     }
 
     #[test]
@@ -1601,7 +1606,11 @@ mod tests {
         // I-29, the half a threshold gets wrong dangerously. Twenty weights
         // fitted to a fortnight are twenty coincidences.
         let thin = chains(&unusual(), 10, 6);
-        assert_eq!(params().fit_all(&thin, Effort::default()), None, "ten cards is not a memory");
+        assert_eq!(
+            params().fit_all(&thin, Effort::default()),
+            None,
+            "ten cards is not a memory"
+        );
 
         // Enough reviews, far too few cards: four hundred reviews over five
         // cards describes five items, not a person.

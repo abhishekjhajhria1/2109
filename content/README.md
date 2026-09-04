@@ -15,8 +15,8 @@ One JSON file, read by two different things for two different reasons:
 
 | Reader | Takes | Why |
 |---|---|---|
-| `brain-core`, via `brain_load_content` | `concepts[].id`, `edges`, `cards`, `exams[].concepts` | The graph, the deck, and each exam's weighting. It never renders anything, so it has no room for a display name and should not grow one. |
-| The surface (`app/lib/content/`) | `concepts[].id`, `concepts[].title`, `exams[].id`, `exams[].name`, `exams[].blurb` | Names to show. |
+| `brain-core`, via `brain_load_content` | everything except `exams[].name` and `exams[].blurb` | The graph, the deck, each exam's weighting, what every concept is **called** (ADR-0026, because the core has to match prose against names) and what each one **is** (ADR-0034). It stores and returns those strings; it renders nothing. |
+| The surface (`app/lib/core/view.dart`) | `exams[].id`, `exams[].name`, `exams[].blurb` | The picker's display names, which are the one thing the core drops. Everything else it needs, it asks the core for. |
 
 One file, two readers, and no second source of truth about which concepts
 exist. A title present here for an id the core rejects is caught by
@@ -25,7 +25,14 @@ exist. A title present here for an id the core rejects is caught by
 ```json
 {
   "format": 1,
-  "concepts": [{ "id": "quant/arithmetic/fractions", "title": "Fractions" }],
+  "concepts": [
+    {
+      "id": "quant/arithmetic/fractions",
+      "title": "Fractions",
+      "aliases": ["fraction", "vulgar fraction"],
+      "explanation": "A fraction is a division that has not been carried out yet..."
+    }
+  ],
   "edges": [
     { "from": "quant/arithmetic/fractions", "kind": "requires", "to": "quant/arithmetic/ratio-proportion" }
   ],
@@ -55,9 +62,32 @@ exist. A title present here for an id the core rejects is caught by
 }
 ```
 
-`cards` and `exams` are both optional. A bundle published before either existed
-still loads — a reader on one simply has no deck, or no exam to pick, which is
-exactly where they already were. That is why neither bumped `format`.
+`cards`, `exams`, `aliases` and `explanation` are all optional. A bundle
+published before any of them existed still loads — a reader on one simply has no
+deck, no exam to pick, or no paragraph under a name, which is exactly where they
+already were. That is why none of them bumped `format`.
+
+**The rule, from [ADR-0034](../docs/adr/0034-prose-in-the-content-bundle.md):
+bump `format` only when an old build reading the new bundle would be *wrong*,
+not merely *poorer*.** The number is not a changelog, it is a refusal — a
+build rejects any bundle numbered above it, whole. Spend that only when the
+alternative is a build that reads the file and gets it wrong: the meaning of an
+existing field changing, or a new field that constrains something an old build
+would otherwise do incorrectly.
+
+## Explanations
+
+`concepts[].explanation` is what the idea **is**, in a paragraph a curator
+wrote. Plain prose, blank lines between paragraphs, no markup of any kind —
+the moment prose needs structure it needs a format decision rather than a
+convention.
+
+It reaches every surface on `brain_concept`, so no screen ships prose of its
+own. `null` is the ordinary answer and means nobody has written one; a **blank**
+one is refused at load, naming the concept, so that absent and blank cannot
+arrive as the same thing. `load_content` reports `explained` beside `named`, so
+a typo'd key shows up as a number that did not move rather than as a blank page
+weeks later.
 
 ## The four edge kinds
 
@@ -131,8 +161,11 @@ Not here, and each one is real work:
   exams are generally understood, not against a paper-by-paper count. They are
   honest bands, not measurements; `papers_in_ten` is banded from the weight
   rather than counted, and says so.
-- **Explainer prose.** A workings page draws structure and temperature. The
-  words that explain the thing are not written and are not in this format.
+- **Explainer prose for the syllabus.** The format has a place for it now and
+  `curious.json` uses it for all thirty-three of its concepts, but not one
+  concept in `gmat-quant.json`, `roadmaps.json` or `tech-roles.json` is
+  explained. A workings page for those still draws structure and temperature
+  around a name with no paragraph under it.
 
 `DECISIONS.md` says the syllabus is the moat, not the code. This is the first
 few metres of it.

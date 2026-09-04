@@ -79,10 +79,14 @@ full export/import round trip through the C boundary.
 drives the same log through this crate and through `brain-wasm` and compares
 the actual strings — I-9 as a test rather than a promise.
 
-**Never linked or run on a device.** Both targets type-check, which proves
-there is no host dependency. Nothing here has been built into an `.a` or an
-`.so`, loaded by an app, or executed on hardware. See
-[docs/runbooks/build-for-mobile.md](../../docs/runbooks/build-for-mobile.md).
+**Android is linked and running; iOS has never been built.** `libbrain.so` is
+built for all three Android ABIs, packaged into the app, and driven on a device
+- the ops it writes land in `files/ops.jsonl`. The two iOS targets only
+type-check, which proves the crate has no host dependency and nothing more:
+there is no `.a`, no framework and no Xcode project, and there cannot be from
+Windows. See
+[docs/runbooks/build-for-mobile.md](../../docs/runbooks/build-for-mobile.md),
+which is also the only place the target-to-ABI mapping is written down.
 
 ## Related
 

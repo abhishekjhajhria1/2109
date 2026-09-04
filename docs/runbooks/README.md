@@ -33,6 +33,7 @@ The two or three common failures and their fixes.
 | [`build-and-load-the-extension.md`](build-and-load-the-extension.md) | Build the WASM and load the extension in Chrome | **Written** |
 | [`build-and-test.md`](build-and-test.md) | Build and test the Rust core, and check the extension wiring | **Written** |
 | [`run-on-android.md`](run-on-android.md) | Run the app on an emulator - the only harness that catches a dead tap | **Written** |
+| [`build-for-mobile.md`](build-for-mobile.md) | Build `libbrain.so` for the three Android ABIs, and build an APK small enough to send somebody | **Written** |
 | `add-a-capture-source.md` | Support a new site or content type in the extension | TODO |
 | `add-a-syllabus.md` | Add a new exam overlay onto the Concept DAG | TODO |
 | `add-a-concept.md` | Add or correct a Concept and its edges | TODO |

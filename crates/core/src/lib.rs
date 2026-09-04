@@ -79,6 +79,7 @@ pub mod markdown;
 pub mod migrate;
 pub mod op;
 pub mod projection;
+pub mod prose;
 pub mod roadmap;
 pub mod search;
 pub mod session;
