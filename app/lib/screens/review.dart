@@ -421,46 +421,68 @@ class _Card extends StatelessWidget {
       parent: answer,
       curve: const Interval(0, 0.82, curve: ease),
     );
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(M.margin, 18, M.margin, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            concept,
-            style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 0.5),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            card.prompt,
-            style: Typo.question(context).copyWith(color: p.ink),
-          ),
-          // The answer is present in the tree only after a reveal, and rises the
-          // last few points as it fades in.
-          AnimatedBuilder(
-            animation: body,
-            builder: (BuildContext context, Widget? child) {
-              if (body.value == 0) return const SizedBox.shrink();
-              return Opacity(
-                opacity: body.value,
-                child: Transform.translate(
-                  offset: Offset(0, (1 - body.value) * 6),
-                  child: child,
+    // **Centred in what is left, not pinned to the top.**
+    //
+    // A card is usually one line of question and two of answer, and the screen
+    // it sits on is a phone with the grades at the far bottom. Pinned to the
+    // top, better than half the screen was empty between the answer and the
+    // buttons — on the screen a reader spends more minutes in than any other.
+    // Centred, the same content reads as composed, and a long card still
+    // scrolls from the top because the column simply outgrows the minimum.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints room) => SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(M.margin, 18, M.margin, 18),
+        child: ConstrainedBox(
+          // Less the padding above, or the box is taller than the viewport by
+          // exactly that much and every card scrolls by 36pt for no reason.
+          constraints: BoxConstraints(minHeight: room.maxHeight - 36),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                concept,
+                style: Typo.caption.copyWith(
+                  color: p.inkFaint,
+                  letterSpacing: 0.5,
                 ),
-              );
-            },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 20),
-                Container(height: M.hair, color: p.rule),
-                const SizedBox(height: 20),
-                Text(card.answer, style: Typo.body.copyWith(color: p.ink)),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                card.prompt,
+                style: Typo.question(context).copyWith(color: p.ink),
+              ),
+              // The answer **grows** rather than appearing, which is what lets
+              // the block stay centred without the question jumping upward the
+              // instant it is revealed. `heightFactor` makes the column's
+              // height follow the reveal, so the settle is the same 180ms
+              // curve as the fade and reads as the card opening.
+              AnimatedBuilder(
+                animation: body,
+                builder: (BuildContext context, Widget? child) {
+                  if (body.value == 0) return const SizedBox.shrink();
+                  return ClipRect(
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      heightFactor: body.value,
+                      child: Opacity(opacity: body.value, child: child),
+                    ),
+                  );
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 20),
+                    Container(height: M.hair, color: p.rule),
+                    const SizedBox(height: 20),
+                    Text(card.answer, style: Typo.body.copyWith(color: p.ink)),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

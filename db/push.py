@@ -127,6 +127,9 @@ def main():
             "bundle": name,
             "name": x.get("name", x["id"]),
             "blurb": x.get("blurb", ""),
+            # The shelf the picker files it under. No quoting needed here the
+            # way there is in SQL - PostgREST takes it as a JSON key.
+            "group": x.get("group", ""),
         } for x in bundle.get("exams", [])]
 
         scope = [{

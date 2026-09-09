@@ -261,8 +261,16 @@ class _SkyPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
+    // **The dust is always the bed, not only the empty state.** It used to draw
+    // when there were no stars at all, which meant a reader with four lit
+    // concepts got four dots in a void — honest, and it reads as a rendering
+    // fault rather than as a beginning. The dust is not concepts and never
+    // becomes any; it is the ground the map is drawn on, so there is no reason
+    // for it to appear only when the map is empty. With it, four lit stars read
+    // as four bright things in a field, which is what they are.
+    _paintDust(canvas, size);
     if (nodes.isEmpty) {
-      _paintEmpty(canvas, size);
+      if (fadeBottom) _paintFade(canvas, size);
       onPlaced(const []);
       return;
     }
@@ -334,12 +342,35 @@ class _SkyPainter extends CustomPainter {
     onPlaced(placed);
   }
 
-  /// An empty sky, not an empty box. The first concept lights the first star.
+  /// The ground the map is drawn on.
   ///
-  /// These dots are **not concepts** and never become any — they are the ground
-  /// the map is drawn on, seeded from their own index so they too hold still
-  /// between openings.
-  void _paintEmpty(Canvas canvas, Size size) {
+  /// These dots are **not concepts** and never become any — they are the field,
+  /// seeded from their own index so they hold still between openings exactly as
+  /// the real stars do. Drawn under every sky at every stage, so an empty sky is
+  /// an empty *sky* rather than an empty box, and a nearly-empty one is a
+  /// beginning rather than a fault.
+  ///
+  /// Fainter than any real star at any temperature, so nothing here can ever be
+  /// mistaken for something the reader knows.
+  void _paintDust(Canvas canvas, Size size) {
+    // **The sky paints its own ground first, and that is not redundant.**
+    //
+    // A glowing star is drawn with a `MaskFilter.blur`, and a blur in a
+    // `CustomPainter` samples the *layer* rather than this painter's own
+    // output — the same hazard `_paintFade` records for blend modes. With
+    // nothing opaque underneath, a glow inside a scroll view can pull in
+    // whatever else that layer holds, including content scrolled past the
+    // viewport, and smear a ghost of it across the sky. It is dark-only,
+    // because `glow` is 0 in light, and it is exactly the kind of fault that
+    // shows up in a golden and nowhere else.
+    //
+    // One `drawRect` per paint makes the sky self-contained wherever it is
+    // drawn, which it always was in intent — every caller already sits on the
+    // ground.
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = palette.ground,
+    );
     _dust
       ..color = palette.unlit.withValues(alpha: 0.55)
       ..maskFilter = null;
@@ -354,7 +385,6 @@ class _SkyPainter extends CustomPainter {
         _dust,
       );
     }
-    if (fadeBottom) _paintFade(canvas, size);
   }
 
   /// The band fades into the ground over its last quarter, which is what lets it

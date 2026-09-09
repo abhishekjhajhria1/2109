@@ -14,167 +14,167 @@ delete from exam where bundle = 'curious.json';
 delete from concept where bundle = 'curious.json';
 
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/light/waves', 'curious.json', 'Light as a wave', '{}', 'Light travels as a wave, and its wavelength is what the eye reads as colour. Red is long, violet is short, and the range we can see is a narrow slice of a spectrum that runs from radio waves to gamma rays. Nothing about that slice is special except that we evolved eyes for the part the sun sends most of.')
+  ('world/light/waves', 'curious.json', 'Light as a wave', array['wavelength', 'electromagnetic spectrum', 'colour of light']::text[], 'Light travels as a wave, and its wavelength is what the eye reads as colour. Red is long, violet is short, and the range we can see is a narrow slice of a spectrum that runs from radio waves to gamma rays. Nothing about that slice is special except that we evolved eyes for the part the sun sends most of.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/light/scattering', 'curious.json', 'Why the sky is blue', '{}', 'Air molecules scatter short wavelengths far more strongly than long ones — roughly sixteen times more for blue than red. So blue light bounces around the sky and reaches your eye from every direction, while red carries straight through. At sunset the light travels through much more air, the blue is scattered away before it arrives, and what is left is red.')
+  ('world/light/scattering', 'curious.json', 'Why the sky is blue', array['Rayleigh scattering', 'blue sky', 'red sunset']::text[], 'Air molecules scatter short wavelengths far more strongly than long ones — roughly sixteen times more for blue than red. So blue light bounces around the sky and reaches your eye from every direction, while red carries straight through. At sunset the light travels through much more air, the blue is scattered away before it arrives, and what is left is red.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/light/reflection', 'curious.json', 'Mirrors and reflection', '{}', 'A mirror is a very flat surface that sends light off at the angle it arrived, keeping the arrangement of rays intact. A white wall reflects just as much light, but its surface is rough at the scale of a wavelength, so the rays leave in every direction and the picture is destroyed. Flatness, not shininess, is what makes an image.')
+  ('world/light/reflection', 'curious.json', 'Mirrors and reflection', array['reflection', 'mirrors', 'angle of incidence']::text[], 'A mirror is a very flat surface that sends light off at the angle it arrived, keeping the arrangement of rays intact. A white wall reflects just as much light, but its surface is rough at the scale of a wavelength, so the rays leave in every direction and the picture is destroyed. Flatness, not shininess, is what makes an image.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/light/lenses', 'curious.json', 'Lenses and focus', '{}', 'Light bends when it passes between materials it travels through at different speeds. A lens is a shaped piece of glass that bends every ray by just enough to bring them back together at one point. Your eye does this with a lens it can squeeze; a camera does it by moving glass back and forth.')
+  ('world/light/lenses', 'curious.json', 'Lenses and focus', array['lenses', 'refraction', 'focal length', 'glasses']::text[], 'Light bends when it passes between materials it travels through at different speeds. A lens is a shaped piece of glass that bends every ray by just enough to bring them back together at one point. Your eye does this with a lens it can squeeze; a camera does it by moving glass back and forth.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/heat/motion', 'curious.json', 'Heat is motion', '{}', 'Temperature measures how fast the particles in something are jiggling. Heat is that jiggling moving from one place to another, and it always moves from more to less unless you spend energy to push it the other way. Cold is not a substance and cannot flow; it is the absence of that jiggling.')
+  ('world/heat/motion', 'curious.json', 'Heat is motion', array['temperature', 'kinetic energy', 'absolute zero']::text[], 'Temperature measures how fast the particles in something are jiggling. Heat is that jiggling moving from one place to another, and it always moves from more to less unless you spend energy to push it the other way. Cold is not a substance and cannot flow; it is the absence of that jiggling.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/heat/phase', 'curious.json', 'Melting and boiling', '{}', 'Adding heat to ice at zero degrees does not make it warmer — it makes it liquid. The energy goes into breaking the arrangement rather than into speed, which is why a pan of boiling water stays at a hundred degrees no matter how high the flame. That hidden cost is also what makes sweat and refrigeration work.')
+  ('world/heat/phase', 'curious.json', 'Melting and boiling', array['melting', 'boiling', 'phase change', 'latent heat']::text[], 'Adding heat to ice at zero degrees does not make it warmer — it makes it liquid. The energy goes into breaking the arrangement rather than into speed, which is why a pan of boiling water stays at a hundred degrees no matter how high the flame. That hidden cost is also what makes sweat and refrigeration work.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/heat/fridge', 'curious.json', 'How a fridge works', '{}', 'A fridge does not make cold. It moves heat from inside to outside, using a fluid that is made to evaporate in the cold part — absorbing heat — and then compressed until it condenses in the coils at the back, releasing it. A fridge with its door open heats the room, because the pump''s own energy ends up as heat too.')
+  ('world/heat/fridge', 'curious.json', 'How a fridge works', array['refrigeration', 'heat pump', 'air conditioning']::text[], 'A fridge does not make cold. It moves heat from inside to outside, using a fluid that is made to evaporate in the cold part — absorbing heat — and then compressed until it condenses in the coils at the back, releasing it. A fridge with its door open heats the room, because the pump''s own energy ends up as heat too.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/heat/insulation', 'curious.json', 'Insulation', '{}', 'Heat crosses a gap three ways: by touching, by moving air, and by radiating. Good insulation attacks all three — still air trapped in fibres stops the first two, and a shiny layer reflects the third. This is why a duvet works because of the air in it rather than the material, and why compressing it ruins it.')
+  ('world/heat/insulation', 'curious.json', 'Insulation', array['insulation', 'conduction', 'convection', 'thermos']::text[], 'Heat crosses a gap three ways: by touching, by moving air, and by radiating. Good insulation attacks all three — still air trapped in fibres stops the first two, and a shiny layer reflects the third. This is why a duvet works because of the air in it rather than the material, and why compressing it ruins it.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/motion/inertia', 'curious.json', 'Inertia', '{}', 'Things keep doing what they were doing unless something pushes them. That is the whole of it, and it is unintuitive because on Earth friction is always pushing, so everything appears to stop on its own. Most of what feels like a force — being thrown forward when a bus brakes — is just you continuing while something else changes.')
+  ('world/motion/inertia', 'curious.json', 'Inertia', array['inertia', 'Newton''s first law', 'seatbelts']::text[], 'Things keep doing what they were doing unless something pushes them. That is the whole of it, and it is unintuitive because on Earth friction is always pushing, so everything appears to stop on its own. Most of what feels like a force — being thrown forward when a bus brakes — is just you continuing while something else changes.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/motion/momentum', 'curious.json', 'Momentum and collisions', '{}', 'Momentum is mass times velocity, and in any collision the total is unchanged. What differs between a survivable crash and a fatal one is the time taken to shed it: crumple zones, airbags and helmets all work by extending the stop, which lowers the force for the same change in momentum.')
+  ('world/motion/momentum', 'curious.json', 'Momentum and collisions', array['momentum', 'collisions', 'crumple zones']::text[], 'Momentum is mass times velocity, and in any collision the total is unchanged. What differs between a survivable crash and a fatal one is the time taken to shed it: crumple zones, airbags and helmets all work by extending the stop, which lowers the force for the same change in momentum.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/motion/rotation', 'curious.json', 'Spin and balance', '{}', 'A spinning object resists having its axis tilted, which is why a moving bicycle is easy to balance and a stationary one is not. It is also why a figure skater speeds up when they pull their arms in — the spin is conserved, so making themselves smaller must make them faster.')
+  ('world/motion/rotation', 'curious.json', 'Spin and balance', array['angular momentum', 'spin', 'gyroscope', 'centre of mass']::text[], 'A spinning object resists having its axis tilted, which is why a moving bicycle is easy to balance and a stationary one is not. It is also why a figure skater speeds up when they pull their arms in — the spin is conserved, so making themselves smaller must make them faster.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/motion/pressure', 'curious.json', 'Pressure and flight', '{}', 'Air pushes on everything from all sides, and a difference in that push is a force. A wing is shaped and angled so that air leaves it deflected downward; the wing is pushed up by exactly as much. The common explanation about air travelling further over the top is wrong, and predicts the wrong lift.')
+  ('world/motion/pressure', 'curious.json', 'Pressure and flight', array['air pressure', 'lift', 'Bernoulli', 'how planes fly']::text[], 'Air pushes on everything from all sides, and a difference in that push is a force. A wing is shaped and angled so that air leaves it deflected downward; the wing is pushed up by exactly as much. The common explanation about air travelling further over the top is wrong, and predicts the wrong lift.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/life/cells', 'curious.json', 'Cells', '{}', 'Every living thing is made of cells, and almost everything a body does is something cells are doing collectively. A cell is not a bag of chemicals but a machine with parts — a membrane that decides what enters, instructions in the middle, and factories that read them.')
+  ('world/life/cells', 'curious.json', 'Cells', array['cells', 'membrane', 'mitochondria']::text[], 'Every living thing is made of cells, and almost everything a body does is something cells are doing collectively. A cell is not a bag of chemicals but a machine with parts — a membrane that decides what enters, instructions in the middle, and factories that read them.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/life/dna', 'curious.json', 'DNA and inheritance', '{}', 'DNA is a long instruction for building proteins, written in four letters. You get one copy from each parent, which is why traits reappear across generations without being blends. Most of the sequence does not code for anything, and the parts that do are a small fraction of the whole.')
+  ('world/life/dna', 'curious.json', 'DNA and inheritance', array['DNA', 'genes', 'heredity', 'mutation']::text[], 'DNA is a long instruction for building proteins, written in four letters. You get one copy from each parent, which is why traits reappear across generations without being blends. Most of the sequence does not code for anything, and the parts that do are a small fraction of the whole.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/life/immunity', 'curious.json', 'How immunity works', '{}', 'The immune system keeps a library of shapes it has met and can manufacture something that sticks to each one. Meeting a threat the first time is slow because the library entry has to be written; the second time is fast because it already exists. That gap is the whole reason infection is dangerous once and not twice.')
+  ('world/life/immunity', 'curious.json', 'How immunity works', array['immune system', 'antibodies', 'vaccines']::text[], 'The immune system keeps a library of shapes it has met and can manufacture something that sticks to each one. Meeting a threat the first time is slow because the library entry has to be written; the second time is fast because it already exists. That gap is the whole reason infection is dangerous once and not twice.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/life/sleep', 'curious.json', 'Why we sleep', '{}', 'Sleep is not the brain switching off; parts of it are more active than when awake. It is when memory is sorted and consolidated and when the brain clears waste that builds up during the day. Losing it degrades judgement long before it makes you feel tired, which is why people are poor at estimating their own impairment.')
+  ('world/life/sleep', 'curious.json', 'Why we sleep', array['why we sleep', 'sleep stages', 'memory consolidation']::text[], 'Sleep is not the brain switching off; parts of it are more active than when awake. It is when memory is sorted and consolidated and when the brain clears waste that builds up during the day. Losing it degrades judgement long before it makes you feel tired, which is why people are poor at estimating their own impairment.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/earth/seasons', 'curious.json', 'Why there are seasons', '{}', 'Seasons come from the tilt of the Earth''s axis, not from distance to the sun. When your hemisphere leans toward the sun, light arrives more directly and spends more hours in the sky. The Earth is in fact slightly closer to the sun during the northern winter, which settles the question.')
+  ('world/earth/seasons', 'curious.json', 'Why there are seasons', array['seasons', 'axial tilt', 'solstice']::text[], 'Seasons come from the tilt of the Earth''s axis, not from distance to the sun. When your hemisphere leans toward the sun, light arrives more directly and spends more hours in the sky. The Earth is in fact slightly closer to the sun during the northern winter, which settles the question.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/earth/tides', 'curious.json', 'Tides', '{}', 'The moon pulls harder on the near side of the Earth than the far side, and the difference stretches the oceans into a bulge on both sides. The Earth turns under those bulges, which is why most coasts get two high tides a day rather than one.')
+  ('world/earth/tides', 'curious.json', 'Tides', array['tides', 'tidal force', 'spring tide']::text[], 'The moon pulls harder on the near side of the Earth than the far side, and the difference stretches the oceans into a bulge on both sides. The Earth turns under those bulges, which is why most coasts get two high tides a day rather than one.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/earth/moon', 'curious.json', 'Why the moon shows one face', '{}', 'The moon rotates exactly once per orbit, so the same side always faces us. That is not a coincidence: the same tidal stretching that raises our oceans acted on the moon''s rock for a very long time and slowed its spin until it matched. The far side is not dark — it gets the same sunlight, just never while facing us.')
+  ('world/earth/moon', 'curious.json', 'Why the moon shows one face', array['tidal locking', 'the far side of the moon', 'moon phases']::text[], 'The moon rotates exactly once per orbit, so the same side always faces us. That is not a coincidence: the same tidal stretching that raises our oceans acted on the moon''s rock for a very long time and slowed its spin until it matched. The far side is not dark — it gets the same sunlight, just never while facing us.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/earth/quakes', 'curious.json', 'Earthquakes', '{}', 'The Earth''s surface is broken into plates that grind past each other. They mostly stick, strain builds, and then they slip suddenly — that slip is the earthquake. Because the strain accumulates over decades, long quiet stretches on an active fault are a reason for concern rather than comfort.')
+  ('world/earth/quakes', 'curious.json', 'Earthquakes', array['earthquakes', 'plate tectonics', 'fault lines', 'magnitude']::text[], 'The Earth''s surface is broken into plates that grind past each other. They mostly stick, strain builds, and then they slip suddenly — that slip is the earthquake. Because the strain accumulates over decades, long quiet stretches on an active fault are a reason for concern rather than comfort.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/made/bridges', 'curious.json', 'How a bridge holds', '{}', 'Every structure is a way of getting a load into the ground. An arch turns downward weight into outward push, so it needs something to push against. A suspension bridge hangs the deck from cables in tension and pushes the load through towers. Both are ways of routing force, and a structure fails where the route is thinnest.')
+  ('world/made/bridges', 'curious.json', 'How a bridge holds', array['bridges', 'tension and compression', 'arch', 'suspension']::text[], 'Every structure is a way of getting a load into the ground. An arch turns downward weight into outward push, so it needs something to push against. A suspension bridge hangs the deck from cables in tension and pushes the load through towers. Both are ways of routing force, and a structure fails where the route is thinnest.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/made/gps', 'curious.json', 'How GPS knows where you are', '{}', 'Each satellite broadcasts the time. Your phone hears several, and the differences in arrival time say how far each is; four distances fix a position and the clock error together. The satellites'' clocks run measurably differently from ours because of speed and gravity, and uncorrected that error would put you kilometres out within a day.')
+  ('world/made/gps', 'curious.json', 'How GPS knows where you are', array['GPS', 'satellite navigation', 'trilateration']::text[], 'Each satellite broadcasts the time. Your phone hears several, and the differences in arrival time say how far each is; four distances fix a position and the clock error together. The satellites'' clocks run measurably differently from ours because of speed and gravity, and uncorrected that error would put you kilometres out within a day.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/made/noise', 'curious.json', 'Noise cancelling', '{}', 'Sound is a pressure wave. If you play a second wave that is the exact opposite — high where the first is low — they sum to nothing. Headphones listen with a microphone, compute the opposite, and play it. It works far better on steady low sounds like engines than on speech, because predicting the next instant of a voice is much harder.')
+  ('world/made/noise', 'curious.json', 'Noise cancelling', array['noise cancelling', 'destructive interference', 'headphones']::text[], 'Sound is a pressure wave. If you play a second wave that is the exact opposite — high where the first is low — they sum to nothing. Headphones listen with a microphone, compute the opposite, and play it. It works far better on steady low sounds like engines than on speech, because predicting the next instant of a voice is much harder.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/made/battery', 'curious.json', 'Batteries', '{}', 'A battery is a chemical reaction held apart. One side wants to give up electrons and the other wants them, and the only route between is through your device. Charging pushes the reaction backwards. Batteries age because that reversal is never perfect and a little of the material is lost each time.')
+  ('world/made/battery', 'curious.json', 'Batteries', array['batteries', 'lithium ion', 'charge cycles', 'electrochemistry']::text[], 'A battery is a chemical reaction held apart. One side wants to give up electrons and the other wants them, and the only route between is through your device. Charging pushes the reaction backwards. Batteries age because that reversal is never perfect and a little of the material is lost each time.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/made/touchscreen', 'curious.json', 'Touchscreens', '{}', 'A phone screen carries a fine grid holding a small electric charge. A finger is conductive and slightly changes the charge where it touches, and the phone reads which crossing changed. That is why gloves usually fail and why a screen can be operated by a sausage, and why water on the screen produces phantom touches.')
+  ('world/made/touchscreen', 'curious.json', 'Touchscreens', array['touchscreen', 'capacitive sensing', 'multitouch']::text[], 'A phone screen carries a fine grid holding a small electric charge. A finger is conductive and slightly changes the charge where it touches, and the phone reads which crossing changed. That is why gloves usually fail and why a screen can be operated by a sausage, and why water on the screen produces phantom touches.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/money/interest', 'curious.json', 'Interest', '{}', 'Interest is the price of having money now rather than later. It compounds, which means growth applies to previous growth, and that is why long-run outcomes are so much larger than intuition suggests — and why debt at a high rate is so hard to escape. The same mechanism runs in both directions.')
+  ('world/money/interest', 'curious.json', 'Interest', array['interest', 'compound interest', 'APR']::text[], 'Interest is the price of having money now rather than later. It compounds, which means growth applies to previous growth, and that is why long-run outcomes are so much larger than intuition suggests — and why debt at a high rate is so hard to escape. The same mechanism runs in both directions.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/money/inflation', 'curious.json', 'Inflation', '{}', 'Inflation is money losing purchasing power, which is not the same as things becoming more valuable. It is usually described as too much money chasing too few goods, and it redistributes quietly: it helps people who owe fixed amounts and hurts people holding cash or fixed incomes.')
+  ('world/money/inflation', 'curious.json', 'Inflation', array['inflation', 'purchasing power', 'price index']::text[], 'Inflation is money losing purchasing power, which is not the same as things becoming more valuable. It is usually described as too much money chasing too few goods, and it redistributes quietly: it helps people who owe fixed amounts and hurts people holding cash or fixed incomes.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/money/insurance', 'curious.json', 'Insurance', '{}', 'Insurance moves a rare, ruinous loss into a small certain one. It works because the insurer holds many uncorrelated risks and can predict the total even though no single case is predictable. That is also its failure mode: risks that all happen at once, like a flood or a pandemic, are the ones insurance handles worst.')
+  ('world/money/insurance', 'curious.json', 'Insurance', array['insurance', 'risk pooling', 'premium', 'deductible']::text[], 'Insurance moves a rare, ruinous loss into a small certain one. It works because the insurer holds many uncorrelated risks and can predict the total even though no single case is predictable. That is also its failure mode: risks that all happen at once, like a flood or a pandemic, are the ones insurance handles worst.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/money/queues', 'curious.json', 'Why queues form', '{}', 'A queue forms whenever arrivals are irregular and service takes time, even when there is capacity on average. Waiting explodes as utilisation approaches full, which is why a system run at ninety-five percent has far worse waits than one at eighty, and why slack is a feature rather than waste.')
+  ('world/money/queues', 'curious.json', 'Why queues form', array['queueing theory', 'why queues form', 'utilisation']::text[], 'A queue forms whenever arrivals are irregular and service takes time, even when there is capacity on average. Waiting explodes as utilisation approaches full, which is why a system run at ninety-five percent has far worse waits than one at eighty, and why slack is a feature rather than waste.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/signal/information', 'curious.json', 'Information', '{}', 'Information is measured by how much it reduces uncertainty. A message you could have predicted carries none. This is why text compresses so well and random noise does not, and why the length of the shortest description of something is a reasonable definition of how complex it is.')
+  ('world/signal/information', 'curious.json', 'Information', array['information theory', 'bits', 'entropy', 'Shannon']::text[], 'Information is measured by how much it reduces uncertainty. A message you could have predicted carries none. This is why text compresses so well and random noise does not, and why the length of the shortest description of something is a reasonable definition of how complex it is.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/signal/compression', 'curious.json', 'Compression', '{}', 'Lossless compression finds patterns and stores them once — nothing is discarded and the original comes back exactly. Lossy compression throws away what people are unlikely to notice, which is why a photograph can shrink enormously and a spreadsheet cannot. No method can compress everything; making some inputs shorter necessarily makes others longer.')
+  ('world/signal/compression', 'curious.json', 'Compression', array['compression', 'zip', 'lossy and lossless', 'codec']::text[], 'Lossless compression finds patterns and stores them once — nothing is discarded and the original comes back exactly. Lossy compression throws away what people are unlikely to notice, which is why a photograph can shrink enormously and a spreadsheet cannot. No method can compress everything; making some inputs shorter necessarily makes others longer.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/signal/encryption', 'curious.json', 'Encryption', '{}', 'Modern encryption relies on operations that are easy one way and impractical to reverse without a key. The remarkable part is that two strangers can agree a shared secret over a line everybody is listening to. In practice systems are almost never broken by defeating the mathematics — they are broken at the ends, where keys and people are.')
+  ('world/signal/encryption', 'curious.json', 'Encryption', array['encryption', 'public key', 'cipher', 'keys']::text[], 'Modern encryption relies on operations that are easy one way and impractical to reverse without a key. The remarkable part is that two strangers can agree a shared secret over a line everybody is listening to. In practice systems are almost never broken by defeating the mathematics — they are broken at the ends, where keys and people are.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('world/signal/errors', 'curious.json', 'Error correction', '{}', 'Every real channel corrupts some of what crosses it. Adding structured redundancy lets the receiver notice damage, and enough of it lets them repair it without asking again. It is why a scratched disc still plays and why a barcode reads at an angle — the extra is not waste, it is the repair kit.')
+  ('world/signal/errors', 'curious.json', 'Error correction', array['error correction', 'checksum', 'parity', 'redundancy']::text[], 'Every real channel corrupts some of what crosses it. Adding structured redundancy lets the receiver notice damage, and enough of it lets them repair it without asking again. It is why a scratched disc still plays and why a barcode reads at an angle — the extra is not waste, it is the repair kit.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
@@ -230,6 +230,60 @@ insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/s
 insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/signal/information', 'world/signal/encryption', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/signal/information', 'world/signal/errors', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/light/scattering', 'world/light/waves', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/light/reflection', 'world/light/waves', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/light/lenses', 'world/light/reflection', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/heat/phase', 'world/heat/motion', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/heat/fridge', 'world/heat/phase', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/heat/insulation', 'world/heat/motion', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/motion/momentum', 'world/motion/inertia', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/motion/rotation', 'world/motion/momentum', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/motion/pressure', 'world/motion/inertia', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/life/dna', 'world/life/cells', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/life/immunity', 'world/life/cells', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/life/sleep', 'world/life/cells', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/earth/tides', 'world/motion/pressure', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/earth/moon', 'world/earth/tides', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/earth/seasons', 'world/motion/rotation', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/earth/quakes', 'world/motion/inertia', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/made/bridges', 'world/motion/pressure', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/made/gps', 'world/signal/information', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/made/noise', 'world/light/waves', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/made/battery', 'world/heat/motion', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/made/touchscreen', 'world/signal/information', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/money/inflation', 'world/money/interest', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/money/insurance', 'world/money/queues', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/signal/compression', 'world/signal/information', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/signal/errors', 'world/signal/information', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/signal/encryption', 'world/signal/information', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('curious.json', 'world/signal/compression', 'world/signal/errors', 'contradicts')
   on conflict (from_id, to_id, kind) do nothing;
 
 insert into card (id, bundle, concept, prompt, answer) values
@@ -577,247 +631,247 @@ delete from exam where bundle = 'gmat-quant.json';
 delete from concept where bundle = 'gmat-quant.json';
 
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/integers', 'gmat-quant.json', 'Integers', '{}', null)
+  ('quant/arithmetic/integers', 'gmat-quant.json', 'Integers', array['integers', 'whole numbers', 'even and odd', 'divisibility']::text[], 'The whole numbers and their negatives, with zero in the middle. Almost every trap on this exam lives in what that sentence includes: zero is an integer, negatives are integers, and a question that says integer has not said positive. Getting into the habit of testing 0, 1, -1 and a large negative against any claim about integers catches more errors than any other single move.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/factors-multiples', 'gmat-quant.json', 'Factors and multiples', '{}', null)
+  ('quant/arithmetic/factors-multiples', 'gmat-quant.json', 'Factors and multiples', array['factor', 'multiple', 'divisor']::text[], 'A factor divides into a number exactly; a multiple is what you get by multiplying it. They are the same relationship read from opposite ends, so 6 is a factor of 24 and 24 is a multiple of 6. Every number is a factor of itself and a multiple of itself, and 1 is a factor of everything, which is why counting factors always starts at two unless the number is 1.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/primes', 'gmat-quant.json', 'Prime numbers', '{}', null)
+  ('quant/arithmetic/primes', 'gmat-quant.json', 'Prime numbers', array['prime', 'prime number']::text[], 'A prime has exactly two distinct factors: itself and 1. That is the whole definition, and it is written that way so that every number breaks into primes in exactly one way. Primes are the atoms of arithmetic, so anything you can ask about factors, divisibility, common divisors or remainders is really a question about which primes are present and how many of each.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/prime-factorisation', 'gmat-quant.json', 'Prime factorisation', '{}', null)
+  ('quant/arithmetic/prime-factorisation', 'gmat-quant.json', 'Prime factorisation', array['prime factorization', 'prime factors']::text[], 'Writing a number as a product of primes, with exponents. It is unique, which is what makes it useful: once you have 360 as 2 cubed times 3 squared times 5, you can read off the number of factors, the greatest common divisor with anything else, whether it is a perfect square, and how many trailing zeros a product will have. Most number-property questions are this in disguise.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/gcd-lcm', 'gmat-quant.json', 'GCD and LCM', '{}', null)
+  ('quant/arithmetic/gcd-lcm', 'gmat-quant.json', 'GCD and LCM', array['gcd', 'lcm', 'hcf', 'highest common factor', 'greatest common divisor', 'lowest common multiple']::text[], 'The greatest common divisor is the largest number dividing both; the lowest common multiple is the smallest number both divide into. From prime factorisations they are trivial: take the lower power of each prime for the GCD and the higher power for the LCM. GCD answers how big equal groups can be, LCM answers when two cycles line up again.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/divisibility-rules', 'gmat-quant.json', 'Divisibility rules', '{}', null)
+  ('quant/arithmetic/divisibility-rules', 'gmat-quant.json', 'Divisibility rules', array['divisibility', 'divisibility test']::text[], 'Shortcuts for deciding whether one number divides another without doing the division. They are not tricks; each one falls out of what the base ten digits mean. The digit sum works for 3 and 9 because 10 leaves remainder 1 when divided by either, and the last three digits work for 8 because 1000 is divisible by 8. Knowing why is what stops you misremembering the rule for 7.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/remainders', 'gmat-quant.json', 'Remainders', '{}', null)
+  ('quant/arithmetic/remainders', 'gmat-quant.json', 'Remainders', array['remainder', 'modular arithmetic']::text[], 'What is left when a division does not come out exactly. The useful idea is that remainders behave under addition and multiplication: if you only care about the remainder, you can replace any number by its own remainder first and the answer is unchanged. That turns a question about a hundredth power into a question about a short repeating cycle.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/odd-even', 'gmat-quant.json', 'Odd and even', '{}', null)
+  ('quant/arithmetic/odd-even', 'gmat-quant.json', 'Odd and even', array['parity', 'odd and even']::text[], 'Parity is arithmetic with only two values, and the rules follow from the fact that even means a factor of 2 is present. Sums flip parity when exactly one term is odd; a product is odd only when every factor is odd. Because there are so few cases, a parity argument often settles a data sufficiency question that looks as though it needs the actual numbers.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/fractions', 'gmat-quant.json', 'Fractions', '{}', null)
+  ('quant/arithmetic/fractions', 'gmat-quant.json', 'Fractions', array['fraction']::text[], 'A fraction is a division that has not been carried out yet, and that reading is what makes the rules obvious rather than memorised. Multiplying top and bottom by the same number changes nothing because it is multiplying by one. Adding needs a common denominator because you cannot add pieces of different sizes. Dividing by a fraction is multiplying by its reciprocal because dividing by a half asks how many halves fit.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/decimals', 'gmat-quant.json', 'Decimals', '{}', null)
+  ('quant/arithmetic/decimals', 'gmat-quant.json', 'Decimals', array['decimal', 'recurring decimal', 'terminating decimal']::text[], 'A decimal is a fraction whose denominator is a power of ten, so the two are the same object written differently. That explains which fractions terminate: only those whose denominator, in lowest terms, is built from 2s and 5s, the primes in ten. Everything else repeats, and the length of the repeat is a fact about the denominator rather than about the numerator.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/percentages', 'gmat-quant.json', 'Percentages', '{}', null)
+  ('quant/arithmetic/percentages', 'gmat-quant.json', 'Percentages', array['percentage', 'per cent', 'percent']::text[], 'A percentage is a fraction with 100 underneath, so 15% is 15/100 and nothing more. Almost every percentage error is a lost sense of what the whole was: per cent of means multiply, is what per cent of means divide by the second number. Writing the sentence as an equation before touching a number costs five seconds and removes the entire class of mistake.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/percent-change', 'gmat-quant.json', 'Percent change', '{}', null)
+  ('quant/arithmetic/percent-change', 'gmat-quant.json', 'Percent change', array['percentage change', 'percent increase', 'percentage increase', 'percentage decrease']::text[], 'Change measured against where you started, which is why a rise and a fall of the same percentage do not cancel: the second one is a percentage of a different, larger number. Treating each change as a multiplier, up 20% is times 1.2 and down 20% is times 0.8, makes successive changes a single multiplication and makes the asymmetry obvious rather than surprising.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/ratio-proportion', 'gmat-quant.json', 'Ratio and proportion', '{}', null)
+  ('quant/arithmetic/ratio-proportion', 'gmat-quant.json', 'Ratio and proportion', array['ratio', 'proportion']::text[], 'A ratio compares two quantities without saying how big either is. 3:4 is the same relationship as 30:40, so a ratio always needs a real total before it becomes a number. The standard move is to write the parts as 3k and 4k: the unknown multiplier carries the size, the ratio carries the shape, and every sharing problem becomes one linear equation.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/rates', 'gmat-quant.json', 'Rates', '{}', null)
+  ('quant/arithmetic/rates', 'gmat-quant.json', 'Rates', array['rates', 'speed distance time', 'work rate', 'unit rate']::text[], 'A rate is one quantity per unit of another, and every rate question is the same relation: amount equals rate times time. Speed, work, filling a tank and printing pages are one problem with different nouns. When two agents combine, their rates add and their times do not, which is the single most useful thing to hold on to.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/speed-distance-time', 'gmat-quant.json', 'Speed, distance and time', '{}', null)
+  ('quant/arithmetic/speed-distance-time', 'gmat-quant.json', 'Speed, distance and time', array['speed distance time', 'average speed']::text[], 'Distance equals speed times time, and the difficulty is never the formula. It is deciding which quantity is shared between the two halves of the question: the same road, the same clock, the same gap closing. Naming that shared quantity first turns a wordy problem into one equation, and it is why average speed over a there-and-back trip is not the average of the two speeds.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/work-rate', 'gmat-quant.json', 'Work and rate', '{}', null)
+  ('quant/arithmetic/work-rate', 'gmat-quant.json', 'Work and rate', array['work rate', 'time and work']::text[], 'Work problems are rate problems where the job is one unit. A worker who takes 4 hours does a quarter of the job an hour, and rates add when people work together. Times do not add and cannot be averaged, because a fast worker spends less time contributing than a slow one, and the reciprocal is what notices that.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/mixtures', 'gmat-quant.json', 'Mixtures', '{}', null)
+  ('quant/arithmetic/mixtures', 'gmat-quant.json', 'Mixtures', array['mixture', 'alligation']::text[], 'Combining two quantities at different concentrations. The reliable method is to count the thing itself rather than the percentage: how much acid is in each part, added up, over the total volume. Percentages of different amounts cannot be averaged, and mixtures are simply the most common place that temptation appears.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/averages', 'gmat-quant.json', 'Averages', '{}', null)
+  ('quant/arithmetic/averages', 'gmat-quant.json', 'Averages', array['average', 'arithmetic mean']::text[], 'The mean is the total shared out equally, so the most useful form is total equals mean times count. Almost every average question is a question about the total in disguise: what one extra value does, what the missing number must be, how two groups combine. Going to the total first is faster than any rule about averages.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/weighted-average', 'gmat-quant.json', 'Weighted averages', '{}', null)
+  ('quant/arithmetic/weighted-average', 'gmat-quant.json', 'Weighted averages', array['weighted mean']::text[], 'When two groups of different sizes are combined, the overall mean sits between the two means and closer to the larger group. That is the whole idea, and it is enough to eliminate wrong answers on sight. The formal calculation is total over total; the intuition is that the answer leans towards whichever group has more weight behind it.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/exponents', 'gmat-quant.json', 'Exponents', '{}', null)
+  ('quant/arithmetic/exponents', 'gmat-quant.json', 'Exponents', array['exponent', 'powers', 'indices']::text[], 'An exponent counts repeated multiplication, and every rule follows from that by counting. Adding exponents when multiplying is counting the factors twice over; a zero exponent is one because dividing a power by itself leaves one; a negative exponent is a reciprocal because it continues the same halving pattern downwards. Rules recalled by counting are rules you cannot get backwards.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/roots', 'gmat-quant.json', 'Roots and radicals', '{}', null)
+  ('quant/arithmetic/roots', 'gmat-quant.json', 'Roots and radicals', array['square root', 'radical', 'surd']::text[], 'A root undoes a power, and the square root symbol means the non-negative one specifically. That convention matters: x squared equals 9 has two solutions, but the square root of 9 is only 3. Simplifying a radical is prime factorisation again, pulling out anything that appears twice and leaving the rest inside.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/number-line', 'gmat-quant.json', 'The number line', '{}', null)
+  ('quant/arithmetic/number-line', 'gmat-quant.json', 'The number line', array['number line', 'absolute value', 'ordering numbers']::text[], 'Numbers laid out in order, which turns size and sign into position and direction. It is the fastest way to see the behaviour that catches people out: between 0 and 1 a number gets smaller when squared, negative numbers reverse under multiplication, and greater means further right rather than further from zero.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/arithmetic/absolute-value', 'gmat-quant.json', 'Absolute value', '{}', null)
+  ('quant/arithmetic/absolute-value', 'gmat-quant.json', 'Absolute value', array['modulus', 'absolute value']::text[], 'Distance from zero, which is why it is never negative and why removing the bars always produces two cases. Reading it as distance rather than as a sign-stripper is what makes the inequalities easy: less than four means within four of zero, so between -4 and 4; greater than four means outside that, which is two separate stretches of the line.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/algebra/variables', 'gmat-quant.json', 'Variables and expressions', '{}', null)
+  ('quant/algebra/variables', 'gmat-quant.json', 'Variables and expressions', array['variables', 'expressions', 'algebraic expression']::text[], 'A letter standing for a number you have not been told yet. Everything legal in algebra is legal because it would be legal for the number the letter stands for, which is the check to make when a manipulation feels uncertain. The identities worth knowing cold, the square of a sum and the difference of two squares, are the ones that turn up disguised in half the algebra questions on the exam.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/algebra/linear-equations', 'gmat-quant.json', 'Linear equations', '{}', null)
+  ('quant/algebra/linear-equations', 'gmat-quant.json', 'Linear equations', array['linear equation', 'solving for x']::text[], 'An equation where the unknown appears only to the first power, so the graph is a straight line and there is exactly one solution unless the equation is degenerate. Solving is undoing operations in reverse order while keeping both sides equal, and the discipline of doing the same thing to both sides is what makes every later technique safe.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/algebra/simultaneous-equations', 'gmat-quant.json', 'Simultaneous equations', '{}', null)
+  ('quant/algebra/simultaneous-equations', 'gmat-quant.json', 'Simultaneous equations', array['system of equations', 'simultaneous equation']::text[], 'Two unknowns need two independent facts. Substitution and elimination are two routes to the same place, and the interesting cases are the ones with no unique answer: two equations describing the same line have infinitely many solutions, and two parallel lines have none. On data sufficiency, spotting that two statements are the same fact twice is often the whole question.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/algebra/inequalities', 'gmat-quant.json', 'Inequalities', '{}', null)
+  ('quant/algebra/inequalities', 'gmat-quant.json', 'Inequalities', array['inequality']::text[], 'Almost the same rules as equations, with one exception that causes nearly every error: multiplying or dividing by a negative flips the direction. This is also why you cannot multiply an inequality by a variable whose sign is unknown. Not because it is forbidden, but because the direction of the result is unknown too, which makes the conclusion worthless.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/algebra/factoring', 'gmat-quant.json', 'Factoring', '{}', null)
+  ('quant/algebra/factoring', 'gmat-quant.json', 'Factoring', array['factorising', 'factorisation', 'factorization']::text[], 'Rewriting a sum as a product, which matters because a product being zero tells you something and a sum being zero does not. The three patterns worth recognising instantly are the common factor, the difference of two squares, and the quadratic that splits into two brackets. Most hard algebra on the exam is an expression that becomes easy the moment it is factored.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/algebra/quadratics', 'gmat-quant.json', 'Quadratic equations', '{}', null)
+  ('quant/algebra/quadratics', 'gmat-quant.json', 'Quadratic equations', array['quadratic', 'quadratic equation', 'discriminant']::text[], 'An equation with the unknown squared, so up to two solutions. Factoring is fastest when it works; the discriminant says how many real roots there are without solving; and the sum and product of the roots can be read straight off the coefficients. Exam questions much more often want one of those summary facts than the roots themselves.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/algebra/functions', 'gmat-quant.json', 'Functions', '{}', null)
+  ('quant/algebra/functions', 'gmat-quant.json', 'Functions', array['function', 'function notation']::text[], 'A rule that turns each input into exactly one output. The notation is the whole difficulty: f(x) is not multiplication, and the letter is a name for the machine rather than a quantity. Once you read f(2) as run the rule on 2, the composite and made-up-symbol questions become substitution and nothing more.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/algebra/sequences', 'gmat-quant.json', 'Sequences', '{}', null)
+  ('quant/algebra/sequences', 'gmat-quant.json', 'Sequences', array['sequence', 'arithmetic progression', 'geometric progression', 'series']::text[], 'An ordered list with a rule behind it. Arithmetic sequences add a constant, geometric ones multiply by a constant, and both have a formula for the nth term and for a sum. The exam usually wants the sum of something regular, which pairs the first term with the last: the average of the ends, times how many there are.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/algebra/word-problems', 'gmat-quant.json', 'Translating word problems', '{}', null)
+  ('quant/algebra/word-problems', 'gmat-quant.json', 'Translating word problems', array['word problems', 'translating to equations', 'story problems']::text[], 'The skill being tested is translation, not algebra. Name the unknown explicitly, write down what each sentence says about it, and only then solve. Most wrong answers come from a variable that quietly meant two different things, or from starting to calculate before the English was finished being read.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/stats/mean-median-mode', 'gmat-quant.json', 'Mean, median and mode', '{}', null)
+  ('quant/stats/mean-median-mode', 'gmat-quant.json', 'Mean, median and mode', array['median', 'mode', 'mean']::text[], 'Three different answers to what is typical. The mean uses every value, so one extreme number drags it; the median only cares about position, so it does not; the mode is the most common value and can be absent or shared. A question that mentions an outlier is usually a question about which of the three moves.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/stats/range-deviation', 'gmat-quant.json', 'Range and standard deviation', '{}', null)
+  ('quant/stats/range-deviation', 'gmat-quant.json', 'Range and standard deviation', array['standard deviation', 'range', 'spread']::text[], 'Two answers to how spread out this is. Range is the largest minus the smallest and ignores everything between. Standard deviation measures typical distance from the mean, so it is zero exactly when every value is identical, unchanged when the same amount is added to everything, and scaled when everything is multiplied. The exam asks about those behaviours far more often than it asks you to compute one.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/stats/sets', 'gmat-quant.json', 'Sets and overlapping groups', '{}', null)
+  ('quant/stats/sets', 'gmat-quant.json', 'Sets and overlapping groups', array['venn diagram', 'overlapping sets', 'inclusion exclusion']::text[], 'Counting when things can belong to more than one group. Adding the groups counts the overlap twice, so subtract it once: that is inclusion-exclusion, and it is the whole topic for two sets. A Venn diagram with the innermost region filled in first is the reliable way to keep three sets straight.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/stats/counting', 'gmat-quant.json', 'Counting principles', '{}', null)
+  ('quant/stats/counting', 'gmat-quant.json', 'Counting principles', array['fundamental counting principle', 'counting']::text[], 'If one choice can be made in m ways and an independent second in n ways, the pair can be made in m times n ways. Nearly all counting is this rule applied carefully, plus deciding whether choices are independent and whether something has been counted twice. Multiply for and, add for mutually exclusive or.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/stats/permutations', 'gmat-quant.json', 'Permutations', '{}', null)
+  ('quant/stats/permutations', 'gmat-quant.json', 'Permutations', array['permutation', 'arrangements']::text[], 'Arrangements, where order matters. Five distinct books in a row is 5 factorial because each position removes one option from the next. Repeated items are the standard complication: dividing by the factorial of each repeated group removes the arrangements that swap identical letters and therefore were never different.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/stats/combinations', 'gmat-quant.json', 'Combinations', '{}', null)
+  ('quant/stats/combinations', 'gmat-quant.json', 'Combinations', array['combination', 'choose']::text[], 'Selections, where order does not matter. A combination is a permutation with the orderings of the chosen group divided out, which is exactly what the factorial in the denominator is doing. The test for which one to use is one question: if I swap two of the chosen items, is it a different outcome? If not, it is a combination.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/stats/probability', 'gmat-quant.json', 'Probability', '{}', null)
+  ('quant/stats/probability', 'gmat-quant.json', 'Probability', array['probability', 'chance']::text[], 'Favourable outcomes over total outcomes, when the outcomes are equally likely. Multiplying probabilities is for independent events happening together; adding is for mutually exclusive alternatives. The most useful single habit is the complement: at least one is almost always faster as one minus the probability of none.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/geometry/lines-angles', 'gmat-quant.json', 'Lines and angles', '{}', null)
+  ('quant/geometry/lines-angles', 'gmat-quant.json', 'Lines and angles', array['angles', 'parallel lines', 'transversal']::text[], 'The facts everything else in geometry is built from: angles on a straight line total 180, angles round a point total 360, and a line crossing two parallel lines copies the same pair of angles at both crossings. Most geometry questions are a chase, one known angle leading to another and then to the one that was asked for.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/geometry/triangles', 'gmat-quant.json', 'Triangles', '{}', null)
+  ('quant/geometry/triangles', 'gmat-quant.json', 'Triangles', array['triangle', 'triangle inequality']::text[], 'Three sides, three angles, and two constraints that decide most questions: the angles total 180, and any two sides must together exceed the third. That second one, the triangle inequality, is what bounds an unknown side. Area is half base times height, where the height must be perpendicular to whichever side you called the base.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/geometry/right-triangles', 'gmat-quant.json', 'Right triangles', '{}', null)
+  ('quant/geometry/right-triangles', 'gmat-quant.json', 'Right triangles', array['right triangle', 'right angled triangle', 'special right triangles']::text[], 'A triangle with a 90 degree angle, which is where most exam geometry ends up because it connects lengths to arithmetic. Two side ratios are worth knowing on sight, the 3-4-5 family and the 5-12-13, along with the two special angle sets, 45-45-90 and 30-60-90. Recognising one of those saves the whole calculation.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/geometry/pythagoras', 'gmat-quant.json', 'The Pythagorean theorem', '{}', null)
+  ('quant/geometry/pythagoras', 'gmat-quant.json', 'The Pythagorean theorem', array['pythagorean theorem', 'pythagoras theorem']::text[], 'In a right triangle, the square on the hypotenuse equals the sum of the squares on the other two sides. It converts a picture into arithmetic, which is why it turns up far outside geometry: the distance between two points, the diagonal of a rectangle and the space diagonal of a box are all this theorem applied once or twice.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/geometry/quadrilaterals', 'gmat-quant.json', 'Quadrilaterals', '{}', null)
+  ('quant/geometry/quadrilaterals', 'gmat-quant.json', 'Quadrilaterals', array['quadrilateral', 'rectangle', 'parallelogram', 'trapezium', 'trapezoid']::text[], 'Four-sided figures, and a family tree rather than a list: a square is a rectangle is a parallelogram. Each step down adds a constraint, so anything true of a parallelogram is true of a square. Areas follow the same pattern, base times height throughout, with the trapezium averaging its two parallel sides first.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/geometry/circles', 'gmat-quant.json', 'Circles', '{}', null)
+  ('quant/geometry/circles', 'gmat-quant.json', 'Circles', array['circle', 'circumference', 'sector', 'tangent']::text[], 'Every point at a fixed distance from the centre, and that single fact produces all of it. Circumference and area both follow from the radius, and a sector or an arc is simply the fraction of the circle its angle represents. The other fact worth holding is that a radius meeting a tangent does so at a right angle, which is what connects circles to right triangles.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/geometry/coordinate-plane', 'gmat-quant.json', 'The coordinate plane', '{}', null)
+  ('quant/geometry/coordinate-plane', 'gmat-quant.json', 'The coordinate plane', array['coordinate geometry', 'cartesian plane', 'distance formula', 'midpoint formula']::text[], 'Two number lines at right angles, which turns geometry into algebra. A point becomes a pair of numbers, distance becomes Pythagoras, and a midpoint becomes an average of the coordinates. Nothing here is new geometry; it is a way of doing the geometry you already have with arithmetic instead of a drawing.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/geometry/slope', 'gmat-quant.json', 'Slope', '{}', null)
+  ('quant/geometry/slope', 'gmat-quant.json', 'Slope', array['gradient', 'slope of a line']::text[], 'Rise over run: how much the line climbs for each step to the right. Sign says which way it leans, magnitude says how steeply, zero is horizontal and undefined is vertical. Parallel lines share a slope and perpendicular ones have slopes that multiply to -1, which is what makes most coordinate geometry questions a two-line calculation.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/reasoning/data-sufficiency', 'gmat-quant.json', 'Data sufficiency', '{}', null)
+  ('quant/reasoning/data-sufficiency', 'gmat-quant.json', 'Data sufficiency', array['data sufficiency']::text[], 'A question format rather than a topic. You are not asked for the answer; you are asked whether the answer could be worked out, which is a different and usually faster judgement. Each statement is tested alone before the two are combined, and the fastest disproof is a single pair of values that satisfy the statement and give different answers.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('quant/reasoning/estimation', 'gmat-quant.json', 'Estimation', '{}', null)
+  ('quant/reasoning/estimation', 'gmat-quant.json', 'Estimation', array['approximation', 'estimating']::text[], 'Deciding how much precision the question actually needs. When answer choices are far apart, or the question asks which is larger, rounding to something you can do in your head is both faster and less error-prone than exact arithmetic. The skill is knowing which direction each rounding pushed the answer, so that a close call can still be called.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
@@ -954,6 +1008,34 @@ insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quan
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/stats/permutations', 'quant/stats/counting', 'example_of')
   on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/arithmetic/gcd-lcm', 'quant/arithmetic/prime-factorisation', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/arithmetic/divisibility-rules', 'quant/arithmetic/remainders', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/arithmetic/odd-even', 'quant/arithmetic/remainders', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/arithmetic/percentages', 'quant/arithmetic/fractions', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/arithmetic/weighted-average', 'quant/arithmetic/averages', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/arithmetic/roots', 'quant/arithmetic/exponents', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/arithmetic/absolute-value', 'quant/arithmetic/number-line', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/algebra/factoring', 'quant/algebra/quadratics', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/algebra/sequences', 'quant/algebra/functions', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/stats/permutations', 'quant/stats/counting', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/stats/combinations', 'quant/stats/counting', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/geometry/right-triangles', 'quant/geometry/triangles', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/geometry/pythagoras', 'quant/geometry/right-triangles', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('gmat-quant.json', 'quant/geometry/coordinate-plane', 'quant/geometry/lines-angles', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
 
 insert into card (id, bundle, concept, prompt, answer) values
   ('gq-int-01', 'gmat-quant.json', 'quant/arithmetic/integers', 'Is zero even, odd, or neither?', 'Even. It is divisible by 2 with no remainder - and it is neither positive nor negative, which is the part people mix it up with.')
@@ -966,12 +1048,12 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-fac-01', 'gmat-quant.json', 'quant/arithmetic/factors-multiples', 'How many factors does 36 have?', 'Nine. 36 = 2^2 x 3^2, so (2+1)(2+1) = 9.')
+  ('gq-fac-01', 'gmat-quant.json', 'quant/arithmetic/factors-multiples', 'How many factors does 36 have?', 'Nine. 36 = 2² × 3², so (2+1)(2+1) = 9.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-fac-02', 'gmat-quant.json', 'quant/arithmetic/factors-multiples', 'From a prime factorisation, how do you count the factors?', 'Add one to each exponent and multiply. 2^3 x 5^1 gives (3+1)(1+1) = 8.')
+  ('gq-fac-02', 'gmat-quant.json', 'quant/arithmetic/factors-multiples', 'From a prime factorisation, how do you count the factors?', 'Add one to each exponent and multiply. 2³ × 5¹ gives (3+1)(1+1) = 8.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -991,12 +1073,12 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-pfa-01', 'gmat-quant.json', 'quant/arithmetic/prime-factorisation', 'Prime factorise 360.', '2^3 x 3^2 x 5.')
+  ('gq-pfa-01', 'gmat-quant.json', 'quant/arithmetic/prime-factorisation', 'Prime factorise 360.', '2³ × 3² × 5.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-pfa-02', 'gmat-quant.json', 'quant/arithmetic/prime-factorisation', 'What does the largest power of 3 dividing 90 tell you?', '90 = 2 x 3^2 x 5, so 3^2 divides it and 3^3 does not.')
+  ('gq-pfa-02', 'gmat-quant.json', 'quant/arithmetic/prime-factorisation', 'What does the largest power of 3 dividing 90 tell you?', '90 = 2 × 3² × 5, so 3² divides it and 3³ does not.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -1026,7 +1108,7 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-rem-01', 'gmat-quant.json', 'quant/arithmetic/remainders', 'What is the remainder when 7^100 is divided by 5?', '1. Powers of 7 cycle mod 5 as 2, 4, 3, 1 with period 4, and 100 is a multiple of 4.')
+  ('gq-rem-01', 'gmat-quant.json', 'quant/arithmetic/remainders', 'What is the remainder when 7¹⁰⁰ is divided by 5?', '1. Powers of 7 cycle mod 5 as 2, 4, 3, 1 with period 4, and 100 is a multiple of 4.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -1041,7 +1123,7 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-oev-02', 'gmat-quant.json', 'quant/arithmetic/odd-even', 'If n^2 is even, what is n?', 'Even. Squaring preserves parity, so an even square can only come from an even root.')
+  ('gq-oev-02', 'gmat-quant.json', 'quant/arithmetic/odd-even', 'If n² is even, what is n?', 'Even. Squaring preserves parity, so an even square can only come from an even root.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -1146,17 +1228,17 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-exp-01', 'gmat-quant.json', 'quant/arithmetic/exponents', 'What is 2^0?', '1. Every non-zero base to the power 0 is 1.')
+  ('gq-exp-01', 'gmat-quant.json', 'quant/arithmetic/exponents', 'What is 2⁰?', '1. Every non-zero base to the power 0 is 1.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-exp-02', 'gmat-quant.json', 'quant/arithmetic/exponents', '(x^3)^4 and x^3 x x^4?', 'x^12 and x^7. Powers of powers multiply; powers of products add.')
+  ('gq-exp-02', 'gmat-quant.json', 'quant/arithmetic/exponents', '(x³)⁴ and x³ × x⁴?', 'x¹² and x⁷. Powers of powers multiply; powers of products add.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-exp-03', 'gmat-quant.json', 'quant/arithmetic/exponents', 'What is 2^-3?', '1/8. A negative exponent is a reciprocal, not a negative number.')
+  ('gq-exp-03', 'gmat-quant.json', 'quant/arithmetic/exponents', 'What is 2⁻³?', '1/8. A negative exponent is a reciprocal, not a negative number.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -1181,12 +1263,12 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-nml-01', 'gmat-quant.json', 'quant/arithmetic/number-line', 'If -1 < x < 0, how do x, x^2 and x^3 compare?', 'x^2 is largest, then x, then x^3. Squaring a proper fraction shrinks it; the odd power keeps the sign.')
+  ('gq-nml-01', 'gmat-quant.json', 'quant/arithmetic/number-line', 'If -1 < x < 0, how do x, x² and x³ compare?', 'x² is largest, then x, then x³. Squaring a proper fraction shrinks it; the odd power keeps the sign.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-var-01', 'gmat-quant.json', 'quant/algebra/variables', 'Expand (a + b)^2.', 'a^2 + 2ab + b^2. The middle term is what gets dropped.')
+  ('gq-var-01', 'gmat-quant.json', 'quant/algebra/variables', 'Expand (a + b)².', 'a² + 2ab + b². The middle term is what gets dropped.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -1221,27 +1303,27 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-fct-01', 'gmat-quant.json', 'quant/algebra/factoring', 'Factor x^2 - 9.', '(x - 3)(x + 3). Difference of two squares.')
+  ('gq-fct-01', 'gmat-quant.json', 'quant/algebra/factoring', 'Factor x² - 9.', '(x - 3)(x + 3). Difference of two squares.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-fct-02', 'gmat-quant.json', 'quant/algebra/factoring', 'Factor x^2 + 7x + 12.', '(x + 3)(x + 4). Two numbers multiplying to 12 and adding to 7.')
+  ('gq-fct-02', 'gmat-quant.json', 'quant/algebra/factoring', 'Factor x² + 7x + 12.', '(x + 3)(x + 4). Two numbers multiplying to 12 and adding to 7.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-fct-03', 'gmat-quant.json', 'quant/algebra/factoring', 'Factor x^2 - 5x + 6.', '(x - 2)(x - 3).')
+  ('gq-fct-03', 'gmat-quant.json', 'quant/algebra/factoring', 'Factor x² - 5x + 6.', '(x - 2)(x - 3).')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-qua-01', 'gmat-quant.json', 'quant/algebra/quadratics', 'What is the discriminant, and what does it tell you?', 'b^2 - 4ac. Positive means two real roots, zero means one, negative means none.')
+  ('gq-qua-01', 'gmat-quant.json', 'quant/algebra/quadratics', 'What is the discriminant, and what does it tell you?', 'b² - 4ac. Positive means two real roots, zero means one, negative means none.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-qua-02', 'gmat-quant.json', 'quant/algebra/quadratics', 'For ax^2 + bx + c = 0, what are the sum and product of the roots?', 'Sum -b/a, product c/a. Faster than the formula when the question only wants one of them.')
+  ('gq-qua-02', 'gmat-quant.json', 'quant/algebra/quadratics', 'For ax² + bx + c = 0, what are the sum and product of the roots?', 'Sum -b/a, product c/a. Faster than the formula when the question only wants one of them.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -1366,7 +1448,7 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-cir-01', 'gmat-quant.json', 'quant/geometry/circles', 'Circumference and area of a circle radius r?', '2 pi r and pi r^2. Mixing them up costs more marks in this topic than anything else.')
+  ('gq-cir-01', 'gmat-quant.json', 'quant/geometry/circles', 'Circumference and area of a circle radius r?', '2πr and πr². Mixing them up costs more marks in this topic than anything else.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -1406,7 +1488,7 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 insert into card (id, bundle, concept, prompt, answer) values
-  ('gq-dsu-03', 'gmat-quant.json', 'quant/reasoning/data-sufficiency', 'Statement gives x^2 = 16. Is x determined?', 'No. x = 4 or -4. An even power hides a sign, and that is the most-used trap in the format.')
+  ('gq-dsu-03', 'gmat-quant.json', 'quant/reasoning/data-sufficiency', 'Statement gives x² = 16. Is x determined?', 'No. x = 4 or -4. An even power hides a sign, and that is the most-used trap in the format.')
   on conflict (id) do update set bundle = excluded.bundle,
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
@@ -1416,9 +1498,10 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 
-insert into exam (id, bundle, name, blurb) values ('gmat', 'gmat-quant.json', 'GMAT Focus', 'quant reasoning · no geometry')
+insert into exam (id, bundle, name, blurb, "group") values ('gmat', 'gmat-quant.json', 'GMAT Focus', 'quant reasoning · no geometry', 'Exams')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('gmat', 'quant/arithmetic/integers', 'core', 9, array['problem_solving', 'data_sufficiency']::text[])
   on conflict (exam, concept) do update set
@@ -1665,9 +1748,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('gre', 'gmat-quant.json', 'GRE Quant', 'quant comparison and data interpretation')
+insert into exam (id, bundle, name, blurb, "group") values ('gre', 'gmat-quant.json', 'GRE Quant', 'quant comparison and data interpretation', 'Exams')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('gre', 'quant/arithmetic/integers', 'core', 9, array['problem_solving', 'quant_comparison', 'data_interpretation']::text[])
   on conflict (exam, concept) do update set
@@ -1956,9 +2040,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('cat', 'gmat-quant.json', 'CAT Quant', 'arithmetic-heavy, no data sufficiency')
+insert into exam (id, bundle, name, blurb, "group") values ('cat', 'gmat-quant.json', 'CAT Quant', 'arithmetic-heavy, no data sufficiency', 'Exams')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('cat', 'quant/arithmetic/integers', 'core', 9, array['problem_solving']::text[])
   on conflict (exam, concept) do update set
@@ -2249,6 +2334,2891 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       formats = excluded.formats;
 
 -- ----------------------------------------------------------------------
+-- hard-won.json
+
+insert into bundle (name, about, format) values ('hard-won.json', 'Three roadmaps for what is known but rarely assigned. Rewritten from mtdvio/every-programmer-should-know (its falsehoods, numbers, strings and time sections, which nothing in this syllabus covered) and from trimstray/the-book-of-secret-knowledge (a catalogue of diagnostic tools, turned into the method those tools serve). `information` is the first roadmap built mostly on concepts another bundle already declared: four of its eight are the `world/signal/...` concepts in `curious.json`, overlaid rather than duplicated, because a concept is global (ADR-0003) and the alternative was a second concept named Compression.', 1)
+  on conflict (name) do update set about = excluded.about,
+      format = excluded.format, updated_at = now();
+
+delete from edge where bundle = 'hard-won.json';
+delete from card where bundle = 'hard-won.json';
+delete from exam where bundle = 'hard-won.json';
+delete from concept where bundle = 'hard-won.json';
+
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/edges/floating-point', 'hard-won.json', 'Floating point', array['float', 'IEEE 754', 'rounding error', 'machine epsilon']::text[], 'A float stores a sign, an exponent and a fixed number of significant bits, so the representable values sit on a logarithmic grid - dense near zero and coarse when large. A tenth is not representable in binary at all, which is why adding it ten times does not give one, and why comparing two floats for equality is a bug that reliably passes its own test.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/edges/money-arithmetic', 'hard-won.json', 'Money is not a float', array['decimal arithmetic', 'currency rounding', 'minor units', 'banker''s rounding']::text[], 'Money has exact decimal values, legally defined rounding and an expectation that the books balance, and binary floating point supplies none of those. The working answer is integers of the smallest unit, or a decimal type, with the rounding rule stated at each operation - and it is not optional because the errors accumulate in one direction until somebody reconciles them.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/edges/integer-overflow', 'hard-won.json', 'Integer overflow', array['overflow', 'wraparound', 'signed and unsigned', 'integer division']::text[], 'A fixed-width integer wraps rather than growing, and in most languages it does so silently. Two neighbours cause as much trouble: mixing signed and unsigned promotes in a way that turns a small negative number into an enormous positive one, and integer division truncates rather than rounding, which is correct for indexing and wrong for an average.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/edges/unicode', 'hard-won.json', 'What a character is', array['Unicode', 'code point', 'grapheme cluster', 'normalisation']::text[], 'There are at least four things a program could mean by the length of a string - bytes, code units, code points and grapheme clusters - and they disagree for emoji, for accented letters and for most non-Latin scripts. Normalisation matters because the same visible text has several valid encodings, so comparing user input without normalising it rejects the correct password.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/edges/time', 'hard-won.json', 'Time is not a number line', array['time zone', 'UTC', 'daylight saving', 'leap second']::text[], 'Local time is a political quantity: offsets are changed by governments, some days have 23 or 25 hours, and the rules arrive with weeks of notice. The discipline that survives is storing instants in UTC, keeping the user''s zone as a named region rather than an offset, and never computing a future local time by adding seconds to a past one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/edges/endianness', 'hard-won.json', 'Endianness and layout', array['endianness', 'byte order', 'alignment', 'struct padding']::text[], 'The same 32-bit value is four bytes in whichever order the processor preferred, and two machines that disagree read each other''s data as nonsense. It surfaces wherever bytes cross a boundary - a file, a socket, a memory-mapped register - and the fix is always the same: define the wire format explicitly instead of writing out whatever the struct happened to look like in memory.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/edges/randomness', 'hard-won.json', 'Randomness and seeds', array['PRNG', 'seed', 'cryptographic randomness', 'entropy source']::text[], 'A pseudo-random generator is a deterministic function of a seed, which is exactly what you want for a reproducible test and exactly what you must not use for a token or a key. The distinction is not the quality of the distribution but predictability from earlier outputs, and the operating system has a random source because doing that correctly needs entropy a program cannot manufacture.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/edges/collation', 'hard-won.json', 'Sorting, collation and equality', array['collation', 'locale', 'case folding', 'string comparison']::text[], 'Alphabetical order is per-language rather than per-byte: Swedish files letters at the end that English treats as accented, and case folding in Turkish maps the dotless i somewhere English does not expect. Byte comparison is right for identity and wrong for anything a person will read, so the moment a sort is shown to a user it needs a locale attached to it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/diag/method', 'hard-won.json', 'Bisecting a fault', array['debugging method', 'bisection', 'differential diagnosis', 'hypothesis']::text[], 'The productive question is never what is wrong but where the correct behaviour stops, and every tool below exists to halve that interval. A hypothesis that cannot come out false is not a hypothesis, so each step should be a test whose two outcomes each eliminate something - which is what separates a short outage from a long sequence of guesses.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/diag/four-signals', 'hard-won.json', 'What to look at first', array['USE method', 'RED method', 'saturation', 'golden signals']::text[], 'On an unfamiliar machine four numbers narrow the field quickly: how busy each resource is, how full it is, how long work waits, and what is returning errors. Utilisation without saturation is a system working hard, and saturation without utilisation is a queue behind something else - and it is the pair, not either alone, that tells you which you have.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/diag/processes', 'hard-won.json', 'Looking inside a running process', array['strace', 'ltrace', 'lsof', 'proc filesystem']::text[], 'A process that is hung is hung in something specific, and the system call it is blocked in usually names the problem outright: a read on a socket, a lock, a file that is not there. Tracing calls and listing open descriptors converts ''it is stuck'' into a sentence, and the sentence is frequently the whole diagnosis.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/diag/profiling', 'hard-won.json', 'Profiles and flame graphs', array['profiler', 'flame graph', 'sampling profiler', 'hot path']::text[], 'A sampling profiler interrupts at intervals and records the stack, so the width of a frame in the resulting graph is the share of time spent beneath it. It answers where the time went rather than what is slow, and the two differ constantly - the widest frame is often correct code being called far more often than anybody intended.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/diag/packets', 'hard-won.json', 'Packet capture', array['tcpdump', 'Wireshark', 'pcap', 'capture filter']::text[], 'When two systems disagree about what happened, the wire is the only impartial witness. A capture settles whether the request left, whether it was answered, how long the answer took and whether the connection was reset - and it separates the three failures that look identical from inside the application: no route, refused, and accepted then silent.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/diag/name-resolution', 'hard-won.json', 'Debugging name resolution', array['dig', 'DNS debugging', 'resolver', 'TTL']::text[], 'DNS failures are slow and intermittent rather than clean, because caches, TTLs and several resolvers mean two machines can hold different answers at the same moment. Querying the authoritative server directly and comparing it against what the local resolver returns separates a record that is wrong from a record that is merely still cached somewhere.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/diag/tls-debug', 'hard-won.json', 'Debugging TLS', array['s_client', 'certificate chain', 'SNI', 'handshake failure']::text[], 'Most TLS failures are one of a small set: an incomplete chain that works in a browser carrying its own intermediates and fails everywhere else, an expired certificate, a name that does not match, or a client and server sharing no cipher. Opening the connection by hand and reading the chain that was actually presented identifies which in a single step.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/diag/logs', 'hard-won.json', 'Reading logs', array['log analysis', 'correlation id', 'structured logging', 'log levels']::text[], 'Logs are useful in proportion to what ties their lines together, so one request identifier carried through every service is worth more than any amount of detail in an individual line. The two moves that do most of the work are narrowing to the window around the first symptom rather than the report, and counting occurrences so a new error is not hidden behind a familiar loud one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/diag/postmortem', 'hard-won.json', 'Blameless postmortems', array['postmortem', 'five whys', 'incident review', 'contributing factors']::text[], 'The purpose of the write-up is the change it causes, and naming a person ends the investigation early because there is nothing left to fix once somebody has been blamed. Asking why repeatedly gets past the proximate cause to the conditions that permitted it, which is the only depth at which a repeat is actually prevented.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/info/entropy', 'hard-won.json', 'Entropy', array['entropy', 'Shannon entropy', 'bits of information', 'surprise']::text[], 'The information in an event is how surprising it is, and entropy is the average surprise of a source. It is measured in bits and it sets a floor: no lossless code can represent that source in fewer bits per symbol on average, so a compression claim that beats it is a claim about the source rather than about the algorithm.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/info/coding', 'hard-won.json', 'Source coding', array['Huffman coding', 'prefix code', 'arithmetic coding', 'variable length code']::text[], 'Give common symbols short codes and rare ones long codes, with no code a prefix of another so the stream needs no separators. Huffman does this optimally when codes must be a whole number of bits and arithmetic coding does better by not rounding, and both are only ever as good as the model of the source they were handed.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/info/channel', 'hard-won.json', 'Channel capacity and noise', array['channel capacity', 'Shannon limit', 'signal to noise', 'coding theorem']::text[], 'A noisy channel has a rate above which no scheme transmits reliably, and it grows with bandwidth and with the logarithm of the signal-to-noise ratio. The startling half of the result is the other side of that line: below the capacity, arbitrarily reliable communication is possible, which is why error correction removes errors rather than merely reducing them.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/info/redundancy', 'hard-won.json', 'Redundancy and checksums', array['checksum', 'CRC', 'parity', 'integrity check']::text[], 'Detecting corruption costs a few extra bits and correcting it costs considerably more, so the design question is which you can afford given how you would recover. A CRC catches burst errors up to a bounded length by construction rather than by probability, which is why links use one - and why a check designed for accidents is no defence at all against a deliberate change.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/floating-point', 'tech/edges/money-arithmetic', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/floating-point', 'tech/edges/integer-overflow', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/unicode', 'tech/edges/collation', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/integer-overflow', 'tech/edges/endianness', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/endianness', 'tech/edges/unicode', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/integer-overflow', 'tech/edges/randomness', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/time', 'tech/edges/collation', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/floating-point', 'tech/edges/time', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/money-arithmetic', 'tech/edges/floating-point', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/collation', 'tech/edges/unicode', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/cs/encoding', 'tech/edges/unicode', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/randomness', 'tech/sec/secrets', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/edges/money-arithmetic', 'tech/edges/floating-point', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/method', 'tech/diag/four-signals', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/four-signals', 'tech/diag/processes', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/processes', 'tech/diag/profiling', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/method', 'tech/diag/logs', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/four-signals', 'tech/diag/packets', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/packets', 'tech/diag/name-resolution', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/packets', 'tech/diag/tls-debug', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/logs', 'tech/diag/postmortem', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/net/dns', 'tech/diag/name-resolution', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/net/tls', 'tech/diag/tls-debug', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/linux/processes', 'tech/diag/processes', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/four-signals', 'tech/hld/observability', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/profiling', 'tech/diag/method', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/name-resolution', 'tech/net/dns', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/diag/tls-debug', 'tech/net/tls', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'world/signal/information', 'tech/info/entropy', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/info/entropy', 'tech/info/coding', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/info/entropy', 'tech/info/channel', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/info/channel', 'tech/info/redundancy', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'world/signal/compression', 'tech/info/coding', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'world/signal/errors', 'tech/info/redundancy', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'tech/info/coding', 'tech/info/entropy', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hard-won.json', 'world/signal/encryption', 'tech/info/redundancy', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-floating-point-1', 'hard-won.json', 'tech/edges/floating-point', 'Why is a tenth not representable in binary floating point?', 'Its binary expansion never terminates, so it is stored rounded. Ten of those roundings do not add to one, which is the whole family of surprises in one line.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-floating-point-2', 'hard-won.json', 'tech/edges/floating-point', 'Why is comparing two floats for equality a bug that passes its own test?', 'Because the two values you compare in a test were often produced the same way. The failure appears when one path rounds differently, which the test never exercised.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-money-arithmetic-1', 'hard-won.json', 'tech/edges/money-arithmetic', 'What should money be stored as?', 'Integers of the smallest unit, or a decimal type - with the rounding rule stated at each operation rather than inherited from whatever the language does.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-money-arithmetic-2', 'hard-won.json', 'tech/edges/money-arithmetic', 'Why does the floating-point error in money not average out?', 'Rounding rules push in a consistent direction, so the error accumulates rather than cancelling, and eventually somebody reconciles the books and finds it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-integer-overflow-1', 'hard-won.json', 'tech/edges/integer-overflow', 'What happens when a fixed-width integer exceeds its range?', 'It wraps, silently in most languages. Nothing is thrown and nothing is logged; the number is simply now wrong.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-integer-overflow-2', 'hard-won.json', 'tech/edges/integer-overflow', 'Why is mixing signed and unsigned dangerous?', 'The comparison promotes both to unsigned, so a small negative value becomes an enormous positive one and a bounds check passes when it should not.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-unicode-1', 'hard-won.json', 'tech/edges/unicode', 'How many answers are there to ''how long is this string''?', 'At least four - bytes, code units, code points and grapheme clusters - and they disagree for emoji, accents and most non-Latin scripts.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-unicode-2', 'hard-won.json', 'tech/edges/unicode', 'Why normalise before comparing user input?', 'The same visible text has several valid encodings, so an un-normalised comparison rejects a password that was typed correctly.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-time-1', 'hard-won.json', 'tech/edges/time', 'Why store a zone name rather than an offset?', 'Offsets change - by season and by legislation. A name resolves to the correct offset for a given instant; a stored offset is only ever right for the moment it was taken.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-time-2', 'hard-won.json', 'tech/edges/time', 'Why can you not compute a future local time by adding seconds?', 'Because the rules between now and then may change, and some days do not have 24 hours. Add in local terms, then resolve.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-endianness-1', 'hard-won.json', 'tech/edges/endianness', 'When does byte order start to matter?', 'Whenever bytes cross a boundary - a file, a socket, a memory-mapped register - where the reader may not share the writer''s processor.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-endianness-2', 'hard-won.json', 'tech/edges/endianness', 'What is the fix, and why is it always the same one?', 'Define the wire format explicitly. Writing out whatever the struct looked like in memory exports padding and byte order you never chose.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-randomness-1', 'hard-won.json', 'tech/edges/randomness', 'What makes a PRNG unsuitable for a token?', 'It is a deterministic function of a seed, so previous outputs predict later ones. That is a feature in a test and a vulnerability in a credential.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-randomness-2', 'hard-won.json', 'tech/edges/randomness', 'Why ask the operating system for randomness?', 'It has entropy sources a program does not - timing, hardware noise, device events - and it is the only component positioned to collect them.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-collation-1', 'hard-won.json', 'tech/edges/collation', 'Why is byte order not alphabetical order?', 'Alphabetical order is per-language. Swedish files at the end letters English treats as accented, so the correct sort depends on who is reading it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('edg-collation-2', 'hard-won.json', 'tech/edges/collation', 'Give a case-folding trap.', 'Turkish, where the dotless i does not fold the way English expects - which is why case-insensitive comparison needs a locale or an invariant rule chosen on purpose.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-method-1', 'hard-won.json', 'tech/diag/method', 'What is the productive question during an outage?', 'Not what is wrong, but where the correct behaviour stops. Every tool exists to halve that interval.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-method-2', 'hard-won.json', 'tech/diag/method', 'What makes a debugging step worth taking?', 'That both outcomes eliminate something. A test that can only confirm what you already believe has not narrowed anything.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-four-signals-1', 'hard-won.json', 'tech/diag/four-signals', 'What does saturation without high utilisation tell you?', 'That the queue is behind something else - the resource you are looking at is waiting, not working.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-four-signals-2', 'hard-won.json', 'tech/diag/four-signals', 'Which four numbers orient you on an unfamiliar machine?', 'How busy each resource is, how full it is, how long work waits, and what is erroring.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-processes-1', 'hard-won.json', 'tech/diag/processes', 'What does the system call a hung process is blocked in tell you?', 'Usually the problem outright - a read on a socket, a lock, a file that is not there. It turns ''it is stuck'' into a sentence.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-processes-2', 'hard-won.json', 'tech/diag/processes', 'What does listing open file descriptors reveal?', 'What the process is actually connected to right now, which frequently disagrees with what its configuration says it should be.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-profiling-1', 'hard-won.json', 'tech/diag/profiling', 'What does the width of a frame in a flame graph mean?', 'The share of sampled time spent beneath it - not how slow that function is.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-profiling-2', 'hard-won.json', 'tech/diag/profiling', 'Why is the widest frame often correct code?', 'Because a profile answers where the time went. Correct code called far more often than intended looks identical to slow code.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-packets-1', 'hard-won.json', 'tech/diag/packets', 'Which three failures look identical from inside an application?', 'No route, connection refused, and accepted then silent. A capture distinguishes all three immediately.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-packets-2', 'hard-won.json', 'tech/diag/packets', 'Why is a capture worth taking when two systems disagree?', 'It is the only impartial witness - neither side''s logs, and neither side''s opinion about what it sent.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-name-resolution-1', 'hard-won.json', 'tech/diag/name-resolution', 'Why are DNS failures intermittent rather than clean?', 'Caches and TTLs mean different machines hold different answers at the same moment, so the same query succeeds in one place and fails in another.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-name-resolution-2', 'hard-won.json', 'tech/diag/name-resolution', 'How do you tell a wrong record from a stale one?', 'Query the authoritative server directly and compare it with what the local resolver returns.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-tls-debug-1', 'hard-won.json', 'tech/diag/tls-debug', 'Why does a certificate work in a browser and fail everywhere else?', 'An incomplete chain. Browsers carry intermediates of their own; most clients do not, so the server has to send them.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-tls-debug-2', 'hard-won.json', 'tech/diag/tls-debug', 'What does opening the connection by hand tell you fastest?', 'The chain actually presented, the name on it, its dates, and the cipher agreed - which covers most TLS failures in one step.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-logs-1', 'hard-won.json', 'tech/diag/logs', 'What makes logs useful?', 'Something that ties lines together. One request identifier carried through every service is worth more than any amount of per-line detail.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-logs-2', 'hard-won.json', 'tech/diag/logs', 'Why narrow to the first symptom rather than the report?', 'Because the report arrives late and describes a consequence. The window around the first symptom is where the cause is still visible.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-postmortem-1', 'hard-won.json', 'tech/diag/postmortem', 'Why does naming a person end an investigation early?', 'Because it supplies an answer. Once somebody has been blamed there is nothing left to fix, and the conditions that permitted the failure remain.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('dia-postmortem-2', 'hard-won.json', 'tech/diag/postmortem', 'What is the point of asking why repeatedly?', 'To get past the proximate cause to the conditions that allowed it, which is the only depth at which a repeat is actually prevented.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('inf-entropy-1', 'hard-won.json', 'tech/info/entropy', 'What does entropy set a floor on?', 'The average bits per symbol any lossless code can achieve for that source. Beating it is a claim about the source, not the algorithm.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('inf-entropy-2', 'hard-won.json', 'tech/info/entropy', 'What is the information content of an event?', 'How surprising it is. A certain outcome carries none, and entropy is the average over the source.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('inf-coding-1', 'hard-won.json', 'tech/info/coding', 'Why must no code be a prefix of another?', 'So the stream can be decoded without separators - the decoder always knows when a symbol has ended.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('inf-coding-2', 'hard-won.json', 'tech/info/coding', 'Where does Huffman lose to arithmetic coding?', 'Whole bits. Huffman must round each symbol''s length up; arithmetic coding does not, which matters most when one symbol is very probable.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('inf-channel-1', 'hard-won.json', 'tech/info/channel', 'What is surprising about the coding theorem?', 'Not the limit but the other side of it: below capacity, arbitrarily reliable communication is possible over a noisy channel.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('inf-channel-2', 'hard-won.json', 'tech/info/channel', 'What does channel capacity grow with?', 'Bandwidth, and the logarithm of the signal-to-noise ratio - so power buys far less than spectrum does.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('inf-redundancy-1', 'hard-won.json', 'tech/info/redundancy', 'Why does a link use a CRC rather than a simple checksum?', 'A CRC catches burst errors up to a bounded length by construction, rather than merely with high probability.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('inf-redundancy-2', 'hard-won.json', 'tech/info/redundancy', 'Why is a checksum no defence against tampering?', 'It is designed against accidents. Anyone changing the data deliberately can recompute it, which is what a signature exists to prevent.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+
+insert into exam (id, bundle, name, blurb, "group") values ('sharp-edges', 'hard-won.json', 'Sharp edges', 'the representations that quietly lie to you', 'Craft')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('sharp-edges', 'tech/edges/floating-point', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('sharp-edges', 'tech/edges/money-arithmetic', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('sharp-edges', 'tech/edges/integer-overflow', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('sharp-edges', 'tech/edges/unicode', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('sharp-edges', 'tech/edges/time', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('sharp-edges', 'tech/edges/endianness', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('sharp-edges', 'tech/edges/randomness', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('sharp-edges', 'tech/edges/collation', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('sharp-edges', 'tech/cs/encoding', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('diagnosis', 'hard-won.json', 'Diagnosing a live system', 'reading a machine that is already sick', 'Systems')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/diag/method', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/diag/four-signals', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/diag/processes', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/diag/profiling', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/diag/packets', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/diag/name-resolution', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/diag/tls-debug', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/diag/logs', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/diag/postmortem', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('diagnosis', 'tech/hld/observability', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('information', 'hard-won.json', 'Information theory', 'how much is actually there, and what it costs to move', 'Systems')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('information', 'tech/info/entropy', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('information', 'tech/info/coding', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('information', 'tech/info/channel', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('information', 'tech/info/redundancy', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('information', 'world/signal/information', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('information', 'world/signal/compression', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('information', 'world/signal/errors', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('information', 'world/signal/encryption', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+
+-- ----------------------------------------------------------------------
+-- hardware.json
+
+insert into bundle (name, about, format) values ('hardware.json', 'Ten roadmaps for electrical and hardware engineering, the discipline this syllabus had no concept of at all. Rewritten from the open curricula that organise it - Artoriuz/OSEE''s six-semester ordering, and the topic map in Kingston802/ElectricalEngineeringResources - into this project''s own prose and its own prerequisite graph. Every concept carries an `explanation`. The ten share one spine: circuit analysis sits under analog, signals sits under DSP and control, and the layout and firmware roadmaps depend on both, which is why the ten cost far less than ten separate graphs.', 1)
+  on conflict (name) do update set about = excluded.about,
+      format = excluded.format, updated_at = now();
+
+delete from edge where bundle = 'hardware.json';
+delete from card where bundle = 'hardware.json';
+delete from exam where bundle = 'hardware.json';
+delete from concept where bundle = 'hardware.json';
+
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/charge', 'hardware.json', 'Charge, current and voltage', array['current', 'voltage', 'potential difference', 'charge']::text[], 'Current is charge moving past a point each second; voltage is the energy each unit of charge gains or loses between two points. Voltage is always between two places, never at one, which is why a node has no voltage until you name what you are measuring it against - and why most first measurements are wrong in the same way, with a probe returned to the wrong ground.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/ohm', 'hardware.json', 'Ohm''s law and resistance', array['Ohm''s law', 'resistance', 'resistor', 'conductance']::text[], 'For a resistor, current is proportional to the voltage across it and the constant of proportionality is resistance. It is less a law of nature than a description of one component that happens to be linear: diodes, transistors and filament lamps are not, and treating any of them as a resistor is where the first wrong answer usually comes from.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/kirchhoff', 'hardware.json', 'Kirchhoff''s laws', array['KCL', 'KVL', 'node analysis', 'mesh analysis']::text[], 'Current into a node equals current out of it, and voltages around any closed loop sum to zero. These are conservation of charge and of energy in circuit clothing, and between them they are enough to solve any network by hand; node-voltage and mesh-current methods are just two disciplined ways of writing them down without repeating yourself.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/thevenin', 'hardware.json', 'Thevenin and Norton equivalents', array['Thevenin equivalent', 'Norton equivalent', 'source transformation', 'output impedance']::text[], 'Everything a linear two-terminal network can do to whatever you attach to it is reproducible by one source and one resistance. The consequence is practical rather than theoretical: half a schematic collapses into two numbers before you analyse the half you care about, and it is why a datasheet quotes an output impedance instead of printing the circuit.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/power', 'hardware.json', 'Power and dissipation', array['power', 'watts', 'dissipation', 'joule heating']::text[], 'Power is voltage times current, and in a resistor all of it becomes heat. Nearly every hard limit in electronics is a thermal limit wearing a different name - the current rating of a track, the package of a regulator, the size of a heatsink - so a power figure is usually the first sanity check a design should survive.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/capacitance', 'hardware.json', 'Capacitance', array['capacitor', 'farad', 'charge storage', 'displacement current']::text[], 'A capacitor stores charge, and the current through it is proportional to how fast the voltage across it is changing. That one relationship explains every use it is put to: it passes fast changes and blocks steady ones, it opposes sudden steps in voltage, and at a high enough frequency it stops being a component and becomes a wire.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/inductance', 'hardware.json', 'Inductance', array['inductor', 'henry', 'coil', 'back EMF']::text[], 'An inductor stores energy in a magnetic field, and the voltage across it is proportional to how fast the current through it is changing. It is the mirror image of a capacitor, and the mirror is why interrupting the current in a coil produces a large voltage spike: the stored energy has to go somewhere, and it goes into whatever is nearest, usually a switch.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/transients', 'hardware.json', 'RC and RL transients', array['time constant', 'RC circuit', 'step response', 'tau']::text[], 'Feed a step into a resistor and a capacitor and the voltage approaches its final value exponentially, with a time constant equal to their product. Almost every question of the form ''why is this edge slow'' in a working circuit is an unintended RC - stray capacitance on a track, a pull-up chosen too weak, or the probe that is loading the node it claims to be measuring.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/phasors', 'hardware.json', 'Phasors and impedance', array['phasor', 'impedance', 'reactance', 'complex impedance']::text[], 'At a single frequency a sinusoid can be written as one complex number carrying its size and its phase, and capacitors and inductors then obey Ohm''s law with complex resistances. This is the trick that turns differential equations into algebra, and it is the reason the whole of AC analysis looks like DC analysis done with complex arithmetic.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/circuits/resonance', 'hardware.json', 'Resonance and Q', array['resonance', 'resonant frequency', 'Q factor', 'tuned circuit']::text[], 'A capacitor and an inductor have opposite-signed reactances, so at one frequency they cancel and the circuit''s behaviour changes sharply. Q says how sharp, and it is the same number that decides how long the circuit rings after a disturbance - selectivity and ringing are one property viewed from two ends, which is why a filter that is sharp enough will always overshoot.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/analog/semiconductor', 'hardware.json', 'Semiconductors and doping', array['semiconductor', 'doping', 'PN junction', 'silicon']::text[], 'Pure silicon conducts badly; adding a trace of another element gives it either spare electrons or spare holes, and putting the two kinds against each other makes a junction that conducts one way. Every device that follows is that junction repeated or stacked, which is why they share a family resemblance: exponential behaviour, and a strong opinion about temperature.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/analog/diode', 'hardware.json', 'The diode', array['diode', 'forward voltage', 'Zener', 'reverse breakdown']::text[], 'A diode passes current one way and blocks the other, but the detail that matters is that its current is exponential in its forward voltage, so that voltage barely moves once it is conducting. The exponential is why a diode makes a bad resistor and a good reference, and why paralleling two of them without ballast ends with one taking almost all the current.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/analog/bjt', 'hardware.json', 'Bipolar transistors', array['BJT', 'base current', 'common emitter', 'current gain']::text[], 'A small base current controls a much larger collector current in an approximately fixed ratio. It is current-controlled with a diode across the input, which makes it fast and predictable in analog work and slightly awkward as a switch driven from a logic pin, where the base resistor everybody forgets is what stops the pin sourcing whatever the junction will take.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/analog/mosfet', 'hardware.json', 'MOSFETs', array['MOSFET', 'field effect transistor', 'gate threshold', 'on resistance']::text[], 'A voltage on an insulated gate opens a channel between drain and source, so the gate draws no steady current at all. That is why MOSFETs won: as a switch the loss is only current squared times on-resistance, and as a logic device the static power is near zero, which is the single fact that made chips with billions of transistors thermally possible.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/analog/biasing', 'hardware.json', 'Biasing and the operating point', array['bias', 'quiescent point', 'operating point', 'bias network']::text[], 'An amplifying device has to sit at a chosen DC current before any signal arrives, because how it responds to small changes depends entirely on where it is sitting. Most analog design is choosing that point and then making it stay there as temperature and part tolerance move it, which is why bias networks routinely look more complicated than the amplifier they exist to serve.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/analog/smallsignal', 'hardware.json', 'Small-signal models', array['small signal', 'linearisation', 'transconductance', 'hybrid pi']::text[], 'Around a fixed operating point a non-linear device behaves almost linearly for small changes, so you can replace it with resistors and controlled sources and use ordinary circuit analysis. The word small is doing real work: the model says nothing about clipping, slew limiting or start-up, and those are precisely where the surprises are.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/analog/opamp', 'hardware.json', 'The operational amplifier', array['op-amp', 'operational amplifier', 'virtual ground', 'differential input']::text[], 'An op-amp amplifies the difference between its two inputs by an enormous and badly specified factor. You never use that gain directly - you wrap feedback around it so the circuit''s behaviour is set by two resistors you chose, rather than by a parameter that varies from part to part and drifts with temperature.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/analog/feedback-amp', 'hardware.json', 'Negative feedback', array['negative feedback', 'closed loop gain', 'gain bandwidth product']::text[], 'Feeding the output back so it opposes the input trades gain you had spare for accuracy, bandwidth and linearity you did not. The catch is phase: the loop only opposes the input while the delay around it stays small, and past that point the same feedback that steadied the amplifier is what turns it into an oscillator.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/digital/boolean', 'hardware.json', 'Boolean algebra', array['boolean algebra', 'truth table', 'De Morgan', 'sum of products']::text[], 'Two values, three operations, and algebraic laws that let an expression be rearranged without changing what it computes. De Morgan''s laws are the pair that earn their keep in hardware: they let an AND of inverted inputs become an inverted OR, which is often the difference between a circuit that fits the gates you have and one that does not.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/digital/gates', 'hardware.json', 'Logic gates and CMOS', array['logic gate', 'CMOS', 'NAND', 'inverter']::text[], 'A CMOS gate is a pull-up network of P-type transistors and a complementary pull-down network of N-type ones, so in either resting state one network is off and no current flows through. Power is burnt almost entirely while switching, which is why digital power consumption tracks clock frequency and why an idle chip can cost nearly nothing.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/digital/combinational', 'hardware.json', 'Combinational logic', array['combinational circuit', 'multiplexer', 'decoder', 'adder']::text[], 'The output depends only on the inputs present now, so the circuit is a truth table built out of gates. Multiplexers, decoders and adders are the blocks that recur, and the property that matters is propagation delay: the answer is wrong for a while after the inputs change, and the longest such path sets the clock rate of everything built on top.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/digital/karnaugh', 'hardware.json', 'Logic minimisation', array['Karnaugh map', 'minimisation', 'don''t care', 'Quine-McCluskey']::text[], 'The same truth table can be built from many different arrangements of gates, and the smaller ones are cheaper and faster. Maps do this by hand for a handful of variables and synthesis tools do it for millions, but doing it once by hand teaches what a don''t-care is worth: an output nobody specified is free optimisation, and specifying it out of tidiness throws that away.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/digital/sequential', 'hardware.json', 'Flip-flops and state', array['flip-flop', 'latch', 'register', 'clock edge']::text[], 'A flip-flop remembers one bit and updates it only on a clock edge, which turns a circuit of gates into a machine with a history. The distinction from a latch matters more than it looks: a latch is transparent while its enable is high, so glitches pass straight through, and a design that mixes the two by accident is one that works on the bench and fails in the field.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/digital/fsm', 'hardware.json', 'Finite state machines', array['FSM', 'state machine', 'Moore machine', 'Mealy machine']::text[], 'State held in registers, next state computed combinationally from the current state and the inputs - that is the entire pattern, and nearly every controller in hardware is written as one. Whether the output depends on the state alone or also on the inputs is the Moore and Mealy split, and it decides whether your output is free of glitches.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/digital/timing', 'hardware.json', 'Setup, hold and clock skew', array['setup time', 'hold time', 'clock skew', 'timing closure']::text[], 'A flip-flop needs its input stable for a period before the clock edge and for a period after it. Setup failures are cured by slowing the clock; hold failures are not cured by slowing anything, because they are a race between two paths that scales with neither, and that asymmetry is why a hold violation is the one that frightens people.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/digital/memory-digital', 'hardware.json', 'Memory arrays', array['SRAM', 'DRAM', 'memory array', 'refresh']::text[], 'SRAM holds a bit in a cross-coupled pair of inverters and is fast and physically large; DRAM holds it as charge on a tiny capacitor and is small but has to be refreshed before it leaks away. Everything about the memory hierarchy above them - caches, row buffers, why sequential access is so much faster - follows from that one physical difference.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/digital/hdl', 'hardware.json', 'HDL and synthesis', array['Verilog', 'VHDL', 'synthesis', 'register transfer level']::text[], 'You describe hardware at register-transfer level and a tool infers the gates, which reads like programming and is not: everything you write happens at once, and a construct with no hardware meaning is either ignored or quietly turned into something you did not ask for. The discipline is writing only what you can already picture as registers with logic between them.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/signals', 'hardware.json', 'Kinds of signal', array['signal', 'continuous time', 'discrete time', 'periodic signal']::text[], 'A signal is a function carrying information, and the first useful thing to establish is which sort it is: continuous or discrete in time, periodic or not, of finite energy or finite power. This is not bookkeeping - it decides which transform legitimately applies, and applying the wrong one is the ordinary reason an analysis produces an infinity.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/lti', 'hardware.json', 'Linear time-invariant systems', array['LTI', 'linearity', 'superposition', 'time invariance']::text[], 'A system is linear if scaling and adding inputs scales and adds the outputs, and time-invariant if delaying the input only delays the output. Almost nothing real is exactly both, and the entire toolkit is used anyway because most things are close enough over the range that matters; knowing where that stops being true is the engineering.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/convolution', 'hardware.json', 'Convolution and the impulse response', array['convolution', 'impulse response', 'unit impulse']::text[], 'If a system is LTI then its response to a single impulse tells you its response to everything, because any input is a sum of scaled and shifted impulses. Convolution is the bookkeeping for that sum, and it is why the honest answer to ''what does this filter do'' is a waveform rather than an adjective.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/fourier-series', 'hardware.json', 'Fourier series', array['Fourier series', 'harmonics', 'fundamental frequency']::text[], 'Any reasonable periodic signal is a sum of sinusoids at whole multiples of its repetition rate. The payoff is that a square wave is not one thing to a circuit - it is a fundamental plus a slowly decaying tail of harmonics, and it is the harmonics that radiate, that ring, and that the filter actually has to deal with.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/fourier-transform', 'hardware.json', 'The Fourier transform', array['Fourier transform', 'frequency domain', 'spectrum']::text[], 'The same decomposition extended to signals that never repeat, giving a continuous spectrum rather than a set of harmonics. Its most-used property is that convolution in time is multiplication in frequency, which converts the most awkward operation in one domain into the easiest one in the other.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/laplace', 'hardware.json', 'The Laplace transform', array['Laplace transform', 's domain', 'complex frequency']::text[], 'A generalisation of the Fourier transform that also copes with signals which grow or decay, which is what you need to say anything about stability or about what happens before steady state arrives. Differentiation becomes multiplication by s, so a differential equation becomes a ratio of polynomials and a circuit becomes algebra.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/transfer', 'hardware.json', 'Transfer functions, poles and zeros', array['transfer function', 'poles', 'zeros', 'pole zero plot']::text[], 'The ratio of output to input in the s domain, which for a lumped circuit is always a ratio of polynomials. The roots say everything worth knowing at a glance: zeros are frequencies the system ignores, poles are where it wants to ring or run away, and a pole in the right half-plane means it will.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/bode', 'hardware.json', 'Frequency response and Bode plots', array['Bode plot', 'frequency response', 'decibel', 'corner frequency']::text[], 'Gain and phase against frequency on log axes, so products become sums and every pole is a straight-line break of a fixed slope. It survived the arrival of computers that can plot it exactly because you can sketch it from the pole and zero positions in your head, and that sketch is what lets you steer a design rather than only check one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/sampling', 'hardware.json', 'Sampling and aliasing', array['sampling', 'Nyquist', 'aliasing', 'anti-alias filter']::text[], 'Measuring a signal at regular intervals preserves it exactly, provided it contains nothing above half the sample rate. Anything above that does not vanish - it folds down and arrives disguised as a lower frequency indistinguishable from a real one, which is why the anti-aliasing filter goes in front of the converter and cannot be applied afterwards.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/signals/filters', 'hardware.json', 'Filters', array['filter', 'low pass', 'high pass', 'cutoff frequency']::text[], 'A filter is a deliberate frequency response, and every choice in one is a trade against the others: how sharply it cuts, how flat it is in the passband, how much it distorts phase, and how much it rings on a step. Butterworth, Chebyshev and Bessel are three named answers to the question of which of those you were prepared to lose.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/dsp/discrete', 'hardware.json', 'Discrete-time signals', array['discrete time', 'sequence', 'sample index']::text[], 'Once time is an index into a list, the tools change shape but not substance: sums replace integrals, delays replace derivatives. The consequence that catches people is that frequency becomes periodic - a discrete-time system cannot distinguish a frequency from that frequency plus the sample rate, which is aliasing seen from the inside.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/dsp/ztransform', 'hardware.json', 'The z-transform', array['z transform', 'unit circle', 'z domain']::text[], 'The discrete cousin of Laplace, in which a delay of one sample becomes multiplication by z inverse. Stability moves from the left half-plane to the inside of the unit circle and the whole vocabulary of poles and zeros carries over unchanged, which is why intuition built on analog filters transfers to filters made of arithmetic.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/dsp/dft', 'hardware.json', 'The DFT and the FFT', array['DFT', 'FFT', 'fast Fourier transform', 'frequency bin']::text[], 'The DFT is the Fourier transform of a finite block of samples, and it quietly assumes that block repeats forever. The FFT is not a different transform but an algorithm that computes the same answer in n log n rather than n squared, and that single change in cost is the reason spectral methods are everywhere instead of in a textbook.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/dsp/window', 'hardware.json', 'Windowing and spectral leakage', array['window function', 'spectral leakage', 'Hann window', 'scalloping']::text[], 'Taking a finite block of a signal is multiplying it by a rectangle, and multiplication in time is convolution in frequency, so every peak gets smeared by the rectangle''s own spectrum. A window is a gentler rectangle: it widens each peak in exchange for burying the smear, and choosing one is deciding which of those two you can afford to lose.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/dsp/fir-iir', 'hardware.json', 'FIR and IIR filters', array['FIR', 'IIR', 'feedforward filter', 'recursive filter']::text[], 'An FIR filter is a weighted sum of recent inputs: always stable, and capable of exactly linear phase. An IIR filter also feeds back its own past outputs, so it buys a far sharper response for much less arithmetic, and pays with the possibility of instability and with phase distortion that cannot be undone while the signal is still live.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/dsp/design-filter', 'hardware.json', 'Designing a digital filter', array['filter design', 'windowed sinc', 'bilinear transform', 'filter order']::text[], 'You start from a specification in the frequency domain and finish with a list of coefficients, by one of two established routes: shape an ideal impulse response with a window, or take a known analog design and map it onto the unit circle. Both are mechanical - the judgement is entirely in the specification, because tightening it costs order and order costs latency.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/dsp/quantisation', 'hardware.json', 'Quantisation and dynamic range', array['quantisation', 'bit depth', 'dynamic range', 'dither']::text[], 'Rounding each sample to a finite number of bits introduces an error that mostly behaves like noise, and each extra bit buys roughly six decibels of range. Where the error correlates with the signal it stops behaving like noise and starts behaving like distortion, which is exactly what dither cures by making it deliberately random.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/dsp/resample', 'hardware.json', 'Resampling', array['resampling', 'decimation', 'interpolation', 'sample rate conversion']::text[], 'Changing sample rate is two operations that have to happen in the right order: filter and then discard samples, or insert zeros and then filter. Reversing them aliases in the first case and leaves images in the second, and the reason this is a common bug rather than a rare one is that both mistakes produce output which looks entirely plausible.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/control/feedback', 'hardware.json', 'Open and closed loop', array['closed loop', 'open loop', 'setpoint', 'error signal']::text[], 'An open-loop controller applies whatever should work; a closed-loop one measures the result and acts on the difference. Feedback buys immunity to everything you failed to model - load, wear, temperature, a gain that was wrong - and the price is that the loop can be unstable in ways the open version never could be.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/control/blockdiagram', 'hardware.json', 'Loop gain', array['block diagram', 'loop gain', 'forward path', 'sensitivity']::text[], 'A control system reduces to a forward path and a feedback path, and nearly every property worth having is a function of their product. High loop gain means the output tracks the setpoint and ignores disturbances, so almost every design question becomes how much loop gain you can take before the phase catches up with you.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/control/stability', 'hardware.json', 'Stability', array['stability', 'BIBO', 'right half plane', 'oscillation']::text[], 'A system is stable if bounded inputs produce bounded outputs, which for a linear system means every pole sits in the left half-plane. The restatement that is actually useful is about the loop: instability is the loop returning something the same size as what went in and in phase with it, so an oscillator is a control system doing exactly as it was told.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/control/rootlocus', 'hardware.json', 'Root locus', array['root locus', 'closed loop poles', 'gain sweep']::text[], 'A plot of where the closed-loop poles travel as the gain is turned up. It is worth knowing because it answers a design question rather than a verification one: not ''is this stable'' but ''how much gain do I have before it is not, and what does the step response look like on the way there''.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/control/margins', 'hardware.json', 'Gain and phase margin', array['phase margin', 'gain margin', 'Nyquist criterion']::text[], 'Two numbers stating how far the loop is from the condition that makes it oscillate: how much extra gain it would take, and how much extra delay. They matter because a design that is merely stable is not shippable - components drift, delays get added late in a project, and margin is the room those cost.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/control/pid', 'hardware.json', 'PID control', array['PID', 'proportional integral derivative', 'integral windup', 'tuning']::text[], 'Three terms with three jobs: proportional answers the present error, integral removes the standing offset that proportional alone always leaves, derivative anticipates and damps. It dominates industry because it needs no model of the plant, and it fails in two famous ways - integral windup once the actuator saturates, and derivative amplifying measurement noise into the output.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/control/statespace', 'hardware.json', 'State space', array['state space', 'state vector', 'controllability', 'observability']::text[], 'Instead of one input-to-output ratio, a set of first-order equations in a vector of internal states, which copes with many inputs and outputs without becoming unreadable. It also asks two questions a transfer function hides - can the inputs reach every state, and can the outputs see every state - and a system failing either has behaviour that nothing you do will control or detect.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/control/discrete-control', 'hardware.json', 'Digital control and sample rate', array['digital control', 'discretisation', 'computational delay', 'zero order hold']::text[], 'A controller in software samples, computes, and then holds its output until the next tick, which adds roughly half a sample period of delay on top of the computation itself. That delay eats phase margin, so a loop that was comfortable on paper can oscillate purely because the sample rate was chosen for the convenience of the code.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/ac', 'hardware.json', 'AC and RMS', array['RMS', 'alternating current', 'mains', 'peak voltage']::text[], 'An alternating voltage has no single value, so the useful one is its RMS: the DC voltage that would heat a resistor by the same amount. It matters because nearly every rating on a part is RMS while nearly every measurement on an oscilloscope is peak, and confusing the two is a factor of about 1.4 in the direction that destroys hardware.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/three-phase', 'hardware.json', 'Three-phase', array['three phase', 'line voltage', 'delta and wye', 'neutral']::text[], 'Three supplies of equal size, a third of a cycle apart, arranged so the instantaneous total power is constant instead of pulsing twice a cycle. That is why heavy machinery is three-phase: steady torque, no vibration at twice the mains frequency, and return currents that largely cancel, so the neutral conductor can be small or absent entirely.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/powerfactor', 'hardware.json', 'Real and reactive power', array['power factor', 'reactive power', 'apparent power', 'VAR']::text[], 'When current is out of phase with voltage, part of it sloshes back and forth delivering no energy at all, while still heating every cable it passes through and still having to be generated. Power factor is the fraction actually doing work, which is why industrial customers are billed on apparent power and why correction capacitors are a line item.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/transformer', 'hardware.json', 'Transformers', array['transformer', 'turns ratio', 'galvanic isolation', 'magnetising current']::text[], 'Two coils sharing a magnetic core trade voltage for current in proportion to their turns, which is the entire reason electricity is distributed at high voltage: the same power moves as less current, and loss goes as current squared. It also provides galvanic isolation for nothing extra, which is frequently the real reason one is there.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/rectifier', 'hardware.json', 'Rectification', array['rectifier', 'bridge rectifier', 'ripple', 'smoothing capacitor']::text[], 'Diodes turn alternating current into something one-directional and a capacitor smooths what remains into a lumpy DC with ripple on it. The part that surprises people is the current waveform: the capacitor is only topped up near each peak, so the supply sees short tall spikes rather than a sinusoid, and correcting that is what a power factor stage is for.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/smps', 'hardware.json', 'Switching converters', array['SMPS', 'buck converter', 'boost converter', 'switch mode']::text[], 'Rather than dropping the surplus voltage as heat, a switching converter chops the input and uses an inductor to average it, so efficiency depends on switching and conduction losses instead of on the ratio between input and output. Buck steps down and boost steps up, and both are the same idea about storing energy briefly and releasing it at a different voltage.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/pwm', 'hardware.json', 'PWM and duty cycle', array['PWM', 'duty cycle', 'pulse width modulation']::text[], 'Switch fully on and fully off at a fixed rate, and vary the fraction of time spent on, so the average is whatever you want while the switch itself never lingers in the lossy middle. It controls converters, motors and LED brightness for one shared reason: a device that is either saturated or off dissipates almost nothing.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/motors', 'hardware.json', 'Motors', array['motor', 'torque', 'back EMF', 'brushless']::text[], 'A motor turns current into torque, and turns speed into a voltage that opposes the supply. A stalled motor therefore draws whatever its winding resistance permits while a spinning one draws far less, so start-up current is the number that sizes the drive, and an unloaded motor runs up to the speed at which its own generated voltage nearly cancels the supply.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/thermal', 'hardware.json', 'Thermal design', array['thermal resistance', 'heatsink', 'junction temperature', 'derating']::text[], 'Heat flows through a chain of thermal resistances - silicon to case, case to heatsink, heatsink to air - driven by temperature difference exactly as current is driven by voltage. The analogy is close enough to design with, and it makes the usual failure obvious: the part is rated at a case temperature nobody achieves, so the real limit is the interface nobody specified.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/power/grid', 'hardware.json', 'The grid and protection', array['grid', 'fault current', 'circuit breaker', 'earthing']::text[], 'A distribution network is designed around what happens when something shorts rather than around normal operation: the fault current must be large enough to trip protection quickly, and the protection must be graded so only the nearest device opens. Earthing exists so a fault becomes a large current that trips something, instead of a live enclosure waiting for a person.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/fields', 'hardware.json', 'Electric and magnetic fields', array['electric field', 'magnetic field', 'flux', 'Gauss''s law']::text[], 'Charges make electric fields and moving charges make magnetic ones, and the field picture becomes necessary at exactly the point where the circuit picture stops working: when the thing you are analysing is a noticeable fraction of a wavelength, or when energy is travelling through space instead of along a conductor.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/maxwell', 'hardware.json', 'Maxwell''s equations', array['Maxwell', 'displacement current', 'curl equations']::text[], 'Four equations relating the two fields to charge, current and each other. The single addition that completed them - a changing electric field behaving like a current - is what lets a wave sustain itself with no charges present anywhere, which is why light exists at all and why an antenna radiates rather than merely storing energy and giving it back.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/txline', 'hardware.json', 'Transmission lines', array['transmission line', 'characteristic impedance', 'wavelength', 'propagation delay']::text[], 'Above the frequency at which a conductor is a noticeable fraction of a wavelength, a wire stops being a node and becomes a line with a characteristic impedance, along which voltage and current travel as a wave. This is the most useful boundary in high-frequency work: below it lumped analysis is correct, above it the same schematic behaves nothing like its drawing.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/reflection-rf', 'hardware.json', 'Reflection and VSWR', array['VSWR', 'reflection coefficient', 'return loss', 'S-parameters']::text[], 'When a travelling wave meets an impedance unlike the line''s, part of it comes back, and the size of the reflection is set entirely by the mismatch. Return loss, VSWR and the S-parameters on a datasheet are three ways of quoting that one number, and the reflected energy is not lost - it goes back to the source, which is how mismatched amplifiers destroy themselves.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/matching', 'hardware.json', 'Impedance matching', array['impedance matching', 'matching network', 'Smith chart', 'conjugate match']::text[], 'Maximum power reaches a load when its impedance is the conjugate of the source''s, and a matching network is a lossless arrangement of reactances that transforms one into the other at a chosen frequency. The chosen frequency is the catch: matching is inherently narrowband, and bandwidth is bought with more components and more loss.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/antennas', 'hardware.json', 'Antennas', array['antenna', 'antenna gain', 'radiation pattern', 'dipole']::text[], 'An antenna is an impedance transformer between a transmission line and free space, and its gain is not amplification but a statement about where it concentrates energy. Its size is tied to wavelength because it has to present a sensible impedance, which is why a small antenna at a low frequency is always a compromise between efficiency and bandwidth.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/propagation', 'hardware.json', 'Propagation and path loss', array['path loss', 'free space loss', 'multipath', 'fading']::text[], 'Power spreads over the surface of a growing sphere, so free-space loss climbs with the square of distance and with the square of frequency. Everything else - reflections arriving late, obstructions, ground effects - is why real environments depart from that, and multipath fading is the reason a link can fail when the receiver moves a few centimetres.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/modulation', 'hardware.json', 'Modulation', array['modulation', 'AM', 'FM', 'QAM', 'carrier']::text[], 'Information is impressed on a carrier by varying its amplitude, its frequency or its phase, and the choice sets how much bandwidth is spent and how tolerant the link is of noise. The trade is explicit and unavoidable: schemes that pack more bits into each symbol need a better signal-to-noise ratio to tell the symbols apart.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/linkbudget', 'hardware.json', 'The link budget', array['link budget', 'receiver sensitivity', 'noise figure', 'decibel budget']::text[], 'An accounting of every gain and loss from the transmitter''s output to the receiver''s detector, kept in decibels so the whole thing is addition. It is the first calculation on any radio system because it settles feasibility before hardware exists, and the two terms people leave out are the receiver''s noise figure and the signal-to-noise ratio the demodulator actually needs.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/rf/emc', 'hardware.json', 'EMC and interference', array['EMC', 'EMI', 'emissions', 'susceptibility']::text[], 'Every circuit both radiates and receives, and compliance testing measures both directions. The practical content is that emissions come from current loops and fast edges rather than from the frequencies you intended, so the fixes are geometric - shorter loops, uninterrupted return paths, slower edges where you can afford them - and all of them are far cheaper before layout than after.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/pcb/schematic', 'hardware.json', 'Schematic capture', array['schematic', 'netlist', 'schematic symbol']::text[], 'The schematic is a statement of intent that produces a netlist, and its readability is a genuine engineering property: signals left to right, power up, ground down, functional blocks kept whole. Almost every serious board error is visible in a well-drawn schematic and invisible in a badly drawn one that is electrically identical to it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/pcb/footprints', 'hardware.json', 'Footprints and libraries', array['footprint', 'land pattern', 'pin one', 'component library']::text[], 'The footprint is where the schematic meets the physical world, and it is the commonest single reason a board has to be scrapped: a wrong pad pitch, a mirrored part, a pin-one marker that disagrees with the datasheet. Checking each new footprint against the manufacturer''s drawing is dull work worth more than any amount of simulation.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/pcb/stackup', 'hardware.json', 'The stackup', array['stackup', 'layer count', 'prepreg', 'plane layer']::text[], 'How many copper layers there are, how thick they are and what sits between them decides impedance, how well the planes couple, and most of the cost. The decision that matters most is giving every signal layer an adjacent unbroken reference plane, because that plane is what the return current uses, and its absence causes most board-level noise problems.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/pcb/returnpath', 'hardware.json', 'Return current', array['return path', 'ground plane slot', 'current loop', 'loop area']::text[], 'Current always travels in a loop, and at high frequency the return does not take the shortest path but the one directly beneath the signal, because that is the lowest inductance. A slot in the plane forces it to detour, which enlarges the loop and turns a working track into an antenna - so cutting a ground plane is a change to every signal that crosses it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/pcb/decoupling', 'hardware.json', 'Decoupling', array['decoupling capacitor', 'bypass capacitor', 'power delivery network', 'bulk capacitor']::text[], 'A chip demands current in nanoseconds and the supply cannot deliver it that fast through inches of inductance, so local capacitors are the reservoir covering the gap. Placement dominates value: the loop from the capacitor to the pin and back through the plane is what decides its usefulness, and a good part in the wrong place behaves like a worse one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/pcb/impedance-pcb', 'hardware.json', 'Controlled impedance', array['controlled impedance', 'microstrip', 'stripline', 'differential pair']::text[], 'A track''s impedance follows from its width, its height above the reference plane and the dielectric between them, and a fabricator will hold it to a tolerance if the drawing asks. It matters wherever edges are fast enough that the track is a transmission line, and it is why differential pairs must be routed together and matched in length.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/pcb/grounding', 'hardware.json', 'Grounding', array['ground', 'star ground', 'split plane', 'shared impedance']::text[], 'Ground is not a potential, it is a conductor with impedance, and every current flowing in it produces a voltage that something else measures as noise. Loop areas and shared impedances are the model that predicts real boards, rather than the folklore about splitting planes, which is right in the narrow case of a data converter and wrong nearly everywhere it gets applied.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/pcb/dfm', 'hardware.json', 'Design for manufacture', array['DFM', 'design rules', 'solder mask', 'panelisation']::text[], 'A board can be electrically correct and still unbuildable: pads too close for the stencil, tracks below the fabricator''s minimum, a thermal relief missing so the joint never reaches temperature. Design rules encode one particular factory''s capability, which is why they belong to a supplier you have chosen rather than to a tool''s defaults.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/pcb/bringup', 'hardware.json', 'Bring-up', array['bring up', 'first article', 'power sequencing', 'smoke test']::text[], 'The first board is tested in an order chosen so each step can only fail one way: rails before anything is fitted, clocks before firmware, one subsystem at a time. Powering a new board fully and then looking for a symptom is the slow route, because a single fault can produce a dozen symptoms and none of them names it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/mcu', 'hardware.json', 'The microcontroller', array['microcontroller', 'MCU', 'on-chip peripheral', 'flash and RAM']::text[], 'A processor, its memory and a fixed set of peripherals on one die, where the peripherals are most of what you are buying. The consequence for the software is a scarcity that desktop programming does not have: kilobytes of RAM, usually no memory protection, and a heap that is more often a mistake than a tool.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/registers', 'hardware.json', 'Memory-mapped registers', array['register map', 'memory mapped IO', 'volatile', 'peripheral register']::text[], 'Hardware is driven by reading and writing addresses that are not memory, so a value can change without your code touching it and a write can have side effects. That is why such accesses must be marked volatile, and why the compiler''s ordinary licence to cache, reorder or delete a read is precisely the thing that breaks a driver.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/gpio', 'hardware.json', 'GPIO and pin configuration', array['GPIO', 'pull-up', 'open drain', 'pin mux']::text[], 'A pin has to be configured before it does anything: direction, pull-up or pull-down, drive strength, and which internal peripheral it is wired to. Most reports that the hardware is dead on a new board turn out to be a pin left in its reset state or muxed to the wrong function, which is why configuration is worth reading back rather than assuming.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/interrupts', 'hardware.json', 'Interrupts', array['interrupt', 'ISR', 'interrupt priority', 'critical section']::text[], 'The processor abandons what it was doing, runs a handler, and returns - which is how a system responds in microseconds without polling anything. The cost is that a handler runs concurrently with everything else, so any state it shares needs protecting, and the rule that keeps systems alive is that a handler does the minimum and hands the rest to the main loop.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/timers', 'hardware.json', 'Timers and counters', array['timer', 'counter', 'input capture', 'prescaler']::text[], 'A counter clocked at a known frequency, with hardware that can act when it reaches a value or record the value when a pin changes. It is what makes precise timing possible with the CPU uninvolved, and moving timing out of software and into a timer is usually the difference between jitter measured in microseconds and jitter measured in milliseconds.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/adc', 'hardware.json', 'ADC and DAC', array['ADC', 'DAC', 'reference voltage', 'successive approximation']::text[], 'A converter''s number means nothing without its reference, so accuracy is the reference''s accuracy and noise on the reference is noise on every reading. The other half is the input: a sampling converter briefly connects a capacitor to the pin, so a high-impedance source needs settling time or a buffer, and skipping that gives readings that are wrong consistently and plausibly.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/serial', 'hardware.json', 'I2C, SPI and UART', array['I2C', 'SPI', 'UART', 'serial bus']::text[], 'Three buses with three bargains. UART is two wires and no clock, so both ends must already agree on the rate; SPI carries its own clock and is fast but needs a select line per device; I2C addresses many devices on two wires and pays in speed and in failure modes such as a stuck bus that only a power cycle or a manual clock burst will clear.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/rtos', 'hardware.json', 'Real-time scheduling', array['RTOS', 'deadline', 'priority inversion', 'preemption']::text[], 'Real-time means predictable rather than fast: a deadline met every single time at ten milliseconds beats a mean of one millisecond with an occasional hundred. An RTOS supplies priorities and preemption to make that arguable, and introduces priority inversion, where a low-priority task holding a lock stalls a high-priority one and the system misses a deadline no analysis of either task predicted.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/power-budget', 'hardware.json', 'Low power and sleep modes', array['sleep mode', 'low power', 'duty cycling', 'wakeup source']::text[], 'A battery-powered device spends nearly all of its life asleep, so average current is decided by how deeply it sleeps and how briefly it wakes, not by how efficiently it computes. The traps are all things that keep it awake: a peripheral clock left enabled, a floating input drawing current through its own input stage, a debugger attached that blocks the deepest mode.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('ee/embedded/debugging-fw', 'hardware.json', 'Debugging firmware', array['JTAG', 'SWD', 'hard fault', 'logic analyser']::text[], 'There is no console, and halting the processor may destroy the behaviour you are chasing, so the tools are a debug port that can stop and inspect, a spare pin toggled to time a section, and a logic analyser for anything involving a second chip. Reading a fault handler''s stacked registers to find the instruction that faulted is the skill that repays the effort fastest.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/charge', 'ee/circuits/ohm', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/ohm', 'ee/circuits/kirchhoff', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/kirchhoff', 'ee/circuits/thevenin', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/ohm', 'ee/circuits/power', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/charge', 'ee/circuits/capacitance', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/charge', 'ee/circuits/inductance', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/capacitance', 'ee/circuits/transients', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/inductance', 'ee/circuits/transients', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/transients', 'ee/circuits/phasors', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/phasors', 'ee/circuits/resonance', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/thevenin', 'ee/circuits/kirchhoff', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/resonance', 'ee/circuits/phasors', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/transients', 'ee/circuits/capacitance', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/semiconductor', 'ee/analog/diode', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/diode', 'ee/analog/bjt', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/semiconductor', 'ee/analog/mosfet', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/bjt', 'ee/analog/biasing', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/biasing', 'ee/analog/smallsignal', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/smallsignal', 'ee/analog/opamp', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/opamp', 'ee/analog/feedback-amp', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/ohm', 'ee/analog/diode', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/thevenin', 'ee/analog/smallsignal', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/bjt', 'ee/analog/semiconductor', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/mosfet', 'ee/analog/semiconductor', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/boolean', 'ee/digital/gates', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/gates', 'ee/digital/combinational', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/boolean', 'ee/digital/karnaugh', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/combinational', 'ee/digital/sequential', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/sequential', 'ee/digital/fsm', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/sequential', 'ee/digital/timing', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/sequential', 'ee/digital/memory-digital', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/fsm', 'ee/digital/hdl', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/mosfet', 'ee/digital/gates', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/karnaugh', 'ee/digital/combinational', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/fsm', 'ee/digital/sequential', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/signals', 'ee/signals/lti', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/lti', 'ee/signals/convolution', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/signals', 'ee/signals/fourier-series', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/fourier-series', 'ee/signals/fourier-transform', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/fourier-transform', 'ee/signals/laplace', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/laplace', 'ee/signals/transfer', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/transfer', 'ee/signals/bode', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/fourier-transform', 'ee/signals/sampling', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/bode', 'ee/signals/filters', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/phasors', 'ee/signals/fourier-series', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/convolution', 'ee/signals/lti', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/fourier-series', 'ee/signals/fourier-transform', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/sampling', 'ee/dsp/discrete', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/dsp/discrete', 'ee/dsp/ztransform', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/dsp/discrete', 'ee/dsp/dft', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/dsp/dft', 'ee/dsp/window', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/dsp/ztransform', 'ee/dsp/fir-iir', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/dsp/fir-iir', 'ee/dsp/design-filter', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/dsp/discrete', 'ee/dsp/quantisation', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/dsp/window', 'ee/dsp/resample', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/filters', 'ee/dsp/design-filter', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/dsp/dft', 'ee/signals/fourier-transform', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/dsp/ztransform', 'ee/signals/laplace', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/control/feedback', 'ee/control/blockdiagram', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/control/blockdiagram', 'ee/control/stability', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/control/stability', 'ee/control/rootlocus', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/control/stability', 'ee/control/margins', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/control/margins', 'ee/control/pid', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/control/blockdiagram', 'ee/control/statespace', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/control/pid', 'ee/control/discrete-control', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/transfer', 'ee/control/blockdiagram', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/bode', 'ee/control/margins', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/feedback-amp', 'ee/control/feedback', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/control/statespace', 'ee/control/rootlocus', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/power', 'ee/power/ac', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/ac', 'ee/power/three-phase', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/ac', 'ee/power/powerfactor', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/ac', 'ee/power/transformer', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/transformer', 'ee/power/rectifier', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/rectifier', 'ee/power/smps', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/smps', 'ee/power/pwm', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/transformer', 'ee/power/motors', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/power', 'ee/power/thermal', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/three-phase', 'ee/power/grid', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/phasors', 'ee/power/powerfactor', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/inductance', 'ee/power/transformer', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/smps', 'ee/power/pwm', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/powerfactor', 'ee/power/ac', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/fields', 'ee/rf/maxwell', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/maxwell', 'ee/rf/txline', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/txline', 'ee/rf/reflection-rf', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/reflection-rf', 'ee/rf/matching', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/maxwell', 'ee/rf/antennas', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/antennas', 'ee/rf/propagation', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/propagation', 'ee/rf/linkbudget', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/signals/fourier-transform', 'ee/rf/modulation', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/modulation', 'ee/rf/linkbudget', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/maxwell', 'ee/rf/emc', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/capacitance', 'ee/rf/fields', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/resonance', 'ee/rf/matching', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/matching', 'ee/circuits/resonance', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/txline', 'ee/rf/maxwell', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/schematic', 'ee/pcb/footprints', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/footprints', 'ee/pcb/stackup', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/stackup', 'ee/pcb/returnpath', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/returnpath', 'ee/pcb/decoupling', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/stackup', 'ee/pcb/impedance-pcb', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/returnpath', 'ee/pcb/grounding', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/footprints', 'ee/pcb/dfm', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/decoupling', 'ee/pcb/bringup', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/circuits/capacitance', 'ee/pcb/decoupling', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/txline', 'ee/pcb/impedance-pcb', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/rf/emc', 'ee/pcb/grounding', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/returnpath', 'ee/pcb/grounding', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/pcb/impedance-pcb', 'ee/rf/txline', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/mcu', 'ee/embedded/registers', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/registers', 'ee/embedded/gpio', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/registers', 'ee/embedded/interrupts', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/interrupts', 'ee/embedded/timers', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/registers', 'ee/embedded/adc', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/gpio', 'ee/embedded/serial', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/interrupts', 'ee/embedded/rtos', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/timers', 'ee/embedded/power-budget', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/interrupts', 'ee/embedded/debugging-fw', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/digital/sequential', 'ee/embedded/mcu', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/power/pwm', 'ee/embedded/timers', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/analog/opamp', 'ee/embedded/adc', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/gpio', 'ee/embedded/mcu', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('hardware.json', 'ee/embedded/rtos', 'ee/embedded/interrupts', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-charge-1', 'hardware.json', 'ee/circuits/charge', 'Why is a voltage at a single point meaningless?', 'Voltage is a difference in energy per charge between two places. Naming one point without a reference names half a measurement, which is why the probe''s ground clip decides the reading.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-charge-2', 'hardware.json', 'ee/circuits/charge', 'What is current, precisely?', 'Charge passing a point per second. It is the same everywhere along an unbranched path, which is what Kirchhoff''s current law is about to formalise.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-ohm-1', 'hardware.json', 'ee/circuits/ohm', 'What does Ohm''s law actually describe?', 'One component that happens to be linear - not a universal law. Diodes, transistors and lamps disobey it, and treating them as resistors is the usual first error.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-ohm-2', 'hardware.json', 'ee/circuits/ohm', 'A resistor''s value halves. What happens to the power in it at fixed voltage?', 'It doubles. Power is voltage squared over resistance at fixed voltage, and current squared times resistance at fixed current - the two forms mislead in opposite directions.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-kirchhoff-1', 'hardware.json', 'ee/circuits/kirchhoff', 'What are Kirchhoff''s two laws conserving?', 'Charge at a node and energy around a loop. Everything else in linear circuit analysis is a way of writing those two down without redundancy.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-kirchhoff-2', 'hardware.json', 'ee/circuits/kirchhoff', 'When would you choose mesh analysis over node analysis?', 'When there are fewer loops than nodes. They give the same answer; the choice is only about how many simultaneous equations you have to solve.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-thevenin-1', 'hardware.json', 'ee/circuits/thevenin', 'What does a Thevenin equivalent let you throw away?', 'The whole of a linear network, replaced by one source and one resistance, without changing anything the load experiences.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-thevenin-2', 'hardware.json', 'ee/circuits/thevenin', 'Why does a datasheet quote output impedance rather than a circuit?', 'Because that number plus the open-circuit voltage is a complete description of what the output can do to any load.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-power-1', 'hardware.json', 'ee/circuits/power', 'Why is a power figure usually the first sanity check?', 'Because nearly every hard limit in electronics is thermal. Track ratings, package choice and heatsink size are all a watt figure in disguise.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-power-2', 'hardware.json', 'ee/circuits/power', 'Where does dissipated power go in a resistor?', 'All of it becomes heat. A resistor stores nothing, which is what distinguishes it from a capacitor or an inductor.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-capacitance-1', 'hardware.json', 'ee/circuits/capacitance', 'Why does a capacitor pass fast changes and block steady ones?', 'Its current is proportional to the rate of change of voltage, so a constant voltage means no current and a fast edge means a lot.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-capacitance-2', 'hardware.json', 'ee/circuits/capacitance', 'What does a capacitor do to a sudden voltage step?', 'Opposes it. The voltage cannot jump because that would need infinite current, so the step becomes an exponential set by the series resistance.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-inductance-1', 'hardware.json', 'ee/circuits/inductance', 'Why does opening a switch on a coil produce a spark?', 'The inductor''s stored energy resists the sudden drop in current by generating whatever voltage it takes, and the nearest gap is where that voltage lands.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-inductance-2', 'hardware.json', 'ee/circuits/inductance', 'How is an inductor the mirror of a capacitor?', 'A capacitor''s current follows the rate of change of voltage; an inductor''s voltage follows the rate of change of current. Swap the two quantities and the equations match.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-transients-1', 'hardware.json', 'ee/circuits/transients', 'What is the time constant of an RC circuit?', 'The product of resistance and capacitance - the time to close about 63 per cent of the remaining gap, and roughly a fifth of the time to settle.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-transients-2', 'hardware.json', 'ee/circuits/transients', 'A digital edge on a working board is unexpectedly slow. First suspicion?', 'An unintended RC: stray track capacitance, a pull-up too weak, or the scope probe loading the node it is measuring.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-phasors-1', 'hardware.json', 'ee/circuits/phasors', 'What problem do phasors solve?', 'They turn the differential equations of AC analysis into algebra, by representing a sinusoid at one frequency as a single complex number.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-phasors-2', 'hardware.json', 'ee/circuits/phasors', 'What is impedance that resistance is not?', 'Complex. It carries phase as well as magnitude, which is how a capacitor and an inductor can have opposite effects at the same frequency.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-resonance-1', 'hardware.json', 'ee/circuits/resonance', 'What does Q tell you besides sharpness?', 'How long the circuit rings after a disturbance. Selectivity and ringing are the same property, so a sharper filter always overshoots more.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-resonance-2', 'hardware.json', 'ee/circuits/resonance', 'What happens at resonance in a series LC?', 'The two reactances cancel, leaving only resistance, so impedance falls to a minimum and current peaks.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-semiconductor-1', 'hardware.json', 'ee/analog/semiconductor', 'What does doping actually do?', 'Gives silicon either spare electrons or spare holes. A junction between the two types conducts one way, and every device below is that junction repeated.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-semiconductor-2', 'hardware.json', 'ee/analog/semiconductor', 'Why are semiconductor devices so temperature-sensitive?', 'Their behaviour is exponential in voltage and that exponential''s scale depends on temperature - which is why bias networks exist to hold the operating point still.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-diode-1', 'hardware.json', 'ee/analog/diode', 'Why is a diode''s forward voltage nearly constant?', 'Because its current is exponential in that voltage, so an order of magnitude more current moves the voltage by only a few tens of millivolts.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-diode-2', 'hardware.json', 'ee/analog/diode', 'Why should diodes not be paralleled without ballast resistors?', 'The exponential means a tiny difference in forward voltage becomes a large difference in current, so one diode takes almost all of it and fails.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-bjt-1', 'hardware.json', 'ee/analog/bjt', 'What controls the collector current in a BJT?', 'The base current, in an approximately fixed ratio - it is a current-controlled device with a diode across its input.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-bjt-2', 'hardware.json', 'ee/analog/bjt', 'Why does a BJT switch driven from a logic pin need a base resistor?', 'The base looks like a forward-biased diode, so without one the pin supplies whatever the junction will take, which is more than it can give.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-mosfet-1', 'hardware.json', 'ee/analog/mosfet', 'Why did MOSFETs win for digital logic?', 'The insulated gate draws no steady current, so a resting gate costs nothing - which is what made chips with billions of transistors thermally possible.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-mosfet-2', 'hardware.json', 'ee/analog/mosfet', 'What sets the loss in a MOSFET used as a switch?', 'Current squared times on-resistance while conducting, plus the energy spent charging the gate each time it switches.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-biasing-1', 'hardware.json', 'ee/analog/biasing', 'Why does an amplifier need a DC operating point before any signal?', 'Because the device''s response to small changes depends entirely on where it is already sitting. Move the point and the gain moves with it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-biasing-2', 'hardware.json', 'ee/analog/biasing', 'Why do bias networks look more complicated than the amplifier?', 'They are doing the harder job: holding the operating point still as temperature and part tolerance try to move it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-smallsignal-1', 'hardware.json', 'ee/analog/smallsignal', 'What does a small-signal model deliberately not model?', 'Clipping, slew limiting and start-up. It is a linearisation around one point, and it says nothing about leaving the neighbourhood of that point.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-smallsignal-2', 'hardware.json', 'ee/analog/smallsignal', 'Why is linearising worth the loss of accuracy?', 'Because it makes ordinary linear circuit analysis apply, and linear analysis has transfer functions, poles and Bode plots behind it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-opamp-1', 'hardware.json', 'ee/analog/opamp', 'Why is an op-amp''s open-loop gain never used directly?', 'Because it is enormous, badly specified and drifts. Feedback trades it for behaviour set by two resistors you chose.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-opamp-2', 'hardware.json', 'ee/analog/opamp', 'What does the virtual ground assumption really assert?', 'That the feedback loop is doing its job. It holds only while the loop has gain to spare, which is why it stops being true at high frequency.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-feedback-amp-1', 'hardware.json', 'ee/analog/feedback-amp', 'What does negative feedback buy, and with what?', 'Accuracy, bandwidth and linearity, paid for with gain you had spare.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-feedback-amp-2', 'hardware.json', 'ee/analog/feedback-amp', 'How does feedback turn an amplifier into an oscillator?', 'Delay around the loop rotates the phase until the feedback adds instead of opposing. Past that frequency, the same loop that steadied it sustains it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-boolean-1', 'hardware.json', 'ee/digital/boolean', 'Why do De Morgan''s laws matter in hardware specifically?', 'They convert an AND of inverted inputs into an inverted OR, which is often the difference between fitting the gates available and not.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-boolean-2', 'hardware.json', 'ee/digital/boolean', 'What is a truth table good for that an expression is not?', 'It is canonical. Two expressions that look nothing alike are the same circuit if their tables match, which is what minimisation exploits.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-gates-1', 'hardware.json', 'ee/digital/gates', 'Why does an idle CMOS chip use almost no power?', 'In either resting state one of the two complementary networks is off, so no current flows through the gate. Power is burnt while switching.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-gates-2', 'hardware.json', 'ee/digital/gates', 'Why does digital power consumption track clock frequency?', 'Because each transition charges and discharges capacitance, and the number of transitions per second is set by the clock.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-combinational-1', 'hardware.json', 'ee/digital/combinational', 'What does propagation delay decide?', 'The clock rate. The longest combinational path between two registers is how long the answer stays wrong, and the clock must be slower than that.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-combinational-2', 'hardware.json', 'ee/digital/combinational', 'What is a combinational circuit, in one sentence?', 'A truth table built from gates - the output depends only on the inputs present now, with no memory of what came before.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-karnaugh-1', 'hardware.json', 'ee/digital/karnaugh', 'What is a don''t-care worth?', 'Free optimisation. An output nobody specified can be either value, so the tool picks whichever makes the circuit smaller - and specifying it out of tidiness throws that away.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-karnaugh-2', 'hardware.json', 'ee/digital/karnaugh', 'Why learn minimisation by hand if tools do it?', 'Because it teaches what the tool is trading, which is what lets you read a synthesis result and know whether it is reasonable.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-sequential-1', 'hardware.json', 'ee/digital/sequential', 'What is the practical difference between a latch and a flip-flop?', 'A latch is transparent while its enable is high, so glitches pass through it. A flip-flop samples only at an edge, which is why designs are built from flip-flops.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-sequential-2', 'hardware.json', 'ee/digital/sequential', 'What does adding a flip-flop give a circuit?', 'A history. Gates alone compute a function of the present; a register makes the circuit a machine with state.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fsm-1', 'hardware.json', 'ee/digital/fsm', 'What decides whether an output can glitch?', 'Whether it depends on the inputs as well as the state. A Moore output comes only from registers and is clean; a Mealy output can twitch when an input does.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fsm-2', 'hardware.json', 'ee/digital/fsm', 'What is the standard shape of a hardware controller?', 'State in registers, next state and outputs as combinational logic of the current state and the inputs.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-timing-1', 'hardware.json', 'ee/digital/timing', 'Why is a hold violation worse than a setup violation?', 'Setup is fixed by slowing the clock. Hold is a race between two paths and slowing the clock does nothing, so the fix is a change to the circuit.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-timing-2', 'hardware.json', 'ee/digital/timing', 'What is clock skew doing to a timing budget?', 'Shifting the edge between two flip-flops, which relaxes one of setup and hold while tightening the other.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-memory-digital-1', 'hardware.json', 'ee/digital/memory-digital', 'Why is DRAM smaller and slower than SRAM?', 'It stores a bit as charge on one capacitor rather than in a pair of inverters - fewer transistors per bit, but it must be refreshed and sensed.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-memory-digital-2', 'hardware.json', 'ee/digital/memory-digital', 'Where does the memory hierarchy come from?', 'From that physical trade. Fast and large is expensive per bit, so caches of the first sit in front of arrays of the second.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-hdl-1', 'hardware.json', 'ee/digital/hdl', 'Why is writing HDL not programming?', 'Everything you write happens at once. The text describes structure that exists simultaneously, not steps that run in order.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-hdl-2', 'hardware.json', 'ee/digital/hdl', 'What happens to a construct with no hardware meaning?', 'It is ignored or silently turned into something you did not intend, which is why the discipline is writing only what you can already picture as registers and logic.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-signals-1', 'hardware.json', 'ee/signals/signals', 'Why classify a signal before analysing it?', 'Because the classification decides which transform legitimately applies. Using the wrong one is the usual reason an analysis produces an infinity.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-signals-2', 'hardware.json', 'ee/signals/signals', 'What distinguishes an energy signal from a power signal?', 'Finite total energy versus finite average power. A pulse is the first, a sinusoid that never stops is the second.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-lti-1', 'hardware.json', 'ee/signals/lti', 'What do linearity and time invariance together buy you?', 'The right to describe the system by a single impulse response, from which its response to anything at all follows by convolution.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-lti-2', 'hardware.json', 'ee/signals/lti', 'Is anything real exactly LTI?', 'Almost nothing. The toolkit is used because most things are close enough over the range that matters, and knowing where that stops is the engineering.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-convolution-1', 'hardware.json', 'ee/signals/convolution', 'Why does the impulse response describe everything an LTI system does?', 'Because any input is a sum of scaled, shifted impulses, and linearity plus time invariance means the output is the same sum of scaled, shifted responses.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-convolution-2', 'hardware.json', 'ee/signals/convolution', 'What is the honest answer to ''what does this filter do''?', 'A waveform - its impulse or step response - rather than an adjective. The word is a summary of the shape.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fourier-series-1', 'hardware.json', 'ee/signals/fourier-series', 'What is a square wave to a circuit?', 'A fundamental plus a slowly decaying tail of odd harmonics. The harmonics are what radiate, what ring, and what the filter has to handle.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fourier-series-2', 'hardware.json', 'ee/signals/fourier-series', 'What does a Fourier series require of a signal?', 'That it repeats. Its components are whole multiples of the repetition rate, which is why a non-repeating signal needs the transform instead.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fourier-transform-1', 'hardware.json', 'ee/signals/fourier-transform', 'Which Fourier property gets used most often?', 'Convolution in time is multiplication in frequency - which turns the hardest operation in one domain into the easiest in the other.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fourier-transform-2', 'hardware.json', 'ee/signals/fourier-transform', 'How does the transform differ from the series?', 'It handles signals that never repeat, so the discrete set of harmonics becomes a continuous spectrum.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-laplace-1', 'hardware.json', 'ee/signals/laplace', 'What does Laplace handle that Fourier does not?', 'Signals that grow or decay, which is what you need to discuss stability and anything before steady state.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-laplace-2', 'hardware.json', 'ee/signals/laplace', 'Why does a circuit become algebra in the s domain?', 'Differentiation becomes multiplication by s, so the differential equations turn into a ratio of polynomials.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-transfer-1', 'hardware.json', 'ee/signals/transfer', 'What does a pole in the right half-plane mean?', 'The system''s natural response grows rather than decays. It is unstable, and no amount of input shaping fixes it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-transfer-2', 'hardware.json', 'ee/signals/transfer', 'What can you read off a pole-zero plot at a glance?', 'Which frequencies the system ignores, where it wants to ring, how fast it settles, and whether it is stable at all.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-bode-1', 'hardware.json', 'ee/signals/bode', 'Why do Bode plots use log axes?', 'So products become sums. Cascaded stages add, and every pole becomes a straight-line break of a fixed slope you can sketch by hand.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-bode-2', 'hardware.json', 'ee/signals/bode', 'What is a Bode sketch good for that an exact plot is not?', 'Steering the design. You can see what moving a pole would do without running anything, which is the difference between designing and checking.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-sampling-1', 'hardware.json', 'ee/signals/sampling', 'Where does aliased energy go?', 'It folds down and arrives as a lower frequency indistinguishable from a real one, which is why an anti-alias filter cannot be applied after sampling.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-sampling-2', 'hardware.json', 'ee/signals/sampling', 'What does the sampling theorem actually promise?', 'Exact reconstruction, provided the signal contains nothing at or above half the sample rate.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-filters-1', 'hardware.json', 'ee/signals/filters', 'What are the four things a filter design trades against each other?', 'Cutoff sharpness, passband flatness, phase distortion and step-response ringing. Butterworth, Chebyshev and Bessel are three named choices among them.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-filters-2', 'hardware.json', 'ee/signals/filters', 'Why can a filter not be sharp and well-behaved on a step?', 'Sharpness in frequency means a long, ringing impulse response. The two are the same property in two domains.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-discrete-1', 'hardware.json', 'ee/dsp/discrete', 'Why is frequency periodic in discrete time?', 'Sampling cannot distinguish a frequency from that frequency plus the sample rate - the sample values are identical. Aliasing, seen from the inside.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-discrete-2', 'hardware.json', 'ee/dsp/discrete', 'What replaces integration and differentiation?', 'Summation and differencing. The tools change shape but the structure of the theory carries over unchanged.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-ztransform-1', 'hardware.json', 'ee/dsp/ztransform', 'Where does stability live in the z domain?', 'Inside the unit circle, where the left half-plane was for Laplace. The rest of the pole and zero vocabulary carries across intact.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-ztransform-2', 'hardware.json', 'ee/dsp/ztransform', 'What does z inverse represent?', 'A delay of exactly one sample, which is the only primitive a discrete filter has besides multiplication and addition.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-dft-1', 'hardware.json', 'ee/dsp/dft', 'What does the DFT quietly assume?', 'That the block of samples repeats forever. Everything about leakage follows from that assumption being false.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-dft-2', 'hardware.json', 'ee/dsp/dft', 'Is the FFT a different transform from the DFT?', 'No - it is an algorithm computing the same answer in n log n instead of n squared. That cost change is why spectral methods are everywhere.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-window-1', 'hardware.json', 'ee/dsp/window', 'Why does a finite block of samples smear the spectrum?', 'Cutting the signal is multiplying by a rectangle, and multiplication in time is convolution in frequency, so every peak is convolved with the rectangle''s spectrum.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-window-2', 'hardware.json', 'ee/dsp/window', 'What does choosing a window trade?', 'Width against leakage. A gentler window widens each peak but buries the smear, and which you can afford depends on whether you are separating close tones or finding weak ones.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fir-iir-1', 'hardware.json', 'ee/dsp/fir-iir', 'What can an FIR filter do that an IIR one cannot?', 'Have exactly linear phase, and be unconditionally stable - because it has no feedback to run away.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fir-iir-2', 'hardware.json', 'ee/dsp/fir-iir', 'What does IIR buy for its instability risk?', 'A far sharper response for much less arithmetic, because feedback reuses past outputs instead of storing a long history of inputs.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-design-filter-1', 'hardware.json', 'ee/dsp/design-filter', 'Where is the judgement in filter design?', 'Entirely in the specification. The two standard routes are mechanical, and tightening the spec silently buys order, which is latency.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-design-filter-2', 'hardware.json', 'ee/dsp/design-filter', 'What are the two standard routes to a set of coefficients?', 'Window an ideal impulse response, or take a known analog design and map it onto the unit circle with the bilinear transform.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-quantisation-1', 'hardware.json', 'ee/dsp/quantisation', 'What does one more bit of depth buy?', 'About six decibels of dynamic range - each bit doubles the number of levels.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-quantisation-2', 'hardware.json', 'ee/dsp/quantisation', 'What does dither fix?', 'Quantisation error that correlates with the signal, which sounds like distortion rather than noise. Adding randomness converts it back into noise.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-resample-1', 'hardware.json', 'ee/dsp/resample', 'Why does the order of filtering and decimating matter?', 'Discarding samples before filtering aliases; inserting zeros before filtering leaves images. Both mistakes produce output that looks entirely plausible.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-resample-2', 'hardware.json', 'ee/dsp/resample', 'What does interpolation actually insert?', 'Zeros, followed by a low-pass filter that fills them in. The filter, not the insertion, is where the new samples come from.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-feedback-1', 'hardware.json', 'ee/control/feedback', 'What does closing the loop buy?', 'Immunity to everything you failed to model - load, wear, temperature, a wrong gain.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-feedback-2', 'hardware.json', 'ee/control/feedback', 'What does closing the loop cost?', 'The possibility of instability. An open-loop system cannot oscillate on its own; a closed one can.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-blockdiagram-1', 'hardware.json', 'ee/control/blockdiagram', 'Why is loop gain the number that matters?', 'Tracking and disturbance rejection both improve with it, so almost every design question is how much of it you can have before the phase catches up.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-blockdiagram-2', 'hardware.json', 'ee/control/blockdiagram', 'What does the sensitivity function describe?', 'How much a disturbance or a plant change still reaches the output - which falls as loop gain rises, and only where the loop still has gain.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-stability-1', 'hardware.json', 'ee/control/stability', 'What is an oscillator, in control terms?', 'A loop returning something the same size as what went in and in phase with it. It is a control system doing exactly what it was told.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-stability-2', 'hardware.json', 'ee/control/stability', 'What does BIBO stability mean for a linear system?', 'Every pole in the left half-plane, so the natural response decays rather than grows.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-rootlocus-1', 'hardware.json', 'ee/control/rootlocus', 'What question does root locus answer that a stability check does not?', 'How much gain you have left before instability, and what the response looks like on the way there.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-rootlocus-2', 'hardware.json', 'ee/control/rootlocus', 'What is being plotted?', 'The paths the closed-loop poles take through the s plane as the loop gain is swept from zero upward.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-margins-1', 'hardware.json', 'ee/control/margins', 'Why is a merely stable design not shippable?', 'Components drift and delays get added late. Margin is the room those changes need, so a design with none fails in production.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-margins-2', 'hardware.json', 'ee/control/margins', 'What do the two margins measure?', 'How much extra gain, and how much extra delay, the loop could take before it oscillates.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-pid-1', 'hardware.json', 'ee/control/pid', 'What does the integral term fix?', 'The standing offset that proportional control always leaves, because proportional needs an error to produce any output at all.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-pid-2', 'hardware.json', 'ee/control/pid', 'What are PID''s two famous failure modes?', 'Integral windup once the actuator saturates, and the derivative term amplifying measurement noise straight into the output.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-statespace-1', 'hardware.json', 'ee/control/statespace', 'What two questions does state space ask that a transfer function hides?', 'Whether the inputs can reach every state, and whether the outputs can see every state. A system failing either has behaviour you cannot control or cannot detect.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-statespace-2', 'hardware.json', 'ee/control/statespace', 'Why use state space at all?', 'It handles many inputs and outputs without the algebra becoming unreadable, and it describes internal behaviour rather than only the input-output ratio.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-discrete-control-1', 'hardware.json', 'ee/control/discrete-control', 'Why can a loop oscillate purely because of the sample rate?', 'Sampling and holding adds about half a sample period of delay on top of the computation, and that delay eats phase margin.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-discrete-control-2', 'hardware.json', 'ee/control/discrete-control', 'What should choose the sample rate of a control loop?', 'The loop''s bandwidth and the margin you need - not the convenience of the code that happens to be running.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-ac-1', 'hardware.json', 'ee/power/ac', 'What does RMS mean physically?', 'The DC voltage that would heat a resistor by the same amount. It is the value ratings are written in.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-ac-2', 'hardware.json', 'ee/power/ac', 'Why is confusing RMS and peak dangerous?', 'It is a factor of about 1.4 in the direction that exceeds ratings - and scopes show peak while datasheets quote RMS.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-three-phase-1', 'hardware.json', 'ee/power/three-phase', 'Why is heavy machinery three-phase?', 'Because the instantaneous total power is constant rather than pulsing twice a cycle, so torque is steady and there is no vibration at twice mains frequency.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-three-phase-2', 'hardware.json', 'ee/power/three-phase', 'Why can the neutral conductor be small or absent?', 'In a balanced three-phase load the return currents largely cancel, so there is little left for it to carry.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-powerfactor-1', 'hardware.json', 'ee/power/powerfactor', 'What is reactive power doing?', 'Sloshing back and forth without delivering energy - while still heating every cable it flows through and still having to be generated.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-powerfactor-2', 'hardware.json', 'ee/power/powerfactor', 'Why are industrial customers billed on apparent power?', 'Because the network has to be sized for the current it actually carries, not for the fraction of it doing work.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-transformer-1', 'hardware.json', 'ee/power/transformer', 'Why is electricity distributed at high voltage?', 'The same power moves as less current, and loss goes as current squared. A transformer is what makes the conversion cheap at both ends.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-transformer-2', 'hardware.json', 'ee/power/transformer', 'What do you get from a transformer besides a turns ratio?', 'Galvanic isolation - which is often the actual reason one is in the design.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-rectifier-1', 'hardware.json', 'ee/power/rectifier', 'Why does a rectifier draw short tall current spikes?', 'The smoothing capacitor only recharges near each mains peak, so conduction happens in brief bursts rather than across the cycle.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-rectifier-2', 'hardware.json', 'ee/power/rectifier', 'What is ripple?', 'The sag in the smoothed DC between recharges, set by load current, capacitance and the mains period.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-smps-1', 'hardware.json', 'ee/power/smps', 'Why is a switching converter more efficient than a linear one?', 'It never drops the surplus voltage as heat. Loss comes from switching and conduction, not from the ratio between input and output.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-smps-2', 'hardware.json', 'ee/power/smps', 'What do buck and boost have in common?', 'Both store energy in an inductor briefly and release it at a different voltage. The topology only changes when the storing and releasing happen.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-pwm-1', 'hardware.json', 'ee/power/pwm', 'Why is PWM efficient?', 'The switch is always fully on or fully off and never lingers in the lossy middle, so the average is controlled without dissipating the difference.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-pwm-2', 'hardware.json', 'ee/power/pwm', 'What do converters, motor drives and LED dimming share?', 'All three vary a duty cycle rather than a voltage, for the same reason: a saturated or off device dissipates almost nothing.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-motors-1', 'hardware.json', 'ee/power/motors', 'Why does a stalled motor draw so much current?', 'There is no back EMF opposing the supply, so only the winding resistance limits it. That current is what sizes the drive.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-motors-2', 'hardware.json', 'ee/power/motors', 'What sets a motor''s no-load speed?', 'The speed at which its own generated back EMF nearly cancels the supply, leaving just enough current for friction.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-thermal-1', 'hardware.json', 'ee/power/thermal', 'How is a thermal path like a circuit?', 'Temperature difference behaves like voltage and heat flow like current, through a chain of thermal resistances - close enough to design with.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-thermal-2', 'hardware.json', 'ee/power/thermal', 'Why is a part''s rating often misleading?', 'It is quoted at a case temperature nobody achieves, so the real limit sits at whichever interface in the chain was never specified.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-grid-1', 'hardware.json', 'ee/power/grid', 'What is a distribution network designed around?', 'What happens when something shorts. Fault current must be big enough to trip protection quickly, and protection must be graded so only the nearest device opens.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-grid-2', 'hardware.json', 'ee/power/grid', 'What is earthing actually for?', 'Turning a fault into a large current that trips something, instead of a live enclosure waiting for a person to touch it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fields-1', 'hardware.json', 'ee/rf/fields', 'When does the circuit picture stop working?', 'When the thing being analysed is a noticeable fraction of a wavelength, or when energy travels through space rather than along a conductor.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-fields-2', 'hardware.json', 'ee/rf/fields', 'What is a field good for that a voltage is not?', 'Describing what happens between conductors and beyond them, where there is no node to assign a potential to.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-maxwell-1', 'hardware.json', 'ee/rf/maxwell', 'Which term made Maxwell''s equations complete?', 'Displacement current - a changing electric field acting like a current. Without it a wave cannot sustain itself away from any charge.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-maxwell-2', 'hardware.json', 'ee/rf/maxwell', 'Why does an antenna radiate rather than just store energy?', 'Because the two fields regenerate each other, so energy launched into the far field never comes back.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-txline-1', 'hardware.json', 'ee/rf/txline', 'When does a wire become a transmission line?', 'When it is a noticeable fraction of a wavelength. Below that, lumped analysis is right; above it, the schematic and the behaviour part company.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-txline-2', 'hardware.json', 'ee/rf/txline', 'What is characteristic impedance a property of?', 'The line''s geometry and dielectric - not its length. It is the ratio of voltage to current in a wave travelling along it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-reflection-rf-1', 'hardware.json', 'ee/rf/reflection-rf', 'Where does reflected energy go?', 'Back to the source. That is why a badly mismatched amplifier can destroy itself rather than simply deliver less power.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-reflection-rf-2', 'hardware.json', 'ee/rf/reflection-rf', 'What do VSWR, return loss and S11 have in common?', 'They are three ways of quoting the same reflection coefficient, differing only in units and convention.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-matching-1', 'hardware.json', 'ee/rf/matching', 'Why is a matching network inherently narrowband?', 'It transforms one impedance into another using reactances, whose values depend on frequency. Wider bandwidth costs more components and more loss.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-matching-2', 'hardware.json', 'ee/rf/matching', 'When is maximum power delivered to a load?', 'When the load impedance is the complex conjugate of the source impedance.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-antennas-1', 'hardware.json', 'ee/rf/antennas', 'What does antenna gain mean?', 'Concentration, not amplification. It says where energy is pointed, relative to spreading it evenly in all directions.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-antennas-2', 'hardware.json', 'ee/rf/antennas', 'Why is a small antenna at a low frequency always a compromise?', 'Because size is tied to wavelength by the need to present a workable impedance, so shrinking it costs efficiency, bandwidth, or both.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-propagation-1', 'hardware.json', 'ee/rf/propagation', 'How does free-space loss scale?', 'With the square of distance and the square of frequency, because power spreads over a growing sphere and a higher-frequency antenna captures less of it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-propagation-2', 'hardware.json', 'ee/rf/propagation', 'Why can a link fail when the receiver moves a few centimetres?', 'Multipath - reflections arriving with different delays can cancel at one point and add at another, a fraction of a wavelength apart.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-modulation-1', 'hardware.json', 'ee/rf/modulation', 'What is the unavoidable trade in choosing a modulation scheme?', 'Bits per symbol against required signal-to-noise ratio. Packing symbols closer together means noise confuses them sooner.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-modulation-2', 'hardware.json', 'ee/rf/modulation', 'What three properties of a carrier can carry information?', 'Amplitude, frequency and phase - and most modern schemes vary two of them at once.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-linkbudget-1', 'hardware.json', 'ee/rf/linkbudget', 'Why is a link budget the first calculation on a radio system?', 'It settles feasibility before any hardware exists, using only gains and losses in decibels, which makes the whole thing addition.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-linkbudget-2', 'hardware.json', 'ee/rf/linkbudget', 'Which two terms do people usually leave out?', 'The receiver''s noise figure, and the signal-to-noise ratio the demodulator actually needs to hit its error rate.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-emc-1', 'hardware.json', 'ee/rf/emc', 'Where do unintended emissions actually come from?', 'Current loops and fast edges, not the frequencies you intended to generate - which is why the fixes are geometric.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-emc-2', 'hardware.json', 'ee/rf/emc', 'Why is EMC cheaper to address before layout?', 'Because the fixes are loop area, return-path continuity and edge rate, and all three are decided by the placement and routing.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-schematic-1', 'hardware.json', 'ee/pcb/schematic', 'What makes a schematic good, beyond being correct?', 'Readability: signals left to right, power up, ground down, blocks kept whole. Most serious errors are visible in a well-drawn one and invisible in an equivalent bad one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-schematic-2', 'hardware.json', 'ee/pcb/schematic', 'What does the schematic actually produce?', 'A netlist - the list of what connects to what, which is the only thing layout consumes.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-footprints-1', 'hardware.json', 'ee/pcb/footprints', 'What is the commonest reason a board gets scrapped?', 'A wrong footprint: pad pitch, a mirrored part, or a pin-one marker that disagrees with the datasheet.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-footprints-2', 'hardware.json', 'ee/pcb/footprints', 'What should a new footprint be checked against?', 'The manufacturer''s recommended land pattern, drawing by drawing. It is dull work worth more than any simulation.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-stackup-1', 'hardware.json', 'ee/pcb/stackup', 'What is the most important stackup decision?', 'Giving every signal layer an adjacent unbroken reference plane, because that plane is what the return current uses.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-stackup-2', 'hardware.json', 'ee/pcb/stackup', 'What does the stackup determine besides cost?', 'Track impedance and how well the power and ground planes couple to each other.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-returnpath-1', 'hardware.json', 'ee/pcb/returnpath', 'Where does high-frequency return current flow?', 'Directly beneath the signal track, because that path has the smallest loop and therefore the lowest inductance - not by the shortest route.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-returnpath-2', 'hardware.json', 'ee/pcb/returnpath', 'Why is slotting a ground plane a change to every signal crossing it?', 'The return has to detour around the slot, which enlarges the loop and turns the track into an antenna.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-decoupling-1', 'hardware.json', 'ee/pcb/decoupling', 'Why does decoupling capacitor placement beat its value?', 'Because what matters is the inductance of the loop from capacitor to pin and back through the plane, and that is geometry.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-decoupling-2', 'hardware.json', 'ee/pcb/decoupling', 'What is a decoupling capacitor actually for?', 'Supplying current a chip demands in nanoseconds, which cannot arrive in time through inches of supply inductance.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-impedance-pcb-1', 'hardware.json', 'ee/pcb/impedance-pcb', 'What sets a track''s impedance?', 'Its width, its height above the reference plane, and the dielectric between - which is why the stackup and the routing cannot be decided separately.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-impedance-pcb-2', 'hardware.json', 'ee/pcb/impedance-pcb', 'Why must a differential pair be routed together and length-matched?', 'Because its impedance depends on the coupling between the two tracks, and a skew between them converts differential signal into common-mode noise.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-grounding-1', 'hardware.json', 'ee/pcb/grounding', 'What is wrong with treating ground as a potential?', 'It is a conductor with impedance. Every current in it makes a voltage, and something else measures that voltage as noise.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-grounding-2', 'hardware.json', 'ee/pcb/grounding', 'When is splitting a ground plane right?', 'In the narrow case of isolating a data converter''s domains, and almost nowhere else that the folklore gets applied.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-dfm-1', 'hardware.json', 'ee/pcb/dfm', 'Why do design rules belong to a supplier rather than a tool?', 'Because they encode one factory''s actual capability. A tool''s defaults describe nobody''s process.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-dfm-2', 'hardware.json', 'ee/pcb/dfm', 'Give a way a correct board can still be unbuildable.', 'Pads too close for the stencil, tracks below the fabricator''s minimum, or a missing thermal relief so a joint never reaches soldering temperature.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-bringup-1', 'hardware.json', 'ee/pcb/bringup', 'Why is bring-up done in a fixed order?', 'So each step can only fail one way. Rails before parts are fitted, clocks before firmware, one subsystem at a time.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-bringup-2', 'hardware.json', 'ee/pcb/bringup', 'Why is powering a new board fully a bad first move?', 'One fault produces a dozen symptoms and none of them names it, so you learn less than a rail-by-rail check would have told you.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-mcu-1', 'hardware.json', 'ee/embedded/mcu', 'What are you mostly buying in a microcontroller?', 'The peripherals. The core is usually the least distinctive part of the chip.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-mcu-2', 'hardware.json', 'ee/embedded/mcu', 'What does the software constraint look like?', 'Kilobytes of RAM, usually no memory protection, and a heap that is more often a mistake than a tool.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-registers-1', 'hardware.json', 'ee/embedded/registers', 'Why must peripheral accesses be volatile?', 'Because the value can change without your code touching it, and a write can have side effects - so the compiler must not cache, reorder or delete the access.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-registers-2', 'hardware.json', 'ee/embedded/registers', 'What makes a memory-mapped register unlike memory?', 'Reading it can change it, and writing the same value twice can do something twice.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-gpio-1', 'hardware.json', 'ee/embedded/gpio', 'What is the usual cause of ''the hardware is dead'' on a new board?', 'A pin left in its reset state or muxed to the wrong internal function - which is why configuration is worth reading back.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-gpio-2', 'hardware.json', 'ee/embedded/gpio', 'What has to be configured on a pin before it is used?', 'Direction, pull-up or pull-down, drive strength, and which peripheral it is connected to.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-interrupts-1', 'hardware.json', 'ee/embedded/interrupts', 'What is the rule that keeps interrupt-driven systems alive?', 'A handler does the minimum and hands the rest to the main loop, because it runs concurrently with everything else.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-interrupts-2', 'hardware.json', 'ee/embedded/interrupts', 'What does an interrupt buy over polling?', 'Response in microseconds without a loop spending its time asking. The cost is concurrency you now have to reason about.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-timers-1', 'hardware.json', 'ee/embedded/timers', 'Why move timing out of software and into a timer?', 'It is the difference between jitter in microseconds and jitter in milliseconds, because the CPU is no longer in the path.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-timers-2', 'hardware.json', 'ee/embedded/timers', 'What is input capture for?', 'Recording the counter value at the instant a pin changes, which measures an external event''s timing without software latency in the way.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-adc-1', 'hardware.json', 'ee/embedded/adc', 'Why is a reading only as good as the reference?', 'The converter reports a fraction of the reference, so the reference''s accuracy is the reading''s accuracy and its noise is the reading''s noise.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-adc-2', 'hardware.json', 'ee/embedded/adc', 'Why does a high-impedance source give plausible but wrong readings?', 'A sampling converter briefly connects a capacitor to the pin; without settling time or a buffer, the capacitor never reaches the true voltage.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-serial-1', 'hardware.json', 'ee/embedded/serial', 'What does UART''s lack of a clock cost?', 'Both ends have to agree on the rate in advance, and drift between them eventually corrupts bytes.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-serial-2', 'hardware.json', 'ee/embedded/serial', 'What is I2C''s characteristic failure?', 'A stuck bus - a device holding the data line low - which only a power cycle or a manual burst of clocks will clear.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-rtos-1', 'hardware.json', 'ee/embedded/rtos', 'What does real-time actually mean?', 'Predictable, not fast. Ten milliseconds every single time beats one millisecond on average with an occasional hundred.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-rtos-2', 'hardware.json', 'ee/embedded/rtos', 'What is priority inversion?', 'A low-priority task holding a lock stalls a high-priority one, so the deadline is missed for a reason no analysis of either task alone predicts.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-power-budget-1', 'hardware.json', 'ee/embedded/power-budget', 'What decides a battery device''s life?', 'How deeply it sleeps and how briefly it wakes - not how efficiently it computes while awake.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-power-budget-2', 'hardware.json', 'ee/embedded/power-budget', 'Name a trap that quietly keeps a device awake.', 'A peripheral clock left enabled, a floating input drawing current through its input stage, or an attached debugger blocking the deepest sleep mode.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-debugging-fw-1', 'hardware.json', 'ee/embedded/debugging-fw', 'What is the fastest skill to acquire in firmware debugging?', 'Reading the fault handler''s stacked registers to find the instruction that faulted, rather than guessing from symptoms.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('ee-debugging-fw-2', 'hardware.json', 'ee/embedded/debugging-fw', 'Why is a spare pin worth more than it looks?', 'Toggling it times a section with no console and no halt, which is often the only measurement that does not disturb what you are chasing.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+
+insert into exam (id, bundle, name, blurb, "group") values ('circuits', 'hardware.json', 'Circuit analysis', 'voltage, current, and the two laws everything else rests on', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/charge', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/ohm', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/kirchhoff', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/thevenin', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/power', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/capacitance', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/inductance', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/transients', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/phasors', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('circuits', 'ee/circuits/resonance', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('analog', 'hardware.json', 'Analog electronics', 'what a transistor actually does, and why feedback is the whole trick', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/analog/semiconductor', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/analog/diode', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/analog/bjt', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/analog/mosfet', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/analog/biasing', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/analog/smallsignal', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/analog/opamp', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/analog/feedback-amp', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/circuits/ohm', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('analog', 'ee/circuits/phasors', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('digital', 'hardware.json', 'Digital logic', 'gates, clocks, and the machine underneath the machine', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/digital/boolean', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/digital/gates', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/digital/combinational', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/digital/karnaugh', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/digital/sequential', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/digital/fsm', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/digital/timing', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/digital/memory-digital', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/digital/hdl', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('digital', 'ee/analog/mosfet', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('signals', 'hardware.json', 'Signals and systems', 'linearity, convolution, and the two domains', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/signals', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/lti', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/convolution', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/fourier-series', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/fourier-transform', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/laplace', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/transfer', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/bode', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/sampling', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('signals', 'ee/signals/filters', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('dsp', 'hardware.json', 'Digital signal processing', 'the same mathematics, once time is a list of numbers', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/dsp/discrete', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/dsp/ztransform', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/dsp/dft', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/dsp/window', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/dsp/fir-iir', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/dsp/design-filter', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/dsp/quantisation', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/dsp/resample', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/signals/sampling', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/signals/convolution', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('dsp', 'ee/signals/fourier-transform', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('control', 'hardware.json', 'Control systems', 'feedback, and why it steadies one loop and rings another', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/control/feedback', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/control/blockdiagram', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/control/stability', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/control/rootlocus', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/control/margins', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/control/pid', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/control/statespace', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/control/discrete-control', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/signals/laplace', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/signals/transfer', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('control', 'ee/signals/bode', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('power', 'hardware.json', 'Power and machines', 'moving energy rather than information', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/ac', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/three-phase', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/powerfactor', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/transformer', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/rectifier', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/smps', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/pwm', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/motors', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/thermal', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/power/grid', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('power', 'ee/circuits/power', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('rf', 'hardware.json', 'Radio and electromagnetics', 'fields, lines, and the point where a wire stops being a wire', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/fields', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/maxwell', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/txline', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/reflection-rf', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/matching', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/antennas', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/propagation', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/modulation', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/linkbudget', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rf', 'ee/rf/emc', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('pcb', 'hardware.json', 'PCB design', 'the schematic is the easy half', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/pcb/schematic', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/pcb/footprints', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/pcb/stackup', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/pcb/returnpath', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/pcb/decoupling', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/pcb/impedance-pcb', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/pcb/grounding', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/pcb/dfm', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/pcb/bringup', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/rf/emc', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('pcb', 'ee/power/thermal', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('embedded', 'hardware.json', 'Embedded firmware', 'code with a deadline and no operating system to hide behind', 'Hardware and electronics')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/mcu', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/registers', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/gpio', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/interrupts', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/timers', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/adc', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/serial', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/rtos', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/power-budget', 'common', 5, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('embedded', 'ee/embedded/debugging-fw', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+
+-- ----------------------------------------------------------------------
 -- roadmaps.json
 
 insert into bundle (name, about, format) values ('roadmaps.json', 'Ten roadmaps for people building software and the products around it. One shared concept graph with an overlay per role (ADR-0003). The topic order is the ordinary one any practitioner would recognise; every card was written for this app, and states a finding rather than defining a term.', 1)
@@ -2261,282 +5231,282 @@ delete from exam where bundle = 'roadmaps.json';
 delete from concept where bundle = 'roadmaps.json';
 
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/frontend/html', 'roadmaps.json', 'HTML and semantics', '{}', null)
+  ('tech/frontend/html', 'roadmaps.json', 'HTML and semantics', array['html', 'semantic html', 'markup']::text[], 'The document, described by what each part *is* rather than by how it looks. A heading, a button, a list and a navigation region are different elements because the browser, the screen reader and the keyboard all behave differently for each. Styling a div into a button loses focus handling, keyboard activation and the announcement, and every one of those has to be rebuilt by hand.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/frontend/css-box', 'roadmaps.json', 'The box model', '{}', null)
+  ('tech/frontend/css-box', 'roadmaps.json', 'The box model', array['box model', 'box sizing', 'margin collapse']::text[], 'Every element is a rectangle with content, padding, border and margin around it, and layout is those rectangles interacting. Two behaviours cause most of the confusion: width means the content box unless box-sizing says otherwise, so padding makes things wider than the number you wrote; and vertical margins between siblings collapse into one rather than adding.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/frontend/layout', 'roadmaps.json', 'Flexbox and grid', '{}', null)
+  ('tech/frontend/layout', 'roadmaps.json', 'Flexbox and grid', array['flexbox', 'css grid', 'flex']::text[], 'Two layout systems with different jobs. Flexbox distributes space along one axis and wraps, which is what you want for a row of controls or a stack that should share space. Grid places items into rows and columns you defined in advance, which is what you want for a page. Reaching for grid one dimension at a time is the usual sign of the wrong choice.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/frontend/js', 'roadmaps.json', 'JavaScript essentials', '{}', null)
+  ('tech/frontend/js', 'roadmaps.json', 'JavaScript essentials', array['javascript', 'closure', 'hoisting']::text[], 'The language the browser runs, and three of its features explain most of its surprises. Closures keep the variables a function referred to alive for as long as the function is; `this` is decided by how a function is called rather than where it is written, except in arrow functions which capture it; and almost everything is an object, including functions.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/frontend/dom', 'roadmaps.json', 'The DOM and events', '{}', null)
+  ('tech/frontend/dom', 'roadmaps.json', 'The DOM and events', array['dom', 'event delegation', 'event bubbling']::text[], 'The live tree the browser builds from the document, and the event system that walks it. An event travels down to the target and back up, which is what makes delegation possible: one listener on a parent handles children that do not exist yet. Touching the DOM is expensive relative to touching JavaScript objects, and most rendering advice is a consequence of that.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/frontend/async', 'roadmaps.json', 'Async and the event loop', '{}', null)
+  ('tech/frontend/async', 'roadmaps.json', 'Async and the event loop', array['event loop', 'promises', 'async await', 'microtask']::text[], 'The browser has one thread for your code and the rendering, so anything slow and synchronous stops the page. Asynchronous work hands control back and is resumed from a queue, and there are two queues: microtasks, which are drained completely after the current work, and macrotasks, which get one turn per loop. That difference decides ordering more often than people expect.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/frontend/components', 'roadmaps.json', 'Components and state', '{}', null)
+  ('tech/frontend/components', 'roadmaps.json', 'Components and state', array['component state', 'derived state', 'props']::text[], 'Splitting the interface into pieces that own their own markup and state. The discipline that makes it work is deciding what is genuinely state and what is derived from it: anything you can compute should be computed, because a stored copy is a second source of truth that will disagree. Identity matters too, which is what keys in a list are for.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/frontend/a11y', 'roadmaps.json', 'Accessibility', '{}', null)
+  ('tech/frontend/a11y', 'roadmaps.json', 'Accessibility', array['accessibility', 'a11y', 'screen reader', 'aria']::text[], 'Building so the interface works for people not using it the way you are: with a keyboard, with a screen reader, at 200% text, without colour vision. Most of it is free if the markup is honest, which is why semantics comes first. The cheapest test is to put the mouse down and try to complete the task with the keyboard alone.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/frontend/perf', 'roadmaps.json', 'Rendering performance', '{}', null)
+  ('tech/frontend/perf', 'roadmaps.json', 'Rendering performance', array['rendering performance', 'layout thrashing', 'reflow', 'repaint']::text[], 'Making the browser do less work per frame. The frame budget is about 16 milliseconds and it is spent on style, layout, paint and composite; the cheapest changes are the ones that skip the first stages, which is why transform and opacity animate smoothly and width does not. Layout thrashing is the classic mistake: reading a measured value after writing forces the browser to lay out again, in a loop.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/backend/http', 'roadmaps.json', 'HTTP', '{}', null)
+  ('tech/backend/http', 'roadmaps.json', 'HTTP', array['http', 'http methods', 'status codes']::text[], 'A request-response protocol where the method and the status code carry the meaning. The methods make promises: GET has no side effects, PUT and DELETE can be repeated safely, POST cannot. Those promises are why caches, proxies and retry logic can act on your traffic without knowing anything about your application.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/backend/rest', 'roadmaps.json', 'REST and API shape', '{}', null)
+  ('tech/backend/rest', 'roadmaps.json', 'REST and API shape', array['rest', 'restful', 'api versioning']::text[], 'Shaping an API around resources and the operations HTTP already defines, so that the protocol does the work instead of a verb in every path. The value is predictability rather than purity: a caller who knows one endpoint can guess the next. Versioning exists because a public interface is a promise, and the moment you break it you need a way to keep the old promise too.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/backend/auth', 'roadmaps.json', 'Authentication and sessions', '{}', null)
+  ('tech/backend/auth', 'roadmaps.json', 'Authentication and sessions', array['authentication', 'session', 'jwt', 'oauth']::text[], 'Authentication establishes who somebody is; authorisation decides what they may do. Sessions are the mechanism for carrying the first across requests, and the design question is where the truth lives. A signed token that carries its own claims is fast and stateless, which is precisely why it cannot be revoked before it expires.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/backend/validation', 'roadmaps.json', 'Validation and trust boundaries', '{}', null)
+  ('tech/backend/validation', 'roadmaps.json', 'Validation and trust boundaries', array['input validation', 'sanitisation', 'trust boundary']::text[], 'Deciding where the untrusted world stops. Anything arriving from a client is a claim rather than a fact, including from your own app, because the client is a thing an attacker controls. Validation rejects what does not meet the rules; sanitisation changes data to make it safe in a particular context. Confusing them produces mangled data that is still unsafe somewhere else.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/backend/persistence', 'roadmaps.json', 'Persistence patterns', '{}', null)
+  ('tech/backend/persistence', 'roadmaps.json', 'Persistence patterns', array['transaction', 'n+1 query', 'orm']::text[], 'Getting data in and out of a store without losing it or reading it wrong. A transaction exists so that several writes either all happen or none do, which is what stops a partial failure leaving a contradiction on disk. The common performance failure is the opposite of interesting: one query per row in a loop, where one query for the whole set would do.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/backend/background', 'roadmaps.json', 'Background work', '{}', null)
+  ('tech/backend/background', 'roadmaps.json', 'Background work', array['background job', 'worker', 'at least once']::text[], 'Moving work out of the request so the response can be fast and so a failure can be retried. The moment work is asynchronous, delivery becomes at-least-once in practice, which means every job has to be safe to run twice. Building for that up front is much cheaper than discovering it from duplicate emails.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/backend/testing', 'roadmaps.json', 'Testing services', '{}', null)
+  ('tech/backend/testing', 'roadmaps.json', 'Testing services', array['integration test', 'test double', 'mocking', 'flaky test']::text[], 'Deciding what to hold still so a failure means something. Doubles make tests fast and deterministic and hide exactly the things that break in production: the real serialisation, the real schema, the real timeout. A flaky test is worse than a missing one because it teaches the team to ignore red, which is the only signal the suite has.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/devops/linux', 'roadmaps.json', 'Linux and processes', '{}', null)
+  ('tech/devops/linux', 'roadmaps.json', 'Linux and processes', array['linux', 'exit code', 'signals', 'shell']::text[], 'Processes, files and the conventions that let small programs compose. Exit codes are the interface: zero means success and everything else is a failure, which is what shell chaining, CI steps and orchestrators all read. Signals are the other half, and the difference between a graceful stop and a kill is whether the process was given a chance to answer one.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/devops/containers', 'roadmaps.json', 'Containers', '{}', null)
+  ('tech/devops/containers', 'roadmaps.json', 'Containers', array['docker', 'container', 'dockerfile', 'image layers']::text[], 'A process with its own view of the filesystem, network and process table, using kernel features rather than a virtual machine. It isolates dependencies and namespaces, not the kernel, which is why a container is cheap and why it is not a security boundary on its own. The image is layers, so ordering instructions from least to most frequently changed is what makes rebuilds fast.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/devops/ci', 'roadmaps.json', 'CI and pipelines', '{}', null)
+  ('tech/devops/ci', 'roadmaps.json', 'CI and pipelines', array['continuous integration', 'ci pipeline', 'build pipeline']::text[], 'Running the same checks on every change, in a clean environment, so that green means something. Reproducibility is the property that matters: pinned dependencies, a fixed base image and no network reaching for a moving target. Building the artefact once and promoting the same bytes through environments is what makes staging evidence about production.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/devops/iac', 'roadmaps.json', 'Infrastructure as code', '{}', null)
+  ('tech/devops/iac', 'roadmaps.json', 'Infrastructure as code', array['infrastructure as code', 'terraform', 'drift']::text[], 'Describing infrastructure as a file that can be reviewed, versioned and applied. Declarative beats scripted because the file states the desired end state and the tool works out the steps, which makes it safe to run twice. Drift, where reality no longer matches the file, is dangerous even when nothing is broken, because the next apply will either undo somebody''s fix or fail in a way nobody expected.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/devops/monitoring', 'roadmaps.json', 'Monitoring and alerting', '{}', null)
+  ('tech/devops/monitoring', 'roadmaps.json', 'Monitoring and alerting', array['alerting', 'on call', 'symptom based alerting']::text[], 'Knowing whether the thing is working, and being told when it is not. The bar for an alert is that a person must act now, so an alert nobody acts on is training people to ignore alerts. Alerting on symptoms, meaning what users experience, survives an architecture change; alerting on causes generates noise the moment a cause stops mattering.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/devops/deploy', 'roadmaps.json', 'Deployment strategies', '{}', null)
+  ('tech/devops/deploy', 'roadmaps.json', 'Deployment strategies', array['blue green', 'canary', 'rolling deploy', 'expand migrate contract']::text[], 'Getting a change into production without an outage. Rolling replaces instances gradually and briefly runs two versions at once; blue-green keeps a whole second environment and switches, which makes rollback instant and costs double the capacity. Schema changes are the hard case: the database has to be compatible with both versions at once, which forces expand, migrate, contract.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/db/model', 'roadmaps.json', 'Relational modelling', '{}', null)
+  ('tech/db/model', 'roadmaps.json', 'Relational modelling', array['normalisation', 'normalization', 'schema design', 'denormalisation']::text[], 'Deciding what the tables are. Normalisation is the discipline of storing each fact once, which is what prevents two rows disagreeing after an update. Denormalising trades that for read speed and is defensible when the duplicated value is genuinely immutable, or when one writer owns it and can keep the copies in step.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/db/sql', 'roadmaps.json', 'SQL', '{}', null)
+  ('tech/db/sql', 'roadmaps.json', 'SQL', array['sql', 'join', 'left join', 'group by']::text[], 'A declarative language: you say what you want and the planner decides how. The two things that surprise people are both about order. A WHERE on the right-hand table of a LEFT JOIN filters after the join and quietly turns it into an inner join, and HAVING filters after grouping while WHERE filters before, so they are not interchangeable.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/db/indexing', 'roadmaps.json', 'Indexes', '{}', null)
+  ('tech/db/indexing', 'roadmaps.json', 'Indexes', array['index', 'composite index', 'query plan']::text[], 'A separate ordered structure that lets the database find rows without reading the table. A composite index is sorted by the first column, then the second, which is why it serves a query on the leading column and not one on the second alone. Every index is a copy that must be updated on every write, so the cost is paid on writes and on disk.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/db/transactions', 'roadmaps.json', 'Transactions and isolation', '{}', null)
+  ('tech/db/transactions', 'roadmaps.json', 'Transactions and isolation', array['isolation level', 'acid', 'read committed', 'database deadlock']::text[], 'A group of statements that succeed or fail together, with an isolation level deciding what concurrent transactions can see. The levels are a ladder of anomalies allowed rather than a quality setting: read committed still permits the same query to return different rows twice in one transaction. Deadlocks are almost always two transactions taking the same locks in different orders.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/db/nosql', 'roadmaps.json', 'Non-relational stores', '{}', null)
+  ('tech/db/nosql', 'roadmaps.json', 'Non-relational stores', array['nosql', 'document store', 'key value store', 'mongodb']::text[], 'Stores that give up some of the relational contract for something else. A document store buys a flexible shape and a whole-record read, and gives up joins and constraints, which means the application now owns the integrity the database used to enforce. A key-value store buys speed and predictable scaling, and gives up asking any question you did not design a key for.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cs/memory', 'roadmaps.json', 'Memory and the stack', '{}', null)
+  ('tech/cs/memory', 'roadmaps.json', 'Memory and the stack', array['stack and heap', 'cache locality', 'allocation']::text[], 'Where values live and how long they last. The stack is a pointer that moves up and down with calls, so allocation is nearly free and lifetimes are tied to the frame; the heap can outlive a call and costs a real allocator. The other half is locality: memory arrives in cache lines, so laying data out in the order you will read it often beats a smarter algorithm.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cs/os', 'roadmaps.json', 'Processes and threads', '{}', null)
+  ('tech/cs/os', 'roadmaps.json', 'Processes and threads', array['process', 'thread', 'context switch']::text[], 'A process is an isolated address space; threads inside it share that space and have their own stacks. Sharing memory is why threads are fast to communicate and why they can corrupt each other. A context switch costs microseconds of bookkeeping and rather more in cache that no longer holds what the next thread wants.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cs/networking', 'roadmaps.json', 'Networking', '{}', null)
+  ('tech/cs/networking', 'roadmaps.json', 'Networking', array['tcp', 'udp', 'tls', 'handshake']::text[], 'Getting bytes between machines that can lose them. TCP adds ordering, retransmission and flow control on top of a network that guarantees none of it, and the cost is a handshake and head-of-line blocking. UDP gives you the unreliability directly, which is the right trade when late data is worthless anyway.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cs/encoding', 'roadmaps.json', 'Text and encoding', '{}', null)
+  ('tech/cs/encoding', 'roadmaps.json', 'Text and encoding', array['unicode', 'utf-8', 'character encoding', 'grapheme']::text[], 'Text is bytes plus an agreement about what they mean, and Unicode makes that agreement layered: code points, encoded as bytes, rendered as grapheme clusters. Length is ambiguous because those three counts differ, and any code that assumes one byte is one character breaks on the first accented letter, then differently on the first emoji.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cs/compilers', 'roadmaps.json', 'Compilation and runtime', '{}', null)
+  ('tech/cs/compilers', 'roadmaps.json', 'Compilation and runtime', array['jit', 'compiler', 'undefined behaviour', 'undefined behavior']::text[], 'Turning source into something that runs, either ahead of time or while it runs. A JIT can see the actual types and hot paths of this particular execution, which is information no ahead-of-time compiler has; it pays for it with warm-up. Undefined behaviour is the other half of the bargain: the compiler assumes it cannot happen and optimises accordingly, which is why the symptom appears somewhere else entirely.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ml/data', 'roadmaps.json', 'Data and leakage', '{}', null)
+  ('tech/ml/data', 'roadmaps.json', 'Data and leakage', array['data leakage', 'train test split', 'leakage']::text[], 'Everything downstream is decided here. Leakage is any information about the answer reaching the model that will not exist at prediction time, and it is usually accidental: a column derived from the target, a duplicate row across the split, or a scaler fitted before the split. It produces excellent offline numbers and a model that fails in production, which is the worst possible failure shape.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ml/fitting', 'roadmaps.json', 'Fitting and generalisation', '{}', null)
+  ('tech/ml/fitting', 'roadmaps.json', 'Fitting and generalisation', array['overfitting', 'underfitting', 'bias variance', 'generalisation']::text[], 'Learning the pattern rather than the sample. A model too simple to represent the relationship is biased and wrong the same way everywhere; one flexible enough to fit the noise has variance and is wrong differently on every sample. The learning curve tells them apart: both errors high and converged is underfitting, a large gap between train and validation is overfitting.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ml/evaluation', 'roadmaps.json', 'Evaluation', '{}', null)
+  ('tech/ml/evaluation', 'roadmaps.json', 'Evaluation', array['precision and recall', 'cross validation', 'f1', 'confusion matrix']::text[], 'Choosing a number that means what you want. Accuracy is misleading whenever the classes are unbalanced, because predicting the majority every time scores well and is useless. Precision and recall separate the two ways of being wrong, and which you care about is a product decision. Cross-validation is about the reliability of the estimate rather than the model.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ml/regularisation', 'roadmaps.json', 'Regularisation', '{}', null)
+  ('tech/ml/regularisation', 'roadmaps.json', 'Regularisation', array['regularization', 'l1', 'l2', 'early stopping', 'dropout']::text[], 'Deliberately limiting a model so it cannot fit the noise. L2 shrinks all weights towards zero and keeps them; L1 can drive them exactly to zero, which makes it a feature selector as well. Early stopping is the same idea applied to time: stop while the model still generalises, before it starts memorising.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ml/deployment', 'roadmaps.json', 'Models in production', '{}', null)
+  ('tech/ml/deployment', 'roadmaps.json', 'Models in production', array['training serving skew', 'model drift', 'mlops']::text[], 'A model in production is a system, not a file. Training-serving skew is the gap between how a feature was computed offline and how it is computed live, and it is the most common cause of a model that scored well and performs badly. Even with the code frozen, the world moves under it, which is why monitoring inputs matters as much as monitoring outputs.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/sec/threat', 'roadmaps.json', 'Thinking in threats', '{}', null)
+  ('tech/sec/threat', 'roadmaps.json', 'Thinking in threats', array['threat model', 'threat modelling', 'attack surface']::text[], 'Asking who would attack this, what they want, and what they can reach. It is a design activity rather than a checklist, and its output is a short list of things worth defending against. Not having been breached is not evidence of anything, because most breaches are found long after they happen and some are never found at all.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/sec/injection', 'roadmaps.json', 'Injection', '{}', null)
+  ('tech/sec/injection', 'roadmaps.json', 'Injection', array['sql injection', 'xss', 'parameterised query', 'cross site scripting']::text[], 'Data being read as instructions. It is prevented by keeping the two apart, which for SQL means parameterised queries and never string concatenation. Escaping is a second-best defence because the correct escape depends on where the value lands: HTML, an attribute, a URL and JavaScript all have different rules, and the wrong one is no defence.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/sec/authz', 'roadmaps.json', 'Access control', '{}', null)
+  ('tech/sec/authz', 'roadmaps.json', 'Access control', array['authorisation', 'authorization', 'access control', 'idor', 'rbac']::text[], 'Checking that this user may do this thing to this object. The check that gets missed is the object-level one: the endpoint verifies you are logged in and not that the record belongs to you, which is why changing an id in a URL is the first thing anyone tries. Hiding a control in the UI is not access control, because the request can be made without the UI.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/sec/secrets', 'roadmaps.json', 'Secrets and cryptography', '{}', null)
+  ('tech/sec/secrets', 'roadmaps.json', 'Secrets and cryptography', array['password hashing', 'bcrypt', 'argon2', 'salt', 'secrets management']::text[], 'Storing things that must stay secret, and the fact that password hashing is not general-purpose hashing. SHA-256 is fast, which is exactly wrong here: bcrypt and argon2 are deliberately slow and memory-hard so that guessing at scale costs real money. A salt makes each hash unique so one precomputed table cannot break every account at once.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/sec/supply', 'roadmaps.json', 'Supply chain', '{}', null)
+  ('tech/sec/supply', 'roadmaps.json', 'Supply chain', array['supply chain', 'lockfile', 'transitive dependency', 'dependency confusion']::text[], 'Your code is a small fraction of what you ship. A lockfile pins the exact versions and hashes so that the build is the same tomorrow and so that a republished package cannot change under you. Transitive dependencies are the dangerous ones because nobody chose them, nobody reads them, and they run with the same permissions as everything else.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/git/model', 'roadmaps.json', 'The object model', '{}', null)
+  ('tech/git/model', 'roadmaps.json', 'The object model', array['git object model', 'commit', 'git branch']::text[], 'Git stores snapshots, addressed by the hash of their contents. A commit is a snapshot of the whole tree plus its parents and a message; a branch is a file containing one commit id, which is why creating and deleting branches is instant. Almost every confusing Git behaviour makes sense once you know that moving a branch is writing forty bytes.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/git/history', 'roadmaps.json', 'Rewriting history', '{}', null)
+  ('tech/git/history', 'roadmaps.json', 'Rewriting history', array['rebase', 'merge', 'force push', 'interactive rebase']::text[], 'History is data and can be rewritten. Merge records that two lines came together and keeps both; rebase replays your commits onto a new base and produces new commits with new ids. That is the whole danger of force-pushing a shared branch: everyone else''s copy now refers to commits that are no longer on it.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/git/recovery', 'roadmaps.json', 'Recovering work', '{}', null)
+  ('tech/git/recovery', 'roadmaps.json', 'Recovering work', array['reflog', 'git reset', 'recover lost commit']::text[], 'Almost nothing committed is ever really lost. The reflog records every position a branch has held locally, including ones no longer reachable from any branch, which is what recovers a bad reset or a deleted branch. The three resets differ only in how far they undo: the branch pointer, the index, and the working tree.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/git/collab', 'roadmaps.json', 'Working with others', '{}', null)
+  ('tech/git/collab', 'roadmaps.json', 'Working with others', array['commit message', 'code review', 'pull request']::text[], 'The parts of Git that are about other people. A commit message''s first line is read in a list of a hundred, so it should say what changed and why in a clause. Reviewing the diff rather than the final state is what lets a reviewer see the decision being made, which is the only part they can usefully disagree with.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/pm/problem', 'roadmaps.json', 'Framing the problem', '{}', null)
+  ('tech/pm/problem', 'roadmaps.json', 'Framing the problem', array['problem statement', 'problem framing']::text[], 'A request stated as a solution has already thrown away the information you need: what the person was trying to do, and why the current way fails. Restating it as a problem gives you back the range of possible answers. A problem statement is testable when you can say what would change, for whom, and how you would notice.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/pm/discovery', 'roadmaps.json', 'Discovery', '{}', null)
+  ('tech/pm/discovery', 'roadmaps.json', 'Discovery', array['customer discovery', 'user interview', 'customer interview']::text[], 'Finding out what is actually true, before building. Asking whether somebody would use a thing gets you a prediction about a hypothetical, which people are bad at and polite about; asking what they did last time it happened gets you evidence. Patterns become real when they repeat across people who do not know each other, which is usually sooner than people expect and later than one interview.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/pm/prioritise', 'roadmaps.json', 'Prioritisation', '{}', null)
+  ('tech/pm/prioritise', 'roadmaps.json', 'Prioritisation', array['prioritisation', 'prioritization', 'rice', 'roadmap']::text[], 'Deciding what not to do. A scoring framework does not produce the answer; it makes the assumptions explicit so that a disagreement is about a number rather than about taste. The hard half of a roadmap is the list of things deliberately declined, because without it every priority is provisional and everything stays half-started.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/pm/metrics', 'roadmaps.json', 'Metrics', '{}', null)
+  ('tech/pm/metrics', 'roadmaps.json', 'Metrics', array['north star metric', 'primary metric', 'counter metric']::text[], 'A number that changes a decision. A good primary metric moves when you do something good, resists being gamed, and is close enough to the work to give feedback this month. A counter-metric exists because every metric can be improved destructively, and naming the thing you refuse to sacrifice is what stops that.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/pm/experiments', 'roadmaps.json', 'Experiments', '{}', null)
+  ('tech/pm/experiments', 'roadmaps.json', 'Experiments', array['ab test', 'a/b test', 'statistical significance']::text[], 'Comparing two versions on a live audience, honestly. The sample size has to be decided in advance because stopping when the result looks good turns randomness into a finding. A non-significant result is not evidence that nothing happened; it usually means the effect, if there is one, is smaller than this test could see.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data/questions', 'roadmaps.json', 'Asking the question', '{}', null)
+  ('tech/data/questions', 'roadmaps.json', 'Asking the question', array['defining the question', 'denominator']::text[], 'Deciding what is being asked before writing any SQL. That means the population, the time window, and what a single row of the answer would represent. The denominator is usually harder than the numerator and is where most disagreements about a number turn out to live: two people counting different people will never reconcile their percentages.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data/cleaning', 'roadmaps.json', 'Cleaning', '{}', null)
+  ('tech/data/cleaning', 'roadmaps.json', 'Cleaning', array['data cleaning', 'missing data', 'duplicates']::text[], 'Every cleaning step is a decision that changes the answer. Dropping rows with nulls silently changes the population, and if the missingness is related to the thing being measured it biases the result rather than tidying it. A duplicate row is usually a join fanning out or a pipeline running twice, and deduplicating without finding out which hides the real problem.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data/stats', 'roadmaps.json', 'Describing honestly', '{}', null)
+  ('tech/data/stats', 'roadmaps.json', 'Describing honestly', array['descriptive statistics', 'correlation', 'percentiles']::text[], 'Describing data without overstating it. The mean is misleading for skewed distributions and for anything with a long tail, which is most human behaviour, so a median and a couple of percentiles usually say more. Correlation says two things move together and nothing about direction, cause or a third thing driving both.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data/viz', 'roadmaps.json', 'Showing it', '{}', null)
+  ('tech/data/viz', 'roadmaps.json', 'Showing it', array['data visualisation', 'charts', 'visualization']::text[], 'A chart is an argument, and the encoding decides what it argues. Bar length is read as magnitude, so a truncated axis on a bar chart exaggerates a difference; a line chart of a trend has no such obligation. The first question to ask of your own chart is what somebody would conclude from it in three seconds, because that is what they will do.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data/cohorts', 'roadmaps.json', 'Cohorts and time', '{}', null)
+  ('tech/data/cohorts', 'roadmaps.json', 'Cohorts and time', array['cohort analysis', 'survivorship bias']::text[], 'Grouping people by when they arrived, and watching each group over time. A total mixes new and old users and hides both: a product getting worse while growing looks flat. Survivorship bias is the same problem inside a table, where the rows still present are the ones that did not leave, so any average over them describes the survivors and nobody else.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
@@ -2636,6 +5606,68 @@ insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/d
 insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/data/stats', 'tech/data/viz', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/data/stats', 'tech/data/cohorts', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/frontend/layout', 'tech/frontend/css-box', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/frontend/dom', 'tech/frontend/js', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/frontend/async', 'tech/frontend/js', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/frontend/a11y', 'tech/frontend/html', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/frontend/perf', 'tech/frontend/dom', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/backend/rest', 'tech/backend/http', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/backend/auth', 'tech/backend/http', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/backend/validation', 'tech/sec/threat', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/backend/persistence', 'tech/db/transactions', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/devops/containers', 'tech/devops/linux', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/devops/iac', 'tech/devops/ci', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/devops/deploy', 'tech/devops/ci', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/devops/monitoring', 'tech/devops/deploy', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/db/indexing', 'tech/db/sql', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/db/transactions', 'tech/db/model', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/db/nosql', 'tech/db/model', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/cs/os', 'tech/cs/memory', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/cs/networking', 'tech/cs/os', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/cs/encoding', 'tech/cs/memory', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/ml/regularisation', 'tech/ml/fitting', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/ml/evaluation', 'tech/ml/fitting', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/ml/data', 'tech/ml/deployment', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/sec/injection', 'tech/backend/validation', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/sec/authz', 'tech/backend/auth', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/sec/secrets', 'tech/backend/auth', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/git/recovery', 'tech/git/model', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/git/history', 'tech/git/model', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/pm/experiments', 'tech/pm/metrics', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/pm/discovery', 'tech/pm/problem', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/data/cohorts', 'tech/data/stats', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('roadmaps.json', 'tech/data/viz', 'tech/data/questions', 'part_of')
   on conflict (from_id, to_id, kind) do nothing;
 
 insert into card (id, bundle, concept, prompt, answer) values
@@ -3199,9 +6231,10 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 
-insert into exam (id, bundle, name, blurb) values ('frontend', 'roadmaps.json', 'Frontend', 'the browser, and what it makes you responsible for')
+insert into exam (id, bundle, name, blurb, "group") values ('frontend', 'roadmaps.json', 'Frontend', 'the browser, and what it makes you responsible for', 'Languages and platforms')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('frontend', 'tech/frontend/html', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3256,9 +6289,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('backend', 'roadmaps.json', 'Backend', 'services, data and the contracts between them')
+insert into exam (id, bundle, name, blurb, "group") values ('backend', 'roadmaps.json', 'Backend', 'services, data and the contracts between them', 'Languages and platforms')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('backend', 'tech/backend/http', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3301,9 +6335,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('devops', 'roadmaps.json', 'DevOps', 'shipping it, running it, and knowing when it breaks')
+insert into exam (id, bundle, name, blurb, "group") values ('devops', 'roadmaps.json', 'DevOps', 'shipping it, running it, and knowing when it breaks', 'Systems')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('devops', 'tech/devops/linux', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3340,9 +6375,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('databases', 'roadmaps.json', 'Databases and SQL', 'how data is stored, asked for, and kept correct')
+insert into exam (id, bundle, name, blurb, "group") values ('databases', 'roadmaps.json', 'Databases and SQL', 'how data is stored, asked for, and kept correct', 'Data and AI')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('databases', 'tech/db/model', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3373,9 +6409,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('cs', 'roadmaps.json', 'CS fundamentals', 'the machine under the language')
+insert into exam (id, bundle, name, blurb, "group") values ('cs', 'roadmaps.json', 'CS fundamentals', 'the machine under the language', 'Systems')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('cs', 'tech/cs/memory', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3406,9 +6443,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('ml', 'roadmaps.json', 'Machine learning', 'fitting, generalising, and knowing which you did')
+insert into exam (id, bundle, name, blurb, "group") values ('ml', 'roadmaps.json', 'Machine learning', 'fitting, generalising, and knowing which you did', 'Data and AI')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('ml', 'tech/ml/data', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3439,9 +6477,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('security', 'roadmaps.json', 'Security', 'how systems are broken, and what actually stops it')
+insert into exam (id, bundle, name, blurb, "group") values ('security', 'roadmaps.json', 'Security', 'how systems are broken, and what actually stops it', 'Systems')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('security', 'tech/sec/threat', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3472,9 +6511,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('git', 'roadmaps.json', 'Git', 'history as a graph, and how to not lose work')
+insert into exam (id, bundle, name, blurb, "group") values ('git', 'roadmaps.json', 'Git', 'history as a graph, and how to not lose work', 'Craft')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('git', 'tech/git/model', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3499,9 +6539,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('pm', 'roadmaps.json', 'Product management', 'deciding what to build and knowing if it worked')
+insert into exam (id, bundle, name, blurb, "group") values ('pm', 'roadmaps.json', 'Product management', 'deciding what to build and knowing if it worked', 'Product and life')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('pm', 'tech/pm/problem', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3532,9 +6573,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('data', 'roadmaps.json', 'Data analysis', 'getting an honest number out of messy reality')
+insert into exam (id, bundle, name, blurb, "group") values ('data', 'roadmaps.json', 'Data analysis', 'getting an honest number out of messy reality', 'Data and AI')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('data', 'tech/data/questions', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -3567,6 +6609,1728 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       formats = excluded.formats;
 
 -- ----------------------------------------------------------------------
+-- skills.json
+
+insert into bundle (name, about, format) values ('skills.json', 'Nine roadmaps that are not exams and not job titles - two systems topics, two languages, four that are not about code at all, and the production half of Android that the `android` roadmap does not reach. Every concept here carries an `explanation`, which the 244 concepts in the other roadmap bundles do not: a concept sheet with no prose is a page that opens blank. See ADR-0045.', 1)
+  on conflict (name) do update set about = excluded.about,
+      format = excluded.format, updated_at = now();
+
+delete from edge where bundle = 'skills.json';
+delete from card where bundle = 'skills.json';
+delete from exam where bundle = 'skills.json';
+delete from concept where bundle = 'skills.json';
+
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/net/layers', 'skills.json', 'The layered model', array['OSI model', 'network layers', 'TCP/IP stack']::text[], 'A network is built in layers so that each one can be replaced without the others noticing. Your code speaks HTTP, which rides on TCP, which rides on IP, which rides on whatever the cable or radio is doing. The value is not the diagram - it is that a failure belongs to exactly one layer, and knowing which one is most of debugging.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/net/ip', 'skills.json', 'IP addresses and subnets', array['IP address', 'subnet', 'CIDR', 'IPv4', 'IPv6']::text[], 'An IP address names an interface, not a machine, and the subnet mask splits it into a network part and a host part. That split is what lets a router decide ''this is local'' or ''this goes to the gateway'' without knowing anything about the wider internet. CIDR notation like /24 is just how many leading bits are the network.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/net/dns', 'skills.json', 'DNS resolution', array['DNS', 'domain name', 'nameserver', 'TTL']::text[], 'DNS turns a name into an address by asking a chain of servers, each of which either knows or knows who to ask. Answers are cached with a TTL, which is why a changed record can take hours to be believed everywhere. Most ''the site is down'' reports that resolve themselves were a stale cache.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/net/tcp-udp', 'skills.json', 'TCP and UDP', array['TCP', 'UDP', 'handshake', 'packet loss']::text[], 'TCP gives you an ordered, reliable stream by acknowledging and retransmitting, and pays for it in round trips and head-of-line blocking. UDP gives you none of that and gets out of the way. Video calls and games choose UDP because a late packet is worse than a lost one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/net/http', 'skills.json', 'HTTP as a protocol', array['HTTP', 'status codes', 'headers', 'REST over HTTP']::text[], 'HTTP is a request with a method, a path and headers, answered by a status and a body. Almost everything people call a web framework is arranging those four things. Knowing that idempotent methods can be retried safely and others cannot is the part that changes how you design.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/net/tls', 'skills.json', 'TLS and certificates', array['TLS', 'SSL', 'HTTPS', 'certificates', 'certificate authority']::text[], 'TLS does two separate jobs: it encrypts the connection, and it proves the server is who the name says. The second is the one people skip - a padlock means the certificate chains to an authority your device already trusts, not that the site is honest. Expired certificates are the most common outage nobody plans for.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/net/latency', 'skills.json', 'Latency and bandwidth', array['latency', 'bandwidth', 'round trip time', 'throughput']::text[], 'Bandwidth is how much fits down the pipe; latency is how long the first bit takes to arrive. They are independent, and latency is the one you cannot buy your way out of - light through fibre across an ocean is tens of milliseconds and always will be. This is why round trips, not payload size, dominate a slow page.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/net/nat', 'skills.json', 'NAT and firewalls', array['NAT', 'firewall', 'port forwarding', 'private IP']::text[], 'NAT lets many private addresses share one public one by rewriting ports on the way out and remembering the mapping. A side effect is that unsolicited inbound traffic has nowhere to go, which is most of why home networks feel safe. Firewalls make that a policy rather than an accident.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/linux/tree', 'skills.json', 'The filesystem tree', array['filesystem', 'directory tree', '/etc', 'mount']::text[], 'There are no drive letters - everything hangs off a single root, and devices and disks are mounted into it at a path. Once that clicks, /etc, /var, /usr and /home stop being arbitrary and start being a place for configuration, changing data, installed software and people.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/linux/permissions', 'skills.json', 'Permissions and ownership', array['chmod', 'chown', 'file permissions', 'sudo']::text[], 'Every file has an owner, a group, and read/write/execute bits for owner, group and everyone else. That is the whole model, and the numbers people memorise - 644, 755 - are just those bits in octal. Most ''permission denied'' is a directory''s execute bit, which means ''may traverse'' rather than ''may run''.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/linux/processes', 'skills.json', 'Processes and signals', array['ps', 'kill', 'signals', 'SIGTERM', 'process id']::text[], 'A process is a running program with an id, a parent and an environment. Signals are how the system talks to it: TERM asks it to stop and can be caught, KILL cannot be caught and gives it no chance to clean up. Reaching for KILL first is how half-written files happen.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/linux/pipes', 'skills.json', 'Pipes and redirection', array['pipes', 'stdout', 'stderr', 'redirection']::text[], 'Every process gets three streams - input, output and errors - and the shell lets you rewire them. A pipe connects one program''s output to the next one''s input, which is why small tools compose into something specific without any of them knowing about each other.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/linux/texttools', 'skills.json', 'Cutting text on the command line', array['grep', 'sed', 'awk', 'cut', 'sort']::text[], 'grep selects lines, sed edits them, awk splits them into fields and does arithmetic, sort and uniq count things. Together they answer questions about a log file in one line that would otherwise be a script, and they are on every machine you will ever ssh into.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/linux/env', 'skills.json', 'Environment and PATH', array['PATH', 'environment variables', 'export', 'shell profile']::text[], 'Environment variables are inherited by child processes, which is how configuration reaches a program without a config file. PATH is the list of directories searched for a command name, in order, and ''command not found'' on something you just installed is almost always PATH rather than the install.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/linux/packages', 'skills.json', 'Package managers', array['apt', 'yum', 'brew', 'package manager']::text[], 'A package manager installs software with its dependencies and remembers what it put where, which is the part that makes removal possible. The distinction worth holding is between the system''s manager, which owns shared libraries, and a language''s manager, which owns your project - mixing them is how machines rot.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/linux/services', 'skills.json', 'Services and daemons', array['systemd', 'daemon', 'systemctl', 'service logs']::text[], 'A long-running program that should start at boot, restart on failure and log somewhere findable is a service, and on most modern Linux that means a unit file read by systemd. Writing one is mostly declaring what to run, what it depends on, and what should happen when it dies.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/rust/ownership', 'skills.json', 'Ownership', array['ownership', 'move semantics', 'drop']::text[], 'Every value has exactly one owner, and when the owner goes out of scope the value is freed. That single rule removes garbage collection and use-after-free at the same time, and it is why Rust feels unfamiliar for about a week - you are being asked to say who is responsible for each thing, which most languages let you leave vague.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/rust/borrowing', 'skills.json', 'Borrowing and lifetimes', array['borrow checker', 'references in Rust', 'lifetimes']::text[], 'Instead of moving a value you can lend a reference to it, and the compiler enforces one rule: many readers or one writer, never both. A lifetime is just the compiler''s name for how long a borrow is valid, and most lifetime errors are really the question ''is this reference outliving the thing it points at?''')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/rust/enums', 'skills.json', 'Enums and pattern matching', array['enum', 'match', 'pattern matching', 'Option']::text[], 'A Rust enum holds data, so a value can be one of several shapes and the compiler forces you to handle each. Matching is exhaustive, which means adding a variant turns every place that has to change into a compile error rather than a bug found later.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/rust/result', 'skills.json', 'Result and the question mark', array['Result', 'error handling in Rust', 'the question mark operator']::text[], 'Errors are values of type Result, not exceptions, so a function''s signature tells you whether it can fail. The question mark operator returns early on an error, which keeps the happy path readable without hiding that the failure exists.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/rust/traits', 'skills.json', 'Traits', array['traits', 'trait bounds', 'impl Trait']::text[], 'A trait is a set of behaviours a type can implement, and it is how Rust does polymorphism without inheritance. The important consequence is that you can implement your own trait for someone else''s type, so behaviour is added at the edge rather than baked into a class hierarchy.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/rust/concurrency', 'skills.json', 'Concurrency without data races', array['Send and Sync', 'fearless concurrency', 'data races']::text[], 'Because the compiler already tracks who owns and who borrows, it can refuse a program that shares mutable state across threads unsafely. Threads become an ordinary tool rather than a specialism - the class of bug that makes concurrency frightening is a compile error.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/rust/cargo', 'skills.json', 'Cargo and crates', array['cargo', 'crates', 'Cargo.toml', 'workspace']::text[], 'Cargo is the build tool, test runner, dependency manager and doc generator in one, and a crate is the unit it moves around. Because there is one obvious answer for each of those jobs, Rust projects look alike, which is worth more than any individual feature.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/rust/iterators', 'skills.json', 'Iterators and zero cost', array['iterators', 'zero cost abstraction', 'map filter collect']::text[], 'Chains of map, filter and collect compile down to roughly the loop you would have written by hand. This is the concrete meaning of ''zero-cost abstraction'': the readable version is not the slow version, so there is no tax for expressing intent clearly.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/go/goroutines', 'skills.json', 'Goroutines', array['goroutine', 'go keyword', 'lightweight threads']::text[], 'A goroutine is a function running concurrently, and it costs a couple of kilobytes rather than a thread. That price is the design: you are meant to start thousands without thinking about it, so concurrency becomes a way of structuring a program rather than an optimisation.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/go/channels', 'skills.json', 'Channels between goroutines', array['channels', 'select statement', 'CSP']::text[], 'A channel passes values between goroutines and blocks until both sides are ready, which turns coordination into ordinary reads and writes. The slogan is to share memory by communicating rather than communicating by sharing memory - the value moves, so no lock is needed.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/go/interfaces-go', 'skills.json', 'Implicit interfaces', array['implicit interfaces', 'duck typing in Go', 'structural typing']::text[], 'A type satisfies an interface just by having the right methods - it never declares that it does. So interfaces get defined by the consumer, next to the code that needs them, and stay as small as that need, which is why Go interfaces tend to have one or two methods.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/go/errors-go', 'skills.json', 'Errors as return values', array['error values', 'errors.Is', 'if err != nil']::text[], 'Go returns errors rather than throwing them, so every call site either handles the failure or explicitly passes it up. It is verbose and it is deliberate: the path where things go wrong is written out in the same place as the path where they go right.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/go/slices', 'skills.json', 'Slices and maps', array['slices', 'maps in Go', 'append', 'backing array']::text[], 'A slice is a view onto an array with a length and a capacity, which is why appending sometimes reallocates and sometimes does not - and why two slices can share backing memory and surprise you. Maps are unordered by design, and iterating one gives a different order each run on purpose.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/go/context', 'skills.json', 'Context and cancellation', array['context.Context', 'cancellation', 'deadlines']::text[], 'A Context carries a deadline and a cancellation signal down through a call tree, so when a request is abandoned everything working on it can stop. Passing it as the first argument is the convention that makes timeouts composable rather than something each layer invents.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/go/toolchain', 'skills.json', 'The Go toolchain', array['go build', 'go test', 'go modules', 'gofmt']::text[], 'Build, test, format and vet ship with the language, and gofmt has exactly one style with no options. Removing formatting as a topic of discussion is a real feature: every Go file looks the same, so diffs are about behaviour.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/go/structs-go', 'skills.json', 'Structs and methods', array['structs', 'methods', 'embedding', 'pointer receiver']::text[], 'Go has no classes: a struct holds data and methods are functions with a receiver. Embedding gives you composition that reads like inheritance without being it, and the receiver being a value or a pointer decides whether a method can mutate.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/interview/clarify', 'skills.json', 'Clarifying before solving', array['clarifying questions', 'restating the problem', 'requirements gathering in interviews']::text[], 'Almost every interview question is underspecified on purpose, and starting to solve immediately is the most common way strong candidates fail. Two minutes establishing the input size, the edge cases and what ''done'' means changes the problem, and it is also the thing the interviewer is actually scoring.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/interview/aloud', 'skills.json', 'Thinking aloud', array['thinking aloud', 'narrating your reasoning']::text[], 'An interviewer cannot grade silence. Saying what you are considering and why you are rejecting it turns a wrong answer into a visible process, and it is the only way partial credit reaches them. It feels unnatural because it is - it is a performance of thinking, practised separately from the thinking.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/interview/story', 'skills.json', 'The behavioural story', array['STAR method', 'behavioural interview', 'tell me about a time']::text[], 'Behavioural rounds want a situation, what you did, and what happened - in that order and in about two minutes. Most answers fail by spending the whole time on context and never reaching the action or the outcome. Three or four rehearsed stories cover almost every question that gets asked.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/interview/tradeoffs', 'skills.json', 'Naming the trade-off', array['trade-offs', 'design trade-offs', 'naming constraints']::text[], 'There is rarely a correct answer, and saying ''this is faster to write but costs memory, and here is why I would take that here'' scores better than either option alone. It is also the honest description of engineering, which is why senior interviews are almost entirely this.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/interview/verify', 'skills.json', 'Testing your own answer', array['checking your work', 'walking through an example', 'testing your answer']::text[], 'Walking a small example through your solution before saying you are done catches most off-by-one errors, and doing it unprompted signals how you work. The candidates who do this are a small minority and it is remembered.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/interview/questions', 'skills.json', 'The questions you ask them', array['questions to ask the interviewer', 'reverse interview']::text[], 'The end of an interview is the one part you control entirely, and ''no questions'' reads as no interest. Asking what the first three months look like, or what the team finds hardest, gets you information you actually need and demonstrates you were evaluating them too.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/interview/offer', 'skills.json', 'The offer conversation', array['negotiation', 'salary negotiation', 'the offer']::text[], 'An offer is the moment your leverage is highest and it never returns. Asking what the range is, and being willing to sit through the pause after a number, is worth more per minute than anything else in the process - and it is a conversation, not a confrontation.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/econ/scarcity', 'skills.json', 'Scarcity and choice', array['scarcity', 'constraints', 'trade-offs in economics']::text[], 'Economics starts from the fact that wants exceed means, so every choice is a choice against something. That is not a moral claim, it is an accounting one, and it is why ''we should do both'' is usually a way of not deciding.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/econ/opportunity', 'skills.json', 'Opportunity cost', array['opportunity cost', 'the road not taken', 'sunk cost']::text[], 'The cost of something is the best thing you gave up to get it, not the money that changed hands. A free afternoon spent on one project costs the other project, and most bad decisions look fine until that is written down.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/econ/marginal', 'skills.json', 'Thinking at the margin', array['marginal thinking', 'the next unit', 'marginal cost']::text[], 'Decisions are almost never all-or-nothing; they are about one more or one less. Whether to study one more hour depends on what that hour adds, not on the average value of studying, and confusing the two is why sunk costs feel so persuasive.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/econ/supply-demand', 'skills.json', 'Supply and demand', array['supply and demand', 'price signals', 'equilibrium price']::text[], 'Price is where what sellers will supply meets what buyers will buy, and it moves when either curve moves. The useful habit is asking which curve a piece of news shifts - a shortage and a surge in popularity look identical in the price and are opposite in cause.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/econ/elasticity', 'skills.json', 'Elasticity', array['elasticity', 'price sensitivity', 'elastic demand']::text[], 'Elasticity is how much quantity responds to a change in price. Where demand is inelastic - insulin, cigarettes, a commute - sellers can raise prices without losing volume, which is where both profits and regulation concentrate.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/econ/incentives', 'skills.json', 'Incentives and second-order effects', array['incentives', 'second-order effects', 'unintended consequences', 'Goodhart''s law']::text[], 'People respond to what is rewarded, including in ways nobody intended - paying for bugs found produces bugs written. Any rule worth making is worth asking what somebody clever and self-interested would do with it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/econ/inflation', 'skills.json', 'Inflation and real value', array['inflation', 'real vs nominal', 'purchasing power']::text[], 'Inflation means the same money buys less, so a number without a date is not a quantity. Wages, returns and prices all have to be compared in real terms, and the reason people feel poorer during a boom is usually that they are comparing nominal figures.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/econ/advantage', 'skills.json', 'Comparative advantage', array['comparative advantage', 'specialisation', 'gains from trade']::text[], 'Two parties gain from trade even when one is better at everything, as long as their relative costs differ - each should do what they give up least to do. It is the least intuitive idea in economics and the one that explains most of why specialisation exists.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/speaking/one-idea', 'skills.json', 'One idea per talk', array['one idea', 'the single message', 'talk thesis']::text[], 'A listener leaves with roughly one thing, so the decision is which one. Everything else in the talk is support for it, and material that supports nothing is what makes a talk feel long regardless of its length.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/speaking/opening', 'skills.json', 'The first thirty seconds', array['the opening', 'first thirty seconds', 'the hook']::text[], 'The opening decides whether people listen or open a laptop, and thanking the organisers spends it on nothing. Starting with the problem, a number, or the thing you are about to disprove buys the rest of the talk.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/speaking/structure', 'skills.json', 'Structure a listener can hold', array['talk structure', 'signposting', 'rule of three']::text[], 'A reader can go back; a listener cannot. So the structure has to be stated, signposted and repeated - three things, then each one named as you reach it - which feels heavy-handed to write and is invisible to hear.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/speaking/slides', 'skills.json', 'Slides that do not compete', array['slide design', 'death by PowerPoint', 'visual aids']::text[], 'People cannot read and listen at once, so a slide of sentences means they stop hearing you. A slide should hold one image, one number, or a few words - anything you would read aloud belongs in your mouth rather than on the wall.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/speaking/pace', 'skills.json', 'Pace and the pause', array['pacing', 'the pause', 'speaking speed']::text[], 'Nerves speed everyone up, so slowing down is a deliberate act rather than a natural state. A pause after a point is the only punctuation speech has, and the silence that feels endless to you is about a second to the room.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/speaking/questions-room', 'skills.json', 'Questions you cannot answer', array['Q and A', 'handling questions', 'I do not know']::text[], 'Saying ''I do not know, but here is how I would find out'' costs nothing and bluffing costs everything, because a room usually contains someone who does know. The answer is also more useful than a guess.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/speaking/nerves', 'skills.json', 'Nerves as arousal', array['stage fright', 'nerves', 'arousal reappraisal']::text[], 'The physical signs of fear and excitement are the same, and which one you are experiencing is partly a label you apply. Telling yourself you are excited works better than trying to calm down, because it does not require the signal to go away.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/fitness/overload', 'skills.json', 'Progressive overload', array['progressive overload', 'training progression']::text[], 'Muscle and endurance adapt to a demand slightly beyond what you can currently meet, which means the load has to keep rising. Doing the same workout for a year is maintenance, and almost every plateau is a programme that stopped increasing.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/fitness/balance', 'skills.json', 'Energy balance', array['energy balance', 'calories in calories out', 'deficit']::text[], 'Weight follows energy in versus energy out over weeks, and no arrangement of foods changes that arithmetic. What food choice changes is how easy the balance is to hold, which is the part worth optimising.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/fitness/protein', 'skills.json', 'Protein and satiety', array['protein intake', 'satiety', 'muscle retention']::text[], 'Protein is the macronutrient that both preserves muscle in a deficit and keeps you full, which is why it does more work per gram than any diet rule. Roughly 1.6 grams per kilogram of bodyweight is where the evidence flattens out.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/fitness/sleep', 'skills.json', 'Sleep as the input', array['sleep', 'recovery', 'sleep debt']::text[], 'Sleep is when adaptation happens, and short sleep reliably reduces strength, raises appetite and worsens decisions the next day. It is the highest-leverage change most people can make and the one most often traded away for training time.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/fitness/zone2', 'skills.json', 'Easy aerobic work', array['zone 2', 'aerobic base', 'easy cardio', 'conversational pace']::text[], 'Most endurance gains come from a lot of easy work, not from a little hard work, and the common mistake is training every session at a moderate pace that is too hard to be easy and too easy to be hard. Easy should feel conversational.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/fitness/consistency', 'skills.json', 'Consistency over intensity', array['consistency', 'adherence', 'showing up']::text[], 'A programme you follow for two years beats a better one you abandon in six weeks, and almost every dramatic plan is chosen for how it feels to start rather than how it feels in month five. The right question is what you would still be doing next year.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('life/fitness/load', 'skills.json', 'Managing load and injury', array['training load', 'overuse injury', 'deload', 'rest days']::text[], 'Most injuries are a sudden jump in volume rather than an inherent fault in a movement, so increases should be gradual and pain that changes how you move is a stop signal. Time lost to an injury dwarfs anything gained by the session that caused it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/andship/architecture', 'skills.json', 'Unidirectional data flow', array['unidirectional data flow', 'MVI', 'single source of truth']::text[], 'State flows down and events flow up, and there is exactly one place a given piece of state lives. The pattern is worth the ceremony on Android specifically, because the system can destroy and rebuild your UI at any moment - if the screen is a function of state you hold, that is a redraw; if the screen *is* the state, it is a bug you cannot reproduce.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/andship/viewmodel', 'skills.json', 'Surviving configuration change', array['ViewModel', 'configuration change', 'saved state']::text[], 'A rotation, a theme switch or a font-size change destroys and recreates your Activity, and anything held in it goes with it. A ViewModel outlives that, and saved state outlives the process being killed in the background - two different problems that look identical until you test the second one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/andship/navigation', 'skills.json', 'Navigation and the back stack', array['navigation', 'back stack', 'deep links']::text[], 'Android has a hardware-level expectation about back that no other platform has, and getting it wrong is the fastest way to feel broken. The back stack is a real structure the system reasons about - deep links push onto it, and a screen that swallows back or exits the app from the middle of a flow is the single most common review complaint.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/andship/di', 'skills.json', 'Dependency injection', array['dependency injection', 'Hilt', 'Dagger', 'constructor injection']::text[], 'Handing a class what it needs, instead of letting it reach out and construct things, is what makes it testable - and on Android the alternative is a graph of singletons that quietly depends on Application being alive. A framework mostly saves you writing the wiring; the discipline works without one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/andship/background', 'skills.json', 'Work that outlives the screen', array['WorkManager', 'background work', 'foreground service']::text[], 'Anything that must finish even if the user leaves is deferrable work, and modern Android will not let you just start a thread and hope. WorkManager takes a job with constraints - charging, unmetered network - and runs it when the system agrees, which is a negotiation rather than a command.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/andship/jank', 'skills.json', 'The frame budget', array['jank', 'frame budget', 'sixteen milliseconds', 'dropped frames']::text[], 'At 60Hz you have about 16 milliseconds per frame and at 120Hz about 8, and anything on the main thread that takes longer is a dropped frame the user feels as jank. Most of it is not clever algorithms - it is layout, allocation in a draw loop, and doing file or database work where it does not belong.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/andship/testing-android', 'skills.json', 'Testing without a device', array['Robolectric', 'instrumented tests', 'testing on the JVM']::text[], 'The tests worth having are the ones that run in seconds on a machine with no emulator, which means the logic has to be reachable without Android classes. Instrumented tests are for what genuinely needs the framework, and treating them as the default is how a suite becomes too slow to run.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/andship/a11y-android', 'skills.json', 'Reachable by everyone', array['accessibility', 'TalkBack', 'content description', 'touch target']::text[], 'Every tappable thing needs a label a screen reader can say and a target big enough to hit, and the whole interface has to survive the system font being doubled. It is also the cheapest quality signal there is: an app that handles 200% text handles a lot of other things too.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+insert into concept (id, bundle, title, aliases, explanation) values
+  ('tech/andship/play', 'skills.json', 'Getting onto Play', array['Play Console', 'release tracks', 'staged rollout']::text[], 'A release build is signed, shrunk and split by architecture, and the store wants a listing, a privacy declaration and a review before anybody sees it. The part that surprises people is that the first submission is slow and the rollout is staged - so the day you plan to launch is not the day you upload.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      title = excluded.title, aliases = excluded.aliases,
+      explanation = excluded.explanation;
+
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/layers', 'tech/net/ip', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/layers', 'tech/net/tcp-udp', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/ip', 'tech/net/dns', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/ip', 'tech/net/nat', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/tcp-udp', 'tech/net/http', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/http', 'tech/net/tls', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/layers', 'tech/net/latency', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/tree', 'tech/linux/permissions', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/tree', 'tech/linux/packages', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/processes', 'tech/linux/services', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/pipes', 'tech/linux/texttools', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/processes', 'tech/linux/pipes', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/env', 'tech/linux/packages', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/permissions', 'tech/linux/services', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/ownership', 'tech/rust/borrowing', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/borrowing', 'tech/rust/concurrency', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/enums', 'tech/rust/result', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/traits', 'tech/rust/iterators', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/ownership', 'tech/rust/enums', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/cargo', 'tech/rust/traits', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/goroutines', 'tech/go/channels', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/channels', 'tech/go/context', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/structs-go', 'tech/go/interfaces-go', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/slices', 'tech/go/structs-go', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/errors-go', 'tech/go/context', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/toolchain', 'tech/go/errors-go', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/interview/clarify', 'life/interview/aloud', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/interview/aloud', 'life/interview/tradeoffs', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/interview/clarify', 'life/interview/verify', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/interview/story', 'life/interview/questions', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/interview/questions', 'life/interview/offer', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/scarcity', 'life/econ/opportunity', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/opportunity', 'life/econ/marginal', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/scarcity', 'life/econ/supply-demand', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/supply-demand', 'life/econ/elasticity', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/opportunity', 'life/econ/advantage', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/marginal', 'life/econ/incentives', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/supply-demand', 'life/econ/inflation', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/speaking/one-idea', 'life/speaking/structure', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/speaking/structure', 'life/speaking/slides', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/speaking/one-idea', 'life/speaking/opening', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/speaking/pace', 'life/speaking/questions-room', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/speaking/nerves', 'life/speaking/pace', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/balance', 'life/fitness/protein', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/overload', 'life/fitness/load', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/sleep', 'life/fitness/overload', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/consistency', 'life/fitness/overload', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/zone2', 'life/fitness/load', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/balance', 'life/fitness/consistency', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/architecture', 'tech/andship/viewmodel', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/architecture', 'tech/andship/navigation', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/architecture', 'tech/andship/di', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/di', 'tech/andship/testing-android', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/viewmodel', 'tech/andship/background', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/navigation', 'tech/andship/a11y-android', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/jank', 'tech/andship/play', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/testing-android', 'tech/andship/play', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/tls', 'tech/net/http', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/dns', 'tech/net/ip', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/nat', 'tech/net/ip', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/tcp-udp', 'tech/net/layers', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/net/latency', 'tech/net/tcp-udp', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/texttools', 'tech/linux/pipes', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/services', 'tech/linux/processes', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/linux/env', 'tech/linux/processes', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/borrowing', 'tech/rust/ownership', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/result', 'tech/rust/enums', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/iterators', 'tech/rust/traits', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/rust/concurrency', 'tech/rust/ownership', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/channels', 'tech/go/goroutines', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/context', 'tech/go/goroutines', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/errors-go', 'tech/rust/result', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/interfaces-go', 'tech/rust/traits', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/goroutines', 'tech/rust/concurrency', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/toolchain', 'tech/rust/cargo', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/go/structs-go', 'tech/go/interfaces-go', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/interview/verify', 'life/interview/aloud', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/interview/clarify', 'life/interview/aloud', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/interview/tradeoffs', 'life/interview/aloud', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/opportunity', 'life/econ/scarcity', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/marginal', 'life/econ/opportunity', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/elasticity', 'life/econ/supply-demand', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/advantage', 'life/econ/opportunity', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/econ/incentives', 'life/econ/scarcity', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/speaking/opening', 'life/speaking/one-idea', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/speaking/structure', 'life/speaking/one-idea', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/speaking/slides', 'life/speaking/structure', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/speaking/pace', 'life/speaking/nerves', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/protein', 'life/fitness/balance', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/sleep', 'life/fitness/load', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/zone2', 'life/fitness/consistency', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/load', 'life/fitness/overload', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'life/fitness/consistency', 'life/fitness/overload', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/viewmodel', 'tech/andship/architecture', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/di', 'tech/andship/architecture', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/navigation', 'tech/andship/architecture', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/background', 'tech/andship/viewmodel', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/testing-android', 'tech/andship/di', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/jank', 'tech/andship/architecture', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('skills.json', 'tech/andship/a11y-android', 'tech/andship/play', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-layers-01', 'skills.json', 'tech/net/layers', 'Why is a network built in layers?', 'So each layer can change without the others noticing - and so a failure belongs to one layer, which is most of how you find it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-layers-02', 'skills.json', 'tech/net/layers', 'Which layer does your application code usually speak?', 'The application layer - HTTP, SMTP, DNS. Everything below it is carrying that payload.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-ip-01', 'skills.json', 'tech/net/ip', 'What does a subnet mask actually decide?', 'Which part of the address is the network and which is the host - which is how a router decides whether a packet is local or has to leave.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-ip-02', 'skills.json', 'tech/net/ip', 'What does /24 mean?', 'The first 24 bits are the network, leaving 8 bits - 254 usable addresses - for hosts.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-dns-01', 'skills.json', 'tech/net/dns', 'Why does a DNS change take time to appear?', 'Answers are cached with a TTL, and every resolver along the chain keeps its copy until that expires.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-dns-02', 'skills.json', 'tech/net/dns', 'What does a resolver do when it does not know an answer?', 'Asks the next server up the chain - root, then the top-level domain, then the domain''s own nameserver.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-tcp-udp-01', 'skills.json', 'tech/net/tcp-udp', 'When is UDP the better choice?', 'When late data is worse than missing data - live video, voice, games. TCP would stall the stream retransmitting something already too old to use.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-tcp-udp-02', 'skills.json', 'tech/net/tcp-udp', 'What does TCP actually guarantee?', 'That bytes arrive in order and without gaps, or the connection fails. Not that they arrive quickly.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-http-01', 'skills.json', 'tech/net/http', 'Which HTTP methods are safe to retry automatically?', 'The idempotent ones - GET, PUT, DELETE. Repeating them lands the system in the same state. POST is not, which is why double-submits create two orders.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-http-02', 'skills.json', 'tech/net/http', 'What are the four parts of an HTTP exchange?', 'A method and path, request headers, a status code, and a body. Everything else is built on those.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-tls-01', 'skills.json', 'tech/net/tls', 'What does the padlock actually prove?', 'That the connection is encrypted and the certificate chains to an authority your device trusts. It says nothing about whether the site is trustworthy.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-tls-02', 'skills.json', 'tech/net/tls', 'Why do certificate expiries cause outages?', 'They are a deadline nobody is watching. The service works perfectly until a date passes, and then every client refuses it at once.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-latency-01', 'skills.json', 'tech/net/latency', 'Why does adding bandwidth often not make a page faster?', 'Because the time is going in round trips, not in transfer. Latency is a floor set by distance and no amount of bandwidth lowers it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-latency-02', 'skills.json', 'tech/net/latency', 'What is the practical way to reduce latency''s effect?', 'Make fewer round trips, or move the data closer. You cannot make light faster.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-nat-01', 'skills.json', 'tech/net/nat', 'Why can a device behind NAT usually not be reached from outside?', 'There is no mapping until that device sends something out. Inbound packets arrive with no record of who they belong to.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('net-nat-02', 'skills.json', 'tech/net/nat', 'What is the difference between NAT and a firewall?', 'NAT hides addresses as a side effect of sharing one; a firewall blocks or allows traffic on purpose, as policy.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-tree-01', 'skills.json', 'tech/linux/tree', 'What is mounting?', 'Attaching a device or disk at a path in the one tree, rather than giving it a letter of its own.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-tree-02', 'skills.json', 'tech/linux/tree', 'Where does configuration usually live?', '/etc. Changing data lives in /var, installed software in /usr, and people in /home.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-permissions-01', 'skills.json', 'tech/linux/permissions', 'What does the execute bit mean on a directory?', 'Permission to traverse into it. Without it you cannot reach anything inside, even files you can otherwise read.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-permissions-02', 'skills.json', 'tech/linux/permissions', 'What does 755 mean?', 'Owner may read, write and execute; group and everyone else may read and execute. Each digit is three bits.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-processes-01', 'skills.json', 'tech/linux/processes', 'Why prefer TERM over KILL?', 'TERM can be caught, so the process can flush what it is holding and exit cleanly. KILL cannot, so anything half-written stays half-written.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-processes-02', 'skills.json', 'tech/linux/processes', 'What is a process''s parent for?', 'It collects the exit status. A process whose parent has gone is re-parented, and one nobody collects becomes a zombie entry.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-pipes-01', 'skills.json', 'tech/linux/pipes', 'Why are errors a separate stream from output?', 'So you can pipe results onward while still seeing what went wrong - or send each somewhere different.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-pipes-02', 'skills.json', 'tech/linux/pipes', 'What does a pipe actually connect?', 'One process''s standard output to the next one''s standard input, running both at once rather than in sequence.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-texttools-01', 'skills.json', 'tech/linux/texttools', 'What does each of grep, sed and awk do?', 'grep selects lines, sed rewrites them, awk splits them into fields and can compute across them.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-texttools-02', 'skills.json', 'tech/linux/texttools', 'How do you count occurrences of each distinct line?', 'sort then uniq -c. uniq only collapses adjacent duplicates, so the sort is not optional.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-env-01', 'skills.json', 'tech/linux/env', 'Why does a freshly installed command sometimes not run?', 'Its directory is not on PATH, or the shell cached the old lookup. The program is there; the shell is not looking where it is.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-env-02', 'skills.json', 'tech/linux/env', 'How does a child process get its environment?', 'It inherits a copy from its parent. Changing it afterwards does not affect the parent or any sibling.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-packages-01', 'skills.json', 'tech/linux/packages', 'Why not just download and copy binaries in?', 'Nothing then knows what is installed or what depends on it, so nothing can safely update or remove it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-packages-02', 'skills.json', 'tech/linux/packages', 'Why keep the system and language package managers separate?', 'The system one owns shared libraries other software depends on. Letting a project manager overwrite those breaks unrelated programs.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-services-01', 'skills.json', 'tech/linux/services', 'What does a service manager give you over just running the binary?', 'Start at boot, restart on failure, ordered dependencies, and logs in one place - none of which the program has to implement.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('linux-services-02', 'skills.json', 'tech/linux/services', 'What are the three things a unit file mostly declares?', 'What to run, what it depends on, and what to do when it exits.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-ownership-01', 'skills.json', 'tech/rust/ownership', 'What does ownership replace?', 'Both a garbage collector and manual free. The compiler knows where the single owner goes out of scope, so it can insert the cleanup itself.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-ownership-02', 'skills.json', 'tech/rust/ownership', 'What happens when you assign a value to a second variable?', 'Ownership moves, and the first binding is no longer usable - unless the type is cheap enough to copy instead.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-borrowing-01', 'skills.json', 'tech/rust/borrowing', 'What is the borrowing rule?', 'Any number of shared references, or exactly one mutable reference, never both at once - which is data-race freedom by construction.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-borrowing-02', 'skills.json', 'tech/rust/borrowing', 'What is a lifetime actually saying?', 'How long a reference stays valid, so the compiler can refuse one that would outlive what it points at.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-enums-01', 'skills.json', 'tech/rust/enums', 'Why does exhaustive matching matter?', 'Adding a variant becomes a compile error everywhere it must be handled, instead of a runtime surprise in the one place nobody updated.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-enums-02', 'skills.json', 'tech/rust/enums', 'How is a Rust enum different from one in C?', 'It carries data. Each variant can hold different fields, so the value and its shape travel together.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-result-01', 'skills.json', 'tech/rust/result', 'Why are errors values rather than exceptions?', 'The signature has to admit that the function can fail, so a caller cannot ignore it by accident.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-result-02', 'skills.json', 'tech/rust/result', 'What does the question mark operator do?', 'Unwraps the success value, or returns the error from the enclosing function immediately - converting it if needed.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-traits-01', 'skills.json', 'tech/rust/traits', 'How is a trait different from an interface?', 'You can implement a trait for a type you did not write, so behaviour is added from outside rather than declared when the type is defined.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-traits-02', 'skills.json', 'tech/rust/traits', 'What does ''no inheritance'' cost you?', 'Nothing structural - shared behaviour comes from implementing the same trait, and shared data from composition.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-concurrency-01', 'skills.json', 'tech/rust/concurrency', 'Why can Rust catch data races at compile time?', 'It already tracks ownership and borrowing, and a data race is two threads borrowing the same thing mutably - which the same rule forbids.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-concurrency-02', 'skills.json', 'tech/rust/concurrency', 'What does this change in practice?', 'Threads stop being a specialism. The failure mode people fear is refused before the program runs.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-cargo-01', 'skills.json', 'tech/rust/cargo', 'Why does one tool doing everything matter?', 'Every project is laid out the same way, so moving between them costs nothing and the tooling always works.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-cargo-02', 'skills.json', 'tech/rust/cargo', 'What is a crate?', 'The unit of compilation and distribution - a library or a binary, with its own dependencies.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-iterators-01', 'skills.json', 'tech/rust/iterators', 'What does ''zero-cost abstraction'' mean here?', 'The compiled iterator chain is about the same machine code as a hand-written loop, so clarity costs nothing at runtime.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('rust-iterators-02', 'skills.json', 'tech/rust/iterators', 'Why are iterators lazy?', 'Nothing runs until something consumes them, so a chain can be built up and then traversed once rather than materialising each step.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-goroutines-01', 'skills.json', 'tech/go/goroutines', 'Why can you start thousands of goroutines?', 'They start at a couple of kilobytes and grow, multiplexed onto a few OS threads - so they cost roughly what a struct costs.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-goroutines-02', 'skills.json', 'tech/go/goroutines', 'What happens to a goroutine nobody waits for?', 'It keeps running until it returns or the program exits. Nothing joins it automatically, which is how goroutine leaks happen.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-channels-01', 'skills.json', 'tech/go/channels', 'What does a channel give you over a mutex?', 'Ownership moves with the value, so there is nothing shared to protect - coordination becomes a send and a receive.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-channels-02', 'skills.json', 'tech/go/channels', 'What does an unbuffered channel do on send?', 'Blocks until a receiver is ready, which makes the handoff a synchronisation point as well as a transfer.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-interfaces-go-01', 'skills.json', 'tech/go/interfaces-go', 'Who should define an interface in Go?', 'The consumer, next to the code that needs it - which keeps it as small as the requirement rather than as large as the implementation.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-interfaces-go-02', 'skills.json', 'tech/go/interfaces-go', 'How does a type declare it implements an interface?', 'It does not. Having the methods is enough, checked at compile time where it is used.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-errors-go-01', 'skills.json', 'tech/go/errors-go', 'What is the trade Go makes with error returns?', 'Verbosity, in exchange for the failure path being visible at every call site rather than implied.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-errors-go-02', 'skills.json', 'tech/go/errors-go', 'What does wrapping an error add?', 'Context about where it happened while keeping the original, so a caller can still test for the underlying cause.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-slices-01', 'skills.json', 'tech/go/slices', 'Why can writing to one slice change another?', 'They can share the same backing array. A slice is a view - length, capacity and a pointer - not a copy.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-slices-02', 'skills.json', 'tech/go/slices', 'Why is map iteration order random?', 'Deliberately, so nobody writes code that depends on an order the implementation never promised.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-context-01', 'skills.json', 'tech/go/context', 'What problem does Context solve?', 'Work outliving the request that asked for it. Cancellation propagates down the call tree instead of each layer inventing its own timeout.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-context-02', 'skills.json', 'tech/go/context', 'Where does a Context go in a signature?', 'First parameter, by convention - so it is always visible and never stored in a struct.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-toolchain-01', 'skills.json', 'tech/go/toolchain', 'Why does gofmt have no options?', 'So formatting stops being a decision or an argument. Every file looks the same and diffs show behaviour rather than style.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-toolchain-02', 'skills.json', 'tech/go/toolchain', 'What ships with the language?', 'Build, test, format, vet and dependency management - so a new project needs no tooling choices.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-structs-go-01', 'skills.json', 'tech/go/structs-go', 'When does a method need a pointer receiver?', 'When it must mutate the value, or when copying it would be expensive - a value receiver gets a copy.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('go-structs-go-02', 'skills.json', 'tech/go/structs-go', 'What does embedding give you?', 'The embedded type''s methods promoted onto the outer one - composition that reads like inheritance without the hierarchy.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-clarify-01', 'skills.json', 'life/interview/clarify', 'Why are interview questions underspecified?', 'Because how you handle ambiguity is the thing being scored. Solving the wrong precise problem quickly is worse than asking.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-clarify-02', 'skills.json', 'life/interview/clarify', 'What is worth establishing before starting?', 'Input size and shape, the edge cases that matter, and what a finished answer looks like.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-aloud-01', 'skills.json', 'life/interview/aloud', 'Why narrate a rejected approach?', 'It shows you considered and understood it. Silence looks identical to not knowing.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-aloud-02', 'skills.json', 'life/interview/aloud', 'Why does thinking aloud need practising separately?', 'Because it is not how anybody thinks by default. The skill is the narration, not the reasoning underneath it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-story-01', 'skills.json', 'life/interview/story', 'What is the failure mode of a behavioural answer?', 'All context and no action or outcome. The listener needs what you did and what changed, not the full background.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-story-02', 'skills.json', 'life/interview/story', 'How many prepared stories do you need?', 'Three or four with real specifics. Most questions are the same few underneath, and a story can be pointed at more than one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-tradeoffs-01', 'skills.json', 'life/interview/tradeoffs', 'Why is naming a trade-off worth more than picking well?', 'It shows you know the axis. A good pick with no reasoning is indistinguishable from a lucky one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-tradeoffs-02', 'skills.json', 'life/interview/tradeoffs', 'What makes a trade-off statement complete?', 'Both sides and the reason this context tips it - not just the option you took.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-verify-01', 'skills.json', 'life/interview/verify', 'What should you do before declaring an answer finished?', 'Run a small concrete example through it out loud, including an edge case.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-verify-02', 'skills.json', 'life/interview/verify', 'Why does this matter beyond correctness?', 'It is unprompted evidence of how you work. Very few candidates do it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-questions-01', 'skills.json', 'life/interview/questions', 'Why does ''no questions'' hurt?', 'It reads as indifference, and it wastes the one part of the hour you fully control.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-questions-02', 'skills.json', 'life/interview/questions', 'What kind of question is worth asking?', 'One whose answer would change your decision - what the first months look like, what the team finds hardest.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-offer-01', 'skills.json', 'life/interview/offer', 'When is your leverage highest?', 'After the offer and before you accept. It does not come back later.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('interview-offer-02', 'skills.json', 'life/interview/offer', 'What is the cheapest negotiating move?', 'Silence after a number. Most people fill it themselves, and often upward.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-scarcity-01', 'skills.json', 'life/econ/scarcity', 'What is the starting assumption of economics?', 'Wants exceed available means, so choosing one thing is always declining another.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-scarcity-02', 'skills.json', 'life/econ/scarcity', 'Why is ''let us do both'' often not an answer?', 'It hides the cost rather than removing it - something else is being declined, just not out loud.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-opportunity-01', 'skills.json', 'life/econ/opportunity', 'What is the real cost of a choice?', 'The best alternative you gave up, whether or not any money moved.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-opportunity-02', 'skills.json', 'life/econ/opportunity', 'Why do free things still cost something?', 'They take time or attention that had another use. Zero price is not zero cost.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-marginal-01', 'skills.json', 'life/econ/marginal', 'What question does marginal thinking ask?', 'What does one more unit add, and what does it cost - not what the whole thing is worth on average.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-marginal-02', 'skills.json', 'life/econ/marginal', 'Why are sunk costs irrelevant?', 'They do not change what the next hour or pound will produce, which is the only thing the decision depends on.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-supply-demand-01', 'skills.json', 'life/econ/supply-demand', 'What does a price actually represent?', 'The point where the quantity offered and the quantity wanted are equal - not a property of the thing itself.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-supply-demand-02', 'skills.json', 'life/econ/supply-demand', 'What should you ask when a price moves?', 'Which side moved. The same rise follows from scarcer supply or keener demand, and the responses differ.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-elasticity-01', 'skills.json', 'life/econ/elasticity', 'What does inelastic demand mean for a seller?', 'Price can rise without much loss of volume, so revenue rises with it - which is why those markets attract regulation.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-elasticity-02', 'skills.json', 'life/econ/elasticity', 'What makes demand elastic?', 'Available substitutes and time to switch. With neither, buyers absorb the price.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-incentives-01', 'skills.json', 'life/econ/incentives', 'What is the test of a new rule or metric?', 'What a clever, self-interested person would do with it - not what an honest one would.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-incentives-02', 'skills.json', 'life/econ/incentives', 'Give the shape of an incentive going wrong.', 'Rewarding a proxy rather than the goal: paying per bug found rewards writing them, paying per line rewards verbosity.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-inflation-01', 'skills.json', 'life/econ/inflation', 'What is the difference between nominal and real?', 'Nominal is the number on the paper; real adjusts for what money buys. Only real figures compare across time.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-inflation-02', 'skills.json', 'life/econ/inflation', 'Why can a pay rise leave you worse off?', 'If prices rose faster, the nominal increase is a real decrease.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-advantage-01', 'skills.json', 'life/econ/advantage', 'Can trade help when one side is better at everything?', 'Yes. What matters is relative cost - each does what they sacrifice least by doing, and both end up with more.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('econ-advantage-02', 'skills.json', 'life/econ/advantage', 'What is comparative advantage in one line?', 'Do the thing you give up the least to do, not the thing you are best at in absolute terms.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-one-idea-01', 'skills.json', 'life/speaking/one-idea', 'How much does an audience retain?', 'Roughly one idea. The work is choosing which, then making everything else serve it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-one-idea-02', 'skills.json', 'life/speaking/one-idea', 'What makes a talk feel long?', 'Material that supports nothing. Length is felt as irrelevance, not as minutes.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-opening-01', 'skills.json', 'life/speaking/opening', 'What is the opening for?', 'Earning the next ten minutes. It is the moment attention is decided.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-opening-02', 'skills.json', 'life/speaking/opening', 'What wastes it?', 'Housekeeping and thanks. Say those later, when nobody has to be won over.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-structure-01', 'skills.json', 'life/speaking/structure', 'Why does a talk need more signposting than an essay?', 'A listener cannot re-read. Anything they lose is lost for good, so the shape has to be said out loud.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-structure-02', 'skills.json', 'life/speaking/structure', 'What feels heavy-handed on the page but not in the room?', 'Stating the structure and naming each part as you reach it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-slides-01', 'skills.json', 'life/speaking/slides', 'Why do dense slides hurt?', 'Reading and listening use the same channel. A paragraph on screen silences the speaker.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-slides-02', 'skills.json', 'life/speaking/slides', 'What belongs on a slide?', 'One image, one number, or a handful of words. If you would read it aloud, it should not be there.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-pace-01', 'skills.json', 'life/speaking/pace', 'What does a pause do?', 'It punctuates - it is the only way speech marks the end of an idea, and it gives the room time to take it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-pace-02', 'skills.json', 'life/speaking/pace', 'Why do pauses feel too long?', 'Adrenaline distorts your sense of time. What feels endless is about a second to everyone else.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-questions-room-01', 'skills.json', 'life/speaking/questions-room', 'What is the right answer to a question you cannot answer?', 'That you do not know, plus how you would find out. Somebody in the room usually does know.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-questions-room-02', 'skills.json', 'life/speaking/questions-room', 'Why is bluffing expensive?', 'It puts every other claim you made in doubt the moment it is caught.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-nerves-01', 'skills.json', 'life/speaking/nerves', 'Why is ''I am excited'' better than ''calm down''?', 'The physiology is identical, so relabelling works while suppression fails - you are not fighting the signal, only naming it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('speaking-nerves-02', 'skills.json', 'life/speaking/nerves', 'What does preparation actually reduce?', 'The number of things that can go wrong, which is most of what the nerves are about.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-overload-01', 'skills.json', 'life/fitness/overload', 'What actually causes adaptation?', 'A demand slightly beyond current capacity, repeated - and then increased again once it is met.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-overload-02', 'skills.json', 'life/fitness/overload', 'Why do people plateau?', 'The load stopped rising. The same session repeated is maintenance, which is a legitimate goal but not progress.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-balance-01', 'skills.json', 'life/fitness/balance', 'What determines weight change?', 'Energy in against energy out, over weeks. Composition of the diet changes how easy that is to sustain, not the arithmetic.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-balance-02', 'skills.json', 'life/fitness/balance', 'Why do most diets work at first and then stop?', 'They create a deficit by a rule that is hard to keep. When the rule goes, so does the deficit.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-protein-01', 'skills.json', 'life/fitness/protein', 'Why does protein get singled out?', 'It preserves muscle while losing fat and keeps you full, so it makes a deficit both safer and easier to hold.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-protein-02', 'skills.json', 'life/fitness/protein', 'Roughly how much is enough?', 'About 1.6 g per kg of bodyweight. Beyond that the returns flatten.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-sleep-01', 'skills.json', 'life/fitness/sleep', 'Why is sleep a training variable?', 'Adaptation happens during it. Training hard on short sleep produces the fatigue without much of the gain.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-sleep-02', 'skills.json', 'life/fitness/sleep', 'What does short sleep do the next day?', 'Lowers strength and tolerance, raises appetite, and degrades judgement - which is how one bad night becomes a bad week.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-zone2-01', 'skills.json', 'life/fitness/zone2', 'What is the common endurance mistake?', 'Training everything at a middling pace - too hard to recover from, too easy to drive adaptation.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-zone2-02', 'skills.json', 'life/fitness/zone2', 'How easy is easy?', 'Conversational. If you cannot speak in full sentences, it is not the easy session any more.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-consistency-01', 'skills.json', 'life/fitness/consistency', 'Which programme is best?', 'The one you will still be doing in a year. Adherence dominates any difference between reasonable plans.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-consistency-02', 'skills.json', 'life/fitness/consistency', 'Why do aggressive plans fail?', 'They are chosen for how starting feels, not for how month five feels.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-load-01', 'skills.json', 'life/fitness/load', 'What causes most training injuries?', 'A sharp increase in volume or intensity, not the exercise itself.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('fitness-load-02', 'skills.json', 'life/fitness/load', 'Which pain means stop?', 'Pain that changes how you move, or that persists the next day. Soreness that fades is different.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-architecture-01', 'skills.json', 'tech/andship/architecture', 'Why does Android push you toward one source of truth?', 'The system can destroy and recreate the UI at any time. If the screen renders from state you hold, that is just a redraw.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-architecture-02', 'skills.json', 'tech/andship/architecture', 'What flows which way?', 'State down into the UI, events up out of it. Nothing in the middle owns a second copy.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-viewmodel-01', 'skills.json', 'tech/andship/viewmodel', 'What is the difference between a ViewModel and saved state?', 'A ViewModel survives a configuration change. Saved state survives the process being killed and restarted, which is a different and harsher event.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-viewmodel-02', 'skills.json', 'tech/andship/viewmodel', 'How do you actually test process death?', 'Background the app and terminate the process from the tooling - it does not happen by rotating, which is why it ships broken so often.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-navigation-01', 'skills.json', 'tech/andship/navigation', 'Why is back harder on Android than elsewhere?', 'It is a system-level gesture with an expectation attached, and it operates on a stack the OS also reasons about - not a button you own.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-navigation-02', 'skills.json', 'tech/andship/navigation', 'What does a deep link have to do?', 'Build a sensible back stack behind itself, so leaving the linked screen goes somewhere reasonable rather than out of the app.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-di-01', 'skills.json', 'tech/andship/di', 'What does injection actually buy?', 'The ability to hand a class a fake in a test, because it never constructs its own collaborators.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-di-02', 'skills.json', 'tech/andship/di', 'Do you need a framework for it?', 'No. The framework writes the wiring for you; passing dependencies in is the part that matters and works without one.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-background-01', 'skills.json', 'tech/andship/background', 'Why not just start a thread?', 'The process can be killed the moment the user leaves. Deferrable work has to be handed to something that survives that and can retry.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-background-02', 'skills.json', 'tech/andship/background', 'What does a constraint express?', 'Conditions the system must meet before running the job - charging, an unmetered network, idle - so battery and data are negotiated rather than assumed.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-jank-01', 'skills.json', 'tech/andship/jank', 'How long is a frame?', 'About 16ms at 60Hz and 8ms at 120Hz. Anything longer on the main thread drops a frame.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-jank-02', 'skills.json', 'tech/andship/jank', 'What usually causes jank?', 'Work on the main thread that should not be there - I/O, allocation inside drawing, or layout being recalculated more than it needs.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-testing-android-01', 'skills.json', 'tech/andship/testing-android', 'Which Android tests should be the majority?', 'The ones with no framework dependency, running on the JVM in seconds. Instrumented tests are for what genuinely needs a device.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-testing-android-02', 'skills.json', 'tech/andship/testing-android', 'What makes logic testable here?', 'Keeping it out of Activities and Fragments, so a test does not need the framework to reach it.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-a11y-android-01', 'skills.json', 'tech/andship/a11y-android', 'What does a screen reader need from a control?', 'A label describing what it does - not what it looks like - and a target large enough to hit reliably.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-a11y-android-02', 'skills.json', 'tech/andship/a11y-android', 'Why is large text a good general test?', 'It breaks fixed heights and cramped layouts, which are the same faults that break on small screens and in other languages.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-play-01', 'skills.json', 'tech/andship/play', 'Why ship a bundle rather than one APK?', 'The store splits it per device, so nobody downloads native libraries or resources their phone cannot use.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+insert into card (id, bundle, concept, prompt, answer) values
+  ('android-ship-play-02', 'skills.json', 'tech/andship/play', 'What is the scheduling trap in a first release?', 'Review takes days and rollout is staged, so upload day and launch day are not the same day.')
+  on conflict (id) do update set bundle = excluded.bundle,
+      concept = excluded.concept, prompt = excluded.prompt,
+      answer = excluded.answer;
+
+insert into exam (id, bundle, name, blurb, "group") values ('net', 'skills.json', 'Networking', 'what happens between the address bar and the server', 'Systems')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('net', 'tech/net/layers', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('net', 'tech/net/ip', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('net', 'tech/net/dns', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('net', 'tech/net/tcp-udp', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('net', 'tech/net/http', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('net', 'tech/net/tls', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('net', 'tech/net/latency', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('net', 'tech/net/nat', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('linux', 'skills.json', 'Linux and the shell', 'the machine most servers actually are', 'Systems')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('linux', 'tech/linux/tree', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('linux', 'tech/linux/permissions', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('linux', 'tech/linux/processes', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('linux', 'tech/linux/pipes', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('linux', 'tech/linux/texttools', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('linux', 'tech/linux/env', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('linux', 'tech/linux/packages', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('linux', 'tech/linux/services', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('rust', 'skills.json', 'Rust', 'a compiler that argues with you until the bug is gone', 'Languages and platforms')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rust', 'tech/rust/ownership', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rust', 'tech/rust/borrowing', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rust', 'tech/rust/enums', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rust', 'tech/rust/result', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rust', 'tech/rust/traits', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rust', 'tech/rust/concurrency', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rust', 'tech/rust/cargo', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('rust', 'tech/rust/iterators', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('go', 'skills.json', 'Go', 'a small language that wants your service shipped', 'Languages and platforms')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('go', 'tech/go/goroutines', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('go', 'tech/go/channels', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('go', 'tech/go/interfaces-go', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('go', 'tech/go/errors-go', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('go', 'tech/go/slices', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('go', 'tech/go/context', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('go', 'tech/go/toolchain', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('go', 'tech/go/structs-go', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('interview', 'skills.json', 'Interviewing', 'the skill that is not the skill they are testing', 'Product and life')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('interview', 'life/interview/clarify', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('interview', 'life/interview/aloud', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('interview', 'life/interview/story', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('interview', 'life/interview/tradeoffs', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('interview', 'life/interview/verify', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('interview', 'life/interview/questions', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('interview', 'life/interview/offer', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('econ', 'skills.json', 'Economics', 'why people and prices do what they do', 'Product and life')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('econ', 'life/econ/scarcity', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('econ', 'life/econ/opportunity', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('econ', 'life/econ/marginal', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('econ', 'life/econ/supply-demand', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('econ', 'life/econ/elasticity', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('econ', 'life/econ/incentives', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('econ', 'life/econ/inflation', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('econ', 'life/econ/advantage', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('speaking', 'skills.json', 'Speaking to a room', 'being understood by people who cannot re-read you', 'Craft')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('speaking', 'life/speaking/one-idea', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('speaking', 'life/speaking/opening', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('speaking', 'life/speaking/structure', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('speaking', 'life/speaking/slides', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('speaking', 'life/speaking/pace', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('speaking', 'life/speaking/questions-room', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('speaking', 'life/speaking/nerves', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('fitness', 'skills.json', 'Training and eating', 'the small number of things that actually move', 'Product and life')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('fitness', 'life/fitness/overload', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('fitness', 'life/fitness/balance', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('fitness', 'life/fitness/protein', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('fitness', 'life/fitness/sleep', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('fitness', 'life/fitness/zone2', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('fitness', 'life/fitness/consistency', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('fitness', 'life/fitness/load', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam (id, bundle, name, blurb, "group") values ('android-ship', 'skills.json', 'Shipping an Android app', 'everything between it runs and somebody else uses it', 'Languages and platforms')
+  on conflict (id) do update set bundle = excluded.bundle,
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('android-ship', 'tech/andship/architecture', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('android-ship', 'tech/andship/viewmodel', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('android-ship', 'tech/andship/navigation', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('android-ship', 'tech/andship/di', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('android-ship', 'tech/andship/background', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('android-ship', 'tech/andship/jank', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('android-ship', 'tech/andship/testing-android', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('android-ship', 'tech/andship/a11y-android', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
+  values ('android-ship', 'tech/andship/play', 'core', 8, '{}')
+  on conflict (exam, concept) do update set
+      weight = excluded.weight,
+      papers_in_ten = excluded.papers_in_ten,
+      formats = excluded.formats;
+
+-- ----------------------------------------------------------------------
 -- study.json
 
 insert into bundle (name, about, format) values ('study.json', 'Twelve more roadmaps, so somebody can follow one for whatever they actually want to learn rather than only for an exam or a job title. Same concept graph, same sky. Every word written for this app.', 1)
@@ -3579,432 +8343,432 @@ delete from exam where bundle = 'study.json';
 delete from concept where bundle = 'study.json';
 
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/python/values', 'study.json', 'Values, names and types', '{}', null)
+  ('tech/python/values', 'study.json', 'Values, names and types', array['variables', 'mutability', 'references in Python']::text[], 'A name in Python is a label tied to an object, not a box holding one. Assignment binds the label, so two names can refer to the same list and a change through one is visible through the other. That single fact explains mutable default arguments, the difference between identity and equality, and most surprises about copying.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/python/collections', 'study.json', 'Lists, dicts and sets', '{}', null)
+  ('tech/python/collections', 'study.json', 'Lists, dicts and sets', array['list', 'dict', 'set', 'dictionaries']::text[], 'Three structures with three different questions they answer quickly. A list keeps order and is fast at the end; a dict maps keys to values by hashing, so lookup does not depend on size; a set is a dict without values, for membership and deduplication. Choosing by the question you will ask most often is nearly always right, and asking whether something is in a long list is the classic wrong choice.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/python/control', 'study.json', 'Loops and comprehensions', '{}', null)
+  ('tech/python/control', 'study.json', 'Loops and comprehensions', array['for loop', 'comprehension', 'list comprehension']::text[], 'Loops do work; comprehensions describe a result. A comprehension is clearer when it reads as one sentence and worse the moment it needs a second condition, a side effect or a line break. The other rule worth holding is that mutating a collection while iterating it is undefined in practice: iterate a copy, or build a new one.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/python/functions', 'study.json', 'Functions, arguments and scope', '{}', null)
+  ('tech/python/functions', 'study.json', 'Functions, arguments and scope', array['def', 'default arguments', 'closures']::text[], 'The unit of reuse, and the place two traps live. Default arguments are evaluated once when the function is defined, so a mutable default is shared between every call that omits it. And scope is decided at definition, not at call, which is why a closure sees the variable rather than the value it had when the closure was made.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/python/errors', 'study.json', 'Exceptions and what to catch', '{}', null)
+  ('tech/python/errors', 'study.json', 'Exceptions and what to catch', array['exceptions', 'try except', 'raise']::text[], 'Exceptions are for the cases the caller might reasonably want to handle differently. Catching everything hides the errors you did not think about, including the ones that mean your assumptions are wrong, and turns a loud failure into a quiet wrong answer. Raise when the function cannot do what its name promises; return a value when not finding something is a normal outcome.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/python/objects', 'study.json', 'Classes and the data model', '{}', null)
+  ('tech/python/objects', 'study.json', 'Classes and the data model', array['classes', 'dunder methods', 'the data model']::text[], 'A class bundles data with the operations that maintain its invariants, and Python wires it into the language through dunder methods: define __len__ and the built-in len works, define __iter__ and a for loop works. That is the difference between an object that participates in the language and one that merely holds functions. A class with one method and no state is a function wearing a hat.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/python/modules', 'study.json', 'Modules, packages and imports', '{}', null)
+  ('tech/python/modules', 'study.json', 'Modules, packages and imports', array['imports', 'packages', 'circular import']::text[], 'A module is a file, executed once and cached, and a package is a directory of them. Because import runs the module, imports have side effects and order can matter, which is what makes a circular import fail: one of the two modules is still half-built when the other reads it. Star imports break this by making the origin of a name unknowable.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/python/venv', 'study.json', 'Environments and dependencies', '{}', null)
+  ('tech/python/venv', 'study.json', 'Environments and dependencies', array['virtualenv', 'pip', 'requirements.txt', 'lock file']::text[], 'Python installs packages per environment, and a virtual environment is a private one so two projects can want different versions of the same library. A requirements list says what you asked for; a lock file records exactly what was resolved, transitive dependencies and all, which is the difference between a build that works today and one that works next year.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/jsts/values', 'study.json', 'Values, equality and coercion', '{}', null)
+  ('tech/jsts/values', 'study.json', 'Values, equality and coercion', array['coercion', 'triple equals', 'null vs undefined']::text[], 'JavaScript has two equality operators because it has coercion. The loose one converts types before comparing, which produces a table of results nobody remembers correctly; the strict one does not. Null and undefined are both absence with different origins: undefined is nothing was assigned, null is somebody assigned nothing.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/jsts/scope', 'study.json', 'Scope, closures and `this`', '{}', null)
+  ('tech/jsts/scope', 'study.json', 'Scope, closures and `this`', array['closures', 'this', 'hoisting', 'arrow functions']::text[], 'A closure is a function together with the variables it referred to where it was written, kept alive as long as the function is. That is what makes callbacks and module patterns work, and what leaks memory when a long-lived handler captures something large. `this` is the other half: it is decided by how a function is called, except in arrow functions, which capture the surrounding one.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/jsts/objects', 'study.json', 'Objects, prototypes and classes', '{}', null)
+  ('tech/jsts/objects', 'study.json', 'Objects, prototypes and classes', array['prototypes', 'shallow copy', 'spread']::text[], 'Objects delegate to a prototype, which is another object, and class syntax is a nicer way of setting that up rather than a different mechanism. The practical consequence people meet first is copying: spreading an object copies one level, so nested objects are still shared, and a mutation through the copy is visible through the original.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/jsts/async', 'study.json', 'Promises and async/await', '{}', null)
+  ('tech/jsts/async', 'study.json', 'Promises and async/await', array['promises', 'async await', 'event loop']::text[], 'A promise is a value that will exist later, and await pauses the surrounding async function until it does, without blocking the thread. A forgotten await is worse than an error because nothing fails: the function returns a promise nobody is watching, errors inside it become unhandled rejections, and the code after it runs in the wrong order.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/jsts/modules', 'study.json', 'Modules and bundling', '{}', null)
+  ('tech/jsts/modules', 'study.json', 'Modules and bundling', array['ESM', 'import export', 'bundler', 'tree shaking']::text[], 'Modules give each file its own scope and explicit imports and exports. Browsers understand them now, so a bundler is about the network rather than the language: fewer requests, dead code removed, and syntax rewritten for older targets. A side-effect import runs a file for what it does rather than what it exports, which is exactly the shape a bundler cannot safely remove.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/jsts/ts-types', 'study.json', 'Types in TypeScript', '{}', null)
+  ('tech/jsts/ts-types', 'study.json', 'Types in TypeScript', array['TypeScript', 'type annotations', 'any']::text[], 'TypeScript checks that the shapes you claimed are consistent with each other, at compile time, and then erases itself. It knows nothing about what actually arrives at runtime, which is why data from the network needs validating even in a fully typed codebase. `any` is worse than an unchecked value because it disables checking on everything it touches while looking like it is typed.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/jsts/ts-narrow', 'study.json', 'Generics and narrowing', '{}', null)
+  ('tech/jsts/ts-narrow', 'study.json', 'Generics and narrowing', array['generics', 'type narrowing', 'type guards']::text[], 'Narrowing is the compiler following your control flow: inside a branch that checked for null, the value is no longer nullable. Most of TypeScript''s usefulness is this rather than annotation. Generics are for when a relationship between types has to be preserved rather than merely allowed, and a generic used once with one type is a type alias with extra syntax.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/android/kotlin', 'study.json', 'Kotlin essentials', '{}', null)
+  ('tech/android/kotlin', 'study.json', 'Kotlin essentials', array['Kotlin', 'null safety', 'data class']::text[], 'Kotlin puts nullability in the type system, so a value that might be absent is a different type from one that cannot be, and the compiler forces the check. That converts the most common crash on the platform into a compile error. Data classes are the other everyday win: equality, hashing and copying generated from the fields rather than written and quietly forgotten.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/android/lifecycle', 'study.json', 'Activities and the lifecycle', '{}', null)
+  ('tech/android/lifecycle', 'study.json', 'Activities and the lifecycle', array['activity lifecycle', 'onCreate', 'configuration change']::text[], 'An Android component does not own its own lifetime; the system does. Rotation destroys and recreates the activity because the configuration changed and resources may differ, and memory pressure can kill your process while the user still thinks the app is open. Everything about state handling on Android follows from those two facts.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/android/compose', 'study.json', 'Compose and layout', '{}', null)
+  ('tech/android/compose', 'study.json', 'Compose and layout', array['Jetpack Compose', 'composable', 'declarative UI']::text[], 'Describing what the screen should look like for the current state, and letting the framework work out the changes. That is what declarative means here, and it is why a composable must be free of side effects: it can be called at any time, more than once, and in any order, so anything that must happen once belongs in an effect rather than in the body.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/android/state', 'study.json', 'State and recomposition', '{}', null)
+  ('tech/android/state', 'study.json', 'State and recomposition', array['recomposition', 'state hoisting', 'remember']::text[], 'Recomposition is Compose re-running the parts of the tree whose state changed. Hoisting state upwards makes a composable a pure function of its parameters, which makes it reusable, testable and previewable, and puts the decision about ownership in one place. State that lives too low is state two screens cannot agree about.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/android/data', 'study.json', 'Storage and Room', '{}', null)
+  ('tech/android/data', 'study.json', 'Storage and Room', array['Room', 'SQLite on Android', 'migrations']::text[], 'A database gives you queries, types and migrations; a file gives you bytes and a parser you now maintain. The dangerous part on a phone is migration: the old data is the user''s, it is already on the device, and there is no rollback. A migration that throws away a column is a support ticket you cannot answer.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/android/async', 'study.json', 'Coroutines and networking', '{}', null)
+  ('tech/android/async', 'study.json', 'Coroutines and networking', array['coroutines', 'suspend', 'Retrofit', 'main thread']::text[], 'Coroutines are suspendable work with a scope that decides how long it lives. Tying a scope to a screen means the work is cancelled when the screen goes, which is most of what leaks otherwise. Network work on the main thread is forbidden because that thread also draws the frame, so any wait is a frozen interface.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/android/permissions', 'study.json', 'Permissions and privacy', '{}', null)
+  ('tech/android/permissions', 'study.json', 'Permissions and privacy', array['runtime permissions', 'manifest permissions']::text[], 'Permissions are asked for at runtime, and the moment matters as much as the wording. Asked in context, right after a person taps the thing that needs it, the answer is usually yes; asked at launch, it is a stranger asking for your microphone. A broad permission also raises the review bar and gives an attacker more to work with if the app is compromised.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/android/release', 'study.json', 'Signing and release', '{}', null)
+  ('tech/android/release', 'study.json', 'Signing and release', array['signing key', 'keystore', 'app bundle', 'Play Store']::text[], 'The signing key is the app''s identity: lose it and you cannot ship an update to the people who already installed it, ever. An app bundle ships the components for every device and lets the store build the smallest APK for each, so users download less and you stop maintaining per-architecture builds.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ios/swift', 'study.json', 'Swift essentials', '{}', null)
+  ('tech/ios/swift', 'study.json', 'Swift essentials', array['Swift', 'struct vs class', 'value types']::text[], 'Structs are values and are copied; classes are references and are shared. Choosing between them is choosing whether two holders of the thing see each other''s changes, which is the most consequential decision in a Swift data model. The strictness about let and var is the same idea: making mutation visible in the source rather than possible everywhere.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ios/optionals', 'study.json', 'Optionals and errors', '{}', null)
+  ('tech/ios/optionals', 'study.json', 'Optionals and errors', array['optionals', 'nil', 'throws', 'guard let']::text[], 'An optional encodes the absence of a value in the type, so the compiler makes you handle it. Throwing is for the cases where the caller needs to know *why* it failed; an optional is for when there is nothing more to say than there is no value. Returning nil for an error throws away the reason, and the caller usually needed it.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ios/views', 'study.json', 'SwiftUI views', '{}', null)
+  ('tech/ios/views', 'study.json', 'SwiftUI views', array['SwiftUI', 'view modifiers', 'body']::text[], 'A SwiftUI view is a lightweight description of what should be on screen, created and discarded constantly, which is why it is a struct rather than an object with a lifetime. A modifier does not change the view it is called on; it wraps it in another view, which is why order matters and why padding then background differs from background then padding.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ios/state', 'study.json', 'State and bindings', '{}', null)
+  ('tech/ios/state', 'study.json', 'State and bindings', array['@State', 'bindings', '@Observable']::text[], 'Because views are recreated, state cannot live in the struct. The property wrappers say where it really lives and who owns it: @State for something this view owns, a binding for a reference to somebody else''s. Getting ownership right is the whole skill, and most SwiftUI confusion is state stored one level from where it belongs.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ios/data', 'study.json', 'Persistence', '{}', null)
+  ('tech/ios/data', 'study.json', 'Persistence', array['UserDefaults', 'Keychain', 'SwiftData', 'Core Data']::text[], 'Match the store to the stakes. A user preference belongs in UserDefaults, structured data in a database, and anything secret in the Keychain, which is backed by hardware and survives being read off a backup. Putting a token in UserDefaults is the standard mistake, and it is a file.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ios/concurrency', 'study.json', 'async/await and actors', '{}', null)
+  ('tech/ios/concurrency', 'study.json', 'async/await and actors', array['actors', 'MainActor', 'Swift concurrency']::text[], 'An actor serialises access to its own state, so concurrent callers cannot interleave in the middle of a mutation. It is the language enforcing the discipline a lock only asks for. The main actor is the same mechanism applied to the interface: UIKit and SwiftUI are not thread-safe, and updating from elsewhere is a crash that appears once a week.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/ios/release', 'study.json', 'Signing and the App Store', '{}', null)
+  ('tech/ios/release', 'study.json', 'Signing and the App Store', array['App Store review', 'provisioning', 'TestFlight']::text[], 'Apple requires a paid developer account before code will run on a physical device, which surprises people at the worst possible moment. Rejections cluster around the same causes: a permission whose purpose string does not explain the use, an account or payment path that breaks the store''s rules, and features the reviewer cannot reach.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cloud/model', 'study.json', 'What you are actually renting', '{}', null)
+  ('tech/cloud/model', 'study.json', 'What you are actually renting', array['shared responsibility', 'cloud vs on-prem', 'elasticity']::text[], 'What you are renting is elasticity and somebody else''s operations, not cheapness. A machine you own is cheaper per hour and cannot be returned at 3am. The shared responsibility model is the fine print: the provider secures the infrastructure, and everything you configure on top of it is yours, which is where nearly every publicised cloud breach has lived.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cloud/compute', 'study.json', 'Instances, containers and functions', '{}', null)
+  ('tech/cloud/compute', 'study.json', 'Instances, containers and functions', array['EC2', 'containers', 'serverless', 'lambda', 'cold start']::text[], 'Three shapes with different unit costs and different assumptions. A virtual machine is yours and idles at full price; a container is a process with dependencies packaged, scheduled onto machines you may not see; a function is billed per invocation and has to start cold, which makes it wrong for long-running, latency-sensitive or stateful work.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cloud/storage', 'study.json', 'Object storage and blocks', '{}', null)
+  ('tech/cloud/storage', 'study.json', 'Object storage and blocks', array['S3', 'object storage', 'block storage', 'buckets']::text[], 'Object storage is a key-value store for large blobs with an HTTP interface. There are no directories, no partial writes and no rename, which is why mounting it as a file system is a trap: the operations a file system assumes are cheap are network calls here. In exchange it is durable, effectively unlimited and very cheap per gigabyte.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cloud/network', 'study.json', 'Networks and security groups', '{}', null)
+  ('tech/cloud/network', 'study.json', 'Networks and security groups', array['VPC', 'subnets', 'security groups', 'firewall rules']::text[], 'A private subnet is private from the internet, not from everything: anything inside the network can still reach it, which is why segmentation matters more than the label. A security group open to the whole internet is usually a debugging step that was never reverted, and it is the most common way a database ends up public.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cloud/iam', 'study.json', 'Identity and least privilege', '{}', null)
+  ('tech/cloud/iam', 'study.json', 'Identity and least privilege', array['IAM', 'least privilege', 'roles', 'access keys']::text[], 'Least privilege is granting exactly the permissions needed to do the job and no more, so a compromise is contained. Long-lived access keys are the liability because they end up in a repository, a laptop or a CI log and remain valid until somebody notices; short-lived credentials issued to a role expire on their own.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/cloud/cost', 'study.json', 'What things cost', '{}', null)
+  ('tech/cloud/cost', 'study.json', 'What things cost', array['egress', 'cloud bill', 'FinOps', 'idle cost']::text[], 'The surprises are rarely compute. Egress, the charge for data leaving the provider, is the one people meet first and is nearly invisible until the bill. Idle environments cost because you are renting reserved capacity rather than usage: a stopped instance still has a disk, an idle load balancer still has an hourly rate.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data-eng/sources', 'study.json', 'Where data comes from', '{}', null)
+  ('tech/data-eng/sources', 'study.json', 'Where data comes from', array['ingestion', 'extract', 'change data capture', 'CDC']::text[], 'Every pipeline starts by reading something somebody else owns, and the shape of that thing decides most of the work. A database you can query, a file drop you must poll, an API with a rate limit and a page size, an event stream that never ends. The question to ask first is not how to read it but how you will know when it changed, because a source with no change marker forces you to reload everything, forever.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data-eng/modelling', 'study.json', 'Schemas and modelling', '{}', null)
+  ('tech/data-eng/modelling', 'study.json', 'Schemas and modelling', array['star schema', 'normalisation', 'denormalisation']::text[], 'A schema is a promise about what a row means. Normalising splits facts so each is stored once, which keeps writes honest; denormalising copies them so reads are one query, which keeps dashboards fast. Warehouses lean towards the second because they are read far more than written. The mistake either way is a column whose meaning depends on another column''s value.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data-eng/pipelines', 'study.json', 'Batch pipelines', '{}', null)
+  ('tech/data-eng/pipelines', 'study.json', 'Batch pipelines', array['ETL', 'ELT', 'batch job', 'idempotence']::text[], 'A batch job reads a window of data, transforms it, and writes it somewhere. The property worth building for is idempotence: running it twice produces the same result as running it once. Without that, a retry after a half-finished run doubles your numbers, and retries are not optional because networks fail.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data-eng/streaming', 'study.json', 'Streams and events', '{}', null)
+  ('tech/data-eng/streaming', 'study.json', 'Streams and events', array['Kafka', 'event stream', 'windowing', 'watermark']::text[], 'A stream is unbounded, so there is no moment when the data is complete and you can compute the answer. Everything hard follows from that: windows to make finite pieces, watermarks to decide how long to wait for stragglers, and a choice about late records. Batch is easier and nearly always sufficient; reach for streaming when a delayed answer is a wrong answer.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data-eng/quality', 'study.json', 'Data quality and tests', '{}', null)
+  ('tech/data-eng/quality', 'study.json', 'Data quality and tests', array['data tests', 'data contracts', 'freshness checks']::text[], 'Data breaks silently. Code that breaks throws; a pipeline that breaks writes nulls, or yesterday''s numbers again, and the dashboard still renders. So the tests are assertions about the data itself: this column is never null, this key is unique, this count is within range of yesterday''s. Run them where the data lands, and fail loudly rather than publishing.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data-eng/warehouse', 'study.json', 'Warehouses and marts', '{}', null)
+  ('tech/data-eng/warehouse', 'study.json', 'Warehouses and marts', array['data warehouse', 'columnar storage', 'data mart']::text[], 'A warehouse stores columns rather than rows, which is why it can scan a billion records for one field cheaply and why it is bad at single-row lookups. A mart is a curated slice of it shaped for one team''s questions. Column storage is also why selecting everything is expensive here when it was free in your application database.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/data-eng/orchestration', 'study.json', 'Scheduling and orchestration', '{}', null)
+  ('tech/data-eng/orchestration', 'study.json', 'Scheduling and orchestration', array['Airflow', 'DAG', 'scheduling', 'backfill']::text[], 'Something has to decide what runs, in what order, and what happens when a step fails. That is a directed graph of tasks with dependencies, retries and alerting, not a cron entry per job. The reason cron stops working is not scheduling, it is failure: cron cannot know that step four should not run because step two produced nothing.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/llm/tokens', 'study.json', 'Tokens and context', '{}', null)
+  ('tech/llm/tokens', 'study.json', 'Tokens and context', array['tokens', 'context window', 'tokenisation']::text[], 'A model reads tokens, not characters or words, and its context window is a hard limit on how many it can hold at once. Everything you send competes for that space, which makes context a budget you spend rather than a place you store things. Cost and latency both scale with it, so the discipline is sending what is needed, not everything available.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/llm/prompting', 'study.json', 'Prompting that survives contact', '{}', null)
+  ('tech/llm/prompting', 'study.json', 'Prompting that survives contact', array['prompt engineering', 'system prompt', 'few-shot']::text[], 'A prompt that works once is not a prompt that works. The instructions that survive real input are specific about the task, show the shape of a good answer, and say what to do when the input does not fit the assumption. Vague praise-words like ''be thorough'' do almost nothing; a concrete example of the output you want does most of the work.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/llm/structured', 'study.json', 'Structured output', '{}', null)
+  ('tech/llm/structured', 'study.json', 'Structured output', array['JSON mode', 'schema output', 'function calling output']::text[], 'If a program is going to read the answer, ask for a defined structure and validate what comes back rather than parsing prose. Schema-constrained output removes an entire class of failure. Validation is still required, because a well-formed object can hold a wrong value, and the field being present is not the same as the field being right.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/llm/rag', 'study.json', 'Retrieval', '{}', null)
+  ('tech/llm/rag', 'study.json', 'Retrieval', array['RAG', 'retrieval augmented generation', 'embeddings', 'vector search']::text[], 'Retrieval puts the relevant facts in front of the model at the moment it answers, so it reasons over your documents instead of its memory. Almost every bad answer traces to retrieval rather than the model: the right passage was not fetched, or was fetched and buried among ten irrelevant ones. Measure what the retriever returns before blaming the generation.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/llm/evals', 'study.json', 'Evaluating output', '{}', null)
+  ('tech/llm/evals', 'study.json', 'Evaluating output', array['evals', 'benchmarks', 'golden set', 'LLM as judge']::text[], 'Without a fixed set of cases and an expected result, every change is a vibe. An eval is a small, honest test set you can rerun after each prompt or model change, so you know whether you improved things or moved the failure. Start with twenty real examples that went wrong; that is worth more than a thousand synthetic ones.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/llm/tools', 'study.json', 'Tool use and agents', '{}', null)
+  ('tech/llm/tools', 'study.json', 'Tool use and agents', array['tool use', 'function calling', 'agents']::text[], 'Giving a model tools turns it from something that answers into something that acts, and the loop is simple: it asks for a call, you run it, you hand back the result. What is not simple is the blast radius. Every tool is a permission granted to text you did not write, so the tool''s own limits, not the prompt, are what actually contains it.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/llm/safety', 'study.json', 'Untrusted input and injection', '{}', null)
+  ('tech/llm/safety', 'study.json', 'Untrusted input and injection', array['prompt injection', 'jailbreak', 'untrusted input']::text[], 'A model cannot reliably tell your instructions from instructions embedded in the document it is reading. That is prompt injection, and it is not a bug to patch but a property to design around: treat retrieved content, web pages and user files as untrusted input, and never let them reach a tool that can spend, delete or send without a person in the path.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/llm/cost', 'study.json', 'Latency, cost and caching', '{}', null)
+  ('tech/llm/cost', 'study.json', 'Latency, cost and caching', array['prompt caching', 'streaming', 'model routing', 'latency']::text[], 'Three levers. Caching a stable prefix means you stop paying to re-read the same system prompt every call. Streaming does not reduce cost but changes perceived latency, which is often the real complaint. And a smaller model on the easy cases, with the large one reserved for the hard ones, usually beats optimising the prompt.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/testing/why', 'study.json', 'What a test is for', '{}', null)
+  ('tech/testing/why', 'study.json', 'What a test is for', array['why test', 'regression safety', 'test value']::text[], 'A test exists so you can change the code without fear. That is the whole purpose, and it explains what makes a good one: it pins down behaviour someone depends on, not the way the behaviour is currently implemented. A test that breaks every time you rename a private method is a tax on refactoring, which is the opposite of the job.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/testing/unit', 'study.json', 'Unit tests', '{}', null)
+  ('tech/testing/unit', 'study.json', 'Unit tests', array['unit test', 'test naming', 'arrange act assert']::text[], 'Small, fast, and about one behaviour, so a failure tells you where to look. The name should say what is expected rather than what is called, because you read it at the moment it fails, not the moment you write it. If setting one up takes twenty lines of scaffolding, the design is telling you something about the code, not the test.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/testing/fixtures', 'study.json', 'Fixtures and test data', '{}', null)
+  ('tech/testing/fixtures', 'study.json', 'Fixtures and test data', array['fixtures', 'test data', 'factories', 'builders']::text[], 'Test data is code and rots like code. A shared fixture that every test mutates becomes the thing tests fail because of; builders that make exactly the object one test needs stay readable for years. The other rule is that a test should state the values its assertion depends on, so the reason it passes is visible in the test itself.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/testing/integration', 'study.json', 'Integration tests', '{}', null)
+  ('tech/testing/integration', 'study.json', 'Integration tests', array['integration test', 'mocks', 'test doubles']::text[], 'The seams between components are where the bugs live, because each side was tested against its own idea of the other. An integration test runs the real pieces together, so it catches the mismatch that mocks agree to ignore. It is slower and rightly less numerous, but a suite of only unit tests can be green on software that does not work.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/testing/e2e', 'study.json', 'End-to-end tests', '{}', null)
+  ('tech/testing/e2e', 'study.json', 'End-to-end tests', array['end to end', 'browser test', 'UI test', 'Playwright']::text[], 'Driving the real interface proves the whole thing works, which nothing else does, at a cost in time and stability nothing else matches. So keep a handful covering the paths that would embarrass you if they broke, and resist growing the set. Ten end-to-end tests people trust beat two hundred that get rerun until green.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/testing/flakes', 'study.json', 'Flaky tests', '{}', null)
+  ('tech/testing/flakes', 'study.json', 'Flaky tests', array['flaky test', 'intermittent failure', 'retries']::text[], 'A test that passes sometimes teaches people to ignore failures, which is worse than not having it. The causes are almost always the same three: real time, shared state between tests, and waiting a fixed number of milliseconds instead of for a condition. Quarantine it immediately, then fix the cause; retrying until green is how a suite dies.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/testing/coverage', 'study.json', 'Coverage, and what it hides', '{}', null)
+  ('tech/testing/coverage', 'study.json', 'Coverage, and what it hides', array['code coverage', 'line coverage', 'coverage targets']::text[], 'Coverage measures which lines ran, not whether anything was checked. A suite with no assertions can reach a hundred percent. It is useful in one direction only: low coverage reliably shows you where nothing is tested, while high coverage proves nothing about whether the behaviour is right.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('design/ux/users', 'study.json', 'Who it is for', '{}', null)
+  ('design/ux/users', 'study.json', 'Who it is for', array['personas', 'audience', 'user research']::text[], 'Designing for everyone produces something that fits nobody. What makes a design decidable is knowing who is on the other side, what they came to do, and what they already know. Most disagreements about an interface are disagreements about the user that neither side has said out loud.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('design/ux/flows', 'study.json', 'Flows and tasks', '{}', null)
+  ('design/ux/flows', 'study.json', 'Flows and tasks', array['user flow', 'journey', 'task analysis']::text[], 'People arrive with a task, not with an appetite for your navigation. Mapping the path from intent to done, step by step, exposes the steps that exist for the system''s convenience rather than theirs. Every screen on that path is a chance to lose someone, so the count of screens is a real cost.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('design/ux/hierarchy', 'study.json', 'Visual hierarchy', '{}', null)
+  ('design/ux/hierarchy', 'study.json', 'Visual hierarchy', array['visual hierarchy', 'emphasis', 'whitespace', 'layout']::text[], 'The eye is guided by size, weight, spacing and contrast, in that order, and it reads the arrangement before it reads a word. If everything is emphasised, nothing is, which is why adding emphasis to fix a design usually makes it worse. Space is the cheapest tool and the one people reach for last.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('design/ux/type', 'study.json', 'Type and reading', '{}', null)
+  ('design/ux/type', 'study.json', 'Type and reading', array['typography', 'line height', 'line length', 'readability']::text[], 'Type is for reading, and the settings that decide whether reading is comfortable are line length, line height and size, roughly in that order. Around sixty to seventy characters a line is comfortable because the eye finds the next line without effort. Choosing a typeface matters far less than people expect; setting it well matters far more.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('design/ux/colour', 'study.json', 'Colour and contrast', '{}', null)
+  ('design/ux/colour', 'study.json', 'Colour and contrast', array['colour contrast', 'accessibility', 'colour blindness', 'WCAG']::text[], 'Colour is decoration on top of a design that must already work without it. Roughly one man in twelve cannot distinguish some pairs, screens are used in sunlight, and colour alone is invisible to a screen reader, so anything meaningful needs a second signal: a label, a shape, a position. Contrast is the part you can measure, and it is not optional.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('design/ux/research', 'study.json', 'Testing with people', '{}', null)
+  ('design/ux/research', 'study.json', 'Testing with people', array['usability testing', 'user testing', 'five users']::text[], 'Five people trying the real thing find most of what is wrong, and it is never what the team argued about. The skill is asking them to do a task rather than asking whether they like it: people are generous about opinions and accurate about behaviour. Watch where they hesitate; that hesitation is the finding.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('math/stats/data', 'study.json', 'Kinds of data', '{}', null)
+  ('math/stats/data', 'study.json', 'Kinds of data', array['levels of measurement', 'categorical', 'ordinal', 'continuous']::text[], 'What you may do with a number depends on what kind it is. Categories can be counted but not averaged; ordered categories can be ranked but the gaps are not equal; measured quantities support the full toolkit. Averaging a five-point satisfaction scale is the everyday version of getting this wrong, and it is everywhere.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('math/stats/centre', 'study.json', 'Centre and spread', '{}', null)
+  ('math/stats/centre', 'study.json', 'Centre and spread', array['mean', 'median', 'standard deviation', 'average']::text[], 'The mean uses every value, which is its strength and its weakness: one outlier moves it and the median does not. Spread matters as much as centre and is reported half as often, so ''the average is 40'' can describe a group where everyone is 40 or one where half are 10 and half are 70.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('math/stats/dist', 'study.json', 'Distributions', '{}', null)
+  ('math/stats/dist', 'study.json', 'Distributions', array['normal distribution', 'skew', 'long tail', 'bell curve']::text[], 'A distribution says which values are common and which are rare, and knowing the shape tells you which summary is honest. The normal curve is common because averages of many small independent effects tend towards it, which is also why income and file sizes are not normal, and why the mean is a bad summary of them.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('math/stats/sampling', 'study.json', 'Sampling and error', '{}', null)
+  ('math/stats/sampling', 'study.json', 'Sampling and error', array['sampling bias', 'sample size', 'selection bias']::text[], 'Nearly all statistics is inferring a population from a sample, and the two failure modes are different. Small samples are noisy, which more data fixes. Biased samples are wrong, which more data does not fix, because the people you could not reach differ from the ones you could in exactly the way you are trying to measure.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('math/stats/inference', 'study.json', 'Confidence and intervals', '{}', null)
+  ('math/stats/inference', 'study.json', 'Confidence and intervals', array['confidence interval', 'margin of error', 'standard error']::text[], 'An interval says where the true value plausibly sits given the noise in your sample, which is more honest than a single number that pretends to precision. It shrinks with the square root of the sample size, so four times the data gives you half the width; that is why the last bit of precision is so expensive.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('math/stats/testing', 'study.json', 'Hypothesis tests', '{}', null)
+  ('math/stats/testing', 'study.json', 'Hypothesis tests', array['p-value', 'significance', 'null hypothesis', 'multiple comparisons']::text[], 'A p-value answers one narrow question: how surprising is this result if nothing is going on. It is not the probability that you are right, and a small one does not mean the effect is large or useful. Testing many things and reporting the one that came out significant is how noise gets published.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('math/stats/regression', 'study.json', 'Regression', '{}', null)
+  ('math/stats/regression', 'study.json', 'Regression', array['linear regression', 'coefficients', 'confounding']::text[], 'Regression fits a line and gives you a coefficient: how much the outcome moves with one unit of the input, holding the others fixed. The phrase doing all the work is ''the others'' — a variable you did not include can produce the entire relationship, which is why a regression on observational data describes association and not cause.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('math/stats/traps', 'study.json', 'Traps', '{}', null)
+  ('math/stats/traps', 'study.json', 'Traps', array['correlation vs causation', 'survivorship bias', 'regression to the mean', 'Simpson''s paradox']::text[], 'The recurring ones are worth memorising. Correlation is not cause. Survivors are a biased sample, so studying only successful companies teaches nothing. Extreme results drift back towards average on their own, which makes any treatment applied to the worst cases look effective. And a group difference can reverse when the groups are combined.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/money/budget', 'study.json', 'Where the money goes', '{}', null)
+  ('life/money/budget', 'study.json', 'Where the money goes', array['budgeting', 'spending tracking', 'cash flow']::text[], 'You cannot decide anything about money until you know where it currently goes, and almost nobody''s guess matches their statement. The useful split is fixed commitments, variable spending and what is left, because only the last two are actually yours to move this month. Tracking beats budgeting for the first three months.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/money/buffer', 'study.json', 'An emergency buffer', '{}', null)
+  ('life/money/buffer', 'study.json', 'An emergency buffer', array['emergency fund', 'rainy day fund', 'savings buffer']::text[], 'Cash held for the specific job of absorbing a shock — a lost job, a broken car — so that the shock does not become debt at twenty percent. It is not an investment and is not supposed to grow; its job is to be there. Three to six months of essential spending is the usual target, and the first thousand does most of the work.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/money/debt', 'study.json', 'Debt, and which to kill first', '{}', null)
+  ('life/money/debt', 'study.json', 'Debt, and which to kill first', array['debt payoff', 'avalanche', 'snowball', 'interest rate']::text[], 'Order matters and there are two defensible orders. Highest rate first costs the least in total, which is arithmetic. Smallest balance first pays off sooner in a visible way, which some people need to keep going. Either beats no order; what does not work is paying the minimum on everything while the expensive balance compounds.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/money/compound', 'study.json', 'Compounding', '{}', null)
+  ('life/money/compound', 'study.json', 'Compounding', array['compound interest', 'compounding returns']::text[], 'Returns earned on returns, which is why the curve bends upward late and why time in the market beats the amount. The same mechanism runs in reverse on debt: a balance at twenty percent doubles in under four years if untouched. Understanding this one idea changes more decisions than any other in personal finance.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/money/invest', 'study.json', 'Index investing', '{}', null)
+  ('life/money/invest', 'study.json', 'Index investing', array['index funds', 'passive investing', 'expense ratio', 'ETFs']::text[], 'Buying the whole market cheaply, on a schedule, and not touching it. It works because costs are certain and returns are not: a fee of one percent a year is roughly a quarter of the final pot over a working life, and most active funds do not beat the index after fees. The hard part is behavioural, not technical.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/money/risk', 'study.json', 'Risk and horizon', '{}', null)
+  ('life/money/risk', 'study.json', 'Risk and horizon', array['volatility', 'time horizon', 'asset allocation']::text[], 'Risk here means how much the value moves, and how long you can leave it alone decides how much you can tolerate. Money needed in two years does not belong in shares, however good the long-run average, because you may be forced to sell at the bottom. Horizon, not appetite, is the honest input.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/money/tax', 'study.json', 'Tax-advantaged accounts', '{}', null)
+  ('life/money/tax', 'study.json', 'Tax-advantaged accounts', array['tax-advantaged', 'retirement accounts', 'employer match', 'ISA', '401k']::text[], 'The account you hold an investment in changes the return as much as the investment does, because tax is a certain drag while returns are a guess. Sheltered accounts and any employer match are the closest thing to free money in this subject. The details are country-specific; the principle is not.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/writing/reader', 'study.json', 'Who is reading', '{}', null)
+  ('life/writing/reader', 'study.json', 'Who is reading', array['audience', 'writing for readers', 'reader context']::text[], 'Writing is a transaction with somebody who has other things to do. What they already know sets where you start, and what they need from the page sets what you keep. Most unclear writing is not badly written; it is written for a reader the author never pictured.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/writing/structure', 'study.json', 'Structure before sentences', '{}', null)
+  ('life/writing/structure', 'study.json', 'Structure before sentences', array['outlining', 'structure', 'argument order']::text[], 'Order is a bigger lever than wording, and it is cheaper to fix. Deciding what the piece claims, then what supports it, then in what sequence, prevents the commonest failure: a well-polished paragraph that should not exist. If the outline does not make sense in one line each, no amount of sentence work rescues it.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/writing/sentences', 'study.json', 'Sentences that carry', '{}', null)
+  ('life/writing/sentences', 'study.json', 'Sentences that carry', array['sentence craft', 'active voice', 'nominalisation']::text[], 'A sentence carries when the subject does the verb and the two are near each other. Most fog comes from turning actions into nouns and then needing a weak verb to attach them, which also hides who acted. Varying length is what makes prose readable aloud, and reading aloud is the only reliable test.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/writing/concrete', 'study.json', 'Concrete over abstract', '{}', null)
+  ('life/writing/concrete', 'study.json', 'Concrete over abstract', array['specificity', 'concrete detail', 'examples']::text[], 'Specifics are easier to understand and harder to write, which is why abstract prose is the default. A number, a name or an example gives the reader something to hold, and it also disciplines the writer: you cannot give an example of a claim you have not thought through.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/writing/cut', 'study.json', 'Cutting', '{}', null)
+  ('life/writing/cut', 'study.json', 'Cutting', array['editing down', 'concision', 'cutting words']::text[], 'Almost every first draft is a quarter too long, and the cut improves it. The reliable targets are hedges, throat-clearing before the point, and the sentence that restates the previous one. The test for any sentence is whether the piece is worse without it; if you cannot tell, it goes.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/writing/evidence', 'study.json', 'Evidence and claims', '{}', null)
+  ('life/writing/evidence', 'study.json', 'Evidence and claims', array['citing sources', 'claims and evidence', 'hedging']::text[], 'A claim without support is an opinion, and readers grade opinions harshly. Naming the source and being explicit about how strong it is buys more trust than confident language does, and stating the limits of your evidence buys more still. Certainty you have not earned is the fastest way to lose a sceptical reader.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('life/writing/revise', 'study.json', 'Revising', '{}', null)
+  ('life/writing/revise', 'study.json', 'Revising', array['revision', 'drafting', 'self-editing']::text[], 'Writing and editing are different jobs and go badly at the same time. Drafting wants speed and no judgement; revising wants distance, which usually means time. The order that works is structure first, then paragraphs, then sentences, then words — because fixing words in a section you later delete is wasted work.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
@@ -4162,6 +8926,140 @@ insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writ
 insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/structure', 'life/writing/evidence', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/cut', 'life/writing/revise', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/python/collections', 'tech/python/values', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/python/objects', 'tech/python/values', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/python/venv', 'tech/python/modules', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/jsts/ts-narrow', 'tech/jsts/ts-types', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/jsts/async', 'tech/jsts/scope', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/jsts/objects', 'tech/python/objects', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/jsts/values', 'tech/python/values', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/ios/views', 'tech/android/compose', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/ios/state', 'tech/android/state', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/ios/concurrency', 'tech/android/async', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/ios/release', 'tech/android/release', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/ios/data', 'tech/android/data', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/android/state', 'tech/android/compose', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/ios/state', 'tech/ios/views', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/ios/optionals', 'tech/ios/swift', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/android/permissions', 'tech/android/lifecycle', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/cloud/compute', 'tech/cloud/model', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/cloud/storage', 'tech/cloud/model', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/cloud/iam', 'tech/cloud/model', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/cloud/cost', 'tech/cloud/model', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/cloud/network', 'tech/cloud/model', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/data-eng/warehouse', 'tech/data-eng/modelling', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/data-eng/streaming', 'tech/data-eng/pipelines', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/data-eng/quality', 'tech/data-eng/pipelines', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/data-eng/orchestration', 'tech/data-eng/pipelines', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/data-eng/quality', 'tech/testing/why', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/data-eng/warehouse', 'tech/cloud/storage', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/llm/structured', 'tech/llm/prompting', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/llm/rag', 'tech/llm/tokens', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/llm/cost', 'tech/llm/tokens', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/llm/safety', 'tech/llm/tools', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/llm/evals', 'tech/testing/why', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/llm/rag', 'tech/data-eng/sources', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/testing/unit', 'tech/testing/why', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/testing/integration', 'tech/testing/why', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/testing/e2e', 'tech/testing/why', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/testing/e2e', 'tech/testing/unit', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/testing/coverage', 'tech/testing/why', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/testing/fixtures', 'tech/testing/unit', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'tech/testing/flakes', 'tech/testing/e2e', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux/hierarchy', 'design/ux/flows', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux/type', 'design/ux/hierarchy', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux/colour', 'design/ux/hierarchy', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux/research', 'design/ux/users', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'design/ux/research', 'math/stats/sampling', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'math/stats/centre', 'math/stats/data', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'math/stats/dist', 'math/stats/centre', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'math/stats/inference', 'math/stats/sampling', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'math/stats/testing', 'math/stats/inference', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'math/stats/regression', 'math/stats/testing', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'math/stats/traps', 'math/stats/regression', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'math/stats/traps', 'math/stats/testing', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'math/stats/traps', 'math/stats/sampling', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/buffer', 'life/money/budget', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/debt', 'life/money/compound', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/invest', 'life/money/compound', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/risk', 'life/money/invest', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/tax', 'life/money/invest', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/buffer', 'life/money/invest', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/money/invest', 'math/stats/dist', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/structure', 'life/writing/reader', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/sentences', 'life/writing/structure', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/concrete', 'life/writing/sentences', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/cut', 'life/writing/revise', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/evidence', 'life/writing/reader', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/revise', 'life/writing/structure', 'contradicts')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('study.json', 'life/writing/evidence', 'math/stats/traps', 'example_of')
   on conflict (from_id, to_id, kind) do nothing;
 
 insert into card (id, bundle, concept, prompt, answer) values
@@ -5055,9 +9953,10 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 
-insert into exam (id, bundle, name, blurb) values ('python', 'study.json', 'Python', 'the language, in the order it stops surprising you')
+insert into exam (id, bundle, name, blurb, "group") values ('python', 'study.json', 'Python', 'the language, in the order it stops surprising you', 'Languages and platforms')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('python', 'tech/python/values', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5106,9 +10005,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('js-ts', 'study.json', 'JavaScript and TypeScript', 'the language of the browser, and the types people bolt on')
+insert into exam (id, bundle, name, blurb, "group") values ('js-ts', 'study.json', 'JavaScript and TypeScript', 'the language of the browser, and the types people bolt on', 'Languages and platforms')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('js-ts', 'tech/jsts/values', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5151,9 +10051,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('android', 'study.json', 'Android', 'one phone, many states, and a process that can be killed')
+insert into exam (id, bundle, name, blurb, "group") values ('android', 'study.json', 'Android', 'one phone, many states, and a process that can be killed', 'Languages and platforms')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('android', 'tech/android/kotlin', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5202,9 +10103,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('ios', 'study.json', 'iOS and Swift', 'the other phone, and the review queue in front of it')
+insert into exam (id, bundle, name, blurb, "group") values ('ios', 'study.json', 'iOS and Swift', 'the other phone, and the review queue in front of it', 'Languages and platforms')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('ios', 'tech/ios/swift', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5247,9 +10149,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('cloud', 'study.json', 'Cloud and AWS', 'renting somebody else''s computers without renting a surprise')
+insert into exam (id, bundle, name, blurb, "group") values ('cloud', 'study.json', 'Cloud and AWS', 'renting somebody else''s computers without renting a surprise', 'Systems')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('cloud', 'tech/cloud/model', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5292,9 +10195,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('data-eng', 'study.json', 'Data engineering', 'moving data without quietly changing what it means')
+insert into exam (id, bundle, name, blurb, "group") values ('data-eng', 'study.json', 'Data engineering', 'moving data without quietly changing what it means', 'Data and AI')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('data-eng', 'tech/data-eng/sources', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5337,9 +10241,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('llm', 'study.json', 'LLM engineering', 'building on a model that is confident either way')
+insert into exam (id, bundle, name, blurb, "group") values ('llm', 'study.json', 'LLM engineering', 'building on a model that is confident either way', 'Data and AI')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('llm', 'tech/llm/tokens', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5388,9 +10293,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('testing', 'study.json', 'Testing and QA', 'what a test is for, and what it cannot tell you')
+insert into exam (id, bundle, name, blurb, "group") values ('testing', 'study.json', 'Testing and QA', 'what a test is for, and what it cannot tell you', 'Craft')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('testing', 'tech/testing/why', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5433,9 +10339,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('ux', 'study.json', 'UX and interface design', 'the part of a product a person actually meets')
+insert into exam (id, bundle, name, blurb, "group") values ('ux', 'study.json', 'UX and interface design', 'the part of a product a person actually meets', 'Craft')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('ux', 'design/ux/users', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5478,9 +10385,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('statistics', 'study.json', 'Statistics', 'how to be uncertain on purpose')
+insert into exam (id, bundle, name, blurb, "group") values ('statistics', 'study.json', 'Statistics', 'how to be uncertain on purpose', 'Data and AI')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('statistics', 'math/stats/data', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5529,9 +10437,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('money', 'study.json', 'Personal finance', 'the small number of decisions that actually matter')
+insert into exam (id, bundle, name, blurb, "group") values ('money', 'study.json', 'Personal finance', 'the small number of decisions that actually matter', 'Product and life')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('money', 'life/money/budget', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5580,9 +10489,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('writing', 'study.json', 'Writing well', 'being understood the first time')
+insert into exam (id, bundle, name, blurb, "group") values ('writing', 'study.json', 'Writing well', 'being understood the first time', 'Craft')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('writing', 'life/writing/reader', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -5639,267 +10549,267 @@ delete from exam where bundle = 'tech-roles.json';
 delete from concept where bundle = 'tech-roles.json';
 
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/complexity', 'tech-roles.json', 'Asymptotic complexity', '{}', null)
+  ('tech/dsa/complexity', 'tech-roles.json', 'Asymptotic complexity', array['big o', 'time complexity', 'space complexity', 'asymptotic analysis']::text[], 'How the cost of an algorithm grows as the input grows, with the constants thrown away. That discarding is the point: constants depend on the machine and the growth does not, so O(n log n) beats O(n squared) on every machine once the input is big enough. It says nothing about which is faster on twenty elements, and interviews and production disagree about that more often than people admit.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/amortised', 'tech-roles.json', 'Amortised analysis', '{}', null)
+  ('tech/dsa/amortised', 'tech-roles.json', 'Amortised analysis', array['amortized analysis', 'amortized cost']::text[], 'The cost of an operation averaged over a sequence of them, when a rare expensive step pays for many cheap ones. A dynamic array that doubles copies everything occasionally, but each element is copied a bounded number of times across its life, so the cost per push stays constant. It is a worst-case statement about the whole sequence, not a hope about the average input.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/arrays', 'tech-roles.json', 'Arrays and memory layout', '{}', null)
+  ('tech/dsa/arrays', 'tech-roles.json', 'Arrays and memory layout', array['array', 'cache locality', 'contiguous memory']::text[], 'A block of equal-sized slots laid out end to end, which is why an index is arithmetic rather than a search. The property that matters in practice is contiguity: the processor fetches a whole cache line at a time, so the next element is usually already there. Most of the speed difference between an array and a pointer structure is memory, not instructions.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/hashing', 'tech-roles.json', 'Hashing and hash maps', '{}', null)
+  ('tech/dsa/hashing', 'tech-roles.json', 'Hashing and hash maps', array['hash map', 'hash table', 'dictionary', 'hashmap']::text[], 'Turning a key into a number and using it as an index. Constant-time lookup is the headline and it is an average, not a guarantee: collisions, a bad hash or an adversarial input all degrade it. The two rules that keep it honest are that equal keys must hash equally, and that a key must not change while it is in the map.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/linked-lists', 'tech-roles.json', 'Linked lists', '{}', null)
+  ('tech/dsa/linked-lists', 'tech-roles.json', 'Linked lists', array['linked list']::text[], 'Nodes that each hold a value and a pointer to the next. Insertion and removal are constant time once you are holding the right node, which is the only thing they do better than an array. They pay for it in every other way: no indexing, a pointer chase per step, and an allocation per element.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/stacks-queues', 'tech-roles.json', 'Stacks and queues', '{}', null)
+  ('tech/dsa/stacks-queues', 'tech-roles.json', 'Stacks and queues', array['stack', 'queue', 'lifo', 'fifo']::text[], 'Two disciplines for deciding what to take out next. A stack takes the most recent, which matches anything with nesting: brackets, undo, the call stack itself. A queue takes the oldest, which matches anything where fairness or level-by-level order matters. Choosing between them is usually the whole algorithm, and it is why depth-first and breadth-first search are the same code with a different container.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/recursion', 'tech-roles.json', 'Recursion', '{}', null)
+  ('tech/dsa/recursion', 'tech-roles.json', 'Recursion', array['recursive', 'base case']::text[], 'A function defined in terms of itself, with a base case that stops it. It is the natural shape for anything defined recursively, which is most tree and divide-and-conquer work. The cost is a stack frame per level, so a recursion as deep as the input is a stack overflow waiting for a large one.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/binary-search', 'tech-roles.json', 'Binary search', '{}', null)
+  ('tech/dsa/binary-search', 'tech-roles.json', 'Binary search', array['binary search']::text[], 'Halving the search space on every step, which needs the space to be ordered with respect to what you are asking. The insight worth carrying is that the array is not the point: any monotonic predicate can be binary searched, which is how you find the smallest capacity that works or the earliest time that passes.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/sorting', 'tech-roles.json', 'Sorting', '{}', null)
+  ('tech/dsa/sorting', 'tech-roles.json', 'Sorting', array['sort', 'quicksort', 'mergesort', 'stable sort']::text[], 'Putting things in order, and mostly a decision about which library sort to call. What is worth knowing is what the choice costs: stability preserves the order of equal elements and is what makes sorting by two keys in two passes work; comparison sorts cannot beat n log n; and counting or radix sorts can, because they do not compare.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/trees', 'tech-roles.json', 'Trees', '{}', null)
+  ('tech/dsa/trees', 'tech-roles.json', 'Trees', array['tree', 'tree traversal']::text[], 'A graph with no cycles and one path between any two nodes, which is what makes recursion on it terminate. Almost every tree question is a traversal with something done at the right moment: in-order for a sorted reading, pre-order to copy structure, post-order to free or to aggregate children before the parent.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/bst', 'tech-roles.json', 'Binary search trees', '{}', null)
+  ('tech/dsa/bst', 'tech-roles.json', 'Binary search trees', array['binary search tree', 'bst']::text[], 'A tree with an ordering invariant: everything left of a node is smaller, everything right is larger. That gives search, insert and delete in the height of the tree, which is logarithmic only while the tree stays balanced. Inserting sorted data into an unbalanced BST produces a linked list with extra steps, which is why the self-balancing variants exist.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/heaps', 'tech-roles.json', 'Heaps and priority queues', '{}', null)
+  ('tech/dsa/heaps', 'tech-roles.json', 'Heaps and priority queues', array['heap', 'priority queue']::text[], 'A tree that keeps only one promise: the root is the smallest, or the largest. Nothing else is ordered, and that weaker promise is what makes insert and extract logarithmic and construction linear. It is the right structure whenever you repeatedly need the next-best item and never need the whole order.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/graphs', 'tech-roles.json', 'Graphs', '{}', null)
+  ('tech/dsa/graphs', 'tech-roles.json', 'Graphs', array['graph', 'adjacency list', 'adjacency matrix']::text[], 'Nodes and the connections between them, which is the general case that trees and lists are special cases of. The two representations trade the same way every time: an adjacency list is small and iterates neighbours quickly, an adjacency matrix answers is-there-an-edge in constant time and costs n squared. Density decides.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/traversal', 'tech-roles.json', 'Breadth-first and depth-first search', '{}', null)
+  ('tech/dsa/traversal', 'tech-roles.json', 'Breadth-first and depth-first search', array['bfs', 'dfs', 'breadth first search', 'depth first search']::text[], 'Visiting every reachable node exactly once. Depth-first goes as deep as it can before backtracking and is naturally recursive; breadth-first sweeps outward in rings and needs a queue. The ring order is why breadth-first finds the fewest-edges path, and why it is the right default when edges are unweighted.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/shortest-paths', 'tech-roles.json', 'Shortest paths', '{}', null)
+  ('tech/dsa/shortest-paths', 'tech-roles.json', 'Shortest paths', array['dijkstra', 'shortest path', 'bellman ford']::text[], 'Finding the cheapest route through a weighted graph. Dijkstra is breadth-first search with a priority queue instead of a queue, and it depends on never needing to revisit a settled node, which is exactly what a negative edge breaks. Bellman-Ford tolerates negatives by relaxing repeatedly, and pays for it.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/dynamic-programming', 'tech-roles.json', 'Dynamic programming', '{}', null)
+  ('tech/dsa/dynamic-programming', 'tech-roles.json', 'Dynamic programming', array['dynamic programming', 'memoisation', 'memoization', 'tabulation']::text[], 'Solving a problem by solving its subproblems once and remembering the answers. It applies when the optimal answer is built from optimal answers to subproblems, and when those subproblems repeat. Writing the recursion first and adding memoisation second is almost always easier than inventing the table, and produces the same algorithm.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/greedy', 'tech-roles.json', 'Greedy algorithms', '{}', null)
+  ('tech/dsa/greedy', 'tech-roles.json', 'Greedy algorithms', array['greedy algorithm']::text[], 'Taking the locally best option at each step and never reconsidering. It is the fastest thing that could possibly work and it is usually wrong, so the interesting part is the proof: either an exchange argument showing any optimal solution can be reshaped into the greedy one, or a matroid structure underneath. Without one of those, a greedy algorithm is a guess that passed the examples.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/dsa/two-pointers', 'tech-roles.json', 'Two pointers and sliding windows', '{}', null)
+  ('tech/dsa/two-pointers', 'tech-roles.json', 'Two pointers and sliding windows', array['two pointer', 'sliding window']::text[], 'Two indices moving through a sequence under a rule, so that work that looks quadratic becomes linear. It is valid exactly when moving one pointer can never make you want to move the other backwards, which is what sortedness or a monotone window condition buys you. Sliding windows are the same idea where the pointers bound a range.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/encapsulation', 'tech-roles.json', 'Encapsulation', '{}', null)
+  ('tech/lld/encapsulation', 'tech-roles.json', 'Encapsulation', array['information hiding']::text[], 'Keeping the invariants of a thing inside the thing. What is being protected is not the data but the guarantees about it: a balance that must never go negative, a list and its length agreeing. Fields hidden behind getters and setters that let anyone set anything are not encapsulated; they are public fields with more typing.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/interfaces', 'tech-roles.json', 'Programming to an interface', '{}', null)
+  ('tech/lld/interfaces', 'tech-roles.json', 'Programming to an interface', array['interface', 'abstraction', 'dependency inversion']::text[], 'Depending on what something does rather than on which thing it is. The value arrives when you need a second implementation, a test double, or a change behind the boundary that callers should not see. The cost is one more indirection to read through, so an interface invented for an implementation that does not exist yet is usually a guess about the future.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/composition', 'tech-roles.json', 'Composition over inheritance', '{}', null)
+  ('tech/lld/composition', 'tech-roles.json', 'Composition over inheritance', array['composition over inheritance', 'inheritance']::text[], 'Building behaviour by holding other objects rather than by inheriting from them. Inheritance binds you to a parent''s data, lifecycle and every future change to it, and the classic trap is a subclass that inherits a method it cannot honour. Composition keeps the relationship explicit and changeable at runtime.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/solid', 'tech-roles.json', 'SOLID', '{}', null)
+  ('tech/lld/solid', 'tech-roles.json', 'SOLID', array['solid principles', 'single responsibility', 'liskov substitution', 'open closed principle']::text[], 'Five principles about where to put a change so it does not spread. The two that carry most of the weight are single responsibility, which is really about having one reason to change rather than one job, and Liskov substitution, which forbids a subtype from weakening what callers were promised. The other three follow from taking those seriously.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/creational', 'tech-roles.json', 'Creational patterns', '{}', null)
+  ('tech/lld/creational', 'tech-roles.json', 'Creational patterns', array['factory pattern', 'builder pattern', 'singleton']::text[], 'Patterns for the moment an object comes into existence: factories, builders, and the rest. They exist because construction is where a design usually leaks its concrete types, and pulling it into one place is what lets everything else depend on interfaces. A singleton is on this list and is usually global mutable state with a nicer name.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/structural', 'tech-roles.json', 'Structural patterns', '{}', null)
+  ('tech/lld/structural', 'tech-roles.json', 'Structural patterns', array['adapter pattern', 'decorator pattern', 'facade']::text[], 'Patterns for putting pieces together: adapters that make two incompatible interfaces meet, decorators that wrap behaviour without subclassing, facades that hide a subsystem behind one door. Almost all of them are composition with a name, and the name is worth having because it tells a reader which kind of composition they are looking at.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/behavioural', 'tech-roles.json', 'Behavioural patterns', '{}', null)
+  ('tech/lld/behavioural', 'tech-roles.json', 'Behavioural patterns', array['strategy pattern', 'observer pattern', 'behavioral patterns']::text[], 'Patterns about how objects talk. Strategy replaces a conditional that keeps growing with an object you can swap; observer decouples a producer from consumers it should not know about, at the cost of a control flow you cannot read in one place. The trade in nearly every one is flexibility bought with indirection.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/immutability', 'tech-roles.json', 'Immutability', '{}', null)
+  ('tech/lld/immutability', 'tech-roles.json', 'Immutability', array['immutable', 'immutable data']::text[], 'A value that cannot change after it is made. It removes a whole class of bugs, because nothing can be modified underneath you and no lock is needed to share it. The cost is allocation and copying, which bites in hot loops and large structures, and is why persistent data structures exist.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/concurrency', 'tech-roles.json', 'Concurrency primitives', '{}', null)
+  ('tech/lld/concurrency', 'tech-roles.json', 'Concurrency primitives', array['race condition', 'deadlock', 'mutex', 'thread safety']::text[], 'The primitives that make shared mutable state safe: locks, atomics, channels. A race is not merely two threads at once; it is two accesses where at least one writes, with no ordering between them. Most deadlocks are the same bug twice, two locks taken in different orders, which is why a global lock order is a real design decision.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/idempotency', 'tech-roles.json', 'Idempotency', '{}', null)
+  ('tech/lld/idempotency', 'tech-roles.json', 'Idempotency', array['idempotent', 'idempotency key']::text[], 'An operation that can be applied twice and leave the same result as applying it once. It is what makes a retry safe, which makes it the foundation of every distributed system that has to survive a timeout with an unknown outcome. The usual mechanism is a client-supplied key that the server remembers.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/api-design', 'tech-roles.json', 'API design', '{}', null)
+  ('tech/lld/api-design', 'tech-roles.json', 'API design', array['api design', 'public api']::text[], 'Designing the surface other code has to live with. The goal is that the wrong call is hard to write rather than merely documented: types that make an invalid state unrepresentable, required arguments that cannot be transposed, and errors that say what to do. Documentation is what you fall back on when the design failed.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/lld/error-handling', 'tech-roles.json', 'Error handling', '{}', null)
+  ('tech/lld/error-handling', 'tech-roles.json', 'Error handling', array['exception handling', 'error handling']::text[], 'Deciding what a caller can do about a failure, and giving them exactly that. Catching an error you cannot act on turns a loud failure into a quiet wrong answer, which is worse; returning a default instead of an error hides the problem in data that flows somewhere else. Handle where you can act, propagate everywhere else.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/latency-numbers', 'tech-roles.json', 'Latency numbers', '{}', null)
+  ('tech/hld/latency-numbers', 'tech-roles.json', 'Latency numbers', array['latency numbers', 'napkin numbers']::text[], 'The rough costs of the operations a design is built from: nanoseconds for memory, microseconds for a datacentre round trip, milliseconds for disk and for crossing a continent. They are worth memorising to one order of magnitude because they turn an argument about architecture into arithmetic, and because the speed of light does not get faster next year.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/estimation', 'tech-roles.json', 'Back-of-envelope estimation', '{}', null)
+  ('tech/hld/estimation', 'tech-roles.json', 'Back-of-envelope estimation', array['back of the envelope', 'capacity planning', 'back of envelope']::text[], 'Working out whether a design can possibly work, before designing it. One or two numbers usually decide everything: requests per second, and bytes stored per day. Getting them within an order of magnitude tells you whether this is one machine or a fleet, which is the actual question, and it costs two minutes.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/load-balancing', 'tech-roles.json', 'Load balancing', '{}', null)
+  ('tech/hld/load-balancing', 'tech-roles.json', 'Load balancing', array['load balancer', 'consistent hashing', 'round robin']::text[], 'Spreading work across machines. The interesting part is what the strategy assumes: round robin assumes requests are interchangeable, which stops being true the moment a server holds session state. Consistent hashing exists so that adding or removing a machine moves a small fraction of keys rather than remapping all of them.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/caching', 'tech-roles.json', 'Caching', '{}', null)
+  ('tech/hld/caching', 'tech-roles.json', 'Caching', array['cache', 'cache stampede', 'thundering herd']::text[], 'Keeping a copy of an answer closer to whoever asked. It buys latency and load and costs correctness: every cache is a second copy of the truth that can be wrong. The costs people forget are the cold start, the stampede when a popular key expires and every request rushes the origin at once, and the behaviour when the cache itself is down.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/invalidation', 'tech-roles.json', 'Cache invalidation', '{}', null)
+  ('tech/hld/invalidation', 'tech-roles.json', 'Cache invalidation', array['cache invalidation', 'ttl']::text[], 'Deciding when a cached copy stops being usable. It is hard because the cache does not know what the source did, so you either accept staleness with a TTL or take on the job of telling every copy, in order, without losing a message. TTLs are simple and always a bit wrong; explicit invalidation is exact and another distributed system.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/replication', 'tech-roles.json', 'Replication', '{}', null)
+  ('tech/hld/replication', 'tech-roles.json', 'Replication', array['read replica', 'leader follower', 'primary replica']::text[], 'Keeping the same data on more than one machine, for availability and for read capacity. The cost is that the copies are not the same at every instant. Synchronous replication removes that window and puts the slowest replica on the write path; asynchronous keeps writes fast and admits that a failover can lose the tail.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/sharding', 'tech-roles.json', 'Sharding', '{}', null)
+  ('tech/hld/sharding', 'tech-roles.json', 'Sharding', array['shard', 'partitioning', 'shard key']::text[], 'Splitting data across machines so that no one machine holds it all. The shard key decides everything: a bad one puts most traffic on one shard, and a key that does not appear in your common queries makes every read a scatter-gather. What becomes hard immediately is anything spanning shards, which is joins, transactions and unique constraints.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/cap', 'tech-roles.json', 'CAP and its misuse', '{}', null)
+  ('tech/hld/cap', 'tech-roles.json', 'CAP and its misuse', array['cap theorem']::text[], 'Under a network partition, a system must choose between staying consistent and staying available. That is all it says, and the misuse is treating it as a permanent architectural choice rather than a statement about behaviour during a partition. Most real systems are choosing latency against consistency the rest of the time, which CAP is silent about.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/consistency', 'tech-roles.json', 'Consistency models', '{}', null)
+  ('tech/hld/consistency', 'tech-roles.json', 'Consistency models', array['eventual consistency', 'linearisability', 'read your writes', 'strong consistency']::text[], 'The guarantees a system makes about what a read can see. They form a ladder from linearisable, where everything behaves as one copy, down to eventual, where the only promise is that the copies converge if the writes stop. The useful middle ones are session guarantees like read-your-writes, which are cheap and are what users actually notice.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/queues', 'tech-roles.json', 'Queues and back-pressure', '{}', null)
+  ('tech/hld/queues', 'tech-roles.json', 'Queues and back-pressure', array['message queue', 'back pressure', 'backpressure']::text[], 'Putting a buffer between a producer and a consumer, so a slow consumer does not fail a fast producer. What you buy is smoothing and decoupling; what you take on is out-of-order and duplicate delivery, and an unbounded backlog. Back-pressure is the missing half: without it a queue converts a load spike into an outage that arrives later and lasts longer.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/rate-limiting', 'tech-roles.json', 'Rate limiting', '{}', null)
+  ('tech/hld/rate-limiting', 'tech-roles.json', 'Rate limiting', array['rate limit', 'token bucket', 'leaky bucket', 'throttling']::text[], 'Refusing work above a threshold, so that overload degrades instead of collapsing. A token bucket permits bursts up to the bucket size, a leaky bucket smooths to a fixed rate, and which you want depends on whether bursts are legitimate. Limiting per key rather than globally is what stops one client from consuming everyone else''s allowance.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/storage-choice', 'tech-roles.json', 'Choosing a datastore', '{}', null)
+  ('tech/hld/storage-choice', 'tech-roles.json', 'Choosing a datastore', array['database choice', 'sql vs nosql', 'datastore']::text[], 'Picking a datastore is picking which access patterns are cheap. Relational stores are the default because they make relationships and constraints the database''s job; document stores win when a record is read and written whole; append-only logs win when history is the product. The question that decides it is what you will query by, not what the data looks like.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/cdn', 'tech-roles.json', 'CDNs and edge delivery', '{}', null)
+  ('tech/hld/cdn', 'tech-roles.json', 'CDNs and edge delivery', array['cdn', 'content delivery network', 'edge cache']::text[], 'Copies of your content in many places, close to users. It solves the one thing no amount of server capacity can: the round trip time across a continent. The operational problem is releasing a change to something already cached everywhere, which is why fingerprinted filenames beat invalidating a cache.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/observability', 'tech-roles.json', 'Observability', '{}', null)
+  ('tech/hld/observability', 'tech-roles.json', 'Observability', array['monitoring', 'tracing', 'percentiles', 'telemetry']::text[], 'Being able to answer questions about a running system that you did not anticipate. Monitoring tells you a known thing broke; observability lets you find out why something you never predicted did. In practice it is high-cardinality events over pre-aggregated averages, and percentiles over means, because the mean latency is the one number that describes nobody.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/hld/failure', 'tech-roles.json', 'Failure modes', '{}', null)
+  ('tech/hld/failure', 'tech-roles.json', 'Failure modes', array['circuit breaker', 'retry storm', 'backoff', 'load shedding']::text[], 'How systems break once they are distributed, which is rarely one machine dying. It is the retry storm where every client reacts to a blip at once, the thundering herd on a cold cache, the queue that grows until it takes everything down. Circuit breakers, jittered backoff and load shedding are the standard answers, and all three are about failing fast rather than trying harder.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/gtm/icp', 'tech-roles.json', 'Ideal customer profile', '{}', null)
+  ('tech/gtm/icp', 'tech-roles.json', 'Ideal customer profile', array['ideal customer profile', 'icp', 'target customer']::text[], 'A description of who you are for, specific enough to disqualify. It is useful when it changes decisions: who to call, what to build next, which support request to ignore. Before you have customers it comes from the problem rather than from demographics, and the honest version names who this is *not* for.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/gtm/positioning', 'tech-roles.json', 'Positioning', '{}', null)
+  ('tech/gtm/positioning', 'tech-roles.json', 'Positioning', array['positioning statement', 'category']::text[], 'The frame a customer puts you in before they judge you. It names the alternative you are being compared against, the audience, and the one thing you do better for them. Better is not positioning because it accepts the competitor''s frame; positioning is choosing a different one where you are the obvious answer.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/gtm/pricing', 'tech-roles.json', 'Pricing', '{}', null)
+  ('tech/gtm/pricing', 'tech-roles.json', 'Pricing', array['pricing metric', 'price point']::text[], 'The number is the least of it. A price signals who the product is for and what it should be compared with, and the pricing metric decides whether revenue grows with the value a customer gets. A good metric is one the customer already counts, that rises as they get more out of the product, and that they cannot game without giving up the value.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/gtm/channels', 'tech-roles.json', 'Channels', '{}', null)
+  ('tech/gtm/channels', 'tech-roles.json', 'Channels', array['acquisition channel', 'distribution channel']::text[], 'The routes by which people find you. Almost every product gets one of them to work, because a channel is a discipline rather than a listing, and running five badly is worse than running one well. A channel disqualifies itself quickly when the cost per customer cannot clear what a customer is worth, or when it cannot reach the people in the profile.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/gtm/funnel', 'tech-roles.json', 'The funnel', '{}', null)
+  ('tech/gtm/funnel', 'tech-roles.json', 'The funnel', array['conversion funnel', 'funnel']::text[], 'Splitting a total into the stages people pass through, so the number that is actually broken can be seen. A total that is flat can hide traffic doubling and conversion halving. The value is diagnostic rather than descriptive: the stage with the worst rate relative to its benchmark is where the work is.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/gtm/activation', 'tech-roles.json', 'Activation', '{}', null)
+  ('tech/gtm/activation', 'tech-roles.json', 'Activation', array['aha moment', 'activation event', 'onboarding']::text[], 'The moment a new user first gets the thing they came for, which is almost never signing up. Finding it means looking for the earliest action that separates people who stay from people who leave, and then treating everything before it as friction. It is the highest-leverage part of the funnel because everything after depends on it.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/gtm/retention', 'tech-roles.json', 'Retention', '{}', null)
+  ('tech/gtm/retention', 'tech-roles.json', 'Retention', array['retention curve', 'churn', 'cohort retention']::text[], 'Whether people keep coming back, measured as a curve rather than a rate. The shape is the whole message: a curve that flattens means a group has found lasting value and the product has a floor to build on; one that decays to zero means acquisition is filling a bucket with a hole in it, and spending more on it makes the hole bigger.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
 insert into concept (id, bundle, title, aliases, explanation) values
-  ('tech/gtm/unit-economics', 'tech-roles.json', 'Unit economics', '{}', null)
+  ('tech/gtm/unit-economics', 'tech-roles.json', 'Unit economics', array['ltv', 'cac', 'payback period', 'unit economics']::text[], 'Whether one customer pays for themselves. Lifetime value over acquisition cost has to clear enough to fund the business between the sale and the payback, which is why the payback period matters as much as the ratio. The usual error is an LTV computed from a retention curve that has not run long enough to flatten, which quietly assumes the best case.')
   on conflict (id) do update set bundle = excluded.bundle,
       title = excluded.title, aliases = excluded.aliases,
       explanation = excluded.explanation;
@@ -6017,6 +10927,62 @@ insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech
 insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/gtm/pricing', 'tech/gtm/unit-economics', 'requires')
   on conflict (from_id, to_id, kind) do nothing;
 insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/gtm/retention', 'tech/gtm/unit-economics', 'requires')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/dsa/amortised', 'tech/dsa/complexity', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/dsa/bst', 'tech/dsa/trees', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/dsa/heaps', 'tech/dsa/trees', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/dsa/trees', 'tech/dsa/graphs', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/dsa/traversal', 'tech/dsa/graphs', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/dsa/shortest-paths', 'tech/dsa/greedy', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/dsa/binary-search', 'tech/dsa/complexity', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/dsa/two-pointers', 'tech/dsa/arrays', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/dsa/stacks-queues', 'tech/dsa/traversal', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/lld/composition', 'tech/lld/solid', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/lld/creational', 'tech/lld/solid', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/lld/structural', 'tech/lld/solid', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/lld/behavioural', 'tech/lld/solid', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/lld/immutability', 'tech/lld/concurrency', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/lld/idempotency', 'tech/hld/failure', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/lld/error-handling', 'tech/lld/api-design', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/hld/invalidation', 'tech/hld/caching', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/hld/cdn', 'tech/hld/caching', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/hld/sharding', 'tech/hld/storage-choice', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/hld/cap', 'tech/hld/consistency', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/hld/rate-limiting', 'tech/hld/failure', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/hld/queues', 'tech/hld/failure', 'example_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/hld/latency-numbers', 'tech/hld/estimation', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/gtm/activation', 'tech/gtm/funnel', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/gtm/retention', 'tech/gtm/funnel', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/gtm/channels', 'tech/gtm/funnel', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/gtm/pricing', 'tech/gtm/unit-economics', 'part_of')
+  on conflict (from_id, to_id, kind) do nothing;
+insert into edge (bundle, from_id, to_id, kind) values ('tech-roles.json', 'tech/gtm/retention', 'tech/gtm/unit-economics', 'part_of')
   on conflict (from_id, to_id, kind) do nothing;
 
 insert into card (id, bundle, concept, prompt, answer) values
@@ -6550,9 +11516,10 @@ insert into card (id, bundle, concept, prompt, answer) values
       concept = excluded.concept, prompt = excluded.prompt,
       answer = excluded.answer;
 
-insert into exam (id, bundle, name, blurb) values ('dsa', 'tech-roles.json', 'Theory of DSA', 'structures, algorithms and what they cost')
+insert into exam (id, bundle, name, blurb, "group") values ('dsa', 'tech-roles.json', 'Theory of DSA', 'structures, algorithms and what they cost', 'Systems')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('dsa', 'tech/dsa/complexity', 'core', 8, '{}')
   on conflict (exam, concept) do update set
@@ -6661,9 +11628,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('lld', 'tech-roles.json', 'Low-level design', 'objects, interfaces and the seams between them')
+insert into exam (id, bundle, name, blurb, "group") values ('lld', 'tech-roles.json', 'Low-level design', 'objects, interfaces and the seams between them', 'Systems')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('lld', 'tech/lld/encapsulation', 'core', 7, '{}')
   on conflict (exam, concept) do update set
@@ -6748,9 +11716,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('hld', 'tech-roles.json', 'System design', 'scale, failure and the trade-offs that decide a design')
+insert into exam (id, bundle, name, blurb, "group") values ('hld', 'tech-roles.json', 'System design', 'scale, failure and the trade-offs that decide a design', 'Systems')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('hld', 'tech/hld/latency-numbers', 'core', 8, '{}')
   on conflict (exam, concept) do update set
@@ -6865,9 +11834,10 @@ insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
       weight = excluded.weight,
       papers_in_ten = excluded.papers_in_ten,
       formats = excluded.formats;
-insert into exam (id, bundle, name, blurb) values ('gtm', 'tech-roles.json', 'Go to market', 'who it is for, what it costs, and why they stay')
+insert into exam (id, bundle, name, blurb, "group") values ('gtm', 'tech-roles.json', 'Go to market', 'who it is for, what it costs, and why they stay', 'Product and life')
   on conflict (id) do update set bundle = excluded.bundle,
-      name = excluded.name, blurb = excluded.blurb;
+      name = excluded.name, blurb = excluded.blurb,
+      "group" = excluded."group";
 insert into exam_concept (exam, concept, weight, papers_in_ten, formats)
   values ('gtm', 'tech/gtm/icp', 'core', 7, '{}')
   on conflict (exam, concept) do update set

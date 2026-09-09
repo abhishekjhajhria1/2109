@@ -1,0 +1,3441 @@
+{
+  "format": 1,
+  "about": "Ten roadmaps for electrical and hardware engineering, the discipline this syllabus had no concept of at all. Rewritten from the open curricula that organise it - Artoriuz/OSEE's six-semester ordering, and the topic map in Kingston802/ElectricalEngineeringResources - into this project's own prose and its own prerequisite graph. Every concept carries an `explanation`. The ten share one spine: circuit analysis sits under analog, signals sits under DSP and control, and the layout and firmware roadmaps depend on both, which is why the ten cost far less than ten separate graphs.",
+  "concepts": [
+    {
+      "id": "ee/circuits/charge",
+      "title": "Charge, current and voltage",
+      "aliases": [
+        "current",
+        "voltage",
+        "potential difference",
+        "charge"
+      ],
+      "explanation": "Current is charge moving past a point each second; voltage is the energy each unit of charge gains or loses between two points. Voltage is always between two places, never at one, which is why a node has no voltage until you name what you are measuring it against - and why most first measurements are wrong in the same way, with a probe returned to the wrong ground."
+    },
+    {
+      "id": "ee/circuits/ohm",
+      "title": "Ohm's law and resistance",
+      "aliases": [
+        "Ohm's law",
+        "resistance",
+        "resistor",
+        "conductance"
+      ],
+      "explanation": "For a resistor, current is proportional to the voltage across it and the constant of proportionality is resistance. It is less a law of nature than a description of one component that happens to be linear: diodes, transistors and filament lamps are not, and treating any of them as a resistor is where the first wrong answer usually comes from."
+    },
+    {
+      "id": "ee/circuits/kirchhoff",
+      "title": "Kirchhoff's laws",
+      "aliases": [
+        "KCL",
+        "KVL",
+        "node analysis",
+        "mesh analysis"
+      ],
+      "explanation": "Current into a node equals current out of it, and voltages around any closed loop sum to zero. These are conservation of charge and of energy in circuit clothing, and between them they are enough to solve any network by hand; node-voltage and mesh-current methods are just two disciplined ways of writing them down without repeating yourself."
+    },
+    {
+      "id": "ee/circuits/thevenin",
+      "title": "Thevenin and Norton equivalents",
+      "aliases": [
+        "Thevenin equivalent",
+        "Norton equivalent",
+        "source transformation",
+        "output impedance"
+      ],
+      "explanation": "Everything a linear two-terminal network can do to whatever you attach to it is reproducible by one source and one resistance. The consequence is practical rather than theoretical: half a schematic collapses into two numbers before you analyse the half you care about, and it is why a datasheet quotes an output impedance instead of printing the circuit."
+    },
+    {
+      "id": "ee/circuits/power",
+      "title": "Power and dissipation",
+      "aliases": [
+        "power",
+        "watts",
+        "dissipation",
+        "joule heating"
+      ],
+      "explanation": "Power is voltage times current, and in a resistor all of it becomes heat. Nearly every hard limit in electronics is a thermal limit wearing a different name - the current rating of a track, the package of a regulator, the size of a heatsink - so a power figure is usually the first sanity check a design should survive."
+    },
+    {
+      "id": "ee/circuits/capacitance",
+      "title": "Capacitance",
+      "aliases": [
+        "capacitor",
+        "farad",
+        "charge storage",
+        "displacement current"
+      ],
+      "explanation": "A capacitor stores charge, and the current through it is proportional to how fast the voltage across it is changing. That one relationship explains every use it is put to: it passes fast changes and blocks steady ones, it opposes sudden steps in voltage, and at a high enough frequency it stops being a component and becomes a wire."
+    },
+    {
+      "id": "ee/circuits/inductance",
+      "title": "Inductance",
+      "aliases": [
+        "inductor",
+        "henry",
+        "coil",
+        "back EMF"
+      ],
+      "explanation": "An inductor stores energy in a magnetic field, and the voltage across it is proportional to how fast the current through it is changing. It is the mirror image of a capacitor, and the mirror is why interrupting the current in a coil produces a large voltage spike: the stored energy has to go somewhere, and it goes into whatever is nearest, usually a switch."
+    },
+    {
+      "id": "ee/circuits/transients",
+      "title": "RC and RL transients",
+      "aliases": [
+        "time constant",
+        "RC circuit",
+        "step response",
+        "tau"
+      ],
+      "explanation": "Feed a step into a resistor and a capacitor and the voltage approaches its final value exponentially, with a time constant equal to their product. Almost every question of the form 'why is this edge slow' in a working circuit is an unintended RC - stray capacitance on a track, a pull-up chosen too weak, or the probe that is loading the node it claims to be measuring."
+    },
+    {
+      "id": "ee/circuits/phasors",
+      "title": "Phasors and impedance",
+      "aliases": [
+        "phasor",
+        "impedance",
+        "reactance",
+        "complex impedance"
+      ],
+      "explanation": "At a single frequency a sinusoid can be written as one complex number carrying its size and its phase, and capacitors and inductors then obey Ohm's law with complex resistances. This is the trick that turns differential equations into algebra, and it is the reason the whole of AC analysis looks like DC analysis done with complex arithmetic."
+    },
+    {
+      "id": "ee/circuits/resonance",
+      "title": "Resonance and Q",
+      "aliases": [
+        "resonance",
+        "resonant frequency",
+        "Q factor",
+        "tuned circuit"
+      ],
+      "explanation": "A capacitor and an inductor have opposite-signed reactances, so at one frequency they cancel and the circuit's behaviour changes sharply. Q says how sharp, and it is the same number that decides how long the circuit rings after a disturbance - selectivity and ringing are one property viewed from two ends, which is why a filter that is sharp enough will always overshoot."
+    },
+    {
+      "id": "ee/analog/semiconductor",
+      "title": "Semiconductors and doping",
+      "aliases": [
+        "semiconductor",
+        "doping",
+        "PN junction",
+        "silicon"
+      ],
+      "explanation": "Pure silicon conducts badly; adding a trace of another element gives it either spare electrons or spare holes, and putting the two kinds against each other makes a junction that conducts one way. Every device that follows is that junction repeated or stacked, which is why they share a family resemblance: exponential behaviour, and a strong opinion about temperature."
+    },
+    {
+      "id": "ee/analog/diode",
+      "title": "The diode",
+      "aliases": [
+        "diode",
+        "forward voltage",
+        "Zener",
+        "reverse breakdown"
+      ],
+      "explanation": "A diode passes current one way and blocks the other, but the detail that matters is that its current is exponential in its forward voltage, so that voltage barely moves once it is conducting. The exponential is why a diode makes a bad resistor and a good reference, and why paralleling two of them without ballast ends with one taking almost all the current."
+    },
+    {
+      "id": "ee/analog/bjt",
+      "title": "Bipolar transistors",
+      "aliases": [
+        "BJT",
+        "base current",
+        "common emitter",
+        "current gain"
+      ],
+      "explanation": "A small base current controls a much larger collector current in an approximately fixed ratio. It is current-controlled with a diode across the input, which makes it fast and predictable in analog work and slightly awkward as a switch driven from a logic pin, where the base resistor everybody forgets is what stops the pin sourcing whatever the junction will take."
+    },
+    {
+      "id": "ee/analog/mosfet",
+      "title": "MOSFETs",
+      "aliases": [
+        "MOSFET",
+        "field effect transistor",
+        "gate threshold",
+        "on resistance"
+      ],
+      "explanation": "A voltage on an insulated gate opens a channel between drain and source, so the gate draws no steady current at all. That is why MOSFETs won: as a switch the loss is only current squared times on-resistance, and as a logic device the static power is near zero, which is the single fact that made chips with billions of transistors thermally possible."
+    },
+    {
+      "id": "ee/analog/biasing",
+      "title": "Biasing and the operating point",
+      "aliases": [
+        "bias",
+        "quiescent point",
+        "operating point",
+        "bias network"
+      ],
+      "explanation": "An amplifying device has to sit at a chosen DC current before any signal arrives, because how it responds to small changes depends entirely on where it is sitting. Most analog design is choosing that point and then making it stay there as temperature and part tolerance move it, which is why bias networks routinely look more complicated than the amplifier they exist to serve."
+    },
+    {
+      "id": "ee/analog/smallsignal",
+      "title": "Small-signal models",
+      "aliases": [
+        "small signal",
+        "linearisation",
+        "transconductance",
+        "hybrid pi"
+      ],
+      "explanation": "Around a fixed operating point a non-linear device behaves almost linearly for small changes, so you can replace it with resistors and controlled sources and use ordinary circuit analysis. The word small is doing real work: the model says nothing about clipping, slew limiting or start-up, and those are precisely where the surprises are."
+    },
+    {
+      "id": "ee/analog/opamp",
+      "title": "The operational amplifier",
+      "aliases": [
+        "op-amp",
+        "operational amplifier",
+        "virtual ground",
+        "differential input"
+      ],
+      "explanation": "An op-amp amplifies the difference between its two inputs by an enormous and badly specified factor. You never use that gain directly - you wrap feedback around it so the circuit's behaviour is set by two resistors you chose, rather than by a parameter that varies from part to part and drifts with temperature."
+    },
+    {
+      "id": "ee/analog/feedback-amp",
+      "title": "Negative feedback",
+      "aliases": [
+        "negative feedback",
+        "closed loop gain",
+        "gain bandwidth product"
+      ],
+      "explanation": "Feeding the output back so it opposes the input trades gain you had spare for accuracy, bandwidth and linearity you did not. The catch is phase: the loop only opposes the input while the delay around it stays small, and past that point the same feedback that steadied the amplifier is what turns it into an oscillator."
+    },
+    {
+      "id": "ee/digital/boolean",
+      "title": "Boolean algebra",
+      "aliases": [
+        "boolean algebra",
+        "truth table",
+        "De Morgan",
+        "sum of products"
+      ],
+      "explanation": "Two values, three operations, and algebraic laws that let an expression be rearranged without changing what it computes. De Morgan's laws are the pair that earn their keep in hardware: they let an AND of inverted inputs become an inverted OR, which is often the difference between a circuit that fits the gates you have and one that does not."
+    },
+    {
+      "id": "ee/digital/gates",
+      "title": "Logic gates and CMOS",
+      "aliases": [
+        "logic gate",
+        "CMOS",
+        "NAND",
+        "inverter"
+      ],
+      "explanation": "A CMOS gate is a pull-up network of P-type transistors and a complementary pull-down network of N-type ones, so in either resting state one network is off and no current flows through. Power is burnt almost entirely while switching, which is why digital power consumption tracks clock frequency and why an idle chip can cost nearly nothing."
+    },
+    {
+      "id": "ee/digital/combinational",
+      "title": "Combinational logic",
+      "aliases": [
+        "combinational circuit",
+        "multiplexer",
+        "decoder",
+        "adder"
+      ],
+      "explanation": "The output depends only on the inputs present now, so the circuit is a truth table built out of gates. Multiplexers, decoders and adders are the blocks that recur, and the property that matters is propagation delay: the answer is wrong for a while after the inputs change, and the longest such path sets the clock rate of everything built on top."
+    },
+    {
+      "id": "ee/digital/karnaugh",
+      "title": "Logic minimisation",
+      "aliases": [
+        "Karnaugh map",
+        "minimisation",
+        "don't care",
+        "Quine-McCluskey"
+      ],
+      "explanation": "The same truth table can be built from many different arrangements of gates, and the smaller ones are cheaper and faster. Maps do this by hand for a handful of variables and synthesis tools do it for millions, but doing it once by hand teaches what a don't-care is worth: an output nobody specified is free optimisation, and specifying it out of tidiness throws that away."
+    },
+    {
+      "id": "ee/digital/sequential",
+      "title": "Flip-flops and state",
+      "aliases": [
+        "flip-flop",
+        "latch",
+        "register",
+        "clock edge"
+      ],
+      "explanation": "A flip-flop remembers one bit and updates it only on a clock edge, which turns a circuit of gates into a machine with a history. The distinction from a latch matters more than it looks: a latch is transparent while its enable is high, so glitches pass straight through, and a design that mixes the two by accident is one that works on the bench and fails in the field."
+    },
+    {
+      "id": "ee/digital/fsm",
+      "title": "Finite state machines",
+      "aliases": [
+        "FSM",
+        "state machine",
+        "Moore machine",
+        "Mealy machine"
+      ],
+      "explanation": "State held in registers, next state computed combinationally from the current state and the inputs - that is the entire pattern, and nearly every controller in hardware is written as one. Whether the output depends on the state alone or also on the inputs is the Moore and Mealy split, and it decides whether your output is free of glitches."
+    },
+    {
+      "id": "ee/digital/timing",
+      "title": "Setup, hold and clock skew",
+      "aliases": [
+        "setup time",
+        "hold time",
+        "clock skew",
+        "timing closure"
+      ],
+      "explanation": "A flip-flop needs its input stable for a period before the clock edge and for a period after it. Setup failures are cured by slowing the clock; hold failures are not cured by slowing anything, because they are a race between two paths that scales with neither, and that asymmetry is why a hold violation is the one that frightens people."
+    },
+    {
+      "id": "ee/digital/memory-digital",
+      "title": "Memory arrays",
+      "aliases": [
+        "SRAM",
+        "DRAM",
+        "memory array",
+        "refresh"
+      ],
+      "explanation": "SRAM holds a bit in a cross-coupled pair of inverters and is fast and physically large; DRAM holds it as charge on a tiny capacitor and is small but has to be refreshed before it leaks away. Everything about the memory hierarchy above them - caches, row buffers, why sequential access is so much faster - follows from that one physical difference."
+    },
+    {
+      "id": "ee/digital/hdl",
+      "title": "HDL and synthesis",
+      "aliases": [
+        "Verilog",
+        "VHDL",
+        "synthesis",
+        "register transfer level"
+      ],
+      "explanation": "You describe hardware at register-transfer level and a tool infers the gates, which reads like programming and is not: everything you write happens at once, and a construct with no hardware meaning is either ignored or quietly turned into something you did not ask for. The discipline is writing only what you can already picture as registers with logic between them."
+    },
+    {
+      "id": "ee/signals/signals",
+      "title": "Kinds of signal",
+      "aliases": [
+        "signal",
+        "continuous time",
+        "discrete time",
+        "periodic signal"
+      ],
+      "explanation": "A signal is a function carrying information, and the first useful thing to establish is which sort it is: continuous or discrete in time, periodic or not, of finite energy or finite power. This is not bookkeeping - it decides which transform legitimately applies, and applying the wrong one is the ordinary reason an analysis produces an infinity."
+    },
+    {
+      "id": "ee/signals/lti",
+      "title": "Linear time-invariant systems",
+      "aliases": [
+        "LTI",
+        "linearity",
+        "superposition",
+        "time invariance"
+      ],
+      "explanation": "A system is linear if scaling and adding inputs scales and adds the outputs, and time-invariant if delaying the input only delays the output. Almost nothing real is exactly both, and the entire toolkit is used anyway because most things are close enough over the range that matters; knowing where that stops being true is the engineering."
+    },
+    {
+      "id": "ee/signals/convolution",
+      "title": "Convolution and the impulse response",
+      "aliases": [
+        "convolution",
+        "impulse response",
+        "unit impulse"
+      ],
+      "explanation": "If a system is LTI then its response to a single impulse tells you its response to everything, because any input is a sum of scaled and shifted impulses. Convolution is the bookkeeping for that sum, and it is why the honest answer to 'what does this filter do' is a waveform rather than an adjective."
+    },
+    {
+      "id": "ee/signals/fourier-series",
+      "title": "Fourier series",
+      "aliases": [
+        "Fourier series",
+        "harmonics",
+        "fundamental frequency"
+      ],
+      "explanation": "Any reasonable periodic signal is a sum of sinusoids at whole multiples of its repetition rate. The payoff is that a square wave is not one thing to a circuit - it is a fundamental plus a slowly decaying tail of harmonics, and it is the harmonics that radiate, that ring, and that the filter actually has to deal with."
+    },
+    {
+      "id": "ee/signals/fourier-transform",
+      "title": "The Fourier transform",
+      "aliases": [
+        "Fourier transform",
+        "frequency domain",
+        "spectrum"
+      ],
+      "explanation": "The same decomposition extended to signals that never repeat, giving a continuous spectrum rather than a set of harmonics. Its most-used property is that convolution in time is multiplication in frequency, which converts the most awkward operation in one domain into the easiest one in the other."
+    },
+    {
+      "id": "ee/signals/laplace",
+      "title": "The Laplace transform",
+      "aliases": [
+        "Laplace transform",
+        "s domain",
+        "complex frequency"
+      ],
+      "explanation": "A generalisation of the Fourier transform that also copes with signals which grow or decay, which is what you need to say anything about stability or about what happens before steady state arrives. Differentiation becomes multiplication by s, so a differential equation becomes a ratio of polynomials and a circuit becomes algebra."
+    },
+    {
+      "id": "ee/signals/transfer",
+      "title": "Transfer functions, poles and zeros",
+      "aliases": [
+        "transfer function",
+        "poles",
+        "zeros",
+        "pole zero plot"
+      ],
+      "explanation": "The ratio of output to input in the s domain, which for a lumped circuit is always a ratio of polynomials. The roots say everything worth knowing at a glance: zeros are frequencies the system ignores, poles are where it wants to ring or run away, and a pole in the right half-plane means it will."
+    },
+    {
+      "id": "ee/signals/bode",
+      "title": "Frequency response and Bode plots",
+      "aliases": [
+        "Bode plot",
+        "frequency response",
+        "decibel",
+        "corner frequency"
+      ],
+      "explanation": "Gain and phase against frequency on log axes, so products become sums and every pole is a straight-line break of a fixed slope. It survived the arrival of computers that can plot it exactly because you can sketch it from the pole and zero positions in your head, and that sketch is what lets you steer a design rather than only check one."
+    },
+    {
+      "id": "ee/signals/sampling",
+      "title": "Sampling and aliasing",
+      "aliases": [
+        "sampling",
+        "Nyquist",
+        "aliasing",
+        "anti-alias filter"
+      ],
+      "explanation": "Measuring a signal at regular intervals preserves it exactly, provided it contains nothing above half the sample rate. Anything above that does not vanish - it folds down and arrives disguised as a lower frequency indistinguishable from a real one, which is why the anti-aliasing filter goes in front of the converter and cannot be applied afterwards."
+    },
+    {
+      "id": "ee/signals/filters",
+      "title": "Filters",
+      "aliases": [
+        "filter",
+        "low pass",
+        "high pass",
+        "cutoff frequency"
+      ],
+      "explanation": "A filter is a deliberate frequency response, and every choice in one is a trade against the others: how sharply it cuts, how flat it is in the passband, how much it distorts phase, and how much it rings on a step. Butterworth, Chebyshev and Bessel are three named answers to the question of which of those you were prepared to lose."
+    },
+    {
+      "id": "ee/dsp/discrete",
+      "title": "Discrete-time signals",
+      "aliases": [
+        "discrete time",
+        "sequence",
+        "sample index"
+      ],
+      "explanation": "Once time is an index into a list, the tools change shape but not substance: sums replace integrals, delays replace derivatives. The consequence that catches people is that frequency becomes periodic - a discrete-time system cannot distinguish a frequency from that frequency plus the sample rate, which is aliasing seen from the inside."
+    },
+    {
+      "id": "ee/dsp/ztransform",
+      "title": "The z-transform",
+      "aliases": [
+        "z transform",
+        "unit circle",
+        "z domain"
+      ],
+      "explanation": "The discrete cousin of Laplace, in which a delay of one sample becomes multiplication by z inverse. Stability moves from the left half-plane to the inside of the unit circle and the whole vocabulary of poles and zeros carries over unchanged, which is why intuition built on analog filters transfers to filters made of arithmetic."
+    },
+    {
+      "id": "ee/dsp/dft",
+      "title": "The DFT and the FFT",
+      "aliases": [
+        "DFT",
+        "FFT",
+        "fast Fourier transform",
+        "frequency bin"
+      ],
+      "explanation": "The DFT is the Fourier transform of a finite block of samples, and it quietly assumes that block repeats forever. The FFT is not a different transform but an algorithm that computes the same answer in n log n rather than n squared, and that single change in cost is the reason spectral methods are everywhere instead of in a textbook."
+    },
+    {
+      "id": "ee/dsp/window",
+      "title": "Windowing and spectral leakage",
+      "aliases": [
+        "window function",
+        "spectral leakage",
+        "Hann window",
+        "scalloping"
+      ],
+      "explanation": "Taking a finite block of a signal is multiplying it by a rectangle, and multiplication in time is convolution in frequency, so every peak gets smeared by the rectangle's own spectrum. A window is a gentler rectangle: it widens each peak in exchange for burying the smear, and choosing one is deciding which of those two you can afford to lose."
+    },
+    {
+      "id": "ee/dsp/fir-iir",
+      "title": "FIR and IIR filters",
+      "aliases": [
+        "FIR",
+        "IIR",
+        "feedforward filter",
+        "recursive filter"
+      ],
+      "explanation": "An FIR filter is a weighted sum of recent inputs: always stable, and capable of exactly linear phase. An IIR filter also feeds back its own past outputs, so it buys a far sharper response for much less arithmetic, and pays with the possibility of instability and with phase distortion that cannot be undone while the signal is still live."
+    },
+    {
+      "id": "ee/dsp/design-filter",
+      "title": "Designing a digital filter",
+      "aliases": [
+        "filter design",
+        "windowed sinc",
+        "bilinear transform",
+        "filter order"
+      ],
+      "explanation": "You start from a specification in the frequency domain and finish with a list of coefficients, by one of two established routes: shape an ideal impulse response with a window, or take a known analog design and map it onto the unit circle. Both are mechanical - the judgement is entirely in the specification, because tightening it costs order and order costs latency."
+    },
+    {
+      "id": "ee/dsp/quantisation",
+      "title": "Quantisation and dynamic range",
+      "aliases": [
+        "quantisation",
+        "bit depth",
+        "dynamic range",
+        "dither"
+      ],
+      "explanation": "Rounding each sample to a finite number of bits introduces an error that mostly behaves like noise, and each extra bit buys roughly six decibels of range. Where the error correlates with the signal it stops behaving like noise and starts behaving like distortion, which is exactly what dither cures by making it deliberately random."
+    },
+    {
+      "id": "ee/dsp/resample",
+      "title": "Resampling",
+      "aliases": [
+        "resampling",
+        "decimation",
+        "interpolation",
+        "sample rate conversion"
+      ],
+      "explanation": "Changing sample rate is two operations that have to happen in the right order: filter and then discard samples, or insert zeros and then filter. Reversing them aliases in the first case and leaves images in the second, and the reason this is a common bug rather than a rare one is that both mistakes produce output which looks entirely plausible."
+    },
+    {
+      "id": "ee/control/feedback",
+      "title": "Open and closed loop",
+      "aliases": [
+        "closed loop",
+        "open loop",
+        "setpoint",
+        "error signal"
+      ],
+      "explanation": "An open-loop controller applies whatever should work; a closed-loop one measures the result and acts on the difference. Feedback buys immunity to everything you failed to model - load, wear, temperature, a gain that was wrong - and the price is that the loop can be unstable in ways the open version never could be."
+    },
+    {
+      "id": "ee/control/blockdiagram",
+      "title": "Loop gain",
+      "aliases": [
+        "block diagram",
+        "loop gain",
+        "forward path",
+        "sensitivity"
+      ],
+      "explanation": "A control system reduces to a forward path and a feedback path, and nearly every property worth having is a function of their product. High loop gain means the output tracks the setpoint and ignores disturbances, so almost every design question becomes how much loop gain you can take before the phase catches up with you."
+    },
+    {
+      "id": "ee/control/stability",
+      "title": "Stability",
+      "aliases": [
+        "stability",
+        "BIBO",
+        "right half plane",
+        "oscillation"
+      ],
+      "explanation": "A system is stable if bounded inputs produce bounded outputs, which for a linear system means every pole sits in the left half-plane. The restatement that is actually useful is about the loop: instability is the loop returning something the same size as what went in and in phase with it, so an oscillator is a control system doing exactly as it was told."
+    },
+    {
+      "id": "ee/control/rootlocus",
+      "title": "Root locus",
+      "aliases": [
+        "root locus",
+        "closed loop poles",
+        "gain sweep"
+      ],
+      "explanation": "A plot of where the closed-loop poles travel as the gain is turned up. It is worth knowing because it answers a design question rather than a verification one: not 'is this stable' but 'how much gain do I have before it is not, and what does the step response look like on the way there'."
+    },
+    {
+      "id": "ee/control/margins",
+      "title": "Gain and phase margin",
+      "aliases": [
+        "phase margin",
+        "gain margin",
+        "Nyquist criterion"
+      ],
+      "explanation": "Two numbers stating how far the loop is from the condition that makes it oscillate: how much extra gain it would take, and how much extra delay. They matter because a design that is merely stable is not shippable - components drift, delays get added late in a project, and margin is the room those cost."
+    },
+    {
+      "id": "ee/control/pid",
+      "title": "PID control",
+      "aliases": [
+        "PID",
+        "proportional integral derivative",
+        "integral windup",
+        "tuning"
+      ],
+      "explanation": "Three terms with three jobs: proportional answers the present error, integral removes the standing offset that proportional alone always leaves, derivative anticipates and damps. It dominates industry because it needs no model of the plant, and it fails in two famous ways - integral windup once the actuator saturates, and derivative amplifying measurement noise into the output."
+    },
+    {
+      "id": "ee/control/statespace",
+      "title": "State space",
+      "aliases": [
+        "state space",
+        "state vector",
+        "controllability",
+        "observability"
+      ],
+      "explanation": "Instead of one input-to-output ratio, a set of first-order equations in a vector of internal states, which copes with many inputs and outputs without becoming unreadable. It also asks two questions a transfer function hides - can the inputs reach every state, and can the outputs see every state - and a system failing either has behaviour that nothing you do will control or detect."
+    },
+    {
+      "id": "ee/control/discrete-control",
+      "title": "Digital control and sample rate",
+      "aliases": [
+        "digital control",
+        "discretisation",
+        "computational delay",
+        "zero order hold"
+      ],
+      "explanation": "A controller in software samples, computes, and then holds its output until the next tick, which adds roughly half a sample period of delay on top of the computation itself. That delay eats phase margin, so a loop that was comfortable on paper can oscillate purely because the sample rate was chosen for the convenience of the code."
+    },
+    {
+      "id": "ee/power/ac",
+      "title": "AC and RMS",
+      "aliases": [
+        "RMS",
+        "alternating current",
+        "mains",
+        "peak voltage"
+      ],
+      "explanation": "An alternating voltage has no single value, so the useful one is its RMS: the DC voltage that would heat a resistor by the same amount. It matters because nearly every rating on a part is RMS while nearly every measurement on an oscilloscope is peak, and confusing the two is a factor of about 1.4 in the direction that destroys hardware."
+    },
+    {
+      "id": "ee/power/three-phase",
+      "title": "Three-phase",
+      "aliases": [
+        "three phase",
+        "line voltage",
+        "delta and wye",
+        "neutral"
+      ],
+      "explanation": "Three supplies of equal size, a third of a cycle apart, arranged so the instantaneous total power is constant instead of pulsing twice a cycle. That is why heavy machinery is three-phase: steady torque, no vibration at twice the mains frequency, and return currents that largely cancel, so the neutral conductor can be small or absent entirely."
+    },
+    {
+      "id": "ee/power/powerfactor",
+      "title": "Real and reactive power",
+      "aliases": [
+        "power factor",
+        "reactive power",
+        "apparent power",
+        "VAR"
+      ],
+      "explanation": "When current is out of phase with voltage, part of it sloshes back and forth delivering no energy at all, while still heating every cable it passes through and still having to be generated. Power factor is the fraction actually doing work, which is why industrial customers are billed on apparent power and why correction capacitors are a line item."
+    },
+    {
+      "id": "ee/power/transformer",
+      "title": "Transformers",
+      "aliases": [
+        "transformer",
+        "turns ratio",
+        "galvanic isolation",
+        "magnetising current"
+      ],
+      "explanation": "Two coils sharing a magnetic core trade voltage for current in proportion to their turns, which is the entire reason electricity is distributed at high voltage: the same power moves as less current, and loss goes as current squared. It also provides galvanic isolation for nothing extra, which is frequently the real reason one is there."
+    },
+    {
+      "id": "ee/power/rectifier",
+      "title": "Rectification",
+      "aliases": [
+        "rectifier",
+        "bridge rectifier",
+        "ripple",
+        "smoothing capacitor"
+      ],
+      "explanation": "Diodes turn alternating current into something one-directional and a capacitor smooths what remains into a lumpy DC with ripple on it. The part that surprises people is the current waveform: the capacitor is only topped up near each peak, so the supply sees short tall spikes rather than a sinusoid, and correcting that is what a power factor stage is for."
+    },
+    {
+      "id": "ee/power/smps",
+      "title": "Switching converters",
+      "aliases": [
+        "SMPS",
+        "buck converter",
+        "boost converter",
+        "switch mode"
+      ],
+      "explanation": "Rather than dropping the surplus voltage as heat, a switching converter chops the input and uses an inductor to average it, so efficiency depends on switching and conduction losses instead of on the ratio between input and output. Buck steps down and boost steps up, and both are the same idea about storing energy briefly and releasing it at a different voltage."
+    },
+    {
+      "id": "ee/power/pwm",
+      "title": "PWM and duty cycle",
+      "aliases": [
+        "PWM",
+        "duty cycle",
+        "pulse width modulation"
+      ],
+      "explanation": "Switch fully on and fully off at a fixed rate, and vary the fraction of time spent on, so the average is whatever you want while the switch itself never lingers in the lossy middle. It controls converters, motors and LED brightness for one shared reason: a device that is either saturated or off dissipates almost nothing."
+    },
+    {
+      "id": "ee/power/motors",
+      "title": "Motors",
+      "aliases": [
+        "motor",
+        "torque",
+        "back EMF",
+        "brushless"
+      ],
+      "explanation": "A motor turns current into torque, and turns speed into a voltage that opposes the supply. A stalled motor therefore draws whatever its winding resistance permits while a spinning one draws far less, so start-up current is the number that sizes the drive, and an unloaded motor runs up to the speed at which its own generated voltage nearly cancels the supply."
+    },
+    {
+      "id": "ee/power/thermal",
+      "title": "Thermal design",
+      "aliases": [
+        "thermal resistance",
+        "heatsink",
+        "junction temperature",
+        "derating"
+      ],
+      "explanation": "Heat flows through a chain of thermal resistances - silicon to case, case to heatsink, heatsink to air - driven by temperature difference exactly as current is driven by voltage. The analogy is close enough to design with, and it makes the usual failure obvious: the part is rated at a case temperature nobody achieves, so the real limit is the interface nobody specified."
+    },
+    {
+      "id": "ee/power/grid",
+      "title": "The grid and protection",
+      "aliases": [
+        "grid",
+        "fault current",
+        "circuit breaker",
+        "earthing"
+      ],
+      "explanation": "A distribution network is designed around what happens when something shorts rather than around normal operation: the fault current must be large enough to trip protection quickly, and the protection must be graded so only the nearest device opens. Earthing exists so a fault becomes a large current that trips something, instead of a live enclosure waiting for a person."
+    },
+    {
+      "id": "ee/rf/fields",
+      "title": "Electric and magnetic fields",
+      "aliases": [
+        "electric field",
+        "magnetic field",
+        "flux",
+        "Gauss's law"
+      ],
+      "explanation": "Charges make electric fields and moving charges make magnetic ones, and the field picture becomes necessary at exactly the point where the circuit picture stops working: when the thing you are analysing is a noticeable fraction of a wavelength, or when energy is travelling through space instead of along a conductor."
+    },
+    {
+      "id": "ee/rf/maxwell",
+      "title": "Maxwell's equations",
+      "aliases": [
+        "Maxwell",
+        "displacement current",
+        "curl equations"
+      ],
+      "explanation": "Four equations relating the two fields to charge, current and each other. The single addition that completed them - a changing electric field behaving like a current - is what lets a wave sustain itself with no charges present anywhere, which is why light exists at all and why an antenna radiates rather than merely storing energy and giving it back."
+    },
+    {
+      "id": "ee/rf/txline",
+      "title": "Transmission lines",
+      "aliases": [
+        "transmission line",
+        "characteristic impedance",
+        "wavelength",
+        "propagation delay"
+      ],
+      "explanation": "Above the frequency at which a conductor is a noticeable fraction of a wavelength, a wire stops being a node and becomes a line with a characteristic impedance, along which voltage and current travel as a wave. This is the most useful boundary in high-frequency work: below it lumped analysis is correct, above it the same schematic behaves nothing like its drawing."
+    },
+    {
+      "id": "ee/rf/reflection-rf",
+      "title": "Reflection and VSWR",
+      "aliases": [
+        "VSWR",
+        "reflection coefficient",
+        "return loss",
+        "S-parameters"
+      ],
+      "explanation": "When a travelling wave meets an impedance unlike the line's, part of it comes back, and the size of the reflection is set entirely by the mismatch. Return loss, VSWR and the S-parameters on a datasheet are three ways of quoting that one number, and the reflected energy is not lost - it goes back to the source, which is how mismatched amplifiers destroy themselves."
+    },
+    {
+      "id": "ee/rf/matching",
+      "title": "Impedance matching",
+      "aliases": [
+        "impedance matching",
+        "matching network",
+        "Smith chart",
+        "conjugate match"
+      ],
+      "explanation": "Maximum power reaches a load when its impedance is the conjugate of the source's, and a matching network is a lossless arrangement of reactances that transforms one into the other at a chosen frequency. The chosen frequency is the catch: matching is inherently narrowband, and bandwidth is bought with more components and more loss."
+    },
+    {
+      "id": "ee/rf/antennas",
+      "title": "Antennas",
+      "aliases": [
+        "antenna",
+        "antenna gain",
+        "radiation pattern",
+        "dipole"
+      ],
+      "explanation": "An antenna is an impedance transformer between a transmission line and free space, and its gain is not amplification but a statement about where it concentrates energy. Its size is tied to wavelength because it has to present a sensible impedance, which is why a small antenna at a low frequency is always a compromise between efficiency and bandwidth."
+    },
+    {
+      "id": "ee/rf/propagation",
+      "title": "Propagation and path loss",
+      "aliases": [
+        "path loss",
+        "free space loss",
+        "multipath",
+        "fading"
+      ],
+      "explanation": "Power spreads over the surface of a growing sphere, so free-space loss climbs with the square of distance and with the square of frequency. Everything else - reflections arriving late, obstructions, ground effects - is why real environments depart from that, and multipath fading is the reason a link can fail when the receiver moves a few centimetres."
+    },
+    {
+      "id": "ee/rf/modulation",
+      "title": "Modulation",
+      "aliases": [
+        "modulation",
+        "AM",
+        "FM",
+        "QAM",
+        "carrier"
+      ],
+      "explanation": "Information is impressed on a carrier by varying its amplitude, its frequency or its phase, and the choice sets how much bandwidth is spent and how tolerant the link is of noise. The trade is explicit and unavoidable: schemes that pack more bits into each symbol need a better signal-to-noise ratio to tell the symbols apart."
+    },
+    {
+      "id": "ee/rf/linkbudget",
+      "title": "The link budget",
+      "aliases": [
+        "link budget",
+        "receiver sensitivity",
+        "noise figure",
+        "decibel budget"
+      ],
+      "explanation": "An accounting of every gain and loss from the transmitter's output to the receiver's detector, kept in decibels so the whole thing is addition. It is the first calculation on any radio system because it settles feasibility before hardware exists, and the two terms people leave out are the receiver's noise figure and the signal-to-noise ratio the demodulator actually needs."
+    },
+    {
+      "id": "ee/rf/emc",
+      "title": "EMC and interference",
+      "aliases": [
+        "EMC",
+        "EMI",
+        "emissions",
+        "susceptibility"
+      ],
+      "explanation": "Every circuit both radiates and receives, and compliance testing measures both directions. The practical content is that emissions come from current loops and fast edges rather than from the frequencies you intended, so the fixes are geometric - shorter loops, uninterrupted return paths, slower edges where you can afford them - and all of them are far cheaper before layout than after."
+    },
+    {
+      "id": "ee/pcb/schematic",
+      "title": "Schematic capture",
+      "aliases": [
+        "schematic",
+        "netlist",
+        "schematic symbol"
+      ],
+      "explanation": "The schematic is a statement of intent that produces a netlist, and its readability is a genuine engineering property: signals left to right, power up, ground down, functional blocks kept whole. Almost every serious board error is visible in a well-drawn schematic and invisible in a badly drawn one that is electrically identical to it."
+    },
+    {
+      "id": "ee/pcb/footprints",
+      "title": "Footprints and libraries",
+      "aliases": [
+        "footprint",
+        "land pattern",
+        "pin one",
+        "component library"
+      ],
+      "explanation": "The footprint is where the schematic meets the physical world, and it is the commonest single reason a board has to be scrapped: a wrong pad pitch, a mirrored part, a pin-one marker that disagrees with the datasheet. Checking each new footprint against the manufacturer's drawing is dull work worth more than any amount of simulation."
+    },
+    {
+      "id": "ee/pcb/stackup",
+      "title": "The stackup",
+      "aliases": [
+        "stackup",
+        "layer count",
+        "prepreg",
+        "plane layer"
+      ],
+      "explanation": "How many copper layers there are, how thick they are and what sits between them decides impedance, how well the planes couple, and most of the cost. The decision that matters most is giving every signal layer an adjacent unbroken reference plane, because that plane is what the return current uses, and its absence causes most board-level noise problems."
+    },
+    {
+      "id": "ee/pcb/returnpath",
+      "title": "Return current",
+      "aliases": [
+        "return path",
+        "ground plane slot",
+        "current loop",
+        "loop area"
+      ],
+      "explanation": "Current always travels in a loop, and at high frequency the return does not take the shortest path but the one directly beneath the signal, because that is the lowest inductance. A slot in the plane forces it to detour, which enlarges the loop and turns a working track into an antenna - so cutting a ground plane is a change to every signal that crosses it."
+    },
+    {
+      "id": "ee/pcb/decoupling",
+      "title": "Decoupling",
+      "aliases": [
+        "decoupling capacitor",
+        "bypass capacitor",
+        "power delivery network",
+        "bulk capacitor"
+      ],
+      "explanation": "A chip demands current in nanoseconds and the supply cannot deliver it that fast through inches of inductance, so local capacitors are the reservoir covering the gap. Placement dominates value: the loop from the capacitor to the pin and back through the plane is what decides its usefulness, and a good part in the wrong place behaves like a worse one."
+    },
+    {
+      "id": "ee/pcb/impedance-pcb",
+      "title": "Controlled impedance",
+      "aliases": [
+        "controlled impedance",
+        "microstrip",
+        "stripline",
+        "differential pair"
+      ],
+      "explanation": "A track's impedance follows from its width, its height above the reference plane and the dielectric between them, and a fabricator will hold it to a tolerance if the drawing asks. It matters wherever edges are fast enough that the track is a transmission line, and it is why differential pairs must be routed together and matched in length."
+    },
+    {
+      "id": "ee/pcb/grounding",
+      "title": "Grounding",
+      "aliases": [
+        "ground",
+        "star ground",
+        "split plane",
+        "shared impedance"
+      ],
+      "explanation": "Ground is not a potential, it is a conductor with impedance, and every current flowing in it produces a voltage that something else measures as noise. Loop areas and shared impedances are the model that predicts real boards, rather than the folklore about splitting planes, which is right in the narrow case of a data converter and wrong nearly everywhere it gets applied."
+    },
+    {
+      "id": "ee/pcb/dfm",
+      "title": "Design for manufacture",
+      "aliases": [
+        "DFM",
+        "design rules",
+        "solder mask",
+        "panelisation"
+      ],
+      "explanation": "A board can be electrically correct and still unbuildable: pads too close for the stencil, tracks below the fabricator's minimum, a thermal relief missing so the joint never reaches temperature. Design rules encode one particular factory's capability, which is why they belong to a supplier you have chosen rather than to a tool's defaults."
+    },
+    {
+      "id": "ee/pcb/bringup",
+      "title": "Bring-up",
+      "aliases": [
+        "bring up",
+        "first article",
+        "power sequencing",
+        "smoke test"
+      ],
+      "explanation": "The first board is tested in an order chosen so each step can only fail one way: rails before anything is fitted, clocks before firmware, one subsystem at a time. Powering a new board fully and then looking for a symptom is the slow route, because a single fault can produce a dozen symptoms and none of them names it."
+    },
+    {
+      "id": "ee/embedded/mcu",
+      "title": "The microcontroller",
+      "aliases": [
+        "microcontroller",
+        "MCU",
+        "on-chip peripheral",
+        "flash and RAM"
+      ],
+      "explanation": "A processor, its memory and a fixed set of peripherals on one die, where the peripherals are most of what you are buying. The consequence for the software is a scarcity that desktop programming does not have: kilobytes of RAM, usually no memory protection, and a heap that is more often a mistake than a tool."
+    },
+    {
+      "id": "ee/embedded/registers",
+      "title": "Memory-mapped registers",
+      "aliases": [
+        "register map",
+        "memory mapped IO",
+        "volatile",
+        "peripheral register"
+      ],
+      "explanation": "Hardware is driven by reading and writing addresses that are not memory, so a value can change without your code touching it and a write can have side effects. That is why such accesses must be marked volatile, and why the compiler's ordinary licence to cache, reorder or delete a read is precisely the thing that breaks a driver."
+    },
+    {
+      "id": "ee/embedded/gpio",
+      "title": "GPIO and pin configuration",
+      "aliases": [
+        "GPIO",
+        "pull-up",
+        "open drain",
+        "pin mux"
+      ],
+      "explanation": "A pin has to be configured before it does anything: direction, pull-up or pull-down, drive strength, and which internal peripheral it is wired to. Most reports that the hardware is dead on a new board turn out to be a pin left in its reset state or muxed to the wrong function, which is why configuration is worth reading back rather than assuming."
+    },
+    {
+      "id": "ee/embedded/interrupts",
+      "title": "Interrupts",
+      "aliases": [
+        "interrupt",
+        "ISR",
+        "interrupt priority",
+        "critical section"
+      ],
+      "explanation": "The processor abandons what it was doing, runs a handler, and returns - which is how a system responds in microseconds without polling anything. The cost is that a handler runs concurrently with everything else, so any state it shares needs protecting, and the rule that keeps systems alive is that a handler does the minimum and hands the rest to the main loop."
+    },
+    {
+      "id": "ee/embedded/timers",
+      "title": "Timers and counters",
+      "aliases": [
+        "timer",
+        "counter",
+        "input capture",
+        "prescaler"
+      ],
+      "explanation": "A counter clocked at a known frequency, with hardware that can act when it reaches a value or record the value when a pin changes. It is what makes precise timing possible with the CPU uninvolved, and moving timing out of software and into a timer is usually the difference between jitter measured in microseconds and jitter measured in milliseconds."
+    },
+    {
+      "id": "ee/embedded/adc",
+      "title": "ADC and DAC",
+      "aliases": [
+        "ADC",
+        "DAC",
+        "reference voltage",
+        "successive approximation"
+      ],
+      "explanation": "A converter's number means nothing without its reference, so accuracy is the reference's accuracy and noise on the reference is noise on every reading. The other half is the input: a sampling converter briefly connects a capacitor to the pin, so a high-impedance source needs settling time or a buffer, and skipping that gives readings that are wrong consistently and plausibly."
+    },
+    {
+      "id": "ee/embedded/serial",
+      "title": "I2C, SPI and UART",
+      "aliases": [
+        "I2C",
+        "SPI",
+        "UART",
+        "serial bus"
+      ],
+      "explanation": "Three buses with three bargains. UART is two wires and no clock, so both ends must already agree on the rate; SPI carries its own clock and is fast but needs a select line per device; I2C addresses many devices on two wires and pays in speed and in failure modes such as a stuck bus that only a power cycle or a manual clock burst will clear."
+    },
+    {
+      "id": "ee/embedded/rtos",
+      "title": "Real-time scheduling",
+      "aliases": [
+        "RTOS",
+        "deadline",
+        "priority inversion",
+        "preemption"
+      ],
+      "explanation": "Real-time means predictable rather than fast: a deadline met every single time at ten milliseconds beats a mean of one millisecond with an occasional hundred. An RTOS supplies priorities and preemption to make that arguable, and introduces priority inversion, where a low-priority task holding a lock stalls a high-priority one and the system misses a deadline no analysis of either task predicted."
+    },
+    {
+      "id": "ee/embedded/power-budget",
+      "title": "Low power and sleep modes",
+      "aliases": [
+        "sleep mode",
+        "low power",
+        "duty cycling",
+        "wakeup source"
+      ],
+      "explanation": "A battery-powered device spends nearly all of its life asleep, so average current is decided by how deeply it sleeps and how briefly it wakes, not by how efficiently it computes. The traps are all things that keep it awake: a peripheral clock left enabled, a floating input drawing current through its own input stage, a debugger attached that blocks the deepest mode."
+    },
+    {
+      "id": "ee/embedded/debugging-fw",
+      "title": "Debugging firmware",
+      "aliases": [
+        "JTAG",
+        "SWD",
+        "hard fault",
+        "logic analyser"
+      ],
+      "explanation": "There is no console, and halting the processor may destroy the behaviour you are chasing, so the tools are a debug port that can stop and inspect, a spare pin toggled to time a section, and a logic analyser for anything involving a second chip. Reading a fault handler's stacked registers to find the instruction that faulted is the skill that repays the effort fastest."
+    }
+  ],
+  "edges": [
+    {
+      "from": "ee/circuits/charge",
+      "kind": "requires",
+      "to": "ee/circuits/ohm"
+    },
+    {
+      "from": "ee/circuits/ohm",
+      "kind": "requires",
+      "to": "ee/circuits/kirchhoff"
+    },
+    {
+      "from": "ee/circuits/kirchhoff",
+      "kind": "requires",
+      "to": "ee/circuits/thevenin"
+    },
+    {
+      "from": "ee/circuits/ohm",
+      "kind": "requires",
+      "to": "ee/circuits/power"
+    },
+    {
+      "from": "ee/circuits/charge",
+      "kind": "requires",
+      "to": "ee/circuits/capacitance"
+    },
+    {
+      "from": "ee/circuits/charge",
+      "kind": "requires",
+      "to": "ee/circuits/inductance"
+    },
+    {
+      "from": "ee/circuits/capacitance",
+      "kind": "requires",
+      "to": "ee/circuits/transients"
+    },
+    {
+      "from": "ee/circuits/inductance",
+      "kind": "requires",
+      "to": "ee/circuits/transients"
+    },
+    {
+      "from": "ee/circuits/transients",
+      "kind": "requires",
+      "to": "ee/circuits/phasors"
+    },
+    {
+      "from": "ee/circuits/phasors",
+      "kind": "requires",
+      "to": "ee/circuits/resonance"
+    },
+    {
+      "from": "ee/circuits/thevenin",
+      "kind": "part_of",
+      "to": "ee/circuits/kirchhoff"
+    },
+    {
+      "from": "ee/circuits/resonance",
+      "kind": "example_of",
+      "to": "ee/circuits/phasors"
+    },
+    {
+      "from": "ee/circuits/transients",
+      "kind": "example_of",
+      "to": "ee/circuits/capacitance"
+    },
+    {
+      "from": "ee/analog/semiconductor",
+      "kind": "requires",
+      "to": "ee/analog/diode"
+    },
+    {
+      "from": "ee/analog/diode",
+      "kind": "requires",
+      "to": "ee/analog/bjt"
+    },
+    {
+      "from": "ee/analog/semiconductor",
+      "kind": "requires",
+      "to": "ee/analog/mosfet"
+    },
+    {
+      "from": "ee/analog/bjt",
+      "kind": "requires",
+      "to": "ee/analog/biasing"
+    },
+    {
+      "from": "ee/analog/biasing",
+      "kind": "requires",
+      "to": "ee/analog/smallsignal"
+    },
+    {
+      "from": "ee/analog/smallsignal",
+      "kind": "requires",
+      "to": "ee/analog/opamp"
+    },
+    {
+      "from": "ee/analog/opamp",
+      "kind": "requires",
+      "to": "ee/analog/feedback-amp"
+    },
+    {
+      "from": "ee/circuits/ohm",
+      "kind": "requires",
+      "to": "ee/analog/diode"
+    },
+    {
+      "from": "ee/circuits/thevenin",
+      "kind": "requires",
+      "to": "ee/analog/smallsignal"
+    },
+    {
+      "from": "ee/analog/bjt",
+      "kind": "example_of",
+      "to": "ee/analog/semiconductor"
+    },
+    {
+      "from": "ee/analog/mosfet",
+      "kind": "example_of",
+      "to": "ee/analog/semiconductor"
+    },
+    {
+      "from": "ee/digital/boolean",
+      "kind": "requires",
+      "to": "ee/digital/gates"
+    },
+    {
+      "from": "ee/digital/gates",
+      "kind": "requires",
+      "to": "ee/digital/combinational"
+    },
+    {
+      "from": "ee/digital/boolean",
+      "kind": "requires",
+      "to": "ee/digital/karnaugh"
+    },
+    {
+      "from": "ee/digital/combinational",
+      "kind": "requires",
+      "to": "ee/digital/sequential"
+    },
+    {
+      "from": "ee/digital/sequential",
+      "kind": "requires",
+      "to": "ee/digital/fsm"
+    },
+    {
+      "from": "ee/digital/sequential",
+      "kind": "requires",
+      "to": "ee/digital/timing"
+    },
+    {
+      "from": "ee/digital/sequential",
+      "kind": "requires",
+      "to": "ee/digital/memory-digital"
+    },
+    {
+      "from": "ee/digital/fsm",
+      "kind": "requires",
+      "to": "ee/digital/hdl"
+    },
+    {
+      "from": "ee/analog/mosfet",
+      "kind": "requires",
+      "to": "ee/digital/gates"
+    },
+    {
+      "from": "ee/digital/karnaugh",
+      "kind": "part_of",
+      "to": "ee/digital/combinational"
+    },
+    {
+      "from": "ee/digital/fsm",
+      "kind": "example_of",
+      "to": "ee/digital/sequential"
+    },
+    {
+      "from": "ee/signals/signals",
+      "kind": "requires",
+      "to": "ee/signals/lti"
+    },
+    {
+      "from": "ee/signals/lti",
+      "kind": "requires",
+      "to": "ee/signals/convolution"
+    },
+    {
+      "from": "ee/signals/signals",
+      "kind": "requires",
+      "to": "ee/signals/fourier-series"
+    },
+    {
+      "from": "ee/signals/fourier-series",
+      "kind": "requires",
+      "to": "ee/signals/fourier-transform"
+    },
+    {
+      "from": "ee/signals/fourier-transform",
+      "kind": "requires",
+      "to": "ee/signals/laplace"
+    },
+    {
+      "from": "ee/signals/laplace",
+      "kind": "requires",
+      "to": "ee/signals/transfer"
+    },
+    {
+      "from": "ee/signals/transfer",
+      "kind": "requires",
+      "to": "ee/signals/bode"
+    },
+    {
+      "from": "ee/signals/fourier-transform",
+      "kind": "requires",
+      "to": "ee/signals/sampling"
+    },
+    {
+      "from": "ee/signals/bode",
+      "kind": "requires",
+      "to": "ee/signals/filters"
+    },
+    {
+      "from": "ee/circuits/phasors",
+      "kind": "requires",
+      "to": "ee/signals/fourier-series"
+    },
+    {
+      "from": "ee/signals/convolution",
+      "kind": "part_of",
+      "to": "ee/signals/lti"
+    },
+    {
+      "from": "ee/signals/fourier-series",
+      "kind": "example_of",
+      "to": "ee/signals/fourier-transform"
+    },
+    {
+      "from": "ee/signals/sampling",
+      "kind": "requires",
+      "to": "ee/dsp/discrete"
+    },
+    {
+      "from": "ee/dsp/discrete",
+      "kind": "requires",
+      "to": "ee/dsp/ztransform"
+    },
+    {
+      "from": "ee/dsp/discrete",
+      "kind": "requires",
+      "to": "ee/dsp/dft"
+    },
+    {
+      "from": "ee/dsp/dft",
+      "kind": "requires",
+      "to": "ee/dsp/window"
+    },
+    {
+      "from": "ee/dsp/ztransform",
+      "kind": "requires",
+      "to": "ee/dsp/fir-iir"
+    },
+    {
+      "from": "ee/dsp/fir-iir",
+      "kind": "requires",
+      "to": "ee/dsp/design-filter"
+    },
+    {
+      "from": "ee/dsp/discrete",
+      "kind": "requires",
+      "to": "ee/dsp/quantisation"
+    },
+    {
+      "from": "ee/dsp/window",
+      "kind": "requires",
+      "to": "ee/dsp/resample"
+    },
+    {
+      "from": "ee/signals/filters",
+      "kind": "requires",
+      "to": "ee/dsp/design-filter"
+    },
+    {
+      "from": "ee/dsp/dft",
+      "kind": "example_of",
+      "to": "ee/signals/fourier-transform"
+    },
+    {
+      "from": "ee/dsp/ztransform",
+      "kind": "contradicts",
+      "to": "ee/signals/laplace"
+    },
+    {
+      "from": "ee/control/feedback",
+      "kind": "requires",
+      "to": "ee/control/blockdiagram"
+    },
+    {
+      "from": "ee/control/blockdiagram",
+      "kind": "requires",
+      "to": "ee/control/stability"
+    },
+    {
+      "from": "ee/control/stability",
+      "kind": "requires",
+      "to": "ee/control/rootlocus"
+    },
+    {
+      "from": "ee/control/stability",
+      "kind": "requires",
+      "to": "ee/control/margins"
+    },
+    {
+      "from": "ee/control/margins",
+      "kind": "requires",
+      "to": "ee/control/pid"
+    },
+    {
+      "from": "ee/control/blockdiagram",
+      "kind": "requires",
+      "to": "ee/control/statespace"
+    },
+    {
+      "from": "ee/control/pid",
+      "kind": "requires",
+      "to": "ee/control/discrete-control"
+    },
+    {
+      "from": "ee/signals/transfer",
+      "kind": "requires",
+      "to": "ee/control/blockdiagram"
+    },
+    {
+      "from": "ee/signals/bode",
+      "kind": "requires",
+      "to": "ee/control/margins"
+    },
+    {
+      "from": "ee/analog/feedback-amp",
+      "kind": "example_of",
+      "to": "ee/control/feedback"
+    },
+    {
+      "from": "ee/control/statespace",
+      "kind": "contradicts",
+      "to": "ee/control/rootlocus"
+    },
+    {
+      "from": "ee/circuits/power",
+      "kind": "requires",
+      "to": "ee/power/ac"
+    },
+    {
+      "from": "ee/power/ac",
+      "kind": "requires",
+      "to": "ee/power/three-phase"
+    },
+    {
+      "from": "ee/power/ac",
+      "kind": "requires",
+      "to": "ee/power/powerfactor"
+    },
+    {
+      "from": "ee/power/ac",
+      "kind": "requires",
+      "to": "ee/power/transformer"
+    },
+    {
+      "from": "ee/power/transformer",
+      "kind": "requires",
+      "to": "ee/power/rectifier"
+    },
+    {
+      "from": "ee/power/rectifier",
+      "kind": "requires",
+      "to": "ee/power/smps"
+    },
+    {
+      "from": "ee/power/smps",
+      "kind": "requires",
+      "to": "ee/power/pwm"
+    },
+    {
+      "from": "ee/power/transformer",
+      "kind": "requires",
+      "to": "ee/power/motors"
+    },
+    {
+      "from": "ee/circuits/power",
+      "kind": "requires",
+      "to": "ee/power/thermal"
+    },
+    {
+      "from": "ee/power/three-phase",
+      "kind": "requires",
+      "to": "ee/power/grid"
+    },
+    {
+      "from": "ee/circuits/phasors",
+      "kind": "requires",
+      "to": "ee/power/powerfactor"
+    },
+    {
+      "from": "ee/circuits/inductance",
+      "kind": "requires",
+      "to": "ee/power/transformer"
+    },
+    {
+      "from": "ee/power/smps",
+      "kind": "example_of",
+      "to": "ee/power/pwm"
+    },
+    {
+      "from": "ee/power/powerfactor",
+      "kind": "part_of",
+      "to": "ee/power/ac"
+    },
+    {
+      "from": "ee/rf/fields",
+      "kind": "requires",
+      "to": "ee/rf/maxwell"
+    },
+    {
+      "from": "ee/rf/maxwell",
+      "kind": "requires",
+      "to": "ee/rf/txline"
+    },
+    {
+      "from": "ee/rf/txline",
+      "kind": "requires",
+      "to": "ee/rf/reflection-rf"
+    },
+    {
+      "from": "ee/rf/reflection-rf",
+      "kind": "requires",
+      "to": "ee/rf/matching"
+    },
+    {
+      "from": "ee/rf/maxwell",
+      "kind": "requires",
+      "to": "ee/rf/antennas"
+    },
+    {
+      "from": "ee/rf/antennas",
+      "kind": "requires",
+      "to": "ee/rf/propagation"
+    },
+    {
+      "from": "ee/rf/propagation",
+      "kind": "requires",
+      "to": "ee/rf/linkbudget"
+    },
+    {
+      "from": "ee/signals/fourier-transform",
+      "kind": "requires",
+      "to": "ee/rf/modulation"
+    },
+    {
+      "from": "ee/rf/modulation",
+      "kind": "requires",
+      "to": "ee/rf/linkbudget"
+    },
+    {
+      "from": "ee/rf/maxwell",
+      "kind": "requires",
+      "to": "ee/rf/emc"
+    },
+    {
+      "from": "ee/circuits/capacitance",
+      "kind": "requires",
+      "to": "ee/rf/fields"
+    },
+    {
+      "from": "ee/circuits/resonance",
+      "kind": "requires",
+      "to": "ee/rf/matching"
+    },
+    {
+      "from": "ee/rf/matching",
+      "kind": "example_of",
+      "to": "ee/circuits/resonance"
+    },
+    {
+      "from": "ee/rf/txline",
+      "kind": "part_of",
+      "to": "ee/rf/maxwell"
+    },
+    {
+      "from": "ee/pcb/schematic",
+      "kind": "requires",
+      "to": "ee/pcb/footprints"
+    },
+    {
+      "from": "ee/pcb/footprints",
+      "kind": "requires",
+      "to": "ee/pcb/stackup"
+    },
+    {
+      "from": "ee/pcb/stackup",
+      "kind": "requires",
+      "to": "ee/pcb/returnpath"
+    },
+    {
+      "from": "ee/pcb/returnpath",
+      "kind": "requires",
+      "to": "ee/pcb/decoupling"
+    },
+    {
+      "from": "ee/pcb/stackup",
+      "kind": "requires",
+      "to": "ee/pcb/impedance-pcb"
+    },
+    {
+      "from": "ee/pcb/returnpath",
+      "kind": "requires",
+      "to": "ee/pcb/grounding"
+    },
+    {
+      "from": "ee/pcb/footprints",
+      "kind": "requires",
+      "to": "ee/pcb/dfm"
+    },
+    {
+      "from": "ee/pcb/decoupling",
+      "kind": "requires",
+      "to": "ee/pcb/bringup"
+    },
+    {
+      "from": "ee/circuits/capacitance",
+      "kind": "requires",
+      "to": "ee/pcb/decoupling"
+    },
+    {
+      "from": "ee/rf/txline",
+      "kind": "requires",
+      "to": "ee/pcb/impedance-pcb"
+    },
+    {
+      "from": "ee/rf/emc",
+      "kind": "requires",
+      "to": "ee/pcb/grounding"
+    },
+    {
+      "from": "ee/pcb/returnpath",
+      "kind": "part_of",
+      "to": "ee/pcb/grounding"
+    },
+    {
+      "from": "ee/pcb/impedance-pcb",
+      "kind": "example_of",
+      "to": "ee/rf/txline"
+    },
+    {
+      "from": "ee/embedded/mcu",
+      "kind": "requires",
+      "to": "ee/embedded/registers"
+    },
+    {
+      "from": "ee/embedded/registers",
+      "kind": "requires",
+      "to": "ee/embedded/gpio"
+    },
+    {
+      "from": "ee/embedded/registers",
+      "kind": "requires",
+      "to": "ee/embedded/interrupts"
+    },
+    {
+      "from": "ee/embedded/interrupts",
+      "kind": "requires",
+      "to": "ee/embedded/timers"
+    },
+    {
+      "from": "ee/embedded/registers",
+      "kind": "requires",
+      "to": "ee/embedded/adc"
+    },
+    {
+      "from": "ee/embedded/gpio",
+      "kind": "requires",
+      "to": "ee/embedded/serial"
+    },
+    {
+      "from": "ee/embedded/interrupts",
+      "kind": "requires",
+      "to": "ee/embedded/rtos"
+    },
+    {
+      "from": "ee/embedded/timers",
+      "kind": "requires",
+      "to": "ee/embedded/power-budget"
+    },
+    {
+      "from": "ee/embedded/interrupts",
+      "kind": "requires",
+      "to": "ee/embedded/debugging-fw"
+    },
+    {
+      "from": "ee/digital/sequential",
+      "kind": "requires",
+      "to": "ee/embedded/mcu"
+    },
+    {
+      "from": "ee/power/pwm",
+      "kind": "requires",
+      "to": "ee/embedded/timers"
+    },
+    {
+      "from": "ee/analog/opamp",
+      "kind": "requires",
+      "to": "ee/embedded/adc"
+    },
+    {
+      "from": "ee/embedded/gpio",
+      "kind": "part_of",
+      "to": "ee/embedded/mcu"
+    },
+    {
+      "from": "ee/embedded/rtos",
+      "kind": "example_of",
+      "to": "ee/embedded/interrupts"
+    }
+  ],
+  "cards": [
+    {
+      "id": "ee-charge-1",
+      "concept": "ee/circuits/charge",
+      "prompt": "Why is a voltage at a single point meaningless?",
+      "answer": "Voltage is a difference in energy per charge between two places. Naming one point without a reference names half a measurement, which is why the probe's ground clip decides the reading."
+    },
+    {
+      "id": "ee-charge-2",
+      "concept": "ee/circuits/charge",
+      "prompt": "What is current, precisely?",
+      "answer": "Charge passing a point per second. It is the same everywhere along an unbranched path, which is what Kirchhoff's current law is about to formalise."
+    },
+    {
+      "id": "ee-ohm-1",
+      "concept": "ee/circuits/ohm",
+      "prompt": "What does Ohm's law actually describe?",
+      "answer": "One component that happens to be linear - not a universal law. Diodes, transistors and lamps disobey it, and treating them as resistors is the usual first error."
+    },
+    {
+      "id": "ee-ohm-2",
+      "concept": "ee/circuits/ohm",
+      "prompt": "A resistor's value halves. What happens to the power in it at fixed voltage?",
+      "answer": "It doubles. Power is voltage squared over resistance at fixed voltage, and current squared times resistance at fixed current - the two forms mislead in opposite directions."
+    },
+    {
+      "id": "ee-kirchhoff-1",
+      "concept": "ee/circuits/kirchhoff",
+      "prompt": "What are Kirchhoff's two laws conserving?",
+      "answer": "Charge at a node and energy around a loop. Everything else in linear circuit analysis is a way of writing those two down without redundancy."
+    },
+    {
+      "id": "ee-kirchhoff-2",
+      "concept": "ee/circuits/kirchhoff",
+      "prompt": "When would you choose mesh analysis over node analysis?",
+      "answer": "When there are fewer loops than nodes. They give the same answer; the choice is only about how many simultaneous equations you have to solve."
+    },
+    {
+      "id": "ee-thevenin-1",
+      "concept": "ee/circuits/thevenin",
+      "prompt": "What does a Thevenin equivalent let you throw away?",
+      "answer": "The whole of a linear network, replaced by one source and one resistance, without changing anything the load experiences."
+    },
+    {
+      "id": "ee-thevenin-2",
+      "concept": "ee/circuits/thevenin",
+      "prompt": "Why does a datasheet quote output impedance rather than a circuit?",
+      "answer": "Because that number plus the open-circuit voltage is a complete description of what the output can do to any load."
+    },
+    {
+      "id": "ee-power-1",
+      "concept": "ee/circuits/power",
+      "prompt": "Why is a power figure usually the first sanity check?",
+      "answer": "Because nearly every hard limit in electronics is thermal. Track ratings, package choice and heatsink size are all a watt figure in disguise."
+    },
+    {
+      "id": "ee-power-2",
+      "concept": "ee/circuits/power",
+      "prompt": "Where does dissipated power go in a resistor?",
+      "answer": "All of it becomes heat. A resistor stores nothing, which is what distinguishes it from a capacitor or an inductor."
+    },
+    {
+      "id": "ee-capacitance-1",
+      "concept": "ee/circuits/capacitance",
+      "prompt": "Why does a capacitor pass fast changes and block steady ones?",
+      "answer": "Its current is proportional to the rate of change of voltage, so a constant voltage means no current and a fast edge means a lot."
+    },
+    {
+      "id": "ee-capacitance-2",
+      "concept": "ee/circuits/capacitance",
+      "prompt": "What does a capacitor do to a sudden voltage step?",
+      "answer": "Opposes it. The voltage cannot jump because that would need infinite current, so the step becomes an exponential set by the series resistance."
+    },
+    {
+      "id": "ee-inductance-1",
+      "concept": "ee/circuits/inductance",
+      "prompt": "Why does opening a switch on a coil produce a spark?",
+      "answer": "The inductor's stored energy resists the sudden drop in current by generating whatever voltage it takes, and the nearest gap is where that voltage lands."
+    },
+    {
+      "id": "ee-inductance-2",
+      "concept": "ee/circuits/inductance",
+      "prompt": "How is an inductor the mirror of a capacitor?",
+      "answer": "A capacitor's current follows the rate of change of voltage; an inductor's voltage follows the rate of change of current. Swap the two quantities and the equations match."
+    },
+    {
+      "id": "ee-transients-1",
+      "concept": "ee/circuits/transients",
+      "prompt": "What is the time constant of an RC circuit?",
+      "answer": "The product of resistance and capacitance - the time to close about 63 per cent of the remaining gap, and roughly a fifth of the time to settle."
+    },
+    {
+      "id": "ee-transients-2",
+      "concept": "ee/circuits/transients",
+      "prompt": "A digital edge on a working board is unexpectedly slow. First suspicion?",
+      "answer": "An unintended RC: stray track capacitance, a pull-up too weak, or the scope probe loading the node it is measuring."
+    },
+    {
+      "id": "ee-phasors-1",
+      "concept": "ee/circuits/phasors",
+      "prompt": "What problem do phasors solve?",
+      "answer": "They turn the differential equations of AC analysis into algebra, by representing a sinusoid at one frequency as a single complex number."
+    },
+    {
+      "id": "ee-phasors-2",
+      "concept": "ee/circuits/phasors",
+      "prompt": "What is impedance that resistance is not?",
+      "answer": "Complex. It carries phase as well as magnitude, which is how a capacitor and an inductor can have opposite effects at the same frequency."
+    },
+    {
+      "id": "ee-resonance-1",
+      "concept": "ee/circuits/resonance",
+      "prompt": "What does Q tell you besides sharpness?",
+      "answer": "How long the circuit rings after a disturbance. Selectivity and ringing are the same property, so a sharper filter always overshoots more."
+    },
+    {
+      "id": "ee-resonance-2",
+      "concept": "ee/circuits/resonance",
+      "prompt": "What happens at resonance in a series LC?",
+      "answer": "The two reactances cancel, leaving only resistance, so impedance falls to a minimum and current peaks."
+    },
+    {
+      "id": "ee-semiconductor-1",
+      "concept": "ee/analog/semiconductor",
+      "prompt": "What does doping actually do?",
+      "answer": "Gives silicon either spare electrons or spare holes. A junction between the two types conducts one way, and every device below is that junction repeated."
+    },
+    {
+      "id": "ee-semiconductor-2",
+      "concept": "ee/analog/semiconductor",
+      "prompt": "Why are semiconductor devices so temperature-sensitive?",
+      "answer": "Their behaviour is exponential in voltage and that exponential's scale depends on temperature - which is why bias networks exist to hold the operating point still."
+    },
+    {
+      "id": "ee-diode-1",
+      "concept": "ee/analog/diode",
+      "prompt": "Why is a diode's forward voltage nearly constant?",
+      "answer": "Because its current is exponential in that voltage, so an order of magnitude more current moves the voltage by only a few tens of millivolts."
+    },
+    {
+      "id": "ee-diode-2",
+      "concept": "ee/analog/diode",
+      "prompt": "Why should diodes not be paralleled without ballast resistors?",
+      "answer": "The exponential means a tiny difference in forward voltage becomes a large difference in current, so one diode takes almost all of it and fails."
+    },
+    {
+      "id": "ee-bjt-1",
+      "concept": "ee/analog/bjt",
+      "prompt": "What controls the collector current in a BJT?",
+      "answer": "The base current, in an approximately fixed ratio - it is a current-controlled device with a diode across its input."
+    },
+    {
+      "id": "ee-bjt-2",
+      "concept": "ee/analog/bjt",
+      "prompt": "Why does a BJT switch driven from a logic pin need a base resistor?",
+      "answer": "The base looks like a forward-biased diode, so without one the pin supplies whatever the junction will take, which is more than it can give."
+    },
+    {
+      "id": "ee-mosfet-1",
+      "concept": "ee/analog/mosfet",
+      "prompt": "Why did MOSFETs win for digital logic?",
+      "answer": "The insulated gate draws no steady current, so a resting gate costs nothing - which is what made chips with billions of transistors thermally possible."
+    },
+    {
+      "id": "ee-mosfet-2",
+      "concept": "ee/analog/mosfet",
+      "prompt": "What sets the loss in a MOSFET used as a switch?",
+      "answer": "Current squared times on-resistance while conducting, plus the energy spent charging the gate each time it switches."
+    },
+    {
+      "id": "ee-biasing-1",
+      "concept": "ee/analog/biasing",
+      "prompt": "Why does an amplifier need a DC operating point before any signal?",
+      "answer": "Because the device's response to small changes depends entirely on where it is already sitting. Move the point and the gain moves with it."
+    },
+    {
+      "id": "ee-biasing-2",
+      "concept": "ee/analog/biasing",
+      "prompt": "Why do bias networks look more complicated than the amplifier?",
+      "answer": "They are doing the harder job: holding the operating point still as temperature and part tolerance try to move it."
+    },
+    {
+      "id": "ee-smallsignal-1",
+      "concept": "ee/analog/smallsignal",
+      "prompt": "What does a small-signal model deliberately not model?",
+      "answer": "Clipping, slew limiting and start-up. It is a linearisation around one point, and it says nothing about leaving the neighbourhood of that point."
+    },
+    {
+      "id": "ee-smallsignal-2",
+      "concept": "ee/analog/smallsignal",
+      "prompt": "Why is linearising worth the loss of accuracy?",
+      "answer": "Because it makes ordinary linear circuit analysis apply, and linear analysis has transfer functions, poles and Bode plots behind it."
+    },
+    {
+      "id": "ee-opamp-1",
+      "concept": "ee/analog/opamp",
+      "prompt": "Why is an op-amp's open-loop gain never used directly?",
+      "answer": "Because it is enormous, badly specified and drifts. Feedback trades it for behaviour set by two resistors you chose."
+    },
+    {
+      "id": "ee-opamp-2",
+      "concept": "ee/analog/opamp",
+      "prompt": "What does the virtual ground assumption really assert?",
+      "answer": "That the feedback loop is doing its job. It holds only while the loop has gain to spare, which is why it stops being true at high frequency."
+    },
+    {
+      "id": "ee-feedback-amp-1",
+      "concept": "ee/analog/feedback-amp",
+      "prompt": "What does negative feedback buy, and with what?",
+      "answer": "Accuracy, bandwidth and linearity, paid for with gain you had spare."
+    },
+    {
+      "id": "ee-feedback-amp-2",
+      "concept": "ee/analog/feedback-amp",
+      "prompt": "How does feedback turn an amplifier into an oscillator?",
+      "answer": "Delay around the loop rotates the phase until the feedback adds instead of opposing. Past that frequency, the same loop that steadied it sustains it."
+    },
+    {
+      "id": "ee-boolean-1",
+      "concept": "ee/digital/boolean",
+      "prompt": "Why do De Morgan's laws matter in hardware specifically?",
+      "answer": "They convert an AND of inverted inputs into an inverted OR, which is often the difference between fitting the gates available and not."
+    },
+    {
+      "id": "ee-boolean-2",
+      "concept": "ee/digital/boolean",
+      "prompt": "What is a truth table good for that an expression is not?",
+      "answer": "It is canonical. Two expressions that look nothing alike are the same circuit if their tables match, which is what minimisation exploits."
+    },
+    {
+      "id": "ee-gates-1",
+      "concept": "ee/digital/gates",
+      "prompt": "Why does an idle CMOS chip use almost no power?",
+      "answer": "In either resting state one of the two complementary networks is off, so no current flows through the gate. Power is burnt while switching."
+    },
+    {
+      "id": "ee-gates-2",
+      "concept": "ee/digital/gates",
+      "prompt": "Why does digital power consumption track clock frequency?",
+      "answer": "Because each transition charges and discharges capacitance, and the number of transitions per second is set by the clock."
+    },
+    {
+      "id": "ee-combinational-1",
+      "concept": "ee/digital/combinational",
+      "prompt": "What does propagation delay decide?",
+      "answer": "The clock rate. The longest combinational path between two registers is how long the answer stays wrong, and the clock must be slower than that."
+    },
+    {
+      "id": "ee-combinational-2",
+      "concept": "ee/digital/combinational",
+      "prompt": "What is a combinational circuit, in one sentence?",
+      "answer": "A truth table built from gates - the output depends only on the inputs present now, with no memory of what came before."
+    },
+    {
+      "id": "ee-karnaugh-1",
+      "concept": "ee/digital/karnaugh",
+      "prompt": "What is a don't-care worth?",
+      "answer": "Free optimisation. An output nobody specified can be either value, so the tool picks whichever makes the circuit smaller - and specifying it out of tidiness throws that away."
+    },
+    {
+      "id": "ee-karnaugh-2",
+      "concept": "ee/digital/karnaugh",
+      "prompt": "Why learn minimisation by hand if tools do it?",
+      "answer": "Because it teaches what the tool is trading, which is what lets you read a synthesis result and know whether it is reasonable."
+    },
+    {
+      "id": "ee-sequential-1",
+      "concept": "ee/digital/sequential",
+      "prompt": "What is the practical difference between a latch and a flip-flop?",
+      "answer": "A latch is transparent while its enable is high, so glitches pass through it. A flip-flop samples only at an edge, which is why designs are built from flip-flops."
+    },
+    {
+      "id": "ee-sequential-2",
+      "concept": "ee/digital/sequential",
+      "prompt": "What does adding a flip-flop give a circuit?",
+      "answer": "A history. Gates alone compute a function of the present; a register makes the circuit a machine with state."
+    },
+    {
+      "id": "ee-fsm-1",
+      "concept": "ee/digital/fsm",
+      "prompt": "What decides whether an output can glitch?",
+      "answer": "Whether it depends on the inputs as well as the state. A Moore output comes only from registers and is clean; a Mealy output can twitch when an input does."
+    },
+    {
+      "id": "ee-fsm-2",
+      "concept": "ee/digital/fsm",
+      "prompt": "What is the standard shape of a hardware controller?",
+      "answer": "State in registers, next state and outputs as combinational logic of the current state and the inputs."
+    },
+    {
+      "id": "ee-timing-1",
+      "concept": "ee/digital/timing",
+      "prompt": "Why is a hold violation worse than a setup violation?",
+      "answer": "Setup is fixed by slowing the clock. Hold is a race between two paths and slowing the clock does nothing, so the fix is a change to the circuit."
+    },
+    {
+      "id": "ee-timing-2",
+      "concept": "ee/digital/timing",
+      "prompt": "What is clock skew doing to a timing budget?",
+      "answer": "Shifting the edge between two flip-flops, which relaxes one of setup and hold while tightening the other."
+    },
+    {
+      "id": "ee-memory-digital-1",
+      "concept": "ee/digital/memory-digital",
+      "prompt": "Why is DRAM smaller and slower than SRAM?",
+      "answer": "It stores a bit as charge on one capacitor rather than in a pair of inverters - fewer transistors per bit, but it must be refreshed and sensed."
+    },
+    {
+      "id": "ee-memory-digital-2",
+      "concept": "ee/digital/memory-digital",
+      "prompt": "Where does the memory hierarchy come from?",
+      "answer": "From that physical trade. Fast and large is expensive per bit, so caches of the first sit in front of arrays of the second."
+    },
+    {
+      "id": "ee-hdl-1",
+      "concept": "ee/digital/hdl",
+      "prompt": "Why is writing HDL not programming?",
+      "answer": "Everything you write happens at once. The text describes structure that exists simultaneously, not steps that run in order."
+    },
+    {
+      "id": "ee-hdl-2",
+      "concept": "ee/digital/hdl",
+      "prompt": "What happens to a construct with no hardware meaning?",
+      "answer": "It is ignored or silently turned into something you did not intend, which is why the discipline is writing only what you can already picture as registers and logic."
+    },
+    {
+      "id": "ee-signals-1",
+      "concept": "ee/signals/signals",
+      "prompt": "Why classify a signal before analysing it?",
+      "answer": "Because the classification decides which transform legitimately applies. Using the wrong one is the usual reason an analysis produces an infinity."
+    },
+    {
+      "id": "ee-signals-2",
+      "concept": "ee/signals/signals",
+      "prompt": "What distinguishes an energy signal from a power signal?",
+      "answer": "Finite total energy versus finite average power. A pulse is the first, a sinusoid that never stops is the second."
+    },
+    {
+      "id": "ee-lti-1",
+      "concept": "ee/signals/lti",
+      "prompt": "What do linearity and time invariance together buy you?",
+      "answer": "The right to describe the system by a single impulse response, from which its response to anything at all follows by convolution."
+    },
+    {
+      "id": "ee-lti-2",
+      "concept": "ee/signals/lti",
+      "prompt": "Is anything real exactly LTI?",
+      "answer": "Almost nothing. The toolkit is used because most things are close enough over the range that matters, and knowing where that stops is the engineering."
+    },
+    {
+      "id": "ee-convolution-1",
+      "concept": "ee/signals/convolution",
+      "prompt": "Why does the impulse response describe everything an LTI system does?",
+      "answer": "Because any input is a sum of scaled, shifted impulses, and linearity plus time invariance means the output is the same sum of scaled, shifted responses."
+    },
+    {
+      "id": "ee-convolution-2",
+      "concept": "ee/signals/convolution",
+      "prompt": "What is the honest answer to 'what does this filter do'?",
+      "answer": "A waveform - its impulse or step response - rather than an adjective. The word is a summary of the shape."
+    },
+    {
+      "id": "ee-fourier-series-1",
+      "concept": "ee/signals/fourier-series",
+      "prompt": "What is a square wave to a circuit?",
+      "answer": "A fundamental plus a slowly decaying tail of odd harmonics. The harmonics are what radiate, what ring, and what the filter has to handle."
+    },
+    {
+      "id": "ee-fourier-series-2",
+      "concept": "ee/signals/fourier-series",
+      "prompt": "What does a Fourier series require of a signal?",
+      "answer": "That it repeats. Its components are whole multiples of the repetition rate, which is why a non-repeating signal needs the transform instead."
+    },
+    {
+      "id": "ee-fourier-transform-1",
+      "concept": "ee/signals/fourier-transform",
+      "prompt": "Which Fourier property gets used most often?",
+      "answer": "Convolution in time is multiplication in frequency - which turns the hardest operation in one domain into the easiest in the other."
+    },
+    {
+      "id": "ee-fourier-transform-2",
+      "concept": "ee/signals/fourier-transform",
+      "prompt": "How does the transform differ from the series?",
+      "answer": "It handles signals that never repeat, so the discrete set of harmonics becomes a continuous spectrum."
+    },
+    {
+      "id": "ee-laplace-1",
+      "concept": "ee/signals/laplace",
+      "prompt": "What does Laplace handle that Fourier does not?",
+      "answer": "Signals that grow or decay, which is what you need to discuss stability and anything before steady state."
+    },
+    {
+      "id": "ee-laplace-2",
+      "concept": "ee/signals/laplace",
+      "prompt": "Why does a circuit become algebra in the s domain?",
+      "answer": "Differentiation becomes multiplication by s, so the differential equations turn into a ratio of polynomials."
+    },
+    {
+      "id": "ee-transfer-1",
+      "concept": "ee/signals/transfer",
+      "prompt": "What does a pole in the right half-plane mean?",
+      "answer": "The system's natural response grows rather than decays. It is unstable, and no amount of input shaping fixes it."
+    },
+    {
+      "id": "ee-transfer-2",
+      "concept": "ee/signals/transfer",
+      "prompt": "What can you read off a pole-zero plot at a glance?",
+      "answer": "Which frequencies the system ignores, where it wants to ring, how fast it settles, and whether it is stable at all."
+    },
+    {
+      "id": "ee-bode-1",
+      "concept": "ee/signals/bode",
+      "prompt": "Why do Bode plots use log axes?",
+      "answer": "So products become sums. Cascaded stages add, and every pole becomes a straight-line break of a fixed slope you can sketch by hand."
+    },
+    {
+      "id": "ee-bode-2",
+      "concept": "ee/signals/bode",
+      "prompt": "What is a Bode sketch good for that an exact plot is not?",
+      "answer": "Steering the design. You can see what moving a pole would do without running anything, which is the difference between designing and checking."
+    },
+    {
+      "id": "ee-sampling-1",
+      "concept": "ee/signals/sampling",
+      "prompt": "Where does aliased energy go?",
+      "answer": "It folds down and arrives as a lower frequency indistinguishable from a real one, which is why an anti-alias filter cannot be applied after sampling."
+    },
+    {
+      "id": "ee-sampling-2",
+      "concept": "ee/signals/sampling",
+      "prompt": "What does the sampling theorem actually promise?",
+      "answer": "Exact reconstruction, provided the signal contains nothing at or above half the sample rate."
+    },
+    {
+      "id": "ee-filters-1",
+      "concept": "ee/signals/filters",
+      "prompt": "What are the four things a filter design trades against each other?",
+      "answer": "Cutoff sharpness, passband flatness, phase distortion and step-response ringing. Butterworth, Chebyshev and Bessel are three named choices among them."
+    },
+    {
+      "id": "ee-filters-2",
+      "concept": "ee/signals/filters",
+      "prompt": "Why can a filter not be sharp and well-behaved on a step?",
+      "answer": "Sharpness in frequency means a long, ringing impulse response. The two are the same property in two domains."
+    },
+    {
+      "id": "ee-discrete-1",
+      "concept": "ee/dsp/discrete",
+      "prompt": "Why is frequency periodic in discrete time?",
+      "answer": "Sampling cannot distinguish a frequency from that frequency plus the sample rate - the sample values are identical. Aliasing, seen from the inside."
+    },
+    {
+      "id": "ee-discrete-2",
+      "concept": "ee/dsp/discrete",
+      "prompt": "What replaces integration and differentiation?",
+      "answer": "Summation and differencing. The tools change shape but the structure of the theory carries over unchanged."
+    },
+    {
+      "id": "ee-ztransform-1",
+      "concept": "ee/dsp/ztransform",
+      "prompt": "Where does stability live in the z domain?",
+      "answer": "Inside the unit circle, where the left half-plane was for Laplace. The rest of the pole and zero vocabulary carries across intact."
+    },
+    {
+      "id": "ee-ztransform-2",
+      "concept": "ee/dsp/ztransform",
+      "prompt": "What does z inverse represent?",
+      "answer": "A delay of exactly one sample, which is the only primitive a discrete filter has besides multiplication and addition."
+    },
+    {
+      "id": "ee-dft-1",
+      "concept": "ee/dsp/dft",
+      "prompt": "What does the DFT quietly assume?",
+      "answer": "That the block of samples repeats forever. Everything about leakage follows from that assumption being false."
+    },
+    {
+      "id": "ee-dft-2",
+      "concept": "ee/dsp/dft",
+      "prompt": "Is the FFT a different transform from the DFT?",
+      "answer": "No - it is an algorithm computing the same answer in n log n instead of n squared. That cost change is why spectral methods are everywhere."
+    },
+    {
+      "id": "ee-window-1",
+      "concept": "ee/dsp/window",
+      "prompt": "Why does a finite block of samples smear the spectrum?",
+      "answer": "Cutting the signal is multiplying by a rectangle, and multiplication in time is convolution in frequency, so every peak is convolved with the rectangle's spectrum."
+    },
+    {
+      "id": "ee-window-2",
+      "concept": "ee/dsp/window",
+      "prompt": "What does choosing a window trade?",
+      "answer": "Width against leakage. A gentler window widens each peak but buries the smear, and which you can afford depends on whether you are separating close tones or finding weak ones."
+    },
+    {
+      "id": "ee-fir-iir-1",
+      "concept": "ee/dsp/fir-iir",
+      "prompt": "What can an FIR filter do that an IIR one cannot?",
+      "answer": "Have exactly linear phase, and be unconditionally stable - because it has no feedback to run away."
+    },
+    {
+      "id": "ee-fir-iir-2",
+      "concept": "ee/dsp/fir-iir",
+      "prompt": "What does IIR buy for its instability risk?",
+      "answer": "A far sharper response for much less arithmetic, because feedback reuses past outputs instead of storing a long history of inputs."
+    },
+    {
+      "id": "ee-design-filter-1",
+      "concept": "ee/dsp/design-filter",
+      "prompt": "Where is the judgement in filter design?",
+      "answer": "Entirely in the specification. The two standard routes are mechanical, and tightening the spec silently buys order, which is latency."
+    },
+    {
+      "id": "ee-design-filter-2",
+      "concept": "ee/dsp/design-filter",
+      "prompt": "What are the two standard routes to a set of coefficients?",
+      "answer": "Window an ideal impulse response, or take a known analog design and map it onto the unit circle with the bilinear transform."
+    },
+    {
+      "id": "ee-quantisation-1",
+      "concept": "ee/dsp/quantisation",
+      "prompt": "What does one more bit of depth buy?",
+      "answer": "About six decibels of dynamic range - each bit doubles the number of levels."
+    },
+    {
+      "id": "ee-quantisation-2",
+      "concept": "ee/dsp/quantisation",
+      "prompt": "What does dither fix?",
+      "answer": "Quantisation error that correlates with the signal, which sounds like distortion rather than noise. Adding randomness converts it back into noise."
+    },
+    {
+      "id": "ee-resample-1",
+      "concept": "ee/dsp/resample",
+      "prompt": "Why does the order of filtering and decimating matter?",
+      "answer": "Discarding samples before filtering aliases; inserting zeros before filtering leaves images. Both mistakes produce output that looks entirely plausible."
+    },
+    {
+      "id": "ee-resample-2",
+      "concept": "ee/dsp/resample",
+      "prompt": "What does interpolation actually insert?",
+      "answer": "Zeros, followed by a low-pass filter that fills them in. The filter, not the insertion, is where the new samples come from."
+    },
+    {
+      "id": "ee-feedback-1",
+      "concept": "ee/control/feedback",
+      "prompt": "What does closing the loop buy?",
+      "answer": "Immunity to everything you failed to model - load, wear, temperature, a wrong gain."
+    },
+    {
+      "id": "ee-feedback-2",
+      "concept": "ee/control/feedback",
+      "prompt": "What does closing the loop cost?",
+      "answer": "The possibility of instability. An open-loop system cannot oscillate on its own; a closed one can."
+    },
+    {
+      "id": "ee-blockdiagram-1",
+      "concept": "ee/control/blockdiagram",
+      "prompt": "Why is loop gain the number that matters?",
+      "answer": "Tracking and disturbance rejection both improve with it, so almost every design question is how much of it you can have before the phase catches up."
+    },
+    {
+      "id": "ee-blockdiagram-2",
+      "concept": "ee/control/blockdiagram",
+      "prompt": "What does the sensitivity function describe?",
+      "answer": "How much a disturbance or a plant change still reaches the output - which falls as loop gain rises, and only where the loop still has gain."
+    },
+    {
+      "id": "ee-stability-1",
+      "concept": "ee/control/stability",
+      "prompt": "What is an oscillator, in control terms?",
+      "answer": "A loop returning something the same size as what went in and in phase with it. It is a control system doing exactly what it was told."
+    },
+    {
+      "id": "ee-stability-2",
+      "concept": "ee/control/stability",
+      "prompt": "What does BIBO stability mean for a linear system?",
+      "answer": "Every pole in the left half-plane, so the natural response decays rather than grows."
+    },
+    {
+      "id": "ee-rootlocus-1",
+      "concept": "ee/control/rootlocus",
+      "prompt": "What question does root locus answer that a stability check does not?",
+      "answer": "How much gain you have left before instability, and what the response looks like on the way there."
+    },
+    {
+      "id": "ee-rootlocus-2",
+      "concept": "ee/control/rootlocus",
+      "prompt": "What is being plotted?",
+      "answer": "The paths the closed-loop poles take through the s plane as the loop gain is swept from zero upward."
+    },
+    {
+      "id": "ee-margins-1",
+      "concept": "ee/control/margins",
+      "prompt": "Why is a merely stable design not shippable?",
+      "answer": "Components drift and delays get added late. Margin is the room those changes need, so a design with none fails in production."
+    },
+    {
+      "id": "ee-margins-2",
+      "concept": "ee/control/margins",
+      "prompt": "What do the two margins measure?",
+      "answer": "How much extra gain, and how much extra delay, the loop could take before it oscillates."
+    },
+    {
+      "id": "ee-pid-1",
+      "concept": "ee/control/pid",
+      "prompt": "What does the integral term fix?",
+      "answer": "The standing offset that proportional control always leaves, because proportional needs an error to produce any output at all."
+    },
+    {
+      "id": "ee-pid-2",
+      "concept": "ee/control/pid",
+      "prompt": "What are PID's two famous failure modes?",
+      "answer": "Integral windup once the actuator saturates, and the derivative term amplifying measurement noise straight into the output."
+    },
+    {
+      "id": "ee-statespace-1",
+      "concept": "ee/control/statespace",
+      "prompt": "What two questions does state space ask that a transfer function hides?",
+      "answer": "Whether the inputs can reach every state, and whether the outputs can see every state. A system failing either has behaviour you cannot control or cannot detect."
+    },
+    {
+      "id": "ee-statespace-2",
+      "concept": "ee/control/statespace",
+      "prompt": "Why use state space at all?",
+      "answer": "It handles many inputs and outputs without the algebra becoming unreadable, and it describes internal behaviour rather than only the input-output ratio."
+    },
+    {
+      "id": "ee-discrete-control-1",
+      "concept": "ee/control/discrete-control",
+      "prompt": "Why can a loop oscillate purely because of the sample rate?",
+      "answer": "Sampling and holding adds about half a sample period of delay on top of the computation, and that delay eats phase margin."
+    },
+    {
+      "id": "ee-discrete-control-2",
+      "concept": "ee/control/discrete-control",
+      "prompt": "What should choose the sample rate of a control loop?",
+      "answer": "The loop's bandwidth and the margin you need - not the convenience of the code that happens to be running."
+    },
+    {
+      "id": "ee-ac-1",
+      "concept": "ee/power/ac",
+      "prompt": "What does RMS mean physically?",
+      "answer": "The DC voltage that would heat a resistor by the same amount. It is the value ratings are written in."
+    },
+    {
+      "id": "ee-ac-2",
+      "concept": "ee/power/ac",
+      "prompt": "Why is confusing RMS and peak dangerous?",
+      "answer": "It is a factor of about 1.4 in the direction that exceeds ratings - and scopes show peak while datasheets quote RMS."
+    },
+    {
+      "id": "ee-three-phase-1",
+      "concept": "ee/power/three-phase",
+      "prompt": "Why is heavy machinery three-phase?",
+      "answer": "Because the instantaneous total power is constant rather than pulsing twice a cycle, so torque is steady and there is no vibration at twice mains frequency."
+    },
+    {
+      "id": "ee-three-phase-2",
+      "concept": "ee/power/three-phase",
+      "prompt": "Why can the neutral conductor be small or absent?",
+      "answer": "In a balanced three-phase load the return currents largely cancel, so there is little left for it to carry."
+    },
+    {
+      "id": "ee-powerfactor-1",
+      "concept": "ee/power/powerfactor",
+      "prompt": "What is reactive power doing?",
+      "answer": "Sloshing back and forth without delivering energy - while still heating every cable it flows through and still having to be generated."
+    },
+    {
+      "id": "ee-powerfactor-2",
+      "concept": "ee/power/powerfactor",
+      "prompt": "Why are industrial customers billed on apparent power?",
+      "answer": "Because the network has to be sized for the current it actually carries, not for the fraction of it doing work."
+    },
+    {
+      "id": "ee-transformer-1",
+      "concept": "ee/power/transformer",
+      "prompt": "Why is electricity distributed at high voltage?",
+      "answer": "The same power moves as less current, and loss goes as current squared. A transformer is what makes the conversion cheap at both ends."
+    },
+    {
+      "id": "ee-transformer-2",
+      "concept": "ee/power/transformer",
+      "prompt": "What do you get from a transformer besides a turns ratio?",
+      "answer": "Galvanic isolation - which is often the actual reason one is in the design."
+    },
+    {
+      "id": "ee-rectifier-1",
+      "concept": "ee/power/rectifier",
+      "prompt": "Why does a rectifier draw short tall current spikes?",
+      "answer": "The smoothing capacitor only recharges near each mains peak, so conduction happens in brief bursts rather than across the cycle."
+    },
+    {
+      "id": "ee-rectifier-2",
+      "concept": "ee/power/rectifier",
+      "prompt": "What is ripple?",
+      "answer": "The sag in the smoothed DC between recharges, set by load current, capacitance and the mains period."
+    },
+    {
+      "id": "ee-smps-1",
+      "concept": "ee/power/smps",
+      "prompt": "Why is a switching converter more efficient than a linear one?",
+      "answer": "It never drops the surplus voltage as heat. Loss comes from switching and conduction, not from the ratio between input and output."
+    },
+    {
+      "id": "ee-smps-2",
+      "concept": "ee/power/smps",
+      "prompt": "What do buck and boost have in common?",
+      "answer": "Both store energy in an inductor briefly and release it at a different voltage. The topology only changes when the storing and releasing happen."
+    },
+    {
+      "id": "ee-pwm-1",
+      "concept": "ee/power/pwm",
+      "prompt": "Why is PWM efficient?",
+      "answer": "The switch is always fully on or fully off and never lingers in the lossy middle, so the average is controlled without dissipating the difference."
+    },
+    {
+      "id": "ee-pwm-2",
+      "concept": "ee/power/pwm",
+      "prompt": "What do converters, motor drives and LED dimming share?",
+      "answer": "All three vary a duty cycle rather than a voltage, for the same reason: a saturated or off device dissipates almost nothing."
+    },
+    {
+      "id": "ee-motors-1",
+      "concept": "ee/power/motors",
+      "prompt": "Why does a stalled motor draw so much current?",
+      "answer": "There is no back EMF opposing the supply, so only the winding resistance limits it. That current is what sizes the drive."
+    },
+    {
+      "id": "ee-motors-2",
+      "concept": "ee/power/motors",
+      "prompt": "What sets a motor's no-load speed?",
+      "answer": "The speed at which its own generated back EMF nearly cancels the supply, leaving just enough current for friction."
+    },
+    {
+      "id": "ee-thermal-1",
+      "concept": "ee/power/thermal",
+      "prompt": "How is a thermal path like a circuit?",
+      "answer": "Temperature difference behaves like voltage and heat flow like current, through a chain of thermal resistances - close enough to design with."
+    },
+    {
+      "id": "ee-thermal-2",
+      "concept": "ee/power/thermal",
+      "prompt": "Why is a part's rating often misleading?",
+      "answer": "It is quoted at a case temperature nobody achieves, so the real limit sits at whichever interface in the chain was never specified."
+    },
+    {
+      "id": "ee-grid-1",
+      "concept": "ee/power/grid",
+      "prompt": "What is a distribution network designed around?",
+      "answer": "What happens when something shorts. Fault current must be big enough to trip protection quickly, and protection must be graded so only the nearest device opens."
+    },
+    {
+      "id": "ee-grid-2",
+      "concept": "ee/power/grid",
+      "prompt": "What is earthing actually for?",
+      "answer": "Turning a fault into a large current that trips something, instead of a live enclosure waiting for a person to touch it."
+    },
+    {
+      "id": "ee-fields-1",
+      "concept": "ee/rf/fields",
+      "prompt": "When does the circuit picture stop working?",
+      "answer": "When the thing being analysed is a noticeable fraction of a wavelength, or when energy travels through space rather than along a conductor."
+    },
+    {
+      "id": "ee-fields-2",
+      "concept": "ee/rf/fields",
+      "prompt": "What is a field good for that a voltage is not?",
+      "answer": "Describing what happens between conductors and beyond them, where there is no node to assign a potential to."
+    },
+    {
+      "id": "ee-maxwell-1",
+      "concept": "ee/rf/maxwell",
+      "prompt": "Which term made Maxwell's equations complete?",
+      "answer": "Displacement current - a changing electric field acting like a current. Without it a wave cannot sustain itself away from any charge."
+    },
+    {
+      "id": "ee-maxwell-2",
+      "concept": "ee/rf/maxwell",
+      "prompt": "Why does an antenna radiate rather than just store energy?",
+      "answer": "Because the two fields regenerate each other, so energy launched into the far field never comes back."
+    },
+    {
+      "id": "ee-txline-1",
+      "concept": "ee/rf/txline",
+      "prompt": "When does a wire become a transmission line?",
+      "answer": "When it is a noticeable fraction of a wavelength. Below that, lumped analysis is right; above it, the schematic and the behaviour part company."
+    },
+    {
+      "id": "ee-txline-2",
+      "concept": "ee/rf/txline",
+      "prompt": "What is characteristic impedance a property of?",
+      "answer": "The line's geometry and dielectric - not its length. It is the ratio of voltage to current in a wave travelling along it."
+    },
+    {
+      "id": "ee-reflection-rf-1",
+      "concept": "ee/rf/reflection-rf",
+      "prompt": "Where does reflected energy go?",
+      "answer": "Back to the source. That is why a badly mismatched amplifier can destroy itself rather than simply deliver less power."
+    },
+    {
+      "id": "ee-reflection-rf-2",
+      "concept": "ee/rf/reflection-rf",
+      "prompt": "What do VSWR, return loss and S11 have in common?",
+      "answer": "They are three ways of quoting the same reflection coefficient, differing only in units and convention."
+    },
+    {
+      "id": "ee-matching-1",
+      "concept": "ee/rf/matching",
+      "prompt": "Why is a matching network inherently narrowband?",
+      "answer": "It transforms one impedance into another using reactances, whose values depend on frequency. Wider bandwidth costs more components and more loss."
+    },
+    {
+      "id": "ee-matching-2",
+      "concept": "ee/rf/matching",
+      "prompt": "When is maximum power delivered to a load?",
+      "answer": "When the load impedance is the complex conjugate of the source impedance."
+    },
+    {
+      "id": "ee-antennas-1",
+      "concept": "ee/rf/antennas",
+      "prompt": "What does antenna gain mean?",
+      "answer": "Concentration, not amplification. It says where energy is pointed, relative to spreading it evenly in all directions."
+    },
+    {
+      "id": "ee-antennas-2",
+      "concept": "ee/rf/antennas",
+      "prompt": "Why is a small antenna at a low frequency always a compromise?",
+      "answer": "Because size is tied to wavelength by the need to present a workable impedance, so shrinking it costs efficiency, bandwidth, or both."
+    },
+    {
+      "id": "ee-propagation-1",
+      "concept": "ee/rf/propagation",
+      "prompt": "How does free-space loss scale?",
+      "answer": "With the square of distance and the square of frequency, because power spreads over a growing sphere and a higher-frequency antenna captures less of it."
+    },
+    {
+      "id": "ee-propagation-2",
+      "concept": "ee/rf/propagation",
+      "prompt": "Why can a link fail when the receiver moves a few centimetres?",
+      "answer": "Multipath - reflections arriving with different delays can cancel at one point and add at another, a fraction of a wavelength apart."
+    },
+    {
+      "id": "ee-modulation-1",
+      "concept": "ee/rf/modulation",
+      "prompt": "What is the unavoidable trade in choosing a modulation scheme?",
+      "answer": "Bits per symbol against required signal-to-noise ratio. Packing symbols closer together means noise confuses them sooner."
+    },
+    {
+      "id": "ee-modulation-2",
+      "concept": "ee/rf/modulation",
+      "prompt": "What three properties of a carrier can carry information?",
+      "answer": "Amplitude, frequency and phase - and most modern schemes vary two of them at once."
+    },
+    {
+      "id": "ee-linkbudget-1",
+      "concept": "ee/rf/linkbudget",
+      "prompt": "Why is a link budget the first calculation on a radio system?",
+      "answer": "It settles feasibility before any hardware exists, using only gains and losses in decibels, which makes the whole thing addition."
+    },
+    {
+      "id": "ee-linkbudget-2",
+      "concept": "ee/rf/linkbudget",
+      "prompt": "Which two terms do people usually leave out?",
+      "answer": "The receiver's noise figure, and the signal-to-noise ratio the demodulator actually needs to hit its error rate."
+    },
+    {
+      "id": "ee-emc-1",
+      "concept": "ee/rf/emc",
+      "prompt": "Where do unintended emissions actually come from?",
+      "answer": "Current loops and fast edges, not the frequencies you intended to generate - which is why the fixes are geometric."
+    },
+    {
+      "id": "ee-emc-2",
+      "concept": "ee/rf/emc",
+      "prompt": "Why is EMC cheaper to address before layout?",
+      "answer": "Because the fixes are loop area, return-path continuity and edge rate, and all three are decided by the placement and routing."
+    },
+    {
+      "id": "ee-schematic-1",
+      "concept": "ee/pcb/schematic",
+      "prompt": "What makes a schematic good, beyond being correct?",
+      "answer": "Readability: signals left to right, power up, ground down, blocks kept whole. Most serious errors are visible in a well-drawn one and invisible in an equivalent bad one."
+    },
+    {
+      "id": "ee-schematic-2",
+      "concept": "ee/pcb/schematic",
+      "prompt": "What does the schematic actually produce?",
+      "answer": "A netlist - the list of what connects to what, which is the only thing layout consumes."
+    },
+    {
+      "id": "ee-footprints-1",
+      "concept": "ee/pcb/footprints",
+      "prompt": "What is the commonest reason a board gets scrapped?",
+      "answer": "A wrong footprint: pad pitch, a mirrored part, or a pin-one marker that disagrees with the datasheet."
+    },
+    {
+      "id": "ee-footprints-2",
+      "concept": "ee/pcb/footprints",
+      "prompt": "What should a new footprint be checked against?",
+      "answer": "The manufacturer's recommended land pattern, drawing by drawing. It is dull work worth more than any simulation."
+    },
+    {
+      "id": "ee-stackup-1",
+      "concept": "ee/pcb/stackup",
+      "prompt": "What is the most important stackup decision?",
+      "answer": "Giving every signal layer an adjacent unbroken reference plane, because that plane is what the return current uses."
+    },
+    {
+      "id": "ee-stackup-2",
+      "concept": "ee/pcb/stackup",
+      "prompt": "What does the stackup determine besides cost?",
+      "answer": "Track impedance and how well the power and ground planes couple to each other."
+    },
+    {
+      "id": "ee-returnpath-1",
+      "concept": "ee/pcb/returnpath",
+      "prompt": "Where does high-frequency return current flow?",
+      "answer": "Directly beneath the signal track, because that path has the smallest loop and therefore the lowest inductance - not by the shortest route."
+    },
+    {
+      "id": "ee-returnpath-2",
+      "concept": "ee/pcb/returnpath",
+      "prompt": "Why is slotting a ground plane a change to every signal crossing it?",
+      "answer": "The return has to detour around the slot, which enlarges the loop and turns the track into an antenna."
+    },
+    {
+      "id": "ee-decoupling-1",
+      "concept": "ee/pcb/decoupling",
+      "prompt": "Why does decoupling capacitor placement beat its value?",
+      "answer": "Because what matters is the inductance of the loop from capacitor to pin and back through the plane, and that is geometry."
+    },
+    {
+      "id": "ee-decoupling-2",
+      "concept": "ee/pcb/decoupling",
+      "prompt": "What is a decoupling capacitor actually for?",
+      "answer": "Supplying current a chip demands in nanoseconds, which cannot arrive in time through inches of supply inductance."
+    },
+    {
+      "id": "ee-impedance-pcb-1",
+      "concept": "ee/pcb/impedance-pcb",
+      "prompt": "What sets a track's impedance?",
+      "answer": "Its width, its height above the reference plane, and the dielectric between - which is why the stackup and the routing cannot be decided separately."
+    },
+    {
+      "id": "ee-impedance-pcb-2",
+      "concept": "ee/pcb/impedance-pcb",
+      "prompt": "Why must a differential pair be routed together and length-matched?",
+      "answer": "Because its impedance depends on the coupling between the two tracks, and a skew between them converts differential signal into common-mode noise."
+    },
+    {
+      "id": "ee-grounding-1",
+      "concept": "ee/pcb/grounding",
+      "prompt": "What is wrong with treating ground as a potential?",
+      "answer": "It is a conductor with impedance. Every current in it makes a voltage, and something else measures that voltage as noise."
+    },
+    {
+      "id": "ee-grounding-2",
+      "concept": "ee/pcb/grounding",
+      "prompt": "When is splitting a ground plane right?",
+      "answer": "In the narrow case of isolating a data converter's domains, and almost nowhere else that the folklore gets applied."
+    },
+    {
+      "id": "ee-dfm-1",
+      "concept": "ee/pcb/dfm",
+      "prompt": "Why do design rules belong to a supplier rather than a tool?",
+      "answer": "Because they encode one factory's actual capability. A tool's defaults describe nobody's process."
+    },
+    {
+      "id": "ee-dfm-2",
+      "concept": "ee/pcb/dfm",
+      "prompt": "Give a way a correct board can still be unbuildable.",
+      "answer": "Pads too close for the stencil, tracks below the fabricator's minimum, or a missing thermal relief so a joint never reaches soldering temperature."
+    },
+    {
+      "id": "ee-bringup-1",
+      "concept": "ee/pcb/bringup",
+      "prompt": "Why is bring-up done in a fixed order?",
+      "answer": "So each step can only fail one way. Rails before parts are fitted, clocks before firmware, one subsystem at a time."
+    },
+    {
+      "id": "ee-bringup-2",
+      "concept": "ee/pcb/bringup",
+      "prompt": "Why is powering a new board fully a bad first move?",
+      "answer": "One fault produces a dozen symptoms and none of them names it, so you learn less than a rail-by-rail check would have told you."
+    },
+    {
+      "id": "ee-mcu-1",
+      "concept": "ee/embedded/mcu",
+      "prompt": "What are you mostly buying in a microcontroller?",
+      "answer": "The peripherals. The core is usually the least distinctive part of the chip."
+    },
+    {
+      "id": "ee-mcu-2",
+      "concept": "ee/embedded/mcu",
+      "prompt": "What does the software constraint look like?",
+      "answer": "Kilobytes of RAM, usually no memory protection, and a heap that is more often a mistake than a tool."
+    },
+    {
+      "id": "ee-registers-1",
+      "concept": "ee/embedded/registers",
+      "prompt": "Why must peripheral accesses be volatile?",
+      "answer": "Because the value can change without your code touching it, and a write can have side effects - so the compiler must not cache, reorder or delete the access."
+    },
+    {
+      "id": "ee-registers-2",
+      "concept": "ee/embedded/registers",
+      "prompt": "What makes a memory-mapped register unlike memory?",
+      "answer": "Reading it can change it, and writing the same value twice can do something twice."
+    },
+    {
+      "id": "ee-gpio-1",
+      "concept": "ee/embedded/gpio",
+      "prompt": "What is the usual cause of 'the hardware is dead' on a new board?",
+      "answer": "A pin left in its reset state or muxed to the wrong internal function - which is why configuration is worth reading back."
+    },
+    {
+      "id": "ee-gpio-2",
+      "concept": "ee/embedded/gpio",
+      "prompt": "What has to be configured on a pin before it is used?",
+      "answer": "Direction, pull-up or pull-down, drive strength, and which peripheral it is connected to."
+    },
+    {
+      "id": "ee-interrupts-1",
+      "concept": "ee/embedded/interrupts",
+      "prompt": "What is the rule that keeps interrupt-driven systems alive?",
+      "answer": "A handler does the minimum and hands the rest to the main loop, because it runs concurrently with everything else."
+    },
+    {
+      "id": "ee-interrupts-2",
+      "concept": "ee/embedded/interrupts",
+      "prompt": "What does an interrupt buy over polling?",
+      "answer": "Response in microseconds without a loop spending its time asking. The cost is concurrency you now have to reason about."
+    },
+    {
+      "id": "ee-timers-1",
+      "concept": "ee/embedded/timers",
+      "prompt": "Why move timing out of software and into a timer?",
+      "answer": "It is the difference between jitter in microseconds and jitter in milliseconds, because the CPU is no longer in the path."
+    },
+    {
+      "id": "ee-timers-2",
+      "concept": "ee/embedded/timers",
+      "prompt": "What is input capture for?",
+      "answer": "Recording the counter value at the instant a pin changes, which measures an external event's timing without software latency in the way."
+    },
+    {
+      "id": "ee-adc-1",
+      "concept": "ee/embedded/adc",
+      "prompt": "Why is a reading only as good as the reference?",
+      "answer": "The converter reports a fraction of the reference, so the reference's accuracy is the reading's accuracy and its noise is the reading's noise."
+    },
+    {
+      "id": "ee-adc-2",
+      "concept": "ee/embedded/adc",
+      "prompt": "Why does a high-impedance source give plausible but wrong readings?",
+      "answer": "A sampling converter briefly connects a capacitor to the pin; without settling time or a buffer, the capacitor never reaches the true voltage."
+    },
+    {
+      "id": "ee-serial-1",
+      "concept": "ee/embedded/serial",
+      "prompt": "What does UART's lack of a clock cost?",
+      "answer": "Both ends have to agree on the rate in advance, and drift between them eventually corrupts bytes."
+    },
+    {
+      "id": "ee-serial-2",
+      "concept": "ee/embedded/serial",
+      "prompt": "What is I2C's characteristic failure?",
+      "answer": "A stuck bus - a device holding the data line low - which only a power cycle or a manual burst of clocks will clear."
+    },
+    {
+      "id": "ee-rtos-1",
+      "concept": "ee/embedded/rtos",
+      "prompt": "What does real-time actually mean?",
+      "answer": "Predictable, not fast. Ten milliseconds every single time beats one millisecond on average with an occasional hundred."
+    },
+    {
+      "id": "ee-rtos-2",
+      "concept": "ee/embedded/rtos",
+      "prompt": "What is priority inversion?",
+      "answer": "A low-priority task holding a lock stalls a high-priority one, so the deadline is missed for a reason no analysis of either task alone predicts."
+    },
+    {
+      "id": "ee-power-budget-1",
+      "concept": "ee/embedded/power-budget",
+      "prompt": "What decides a battery device's life?",
+      "answer": "How deeply it sleeps and how briefly it wakes - not how efficiently it computes while awake."
+    },
+    {
+      "id": "ee-power-budget-2",
+      "concept": "ee/embedded/power-budget",
+      "prompt": "Name a trap that quietly keeps a device awake.",
+      "answer": "A peripheral clock left enabled, a floating input drawing current through its input stage, or an attached debugger blocking the deepest sleep mode."
+    },
+    {
+      "id": "ee-debugging-fw-1",
+      "concept": "ee/embedded/debugging-fw",
+      "prompt": "What is the fastest skill to acquire in firmware debugging?",
+      "answer": "Reading the fault handler's stacked registers to find the instruction that faulted, rather than guessing from symptoms."
+    },
+    {
+      "id": "ee-debugging-fw-2",
+      "concept": "ee/embedded/debugging-fw",
+      "prompt": "Why is a spare pin worth more than it looks?",
+      "answer": "Toggling it times a section with no console and no halt, which is often the only measurement that does not disturb what you are chasing."
+    }
+  ],
+  "exams": [
+    {
+      "id": "circuits",
+      "name": "Circuit analysis",
+      "blurb": "voltage, current, and the two laws everything else rests on",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/circuits/charge",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/ohm",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/kirchhoff",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/thevenin",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/power",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/capacitance",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/inductance",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/transients",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/phasors",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/resonance",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "analog",
+      "name": "Analog electronics",
+      "blurb": "what a transistor actually does, and why feedback is the whole trick",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/analog/semiconductor",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/analog/diode",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/analog/bjt",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/analog/mosfet",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/analog/biasing",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/analog/smallsignal",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/analog/opamp",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/analog/feedback-amp",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/ohm",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/phasors",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "digital",
+      "name": "Digital logic",
+      "blurb": "gates, clocks, and the machine underneath the machine",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/digital/boolean",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/digital/gates",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/digital/combinational",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/digital/karnaugh",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        },
+        {
+          "concept": "ee/digital/sequential",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/digital/fsm",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/digital/timing",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/digital/memory-digital",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/digital/hdl",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/analog/mosfet",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "signals",
+      "name": "Signals and systems",
+      "blurb": "linearity, convolution, and the two domains",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/signals/signals",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/lti",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/convolution",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/fourier-series",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/fourier-transform",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/laplace",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/transfer",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/bode",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/sampling",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/filters",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "dsp",
+      "name": "Digital signal processing",
+      "blurb": "the same mathematics, once time is a list of numbers",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/dsp/discrete",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/dsp/ztransform",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/dsp/dft",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/dsp/window",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/dsp/fir-iir",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/dsp/design-filter",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/dsp/quantisation",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/dsp/resample",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/sampling",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/convolution",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/fourier-transform",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "name": "Control systems",
+      "blurb": "feedback, and why it steadies one loop and rings another",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/control/feedback",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/control/blockdiagram",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/control/stability",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/control/rootlocus",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        },
+        {
+          "concept": "ee/control/margins",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/control/pid",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/control/statespace",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        },
+        {
+          "concept": "ee/control/discrete-control",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/laplace",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/transfer",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/signals/bode",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "power",
+      "name": "Power and machines",
+      "blurb": "moving energy rather than information",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/power/ac",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/three-phase",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/powerfactor",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/transformer",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/rectifier",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/smps",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/pwm",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/motors",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/thermal",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/grid",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        },
+        {
+          "concept": "ee/circuits/power",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "rf",
+      "name": "Radio and electromagnetics",
+      "blurb": "fields, lines, and the point where a wire stops being a wire",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/rf/fields",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/maxwell",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/txline",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/reflection-rf",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/matching",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/antennas",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/propagation",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/modulation",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/linkbudget",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/emc",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "pcb",
+      "name": "PCB design",
+      "blurb": "the schematic is the easy half",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/pcb/schematic",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/pcb/footprints",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/pcb/stackup",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/pcb/returnpath",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/pcb/decoupling",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/pcb/impedance-pcb",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/pcb/grounding",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/pcb/dfm",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        },
+        {
+          "concept": "ee/pcb/bringup",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/rf/emc",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        },
+        {
+          "concept": "ee/power/thermal",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "embedded",
+      "name": "Embedded firmware",
+      "blurb": "code with a deadline and no operating system to hide behind",
+      "group": "Hardware and electronics",
+      "concepts": [
+        {
+          "concept": "ee/embedded/mcu",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/embedded/registers",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/embedded/gpio",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/embedded/interrupts",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/embedded/timers",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/embedded/adc",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/embedded/serial",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/embedded/rtos",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "ee/embedded/power-budget",
+          "weight": "common",
+          "papers_in_ten": 5,
+          "formats": []
+        },
+        {
+          "concept": "ee/embedded/debugging-fw",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    }
+  ]
+}

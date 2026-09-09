@@ -31,9 +31,15 @@ import org.json.JSONObject
  *    with the app and runs offline, so a screenshot never leaves the phone to
  *    become text. That matters more here than in most apps: a screenshot is
  *    whatever was on somebody's screen.
+ *
+ * The third job — turning speech into a transcript — lives next door in
+ * [Speech], for the same reason and on the same boundary.
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
+
+    /** Sound into words. See [Speech]. */
+    private var speech: Speech? = null
 
     /** The image the app was opened with, if it was opened by a share. */
     private var shared: Uri? = null
@@ -89,6 +95,39 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        // The voice channel. Separate from the shot channel because they are
+        // separate perceptions with separate lifetimes: a share arrives once at
+        // launch, and a recogniser is started and stopped by a finger.
+        val voice = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/voice",
+        )
+        val speech = Speech(this, voice)
+        this.speech = speech
+        voice.setMethodCallHandler { call, result -> speech.handle(call, result) }
+    }
+
+    /** The reply to the microphone dialog, which only [Speech] asks for. */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        results: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, results)
+        speech?.onPermission(requestCode, results)
+    }
+
+    /**
+     * **The recogniser is released with the activity, not left running.**
+     * A `SpeechRecognizer` holds the microphone, and one that outlives the
+     * screen that started it is an app quietly listening — which is the exact
+     * thing this product refuses to do.
+     */
+    override fun onDestroy() {
+        speech?.release()
+        speech = null
+        super.onDestroy()
     }
 
     /**

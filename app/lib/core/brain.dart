@@ -77,6 +77,11 @@ typedef _WithTextD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>);
 typedef _AtLocalC = Pointer<Utf8> Function(Pointer<Void>, Double, Int16);
 typedef _AtLocalD = Pointer<Utf8> Function(Pointer<Void>, double, int);
 
+/// `(handle, now_ms, minutes, utc_offset_minutes)` — the companion's check-in.
+typedef _CheckInC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Uint32, Int16);
+typedef _CheckInD = Pointer<Utf8> Function(Pointer<Void>, double, int, int);
+
 /// `(handle, op_id, at_ms, days, hour, minutes)` — the routine op builder, and
 /// the only export with a shape nothing else shares.
 typedef _RoutineOpC =
@@ -98,6 +103,32 @@ typedef _RoutineOpD =
       int,
     );
 
+/// `(handle, op_id, at_ms, exam, sitting_on_ms)` — the goal op builder. Two
+/// times on one call, and they mean different things: `at_ms` is when the
+/// reader said it, `sitting_on_ms` is the day they sit the exam.
+typedef _GoalOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Double,
+    );
+typedef _GoalOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      double,
+    );
+
+/// `(handle, a, b)` — a query that takes two strings and no clock.
+typedef _TwoTextC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+typedef _TwoTextD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+
 typedef _TextAtC = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double);
 typedef _TextAtD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double);
 
@@ -105,6 +136,46 @@ typedef _OpC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Pointer<Utf8>);
 typedef _OpD =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, Pointer<Utf8>);
+
+/// `(handle, op_id, at_ms, a, b)` — an op builder that names two things: a
+/// note and its title, or a note and one of its blocks.
+typedef _TwoTextOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _TwoTextOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+
+/// `(handle, op_id_prefix, at_ms, note_id, text, fresh_ids_json)` — the one
+/// call an editor makes. See [Brain.saveNote].
+typedef _SaveNoteC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _SaveNoteD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
 
 typedef _ReviewC =
     Pointer<Utf8> Function(
@@ -227,6 +298,22 @@ class Brain {
   /// touched nothing has no sky. It does not mean the content failed to load.
   String mapNodes(DateTime now) => _at('brain_map_nodes', now);
 
+  /// Every curated edge, for drawing the map.
+  ///
+  /// **The other half of [mapNodes].** That one answers only concepts this
+  /// reader has touched, which is a scrapbook rather than a map, so the shape
+  /// of the world comes from here. Takes no time, because the shape of a
+  /// syllabus is not a fact about a moment.
+  String mapEdges() => _plain('brain_map_edges');
+
+  /// Why the repeatedly-failed cards are being failed, with the missing
+  /// prerequisites **named**.
+  ///
+  /// The sentence this product exists to say. Empty until something has been
+  /// failed enough times to be worth explaining, which is the usual answer and
+  /// is not a gap.
+  String diagnose(DateTime now) => _at('brain_diagnose', now);
+
   /// The review queue, each card ready to be asked.
   String dueCards(DateTime now) => _at('brain_due_cards', now);
 
@@ -273,6 +360,44 @@ class Brain {
   /// Captures waiting to be dealt with.
   String inbox() => _plain('brain_inbox');
 
+  /// What a stretch of prose names, and what is **newly** named by it.
+  ///
+  /// **The half of voice that makes it a feature rather than a dictaphone.**
+  /// Called live, on a partial transcript, while somebody is still speaking, so
+  /// a concept lights up before they finish the sentence.
+  ///
+  /// Pass the **whole** partial every time, never the tail: recognisers revise,
+  /// `bays` becomes `Bayes` two words later, and a matcher fed only the new
+  /// words would have missed it and would never look again. [known] is what the
+  /// surface has already been told about, so the reply can say what is new
+  /// without the surface diffing two lists — and a concept, once named, stays
+  /// named even if a later revision takes the words away.
+  String heard(String said, List<String> known) =>
+      _twoText('brain_heard', said, jsonEncode(known));
+
+  /// A transcript, cleaned up the way the speaker would have typed it.
+  ///
+  /// Fillers out, a repeated word collapsed, a concept's real spelling restored
+  /// **only** where the difference is spelling alone, a capital at the front and
+  /// a full stop at the end. Nothing else: replacing what somebody said with
+  /// what the syllabus calls it would be a product editing their own thought.
+  String polish(String said) => _withText('brain_polish', said);
+
+  /// Every note, newest work first.
+  String notes() => _plain('brain_notes');
+
+  /// One note: its markdown, its blocks, its links, its tags, its backlinks.
+  ///
+  /// Answers the JSON `null` for a note that does not exist, which is a real
+  /// answer rather than a failure.
+  String notePage(String noteId) => _withText('brain_note_page', noteId);
+
+  /// Titles that are linked to and have not been written.
+  ///
+  /// Obsidian's unresolved links, and here also a writing prompt: a name
+  /// somebody reached for is a note they already believe should exist.
+  String wantedNotes() => _plain('brain_wanted_notes');
+
   /// Records that the reader has just read about something.
   ///
   /// **How reading lights a star.** The shallowest depth (`Seen`), by way of a
@@ -302,6 +427,42 @@ class Brain {
   /// set, which the app can be measured against - not a counter the app holds
   /// over them and not something that can be broken. See ADR-0015.
   String routine() => _plain('brain_routine');
+
+  /// The companion: one thing worth saying, and what to do with `minutes`.
+  ///
+  /// **The sentence arrives already written.** Nothing here waits on a model
+  /// and nothing is composed on this side — the core decides both what is worth
+  /// noticing and how to word it, so three surfaces cannot tell somebody three
+  /// different stories about the same evidence (ADR-0015).
+  ///
+  /// `said` is null most of the time, and that is correct rather than a
+  /// failure: a companion with nothing to say should say nothing.
+  String checkIn(DateTime now, int minutes) => _take(
+    'brain_check_in',
+    _lib.lookupFunction<_CheckInC, _CheckInD>('brain_check_in')(
+      _handle,
+      now.millisecondsSinceEpoch.toDouble(),
+      minutes,
+      now.timeZoneOffset.inMinutes,
+    ),
+  );
+
+  /// What the exam looks like from here, assuming no further study.
+  ///
+  /// Every number is a **floor** from the forgetting curve, never a forecast
+  /// about the person — see ADR-0029. Leads with what is already held and about
+  /// to be lost, which is the honest form of urgency: it moves only when the
+  /// reader does, unlike a countdown that grows more frightening every morning
+  /// whether or not anything changed.
+  String outlook(DateTime now) => _at('brain_outlook', now);
+
+  /// The four calibrations — session length, leech threshold, weekly intake,
+  /// overall recall.
+  ///
+  /// Each null until there is enough history to be true, and **a surface must
+  /// draw the absence rather than a default**: a fitted number and a guess look
+  /// identical once they are on a screen.
+  String calibration() => _plain('brain_calibration');
 
   /// What that routine came to: the promise joined to the record.
   ///
@@ -380,6 +541,65 @@ class Brain {
   void dismissFeature(String feature, DateTime at) =>
       append(_buildOp('brain_feature_dismissed_op', feature, at));
 
+  /// Records the notice the check-in just showed, so it is not said again.
+  ///
+  /// **The other half of [checkIn], and not optional.** The core will not
+  /// repeat an observation it knows has been heard, and it learns that only
+  /// from this op. A screen that draws `said` without recording `notice` gets
+  /// the same sentence every morning for ever, which is how a remark becomes
+  /// nagging.
+  ///
+  /// Written when the notice is *shown*, never when it is dismissed: one
+  /// hearing is the rule, and somebody who scrolls past mid-sentence has still
+  /// heard it.
+  void noticeShown(String notice, DateTime at) =>
+      append(_buildOp('brain_notice_shown_op', notice, at));
+
+  /// Records how the reader wants to be spoken to: `plain`, `warm` or `roast`.
+  ///
+  /// **Said, never inferred.** Tone changes the wording and never which notice
+  /// fires — the evidence is the same either way, and a companion that softened
+  /// what it noticed would be lying politely. See ADR-0015.
+  void chooseTone(String tone, DateTime at) =>
+      append(_buildOp('brain_tone_chosen_op', tone, at));
+
+  /// Names the day an exam is sat (`GoalSet`).
+  ///
+  /// **The only thing that gives [outlook] a horizon.** Until this is recorded
+  /// the outlook answers `has_date: false` and every number in it is zero,
+  /// which is the honest answer rather than an empty one: a horizon nobody
+  /// named is not a horizon, and decay measured against a date the reader never
+  /// gave would be a deadline the app invented for them.
+  ///
+  /// [sittingOn] is an instant, unlike the hour in [setRoutine]. The difference
+  /// is the point — a routine is a fact about a life and survives travel, an
+  /// exam sitting is a moment and does not move when the reader does.
+  void setGoal({
+    required String exam,
+    required DateTime sittingOn,
+    required DateTime at,
+  }) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> cExam = exam.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_goal_set_op',
+          _lib.lookupFunction<_GoalOpC, _GoalOpD>('brain_goal_set_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            cExam,
+            sittingOn.millisecondsSinceEpoch.toDouble(),
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(cExam);
+    }
+  }
+
   /// Records when the reader means to work.
   ///
   /// **The honest form of a habit feature.** It says when somebody is willing to
@@ -414,6 +634,78 @@ class Brain {
       calloc.free(opId);
       calloc.free(cDays);
     }
+  }
+
+  /// Starts an empty, untitled note and answers its id.
+  ///
+  /// The id is minted here, like every other id in this app, because it has to
+  /// exist before the op that carries it (ADR-0005).
+  String createNote(DateTime at) {
+    final String note = 'note-${mintOpId()}';
+    append(_buildOp('brain_note_created_op', note, at));
+    return note;
+  }
+
+  /// Names a note. A blank title is refused by the core — leave it untitled.
+  void titleNote({
+    required String noteId,
+    required String title,
+    required DateTime at,
+  }) => append(_twoTextOp('brain_note_titled_op', noteId, title, at));
+
+  /// Saves a whole note, and answers how many ops that took.
+  ///
+  /// **The surface never decides what a block is.** It hands over the text the
+  /// reader typed; the core runs it through the same markdown parser and the
+  /// same reconciliation that everything else uses, and answers the ops. That
+  /// is what keeps a block's id stable across edits to its neighbours (I-7),
+  /// which is what keeps a highlight or a card anchored to the third paragraph
+  /// when somebody rewrites the first.
+  ///
+  /// **Zero is the usual answer and is not a failure.** A save that changes
+  /// nothing writes nothing, so an idle autosave costs one call and no ops.
+  ///
+  /// Block ids are minted here and only drawn on when a genuinely new block
+  /// appears. The pool is deliberately generous: running out is an error naming
+  /// the shortfall, and there is no reason to meet it exactly.
+  int saveNote({
+    required String noteId,
+    required String text,
+    required DateTime at,
+  }) {
+    final int room = _blocksAtMost(text) + 8;
+    final List<String> fresh = <String>[
+      for (int i = 0; i < room; i++) 'blk-${mintOpId()}',
+    ];
+    final Pointer<Utf8> prefix = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    final Pointer<Utf8> body = text.toNativeUtf8();
+    final Pointer<Utf8> pool = jsonEncode(fresh).toNativeUtf8();
+    final String built;
+    try {
+      built = _take(
+        'brain_note_save_ops',
+        _lib.lookupFunction<_SaveNoteC, _SaveNoteD>('brain_note_save_ops')(
+          _handle,
+          prefix,
+          at.millisecondsSinceEpoch.toDouble(),
+          note,
+          body,
+          pool,
+        ),
+      );
+    } finally {
+      calloc.free(prefix);
+      calloc.free(note);
+      calloc.free(body);
+      calloc.free(pool);
+    }
+
+    final List<Map<String, dynamic>> ops = committedOps(built);
+    for (final Map<String, dynamic> op in ops) {
+      append(jsonEncode(op));
+    }
+    return ops.length;
   }
 
   /// Releases the handle. After this the object is unusable.
@@ -465,6 +757,20 @@ class Brain {
     ),
   );
 
+  String _twoText(String name, String a, String b) {
+    final Pointer<Utf8> first = a.toNativeUtf8();
+    final Pointer<Utf8> second = b.toNativeUtf8();
+    try {
+      return _take(
+        name,
+        _lib.lookupFunction<_TwoTextC, _TwoTextD>(name)(_handle, first, second),
+      );
+    } finally {
+      calloc.free(first);
+      calloc.free(second);
+    }
+  }
+
   String _textAt(String name, String text, DateTime now) {
     final Pointer<Utf8> arg = text.toNativeUtf8();
     try {
@@ -478,6 +784,28 @@ class Brain {
       );
     } finally {
       calloc.free(arg);
+    }
+  }
+
+  String _twoTextOp(String name, String a, String b, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> first = a.toNativeUtf8();
+    final Pointer<Utf8> second = b.toNativeUtf8();
+    try {
+      return _take(
+        name,
+        _lib.lookupFunction<_TwoTextOpC, _TwoTextOpD>(name)(
+          _handle,
+          opId,
+          at.millisecondsSinceEpoch.toDouble(),
+          first,
+          second,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(first);
+      calloc.free(second);
     }
   }
 
@@ -553,6 +881,17 @@ String mintOpId() {
 }
 
 final Random _random = Random.secure();
+
+/// The most blocks [Brain.saveNote]'s text could possibly become.
+///
+/// Every block is at least one non-blank line — a paragraph of soft-wrapped
+/// lines is one block, a fenced code sample of ten lines is one block — so
+/// counting the non-blank lines can only over-count, which is the safe
+/// direction. **This is a ceiling, not a parse.** The surface does not decide
+/// what a block is and must not start: that is the core's, and a second opinion
+/// about it here is exactly how the two would drift.
+int _blocksAtMost(String text) =>
+    text.split('\n').where((String line) => line.trim().isNotEmpty).length;
 
 /// Pulls the committed ops out of what [Brain.review] returned, for a caller
 /// that wants to know what was written.

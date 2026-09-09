@@ -97,6 +97,15 @@ pub struct Line {
     /// The markdown source, with the marker that identified it removed but
     /// every inline mark left alone.
     pub text: String,
+    /// The line exactly as it was typed - marker, indent and fences included.
+    ///
+    /// [`text`](Self::text) is what the words *are*; this is what the reader
+    /// wrote. **A block is stored as its source**, so a note that goes through
+    /// the log and comes back is the note that was typed. Storing the stripped
+    /// text instead loses every `#`, `- ` and `> ` the moment an editor reloads
+    /// a note - silently, and with nothing in the core able to notice, because
+    /// the kind that identified the marker is not carried by the op.
+    pub source: String,
     /// How deep it sits. The parent is the nearest earlier line with a smaller
     /// depth.
     pub depth: u16,
@@ -130,21 +139,25 @@ pub fn parse(source: &str) -> Vec<Line> {
     // What the current paragraph or quote has collected so far, and at what
     // depth it started.
     let mut held: Vec<String> = Vec::new();
+    let mut held_source: Vec<String> = Vec::new();
     let mut held_kind = Kind::Paragraph;
     let mut held_depth: u16 = 0;
 
-    let mut fence: Option<(String, String, u16)> = None;
+    // The line that opened the fence rides along: the markers are not in
+    // `text`, and only this module knows which one opened the block.
+    let mut fence: Option<(String, String, u16, String)> = None;
     let mut fenced: Vec<String> = Vec::new();
 
     for raw in source.lines() {
         // Inside a fence, nothing is interpreted. That is the point of a fence,
         // and a parser that reads a `#` in a code sample as a heading is the
         // classic way to mangle somebody's notes.
-        if let Some((marker, info, depth)) = &fence {
+        if let Some((marker, info, depth, open)) = &fence {
             if raw.trim_start().starts_with(marker.as_str()) {
                 out.push(Line {
                     kind: Kind::Code(info.clone()),
                     text: fenced.join("\n"),
+                    source: fenced_source(open, &fenced, Some(raw)),
                     depth: *depth,
                 });
                 fenced.clear();
@@ -159,19 +172,19 @@ pub fn parse(source: &str) -> Vec<Line> {
         let line = raw.trim();
 
         if line.is_empty() {
-            flush(&mut out, &mut held, &mut held_kind, held_depth);
+            flush(&mut out, &mut held, &mut held_source, &mut held_kind, held_depth);
             continue;
         }
 
         if let Some(marker) = opens_fence(line) {
-            flush(&mut out, &mut held, &mut held_kind, held_depth);
+            flush(&mut out, &mut held, &mut held_source, &mut held_kind, held_depth);
             let info = line[marker.len()..].trim().to_owned();
-            fence = Some((marker, info, depth(section, indent)));
+            fence = Some((marker, info, depth(section, indent), raw.trim_end().to_owned()));
             continue;
         }
 
         if let Some(level) = heading_level(line) {
-            flush(&mut out, &mut held, &mut held_kind, held_depth);
+            flush(&mut out, &mut held, &mut held_source, &mut held_kind, held_depth);
             // A heading sits one level shallower than its own contents, so
             // `# A` at depth 0 owns everything at depth 1 until the next `# `.
             let at = u16::from(level) - 1;
@@ -179,66 +192,112 @@ pub fn parse(source: &str) -> Vec<Line> {
             out.push(Line {
                 kind: Kind::Heading(level),
                 text: line[usize::from(level) + 1..].trim().to_owned(),
+                source: raw.trim_end().to_owned(),
                 depth: at.min(MAX_DEPTH),
             });
             continue;
         }
 
         if is_divider(line) {
-            flush(&mut out, &mut held, &mut held_kind, held_depth);
+            flush(&mut out, &mut held, &mut held_source, &mut held_kind, held_depth);
             out.push(Line {
                 kind: Kind::Divider,
                 text: String::new(),
+                source: raw.trim_end().to_owned(),
                 depth: depth(section, indent),
             });
             continue;
         }
 
         if let Some((kind, rest)) = list_item(line) {
-            flush(&mut out, &mut held, &mut held_kind, held_depth);
-            out.push(Line { kind, text: rest.to_owned(), depth: depth(section, indent) });
+            flush(&mut out, &mut held, &mut held_source, &mut held_kind, held_depth);
+            out.push(Line {
+                kind,
+                text: rest.to_owned(),
+                source: raw.trim_end().to_owned(),
+                depth: depth(section, indent),
+            });
             continue;
         }
 
         if let Some(rest) = line.strip_prefix('>') {
             let at = depth(section, indent);
             if held_kind != Kind::Quote || held_depth != at {
-                flush(&mut out, &mut held, &mut held_kind, held_depth);
+                flush(&mut out, &mut held, &mut held_source, &mut held_kind, held_depth);
                 held_kind = Kind::Quote;
                 held_depth = at;
             }
             held.push(rest.trim().to_owned());
+            held_source.push(raw.trim_end().to_owned());
             continue;
         }
 
         let at = depth(section, indent);
         if held_kind != Kind::Paragraph || held_depth != at {
-            flush(&mut out, &mut held, &mut held_kind, held_depth);
+            flush(&mut out, &mut held, &mut held_source, &mut held_kind, held_depth);
             held_kind = Kind::Paragraph;
             held_depth = at;
         }
         held.push(line.to_owned());
+        held_source.push(raw.trim_end().to_owned());
     }
 
     // An unterminated fence is a document somebody is still typing, not an
     // error. Keep what is in it rather than dropping the tail of their note.
-    if let Some((_, info, depth)) = fence {
-        out.push(Line { kind: Kind::Code(info), text: fenced.join("\n"), depth });
+    if let Some((_, info, depth, open)) = fence {
+        out.push(Line {
+            kind: Kind::Code(info),
+            text: fenced.join("\n"),
+            source: fenced_source(&open, &fenced, None),
+            depth,
+        });
     }
-    flush(&mut out, &mut held, &mut held_kind, held_depth);
+    flush(&mut out, &mut held, &mut held_source, &mut held_kind, held_depth);
 
     out
 }
 
 /// Emits whatever the paragraph or quote buffer holds, and empties it.
-fn flush(out: &mut Vec<Line>, held: &mut Vec<String>, kind: &mut Kind, depth: u16) {
+fn flush(
+    out: &mut Vec<Line>,
+    held: &mut Vec<String>,
+    held_source: &mut Vec<String>,
+    kind: &mut Kind,
+    depth: u16,
+) {
     if held.is_empty() {
+        held_source.clear();
         *kind = Kind::Paragraph;
         return;
     }
-    out.push(Line { kind: kind.clone(), text: held.join("\n"), depth });
+    out.push(Line {
+        kind: kind.clone(),
+        text: held.join("\n"),
+        source: held_source.join("\n"),
+        depth,
+    });
     held.clear();
+    held_source.clear();
     *kind = Kind::Paragraph;
+}
+
+/// A fenced block put back together: the line that opened it, the body, and the
+/// line that closed it.
+///
+/// [`Kind::Code`] carries the code alone, which is what anybody counting or
+/// drawing it wants and is not what an editor needs back. `close` is `None` for
+/// a fence somebody is still typing.
+fn fenced_source(open: &str, body: &[String], close: Option<&str>) -> String {
+    let mut out = String::from(open);
+    for line in body {
+        out.push('\n');
+        out.push_str(line.trim_end());
+    }
+    if let Some(close) = close {
+        out.push('\n');
+        out.push_str(close.trim_end());
+    }
+    out
 }
 
 /// Depth of a non-heading line: inside its section, plus its own indent.
@@ -447,6 +506,43 @@ pub fn plain(text: &str) -> String {
     }
 
     out.trim().to_owned()
+}
+
+/// Puts stored blocks back together into the document they came from.
+///
+/// A block holds its own [`Line::source`], so the only question left here is
+/// what goes *between* two of them: a blank line separates paragraphs, headings
+/// and fenced code, and consecutive list items stay adjacent - a blank line
+/// between two bullets is a different list.
+///
+/// **The result is a fixpoint.** Parsing it and rendering again gives the same
+/// string, which is what lets an editor load a note, save it untouched, and
+/// write no ops at all. A renderer that drifted by so much as a newline would
+/// make every reload of every note produce a spurious edit, and the edit would
+/// look exactly like one the reader made.
+pub fn document(blocks: &[String]) -> String {
+    let mut out = String::new();
+    let mut previous: Option<Kind> = None;
+    for block in blocks {
+        let kind = parse(block).into_iter().next().map_or(Kind::Paragraph, |line| line.kind);
+        if previous.as_ref().is_some_and(|before| adjacent(before, &kind)) {
+            out.push('\n');
+        } else if previous.is_some() {
+            out.push_str("\n\n");
+        }
+        out.push_str(block);
+        previous = Some(kind);
+    }
+    out
+}
+
+/// Whether two blocks sit on consecutive lines rather than with a blank line
+/// between them. Only list items do.
+fn adjacent(before: &Kind, after: &Kind) -> bool {
+    fn listish(kind: &Kind) -> bool {
+        matches!(kind, Kind::Bullet | Kind::Numbered | Kind::Task(_))
+    }
+    listish(before) && listish(after)
 }
 
 #[cfg(test)]

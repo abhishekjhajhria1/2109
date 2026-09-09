@@ -86,7 +86,7 @@ to enable everything.
 | Exam modelling | Global Concept DAG + per-exam Syllabus Node overlays. GMAT/GRE/CAT together (~1.3x the work of one), UPSC later. | [0003](docs/adr/0003-shared-concept-dag-exam-overlays.md) |
 | AI inference | Hosted API. Haiku 4.5 per-user, Opus 5 for one-time content, prompt caching, Batch API for non-interactive. **Not self-hosted** - that is ~20x more expensive at our scale. | [0004](docs/adr/0004-api-inference-not-self-hosted.md) |
 | AI business model | Free tier metered off the op log, then paid to go deeper | [0004](docs/adr/0004-api-inference-not-self-hosted.md) |
-| Editor | **Tiered.** Tier 1 (M1-M2): plain markdown TextField + `flutter_markdown` - days of work. Tier 2 (M3): `appflowy_editor` if users demand block editing. Tier 3 (maybe never): CodeMirror in a WebView. `super_editor` rejected - flat document model, no nesting. | |
+| Editor | **Tier 1 built, 6 Sep 2026** — and with no `flutter_markdown` either: one `EditableText` over `brain_note_save_ops`, which is the only call it makes. The core parses the markdown, reconciles the blocks and answers the ops, so the surface never decides what a block is. Tier 2 (`appflowy_editor`) only if people ask for block editing; Tier 3 (CodeMirror in a WebView) probably never. `super_editor` still rejected — flat document model, no nesting. | [0050](docs/adr/0050-a-note-is-stored-as-what-was-typed.md) |
 | Extensibility seams | `Projections` registry, exhaustive `OpKind::category`, a `migrate` version chain, and the `Session` facade. | [0007](docs/adr/0007-extension-seams.md) |
 | Schema evolution | Old logs migrate forward automatically; a log from a newer build is refused rather than guessed at. | [0007](docs/adr/0007-extension-seams.md) |
 | Extension build | No bundler, no npm install. Plain ES modules; the only compiled artefact is the WASM core. | |
@@ -94,6 +94,37 @@ to enable everything.
 | Extension wiring | The manifest is checked against the code by `extension/test/wiring.cjs`, which needs no build and no browser. Permissions, web-accessible resources and import paths all fail silently in Chrome otherwise. | |
 | Package naming | The core crate is `brain-core` (lib `brain_core`), not `core` — a package named `core` collides with the built-in the moment anything depends on it. | |
 | Pocket/Raindrop/Instapaper import | **Yes.** Simple export formats, ~2-3 days, and Pocket's 2026 shutdown left a large audience with exportable libraries and nowhere to land. | |
+
+| What "next" means | `Roadmap::next` filters on **`is_unlearned`**, not `is_actionable` — *ready* is true of a concept held for a month, and Today's heading says **Next**. `Mastered` is excluded and only `Mastered`: encoded is still being learned. Today additionally drops anything the diagnosis block just named, reconciled **on the surface** because the core cannot know what else the screen is showing. | [0043](docs/adr/0043-next-means-not-yet-learned-and-is-said-once.md) |
+
+| The review card | **Centred in the space it has**, not pinned to the top — a card is three lines on a screen with the grades at the bottom, and pinned it left half the screen empty. The answer *grows* on the reveal curve so the question does not jump. | [0042](docs/adr/0042-the-review-card-is-centred-and-the-maths-is-set.md) |
+| Maths in content | **Unicode, not programmer notation**: `(a + b)²`, `2⁻³`, `2³ × 5¹`, `πr²`. Conversion named its multiplication sites explicitly rather than matching ` x `, because `-1 < x < 0` is a variable and a blind replace would have shipped nonsense. **No lint enforces this yet.** | [0042](docs/adr/0042-the-review-card-is-centred-and-the-maths-is-set.md) |
+
+| The second brain | **The boundary is open**: notes, blocks, highlights and user-drawn typed links all have wire functions and FFI exports. Almost none of it was new — `Notes` (backlinks, unresolved `[[links]]`, tags) had been folded on every op since it was written with **no accessor on `Session`**. No schema change. The editor followed on 6 Sep and immediately found that a note did not survive the round trip through the log — markers stripped, silently (I-46). | [0048](docs/adr/0048-the-second-brain-had-no-door.md), [0050](docs/adr/0050-a-note-is-stored-as-what-was-typed.md) |
+| Voice | **Android built, 6 Sep 2026.** `Speech.kt`, a `MethodChannel` onto `SpeechRecognizer` — it cannot be done in Flutter, and no package would change that: speech needs a microphone and a recogniser and both are the platform's. On-device from Android 12 (`createOnDeviceSpeechRecognizer`); a request rather than a promise below it. The core already did everything after the words — live concept matching on partials, polish, free-recall marking — and had done for months. iOS is owed. | [0051](docs/adr/0051-speech-is-the-platforms-and-everything-after-the-words-is-ours.md) |
+| AI, and what may be kept | **Proposed, not built.** Bring your own key, held in settings and never in the log; calls go direct to the provider. Transcripts for training are **opt-in via a `TrainingAllowed` op** that defaults off and is withdrawable, and they live **server-side, not in the op log** — an append-only log and a right to delete cannot both hold on the same bytes. Blocked on server TLS. | [0049](docs/adr/0049-bring-your-own-key-and-what-may-be-kept.md) |
+
+| Sharing | **The map as a card, rendered on the device and saved as a PNG.** No upload, no invite code, no watermark, no comparison — the refusals from ADR-0033 come with it. It fills the space in You that was grey dust for anybody on a short roadmap, and it is the only organic reach a product refusing streaks and badges is allowed. A system share sheet needs a platform channel and is not built. | [0047](docs/adr/0047-the-empty-space-becomes-a-card-you-can-send.md) |
+
+| When the map arrives | **`ExamsChosen(1)`** — the moment there is a syllabus to draw. It was `ConceptsLit(10)`, then `(3)`, both chosen when the Atlas drew only *touched* concepts; ADR-0036 removed that premise and the gate then hid a complete world from anyone who had just chosen a roadmap. | [0046](docs/adr/0046-the-map-arrives-with-the-roadmap.md) |
+| The roadmap list in You | **A row that opens a sheet**, not thirty-seven rows inline at the bottom of a settings page. The sheet reuses the picker's rows so two screens cannot disagree about one set of facts, and adds the thing day one cannot know: which are yours, and the overlap on the rest. | [0046](docs/adr/0046-the-map-arrives-with-the-roadmap.md) |
+
+| Roadmap content | **51 roadmaps, 460 concepts, 920 cards, all explained.** `skills.json` added eight and closed the prose gap in principle; `hardware.json` adds ten for **electrical and hardware engineering** — the first discipline here that is not software, on a shelf of its own — and `hard-won.json` adds three for what is known but never assigned. Every concept in every bundle now carries an `explanation`, so no sheet opens blank. **No test can see a missing one**, so the way that stays true is writing prose with the bundle rather than after it. | [0045](docs/adr/0045-a-roadmap-concept-carries-prose.md), [0052](docs/adr/0052-the-syllabus-leaves-software.md) |
+
+| The roadmap picker | Each row says **what the roadmap is**, in the curator's own `blurb`, instead of `N concepts` — twenty-nine authored sentences that shipped in the content and had never reached a screen. The size keeps a place as a figure at the trailing edge. Search reaches into the blurb, because most words only exist there. | [0041](docs/adr/0041-the-picker-says-what-a-roadmap-is.md) |
+
+| You's controls | **Every picker carries a caption naming what it sets**, and the two whose consequence is not obvious carry a second line saying what choosing does. Six anonymous segmented controls sat under two headings; only one of them was guessable. The sky portrait is also a **door to the Atlas** rather than a poster, and shorter. | [0044](docs/adr/0044-every-control-says-what-it-sets.md) |
+
+| You | **Opens with the reader's own sky**, as a portrait rather than a mood — the one place the picture is of the person. The `2%` figure went: a percentage of a person is a score, and it now reads `1 of 48 held`, from the same source Path reads. Seven headings became four groups, by what a thing *is* rather than by which subsystem stores it. | [0040](docs/adr/0040-you-is-a-portrait-and-the-sky-owns-its-ground.md) |
+| The sky's dust | Drawn **always**, not only when the sky is empty: it is the ground the map sits on, and four stars in a void reads as a fault rather than as a beginning. The sky also fills its own background, because a `MaskFilter.blur` samples the layer and smeared a ghost of scrolled-past content across it in dark. | [0040](docs/adr/0040-you-is-a-portrait-and-the-sky-owns-its-ground.md) |
+
+| The Path | **One straight line with a horizon.** Solid through what is slipping and what is ready, dotted from the first thing waiting — so the walkable route is readable without a word. The core's three bands are the structure; chapters grouped by concept id are gone, and with them an id-formatting heuristic. Every waiting stop **names its blocker**. Row heights are measured, never assumed. Scale is stated as counts, never a percentage. | [0039](docs/adr/0039-the-path-has-a-horizon.md) |
+
+| The diagnosis | The product's headline sentence — *you are not failing this, you never learned the thing under it* — is **on Today**, above Review, naming the missing prerequisite and offering to show it on the map. Only `missing_foundation` is spoken: `needs_repetition` is what the queue already is, and saying it aloud is telling somebody they are bad at something. One at a time; absent rather than empty. | [0038](docs/adr/0038-the-diagnosis-reaches-a-screen.md) |
+| Map edges | `brain_map_edges` answers the curated graph, reusing the **same DTO** the content bundle deserializes into, so a surface never needs two vocabularies for one relation. Asserted edges are deliberately not in it — that is `workings`, at a different size. | [0038](docs/adr/0038-the-diagnosis-reaches-a-screen.md) |
+| Seeding a history | `cargo run -p brain-store --example seed_a_log` writes a real `ops.jsonl` with the real core, for states that take days to reach and therefore could never be seen on a device. Every op is one the app would have written. | [0038](docs/adr/0038-the-diagnosis-reaches-a-screen.md) |
+
+| The Atlas | A **map**, not a scatter. Every concept the content knows is on it; position is *constructed* (sunflower by prerequisite depth inside a district, spiral packing between them) so it is deterministic *and* derived from the graph — the property the hashed sky bought by throwing the graph away, kept while using it. The land is drawn as **contour lines through a density field**, never filled shapes: filled blobs carry the same information and read as fog. Two lenses, Terrain and Helix, one layout. A tap traces the prerequisite chain in ink. The hashed sky is kept and is still what Today's band draws. | [0036](docs/adr/0036-the-atlas-is-a-map-not-a-scatter.md) |
 
 | Discipline and follow-through | The promise is joined to the record and reported as a **distribution over four weeks, split by weekday** - never a chain. Nothing is consecutive, nothing resets, today is never counted as missed. The escalation when somebody keeps missing is of **specificity, not cruelty**: soft, then concrete about what is being lost, then an offer to make the promise smaller. Genuine harshness stays `Tone::Roast` - opt-in, chosen while calm. | [0035](docs/adr/0035-the-promise-and-the-refusal-of-the-streak.md) |
 
@@ -613,9 +644,24 @@ the audit found that the tests cannot.*
       taken from how these exams are generally understood, not a paper-by-paper
       count, and `papers_in_ten` says so.
 
-      The rest of quant, all of verbal, DILR and data insights, and every word
-      of explainer prose are not written. `DECISIONS.md` says the syllabus is
-      the moat; this is the first few metres of it.
+      **Explainer prose is now written — all of it, 6 Sep 2026.** Six bundles,
+      347 concepts, 38 roadmaps: every concept carries an explanation
+      (19,445 words) and every concept carries aliases. Before this, 244 of the
+      347 had a title and nothing else, and **none of the 347 had a single
+      alias** — which mattered far past the concept sheet, because the lexicon
+      (ADR-0026) matches prose against titles *and* aliases. One name per
+      concept was the ceiling on voice matching, on reading a screenshot, and
+      on joining a `[[wikilink]]` to the thing it names.
+
+      Edges went 322 → 541. The 219 added are all non-ordering — `part_of` 130,
+      `example_of` 68, `contradicts` 25 — because `requires` was already
+      carrying the order and the graph had no other shape. `contradicts` is
+      pointed deliberately at the pairs a learner conflates: struct against
+      class, Compose against SwiftUI, coverage against what a test is for.
+
+      Still not written: the rest of quant, and all of verbal, DILR and data
+      insights. `DECISIONS.md` says the syllabus is the moat; this is a good
+      deal more than the first few metres of it.
 - [ ] **Two of the Map's three lenses do not draw.** Roadmap and mindmap are
       the same DAG under a hierarchical and a collapsible layout. The content
       to lay out now exists; the layouts do not. `ConceptGraph` already

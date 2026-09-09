@@ -161,6 +161,16 @@ class SkyTuning {
     density: 5200,
   );
 
+  /// You, where the sky is a **portrait of the reader** rather than a map or a
+  /// mood. Denser threads than the Today band and a larger star, because it is
+  /// being looked at directly and at length — which is the one place in the app
+  /// where that is true of the sky.
+  static const SkyTuning portrait = SkyTuning(
+    height: double.infinity,
+    scale: 1.15,
+    density: 3400,
+  );
+
   /// The end of a review session, where the stars that moved ignite.
   static const SkyTuning sessionClose = SkyTuning(
     height: 196,

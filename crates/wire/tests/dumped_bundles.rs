@@ -173,6 +173,69 @@ fn the_database_and_the_files_describe_the_same_syllabus() {
     assert_eq!(db_edges, fs_edges, "the database and the files disagree on edge count");
 }
 
+/// The exam fields the **core throws away**, compared as raw JSON.
+///
+/// `the_database_and_the_files_describe_the_same_syllabus` loads both sides
+/// through the core and compares what the core ended up holding, which is the
+/// right check for anything the core keeps and a **blind spot** for anything it
+/// does not. An exam's `name`, `blurb` and `group` are dropped at load on
+/// purpose — the core renders nothing, so carrying a display string would be a
+/// second source of truth. Every surface reads them straight from the bundle
+/// instead.
+///
+/// That is not a hypothetical gap. `group`, the shelf a roadmap is filed under,
+/// was absent from the `exam` table until 6 Sep 2026: the seed wrote it
+/// nowhere, the view emitted it never, and both tests above stayed green while
+/// a database-fed build would have filed all twenty-nine roadmaps under "More".
+///
+/// So this one deliberately does not go through the core.
+#[test]
+fn the_fields_the_core_drops_survive_the_database_anyway() {
+    let Some(dir) = dir() else { return };
+
+    /// Exam id -> (name, blurb, group), read from the JSON rather than a graph.
+    fn exams(json: &str) -> std::collections::BTreeMap<String, [String; 3]> {
+        let parsed: serde_json::Value = serde_json::from_str(json).expect("valid JSON");
+        let mut out = std::collections::BTreeMap::new();
+        for exam in parsed["exams"].as_array().into_iter().flatten() {
+            let field = |key: &str| {
+                exam.get(key).and_then(serde_json::Value::as_str).unwrap_or("").to_owned()
+            };
+            out.insert(field("id"), [field("name"), field("blurb"), field("group")]);
+        }
+        out
+    }
+
+    let (from_db, _) = combined(&dir);
+    let (from_files, files) = combined(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
+    assert!(files > 0, "content/ holds no bundles");
+
+    let db = exams(&from_db);
+    let fs = exams(&from_files);
+    assert!(!fs.is_empty(), "content/ declares no exams; this test would pass vacuously");
+
+    for (id, want) in &fs {
+        let Some(got) = db.get(id) else {
+            panic!("the database has no roadmap called {id}");
+        };
+        for (field, want, got) in
+            [("name", &want[0], &got[0]), ("blurb", &want[1], &got[1]), ("group", &want[2], &got[2])]
+        {
+            assert_eq!(
+                want, got,
+                "roadmap {id}: the database and the files disagree about `{field}`\n  \
+                 file {want:?}\n  db   {got:?}\n\
+                 The core drops this field, so nothing else in this suite compares it."
+            );
+        }
+    }
+
+    let extra: Vec<&String> = db.keys().filter(|id| !fs.contains_key(*id)).collect();
+    assert!(extra.is_empty(), "the database has roadmaps no file declares: {extra:?}");
+
+    println!("{} roadmap(s): name, blurb and group all match the files", fs.len());
+}
+
 /// Prints every ambiguous phrase and what it collides with.
 ///
 /// Not an assertion — a report. Run it when the check above fails, because

@@ -92,8 +92,8 @@ row level security allows `select` and nothing else — which is exactly why the
 publishable key is safe to ship. It reads the key from the environment rather
 than an argument so it does not land in a shell history file.
 
-It prints the counts at the end. As of 4 Sep 2026 that is **5 bundles, 277
-concepts, 274 edges, 554 cards, 29 roadmaps**. Anything less means a file did
+It prints the counts at the end. As of 8 Sep 2026 that is **8 bundles, 460
+concepts, 701 edges, 920 cards, 51 roadmaps**. Anything less means a file did
 not load.
 
 The script is idempotent and deletes each bundle's own rows before writing them,
@@ -142,27 +142,46 @@ vanished because a join changed.
 
 ```bash
 mkdir dump
-for n in curious gmat-quant roadmaps study tech-roles; do
-  psql "$DATABASE_URL" -At     -c "select body from bundle_json where name = '$n.json'" > "dump/$n.json"
+# Every bundle, named by the directory rather than by a list somebody has to
+# remember to extend — the list here used to omit `skills` and the test happily
+# passed on the five it was given.
+for f in content/*.json; do
+  n=$(basename "$f")
+  psql "$DATABASE_URL" -At     -c "select body from bundle_json where name = '$n'" > "dump/$n"
 done
 BRAIN_BUNDLE_DIR=dump cargo test -p brain-wire --test dumped_bundles -- --nocapture
 ```
 
-Three checks: the core loads what the view assembled, the graph still has a
-learning order, and the database holds exactly the concepts, cards and edges the
-files do. Compared by **what the core ends up holding**, never by bytes — the
-two are meant to differ as text, since the view sorts where a curator did not
-and emits no indentation, and a byte comparison would fail on formatting forever
-while missing a dropped card.
+Four checks: the core loads what the view assembled, the graph still has a
+learning order, the database holds exactly the concepts, cards and edges the
+files do, and — separately, and **not** through the core — each roadmap's `name`,
+`blurb` and `group` still match the files.
+
+The first three compare by **what the core ends up holding**, never by bytes:
+the two are meant to differ as text, since the view sorts where a curator did
+not and emits no indentation, so a byte comparison would fail on formatting
+forever while missing a dropped card.
+
+The fourth exists because that is a blind spot. The core *drops* an exam's name,
+blurb and shelf at load — it renders nothing, so carrying a display string would
+be a second source of truth — and anything compared through the core therefore
+cannot see them. `group` was missing from the `exam` table until 6 Sep 2026 for
+exactly that reason: the seed wrote it nowhere, the view emitted it never, the
+first three checks stayed green, and a database-fed build would have filed all
+38 roadmaps under "More".
 
 Without `BRAIN_BUNDLE_DIR` the test prints why it did nothing and passes. A test
 that silently passes because it ran no checks is worse than no test.
 
 ## Verify
 
-- `select count(*) from bundle_index;` → 5.
+- `select count(*) from bundle_index;` → 8.
+- `select "group", count(*) from exam group by 1 order by 1;` → seven shelves,
+  none of them blank. A blank one means the seed predates the `group` column.
 - Install the flagged APK on a phone that has never had it. It opens on the exam
-  picker with 29 roadmaps.
+  picker with 51 roadmaps, **on their shelves** — Exams, Languages and
+  platforms, Systems, Hardware and electronics, Data and AI, Craft, Product and
+  life. All 51 under a single "More" heading is the `group` column being empty.
 - **Now change something and watch it travel.** Rename a roadmap in the table
   editor, force-stop the app, open it twice — once to fetch, once to load — and
   the new name is on the picker. No app update.

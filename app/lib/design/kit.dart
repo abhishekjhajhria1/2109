@@ -5,6 +5,10 @@
 /// no duration, and reads no field it was not given.
 library;
 
+import 'package:flutter/cupertino.dart'
+    show cupertinoTextSelectionHandleControls;
+import 'package:flutter/services.dart'
+    show TextCapitalization, TextInputAction, TextInputType;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -228,13 +232,26 @@ class AppRow extends StatefulWidget {
     this.trailing,
     this.onTap,
     this.chevron = true,
+    this.fill,
+    this.fillDown,
+    this.subtitleLines = 1,
   });
 
   /// One line, then ellipsis. Already worded by the core.
   final String title;
 
-  /// One line, then ellipsis.
+  /// One line, then ellipsis — unless [subtitleLines] says otherwise.
   final String? subtitle;
+
+  /// How many lines the subline may take before it truncates.
+  ///
+  /// **One, everywhere but the roadmap picker.** A subline is normally a
+  /// secondary fact and a row is easier to scan when every one is the same
+  /// height. The exception is a row whose subline *is* the content: on day one
+  /// the curator's sentence about a roadmap is the thing somebody chooses on,
+  /// and truncating it to keep the rows even would be tidiness beating the
+  /// reason the screen exists.
+  final int subtitleLines;
 
   /// A [Tile], usually.
   final Widget? leading;
@@ -249,6 +266,18 @@ class AppRow extends StatefulWidget {
 
   /// Whether to draw the chevron. Ignored when [onTap] is null.
   final bool chevron;
+
+  /// The row's own background, when it is not the panel's surface.
+  ///
+  /// **Only one caller passes this and it passes transparent**: the Atlas
+  /// toolbar, which is a glass group. A row that paints `surface` inside a
+  /// glass panel fills the glass in with an opaque rectangle, and the blur
+  /// underneath becomes a rectangle nobody can see through — which is the exact
+  /// way a glass surface silently stops being one.
+  final Color? fill;
+
+  /// The same, under a finger.
+  final Color? fillDown;
 
   @override
   State<AppRow> createState() => _AppRowState();
@@ -274,7 +303,9 @@ class _AppRowState extends State<AppRow> {
         // the recovery is allowed to take time.
         duration: _down ? D.pressIn : D.pressOut,
         curve: ease,
-        color: _down ? p.surfaceHover : p.surface,
+        color: _down
+            ? (widget.fillDown ?? p.surfaceHover)
+            : (widget.fill ?? p.surface),
         constraints: BoxConstraints(minHeight: M.rowMin * k),
         padding: EdgeInsets.symmetric(
           horizontal: RowRule.padH,
@@ -303,7 +334,7 @@ class _AppRowState extends State<AppRow> {
                     Text(
                       widget.subtitle!,
                       style: Typo.sub.copyWith(color: p.inkSoft),
-                      maxLines: 1,
+                      maxLines: widget.subtitleLines,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -323,6 +354,180 @@ class _AppRowState extends State<AppRow> {
               Glyph(Glyphs.chevron, size: 13 * k, grid: 13, color: p.inkFaint),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A place to type.
+///
+/// **`EditableText` rather than `TextField`.** A `TextField` needs Material and
+/// this app ships none (`uses-material-design: false`) — Material arrives
+/// carrying a seed colour and would paint selection and focus with it, on a
+/// screen whose whole rule is that colour means a learning temperature. So the
+/// decoration is drawn here, which is thirty lines and keeps the dependency out.
+///
+/// This began as the roadmap search box, private to Arrival, with a note saying
+/// a shared component with one caller is a guess about the second one. The
+/// second is the notes editor, so here it is — and the guess it was avoiding
+/// turned out to be the right one in exactly one respect: [rows] is the only
+/// thing the two callers disagree about.
+class Writing extends StatefulWidget {
+  const Writing({
+    super.key,
+    required this.controller,
+    required this.hint,
+    this.rows = 1,
+    this.style,
+    this.action = TextInputAction.done,
+    this.capitalization = TextCapitalization.sentences,
+    this.autofocus = false,
+    this.onChanged,
+  });
+
+  /// Owned by the caller, so what was typed outlives a rebuild.
+  final TextEditingController controller;
+
+  /// What sits behind an empty field. **Behind, never swapped for it** — a
+  /// placeholder that is replaced by the field changes the row's height the
+  /// moment somebody types, and everything below it jumps.
+  final String hint;
+
+  /// The fewest lines of room to leave. Past one, the field grows without
+  /// limit as the text does.
+  final int rows;
+
+  /// Defaults to [Typo.body].
+  final TextStyle? style;
+
+  /// What the return key says.
+  final TextInputAction action;
+
+  /// Sentences for prose; none for a search box, where a capital arriving on
+  /// its own matches nothing.
+  final TextCapitalization capitalization;
+
+  /// Whether the keyboard comes up on its own.
+  final bool autofocus;
+
+  final ValueChanged<String>? onChanged;
+
+  @override
+  State<Writing> createState() => _WritingState();
+}
+
+class _WritingState extends State<Writing> {
+  /// Owned here, not built in `build`. A `FocusNode` created per frame is a new
+  /// node every rebuild: focus is lost the moment anybody types, and the old one
+  /// is never disposed.
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // Redraws the placeholder as the field empties and fills.
+    widget.controller.addListener(_redraw);
+  }
+
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_redraw);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final bool empty = widget.controller.text.isEmpty;
+    final TextStyle style = (widget.style ?? Typo.body).copyWith(color: p.ink);
+    final bool multi = widget.rows > 1;
+    final bool overlaid = Overlay.maybeOf(context) != null;
+
+    return Squircle(
+      radius: R.field,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          // **A well, not a panel.** `surfaceSunk` is the token for exactly
+          // this and the field used `surface` — which reads correctly on a
+          // screen, where the ground is darker, and vanishes inside a sheet,
+          // where the ground *is* `surface`. A white field on a white sheet is
+          // a text box nobody can see, and it only appeared once something took
+          // text inside a sheet.
+          color: p.surfaceSunk,
+          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
+          borderRadius: BorderRadius.circular(R.field),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: multi ? 14 : 0,
+          ),
+          child: ConstrainedBox(
+            // The same minimum every row honours, so a field cannot become a
+            // target smaller than a fingertip at the smallest type size.
+            constraints: BoxConstraints(
+              minHeight: multi
+                  ? MediaQuery.textScalerOf(context).scale(
+                          style.fontSize ?? 16,
+                        ) *
+                        (style.height ?? 1.4) *
+                        widget.rows
+                  : M.touch,
+            ),
+            child: Stack(
+              alignment: multi ? Alignment.topLeft : Alignment.centerLeft,
+              children: [
+                if (empty)
+                  IgnorePointer(
+                    child: Text(
+                      widget.hint,
+                      style: style.copyWith(color: p.inkFaint),
+                      maxLines: multi ? 3 : 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                EditableText(
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  style: style,
+                  cursorColor: p.ink,
+                  backgroundCursorColor: p.inkFaint,
+                  onChanged: widget.onChanged,
+                  textInputAction: multi ? null : widget.action,
+                  keyboardType: multi
+                      ? TextInputType.multiline
+                      : TextInputType.text,
+                  maxLines: multi ? null : 1,
+                  textCapitalization: widget.capitalization,
+                  autofocus: widget.autofocus,
+                  selectionColor: p.link,
+                  // Without these, selecting text on a phone offers no handles
+                  // and no menu, which reads as a field that cannot be edited
+                  // rather than as a missing feature.
+                  //
+                  // **Only when there is an `Overlay` to draw them in.** The
+                  // handles live in one, this app installs no `Navigator` and so
+                  // gets none for free, and an `EditableText` that asks for
+                  // handles without one asserts the moment it takes focus. The
+                  // app root provides one; a screen mounted bare by a test or by
+                  // the camera does not, and degrades to a field with no handles
+                  // rather than to a crash.
+                  selectionControls: overlaid
+                      ? cupertinoTextSelectionHandleControls
+                      : null,
+                  showSelectionHandles: overlaid,
+                  enableInteractiveSelection: true,
+                  rendererIgnoresPointer: false,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

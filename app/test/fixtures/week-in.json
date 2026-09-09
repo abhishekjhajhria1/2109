@@ -422,8 +422,8 @@
     {
       "card": "gq-var-01",
       "concept": "quant/algebra/variables",
-      "prompt": "Expand (a + b)^2.",
-      "answer": "a^2 + 2ab + b^2. The middle term is what gets dropped.",
+      "prompt": "Expand (a + b)².",
+      "answer": "a² + 2ab + b². The middle term is what gets dropped.",
       "recall": 0,
       "lapses": 0,
       "is_new": true,
@@ -608,7 +608,7 @@
     {
       "card": "gq-exp-01",
       "concept": "quant/arithmetic/exponents",
-      "prompt": "What is 2^0?",
+      "prompt": "What is 2⁰?",
       "answer": "1. Every non-zero base to the power 0 is 1.",
       "recall": 0,
       "lapses": 0,
@@ -639,8 +639,8 @@
     {
       "card": "gq-exp-02",
       "concept": "quant/arithmetic/exponents",
-      "prompt": "(x^3)^4 and x^3 x x^4?",
-      "answer": "x^12 and x^7. Powers of powers multiply; powers of products add.",
+      "prompt": "(x³)⁴ and x³ × x⁴?",
+      "answer": "x¹² and x⁷. Powers of powers multiply; powers of products add.",
       "recall": 0,
       "lapses": 0,
       "is_new": true,
@@ -670,7 +670,7 @@
     {
       "card": "gq-exp-03",
       "concept": "quant/arithmetic/exponents",
-      "prompt": "What is 2^-3?",
+      "prompt": "What is 2⁻³?",
       "answer": "1/8. A negative exponent is a reciprocal, not a negative number.",
       "recall": 0,
       "lapses": 0,
@@ -701,8 +701,8 @@
     {
       "card": "gq-nml-01",
       "concept": "quant/arithmetic/number-line",
-      "prompt": "If -1 < x < 0, how do x, x^2 and x^3 compare?",
-      "answer": "x^2 is largest, then x, then x^3. Squaring a proper fraction shrinks it; the odd power keeps the sign.",
+      "prompt": "If -1 < x < 0, how do x, x² and x³ compare?",
+      "answer": "x² is largest, then x, then x³. Squaring a proper fraction shrinks it; the odd power keeps the sign.",
       "recall": 0,
       "lapses": 0,
       "is_new": true,

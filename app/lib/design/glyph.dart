@@ -108,6 +108,55 @@ abstract final class Glyphs {
       ..lineTo(20.5, 10.5),
   );
 
+  /// A note: a leaf of paper, its corner turned, with writing on it.
+  static final GlyphSpec note = GlyphSpec(
+    build: () => Path()
+      ..moveTo(6, 3.5)
+      ..lineTo(14.5, 3.5)
+      ..lineTo(18.5, 7.5)
+      ..lineTo(18.5, 20.5)
+      ..lineTo(6, 20.5)
+      ..close()
+      ..moveTo(14.5, 3.5)
+      ..lineTo(14.5, 7.5)
+      ..lineTo(18.5, 7.5)
+      ..moveTo(9, 12)
+      ..lineTo(15.5, 12)
+      ..moveTo(9, 16)
+      ..lineTo(13, 16),
+  );
+
+  /// A voice: a capsule on a stand. A microphone, drawn as one line.
+  static final GlyphSpec voice = GlyphSpec(
+    build: () => Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(9, 3, 6, 11),
+          const Radius.circular(3),
+        ),
+      )
+      ..moveTo(5.5, 11.5)
+      ..cubicTo(5.5, 15.6, 8.4, 18, 12, 18)
+      ..cubicTo(15.6, 18, 18.5, 15.6, 18.5, 11.5)
+      ..moveTo(12, 18)
+      ..lineTo(12, 21),
+  );
+
+  /// A link: two threads holding on to each other. What points at a note.
+  static final GlyphSpec thread = GlyphSpec(
+    build: () => Path()
+      ..moveTo(10.5, 13.5)
+      ..cubicTo(12, 15, 14.4, 15, 15.9, 13.5)
+      ..lineTo(18.4, 11)
+      ..cubicTo(19.9, 9.5, 19.9, 7.1, 18.4, 5.6)
+      ..cubicTo(16.9, 4.1, 14.5, 4.1, 13, 5.6)
+      ..moveTo(13.5, 10.5)
+      ..cubicTo(12, 9, 9.6, 9, 8.1, 10.5)
+      ..lineTo(5.6, 13)
+      ..cubicTo(4.1, 14.5, 4.1, 16.9, 5.6, 18.4)
+      ..cubicTo(7.1, 19.9, 9.5, 19.9, 11, 18.4),
+  );
+
   /// The chevron that ends a row. **Not square** — an 8x13 box.
   static final GlyphSpec chevron = GlyphSpec(
     build: () => Path()

@@ -22,6 +22,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'answers.dart';
 import 'brain.dart';
+import 'territory.dart';
 import 'updates.dart';
 
 /// Every content bundle the app ships, as one.
@@ -40,13 +41,45 @@ import 'updates.dart';
 /// When there are more than a handful of these, merging belongs in the core
 /// behind one call, and this goes away.
 class _Bundles {
-  const _Bundles({required this.json, required this.examNames});
+  const _Bundles({
+    required this.json,
+    required this.examNames,
+    required this.examGroups,
+    required this.examBlurbs,
+    required this.concepts,
+    required this.exams,
+  });
 
   /// Every bundle as one, for `brain_load_content`.
   final String json;
 
   /// Exam id to display name, read out of the same files.
   final Map<String, String> examNames;
+
+  /// Exam id to the shelf it sits on. Empty for a bundle written before groups
+  /// existed, which the picker draws under a heading of its own rather than
+  /// dropping.
+  final Map<String, String> examGroups;
+
+  /// Exam id to the curator's one line about it, from the same files.
+  ///
+  /// **Authored, and it was going unread.** Every one of the twenty-nine
+  /// roadmaps ships a `blurb` written for precisely one moment — somebody on
+  /// day one deciding which of them they want — and the picker was drawing a
+  /// concept count instead. See ADR-0041.
+  final Map<String, String> examBlurbs;
+
+  /// Every concept the bundles know, already decoded.
+  ///
+  /// Kept rather than re-parsed so the territory can be built once the core has
+  /// the content — the *edges* now come from the core (`brain_map_edges`) and
+  /// only the concepts and the exam overlays are read here. Decoding half a
+  /// megabyte twice on the launch path to get back what is already in memory
+  /// would be the price of tidiness.
+  final List<Object?> concepts;
+
+  /// The exam overlays, which name the districts on the map.
+  final List<Object?> exams;
 }
 
 Future<_Bundles> _bundledContent([ContentCache? cache]) async {
@@ -55,13 +88,27 @@ Future<_Bundles> _bundledContent([ContentCache? cache]) async {
     'content/tech-roles.json',
     'content/roadmaps.json',
     // **No exam overlay of its own**, deliberately: `world/…` concepts are in
-    // every graph and in nobody's syllabus, which is exactly what makes them
-    // the curious half rather than the assigned half. Reading one still lights
-    // it, so it appears on the map beside everything else.
+    // every graph, which is what makes them the curious half rather than the
+    // assigned half. Reading one still lights it, so it appears on the map
+    // beside everything else. Four of them - the `world/signal/…` set - are
+    // now *weighted* by `information` in `hard-won.json`; the overlay lives
+    // there rather than here, so this bundle still ships no exam of its own.
     'content/curious.json',
     // Twelve roadmaps for things people want to learn that are neither an exam
     // nor a job title - a language, a platform, statistics, money, writing.
     'content/study.json',
+    // Eight more, and the first bundle where **every concept carries prose**:
+    // two systems topics, two languages, and four that are not about code.
+    'content/skills.json',
+    // Ten roadmaps for electrical and hardware engineering - the discipline
+    // this syllabus had no concept of at all until 8 Sep 2026. One shared
+    // spine: circuits under analog, signals under DSP and control, both under
+    // layout and firmware.
+    'content/hardware.json',
+    // Three for what is known but rarely assigned: the representations that
+    // lie (floating point, Unicode, time), the diagnostic method, and
+    // information theory - which is mostly an overlay on `curious.json`.
+    'content/hard-won.json',
   ];
 
   final List<Object?> concepts = [];
@@ -108,14 +155,29 @@ Future<_Bundles> _bundledContent([ContentCache? cache]) async {
   // why every roadmap added after it was written appeared as its own id,
   // SHOUTING.
   final Map<String, String> examNames = <String, String>{};
+  final Map<String, String> examGroups = <String, String>{};
+  final Map<String, String> examBlurbs = <String, String>{};
   for (final Object? exam in exams) {
     if (exam is! Map<String, dynamic>) continue;
     final String id = (exam['id'] as String?) ?? '';
     final String name = (exam['name'] as String?) ?? '';
     if (id.isNotEmpty && name.isNotEmpty) examNames[id] = name;
+    // Authored beside the name, and for the same reason: the core renders
+    // nothing, so which shelf a roadmap sits on is a fact about the content
+    // rather than about the code. Deriving it from the id prefix would have
+    // put Statistics under maths and left nobody able to move it.
+    final String group = (exam['group'] as String?) ?? '';
+    if (id.isNotEmpty && group.isNotEmpty) examGroups[id] = group;
+    // Read here for the same reason the name and the shelf are: the core
+    // renders nothing, so a sentence about a roadmap is a fact about the
+    // content rather than about the code.
+    final String blurb = (exam['blurb'] as String?) ?? '';
+    if (id.isNotEmpty && blurb.isNotEmpty) examBlurbs[id] = blurb;
   }
 
   return _Bundles(
+    concepts: concepts,
+    exams: exams,
     json: jsonEncode(<String, Object?>{
       'format': format,
       'about':
@@ -126,6 +188,8 @@ Future<_Bundles> _bundledContent([ContentCache? cache]) async {
       'exams': exams,
     }),
     examNames: examNames,
+    examGroups: examGroups,
+    examBlurbs: examBlurbs,
   );
 }
 
@@ -141,9 +205,17 @@ class CoreView {
     required this.titles,
     required this.routine,
     required this.kept,
+    required this.checkIn,
+    required this.outlook,
     required this.opCount,
     required this.library,
     required this.examNames,
+    required this.examGroups,
+    this.examBlurbs = const <String, String>{},
+    this.territory = Territory.empty,
+    this.diagnoses = const <Diagnosis>[],
+    this.notes = const <NoteRow>[],
+    this.wanted = const <String>[],
   });
 
   /// Today's answer.
@@ -171,11 +243,58 @@ class CoreView {
   /// the surface must draw that absence rather than zeroes — see ADR-0035.
   final KeptView? kept;
 
+  /// What the companion has to say, and what to do with the time.
+  ///
+  /// Read at the routine's own length, so the plan is sized to the minutes the
+  /// reader themselves said they could give — never to a number the app picked.
+  final CheckIn? checkIn;
+
+  /// The exam outlook, or null when no date has been set. A horizon nobody
+  /// named is not a horizon, and the surface draws nothing rather than zeroes.
+  final Outlook? outlook;
+
   /// Everything saved, by where it sits in the queue.
   final LibraryView library;
 
   /// Exam id to display name, from the content bundles.
   final Map<String, String> examNames;
+
+  /// Exam id to the shelf it sits on, from the same files.
+  final Map<String, String> examGroups;
+
+  /// Exam id to the curator's one line about it.
+  ///
+  /// Defaulted rather than required, so a screen can be photographed or tested
+  /// without a bundle behind it — and an absent blurb draws as an absence
+  /// rather than as an empty line.
+  final Map<String, String> examBlurbs;
+
+  /// Why the repeatedly-failed cards are being failed.
+  ///
+  /// **Usually empty, and empty is the honest answer** — a reader who is not
+  /// struggling is told nothing rather than told they are fine. Defaulted so a
+  /// screen can be photographed or tested without one.
+  final List<Diagnosis> diagnoses;
+
+  /// Everything the reader has written, newest work first.
+  ///
+  /// Defaulted rather than required so a screen can be photographed without a
+  /// log behind it. Empty is the honest day-one answer.
+  final List<NoteRow> notes;
+
+  /// Titles that are linked to and have not been written.
+  ///
+  /// Obsidian's unresolved links, and here also a writing prompt: a name
+  /// somebody reached for is a note they already believe should exist.
+  final List<String> wanted;
+
+  /// Every place the content knows, grouped and ordered, for the Atlas.
+  ///
+  /// Defaulted to [Territory.empty] rather than required, so a screen can be
+  /// photographed or tested against a literal core answer without also having
+  /// to stand up a content bundle. An empty world draws as an empty world,
+  /// which is exactly what day one is.
+  final Territory territory;
 
   /// What an exam is called.
   ///
@@ -183,6 +302,24 @@ class CoreView {
   /// reason [nameOf] does: an id on screen is obviously a missing name, and
   /// `BACKEND` is not.
   String examName(String examId) => examNames[examId] ?? examId;
+
+  /// Which shelf a roadmap sits on.
+  ///
+  /// Falls back to a heading of its own rather than to an empty string, so a
+  /// bundle written before groups existed still draws under something a person
+  /// can read instead of under a blank line.
+  String examGroup(String examId) {
+    final String named = examGroups[examId] ?? '';
+    return named.isEmpty ? 'More' : named;
+  }
+
+  /// What a roadmap is, in the curator's own words.
+  ///
+  /// **Empty rather than a fallback.** Every other lookup here falls back to the
+  /// id, because an id on screen is obviously a missing name. A missing
+  /// *sentence* is different: there is nothing an id could stand in for, and a
+  /// row is better with no second line than with `tech/frontend` under it.
+  String examBlurb(String examId) => examBlurbs[examId] ?? '';
 
   /// How many ops are in the log.
   ///
@@ -255,6 +392,9 @@ class CoreHostState extends State<CoreHost> {
   CoreView? _view;
   String? _failure;
   Map<String, String> _examNames = const <String, String>{};
+  Map<String, String> _examGroups = const <String, String>{};
+  Map<String, String> _examBlurbs = const <String, String>{};
+  Territory _territory = Territory.empty;
 
   @override
   void initState() {
@@ -304,6 +444,18 @@ class CoreHostState extends State<CoreHost> {
         brain.loadContent(bundles.json);
       }
       _examNames = bundles.examNames;
+      _examGroups = bundles.examGroups;
+      _examBlurbs = bundles.examBlurbs;
+      // **The edges come from the core, not from the file.** The surface used
+      // to parse `edges` out of the bundle itself, which made it a second
+      // reader of a format the core already owns — see ADR-0037. It is asked
+      // for *after* `loadContent`, because until then the core has no graph to
+      // describe.
+      _territory = Territory.from(
+        concepts: bundles.concepts,
+        edges: (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[],
+        exams: bundles.exams,
+      );
 
       if (!mounted) {
         brain.close();
@@ -340,6 +492,10 @@ class CoreHostState extends State<CoreHost> {
     final Brain? brain = _brain;
     if (brain == null) return;
     final DateTime now = DateTime.now();
+    // Read once and used twice: the snapshot carries it, and the check-in is
+    // sized by it. Two calls would be two reads of the same log for the same
+    // answer, and a snapshot whose two halves could disagree.
+    final RoutineView routine = RoutineView.parse(brain.routine());
     final CoreView next = CoreView(
       today: TodayView.parse(brain.today(now)),
       exams: ExamStanding.parseAll(brain.exams()),
@@ -347,11 +503,25 @@ class CoreHostState extends State<CoreHost> {
       roadmap: RoadmapView.parse(brain.roadmap(now)),
       ladder: LadderRung.parseAll(brain.ladder(now)),
       titles: parseTitles(brain.titles()),
-      routine: RoutineView.parse(brain.routine()),
+      routine: routine,
       kept: KeptView.parse(brain.kept(now)),
+      // Sized to the routine, which is the reader's own answer to how long they
+      // have. `routine()` always answers - the default when none is set - so
+      // there is no branch here to forget.
+      checkIn: CheckIn.parse(brain.checkIn(now, routine.minutes)),
+      outlook: Outlook.parse(brain.outlook(now)),
       opCount: brain.opCount,
       library: LibraryView.parse(brain.library()),
+      diagnoses: Diagnosis.parseAll(brain.diagnose(now)),
+      notes: NoteRow.parseAll(brain.notes()),
+      wanted: parseWanted(brain.wantedNotes()),
       examNames: _examNames,
+      examGroups: _examGroups,
+      examBlurbs: _examBlurbs,
+      // The same instance every reread, deliberately: the Atlas rebuilds its
+      // layout when this changes identity, and that is a 277-place packing it
+      // must not redo after every review.
+      territory: _territory,
     );
     setState(() => _view = next);
   }

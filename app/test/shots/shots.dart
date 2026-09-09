@@ -26,6 +26,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:constellation/core/answers.dart';
+import 'package:constellation/core/territory.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/core/view.dart';
@@ -35,6 +36,8 @@ import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
 import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/you.dart';
+import 'package:constellation/sheets/note.dart';
+import 'package:constellation/sheets/notes.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/shell.dart';
@@ -98,6 +101,12 @@ void main() {
                 // The camera has no core, so it stands in for the lexicon the
                 // same way it stands in for the queue.
                 names: (String id) => _examNames[id] ?? id,
+                groups: (String id) => _examGroups[id] ?? 'More',
+                // **The real blurbs, off disk.** They are the line a reader
+                // chooses on, so a photograph of this screen with stand-in text
+                // would be a photograph of a different screen — and their
+                // lengths are exactly what decides whether the row wraps.
+                blurbs: (String id) => _shippedBlurbs()[id] ?? '',
                 onChoose: (_) {},
               ),
             ),
@@ -122,9 +131,39 @@ void main() {
       // every reader starts in.
       routine: RoutineView.parse('{}'),
       kept: null,
+      // **The state worth photographing**: the companion with one thing to say
+      // and a plan sized to twenty minutes. Both come from the core in the app;
+      // here they stand in for it, in exactly the shape it answers.
+      checkIn: CheckIn.parse(
+        '{"tone":"plain",'
+        '"said":"Fractions keeps coming back right, and slowly. '
+        'That is the one these exams punish hardest.",'
+        '"notice":"known_but_slow",'
+        '"plan":[{"kind":"review","said":"Review 10 cards - about 5 minutes.",'
+        '"minutes":5,"capture":null,"url":null,"concept":null},'
+        '{"kind":"wander","said":"Or just look at how ratio and proportion '
+        'works. No reason needed.","minutes":4,"capture":null,"url":null,'
+        '"concept":"quant/arithmetic/ratio-proportion"}]}',
+      ),
+      outlook: Outlook.parse(
+        '{"has_date":true,"day_ms":1793491200000,"days_left":38.0,'
+        '"holding":14,"at_risk":12,"cold":6,"untouched":17,"covered":0.42,'
+        '"at_risk_weight":0.19}',
+      ),
+      // **The sentence this product exists to say**, in the shape
+      // `brain_diagnose` answers. Photographed because it is the highest-stakes
+      // block on any screen: it names a specific thing about a specific person
+      // and offers to send them somewhere, and it had no camera at all until
+      // 6 Sep 2026 because it had no boundary call.
+      diagnoses: Diagnosis.parseAll(
+        '[{"card":"gq-fac-01","concept":"quant/arithmetic/factors-multiples",'
+        '"lapses":4,"missing":["quant/arithmetic/integers"],'
+        '"verdict":"missing_foundation"}]',
+      ),
       opCount: 12,
       library: LibraryView.parse('{}'),
       examNames: _examNames,
+      examGroups: _examGroups,
     );
 
     for (final Phone phone in phones) {
@@ -148,11 +187,16 @@ void main() {
   });
 
   testWidgets('destinations', (WidgetTester tester) async {
-    final CoreView base = _weekView(weekIn);
+    final Territory world = _shippedWorld();
+    final CoreView base = _weekView(weekIn, territory: world);
     // The Map wants the whole sky, not the three-node slice the raw fixture
     // ships. Assembled from the reader's own roadmap so every star stands for a
     // real concept at the real temperature.
-    final CoreView view = _weekView(weekIn, nodes: _fullSky(base));
+    final CoreView view = _weekView(
+      weekIn,
+      nodes: _fullSky(base),
+      territory: world,
+    );
 
     final Map<String, Widget> screens = <String, Widget>{
       'atlas': Atlas(view: view),
@@ -176,6 +220,62 @@ void main() {
       }
     }
 
+    // **The other lens, driven rather than constructed.** `Lens.stars` is
+    // private state reached by tapping the switch, and a camera that
+    // constructed it directly would photograph a state the app cannot get to.
+    for (final bool dark in [false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'stars',
+        child: SettingsHost(child: Atlas(view: view)),
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('Stars'));
+          await t.pump(const Duration(milliseconds: 120));
+        },
+      );
+    }
+
+    // **The callout, driven open.** The panel is the half of this screen that
+    // makes it exploration rather than sightseeing, and it is only reachable by
+    // hitting a star — so the camera hunts for one exactly as a thumb would.
+    for (final bool dark in [false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'callout',
+        child: SettingsHost(child: Atlas(view: view)),
+        drive: (WidgetTester t) async {
+          for (double y = 150; y < 620; y += 16) {
+            for (double x = 40; x < 380; x += 16) {
+              await t.tapAt(Offset(x, y));
+              await t.pump(const Duration(milliseconds: 500));
+              if (find.text('STANDS ON').evaluate().isNotEmpty ||
+                  find.text('OPENS UP').evaluate().isNotEmpty) {
+                return;
+              }
+            }
+          }
+        },
+      );
+    }
+
+    // **The map on the narrow phone at 200%.** The canvas is a picture and does
+    // not scale, but the title, the switch and the strip over it all do — and
+    // the strip is two rows of text that have to keep clearing the navbar.
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: true,
+      scale: 2.0,
+      name: 'atlas',
+      child: SettingsHost(child: Atlas(view: view)),
+    );
+
     // **You, on the small phone at 200%.** Every one of the six design faults
     // found on 31 Aug 2026 was invisible at 100% on a 412pt frame and obvious
     // here, and this screen now carries the most text-dependent layout in the
@@ -196,6 +296,81 @@ void main() {
         await t.scrollUntilVisible(find.text('kept, over the last four weeks'), 300);
       },
     );
+  });
+
+  testWidgets('notes', (WidgetTester tester) async {
+    // **The second-brain half, which nothing could photograph until now.** Four
+    // op kinds have been in the schema since v1 and `Session` had no accessor
+    // for the projection that folds them, so no surface could show a note at
+    // all (ADR-0048).
+    //
+    // The state worth photographing is the one with an unwritten name in it: a
+    // link somebody typed to a note that does not exist is the only writing
+    // prompt this app is willing to give, and it is the row most likely to read
+    // as an error rather than as an invitation.
+    final CoreView view = _weekView(
+      weekIn,
+      notes: NoteRow.parseAll(_notesJson),
+      wanted: parseWanted(_wantedJson),
+    );
+
+    for (final Phone phone in phones) {
+      for (final bool dark in [false, true]) {
+        for (final double scale in scales) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: scale,
+            name: 'notes',
+            child: SettingsHost(
+              child: Padding(
+                padding: EdgeInsets.only(top: phone.top + 20),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: NotesSheet(view: view),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
+  });
+
+  testWidgets('note', (WidgetTester tester) async {
+    // **The editor, with nothing behind it.** There is no core here, so the
+    // note is blank and the panels under the text are absent - which is exactly
+    // the state a reader is in the first second after pressing *Write
+    // something*, and the one where the layout has the least to hold it up.
+    final CoreView view = _weekView(
+      weekIn,
+      notes: NoteRow.parseAll(_notesJson),
+      wanted: parseWanted(_wantedJson),
+    );
+
+    for (final Phone phone in phones) {
+      for (final bool dark in [false, true]) {
+        for (final double scale in scales) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: scale,
+            name: 'note',
+            child: SettingsHost(
+              child: Padding(
+                padding: EdgeInsets.only(top: phone.top + 20),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: NoteSheet(noteId: 'note-1', view: view),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
   });
 
   testWidgets('path', (WidgetTester tester) async {
@@ -219,6 +394,28 @@ void main() {
           );
         }
       }
+    }
+  });
+
+  testWidgets('path horizon', (WidgetTester tester) async {
+    // **The one idea on this screen that lives below the fold.** The line runs
+    // solid through what can be walked today and dotted from the first thing
+    // that is waiting, and the boundary between them is the most useful thing
+    // Path can show — so it has to be photographed, and it is only reachable by
+    // scrolling.
+    final CoreView view = _weekView(weekIn, nodes: _fullSky(_weekView(weekIn)));
+    for (final bool dark in [false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'path-horizon',
+        child: PathScreen(view: view),
+        drive: (WidgetTester t) async {
+          await t.scrollUntilVisible(find.text('WAITING ON SOMETHING · 26'), 300);
+        },
+      );
     }
   });
 
@@ -304,21 +501,160 @@ void main() {
 }
 
 /// What the shipped bundles call each exam, for a camera that cannot read them.
-const Map<String, String> _examNames = {
-  'gmat': 'GMAT Focus',
-  'gre': 'GRE',
-  'cat': 'CAT',
+/// The shelves, matching what the content bundles author. Enough of them that
+/// the camera photographs a grouped picker rather than one long list.
+const Map<String, String> _examGroups = {
+  'android': 'Languages and platforms',
+  'backend': 'Languages and platforms',
+  'cat': 'Exams',
+  'cloud': 'Systems',
+  'cs': 'Systems',
+  'data': 'Data and AI',
+  'data-eng': 'Data and AI',
+  'databases': 'Data and AI',
+  'devops': 'Systems',
+  'dsa': 'Systems',
+  'frontend': 'Languages and platforms',
+  'git': 'Craft',
+  'gmat': 'Exams',
+  'gre': 'Exams',
+  'gtm': 'Product and life',
+  'hld': 'Systems',
+  'ios': 'Languages and platforms',
+  'js-ts': 'Languages and platforms',
+  'lld': 'Systems',
+  'llm': 'Data and AI',
+  'ml': 'Data and AI',
+  'money': 'Product and life',
+  'pm': 'Product and life',
+  'python': 'Languages and platforms',
+  'security': 'Systems',
+  'statistics': 'Data and AI',
+  'testing': 'Craft',
+  'ux': 'Craft',
+  'writing': 'Craft',
 };
 
+const Map<String, String> _examNames = {
+  'android': 'Android',
+  'backend': 'Backend',
+  'cat': 'CAT Quant',
+  'cloud': 'Cloud and AWS',
+  'cs': 'CS fundamentals',
+  'data': 'Data analysis',
+  'data-eng': 'Data engineering',
+  'databases': 'Databases and SQL',
+  'devops': 'DevOps',
+  'dsa': 'Theory of DSA',
+  'frontend': 'Frontend',
+  'git': 'Git',
+  'gmat': 'GMAT Focus',
+  'gre': 'GRE Quant',
+  'gtm': 'Go to market',
+  'hld': 'System design',
+  'ios': 'iOS and Swift',
+  'js-ts': 'JavaScript and TypeScript',
+  'lld': 'Low-level design',
+  'llm': 'LLM engineering',
+  'ml': 'Machine learning',
+  'money': 'Personal finance',
+  'pm': 'Product management',
+  'python': 'Python',
+  'security': 'Security',
+  'statistics': 'Statistics',
+  'testing': 'Testing and QA',
+  'ux': 'UX and interface design',
+  'writing': 'Writing well',
+};
+
+/// The world the Atlas draws, from the bundles the app actually ships.
+///
+/// Read off disk rather than from a fixture, because the camera's job on this
+/// screen is to show the map a reader gets — a fixture world would be a picture
+/// of a syllabus nobody has.
+Territory _shippedWorld() => _shipped().world;
+
+/// Exam id to the curator's one line about it, from the shipped bundles.
+Map<String, String> _shippedBlurbs() => _shipped().blurbs;
+
+/// Concept id to title, from the same files the core builds its lexicon from.
+///
+/// The fixture's `titles` covers the quant syllabus and nothing else, so a map
+/// of the whole content drew two thirds of its labels as raw ids. On a device
+/// the core answers every one of them; here the bundle is the same source.
+Map<String, String> _shippedTitles() => _shipped().titles;
+
+({
+  Territory world,
+  Map<String, String> titles,
+  Map<String, String> blurbs,
+})
+_shipped() {
+  final List<Object?> concepts = <Object?>[];
+  final List<Object?> edges = <Object?>[];
+  final List<Object?> exams = <Object?>[];
+  for (final FileSystemEntity file in Directory('content').listSync()..sort(
+    (FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path),
+  )) {
+    if (file is! File || !file.path.endsWith('.json')) continue;
+    final Object? parsed = jsonDecode(file.readAsStringSync());
+    if (parsed is! Map<String, dynamic>) continue;
+    concepts.addAll((parsed['concepts'] as List?) ?? const <Object?>[]);
+    edges.addAll((parsed['edges'] as List?) ?? const <Object?>[]);
+    exams.addAll((parsed['exams'] as List?) ?? const <Object?>[]);
+  }
+  return (
+    world: Territory.from(concepts: concepts, edges: edges, exams: exams),
+    blurbs: <String, String>{
+      for (final Object? e in exams)
+        if (e is Map<String, dynamic> &&
+            e['id'] is String &&
+            e['blurb'] is String)
+          e['id'] as String: e['blurb'] as String,
+    },
+    titles: <String, String>{
+      for (final Object? c in concepts)
+        if (c is Map<String, dynamic> &&
+            c['id'] is String &&
+            c['title'] is String)
+          c['id'] as String: c['title'] as String,
+    },
+  );
+}
+
 /// A week-in reader, as a [CoreView], with the sky swappable for a fuller one.
-CoreView _weekView(Map<String, dynamic> weekIn, {List<MapNode>? nodes}) =>
+/// Two notes and one unwritten name, exactly as `brain_notes` and
+/// `brain_wanted_notes` answer them.
+///
+/// **Literal, off the real core.** Printed by
+/// `cargo run -p brain-wire --example a_note`. A camera photographing invented
+/// JSON is a camera photographing a screen the app cannot reach.
+const String _notesJson =
+    '[{"note":"note-1","title":"Bayes","opening":"Bayes","words":12,'
+    '"blocks":5,"links":[],"backlinks":["note-2"]},'
+    '{"note":"note-2","title":"Medical testing","opening":"Base rates matter '
+    'here more than the test does. See Bayes and Base rate.","words":14,'
+    '"blocks":1,"links":["Base rate","Bayes"],"backlinks":[]}]';
+
+const String _wantedJson = '["Base rate"]';
+
+CoreView _weekView(
+  Map<String, dynamic> weekIn, {
+  List<MapNode>? nodes,
+  Territory territory = Territory.empty,
+  List<NoteRow> notes = const <NoteRow>[],
+  List<String> wanted = const <String>[],
+}) =>
     CoreView(
       today: TodayView.parse(jsonEncode(weekIn['today'])),
       exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
       nodes: nodes ?? MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),
       roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
       ladder: LadderRung.parseAll(jsonEncode(weekIn['ladder'])),
-      titles: parseTitles(jsonEncode(weekIn['titles'])),
+      titles: <String, String>{
+        ..._shippedTitles(),
+        ...parseTitles(jsonEncode(weekIn['titles'])),
+      },
       // **A promise with four weeks behind it**, one weekday of which has
       // never once been managed. This is what the You camera shoots, and it is
       // the state worth photographing: the only place in the app that measures
@@ -332,9 +668,15 @@ CoreView _weekView(Map<String, dynamic> weekIn, {List<MapNode>? nodes}) =>
         '"by_day":[{"day":"mon","asked":4,"kept":4},'
         '{"day":"wed","asked":4,"kept":0}]}',
       ),
+      checkIn: null,
+      outlook: null,
       opCount: 12,
       library: LibraryView.parse('{}'),
       examNames: _examNames,
+      examGroups: _examGroups,
+      territory: territory,
+      notes: notes,
+      wanted: wanted,
     );
 
 /// Every concept in scope as a star, at the temperature the core reports for it,

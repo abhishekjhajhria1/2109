@@ -779,6 +779,13 @@ records that.
 
 ### The sky
 
+> **Update, 5 Sep 2026 (ADR-0036).** Everything in this section still describes
+> the **band on Today**, which is where the sky lives now and where it is the
+> right drawing. It no longer describes the **Atlas**, which was rebuilt as a
+> map — see *The Atlas* below. The two paragraphs that mattered most were the
+> ones about why a simulated position is not to be trusted; the Atlas keeps that
+> commitment and gets it a different way.
+
 The map is not a graph layout. **Position always comes from
 `FNV-1a(concept_id, salt)` with two salts.** A style decides only what to do
 with those two numbers; colour, size and identity are untouched. Switch styles
@@ -805,7 +812,270 @@ which opens the Map tab.** That deletes the focus state, the hairline, the
 gesture capture, the scroll lock and every tap-to-explore hint. The scroll
 conflict stops existing rather than being solved.
 
-### Voice (designed, core built, UI not)
+### What "next" means (ADR-0043)
+
+Read as a person rather than as a layout, Today was making two false moves.
+
+`Next` offered **Fractions · Mastered** — because `Roadmap::next` filtered on
+*actionable* (nothing underneath is missing), which is as true of something held
+for a month as of something never opened. `Step::is_unlearned` now additionally
+excludes `Mastered`, and only `Mastered`: encoded is still being learned and
+cooling is the most urgent thing on the list.
+
+And the diagnosis named a concept and its foundation, then **`Next` named both
+again** two hundred points lower. One screen said *Factors and multiples* twice
+and *Integers* twice, which reads as a bug and spends the best space repeating
+what the reader was just told. Today now drops from `Next` anything the
+diagnosis already named — reconciled on the surface, because the core cannot
+know what else a given screen is drawing.
+
+### Review (ADR-0042)
+
+The mode, not a destination, and the screen with more minutes in it than every
+other combined.
+
+The card is now **centred in the space it has**. Pinned to the top — which is
+what a scroll view does by default — better than half the screen was empty
+between a three-line card and the grades at the bottom. The answer **grows** on
+the reveal curve rather than appearing, so the question does not jerk upward the
+instant it is revealed; the settle reads as the card opening.
+
+And the maths is **set as maths**: `Expand (a + b)²`, `2⁻³`, `2³ × 5¹`, `πr²`.
+Twenty-one fields in the GMAT bundle were written `(a + b)^2` with `x` for
+multiplication, which is what a keyboard produces and is not what somebody
+preparing for a quantitative exam should be shown in a display serif. The
+conversion named every multiplication site explicitly rather than matching ` x `,
+because `-1 < x < 0` is a **variable** and a blind replace would have shipped
+nonsense that no test reads for sense.
+
+### The second brain, and why it was invisible (ADR-0048)
+
+The plan was to build notes, highlight-to-card and user-drawn links, copying
+what Obsidian, Notion and RemNote each do well. **Almost all of it already
+existed.**
+
+`projection/notes.rs` answers `backlinks`, `wanted()` (titles linked to that do
+not exist), `by_title`, `home(block)`, block order and tags. `markdown.rs`
+parses `[[wiki-links]]` and `#tags`. `OpKind` has `NoteCreated`,
+`BlockUpserted`, `HighlightAdded`, `EdgeAsserted` and their inverses. Block ids
+survive edits to their neighbours (I-7), which is the hard part of anchoring a
+card to a paragraph.
+
+And **`Session` had no `notes()` accessor** — so the projection was folded on
+every op since the day it was written, unreachable even from Rust, and no
+surface could show a note. The fourth instance of this pattern in a week, and
+the largest.
+
+The boundary is now open — queries and op builders on wire and FFI, ten tests
+holding it — with **no schema change**, because every op already existed. Two
+rules are enforced there rather than by a surface: an unrecognised edge kind or
+highlight colour is **refused, never defaulted**, because defaulting would put a
+prerequisite in somebody's graph they never drew, or file a confusion as
+something they already know.
+
+### The editor, and the defect it found (ADR-0050)
+
+Built 6 Sep 2026. Notes, in a sheet, reached from Today and from You: a title, a
+markdown field, and under it the tags, the links out and the links in — all four
+of them the core's answers.
+
+**Building it found a defect nothing else could have.** `markdown::parse`
+removes the marker that identifies a block — that is what makes `# Bayes` a
+heading rather than a paragraph starting with a hash — and `BlockUpserted`
+carries no kind. So a note stored as its stripped text came back from the log
+with every `#`, `- ` and `> ` gone: all the words present, all the blocks
+present, the links and tags and backlinks all correct, and the document ruined.
+Every test passed, because every test wrote a paragraph, and for a paragraph the
+stripped text and the source line are the same string.
+
+Blocks hold their **source line** now, `Page::source()` joins them back into a
+document, and the join is a fixpoint: loading a note and saving it untouched
+writes zero ops. Without that, every reload would produce an edit
+indistinguishable from one the reader made. That is invariant I-46.
+
+The editor makes **one call**: it hands over the text somebody typed and appends
+what comes back. It never diffs and never writes a block op, because
+`blocks::reconcile` is what keeps a block's id stable across edits to its
+neighbours (I-7) — a surface diffing for itself would break every highlight and
+card below an inserted paragraph, on the first insert, silently.
+
+Saving is on a five-second pause, on the button, and once more on the way out.
+Not per keystroke: every save is real history in a log replayed at launch. An
+unchanged save writes nothing, so saving three times over is free.
+
+Still owed: **highlights have a boundary and no gesture**, and a note cannot be
+deleted, because there is no `NoteRemoved` op — only `BlockRemoved`.
+
+### The content, and the gap that closed (ADR-0045, ADR-0052)
+
+**51 roadmaps on seven shelves — 460 concepts, 701 edges, 920 cards, every one
+of them explained.**
+
+`content/skills.json` added eight and set the standard: it was the first bundle
+where every concept carried an `explanation`, against four roadmap bundles that
+carried none. That gap — 244 concepts, roughly 12,000 words — was the largest
+in the project. **It is closed.** Every concept in every bundle now has a
+paragraph, so no sheet opens with a title, a temperature and nothing to read.
+
+`content/hardware.json` then took the syllabus **out of software entirely**: ten
+roadmaps for electrical and hardware engineering — circuits, analog, digital
+logic, signals and systems, DSP, control, power and machines, radio and
+electromagnetics, PCB design, embedded firmware — rewritten from two
+open-source EE curricula onto a shelf of their own. 92 concepts serve all ten,
+because `circuits` sits under `analog` and `signals` sits under both `dsp` and
+`control`; that is ADR-0003 doing for a degree what it does for three exams.
+
+`content/hard-won.json` added three for what is known and rarely assigned:
+**Sharp edges** (floating point, money that is not a float, what a character is,
+time as a political quantity), **Diagnosing a live system**, and **Information
+theory** — which is mostly an *overlay* on the `world/signal/…` concepts in
+`curious.json` rather than concepts of its own, because a concept is global.
+
+**Nothing enforces the prose.** A *blank* explanation is refused; a *missing*
+one is legal, deliberately, so older bundles keep loading. The gap stays closed
+only by writing prose with a bundle rather than after it.
+
+### The roadmap picker (ADR-0041)
+
+The first screen anybody sees, and the widest choice the product asks for:
+fifty-one roadmaps on seven shelves (it was twenty-nine when this was decided).
+
+Every row used to read `48 concepts` / `8 concepts` — a fact about the size of a
+JSON file, repeated twenty-nine times, that nobody chooses on. Meanwhile every
+roadmap ships a **`blurb`** the curator wrote for exactly this moment (*"the
+browser, and what it makes you responsible for"*, *"arithmetic-heavy, no data
+sufficiency"*), `crates/wire` already deserialized the field, and **no surface
+had ever read one**.
+
+The blurb is now the subline, on up to two lines because these sentences are the
+content rather than a note about it. The count keeps a place as a figure at the
+trailing edge — a 48-concept roadmap is a term and a seven-concept one is a
+weekend. Search reaches into the blurb too, because most words only exist there:
+"algorithms" finds *Theory of DSA*, whose name contains no such word.
+
+This was the third instance in three days of one pattern — the content and the
+core knowing more than the screens ask for. See also ADR-0038 (the diagnosis had
+no FFI door) and ADR-0039 (`blockedBy` was parsed and discarded).
+
+### You's controls (ADR-0044)
+
+Six segmented pickers sat under two headings with **no labels at all**, and only
+one of them was guessable. *Constellation / Stellar stream* said nothing about
+what it applied to; *Plain / Warm / Roast* said nothing about what it changed;
+*10 / 25 / 45 min* gave no unit of what.
+
+Every control now carries a caption naming what it sets — including the
+guessable one, because labelling five of six leaves the reader working out which
+controls explain themselves. Three carry a second line saying what choosing
+does, and one of those is load-bearing: *"Only ever changes the wording, never
+what gets said"* is the product's promise about tone (ADR-0015), said at the
+moment somebody is deciding whether to pick `Roast`.
+
+The sky portrait is also a **door to the Atlas** now rather than a poster, and
+shorter — it filled a third of the window and did nothing, while Today's much
+smaller band has always opened the map.
+
+### You (ADR-0040)
+
+The screen that measures the reader, and the one where a lesser product would
+have grown a level and a badge shelf. It opens with **this reader's own sky** —
+full-bleed at 30% of the window, the title over a vignette — because the screen
+called You was ninety percent switches and nothing on it was the person.
+
+The `2%` figure is gone. A percentage of a person is a **score**, which this
+screen's own header refuses three lines above where it was drawn; it now reads
+`1 of 48 held`, from `roadmap`, which is where Path reads the same quantity.
+
+Seven display headings became four groups, by what a thing *is*: the portrait,
+**Your rhythm** (routine, the promise measured, exam day — all facts the reader
+states about their own life), **Look and voice** (theme, sky style, tone), and
+**Your data**.
+
+Two fixes to the sky itself, both of which improve Today's band too: the dust is
+drawn **always** rather than only when the sky is empty (four stars in a void
+reads as a fault, not a beginning), and the sky **fills its own background**,
+because a glow's `MaskFilter.blur` samples the layer and was smearing a ghost of
+scrolled-past content across the top in dark.
+
+### The Path (ADR-0039)
+
+The roadmap as **one straight line with a horizon on it**. Solid from the first
+stop down through everything slipping and everything ready; dotted from the
+first thing that is waiting. The length of the solid part is the route that can
+be walked today, and it is readable in one glance without a word of text.
+
+The core's three bands — slipping, ready, blocked — are the structure, each with
+a caption and a count, and an empty band is absent rather than shown empty. The
+old chapter grouping (derived from concept ids, with an acronym heuristic) is
+gone.
+
+Every waiting stop **names what is in its way**: `Needs Decimals`. That turns
+thirty-eight grey names into thirty-eight specific unlocks, and it is the same
+vocabulary the diagnosis and the Atlas callout use.
+
+Row heights are measured with a `TextPainter` at the reader's own text scale, so
+a one-line stop is one line tall. That is what lets fifteen stops fit where nine
+did, and it is the only version that cannot overflow.
+
+### The diagnosis (ADR-0038)
+
+**The sentence this product is for**, and until 6 Sep 2026 no screen drew it.
+
+Today, above *Review* — because Review means something different once you know
+more repetitions are not the problem:
+
+> **You keep missing Factors and multiples.**
+> It stands on something you have not learned yet.
+> → **Integers** · Unlit · show on the map
+
+Only `missing_foundation` is ever spoken. One at a time. Absent rather than
+empty, which is most days. Tapping the foundation flies the Atlas to it with its
+chain traced — and the thing you were failing is sitting in *its* "opens up"
+list, which is the same fact from the other end and is the thing a graph can
+show that a list cannot.
+
+### The Atlas (ADR-0036)
+
+The Map destination is a **world you move through**, and every concept the
+content knows is on it — most of them unlit, because that is what makes it a map
+rather than a scrapbook of where you have already been.
+
+**Position is constructed, never simulated.** Three nested placements, all pure
+functions of the syllabus:
+
+| | |
+|---|---|
+| **Inside a district** — concepts sharing the first two id segments | A sunflower, `r ∝ √k` at the golden angle, ordered by prerequisite depth. So **distance from the middle is depth**: foundations at the centre, advanced work at the rim |
+| **Districts inside a region**, and **regions on the plane** | Spiral packing, largest first, taking the first spot that touches nothing already placed. The region spiral is squeezed horizontally so the world is roughly the shape of a phone |
+| **The land itself** | Five contour lines through a Gaussian density field, cut by marching squares, over a graticule that doubles as the reader pulls back |
+
+The layout is built once, cached, and **identical to the last float between two
+builds of the same content** (I-43). That is the property the hashed sky bought
+by throwing the graph away; here it is kept while the graph is used.
+
+Contour lines rather than filled shapes, and that took three attempts. Filled
+discs unioned around each place carry the same information and read as cotton
+wool; the eye takes soft overlapping shapes for fog. Isolines stay crisp at
+every scale and their *spacing* carries the gradient for nothing. An **unlit
+place is drawn hollow** — a ring, not a dot — so the dozen places somebody has
+actually been are the only solid marks on the screen.
+
+**Two lenses, one world.**
+
+| Lens | What it is |
+|---|---|
+| **Terrain** | The plane. Pan, pinch, rubber-band at the coastline, names appearing as you come down. Opens on the reader's own lit neighbourhood, not on the whole planet |
+| **Helix** | The same places as a row of double helices, one per region, over a floor grid in perspective. Height up a strand is depth; a strand's *length* is how much is in that domain. Turned by a finger, yaw and pitch both clamped — a row read end-on collapses six domains into one column |
+
+**A tap traces the chain**: everything the place stands on and everything that
+stands on it, in ink, with the rest dimmed. That is this product's own sentence
+drawn rather than written. A second tap opens the concept sheet.
+
+The **library** — everything saved — moved from the body of the screen into a
+sheet reached from the toolbar. Still the same destination and for the same
+reason: a capture is saved *about* concepts and a concept is lit *by* captures.
+
+### Voice (built on Android, ADR-0051)
 
 The extension captures what you are **reading**. The phone captures what you are
 **thinking**.
@@ -821,6 +1091,28 @@ no keyboard.
 - **The audio is never kept.** The transcript is the capture.
 - iOS `SFSpeechRecognizer` with `requiresOnDeviceRecognition`; Android
   `SpeechRecognizer` with `EXTRA_PREFER_OFFLINE`.
+
+**Android is built.** `android/…/Speech.kt`, a hundred lines on the same
+boundary as the screenshot reader: it produces words and decides nothing about
+them. It cannot be done in Flutter and no package would change that — speech
+needs a microphone and a recogniser, both the operating system's, and every Dart
+package that offers it is this file with a wrapper round it.
+
+From Android 12 the recogniser is `createOnDeviceSpeechRecognizer`, which is a
+guarantee that the audio never leaves the phone. Below that the intent asks for
+`EXTRA_PREFER_OFFLINE`, and the app calls that a request rather than a promise.
+
+**A spoken thought becomes a note**, not a capture — a capture is something you
+*read*, with a url and a hash of the page, and a thought has neither. That is
+only possible because the notes half now exists.
+
+The microphone is asked for at the moment it is used, and **a grant does not
+open it**: the dialog outlives the finger that raised it, so starting on the
+grant opened the microphone with nobody holding the button. Found on a device.
+The first press asks, the second one talks.
+
+**iOS is owed.** Until a Swift file exists, `Dictation.available` answers false
+there and the surface draws the absence rather than a button that does nothing.
 
 **The shade tile** — Android `TileService`, iOS Control Center `ControlWidget`.
 **Tap it and it is already recording**, not a switch that arms a feature: a
@@ -1072,8 +1364,8 @@ points and vocabulary, never as a content source.
 
 ### What exists
 
-Five bundles, concatenated by the app into one graph before the core reads any
-of it — **277 concepts, 274 edges, 554 cards, 29 roadmaps and exams**:
+Eight bundles, concatenated by the app into one graph before the core reads any
+of it — **460 concepts, 701 edges, 920 cards, 51 roadmaps and exams**:
 
 | File | Holds |
 |---|---|
@@ -1081,7 +1373,10 @@ of it — **277 concepts, 274 edges, 554 cards, 29 roadmaps and exams**:
 | `tech-roles.json` | 53 concepts, 4 roadmaps |
 | `roadmaps.json` | 56 concepts, 10 more roadmaps — frontend, backend, DevOps, databases, CS fundamentals, ML, security, git, product, data analysis |
 | `study.json` | 86 concepts across **twelve roadmaps for things that are neither an exam nor a job title**: Python, JavaScript and TypeScript, Android, iOS and Swift, Cloud and AWS, data engineering, LLM engineering, testing and QA, UX design, statistics, personal finance, writing well. Everything on a roadmap is weighted `core`, deliberately — a roadmap is the shortest honest path, so anything optional was left out rather than weighted down |
-| `curious.json` | 33 concepts in eight areas, **no exam overlay at all** — in every graph and in nobody's syllabus, which is what makes it the curious half. The only bundle with prose: all 33 carry an `explanation` |
+| `curious.json` | 33 concepts in eight areas, and **no `exams` block of its own** — which is what makes it the curious half rather than the assigned half. Four of them, the `world/signal/…` set, are weighted by `information` in `hard-won.json`; the overlay lives in the file that wanted it |
+| `skills.json` | 70 concepts, 9 roadmaps — Networking, Linux and the shell, Rust, Go, Interviewing, Economics, Speaking to a room, Training and eating, Shipping an Android app. The first bundle where every concept carried an `explanation`, and the first three roadmaps not about a computer |
+| `hardware.json` | 92 concepts, **10 roadmaps for electrical and hardware engineering** — circuit analysis, analog electronics, digital logic, signals and systems, DSP, control systems, power and machines, radio and electromagnetics, PCB design, embedded firmware. One shared spine, and the seventh shelf: `Hardware and electronics` |
+| `hard-won.json` | 21 concepts, 3 roadmaps for what is known but rarely assigned — Sharp edges, Diagnosing a live system, Information theory. The last is mostly an overlay on `curious.json` |
 
 **Deliberately small and correct rather than large and plausible.**
 
@@ -1101,13 +1396,13 @@ an old build reading the new bundle would be *wrong*, not merely *poorer*.
 ### What does not exist
 
 The rest of quant, all of verbal, all of DILR and data insights, and UPSC
-entirely. **Explainer prose exists for 33 concepts of 277** — all of them in
-`curious.json`, none in any syllabus — so a Workings page for a GMAT concept
-still draws structure and temperature around a name with no paragraph under it.
-`ExampleOf` and `PartOf` edges barely exist
-in the data — the DAG is almost entirely `Requires` — so most Workings pages
-render two of their four sections. The page is honest about a thin graph; it
-cannot make it less thin.
+entirely. Prose is no longer among them: **all 460 concepts carry an
+`explanation`**, so a Workings page always has a paragraph under the name.
+
+The graph is still lopsided towards `Requires` — 445 of 701 edges — with 139
+`PartOf`, 88 `ExampleOf` and 29 `Contradicts`, so a Workings page for a concept
+in the thinner regions still renders two of its four sections. The page is
+honest about a thin graph; it cannot make it less thin.
 
 ---
 
@@ -1253,7 +1548,9 @@ surface exists again.
 | **Server is one process with no file locking** | Two servers over one directory would interleave writes and corrupt them. A wall the day horizontal scaling matters; needs a design, not a quick `flock`. |
 | **Cold replay climbs past 25k ops** | ~4µs/op to 25k, then 577ms at 37k. ADR-0005 targets 200ms for 100k. Suspect: WASM linear-memory growth with the parsed JSON tree and the decoded ops both alive. Direction: decode in chunks rather than parsing the whole log first. |
 | **A panic in the core kills the host app in release** | The workspace sets `panic = "abort"` to keep the WASM bundle small, so `catch_unwind` in `crates/ffi` holds only in debug and test. The real fix is an audit of every `expect`/`unwrap` reachable from the boundary. |
-| **Two of the Map's three lenses do not draw** | Roadmap and mindmap are the same DAG under a hierarchical and a collapsible layout. `ConceptGraph` already answers `learning_order`, `roots` and `downstream`, so both are rendering jobs. |
+| ~~Two of the Map's three lenses do not draw~~ | **Done 5 Sep 2026** — the Atlas draws Terrain and Helix, both from a constructed layout over the whole content graph (ADR-0036). Verified on the emulator, both lenses, tap-to-trace and pan included. |
+| ~~The map parses `edges` on the surface~~ | **Paid 6 Sep 2026** — `brain_map_edges` exists on wire and FFI, and `Territory` reads it (ADR-0038). |
+| ~~Nothing surfaces the diagnosis~~ | **Fixed 6 Sep 2026, and it was the worst hole in the project.** `Session::diagnose` computes the sentence this product exists to say, was exported to WASM only, and **had no FFI export at all** — so the phone could not ask. It is now on Today, above Review, and verified on a device from a seeded log (ADR-0038). |
 | **No goal date** | `GoalSet` is in the schema with a wire builder and nothing asks for it, so the companion's exam-pace notice can never fire. |
 | **Duplicate detection unreachable** | The library projection matches on content hash; the WASM boundary has no `duplicatesOfHash` query, so re-saving an article creates a second capture. |
 | **Nothing stores the content it hashes** | `CaptureSaved.content_hash` has a store to point at; the extension still throws the extracted text away after hashing it. |
@@ -1285,7 +1582,7 @@ has decided what makes two notes look like they are about the same thing.
 | 8 | The study desk, three panes | 7, **plus a core change** — the desk's right column is the passage you first met a concept in, and `Library` does not index captures by concept |
 | 9 | The AI route — transport, system prompt, server proxy | nothing in the core. The shape it must fit is built |
 | 10 | The remaining twenty FSRS weights | a real optimiser under the same step-budget rule |
-| 11 | Roadmap and mindmap map lenses | nothing but the layouts |
+| 11 | ~~Roadmap and mindmap map lenses~~ | **Terrain and Helix shipped 5 Sep 2026** (ADR-0036). The roadmap lens is the Path screen and is not owed twice |
 | 12 | The rest of the syllabus | curation time. This is the moat |
 
 **Nothing on this list is blocked on a decision.** What remains is hardware, a

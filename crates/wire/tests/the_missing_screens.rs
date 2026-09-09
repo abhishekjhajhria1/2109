@@ -14,8 +14,19 @@
 //! - **The ladder.** `LADDER` is the whole disclosure policy and no surface
 //!   could read it, so a product that decides what you can see could not show
 //!   you the list.
+//!
+//! Two more were added on 6 Sep 2026, and the second is the worst omission this
+//! project has found in itself:
+//!
+//! - **The map's edges.** `map_nodes` answers only touched concepts, so a
+//!   surface drawing the whole world had begun parsing the content bundle
+//!   itself - a second parser of a format this crate owns.
+//! - **The diagnosis.** `Session::diagnose` has computed the sentence this
+//!   entire product exists to say since the beginning, was exported to WASM,
+//!   and **was never put on the FFI at all** - so the phone, which is the
+//!   product, could not ask why a card kept being failed.
 
-use brain_core::ids::CardId;
+use brain_core::ids::{CardId, ConceptId};
 use brain_core::session::Session;
 use serde_json::Value;
 
@@ -57,6 +68,92 @@ fn answer(session: &mut Session, card: &str, grade: u8, at: f64) {
     for op in serde_json::from_str::<Vec<Value>>(&built).expect("array") {
         record(session, &op.to_string());
     }
+}
+
+// ---- the map ----
+
+#[test]
+fn the_map_can_ask_for_the_shape_of_the_world() {
+    // The surface used to get this by parsing the content bundle a second time.
+    // What matters here is not that the edges come back, but that they come
+    // back **in the bundle's own vocabulary** - same field names, same spelling
+    // of each kind - because the whole point of the call is that a surface
+    // stops needing to know two of them.
+    let session = taught();
+    let edges = json(&brain_wire::map_edges(&session).expect("edges"));
+
+    let rows = edges.as_array().expect("an array");
+    assert_eq!(rows.len(), 2, "both curated edges: {edges}");
+
+    let first = &rows[0];
+    assert_eq!(first["from"], "basics");
+    assert_eq!(first["kind"], "requires");
+    assert_eq!(first["to"], "bayes");
+}
+
+#[test]
+fn an_edge_points_from_the_foundation_to_what_stands_on_it() {
+    // The direction is the one thing a caller cannot check for itself and the
+    // one thing that reads backwards in English: `basics requires bayes` means
+    // basics comes FIRST. A surface that flips this draws every prerequisite
+    // arrow the wrong way and the map quietly teaches the syllabus in reverse.
+    let session = taught();
+    let edges = json(&brain_wire::map_edges(&session).expect("edges"));
+
+    for row in edges.as_array().expect("an array") {
+        let from = row["from"].as_str().expect("from");
+        let to = row["to"].as_str().expect("to");
+        assert!(
+            session
+                .graph()
+                .prerequisites_of(&ConceptId::new(to))
+                .iter()
+                .any(|prerequisite| prerequisite.as_str() == from),
+            "{from} -> {to} disagrees with prerequisites_of"
+        );
+    }
+}
+
+#[test]
+fn a_world_with_no_content_has_no_edges_rather_than_no_answer() {
+    let session = Session::new();
+    assert_eq!(brain_wire::map_edges(&session).expect("edges"), "[]");
+}
+
+// ---- the diagnosis ----
+
+#[test]
+fn the_diagnosis_names_the_thing_underneath() {
+    // **The product's own sentence.** Not "you are failing Bayes" - "you never
+    // learned what Bayes stands on, and it is called basics". Nothing else in
+    // this codebase can say it, and no surface could ask for it until the FFI
+    // grew a door.
+    let mut session = taught();
+    for day in 0..4 {
+        answer(&mut session, "k-bayes", 1, AT + DAY * f64::from(day));
+    }
+
+    let found = json(&brain_wire::diagnose(&session, AT + DAY * 4.0).expect("diagnosis"));
+    let rows = found.as_array().expect("an array");
+    assert_eq!(rows.len(), 1, "one card is being failed: {found}");
+
+    assert_eq!(rows[0]["verdict"], "missing_foundation");
+    assert_eq!(rows[0]["concept"], "bayes");
+    assert_eq!(rows[0]["missing"][0], "basics");
+    assert!(rows[0]["lapses"].as_u64().expect("lapses") >= 3);
+}
+
+#[test]
+fn a_reader_who_is_not_struggling_is_told_nothing() {
+    // The empty answer is the usual one, and it has to be *empty* rather than a
+    // row saying everything is fine. A screen that always has something to say
+    // about you is a screen that is inventing things to say.
+    let mut session = taught();
+    for day in 0..4 {
+        answer(&mut session, "k-bayes", 4, AT + DAY * f64::from(day));
+    }
+
+    assert_eq!(brain_wire::diagnose(&session, AT + DAY * 4.0).expect("diagnosis"), "[]");
 }
 
 // ---- the concept sheet ----

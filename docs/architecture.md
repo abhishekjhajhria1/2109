@@ -1,15 +1,21 @@
 # Architecture
 
-> Status: **the surfaces were deleted on 2 Sep 2026** so they could be rebuilt
-> from nothing. What is here is the Rust core, its two boundaries, the server,
-> the browser extension and the content.
+> Status: the surfaces were deleted on 2 Sep 2026 so they could be rebuilt from
+> nothing, and **they were** — `app/` holds the Flutter app again. What is here
+> is the Rust core, its two boundaries, the server, the browser extension, the
+> app and the content.
 >
 > `crates/core`, `wire`, `store`, `wasm`, `ffi` and `server` are **built and
-> tested** — 599 tests, green on 2 Sep 2026. The extension is written and has
-> never run in a real browser. There is no Flutter app, no design system and no
-> phone design doc in this repository; all of it is in
-> `../constellation-surfaces-removed-2026-09-02.zip`, and the whole product is
-> described in [`../WHAT-WE-ARE-BUILDING.md`](../WHAT-WE-ARE-BUILDING.md).
+> tested** — 722 tests, green on 8 Sep 2026, with clippy silent at `-D warnings`.
+> The extension is written, its three harnesses pass, and it has **never run in
+> a real browser**. The Flutter app was rebuilt after the deletion and is back in
+> `app/`: `flutter analyze` is clean and 57 tests pass. Earlier changes were seen
+> on an Android device against the real core; **this one was not** — the content
+> below was verified by tests only. The whole product is described in
+> [`../WHAT-WE-ARE-BUILDING.md`](../WHAT-WE-ARE-BUILDING.md).
+>
+> The diagram below may still describe the deleted state; it is corrected here
+> only as far as this sweep actually measured.
 >
 > `crates/ffi` still exports 43 C functions and still has its header. **It has
 > no consumer.** Note the removed iOS export-retention test at the top of

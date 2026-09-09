@@ -1,4 +1,4 @@
-/// Path: the syllabus as a route you can see the end of.
+/// Path: the syllabus as one route, with a horizon on it.
 ///
 /// **The order is the argument, and it is the core's, not the screen's.** What
 /// is slipping comes first — the product leads with what is about to be lost,
@@ -7,23 +7,38 @@
 /// blocks what — arrives already decided from `brain_roadmap`. This screen
 /// sorts nothing and computes nothing.
 ///
-/// ## Why a route rather than a list
+/// ## What changed, and why
 ///
-/// It was three stacked lists of identical rows, and thirteen of them read as a
-/// wall: same glyph, same shape, same subtitle, no sense of sequence. A syllabus
-/// *is* a sequence, the core already knows the order, and a list threw that away.
+/// It was a slalom: the line swung 21pt left and right down the margin and the
+/// stops alternated with it. The swing looked designed and **claimed nothing** —
+/// a node's horizontal position carried no information at all, which is the
+/// definition of decoration wearing the costume of a chart. It also cost the
+/// screen its density, at 74pt a row, so nine concepts filled a phone.
 ///
-/// So the concepts are strung along a line that winds down the screen, grouped
-/// under the chapter they belong to. The line is not decoration: it is the order
-/// the core handed over, drawn.
+/// So the line is now **dead straight**, and the two things it does carry are
+/// real:
+///
+/// - **It changes character at the horizon.** Solid down through what is
+///   slipping and what is ready; a faint dotted line from the first thing that
+///   is waiting. The length of the solid part is *the route you can actually
+///   walk today*, which is the single most useful thing this screen can show
+///   and was previously invisible.
+/// - **The core's three bands are the structure.** They were flattened into
+///   chapters grouped by concept id, so a reader could not see where "you can
+///   start this now" ended and "you cannot yet" began — and the chapter titles
+///   were derived from ids, which was a stand-in for a name the content does not
+///   carry. Both went. The bands are what the core actually decided.
 ///
 /// **Colour is never the only signal** (I-35). A node's *form* carries its state
-/// as well as its hue — filled, ringed, or a faint open circle — and the subline
-/// says it in words. Convert the screen to greyscale and the hierarchy survives.
+/// as well as its hue — filled, ringed, or a faint open circle — the subline
+/// says it in words, and the band heading says it again. Convert the screen to
+/// greyscale and the hierarchy survives.
 ///
 /// The class is `PathScreen`, not `Path`, because `Path` is a painting type and
 /// a screen that shadows it is a subtle import trap in every file that draws.
 library;
+
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
@@ -48,7 +63,7 @@ class PathScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     final RoadmapView roadmap = view.roadmap;
-    final List<_Chapter> chapters = _chapters(roadmap, view);
+    final List<_Row> rows = _rows(roadmap, view);
 
     return CustomScrollView(
       slivers: [
@@ -73,13 +88,10 @@ class PathScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          // Which syllabus this route is of. Names the exam,
-                          // not the reader — the exam is the one thing here the
-                          // core did not have to word.
-                          _toward(roadmap.exams),
+                          _toward(roadmap),
                           style: Typo.body.copyWith(color: p.inkSoft),
                         ),
-                        if (chapters.isEmpty) ...[
+                        if (rows.isEmpty) ...[
                           const SizedBox(height: 28),
                           Text(
                             'The path fills in as concepts come into scope.',
@@ -89,8 +101,7 @@ class PathScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  for (final _Chapter chapter in chapters)
-                    _ChapterRun(chapter: chapter, view: view),
+                  if (rows.isNotEmpty) _Route(rows: rows, view: view),
                 ],
               ),
             ),
@@ -100,10 +111,21 @@ class PathScreen extends StatelessWidget {
     );
   }
 
-  /// "Toward the GMAT", "Toward the GMAT and GRE", and so on. A plain join, in
-  /// the exams' own order from the core.
-  String _toward(List<String> exams) {
-    final List<String> names = exams.map(view.examName).toList(growable: false);
+  /// Which syllabus this route is of, and how long it is.
+  ///
+  /// **Counts, never a percentage.** `mastery` is a fraction and it would set
+  /// beautifully as "23%" — which is a score, and this product refuses scores
+  /// for the same reason it refuses streaks and ranks: the moment a number can
+  /// be compared it becomes a thing to protect rather than a thing to read.
+  /// "3 of 44 held" is the same fact and cannot be a leaderboard entry.
+  ///
+  /// The scale matters on this screen specifically: a route with no length is a
+  /// list, and a reader eleven stops down a route has no idea whether that is
+  /// most of it or none of it.
+  String _toward(RoadmapView roadmap) {
+    final List<String> names = roadmap.exams
+        .map(view.examName)
+        .toList(growable: false);
     final String list = switch (names.length) {
       0 => 'your exam',
       1 => names.first,
@@ -115,28 +137,63 @@ class PathScreen extends StatelessWidget {
     // string that was assembled rather than written.
     final bool acronym =
         names.length == 1 && names.first == names.first.toUpperCase();
-    return acronym ? 'Toward the $list' : 'Toward $list';
+    final String toward = acronym ? 'Toward the $list' : 'Toward $list';
+
+    final int total = roadmap.total;
+    if (total <= 0) return toward;
+    final int held = (roadmap.mastery * total).round().clamp(0, total);
+    return '$toward · $held of $total held';
   }
 }
 
-/// One stretch of the route: a heading and the concepts under it.
-class _Chapter {
-  const _Chapter({required this.title, required this.stops});
+// ---------------------------------------------------------------------------
+// The route, as a flat list of rows
+// ---------------------------------------------------------------------------
 
+/// One line down the screen: a band heading, or a stop on the route.
+///
+/// Flat rather than nested, and that is what makes the spine possible: the line
+/// has to run continuously from the first stop to the last, past the headings
+/// in between, and a list of sections would give each section its own painter
+/// and its own broken line.
+sealed class _Row {
+  const _Row();
+}
+
+/// A band's name and how many are in it.
+class _Band extends _Row {
+  const _Band({required this.title, required this.count, required this.first});
+
+  /// What the core's priority means, in words.
   final String title;
-  final List<_Stop> stops;
+
+  /// How many stops are under it. The count is the honest part of a heading —
+  /// it says how much route is left in this state.
+  final int count;
+
+  /// Whether this is the first band on the screen, which gets no gap above it.
+  final bool first;
 }
 
 /// One node on the line.
-class _Stop {
+class _Stop extends _Row {
   const _Stop({
     required this.entry,
     required this.title,
     required this.waiting,
+    required this.subtitleFor,
   });
 
   final RoadmapEntry entry;
   final String title;
+
+  /// The subline, worked out once when the row is built.
+  ///
+  /// **Held here rather than computed in the label widget**, because the layout
+  /// has to know whether there is a second line *before* the widget exists — and
+  /// two places deciding whether a row has a subtitle is two places that will
+  /// eventually disagree, which draws as a row clipped by exactly one line.
+  final String subtitleFor;
 
   /// It came from the roadmap's `blocked` list. Kept rather than inferred from
   /// `blockedBy`, because "waiting" is the core's classification and a concept
@@ -144,65 +201,175 @@ class _Stop {
   final bool waiting;
 }
 
-/// Groups the core's three lists into chapters, **without reordering them.**
+/// The core's three bands, in the core's own order, with nothing regrouped.
 ///
-/// Slipping first, then ready, then waiting — the core's own priority — and a
-/// chapter appears at the position of its first concept. So the route still
-/// reads top-to-bottom as "this, then this", and the grouping only gives the
-/// eye somewhere to rest.
-///
-/// **The chapter name is derived from the concept id**, which is a stand-in.
-/// Ids are hierarchical (`quant/arithmetic/integers`), so the chapter is the
-/// segment before the leaf. The right fix is a chapter in the content bundle
-/// with a real title in the lexicon (ADR-0026); until then this formats an id
-/// rather than inventing a name, which is the least-wrong version of a surface
-/// wording something.
-List<_Chapter> _chapters(RoadmapView roadmap, CoreView view) {
-  final List<_Stop> stops = [
-    for (final RoadmapEntry e in roadmap.slipping)
-      _Stop(entry: e, title: view.nameOf(e.concept), waiting: false),
-    for (final RoadmapEntry e in roadmap.ready)
-      _Stop(entry: e, title: view.nameOf(e.concept), waiting: false),
-    for (final RoadmapEntry e in roadmap.blocked)
-      _Stop(entry: e, title: view.nameOf(e.concept), waiting: true),
-  ];
+/// **An empty band is absent, not shown empty.** A reader with nothing slipping
+/// should not be told there is a slipping section with nothing in it — that is a
+/// hole advertised, and the heading would be the only thing on the screen
+/// implying they ought to have some.
+List<_Row> _rows(RoadmapView roadmap, CoreView view) {
+  final List<_Row> rows = <_Row>[];
 
-  final Map<String, List<_Stop>> byChapter = <String, List<_Stop>>{};
-  for (final _Stop s in stops) {
-    byChapter.putIfAbsent(_chapterOf(s.entry.concept), () => <_Stop>[]).add(s);
+  void band(String title, List<RoadmapEntry> entries, {required bool waiting}) {
+    if (entries.isEmpty) return;
+    rows.add(_Band(title: title, count: entries.length, first: rows.isEmpty));
+    for (final RoadmapEntry e in entries) {
+      rows.add(
+        _Stop(
+          entry: e,
+          title: view.nameOf(e.concept),
+          waiting: waiting,
+          subtitleFor: _subtitle(e, waiting: waiting, view: view),
+        ),
+      );
+    }
   }
-  return [
-    for (final MapEntry<String, List<_Stop>> e in byChapter.entries)
-      _Chapter(title: _chapterTitle(e.key), stops: e.value),
-  ];
+
+  // The wording is the band's meaning, not its name in the code. "Slipping
+  // back" states what is happening; "Blocked" would state a fact about the
+  // software, and "Locked" would be a paywall's word for a prerequisite.
+  band('Slipping back', roadmap.slipping, waiting: false);
+  band('Ready now', roadmap.ready, waiting: false);
+  band('Waiting on something', roadmap.blocked, waiting: true);
+  return rows;
 }
 
-/// The id one level above the leaf, or the whole id when there is no level.
-String _chapterOf(String conceptId) {
-  final List<String> parts = conceptId.split('/');
-  if (parts.length < 2) return conceptId;
-  return parts.sublist(0, parts.length - 1).join('/');
-}
+// ---------------------------------------------------------------------------
+// Layout
+// ---------------------------------------------------------------------------
 
-/// `quant/arithmetic` → `Arithmetic`, `tech/hld` → `HLD`. Formatting, not
-/// naming — see [_chapters].
+/// Where every row sits, and how wide its words may be.
 ///
-/// **A leaf of four characters or fewer is an acronym**, and `Hld` is worse than
-/// either `HLD` or a real title. It is a heuristic and it is here because the
-/// chapter has no name of its own yet; when chapters carry titles in the content
-/// bundle, this whole function goes.
-String _chapterTitle(String chapterId) {
-  final String leaf = chapterId.split('/').last.replaceAll('-', ' ');
-  if (leaf.isEmpty) return chapterId;
-  if (leaf.length <= 4 && !leaf.contains(' ')) return leaf.toUpperCase();
-  return leaf[0].toUpperCase() + leaf.substring(1);
+/// **Laid out once and handed to both the painter and the labels**, so a dot and
+/// the words beside it can never disagree about where they are.
+class _Layout {
+  const _Layout({
+    required this.tops,
+    required this.heights,
+    required this.spine,
+    required this.radius,
+    required this.width,
+    required this.height,
+    required this.labelLeft,
+  });
+
+  /// One top edge per row.
+  final List<double> tops;
+
+  /// One height per row.
+  final List<double> heights;
+
+  /// The x the line runs down. **One number, and the whole reason the screen
+  /// reads as a route rather than as a slalom.**
+  final double spine;
+
+  /// A node's radius at this text size.
+  final double radius;
+
+  final double width;
+  final double height;
+
+  /// Where the one text column starts. Clear of the spine, so a title never has
+  /// the line running under it.
+  final double labelLeft;
+
+  /// Measures every row and stacks them.
+  ///
+  /// **The heights are measured, not assumed, and that is the whole reason this
+  /// screen can be dense.** A fixed row height has to be tall enough for the
+  /// worst case — a two-line title with a subline at 200% — so every short row
+  /// pays for the longest one, and the screen goes back to being nine concepts
+  /// on a phone. Measured, a one-line stop is one line tall and a wrapping one
+  /// takes exactly what it needs.
+  ///
+  /// It is also the only version that cannot overflow. The first attempt used
+  /// `56 * scale` and clipped a wrapped title by three pixels at 200% — caught
+  /// by the camera, invisible to every assertion, and exactly the class of bug
+  /// this project keeps a camera for.
+  factory _Layout.lay({
+    required List<_Row> rows,
+    required double width,
+    required double scale,
+    required TextScaler textScaler,
+    required TextStyle title,
+    required TextStyle caption,
+  }) {
+    final double radius = 5.5 * scale;
+    final double spine = M.margin + radius + 2 * scale;
+    final double labelLeft = spine + radius + 16 * scale;
+    final double column = math.max(80, width - M.margin - labelLeft);
+
+    /// How tall [text] is in [style], wrapped to the label column.
+    double tall(String text, TextStyle style, int maxLines) {
+      if (text.isEmpty) return 0;
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        maxLines: maxLines,
+        ellipsis: '…',
+        textScaler: textScaler,
+      )..layout(maxWidth: column);
+      final double height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    // Air above and below the words. A stop is still at least a touch target
+    // tall, because the whole row is the tap target and a 30pt row is not one.
+    final double airStop = 18 * scale;
+    final double gapBetween = 1;
+
+    final List<double> tops = <double>[];
+    final List<double> heights = <double>[];
+    double y = 0;
+    for (final _Row row in rows) {
+      final double h = switch (row) {
+        // A heading is one line plus the space that separates one band from the
+        // one before it — and the first band needs no separating from a title.
+        // A signpost needs air above it more than beside it: the gap is what
+        // says a new stretch of route begins, and the first one has to clear
+        // the screen's own title rather than crowd under it.
+        _Band(:final bool first) =>
+          tall('X', caption, 1) + (first ? 30 : 40) * scale,
+        final _Stop stop => math.max(
+          M.touch * scale,
+          tall(stop.title, title, 2) +
+              (stop.subtitleFor.isEmpty
+                  ? 0
+                  : gapBetween + tall('X', caption, 1)) +
+              airStop,
+        ),
+      };
+      tops.add(y);
+      heights.add(h);
+      y += h;
+    }
+
+    return _Layout(
+      tops: tops,
+      heights: heights,
+      spine: spine,
+      radius: radius,
+      width: width,
+      height: y,
+      labelLeft: labelLeft,
+    );
+  }
+
+  /// The centre of one stop's node.
+  Offset centre(int i) => Offset(spine, tops[i] + heights[i] / 2);
+
+  /// The box a row's words get. **The same column for every row**, so the titles
+  /// and the headings stack in one straight edge.
+  Rect box(int i) =>
+      Rect.fromLTWH(labelLeft, tops[i], width - M.margin - labelLeft, heights[i]);
 }
 
-/// A chapter heading, then the line and its stops.
-class _ChapterRun extends StatelessWidget {
-  const _ChapterRun({required this.chapter, required this.view});
+/// The line, the marks on it, and the words beside them.
+class _Route extends StatelessWidget {
+  const _Route({required this.rows, required this.view});
 
-  final _Chapter chapter;
+  final List<_Row> rows;
   final CoreView view;
 
   @override
@@ -210,144 +377,71 @@ class _ChapterRun extends StatelessWidget {
     final Palette p = Skin.of(context);
     final double scale = drawScale(context);
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 30),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The same `Heading` every other screen uses. One of everything: a
-          // second heading treatment is a second voice, and the eye hears both.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: M.margin),
-            child: Heading(chapter.title),
-          ),
-          SizedBox(height: 4 * scale),
-          LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints c) {
-              final _Route route = _Route.lay(
-                count: chapter.stops.length,
-                width: c.maxWidth,
-                scale: scale,
-              );
-              return SizedBox(
-                height: route.height,
-                child: Stack(
-                  children: [
-                    // The line itself, and the marks on it. One painter for the
-                    // whole run: a `RepaintBoundary` per node would be dozens of
-                    // layers for a picture that never animates.
-                    Positioned.fill(
-                      child: RepaintBoundary(
-                        child: CustomPaint(
-                          painter: _RoutePainter(
-                            route: route,
-                            stops: chapter.stops,
-                            palette: p,
-                          ),
-                        ),
-                      ),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints c) {
+        final _Layout layout = _Layout.lay(
+          rows: rows,
+          width: c.maxWidth,
+          scale: scale,
+          // The exact styles the labels draw in, so the measurement and the
+          // drawing cannot disagree.
+          textScaler: MediaQuery.textScalerOf(context),
+          title: Typo.row.copyWith(color: p.ink),
+          caption: Typo.caption.copyWith(color: p.inkFaint),
+        );
+        return SizedBox(
+          height: layout.height,
+          child: Stack(
+            children: [
+              // One painter for the whole route. A `RepaintBoundary` per node
+              // would be dozens of layers for a picture that never animates,
+              // and a painter per band would break the line at every heading —
+              // which is the one thing the line must not do.
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _RoutePainter(
+                      layout: layout,
+                      rows: rows,
+                      palette: p,
                     ),
-                    for (int i = 0; i < chapter.stops.length; i++)
-                      _StopLabel(
-                        stop: chapter.stops[i],
-                        view: view,
-                        route: route,
-                        index: i,
-                      ),
-                  ],
+                  ),
                 ),
-              );
-            },
+              ),
+              for (int i = 0; i < rows.length; i++)
+                switch (rows[i]) {
+                  _Band(:final String title, :final int count) => Positioned
+                      .fromRect(
+                        rect: layout.box(i),
+                        child: _BandLabel(title: title, count: count),
+                      ),
+                  final _Stop stop => Positioned.fromRect(
+                    rect: layout.box(i),
+                    child: _StopLabel(stop: stop, view: view),
+                  ),
+                },
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
-/// Where every node in one chapter sits, and how wide its label may be.
-///
-/// **Laid out once and handed to both the painter and the labels**, so a dot and
-/// the words beside it can never disagree about where they are.
-class _Route {
-  const _Route({
-    required this.centres,
-    required this.width,
-    required this.height,
-    required this.radius,
-    required this.rowHeight,
-    required this.labelLeft,
-  });
-
-  /// One stop per node, in order.
-  ///
-  /// **The line moves and the words do not.** The first version swung the curve
-  /// across the whole width and mirrored each label to the far side of it, so
-  /// the text alternated between left- and right-aligned all the way down.
-  /// Every title began in a different place, the eye had nowhere to rest, and
-  /// the screen read as busy however few things were on it.
-  ///
-  /// So the swing is a narrow spine down the left and every label sits in one
-  /// left-aligned column beside it. The route still winds — that is the part
-  /// worth having — and nothing crosses the words.
-  factory _Route.lay({
-    required int count,
-    required double width,
-    required double scale,
-  }) {
-    // Everything that sits beside text grows with the text, or at 200% the dot
-    // is smaller than the word next to it.
-    final double rowHeight = 74 * scale;
-    final double radius = 6.5 * scale;
-    // Narrow, and a fixed size rather than a fraction of the width: the spine
-    // is a margin ornament, and on a tablet a proportional swing would stretch
-    // it into a slalom.
-    final double amplitude = 21 * scale;
-    final double cx = M.margin + amplitude;
-    return _Route(
-      centres: [
-        for (int i = 0; i < count; i++)
-          Offset(
-            cx + (i.isEven ? -amplitude : amplitude),
-            rowHeight / 2 + i * rowHeight,
-          ),
-      ],
-      width: width,
-      height: rowHeight * count,
-      radius: radius,
-      rowHeight: rowHeight,
-      labelLeft: cx + amplitude + 18 * scale,
-    );
-  }
-
-  final List<Offset> centres;
-  final double width;
-  final double height;
-  final double radius;
-  final double rowHeight;
-
-  /// Where the one text column starts. Clear of the spine's widest swing, so a
-  /// title never has the line running under it.
-  final double labelLeft;
-
-  /// The box a node's words get. **The same column for every node**, so the
-  /// titles stack in a straight edge and only the line weaves.
-  Rect labelBox(int i) {
-    final double top = centres[i].dy - rowHeight / 2;
-    return Rect.fromLTRB(labelLeft, top, width - M.margin, top + rowHeight);
-  }
-}
+// ---------------------------------------------------------------------------
+// Painting
+// ---------------------------------------------------------------------------
 
 /// The line and the marks on it.
 class _RoutePainter extends CustomPainter {
   _RoutePainter({
-    required this.route,
-    required this.stops,
+    required this.layout,
+    required this.rows,
     required this.palette,
   });
 
-  final _Route route;
-  final List<_Stop> stops;
+  final _Layout layout;
+  final List<_Row> rows;
   final Palette palette;
 
   /// Cached rather than allocated per frame — the most common jank source in
@@ -358,32 +452,65 @@ class _RoutePainter extends CustomPainter {
     ..strokeCap = StrokeCap.round
     ..color = palette.rule;
   late final Paint _fill = Paint()..style = PaintingStyle.fill;
-  late final Paint _ring = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2;
+  late final Paint _ring = Paint()..style = PaintingStyle.stroke;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (route.centres.isEmpty) return;
-    canvas.drawPath(_ribbon(), _line);
-    for (int i = 0; i < route.centres.length; i++) {
-      _mark(canvas, route.centres[i], stops[i]);
+    // Where the walkable route ends: the first thing that is waiting. Null when
+    // nothing is blocked, and then the whole line is solid — which is a real
+    // state and reads correctly without a special case.
+    int? horizon;
+    for (int i = 0; i < rows.length; i++) {
+      final _Row row = rows[i];
+      if (row is _Stop && row.waiting) {
+        horizon = i;
+        break;
+      }
+    }
+
+    final List<int> stops = <int>[
+      for (int i = 0; i < rows.length; i++)
+        if (rows[i] is _Stop) i,
+    ];
+    if (stops.isEmpty) return;
+
+    final double top = layout.centre(stops.first).dy;
+    final double bottom = layout.centre(stops.last).dy;
+    final double x = layout.spine;
+    final double edge = horizon == null
+        ? bottom
+        : layout.tops[horizon] - 2;
+
+    // **Solid to the horizon, dotted past it.** The solid length is the route
+    // that can be walked today, and it is the one thing on this screen a reader
+    // can read without looking at a single word.
+    if (edge > top) {
+      canvas.drawLine(Offset(x, top), Offset(x, math.min(edge, bottom)), _line);
+    }
+    if (horizon != null && bottom > edge) {
+      _dotted(canvas, x, math.max(edge, top), bottom);
+    }
+
+    for (final int i in stops) {
+      _mark(canvas, layout.centre(i), rows[i] as _Stop);
     }
   }
 
-  /// A smooth S between each pair of stops. The control points sit directly
-  /// above and below their own node, which is what makes the curve leave and
-  /// arrive vertically rather than cutting the corner.
-  Path _ribbon() {
-    final Path path = Path()
-      ..moveTo(route.centres.first.dx, route.centres.first.dy);
-    for (int i = 1; i < route.centres.length; i++) {
-      final Offset a = route.centres[i - 1];
-      final Offset b = route.centres[i];
-      final double bend = (b.dy - a.dy) * 0.5;
-      path.cubicTo(a.dx, a.dy + bend, b.dx, b.dy - bend, b.dx, b.dy);
+  /// The part of the route that is not walkable yet.
+  ///
+  /// Dots rather than a lighter solid line, because a lighter line is a line
+  /// somebody has to compare against another line to read. A dotted line is
+  /// unambiguous at a glance and survives greyscale, which a two-value grey
+  /// does not.
+  void _dotted(Canvas canvas, double x, double from, double to) {
+    const double dot = 1.6;
+    const double gap = 5.5;
+    final Paint faint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = palette.rule;
+    for (double y = from; y <= to; y += dot + gap) {
+      canvas.drawCircle(Offset(x, y), dot / 2 + 0.4, faint);
     }
-    return path;
   }
 
   /// A node's mark.
@@ -395,10 +522,10 @@ class _RoutePainter extends CustomPainter {
   void _mark(Canvas canvas, Offset at, _Stop stop) {
     final Temperature token = heatToken(stop.entry.heat);
     final Color colour = palette.of(token);
-    final double r = route.radius;
+    final double r = layout.radius;
 
-    // Punch the line out from under the mark so the ribbon does not show
-    // through a hollow node.
+    // Punch the line out from under the mark so it does not show through a
+    // hollow node.
     canvas.drawCircle(at, r + 3, _fill..color = palette.ground);
 
     switch (token) {
@@ -408,10 +535,22 @@ class _RoutePainter extends CustomPainter {
       case Temperature.cooling:
         // Slipping: a ring with a core, so it reads as urgent at a glance and
         // still reads at all in greyscale.
-        canvas.drawCircle(at, r, _ring..color = colour);
+        canvas.drawCircle(
+          at,
+          r,
+          _ring
+            ..color = colour
+            ..strokeWidth = 2,
+        );
         canvas.drawCircle(at, r * 0.42, _fill..color = colour);
       case Temperature.seen:
-        canvas.drawCircle(at, r * 0.86, _ring..color = colour);
+        canvas.drawCircle(
+          at,
+          r * 0.86,
+          _ring
+            ..color = colour
+            ..strokeWidth = 2,
+        );
       case Temperature.unlit:
         canvas.drawCircle(
           at,
@@ -421,64 +560,86 @@ class _RoutePainter extends CustomPainter {
             ..strokeWidth = stop.waiting ? 1.25 : 2,
         );
     }
-    // Reset, since the ring paint is shared across every node in the run.
-    _ring.strokeWidth = 2;
   }
 
   @override
   bool shouldRepaint(_RoutePainter old) =>
-      old.route.height != route.height ||
+      old.layout.height != layout.height ||
       old.palette != palette ||
-      old.stops.length != stops.length;
+      old.rows.length != rows.length;
 }
 
-/// The words beside one node, and the whole row's tap target.
-class _StopLabel extends StatelessWidget {
-  const _StopLabel({
-    required this.stop,
-    required this.view,
-    required this.route,
-    required this.index,
-  });
+// ---------------------------------------------------------------------------
+// Words
+// ---------------------------------------------------------------------------
 
-  final _Stop stop;
-  final CoreView view;
-  final _Route route;
-  final int index;
+/// A band's heading.
+///
+/// A caption rather than a `Heading`, deliberately: the screen already has one
+/// display-face title and three more would make four things competing to be
+/// read first. These are signposts on a route, and a signpost is small.
+class _BandLabel extends StatelessWidget {
+  const _BandLabel({required this.title, required this.count});
+
+  final String title;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final Rect box = route.labelBox(index);
-    final String state = heatToken(stop.entry.heat).word;
-    final String subtitle = _subtitle();
+    return Align(
+      alignment: Alignment.bottomLeft,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: 10 * drawScale(context)),
+        child: Text(
+          '${title.toUpperCase()} · $count',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 1.2),
+        ),
+      ),
+    );
+  }
+}
 
-    return Positioned.fromRect(
-      rect: box,
-      child: Semantics(
-        button: true,
-        // The state is in the label as well as the mark, because a screen
-        // reader gets neither the colour nor the shape.
-        label: '${stop.title}. $state. $subtitle',
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          // Waiting concepts are tappable too. Nothing is drawn locked: a
-          // waiting concept's sheet is exactly where a reader learns what it is
-          // waiting on and goes to clear it.
-          onTap: () => showConcept(context, stop.entry.concept),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  stop.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.row.copyWith(color: p.ink),
-                ),
+/// The words beside one node, and the whole row's tap target.
+class _StopLabel extends StatelessWidget {
+  const _StopLabel({required this.stop, required this.view});
+
+  final _Stop stop;
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final String state = heatToken(stop.entry.heat).word;
+    final String subtitle = stop.subtitleFor;
+
+    return Semantics(
+      button: true,
+      // The state is in the label as well as the mark, because a screen reader
+      // gets neither the colour nor the shape.
+      label: '${stop.title}. $state. $subtitle',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // Waiting concepts are tappable too. Nothing is drawn locked: a waiting
+        // concept's sheet is exactly where a reader learns what it is waiting
+        // on and goes to clear it.
+        onTap: () => showConcept(context, stop.entry.concept),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                stop.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Typo.row.copyWith(color: p.ink),
+              ),
+              if (subtitle.isNotEmpty) ...[
                 const SizedBox(height: 1),
                 Text(
                   subtitle,
@@ -487,28 +648,48 @@ class _StopLabel extends StatelessWidget {
                   style: Typo.caption.copyWith(color: p.inkFaint),
                 ),
               ],
-            ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  String _subtitle() {
-    if (stop.waiting) {
-      final List<String> names = stop.entry.blockedBy
-          .map(view.nameOf)
-          .toList(growable: false);
-      return switch (names.length) {
-        0 => 'Waiting',
-        1 => 'Needs ${names.first}',
-        _ => 'Needs ${names.first} +${names.length - 1}',
-      };
-    }
-    // Lead with what learning it buys — the honest measure — and fall back to
-    // its temperature word when it is a leaf that opens nothing.
-    return stop.entry.unlocks > 0
-        ? 'Unlocks ${stop.entry.unlocks}'
-        : heatToken(stop.entry.heat).word;
+}
+
+/// The one thing worth saying about a stop that its mark does not say.
+///
+/// **Not "Unlocks 3" on every row.** Ten identical sublines is the wall this
+/// screen was rebuilt to stop being, and a number that is 3 on nine rows out of
+/// ten is not information — it is texture that happens to be made of digits. So
+/// leverage is stated only where it is genuinely worth crossing the screen for,
+/// and the band heading already says the rest.
+///
+/// Top-level rather than a method, because the *layout* needs to know whether a
+/// row has a second line before any widget for that row exists.
+String _subtitle(
+  RoadmapEntry entry, {
+  required bool waiting,
+  required CoreView view,
+}) {
+  if (waiting) {
+    final List<String> names = entry.blockedBy
+        .map(view.nameOf)
+        .toList(growable: false);
+    return switch (names.length) {
+      0 => '',
+      1 => 'Needs ${names.first}',
+      _ => 'Needs ${names.first} +${names.length - 1}',
+    };
   }
+  // Five. Below that the number is noise on a screen where almost everything
+  // opens two or three things; above it, the concept genuinely is a gateway and
+  // a reader would want to know before choosing what to do next.
+  if (entry.unlocks >= 5) return 'Opens ${entry.unlocks}';
+  // **And otherwise nothing.** The first pass fell back to the syllabus weight,
+  // which put "Core" on four consecutive rows — the same wall of identical
+  // sublines in a different word. Most concepts in a syllabus are core; a label
+  // almost everything carries distinguishes nothing, and the row is better as
+  // one clean line. The band heading has already said these are all ready.
+  return '';
 }

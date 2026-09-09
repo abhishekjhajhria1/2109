@@ -88,17 +88,23 @@ pub const LADDER: &[Rung] = &[
     Rung { position: 1, trigger: Trigger::CapturesSaved(5), feature: Feature::Highlighting },
     Rung { position: 2, trigger: Trigger::HighlightsMade(3), feature: Feature::Flashcards },
     Rung { position: 3, trigger: Trigger::CardsReviewed(1), feature: Feature::ReviewQueue },
-    // **Three, not ten.** Ten was chosen when this destination was a sky and
-    // nothing else, and a sky of two stars is not worth a tab. It now also
-    // holds the library - the inbox, what was deferred, what was archived - so
-    // it earns its place as soon as there is anything at all to look at.
+    // **A chosen roadmap, not lit concepts** - and the history of this rung is
+    // the argument.
     //
-    // Ten also had a practical cost nobody had measured: `brain_map_nodes`
-    // returns *touched* concepts only, and lighting ten distinct concepts on a
-    // phone takes several real sessions. The result was that the screen the
-    // whole product is a metaphor for was invisible for a week, with nothing on
-    // any surface to say it existed.
-    Rung { position: 4, trigger: Trigger::ConceptsLit(3), feature: Feature::Map },
+    // It was ten, chosen when the destination was a hashed sky of *touched*
+    // concepts and nothing else: a sky of two stars is not worth a tab. Ten
+    // took several real sessions to reach, so the screen the whole product is a
+    // metaphor for was invisible for a week. It was lowered to three for that
+    // reason.
+    //
+    // ADR-0036 then made the map draw the **whole syllabus**, most of it unlit,
+    // rather than only what has been touched - and that removed the premise
+    // both numbers rested on. There is a world to look at the moment a roadmap
+    // is in scope, and gating it behind lighting anything means a reader who
+    // has just chosen a syllabus is told there is no map of it.
+    //
+    // So the trigger is the thing that actually creates the world.
+    Rung { position: 4, trigger: Trigger::ExamsChosen(1), feature: Feature::Map },
     // Proxy: the real signal is "opened the map three times". See above.
     Rung { position: 5, trigger: Trigger::ConceptsLit(20), feature: Feature::RoadmapLens },
     Rung {
@@ -624,26 +630,32 @@ mod tests {
     /// `concepts_lit` was fed by `ConceptTouched` alone, and no surface has
     /// ever written that op - not the phone, not the extension. The count was
     /// therefore zero for every real reader, and the three rungs that depend on
-    /// it (the map at 10, the roadmap lens at 20, the overlap view at 40) could
-    /// not fire on any device: somebody could master a dozen concepts over five
-    /// weeks and never be shown the map the product is built around. Found by
-    /// installing the app on an emulator and noticing the sky band missing.
+    /// it could not fire on any device: somebody could master a dozen concepts
+    /// over five weeks and never be shown the map the product is built around.
+    /// Found by installing the app on an emulator and noticing the sky band
+    /// missing. (The map itself no longer waits on this count at all - see
+    /// ADR-0046 - but the roadmap lens and the overlap view still do.)
     #[test]
     fn answering_a_card_lights_its_concept() {
-        // **The threshold is read from the ladder, not written here.** This test
-        // hardcoded ten, and lowering the rung to three broke it for a reason
-        // that had nothing to do with what it proves - which is that *answering*
-        // a card lights its concept and merely creating one does not.
-        let want = LADDER
+        // **The threshold is read from the ladder, and from whichever rung
+        // happens to use this trigger** - not from the map's.
+        //
+        // It hardcoded ten, then keyed off the map's rung when that was lowered
+        // to three, and broke again when ADR-0036 moved the map onto
+        // `ExamsChosen`. Twice now this test has failed for a reason that has
+        // nothing to do with what it proves: that *answering* a card lights its
+        // concept and merely creating one does not. So it takes the lowest rung
+        // that counts lit concepts, whichever feature that is.
+        let (want, feature) = LADDER
             .iter()
-            .find_map(|rung| match (rung.feature, rung.trigger) {
-                (Feature::Map, Trigger::ConceptsLit(n)) => Some(n as usize),
+            .find_map(|rung| match rung.trigger {
+                Trigger::ConceptsLit(n) => Some((n as usize, rung.feature)),
                 _ => None,
             })
-            .expect("the map arrives on a count of lit concepts");
+            .expect("some rung arrives on a count of lit concepts");
 
         let mut ops = Ops::default();
-        for rung in LADDER.iter().take_while(|r| r.position < 4) {
+        for rung in LADDER.iter().take_while(|r| r.feature != feature) {
             ops = ops.push(0, OpKind::FeatureOffered { feature: rung.feature });
         }
 
@@ -674,7 +686,7 @@ mod tests {
         }
         assert_ne!(
             ops.readiness().next_offer(&ops.knowledge(), now(1)),
-            Some(Feature::Map),
+            Some(feature),
             "a card that was created but never answered is not a concept met"
         );
 
@@ -688,7 +700,7 @@ mod tests {
         );
         assert_eq!(
             ops.readiness().next_offer(&ops.knowledge(), now(1)),
-            Some(Feature::Map),
+            Some(feature),
             "answering the last one met it - and failing it still counts as met"
         );
     }

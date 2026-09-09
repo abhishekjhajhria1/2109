@@ -1,0 +1,2571 @@
+{
+  "format": 1,
+  "about": "Nine roadmaps that are not exams and not job titles - two systems topics, two languages, four that are not about code at all, and the production half of Android that the `android` roadmap does not reach. Every concept here carries an `explanation`, which the 244 concepts in the other roadmap bundles do not: a concept sheet with no prose is a page that opens blank. See ADR-0045.",
+  "concepts": [
+    {
+      "id": "tech/net/layers",
+      "title": "The layered model",
+      "aliases": [
+        "OSI model",
+        "network layers",
+        "TCP/IP stack"
+      ],
+      "explanation": "A network is built in layers so that each one can be replaced without the others noticing. Your code speaks HTTP, which rides on TCP, which rides on IP, which rides on whatever the cable or radio is doing. The value is not the diagram - it is that a failure belongs to exactly one layer, and knowing which one is most of debugging."
+    },
+    {
+      "id": "tech/net/ip",
+      "title": "IP addresses and subnets",
+      "aliases": [
+        "IP address",
+        "subnet",
+        "CIDR",
+        "IPv4",
+        "IPv6"
+      ],
+      "explanation": "An IP address names an interface, not a machine, and the subnet mask splits it into a network part and a host part. That split is what lets a router decide 'this is local' or 'this goes to the gateway' without knowing anything about the wider internet. CIDR notation like /24 is just how many leading bits are the network."
+    },
+    {
+      "id": "tech/net/dns",
+      "title": "DNS resolution",
+      "aliases": [
+        "DNS",
+        "domain name",
+        "nameserver",
+        "TTL"
+      ],
+      "explanation": "DNS turns a name into an address by asking a chain of servers, each of which either knows or knows who to ask. Answers are cached with a TTL, which is why a changed record can take hours to be believed everywhere. Most 'the site is down' reports that resolve themselves were a stale cache."
+    },
+    {
+      "id": "tech/net/tcp-udp",
+      "title": "TCP and UDP",
+      "aliases": [
+        "TCP",
+        "UDP",
+        "handshake",
+        "packet loss"
+      ],
+      "explanation": "TCP gives you an ordered, reliable stream by acknowledging and retransmitting, and pays for it in round trips and head-of-line blocking. UDP gives you none of that and gets out of the way. Video calls and games choose UDP because a late packet is worse than a lost one."
+    },
+    {
+      "id": "tech/net/http",
+      "title": "HTTP as a protocol",
+      "aliases": [
+        "HTTP",
+        "status codes",
+        "headers",
+        "REST over HTTP"
+      ],
+      "explanation": "HTTP is a request with a method, a path and headers, answered by a status and a body. Almost everything people call a web framework is arranging those four things. Knowing that idempotent methods can be retried safely and others cannot is the part that changes how you design."
+    },
+    {
+      "id": "tech/net/tls",
+      "title": "TLS and certificates",
+      "aliases": [
+        "TLS",
+        "SSL",
+        "HTTPS",
+        "certificates",
+        "certificate authority"
+      ],
+      "explanation": "TLS does two separate jobs: it encrypts the connection, and it proves the server is who the name says. The second is the one people skip - a padlock means the certificate chains to an authority your device already trusts, not that the site is honest. Expired certificates are the most common outage nobody plans for."
+    },
+    {
+      "id": "tech/net/latency",
+      "title": "Latency and bandwidth",
+      "aliases": [
+        "latency",
+        "bandwidth",
+        "round trip time",
+        "throughput"
+      ],
+      "explanation": "Bandwidth is how much fits down the pipe; latency is how long the first bit takes to arrive. They are independent, and latency is the one you cannot buy your way out of - light through fibre across an ocean is tens of milliseconds and always will be. This is why round trips, not payload size, dominate a slow page."
+    },
+    {
+      "id": "tech/net/nat",
+      "title": "NAT and firewalls",
+      "aliases": [
+        "NAT",
+        "firewall",
+        "port forwarding",
+        "private IP"
+      ],
+      "explanation": "NAT lets many private addresses share one public one by rewriting ports on the way out and remembering the mapping. A side effect is that unsolicited inbound traffic has nowhere to go, which is most of why home networks feel safe. Firewalls make that a policy rather than an accident."
+    },
+    {
+      "id": "tech/linux/tree",
+      "title": "The filesystem tree",
+      "aliases": [
+        "filesystem",
+        "directory tree",
+        "/etc",
+        "mount"
+      ],
+      "explanation": "There are no drive letters - everything hangs off a single root, and devices and disks are mounted into it at a path. Once that clicks, /etc, /var, /usr and /home stop being arbitrary and start being a place for configuration, changing data, installed software and people."
+    },
+    {
+      "id": "tech/linux/permissions",
+      "title": "Permissions and ownership",
+      "aliases": [
+        "chmod",
+        "chown",
+        "file permissions",
+        "sudo"
+      ],
+      "explanation": "Every file has an owner, a group, and read/write/execute bits for owner, group and everyone else. That is the whole model, and the numbers people memorise - 644, 755 - are just those bits in octal. Most 'permission denied' is a directory's execute bit, which means 'may traverse' rather than 'may run'."
+    },
+    {
+      "id": "tech/linux/processes",
+      "title": "Processes and signals",
+      "aliases": [
+        "ps",
+        "kill",
+        "signals",
+        "SIGTERM",
+        "process id"
+      ],
+      "explanation": "A process is a running program with an id, a parent and an environment. Signals are how the system talks to it: TERM asks it to stop and can be caught, KILL cannot be caught and gives it no chance to clean up. Reaching for KILL first is how half-written files happen."
+    },
+    {
+      "id": "tech/linux/pipes",
+      "title": "Pipes and redirection",
+      "aliases": [
+        "pipes",
+        "stdout",
+        "stderr",
+        "redirection"
+      ],
+      "explanation": "Every process gets three streams - input, output and errors - and the shell lets you rewire them. A pipe connects one program's output to the next one's input, which is why small tools compose into something specific without any of them knowing about each other."
+    },
+    {
+      "id": "tech/linux/texttools",
+      "title": "Cutting text on the command line",
+      "aliases": [
+        "grep",
+        "sed",
+        "awk",
+        "cut",
+        "sort"
+      ],
+      "explanation": "grep selects lines, sed edits them, awk splits them into fields and does arithmetic, sort and uniq count things. Together they answer questions about a log file in one line that would otherwise be a script, and they are on every machine you will ever ssh into."
+    },
+    {
+      "id": "tech/linux/env",
+      "title": "Environment and PATH",
+      "aliases": [
+        "PATH",
+        "environment variables",
+        "export",
+        "shell profile"
+      ],
+      "explanation": "Environment variables are inherited by child processes, which is how configuration reaches a program without a config file. PATH is the list of directories searched for a command name, in order, and 'command not found' on something you just installed is almost always PATH rather than the install."
+    },
+    {
+      "id": "tech/linux/packages",
+      "title": "Package managers",
+      "aliases": [
+        "apt",
+        "yum",
+        "brew",
+        "package manager"
+      ],
+      "explanation": "A package manager installs software with its dependencies and remembers what it put where, which is the part that makes removal possible. The distinction worth holding is between the system's manager, which owns shared libraries, and a language's manager, which owns your project - mixing them is how machines rot."
+    },
+    {
+      "id": "tech/linux/services",
+      "title": "Services and daemons",
+      "aliases": [
+        "systemd",
+        "daemon",
+        "systemctl",
+        "service logs"
+      ],
+      "explanation": "A long-running program that should start at boot, restart on failure and log somewhere findable is a service, and on most modern Linux that means a unit file read by systemd. Writing one is mostly declaring what to run, what it depends on, and what should happen when it dies."
+    },
+    {
+      "id": "tech/rust/ownership",
+      "title": "Ownership",
+      "aliases": [
+        "ownership",
+        "move semantics",
+        "drop"
+      ],
+      "explanation": "Every value has exactly one owner, and when the owner goes out of scope the value is freed. That single rule removes garbage collection and use-after-free at the same time, and it is why Rust feels unfamiliar for about a week - you are being asked to say who is responsible for each thing, which most languages let you leave vague."
+    },
+    {
+      "id": "tech/rust/borrowing",
+      "title": "Borrowing and lifetimes",
+      "aliases": [
+        "borrow checker",
+        "references in Rust",
+        "lifetimes"
+      ],
+      "explanation": "Instead of moving a value you can lend a reference to it, and the compiler enforces one rule: many readers or one writer, never both. A lifetime is just the compiler's name for how long a borrow is valid, and most lifetime errors are really the question 'is this reference outliving the thing it points at?'"
+    },
+    {
+      "id": "tech/rust/enums",
+      "title": "Enums and pattern matching",
+      "aliases": [
+        "enum",
+        "match",
+        "pattern matching",
+        "Option"
+      ],
+      "explanation": "A Rust enum holds data, so a value can be one of several shapes and the compiler forces you to handle each. Matching is exhaustive, which means adding a variant turns every place that has to change into a compile error rather than a bug found later."
+    },
+    {
+      "id": "tech/rust/result",
+      "title": "Result and the question mark",
+      "aliases": [
+        "Result",
+        "error handling in Rust",
+        "the question mark operator"
+      ],
+      "explanation": "Errors are values of type Result, not exceptions, so a function's signature tells you whether it can fail. The question mark operator returns early on an error, which keeps the happy path readable without hiding that the failure exists."
+    },
+    {
+      "id": "tech/rust/traits",
+      "title": "Traits",
+      "aliases": [
+        "traits",
+        "trait bounds",
+        "impl Trait"
+      ],
+      "explanation": "A trait is a set of behaviours a type can implement, and it is how Rust does polymorphism without inheritance. The important consequence is that you can implement your own trait for someone else's type, so behaviour is added at the edge rather than baked into a class hierarchy."
+    },
+    {
+      "id": "tech/rust/concurrency",
+      "title": "Concurrency without data races",
+      "aliases": [
+        "Send and Sync",
+        "fearless concurrency",
+        "data races"
+      ],
+      "explanation": "Because the compiler already tracks who owns and who borrows, it can refuse a program that shares mutable state across threads unsafely. Threads become an ordinary tool rather than a specialism - the class of bug that makes concurrency frightening is a compile error."
+    },
+    {
+      "id": "tech/rust/cargo",
+      "title": "Cargo and crates",
+      "aliases": [
+        "cargo",
+        "crates",
+        "Cargo.toml",
+        "workspace"
+      ],
+      "explanation": "Cargo is the build tool, test runner, dependency manager and doc generator in one, and a crate is the unit it moves around. Because there is one obvious answer for each of those jobs, Rust projects look alike, which is worth more than any individual feature."
+    },
+    {
+      "id": "tech/rust/iterators",
+      "title": "Iterators and zero cost",
+      "aliases": [
+        "iterators",
+        "zero cost abstraction",
+        "map filter collect"
+      ],
+      "explanation": "Chains of map, filter and collect compile down to roughly the loop you would have written by hand. This is the concrete meaning of 'zero-cost abstraction': the readable version is not the slow version, so there is no tax for expressing intent clearly."
+    },
+    {
+      "id": "tech/go/goroutines",
+      "title": "Goroutines",
+      "aliases": [
+        "goroutine",
+        "go keyword",
+        "lightweight threads"
+      ],
+      "explanation": "A goroutine is a function running concurrently, and it costs a couple of kilobytes rather than a thread. That price is the design: you are meant to start thousands without thinking about it, so concurrency becomes a way of structuring a program rather than an optimisation."
+    },
+    {
+      "id": "tech/go/channels",
+      "title": "Channels between goroutines",
+      "aliases": [
+        "channels",
+        "select statement",
+        "CSP"
+      ],
+      "explanation": "A channel passes values between goroutines and blocks until both sides are ready, which turns coordination into ordinary reads and writes. The slogan is to share memory by communicating rather than communicating by sharing memory - the value moves, so no lock is needed."
+    },
+    {
+      "id": "tech/go/interfaces-go",
+      "title": "Implicit interfaces",
+      "aliases": [
+        "implicit interfaces",
+        "duck typing in Go",
+        "structural typing"
+      ],
+      "explanation": "A type satisfies an interface just by having the right methods - it never declares that it does. So interfaces get defined by the consumer, next to the code that needs them, and stay as small as that need, which is why Go interfaces tend to have one or two methods."
+    },
+    {
+      "id": "tech/go/errors-go",
+      "title": "Errors as return values",
+      "aliases": [
+        "error values",
+        "errors.Is",
+        "if err != nil"
+      ],
+      "explanation": "Go returns errors rather than throwing them, so every call site either handles the failure or explicitly passes it up. It is verbose and it is deliberate: the path where things go wrong is written out in the same place as the path where they go right."
+    },
+    {
+      "id": "tech/go/slices",
+      "title": "Slices and maps",
+      "aliases": [
+        "slices",
+        "maps in Go",
+        "append",
+        "backing array"
+      ],
+      "explanation": "A slice is a view onto an array with a length and a capacity, which is why appending sometimes reallocates and sometimes does not - and why two slices can share backing memory and surprise you. Maps are unordered by design, and iterating one gives a different order each run on purpose."
+    },
+    {
+      "id": "tech/go/context",
+      "title": "Context and cancellation",
+      "aliases": [
+        "context.Context",
+        "cancellation",
+        "deadlines"
+      ],
+      "explanation": "A Context carries a deadline and a cancellation signal down through a call tree, so when a request is abandoned everything working on it can stop. Passing it as the first argument is the convention that makes timeouts composable rather than something each layer invents."
+    },
+    {
+      "id": "tech/go/toolchain",
+      "title": "The Go toolchain",
+      "aliases": [
+        "go build",
+        "go test",
+        "go modules",
+        "gofmt"
+      ],
+      "explanation": "Build, test, format and vet ship with the language, and gofmt has exactly one style with no options. Removing formatting as a topic of discussion is a real feature: every Go file looks the same, so diffs are about behaviour."
+    },
+    {
+      "id": "tech/go/structs-go",
+      "title": "Structs and methods",
+      "aliases": [
+        "structs",
+        "methods",
+        "embedding",
+        "pointer receiver"
+      ],
+      "explanation": "Go has no classes: a struct holds data and methods are functions with a receiver. Embedding gives you composition that reads like inheritance without being it, and the receiver being a value or a pointer decides whether a method can mutate."
+    },
+    {
+      "id": "life/interview/clarify",
+      "title": "Clarifying before solving",
+      "aliases": [
+        "clarifying questions",
+        "restating the problem",
+        "requirements gathering in interviews"
+      ],
+      "explanation": "Almost every interview question is underspecified on purpose, and starting to solve immediately is the most common way strong candidates fail. Two minutes establishing the input size, the edge cases and what 'done' means changes the problem, and it is also the thing the interviewer is actually scoring."
+    },
+    {
+      "id": "life/interview/aloud",
+      "title": "Thinking aloud",
+      "aliases": [
+        "thinking aloud",
+        "narrating your reasoning"
+      ],
+      "explanation": "An interviewer cannot grade silence. Saying what you are considering and why you are rejecting it turns a wrong answer into a visible process, and it is the only way partial credit reaches them. It feels unnatural because it is - it is a performance of thinking, practised separately from the thinking."
+    },
+    {
+      "id": "life/interview/story",
+      "title": "The behavioural story",
+      "aliases": [
+        "STAR method",
+        "behavioural interview",
+        "tell me about a time"
+      ],
+      "explanation": "Behavioural rounds want a situation, what you did, and what happened - in that order and in about two minutes. Most answers fail by spending the whole time on context and never reaching the action or the outcome. Three or four rehearsed stories cover almost every question that gets asked."
+    },
+    {
+      "id": "life/interview/tradeoffs",
+      "title": "Naming the trade-off",
+      "aliases": [
+        "trade-offs",
+        "design trade-offs",
+        "naming constraints"
+      ],
+      "explanation": "There is rarely a correct answer, and saying 'this is faster to write but costs memory, and here is why I would take that here' scores better than either option alone. It is also the honest description of engineering, which is why senior interviews are almost entirely this."
+    },
+    {
+      "id": "life/interview/verify",
+      "title": "Testing your own answer",
+      "aliases": [
+        "checking your work",
+        "walking through an example",
+        "testing your answer"
+      ],
+      "explanation": "Walking a small example through your solution before saying you are done catches most off-by-one errors, and doing it unprompted signals how you work. The candidates who do this are a small minority and it is remembered."
+    },
+    {
+      "id": "life/interview/questions",
+      "title": "The questions you ask them",
+      "aliases": [
+        "questions to ask the interviewer",
+        "reverse interview"
+      ],
+      "explanation": "The end of an interview is the one part you control entirely, and 'no questions' reads as no interest. Asking what the first three months look like, or what the team finds hardest, gets you information you actually need and demonstrates you were evaluating them too."
+    },
+    {
+      "id": "life/interview/offer",
+      "title": "The offer conversation",
+      "aliases": [
+        "negotiation",
+        "salary negotiation",
+        "the offer"
+      ],
+      "explanation": "An offer is the moment your leverage is highest and it never returns. Asking what the range is, and being willing to sit through the pause after a number, is worth more per minute than anything else in the process - and it is a conversation, not a confrontation."
+    },
+    {
+      "id": "life/econ/scarcity",
+      "title": "Scarcity and choice",
+      "aliases": [
+        "scarcity",
+        "constraints",
+        "trade-offs in economics"
+      ],
+      "explanation": "Economics starts from the fact that wants exceed means, so every choice is a choice against something. That is not a moral claim, it is an accounting one, and it is why 'we should do both' is usually a way of not deciding."
+    },
+    {
+      "id": "life/econ/opportunity",
+      "title": "Opportunity cost",
+      "aliases": [
+        "opportunity cost",
+        "the road not taken",
+        "sunk cost"
+      ],
+      "explanation": "The cost of something is the best thing you gave up to get it, not the money that changed hands. A free afternoon spent on one project costs the other project, and most bad decisions look fine until that is written down."
+    },
+    {
+      "id": "life/econ/marginal",
+      "title": "Thinking at the margin",
+      "aliases": [
+        "marginal thinking",
+        "the next unit",
+        "marginal cost"
+      ],
+      "explanation": "Decisions are almost never all-or-nothing; they are about one more or one less. Whether to study one more hour depends on what that hour adds, not on the average value of studying, and confusing the two is why sunk costs feel so persuasive."
+    },
+    {
+      "id": "life/econ/supply-demand",
+      "title": "Supply and demand",
+      "aliases": [
+        "supply and demand",
+        "price signals",
+        "equilibrium price"
+      ],
+      "explanation": "Price is where what sellers will supply meets what buyers will buy, and it moves when either curve moves. The useful habit is asking which curve a piece of news shifts - a shortage and a surge in popularity look identical in the price and are opposite in cause."
+    },
+    {
+      "id": "life/econ/elasticity",
+      "title": "Elasticity",
+      "aliases": [
+        "elasticity",
+        "price sensitivity",
+        "elastic demand"
+      ],
+      "explanation": "Elasticity is how much quantity responds to a change in price. Where demand is inelastic - insulin, cigarettes, a commute - sellers can raise prices without losing volume, which is where both profits and regulation concentrate."
+    },
+    {
+      "id": "life/econ/incentives",
+      "title": "Incentives and second-order effects",
+      "aliases": [
+        "incentives",
+        "second-order effects",
+        "unintended consequences",
+        "Goodhart's law"
+      ],
+      "explanation": "People respond to what is rewarded, including in ways nobody intended - paying for bugs found produces bugs written. Any rule worth making is worth asking what somebody clever and self-interested would do with it."
+    },
+    {
+      "id": "life/econ/inflation",
+      "title": "Inflation and real value",
+      "aliases": [
+        "inflation",
+        "real vs nominal",
+        "purchasing power"
+      ],
+      "explanation": "Inflation means the same money buys less, so a number without a date is not a quantity. Wages, returns and prices all have to be compared in real terms, and the reason people feel poorer during a boom is usually that they are comparing nominal figures."
+    },
+    {
+      "id": "life/econ/advantage",
+      "title": "Comparative advantage",
+      "aliases": [
+        "comparative advantage",
+        "specialisation",
+        "gains from trade"
+      ],
+      "explanation": "Two parties gain from trade even when one is better at everything, as long as their relative costs differ - each should do what they give up least to do. It is the least intuitive idea in economics and the one that explains most of why specialisation exists."
+    },
+    {
+      "id": "life/speaking/one-idea",
+      "title": "One idea per talk",
+      "aliases": [
+        "one idea",
+        "the single message",
+        "talk thesis"
+      ],
+      "explanation": "A listener leaves with roughly one thing, so the decision is which one. Everything else in the talk is support for it, and material that supports nothing is what makes a talk feel long regardless of its length."
+    },
+    {
+      "id": "life/speaking/opening",
+      "title": "The first thirty seconds",
+      "aliases": [
+        "the opening",
+        "first thirty seconds",
+        "the hook"
+      ],
+      "explanation": "The opening decides whether people listen or open a laptop, and thanking the organisers spends it on nothing. Starting with the problem, a number, or the thing you are about to disprove buys the rest of the talk."
+    },
+    {
+      "id": "life/speaking/structure",
+      "title": "Structure a listener can hold",
+      "aliases": [
+        "talk structure",
+        "signposting",
+        "rule of three"
+      ],
+      "explanation": "A reader can go back; a listener cannot. So the structure has to be stated, signposted and repeated - three things, then each one named as you reach it - which feels heavy-handed to write and is invisible to hear."
+    },
+    {
+      "id": "life/speaking/slides",
+      "title": "Slides that do not compete",
+      "aliases": [
+        "slide design",
+        "death by PowerPoint",
+        "visual aids"
+      ],
+      "explanation": "People cannot read and listen at once, so a slide of sentences means they stop hearing you. A slide should hold one image, one number, or a few words - anything you would read aloud belongs in your mouth rather than on the wall."
+    },
+    {
+      "id": "life/speaking/pace",
+      "title": "Pace and the pause",
+      "aliases": [
+        "pacing",
+        "the pause",
+        "speaking speed"
+      ],
+      "explanation": "Nerves speed everyone up, so slowing down is a deliberate act rather than a natural state. A pause after a point is the only punctuation speech has, and the silence that feels endless to you is about a second to the room."
+    },
+    {
+      "id": "life/speaking/questions-room",
+      "title": "Questions you cannot answer",
+      "aliases": [
+        "Q and A",
+        "handling questions",
+        "I do not know"
+      ],
+      "explanation": "Saying 'I do not know, but here is how I would find out' costs nothing and bluffing costs everything, because a room usually contains someone who does know. The answer is also more useful than a guess."
+    },
+    {
+      "id": "life/speaking/nerves",
+      "title": "Nerves as arousal",
+      "aliases": [
+        "stage fright",
+        "nerves",
+        "arousal reappraisal"
+      ],
+      "explanation": "The physical signs of fear and excitement are the same, and which one you are experiencing is partly a label you apply. Telling yourself you are excited works better than trying to calm down, because it does not require the signal to go away."
+    },
+    {
+      "id": "life/fitness/overload",
+      "title": "Progressive overload",
+      "aliases": [
+        "progressive overload",
+        "training progression"
+      ],
+      "explanation": "Muscle and endurance adapt to a demand slightly beyond what you can currently meet, which means the load has to keep rising. Doing the same workout for a year is maintenance, and almost every plateau is a programme that stopped increasing."
+    },
+    {
+      "id": "life/fitness/balance",
+      "title": "Energy balance",
+      "aliases": [
+        "energy balance",
+        "calories in calories out",
+        "deficit"
+      ],
+      "explanation": "Weight follows energy in versus energy out over weeks, and no arrangement of foods changes that arithmetic. What food choice changes is how easy the balance is to hold, which is the part worth optimising."
+    },
+    {
+      "id": "life/fitness/protein",
+      "title": "Protein and satiety",
+      "aliases": [
+        "protein intake",
+        "satiety",
+        "muscle retention"
+      ],
+      "explanation": "Protein is the macronutrient that both preserves muscle in a deficit and keeps you full, which is why it does more work per gram than any diet rule. Roughly 1.6 grams per kilogram of bodyweight is where the evidence flattens out."
+    },
+    {
+      "id": "life/fitness/sleep",
+      "title": "Sleep as the input",
+      "aliases": [
+        "sleep",
+        "recovery",
+        "sleep debt"
+      ],
+      "explanation": "Sleep is when adaptation happens, and short sleep reliably reduces strength, raises appetite and worsens decisions the next day. It is the highest-leverage change most people can make and the one most often traded away for training time."
+    },
+    {
+      "id": "life/fitness/zone2",
+      "title": "Easy aerobic work",
+      "aliases": [
+        "zone 2",
+        "aerobic base",
+        "easy cardio",
+        "conversational pace"
+      ],
+      "explanation": "Most endurance gains come from a lot of easy work, not from a little hard work, and the common mistake is training every session at a moderate pace that is too hard to be easy and too easy to be hard. Easy should feel conversational."
+    },
+    {
+      "id": "life/fitness/consistency",
+      "title": "Consistency over intensity",
+      "aliases": [
+        "consistency",
+        "adherence",
+        "showing up"
+      ],
+      "explanation": "A programme you follow for two years beats a better one you abandon in six weeks, and almost every dramatic plan is chosen for how it feels to start rather than how it feels in month five. The right question is what you would still be doing next year."
+    },
+    {
+      "id": "life/fitness/load",
+      "title": "Managing load and injury",
+      "aliases": [
+        "training load",
+        "overuse injury",
+        "deload",
+        "rest days"
+      ],
+      "explanation": "Most injuries are a sudden jump in volume rather than an inherent fault in a movement, so increases should be gradual and pain that changes how you move is a stop signal. Time lost to an injury dwarfs anything gained by the session that caused it."
+    },
+    {
+      "id": "tech/andship/architecture",
+      "title": "Unidirectional data flow",
+      "aliases": [
+        "unidirectional data flow",
+        "MVI",
+        "single source of truth"
+      ],
+      "explanation": "State flows down and events flow up, and there is exactly one place a given piece of state lives. The pattern is worth the ceremony on Android specifically, because the system can destroy and rebuild your UI at any moment - if the screen is a function of state you hold, that is a redraw; if the screen *is* the state, it is a bug you cannot reproduce."
+    },
+    {
+      "id": "tech/andship/viewmodel",
+      "title": "Surviving configuration change",
+      "aliases": [
+        "ViewModel",
+        "configuration change",
+        "saved state"
+      ],
+      "explanation": "A rotation, a theme switch or a font-size change destroys and recreates your Activity, and anything held in it goes with it. A ViewModel outlives that, and saved state outlives the process being killed in the background - two different problems that look identical until you test the second one."
+    },
+    {
+      "id": "tech/andship/navigation",
+      "title": "Navigation and the back stack",
+      "aliases": [
+        "navigation",
+        "back stack",
+        "deep links"
+      ],
+      "explanation": "Android has a hardware-level expectation about back that no other platform has, and getting it wrong is the fastest way to feel broken. The back stack is a real structure the system reasons about - deep links push onto it, and a screen that swallows back or exits the app from the middle of a flow is the single most common review complaint."
+    },
+    {
+      "id": "tech/andship/di",
+      "title": "Dependency injection",
+      "aliases": [
+        "dependency injection",
+        "Hilt",
+        "Dagger",
+        "constructor injection"
+      ],
+      "explanation": "Handing a class what it needs, instead of letting it reach out and construct things, is what makes it testable - and on Android the alternative is a graph of singletons that quietly depends on Application being alive. A framework mostly saves you writing the wiring; the discipline works without one."
+    },
+    {
+      "id": "tech/andship/background",
+      "title": "Work that outlives the screen",
+      "aliases": [
+        "WorkManager",
+        "background work",
+        "foreground service"
+      ],
+      "explanation": "Anything that must finish even if the user leaves is deferrable work, and modern Android will not let you just start a thread and hope. WorkManager takes a job with constraints - charging, unmetered network - and runs it when the system agrees, which is a negotiation rather than a command."
+    },
+    {
+      "id": "tech/andship/jank",
+      "title": "The frame budget",
+      "aliases": [
+        "jank",
+        "frame budget",
+        "sixteen milliseconds",
+        "dropped frames"
+      ],
+      "explanation": "At 60Hz you have about 16 milliseconds per frame and at 120Hz about 8, and anything on the main thread that takes longer is a dropped frame the user feels as jank. Most of it is not clever algorithms - it is layout, allocation in a draw loop, and doing file or database work where it does not belong."
+    },
+    {
+      "id": "tech/andship/testing-android",
+      "title": "Testing without a device",
+      "aliases": [
+        "Robolectric",
+        "instrumented tests",
+        "testing on the JVM"
+      ],
+      "explanation": "The tests worth having are the ones that run in seconds on a machine with no emulator, which means the logic has to be reachable without Android classes. Instrumented tests are for what genuinely needs the framework, and treating them as the default is how a suite becomes too slow to run."
+    },
+    {
+      "id": "tech/andship/a11y-android",
+      "title": "Reachable by everyone",
+      "aliases": [
+        "accessibility",
+        "TalkBack",
+        "content description",
+        "touch target"
+      ],
+      "explanation": "Every tappable thing needs a label a screen reader can say and a target big enough to hit, and the whole interface has to survive the system font being doubled. It is also the cheapest quality signal there is: an app that handles 200% text handles a lot of other things too."
+    },
+    {
+      "id": "tech/andship/play",
+      "title": "Getting onto Play",
+      "aliases": [
+        "Play Console",
+        "release tracks",
+        "staged rollout"
+      ],
+      "explanation": "A release build is signed, shrunk and split by architecture, and the store wants a listing, a privacy declaration and a review before anybody sees it. The part that surprises people is that the first submission is slow and the rollout is staged - so the day you plan to launch is not the day you upload."
+    }
+  ],
+  "edges": [
+    {
+      "from": "tech/net/layers",
+      "kind": "requires",
+      "to": "tech/net/ip"
+    },
+    {
+      "from": "tech/net/layers",
+      "kind": "requires",
+      "to": "tech/net/tcp-udp"
+    },
+    {
+      "from": "tech/net/ip",
+      "kind": "requires",
+      "to": "tech/net/dns"
+    },
+    {
+      "from": "tech/net/ip",
+      "kind": "requires",
+      "to": "tech/net/nat"
+    },
+    {
+      "from": "tech/net/tcp-udp",
+      "kind": "requires",
+      "to": "tech/net/http"
+    },
+    {
+      "from": "tech/net/http",
+      "kind": "requires",
+      "to": "tech/net/tls"
+    },
+    {
+      "from": "tech/net/layers",
+      "kind": "requires",
+      "to": "tech/net/latency"
+    },
+    {
+      "from": "tech/linux/tree",
+      "kind": "requires",
+      "to": "tech/linux/permissions"
+    },
+    {
+      "from": "tech/linux/tree",
+      "kind": "requires",
+      "to": "tech/linux/packages"
+    },
+    {
+      "from": "tech/linux/processes",
+      "kind": "requires",
+      "to": "tech/linux/services"
+    },
+    {
+      "from": "tech/linux/pipes",
+      "kind": "requires",
+      "to": "tech/linux/texttools"
+    },
+    {
+      "from": "tech/linux/processes",
+      "kind": "requires",
+      "to": "tech/linux/pipes"
+    },
+    {
+      "from": "tech/linux/env",
+      "kind": "requires",
+      "to": "tech/linux/packages"
+    },
+    {
+      "from": "tech/linux/permissions",
+      "kind": "requires",
+      "to": "tech/linux/services"
+    },
+    {
+      "from": "tech/rust/ownership",
+      "kind": "requires",
+      "to": "tech/rust/borrowing"
+    },
+    {
+      "from": "tech/rust/borrowing",
+      "kind": "requires",
+      "to": "tech/rust/concurrency"
+    },
+    {
+      "from": "tech/rust/enums",
+      "kind": "requires",
+      "to": "tech/rust/result"
+    },
+    {
+      "from": "tech/rust/traits",
+      "kind": "requires",
+      "to": "tech/rust/iterators"
+    },
+    {
+      "from": "tech/rust/ownership",
+      "kind": "requires",
+      "to": "tech/rust/enums"
+    },
+    {
+      "from": "tech/rust/cargo",
+      "kind": "requires",
+      "to": "tech/rust/traits"
+    },
+    {
+      "from": "tech/go/goroutines",
+      "kind": "requires",
+      "to": "tech/go/channels"
+    },
+    {
+      "from": "tech/go/channels",
+      "kind": "requires",
+      "to": "tech/go/context"
+    },
+    {
+      "from": "tech/go/structs-go",
+      "kind": "requires",
+      "to": "tech/go/interfaces-go"
+    },
+    {
+      "from": "tech/go/slices",
+      "kind": "requires",
+      "to": "tech/go/structs-go"
+    },
+    {
+      "from": "tech/go/errors-go",
+      "kind": "requires",
+      "to": "tech/go/context"
+    },
+    {
+      "from": "tech/go/toolchain",
+      "kind": "requires",
+      "to": "tech/go/errors-go"
+    },
+    {
+      "from": "life/interview/clarify",
+      "kind": "requires",
+      "to": "life/interview/aloud"
+    },
+    {
+      "from": "life/interview/aloud",
+      "kind": "requires",
+      "to": "life/interview/tradeoffs"
+    },
+    {
+      "from": "life/interview/clarify",
+      "kind": "requires",
+      "to": "life/interview/verify"
+    },
+    {
+      "from": "life/interview/story",
+      "kind": "requires",
+      "to": "life/interview/questions"
+    },
+    {
+      "from": "life/interview/questions",
+      "kind": "requires",
+      "to": "life/interview/offer"
+    },
+    {
+      "from": "life/econ/scarcity",
+      "kind": "requires",
+      "to": "life/econ/opportunity"
+    },
+    {
+      "from": "life/econ/opportunity",
+      "kind": "requires",
+      "to": "life/econ/marginal"
+    },
+    {
+      "from": "life/econ/scarcity",
+      "kind": "requires",
+      "to": "life/econ/supply-demand"
+    },
+    {
+      "from": "life/econ/supply-demand",
+      "kind": "requires",
+      "to": "life/econ/elasticity"
+    },
+    {
+      "from": "life/econ/opportunity",
+      "kind": "requires",
+      "to": "life/econ/advantage"
+    },
+    {
+      "from": "life/econ/marginal",
+      "kind": "requires",
+      "to": "life/econ/incentives"
+    },
+    {
+      "from": "life/econ/supply-demand",
+      "kind": "requires",
+      "to": "life/econ/inflation"
+    },
+    {
+      "from": "life/speaking/one-idea",
+      "kind": "requires",
+      "to": "life/speaking/structure"
+    },
+    {
+      "from": "life/speaking/structure",
+      "kind": "requires",
+      "to": "life/speaking/slides"
+    },
+    {
+      "from": "life/speaking/one-idea",
+      "kind": "requires",
+      "to": "life/speaking/opening"
+    },
+    {
+      "from": "life/speaking/pace",
+      "kind": "requires",
+      "to": "life/speaking/questions-room"
+    },
+    {
+      "from": "life/speaking/nerves",
+      "kind": "requires",
+      "to": "life/speaking/pace"
+    },
+    {
+      "from": "life/fitness/balance",
+      "kind": "requires",
+      "to": "life/fitness/protein"
+    },
+    {
+      "from": "life/fitness/overload",
+      "kind": "requires",
+      "to": "life/fitness/load"
+    },
+    {
+      "from": "life/fitness/sleep",
+      "kind": "requires",
+      "to": "life/fitness/overload"
+    },
+    {
+      "from": "life/fitness/consistency",
+      "kind": "requires",
+      "to": "life/fitness/overload"
+    },
+    {
+      "from": "life/fitness/zone2",
+      "kind": "requires",
+      "to": "life/fitness/load"
+    },
+    {
+      "from": "life/fitness/balance",
+      "kind": "requires",
+      "to": "life/fitness/consistency"
+    },
+    {
+      "from": "tech/andship/architecture",
+      "kind": "requires",
+      "to": "tech/andship/viewmodel"
+    },
+    {
+      "from": "tech/andship/architecture",
+      "kind": "requires",
+      "to": "tech/andship/navigation"
+    },
+    {
+      "from": "tech/andship/architecture",
+      "kind": "requires",
+      "to": "tech/andship/di"
+    },
+    {
+      "from": "tech/andship/di",
+      "kind": "requires",
+      "to": "tech/andship/testing-android"
+    },
+    {
+      "from": "tech/andship/viewmodel",
+      "kind": "requires",
+      "to": "tech/andship/background"
+    },
+    {
+      "from": "tech/andship/navigation",
+      "kind": "requires",
+      "to": "tech/andship/a11y-android"
+    },
+    {
+      "from": "tech/andship/jank",
+      "kind": "requires",
+      "to": "tech/andship/play"
+    },
+    {
+      "from": "tech/andship/testing-android",
+      "kind": "requires",
+      "to": "tech/andship/play"
+    },
+    {
+      "from": "tech/net/tls",
+      "kind": "part_of",
+      "to": "tech/net/http"
+    },
+    {
+      "from": "tech/net/dns",
+      "kind": "part_of",
+      "to": "tech/net/ip"
+    },
+    {
+      "from": "tech/net/nat",
+      "kind": "part_of",
+      "to": "tech/net/ip"
+    },
+    {
+      "from": "tech/net/tcp-udp",
+      "kind": "part_of",
+      "to": "tech/net/layers"
+    },
+    {
+      "from": "tech/net/latency",
+      "kind": "contradicts",
+      "to": "tech/net/tcp-udp"
+    },
+    {
+      "from": "tech/linux/texttools",
+      "kind": "example_of",
+      "to": "tech/linux/pipes"
+    },
+    {
+      "from": "tech/linux/services",
+      "kind": "example_of",
+      "to": "tech/linux/processes"
+    },
+    {
+      "from": "tech/linux/env",
+      "kind": "part_of",
+      "to": "tech/linux/processes"
+    },
+    {
+      "from": "tech/rust/borrowing",
+      "kind": "part_of",
+      "to": "tech/rust/ownership"
+    },
+    {
+      "from": "tech/rust/result",
+      "kind": "example_of",
+      "to": "tech/rust/enums"
+    },
+    {
+      "from": "tech/rust/iterators",
+      "kind": "example_of",
+      "to": "tech/rust/traits"
+    },
+    {
+      "from": "tech/rust/concurrency",
+      "kind": "example_of",
+      "to": "tech/rust/ownership"
+    },
+    {
+      "from": "tech/go/channels",
+      "kind": "part_of",
+      "to": "tech/go/goroutines"
+    },
+    {
+      "from": "tech/go/context",
+      "kind": "part_of",
+      "to": "tech/go/goroutines"
+    },
+    {
+      "from": "tech/go/errors-go",
+      "kind": "contradicts",
+      "to": "tech/rust/result"
+    },
+    {
+      "from": "tech/go/interfaces-go",
+      "kind": "contradicts",
+      "to": "tech/rust/traits"
+    },
+    {
+      "from": "tech/go/goroutines",
+      "kind": "contradicts",
+      "to": "tech/rust/concurrency"
+    },
+    {
+      "from": "tech/go/toolchain",
+      "kind": "contradicts",
+      "to": "tech/rust/cargo"
+    },
+    {
+      "from": "tech/go/structs-go",
+      "kind": "part_of",
+      "to": "tech/go/interfaces-go"
+    },
+    {
+      "from": "life/interview/verify",
+      "kind": "part_of",
+      "to": "life/interview/aloud"
+    },
+    {
+      "from": "life/interview/clarify",
+      "kind": "part_of",
+      "to": "life/interview/aloud"
+    },
+    {
+      "from": "life/interview/tradeoffs",
+      "kind": "part_of",
+      "to": "life/interview/aloud"
+    },
+    {
+      "from": "life/econ/opportunity",
+      "kind": "part_of",
+      "to": "life/econ/scarcity"
+    },
+    {
+      "from": "life/econ/marginal",
+      "kind": "part_of",
+      "to": "life/econ/opportunity"
+    },
+    {
+      "from": "life/econ/elasticity",
+      "kind": "part_of",
+      "to": "life/econ/supply-demand"
+    },
+    {
+      "from": "life/econ/advantage",
+      "kind": "example_of",
+      "to": "life/econ/opportunity"
+    },
+    {
+      "from": "life/econ/incentives",
+      "kind": "example_of",
+      "to": "life/econ/scarcity"
+    },
+    {
+      "from": "life/speaking/opening",
+      "kind": "part_of",
+      "to": "life/speaking/one-idea"
+    },
+    {
+      "from": "life/speaking/structure",
+      "kind": "part_of",
+      "to": "life/speaking/one-idea"
+    },
+    {
+      "from": "life/speaking/slides",
+      "kind": "part_of",
+      "to": "life/speaking/structure"
+    },
+    {
+      "from": "life/speaking/pace",
+      "kind": "part_of",
+      "to": "life/speaking/nerves"
+    },
+    {
+      "from": "life/fitness/protein",
+      "kind": "part_of",
+      "to": "life/fitness/balance"
+    },
+    {
+      "from": "life/fitness/sleep",
+      "kind": "part_of",
+      "to": "life/fitness/load"
+    },
+    {
+      "from": "life/fitness/zone2",
+      "kind": "example_of",
+      "to": "life/fitness/consistency"
+    },
+    {
+      "from": "life/fitness/load",
+      "kind": "contradicts",
+      "to": "life/fitness/overload"
+    },
+    {
+      "from": "life/fitness/consistency",
+      "kind": "contradicts",
+      "to": "life/fitness/overload"
+    },
+    {
+      "from": "tech/andship/viewmodel",
+      "kind": "part_of",
+      "to": "tech/andship/architecture"
+    },
+    {
+      "from": "tech/andship/di",
+      "kind": "part_of",
+      "to": "tech/andship/architecture"
+    },
+    {
+      "from": "tech/andship/navigation",
+      "kind": "part_of",
+      "to": "tech/andship/architecture"
+    },
+    {
+      "from": "tech/andship/background",
+      "kind": "part_of",
+      "to": "tech/andship/viewmodel"
+    },
+    {
+      "from": "tech/andship/testing-android",
+      "kind": "part_of",
+      "to": "tech/andship/di"
+    },
+    {
+      "from": "tech/andship/jank",
+      "kind": "contradicts",
+      "to": "tech/andship/architecture"
+    },
+    {
+      "from": "tech/andship/a11y-android",
+      "kind": "part_of",
+      "to": "tech/andship/play"
+    }
+  ],
+  "cards": [
+    {
+      "id": "net-layers-01",
+      "concept": "tech/net/layers",
+      "prompt": "Why is a network built in layers?",
+      "answer": "So each layer can change without the others noticing - and so a failure belongs to one layer, which is most of how you find it."
+    },
+    {
+      "id": "net-layers-02",
+      "concept": "tech/net/layers",
+      "prompt": "Which layer does your application code usually speak?",
+      "answer": "The application layer - HTTP, SMTP, DNS. Everything below it is carrying that payload."
+    },
+    {
+      "id": "net-ip-01",
+      "concept": "tech/net/ip",
+      "prompt": "What does a subnet mask actually decide?",
+      "answer": "Which part of the address is the network and which is the host - which is how a router decides whether a packet is local or has to leave."
+    },
+    {
+      "id": "net-ip-02",
+      "concept": "tech/net/ip",
+      "prompt": "What does /24 mean?",
+      "answer": "The first 24 bits are the network, leaving 8 bits - 254 usable addresses - for hosts."
+    },
+    {
+      "id": "net-dns-01",
+      "concept": "tech/net/dns",
+      "prompt": "Why does a DNS change take time to appear?",
+      "answer": "Answers are cached with a TTL, and every resolver along the chain keeps its copy until that expires."
+    },
+    {
+      "id": "net-dns-02",
+      "concept": "tech/net/dns",
+      "prompt": "What does a resolver do when it does not know an answer?",
+      "answer": "Asks the next server up the chain - root, then the top-level domain, then the domain's own nameserver."
+    },
+    {
+      "id": "net-tcp-udp-01",
+      "concept": "tech/net/tcp-udp",
+      "prompt": "When is UDP the better choice?",
+      "answer": "When late data is worse than missing data - live video, voice, games. TCP would stall the stream retransmitting something already too old to use."
+    },
+    {
+      "id": "net-tcp-udp-02",
+      "concept": "tech/net/tcp-udp",
+      "prompt": "What does TCP actually guarantee?",
+      "answer": "That bytes arrive in order and without gaps, or the connection fails. Not that they arrive quickly."
+    },
+    {
+      "id": "net-http-01",
+      "concept": "tech/net/http",
+      "prompt": "Which HTTP methods are safe to retry automatically?",
+      "answer": "The idempotent ones - GET, PUT, DELETE. Repeating them lands the system in the same state. POST is not, which is why double-submits create two orders."
+    },
+    {
+      "id": "net-http-02",
+      "concept": "tech/net/http",
+      "prompt": "What are the four parts of an HTTP exchange?",
+      "answer": "A method and path, request headers, a status code, and a body. Everything else is built on those."
+    },
+    {
+      "id": "net-tls-01",
+      "concept": "tech/net/tls",
+      "prompt": "What does the padlock actually prove?",
+      "answer": "That the connection is encrypted and the certificate chains to an authority your device trusts. It says nothing about whether the site is trustworthy."
+    },
+    {
+      "id": "net-tls-02",
+      "concept": "tech/net/tls",
+      "prompt": "Why do certificate expiries cause outages?",
+      "answer": "They are a deadline nobody is watching. The service works perfectly until a date passes, and then every client refuses it at once."
+    },
+    {
+      "id": "net-latency-01",
+      "concept": "tech/net/latency",
+      "prompt": "Why does adding bandwidth often not make a page faster?",
+      "answer": "Because the time is going in round trips, not in transfer. Latency is a floor set by distance and no amount of bandwidth lowers it."
+    },
+    {
+      "id": "net-latency-02",
+      "concept": "tech/net/latency",
+      "prompt": "What is the practical way to reduce latency's effect?",
+      "answer": "Make fewer round trips, or move the data closer. You cannot make light faster."
+    },
+    {
+      "id": "net-nat-01",
+      "concept": "tech/net/nat",
+      "prompt": "Why can a device behind NAT usually not be reached from outside?",
+      "answer": "There is no mapping until that device sends something out. Inbound packets arrive with no record of who they belong to."
+    },
+    {
+      "id": "net-nat-02",
+      "concept": "tech/net/nat",
+      "prompt": "What is the difference between NAT and a firewall?",
+      "answer": "NAT hides addresses as a side effect of sharing one; a firewall blocks or allows traffic on purpose, as policy."
+    },
+    {
+      "id": "linux-tree-01",
+      "concept": "tech/linux/tree",
+      "prompt": "What is mounting?",
+      "answer": "Attaching a device or disk at a path in the one tree, rather than giving it a letter of its own."
+    },
+    {
+      "id": "linux-tree-02",
+      "concept": "tech/linux/tree",
+      "prompt": "Where does configuration usually live?",
+      "answer": "/etc. Changing data lives in /var, installed software in /usr, and people in /home."
+    },
+    {
+      "id": "linux-permissions-01",
+      "concept": "tech/linux/permissions",
+      "prompt": "What does the execute bit mean on a directory?",
+      "answer": "Permission to traverse into it. Without it you cannot reach anything inside, even files you can otherwise read."
+    },
+    {
+      "id": "linux-permissions-02",
+      "concept": "tech/linux/permissions",
+      "prompt": "What does 755 mean?",
+      "answer": "Owner may read, write and execute; group and everyone else may read and execute. Each digit is three bits."
+    },
+    {
+      "id": "linux-processes-01",
+      "concept": "tech/linux/processes",
+      "prompt": "Why prefer TERM over KILL?",
+      "answer": "TERM can be caught, so the process can flush what it is holding and exit cleanly. KILL cannot, so anything half-written stays half-written."
+    },
+    {
+      "id": "linux-processes-02",
+      "concept": "tech/linux/processes",
+      "prompt": "What is a process's parent for?",
+      "answer": "It collects the exit status. A process whose parent has gone is re-parented, and one nobody collects becomes a zombie entry."
+    },
+    {
+      "id": "linux-pipes-01",
+      "concept": "tech/linux/pipes",
+      "prompt": "Why are errors a separate stream from output?",
+      "answer": "So you can pipe results onward while still seeing what went wrong - or send each somewhere different."
+    },
+    {
+      "id": "linux-pipes-02",
+      "concept": "tech/linux/pipes",
+      "prompt": "What does a pipe actually connect?",
+      "answer": "One process's standard output to the next one's standard input, running both at once rather than in sequence."
+    },
+    {
+      "id": "linux-texttools-01",
+      "concept": "tech/linux/texttools",
+      "prompt": "What does each of grep, sed and awk do?",
+      "answer": "grep selects lines, sed rewrites them, awk splits them into fields and can compute across them."
+    },
+    {
+      "id": "linux-texttools-02",
+      "concept": "tech/linux/texttools",
+      "prompt": "How do you count occurrences of each distinct line?",
+      "answer": "sort then uniq -c. uniq only collapses adjacent duplicates, so the sort is not optional."
+    },
+    {
+      "id": "linux-env-01",
+      "concept": "tech/linux/env",
+      "prompt": "Why does a freshly installed command sometimes not run?",
+      "answer": "Its directory is not on PATH, or the shell cached the old lookup. The program is there; the shell is not looking where it is."
+    },
+    {
+      "id": "linux-env-02",
+      "concept": "tech/linux/env",
+      "prompt": "How does a child process get its environment?",
+      "answer": "It inherits a copy from its parent. Changing it afterwards does not affect the parent or any sibling."
+    },
+    {
+      "id": "linux-packages-01",
+      "concept": "tech/linux/packages",
+      "prompt": "Why not just download and copy binaries in?",
+      "answer": "Nothing then knows what is installed or what depends on it, so nothing can safely update or remove it."
+    },
+    {
+      "id": "linux-packages-02",
+      "concept": "tech/linux/packages",
+      "prompt": "Why keep the system and language package managers separate?",
+      "answer": "The system one owns shared libraries other software depends on. Letting a project manager overwrite those breaks unrelated programs."
+    },
+    {
+      "id": "linux-services-01",
+      "concept": "tech/linux/services",
+      "prompt": "What does a service manager give you over just running the binary?",
+      "answer": "Start at boot, restart on failure, ordered dependencies, and logs in one place - none of which the program has to implement."
+    },
+    {
+      "id": "linux-services-02",
+      "concept": "tech/linux/services",
+      "prompt": "What are the three things a unit file mostly declares?",
+      "answer": "What to run, what it depends on, and what to do when it exits."
+    },
+    {
+      "id": "rust-ownership-01",
+      "concept": "tech/rust/ownership",
+      "prompt": "What does ownership replace?",
+      "answer": "Both a garbage collector and manual free. The compiler knows where the single owner goes out of scope, so it can insert the cleanup itself."
+    },
+    {
+      "id": "rust-ownership-02",
+      "concept": "tech/rust/ownership",
+      "prompt": "What happens when you assign a value to a second variable?",
+      "answer": "Ownership moves, and the first binding is no longer usable - unless the type is cheap enough to copy instead."
+    },
+    {
+      "id": "rust-borrowing-01",
+      "concept": "tech/rust/borrowing",
+      "prompt": "What is the borrowing rule?",
+      "answer": "Any number of shared references, or exactly one mutable reference, never both at once - which is data-race freedom by construction."
+    },
+    {
+      "id": "rust-borrowing-02",
+      "concept": "tech/rust/borrowing",
+      "prompt": "What is a lifetime actually saying?",
+      "answer": "How long a reference stays valid, so the compiler can refuse one that would outlive what it points at."
+    },
+    {
+      "id": "rust-enums-01",
+      "concept": "tech/rust/enums",
+      "prompt": "Why does exhaustive matching matter?",
+      "answer": "Adding a variant becomes a compile error everywhere it must be handled, instead of a runtime surprise in the one place nobody updated."
+    },
+    {
+      "id": "rust-enums-02",
+      "concept": "tech/rust/enums",
+      "prompt": "How is a Rust enum different from one in C?",
+      "answer": "It carries data. Each variant can hold different fields, so the value and its shape travel together."
+    },
+    {
+      "id": "rust-result-01",
+      "concept": "tech/rust/result",
+      "prompt": "Why are errors values rather than exceptions?",
+      "answer": "The signature has to admit that the function can fail, so a caller cannot ignore it by accident."
+    },
+    {
+      "id": "rust-result-02",
+      "concept": "tech/rust/result",
+      "prompt": "What does the question mark operator do?",
+      "answer": "Unwraps the success value, or returns the error from the enclosing function immediately - converting it if needed."
+    },
+    {
+      "id": "rust-traits-01",
+      "concept": "tech/rust/traits",
+      "prompt": "How is a trait different from an interface?",
+      "answer": "You can implement a trait for a type you did not write, so behaviour is added from outside rather than declared when the type is defined."
+    },
+    {
+      "id": "rust-traits-02",
+      "concept": "tech/rust/traits",
+      "prompt": "What does 'no inheritance' cost you?",
+      "answer": "Nothing structural - shared behaviour comes from implementing the same trait, and shared data from composition."
+    },
+    {
+      "id": "rust-concurrency-01",
+      "concept": "tech/rust/concurrency",
+      "prompt": "Why can Rust catch data races at compile time?",
+      "answer": "It already tracks ownership and borrowing, and a data race is two threads borrowing the same thing mutably - which the same rule forbids."
+    },
+    {
+      "id": "rust-concurrency-02",
+      "concept": "tech/rust/concurrency",
+      "prompt": "What does this change in practice?",
+      "answer": "Threads stop being a specialism. The failure mode people fear is refused before the program runs."
+    },
+    {
+      "id": "rust-cargo-01",
+      "concept": "tech/rust/cargo",
+      "prompt": "Why does one tool doing everything matter?",
+      "answer": "Every project is laid out the same way, so moving between them costs nothing and the tooling always works."
+    },
+    {
+      "id": "rust-cargo-02",
+      "concept": "tech/rust/cargo",
+      "prompt": "What is a crate?",
+      "answer": "The unit of compilation and distribution - a library or a binary, with its own dependencies."
+    },
+    {
+      "id": "rust-iterators-01",
+      "concept": "tech/rust/iterators",
+      "prompt": "What does 'zero-cost abstraction' mean here?",
+      "answer": "The compiled iterator chain is about the same machine code as a hand-written loop, so clarity costs nothing at runtime."
+    },
+    {
+      "id": "rust-iterators-02",
+      "concept": "tech/rust/iterators",
+      "prompt": "Why are iterators lazy?",
+      "answer": "Nothing runs until something consumes them, so a chain can be built up and then traversed once rather than materialising each step."
+    },
+    {
+      "id": "go-goroutines-01",
+      "concept": "tech/go/goroutines",
+      "prompt": "Why can you start thousands of goroutines?",
+      "answer": "They start at a couple of kilobytes and grow, multiplexed onto a few OS threads - so they cost roughly what a struct costs."
+    },
+    {
+      "id": "go-goroutines-02",
+      "concept": "tech/go/goroutines",
+      "prompt": "What happens to a goroutine nobody waits for?",
+      "answer": "It keeps running until it returns or the program exits. Nothing joins it automatically, which is how goroutine leaks happen."
+    },
+    {
+      "id": "go-channels-01",
+      "concept": "tech/go/channels",
+      "prompt": "What does a channel give you over a mutex?",
+      "answer": "Ownership moves with the value, so there is nothing shared to protect - coordination becomes a send and a receive."
+    },
+    {
+      "id": "go-channels-02",
+      "concept": "tech/go/channels",
+      "prompt": "What does an unbuffered channel do on send?",
+      "answer": "Blocks until a receiver is ready, which makes the handoff a synchronisation point as well as a transfer."
+    },
+    {
+      "id": "go-interfaces-go-01",
+      "concept": "tech/go/interfaces-go",
+      "prompt": "Who should define an interface in Go?",
+      "answer": "The consumer, next to the code that needs it - which keeps it as small as the requirement rather than as large as the implementation."
+    },
+    {
+      "id": "go-interfaces-go-02",
+      "concept": "tech/go/interfaces-go",
+      "prompt": "How does a type declare it implements an interface?",
+      "answer": "It does not. Having the methods is enough, checked at compile time where it is used."
+    },
+    {
+      "id": "go-errors-go-01",
+      "concept": "tech/go/errors-go",
+      "prompt": "What is the trade Go makes with error returns?",
+      "answer": "Verbosity, in exchange for the failure path being visible at every call site rather than implied."
+    },
+    {
+      "id": "go-errors-go-02",
+      "concept": "tech/go/errors-go",
+      "prompt": "What does wrapping an error add?",
+      "answer": "Context about where it happened while keeping the original, so a caller can still test for the underlying cause."
+    },
+    {
+      "id": "go-slices-01",
+      "concept": "tech/go/slices",
+      "prompt": "Why can writing to one slice change another?",
+      "answer": "They can share the same backing array. A slice is a view - length, capacity and a pointer - not a copy."
+    },
+    {
+      "id": "go-slices-02",
+      "concept": "tech/go/slices",
+      "prompt": "Why is map iteration order random?",
+      "answer": "Deliberately, so nobody writes code that depends on an order the implementation never promised."
+    },
+    {
+      "id": "go-context-01",
+      "concept": "tech/go/context",
+      "prompt": "What problem does Context solve?",
+      "answer": "Work outliving the request that asked for it. Cancellation propagates down the call tree instead of each layer inventing its own timeout."
+    },
+    {
+      "id": "go-context-02",
+      "concept": "tech/go/context",
+      "prompt": "Where does a Context go in a signature?",
+      "answer": "First parameter, by convention - so it is always visible and never stored in a struct."
+    },
+    {
+      "id": "go-toolchain-01",
+      "concept": "tech/go/toolchain",
+      "prompt": "Why does gofmt have no options?",
+      "answer": "So formatting stops being a decision or an argument. Every file looks the same and diffs show behaviour rather than style."
+    },
+    {
+      "id": "go-toolchain-02",
+      "concept": "tech/go/toolchain",
+      "prompt": "What ships with the language?",
+      "answer": "Build, test, format, vet and dependency management - so a new project needs no tooling choices."
+    },
+    {
+      "id": "go-structs-go-01",
+      "concept": "tech/go/structs-go",
+      "prompt": "When does a method need a pointer receiver?",
+      "answer": "When it must mutate the value, or when copying it would be expensive - a value receiver gets a copy."
+    },
+    {
+      "id": "go-structs-go-02",
+      "concept": "tech/go/structs-go",
+      "prompt": "What does embedding give you?",
+      "answer": "The embedded type's methods promoted onto the outer one - composition that reads like inheritance without the hierarchy."
+    },
+    {
+      "id": "interview-clarify-01",
+      "concept": "life/interview/clarify",
+      "prompt": "Why are interview questions underspecified?",
+      "answer": "Because how you handle ambiguity is the thing being scored. Solving the wrong precise problem quickly is worse than asking."
+    },
+    {
+      "id": "interview-clarify-02",
+      "concept": "life/interview/clarify",
+      "prompt": "What is worth establishing before starting?",
+      "answer": "Input size and shape, the edge cases that matter, and what a finished answer looks like."
+    },
+    {
+      "id": "interview-aloud-01",
+      "concept": "life/interview/aloud",
+      "prompt": "Why narrate a rejected approach?",
+      "answer": "It shows you considered and understood it. Silence looks identical to not knowing."
+    },
+    {
+      "id": "interview-aloud-02",
+      "concept": "life/interview/aloud",
+      "prompt": "Why does thinking aloud need practising separately?",
+      "answer": "Because it is not how anybody thinks by default. The skill is the narration, not the reasoning underneath it."
+    },
+    {
+      "id": "interview-story-01",
+      "concept": "life/interview/story",
+      "prompt": "What is the failure mode of a behavioural answer?",
+      "answer": "All context and no action or outcome. The listener needs what you did and what changed, not the full background."
+    },
+    {
+      "id": "interview-story-02",
+      "concept": "life/interview/story",
+      "prompt": "How many prepared stories do you need?",
+      "answer": "Three or four with real specifics. Most questions are the same few underneath, and a story can be pointed at more than one."
+    },
+    {
+      "id": "interview-tradeoffs-01",
+      "concept": "life/interview/tradeoffs",
+      "prompt": "Why is naming a trade-off worth more than picking well?",
+      "answer": "It shows you know the axis. A good pick with no reasoning is indistinguishable from a lucky one."
+    },
+    {
+      "id": "interview-tradeoffs-02",
+      "concept": "life/interview/tradeoffs",
+      "prompt": "What makes a trade-off statement complete?",
+      "answer": "Both sides and the reason this context tips it - not just the option you took."
+    },
+    {
+      "id": "interview-verify-01",
+      "concept": "life/interview/verify",
+      "prompt": "What should you do before declaring an answer finished?",
+      "answer": "Run a small concrete example through it out loud, including an edge case."
+    },
+    {
+      "id": "interview-verify-02",
+      "concept": "life/interview/verify",
+      "prompt": "Why does this matter beyond correctness?",
+      "answer": "It is unprompted evidence of how you work. Very few candidates do it."
+    },
+    {
+      "id": "interview-questions-01",
+      "concept": "life/interview/questions",
+      "prompt": "Why does 'no questions' hurt?",
+      "answer": "It reads as indifference, and it wastes the one part of the hour you fully control."
+    },
+    {
+      "id": "interview-questions-02",
+      "concept": "life/interview/questions",
+      "prompt": "What kind of question is worth asking?",
+      "answer": "One whose answer would change your decision - what the first months look like, what the team finds hardest."
+    },
+    {
+      "id": "interview-offer-01",
+      "concept": "life/interview/offer",
+      "prompt": "When is your leverage highest?",
+      "answer": "After the offer and before you accept. It does not come back later."
+    },
+    {
+      "id": "interview-offer-02",
+      "concept": "life/interview/offer",
+      "prompt": "What is the cheapest negotiating move?",
+      "answer": "Silence after a number. Most people fill it themselves, and often upward."
+    },
+    {
+      "id": "econ-scarcity-01",
+      "concept": "life/econ/scarcity",
+      "prompt": "What is the starting assumption of economics?",
+      "answer": "Wants exceed available means, so choosing one thing is always declining another."
+    },
+    {
+      "id": "econ-scarcity-02",
+      "concept": "life/econ/scarcity",
+      "prompt": "Why is 'let us do both' often not an answer?",
+      "answer": "It hides the cost rather than removing it - something else is being declined, just not out loud."
+    },
+    {
+      "id": "econ-opportunity-01",
+      "concept": "life/econ/opportunity",
+      "prompt": "What is the real cost of a choice?",
+      "answer": "The best alternative you gave up, whether or not any money moved."
+    },
+    {
+      "id": "econ-opportunity-02",
+      "concept": "life/econ/opportunity",
+      "prompt": "Why do free things still cost something?",
+      "answer": "They take time or attention that had another use. Zero price is not zero cost."
+    },
+    {
+      "id": "econ-marginal-01",
+      "concept": "life/econ/marginal",
+      "prompt": "What question does marginal thinking ask?",
+      "answer": "What does one more unit add, and what does it cost - not what the whole thing is worth on average."
+    },
+    {
+      "id": "econ-marginal-02",
+      "concept": "life/econ/marginal",
+      "prompt": "Why are sunk costs irrelevant?",
+      "answer": "They do not change what the next hour or pound will produce, which is the only thing the decision depends on."
+    },
+    {
+      "id": "econ-supply-demand-01",
+      "concept": "life/econ/supply-demand",
+      "prompt": "What does a price actually represent?",
+      "answer": "The point where the quantity offered and the quantity wanted are equal - not a property of the thing itself."
+    },
+    {
+      "id": "econ-supply-demand-02",
+      "concept": "life/econ/supply-demand",
+      "prompt": "What should you ask when a price moves?",
+      "answer": "Which side moved. The same rise follows from scarcer supply or keener demand, and the responses differ."
+    },
+    {
+      "id": "econ-elasticity-01",
+      "concept": "life/econ/elasticity",
+      "prompt": "What does inelastic demand mean for a seller?",
+      "answer": "Price can rise without much loss of volume, so revenue rises with it - which is why those markets attract regulation."
+    },
+    {
+      "id": "econ-elasticity-02",
+      "concept": "life/econ/elasticity",
+      "prompt": "What makes demand elastic?",
+      "answer": "Available substitutes and time to switch. With neither, buyers absorb the price."
+    },
+    {
+      "id": "econ-incentives-01",
+      "concept": "life/econ/incentives",
+      "prompt": "What is the test of a new rule or metric?",
+      "answer": "What a clever, self-interested person would do with it - not what an honest one would."
+    },
+    {
+      "id": "econ-incentives-02",
+      "concept": "life/econ/incentives",
+      "prompt": "Give the shape of an incentive going wrong.",
+      "answer": "Rewarding a proxy rather than the goal: paying per bug found rewards writing them, paying per line rewards verbosity."
+    },
+    {
+      "id": "econ-inflation-01",
+      "concept": "life/econ/inflation",
+      "prompt": "What is the difference between nominal and real?",
+      "answer": "Nominal is the number on the paper; real adjusts for what money buys. Only real figures compare across time."
+    },
+    {
+      "id": "econ-inflation-02",
+      "concept": "life/econ/inflation",
+      "prompt": "Why can a pay rise leave you worse off?",
+      "answer": "If prices rose faster, the nominal increase is a real decrease."
+    },
+    {
+      "id": "econ-advantage-01",
+      "concept": "life/econ/advantage",
+      "prompt": "Can trade help when one side is better at everything?",
+      "answer": "Yes. What matters is relative cost - each does what they sacrifice least by doing, and both end up with more."
+    },
+    {
+      "id": "econ-advantage-02",
+      "concept": "life/econ/advantage",
+      "prompt": "What is comparative advantage in one line?",
+      "answer": "Do the thing you give up the least to do, not the thing you are best at in absolute terms."
+    },
+    {
+      "id": "speaking-one-idea-01",
+      "concept": "life/speaking/one-idea",
+      "prompt": "How much does an audience retain?",
+      "answer": "Roughly one idea. The work is choosing which, then making everything else serve it."
+    },
+    {
+      "id": "speaking-one-idea-02",
+      "concept": "life/speaking/one-idea",
+      "prompt": "What makes a talk feel long?",
+      "answer": "Material that supports nothing. Length is felt as irrelevance, not as minutes."
+    },
+    {
+      "id": "speaking-opening-01",
+      "concept": "life/speaking/opening",
+      "prompt": "What is the opening for?",
+      "answer": "Earning the next ten minutes. It is the moment attention is decided."
+    },
+    {
+      "id": "speaking-opening-02",
+      "concept": "life/speaking/opening",
+      "prompt": "What wastes it?",
+      "answer": "Housekeeping and thanks. Say those later, when nobody has to be won over."
+    },
+    {
+      "id": "speaking-structure-01",
+      "concept": "life/speaking/structure",
+      "prompt": "Why does a talk need more signposting than an essay?",
+      "answer": "A listener cannot re-read. Anything they lose is lost for good, so the shape has to be said out loud."
+    },
+    {
+      "id": "speaking-structure-02",
+      "concept": "life/speaking/structure",
+      "prompt": "What feels heavy-handed on the page but not in the room?",
+      "answer": "Stating the structure and naming each part as you reach it."
+    },
+    {
+      "id": "speaking-slides-01",
+      "concept": "life/speaking/slides",
+      "prompt": "Why do dense slides hurt?",
+      "answer": "Reading and listening use the same channel. A paragraph on screen silences the speaker."
+    },
+    {
+      "id": "speaking-slides-02",
+      "concept": "life/speaking/slides",
+      "prompt": "What belongs on a slide?",
+      "answer": "One image, one number, or a handful of words. If you would read it aloud, it should not be there."
+    },
+    {
+      "id": "speaking-pace-01",
+      "concept": "life/speaking/pace",
+      "prompt": "What does a pause do?",
+      "answer": "It punctuates - it is the only way speech marks the end of an idea, and it gives the room time to take it."
+    },
+    {
+      "id": "speaking-pace-02",
+      "concept": "life/speaking/pace",
+      "prompt": "Why do pauses feel too long?",
+      "answer": "Adrenaline distorts your sense of time. What feels endless is about a second to everyone else."
+    },
+    {
+      "id": "speaking-questions-room-01",
+      "concept": "life/speaking/questions-room",
+      "prompt": "What is the right answer to a question you cannot answer?",
+      "answer": "That you do not know, plus how you would find out. Somebody in the room usually does know."
+    },
+    {
+      "id": "speaking-questions-room-02",
+      "concept": "life/speaking/questions-room",
+      "prompt": "Why is bluffing expensive?",
+      "answer": "It puts every other claim you made in doubt the moment it is caught."
+    },
+    {
+      "id": "speaking-nerves-01",
+      "concept": "life/speaking/nerves",
+      "prompt": "Why is 'I am excited' better than 'calm down'?",
+      "answer": "The physiology is identical, so relabelling works while suppression fails - you are not fighting the signal, only naming it."
+    },
+    {
+      "id": "speaking-nerves-02",
+      "concept": "life/speaking/nerves",
+      "prompt": "What does preparation actually reduce?",
+      "answer": "The number of things that can go wrong, which is most of what the nerves are about."
+    },
+    {
+      "id": "fitness-overload-01",
+      "concept": "life/fitness/overload",
+      "prompt": "What actually causes adaptation?",
+      "answer": "A demand slightly beyond current capacity, repeated - and then increased again once it is met."
+    },
+    {
+      "id": "fitness-overload-02",
+      "concept": "life/fitness/overload",
+      "prompt": "Why do people plateau?",
+      "answer": "The load stopped rising. The same session repeated is maintenance, which is a legitimate goal but not progress."
+    },
+    {
+      "id": "fitness-balance-01",
+      "concept": "life/fitness/balance",
+      "prompt": "What determines weight change?",
+      "answer": "Energy in against energy out, over weeks. Composition of the diet changes how easy that is to sustain, not the arithmetic."
+    },
+    {
+      "id": "fitness-balance-02",
+      "concept": "life/fitness/balance",
+      "prompt": "Why do most diets work at first and then stop?",
+      "answer": "They create a deficit by a rule that is hard to keep. When the rule goes, so does the deficit."
+    },
+    {
+      "id": "fitness-protein-01",
+      "concept": "life/fitness/protein",
+      "prompt": "Why does protein get singled out?",
+      "answer": "It preserves muscle while losing fat and keeps you full, so it makes a deficit both safer and easier to hold."
+    },
+    {
+      "id": "fitness-protein-02",
+      "concept": "life/fitness/protein",
+      "prompt": "Roughly how much is enough?",
+      "answer": "About 1.6 g per kg of bodyweight. Beyond that the returns flatten."
+    },
+    {
+      "id": "fitness-sleep-01",
+      "concept": "life/fitness/sleep",
+      "prompt": "Why is sleep a training variable?",
+      "answer": "Adaptation happens during it. Training hard on short sleep produces the fatigue without much of the gain."
+    },
+    {
+      "id": "fitness-sleep-02",
+      "concept": "life/fitness/sleep",
+      "prompt": "What does short sleep do the next day?",
+      "answer": "Lowers strength and tolerance, raises appetite, and degrades judgement - which is how one bad night becomes a bad week."
+    },
+    {
+      "id": "fitness-zone2-01",
+      "concept": "life/fitness/zone2",
+      "prompt": "What is the common endurance mistake?",
+      "answer": "Training everything at a middling pace - too hard to recover from, too easy to drive adaptation."
+    },
+    {
+      "id": "fitness-zone2-02",
+      "concept": "life/fitness/zone2",
+      "prompt": "How easy is easy?",
+      "answer": "Conversational. If you cannot speak in full sentences, it is not the easy session any more."
+    },
+    {
+      "id": "fitness-consistency-01",
+      "concept": "life/fitness/consistency",
+      "prompt": "Which programme is best?",
+      "answer": "The one you will still be doing in a year. Adherence dominates any difference between reasonable plans."
+    },
+    {
+      "id": "fitness-consistency-02",
+      "concept": "life/fitness/consistency",
+      "prompt": "Why do aggressive plans fail?",
+      "answer": "They are chosen for how starting feels, not for how month five feels."
+    },
+    {
+      "id": "fitness-load-01",
+      "concept": "life/fitness/load",
+      "prompt": "What causes most training injuries?",
+      "answer": "A sharp increase in volume or intensity, not the exercise itself."
+    },
+    {
+      "id": "fitness-load-02",
+      "concept": "life/fitness/load",
+      "prompt": "Which pain means stop?",
+      "answer": "Pain that changes how you move, or that persists the next day. Soreness that fades is different."
+    },
+    {
+      "id": "android-ship-architecture-01",
+      "concept": "tech/andship/architecture",
+      "prompt": "Why does Android push you toward one source of truth?",
+      "answer": "The system can destroy and recreate the UI at any time. If the screen renders from state you hold, that is just a redraw."
+    },
+    {
+      "id": "android-ship-architecture-02",
+      "concept": "tech/andship/architecture",
+      "prompt": "What flows which way?",
+      "answer": "State down into the UI, events up out of it. Nothing in the middle owns a second copy."
+    },
+    {
+      "id": "android-ship-viewmodel-01",
+      "concept": "tech/andship/viewmodel",
+      "prompt": "What is the difference between a ViewModel and saved state?",
+      "answer": "A ViewModel survives a configuration change. Saved state survives the process being killed and restarted, which is a different and harsher event."
+    },
+    {
+      "id": "android-ship-viewmodel-02",
+      "concept": "tech/andship/viewmodel",
+      "prompt": "How do you actually test process death?",
+      "answer": "Background the app and terminate the process from the tooling - it does not happen by rotating, which is why it ships broken so often."
+    },
+    {
+      "id": "android-ship-navigation-01",
+      "concept": "tech/andship/navigation",
+      "prompt": "Why is back harder on Android than elsewhere?",
+      "answer": "It is a system-level gesture with an expectation attached, and it operates on a stack the OS also reasons about - not a button you own."
+    },
+    {
+      "id": "android-ship-navigation-02",
+      "concept": "tech/andship/navigation",
+      "prompt": "What does a deep link have to do?",
+      "answer": "Build a sensible back stack behind itself, so leaving the linked screen goes somewhere reasonable rather than out of the app."
+    },
+    {
+      "id": "android-ship-di-01",
+      "concept": "tech/andship/di",
+      "prompt": "What does injection actually buy?",
+      "answer": "The ability to hand a class a fake in a test, because it never constructs its own collaborators."
+    },
+    {
+      "id": "android-ship-di-02",
+      "concept": "tech/andship/di",
+      "prompt": "Do you need a framework for it?",
+      "answer": "No. The framework writes the wiring for you; passing dependencies in is the part that matters and works without one."
+    },
+    {
+      "id": "android-ship-background-01",
+      "concept": "tech/andship/background",
+      "prompt": "Why not just start a thread?",
+      "answer": "The process can be killed the moment the user leaves. Deferrable work has to be handed to something that survives that and can retry."
+    },
+    {
+      "id": "android-ship-background-02",
+      "concept": "tech/andship/background",
+      "prompt": "What does a constraint express?",
+      "answer": "Conditions the system must meet before running the job - charging, an unmetered network, idle - so battery and data are negotiated rather than assumed."
+    },
+    {
+      "id": "android-ship-jank-01",
+      "concept": "tech/andship/jank",
+      "prompt": "How long is a frame?",
+      "answer": "About 16ms at 60Hz and 8ms at 120Hz. Anything longer on the main thread drops a frame."
+    },
+    {
+      "id": "android-ship-jank-02",
+      "concept": "tech/andship/jank",
+      "prompt": "What usually causes jank?",
+      "answer": "Work on the main thread that should not be there - I/O, allocation inside drawing, or layout being recalculated more than it needs."
+    },
+    {
+      "id": "android-ship-testing-android-01",
+      "concept": "tech/andship/testing-android",
+      "prompt": "Which Android tests should be the majority?",
+      "answer": "The ones with no framework dependency, running on the JVM in seconds. Instrumented tests are for what genuinely needs a device."
+    },
+    {
+      "id": "android-ship-testing-android-02",
+      "concept": "tech/andship/testing-android",
+      "prompt": "What makes logic testable here?",
+      "answer": "Keeping it out of Activities and Fragments, so a test does not need the framework to reach it."
+    },
+    {
+      "id": "android-ship-a11y-android-01",
+      "concept": "tech/andship/a11y-android",
+      "prompt": "What does a screen reader need from a control?",
+      "answer": "A label describing what it does - not what it looks like - and a target large enough to hit reliably."
+    },
+    {
+      "id": "android-ship-a11y-android-02",
+      "concept": "tech/andship/a11y-android",
+      "prompt": "Why is large text a good general test?",
+      "answer": "It breaks fixed heights and cramped layouts, which are the same faults that break on small screens and in other languages."
+    },
+    {
+      "id": "android-ship-play-01",
+      "concept": "tech/andship/play",
+      "prompt": "Why ship a bundle rather than one APK?",
+      "answer": "The store splits it per device, so nobody downloads native libraries or resources their phone cannot use."
+    },
+    {
+      "id": "android-ship-play-02",
+      "concept": "tech/andship/play",
+      "prompt": "What is the scheduling trap in a first release?",
+      "answer": "Review takes days and rollout is staged, so upload day and launch day are not the same day."
+    }
+  ],
+  "exams": [
+    {
+      "id": "net",
+      "name": "Networking",
+      "blurb": "what happens between the address bar and the server",
+      "group": "Systems",
+      "concepts": [
+        {
+          "concept": "tech/net/layers",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/net/ip",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/net/dns",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/net/tcp-udp",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/net/http",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/net/tls",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/net/latency",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/net/nat",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "linux",
+      "name": "Linux and the shell",
+      "blurb": "the machine most servers actually are",
+      "group": "Systems",
+      "concepts": [
+        {
+          "concept": "tech/linux/tree",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/linux/permissions",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/linux/processes",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/linux/pipes",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/linux/texttools",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/linux/env",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/linux/packages",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/linux/services",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "blurb": "a compiler that argues with you until the bug is gone",
+      "group": "Languages and platforms",
+      "concepts": [
+        {
+          "concept": "tech/rust/ownership",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/rust/borrowing",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/rust/enums",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/rust/result",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/rust/traits",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/rust/concurrency",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/rust/cargo",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/rust/iterators",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "blurb": "a small language that wants your service shipped",
+      "group": "Languages and platforms",
+      "concepts": [
+        {
+          "concept": "tech/go/goroutines",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/go/channels",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/go/interfaces-go",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/go/errors-go",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/go/slices",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/go/context",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/go/toolchain",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/go/structs-go",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "interview",
+      "name": "Interviewing",
+      "blurb": "the skill that is not the skill they are testing",
+      "group": "Product and life",
+      "concepts": [
+        {
+          "concept": "life/interview/clarify",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/interview/aloud",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/interview/story",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/interview/tradeoffs",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/interview/verify",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/interview/questions",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/interview/offer",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "econ",
+      "name": "Economics",
+      "blurb": "why people and prices do what they do",
+      "group": "Product and life",
+      "concepts": [
+        {
+          "concept": "life/econ/scarcity",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/econ/opportunity",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/econ/marginal",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/econ/supply-demand",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/econ/elasticity",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/econ/incentives",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/econ/inflation",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/econ/advantage",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "speaking",
+      "name": "Speaking to a room",
+      "blurb": "being understood by people who cannot re-read you",
+      "group": "Craft",
+      "concepts": [
+        {
+          "concept": "life/speaking/one-idea",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/speaking/opening",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/speaking/structure",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/speaking/slides",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/speaking/pace",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/speaking/questions-room",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/speaking/nerves",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "fitness",
+      "name": "Training and eating",
+      "blurb": "the small number of things that actually move",
+      "group": "Product and life",
+      "concepts": [
+        {
+          "concept": "life/fitness/overload",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/fitness/balance",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/fitness/protein",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/fitness/sleep",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/fitness/zone2",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/fitness/consistency",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "life/fitness/load",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "android-ship",
+      "name": "Shipping an Android app",
+      "blurb": "everything between it runs and somebody else uses it",
+      "group": "Languages and platforms",
+      "concepts": [
+        {
+          "concept": "tech/andship/architecture",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/andship/viewmodel",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/andship/navigation",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/andship/di",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/andship/background",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/andship/jank",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/andship/testing-android",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/andship/a11y-android",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        },
+        {
+          "concept": "tech/andship/play",
+          "weight": "core",
+          "papers_in_ten": 8,
+          "formats": []
+        }
+      ]
+    }
+  ]
+}

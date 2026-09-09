@@ -118,12 +118,30 @@ create index if not exists card_concept_idx on card (concept);
 create table if not exists exam (
     id      text primary key,
     bundle  text not null references bundle(name) on delete cascade,
-    -- What the picker shows. The core drops both of these on purpose: it
+    -- What the picker shows. The core drops all three of these on purpose: it
     -- renders nothing, so a display name it only carried around would be a
     -- second source of truth about what an exam is called.
     name    text not null,
-    blurb   text not null default ''
+    blurb   text not null default '',
+    -- Which shelf the picker files it under: 'Exams', 'Engineering', 'Life'.
+    -- Authored, never derived (see `app/lib/screens/arrival.dart`), which is
+    -- why it is a column rather than something computed from the bundle name.
+    --
+    -- Quoted because `group` is reserved in SQL. Named `group` anyway because
+    -- the field in the bundle is `group`, and a column that had to be renamed
+    -- on the way out is a place for the two to drift.
+    --
+    -- **This column was missing until 6 Sep 2026**, and nothing caught it: the
+    -- core drops the field, so every test that compared the database against
+    -- the files through the core saw two identical syllabuses while the
+    -- database quietly filed all twenty-nine roadmaps under "More".
+    "group" text not null default ''
 );
+
+-- For databases created before that column existed. `create table if not
+-- exists` above does nothing to a table that is already there, so a schema file
+-- meant to be re-run needs this to be the thing that actually applies.
+alter table exam add column if not exists "group" text not null default '';
 
 create table if not exists exam_concept (
     exam          text not null references exam(id) on delete cascade,
@@ -190,8 +208,12 @@ select
             from card where card.bundle = b.name
         ), '[]'::jsonb),
         'exams', coalesce((
-            select jsonb_agg(jsonb_build_object(
+            -- `jsonb_strip_nulls` for the same reason as concepts: a blank
+            -- shelf is **omitted** rather than sent as an empty string, so a
+            -- bundle out of here is the same shape as a hand-written one.
+            select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
                        'id', exam.id, 'name', exam.name, 'blurb', exam.blurb,
+                       'group', case when exam."group" <> '' then exam."group" end,
                        'concepts', coalesce((
                            select jsonb_agg(jsonb_build_object(
                                       'concept', ec.concept,
@@ -200,7 +222,7 @@ select
                                       'formats', to_jsonb(ec.formats))
                                   order by ec.concept)
                            from exam_concept ec where ec.exam = exam.id
-                       ), '[]'::jsonb))
+                       ), '[]'::jsonb)))
                    order by exam.id)
             from exam where exam.bundle = b.name
         ), '[]'::jsonb)

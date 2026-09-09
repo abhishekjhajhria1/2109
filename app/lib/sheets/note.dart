@@ -1,0 +1,422 @@
+/// One note, open and being written.
+///
+/// ## The one call this screen makes
+///
+/// It hands the core the text somebody typed and the core answers the ops. The
+/// surface never decides what a block is, never diffs, and never writes a block
+/// op of its own — and that is not tidiness. `blocks::reconcile` works out which
+/// existing block each new line *is*, which is what keeps a block's id stable
+/// when the paragraph above it is rewritten (invariant I-7). A surface diffing
+/// for itself would break every highlight and card anchored below an inserted
+/// paragraph, on the first insert, silently.
+///
+/// ## Saving
+///
+/// **A save that changes nothing writes nothing**, so an idle autosave costs one
+/// call across the boundary and no ops at all. That is what makes it safe to
+/// save on a pause, on the button, and once more on the way out.
+///
+/// The pause is five seconds rather than one. Every save is real history in an
+/// append-only log that is replayed at every launch, so a keystroke-by-keystroke
+/// autosave would be a thousand ops for one evening's writing and would make
+/// "what did I edit last Tuesday" unanswerable — which is the question the log
+/// exists to answer.
+///
+/// ## What is drawn under the text, and why it is drawn at all
+///
+/// Links out, links in, and tags. All three are the core's answers, none of them
+/// is parsed here, and they update when a save lands rather than as the reader
+/// types — because until a save lands they are not true.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/services.dart' show TextCapitalization;
+import 'package:flutter/widgets.dart';
+
+import '../core/answers.dart';
+import '../core/brain.dart';
+import '../core/view.dart';
+import '../design/glyph.dart';
+import '../design/kit.dart';
+import '../design/metrics.dart';
+import '../design/skin.dart';
+import '../design/tokens.dart';
+import '../design/type.dart';
+import '../shell/shell.dart';
+import '../shell/sheet.dart';
+import 'concept.dart';
+import 'notes.dart';
+
+/// How long a pause counts as having stopped typing.
+const Duration _idleFor = Duration(seconds: 5);
+
+/// Opens one note.
+void showNote(BuildContext context, String noteId) {
+  showSheet(
+    context,
+    (BuildContext c) => NoteSheet(noteId: noteId, view: CoreHost.of(c)),
+  );
+}
+
+/// The editor.
+class NoteSheet extends StatefulWidget {
+  const NoteSheet({super.key, required this.noteId, required this.view});
+
+  /// Which note. Its text is read from the core, never passed in — a note
+  /// handed down as a string is a second copy that can disagree with the log.
+  final String noteId;
+
+  /// Everything the core currently says, for resolving what a link points at.
+  /// Passed in like every other sheet, so the camera can photograph this
+  /// standing alone.
+  final CoreView view;
+
+  @override
+  State<NoteSheet> createState() => _NoteSheetState();
+}
+
+class _NoteSheetState extends State<NoteSheet> {
+  final TextEditingController _title = TextEditingController();
+  final TextEditingController _body = TextEditingController();
+
+  /// Fires once the reader has stopped typing for [_idleFor].
+  Timer? _idle;
+
+  /// The core's own answer for this note, refreshed after every save. Null
+  /// until the first read, and for a note that does not exist.
+  NotePage? _page;
+
+  /// What was last written, so an unchanged save can be skipped before it costs
+  /// a call rather than after.
+  String _savedBody = '';
+  String _savedTitle = '';
+
+  /// Held rather than looked up on the way out: [dispose] has no context to ask
+  /// with, and the last save is the one that matters most.
+  CoreHostState? _host;
+
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _host = CoreHost.maybeActOn(context);
+    if (_loaded) return;
+    _loaded = true;
+    _read();
+    final NotePage? page = _page;
+    if (page != null) {
+      _body.text = page.source;
+      _title.text = page.title ?? '';
+      _savedBody = page.source;
+      _savedTitle = page.title ?? '';
+    }
+    _body.addListener(_touched);
+    _title.addListener(_touched);
+  }
+
+  @override
+  void dispose() {
+    _idle?.cancel();
+    _body.removeListener(_touched);
+    _title.removeListener(_touched);
+
+    // **The last save, and the reason it is deferred by a frame.** A sheet is
+    // dismissed by a tap on the scrim or a flick of the handle, both of which
+    // land mid-frame; writing an op there would call `setState` on the host
+    // while the tree above is still building. A post-frame callback is after
+    // everything, and the values it needs are captured before this object is
+    // gone.
+    final CoreHostState? host = _host;
+    final String body = _body.text;
+    final String title = _title.text.trim();
+    final String wasBody = _savedBody;
+    final String wasTitle = _savedTitle;
+    final String note = widget.noteId;
+    if (host != null && (body != wasBody || title != wasTitle)) {
+      WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+        if (!host.mounted) return;
+        host.act((Brain brain) {
+          final DateTime now = DateTime.now();
+          if (title != wasTitle && title.isNotEmpty) {
+            brain.titleNote(noteId: note, title: title, at: now);
+          }
+          if (body != wasBody) {
+            brain.saveNote(noteId: note, text: body, at: now);
+          }
+        });
+      });
+    }
+
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  /// Reads the core's answer for this note. Never touches the controllers.
+  ///
+  /// Reloading the text under somebody who is typing is the one thing an editor
+  /// must never do, so the text is read exactly once — in
+  /// [didChangeDependencies] — and everything after that only refreshes what is
+  /// drawn *around* it.
+  void _read() {
+    final Brain? brain = _host?.brain;
+    if (brain == null) return;
+    _page = NotePage.parse(brain.notePage(widget.noteId));
+  }
+
+  void _touched() {
+    _idle?.cancel();
+    _idle = Timer(_idleFor, _save);
+    // The status line says "not saved" as soon as anything is typed, and it is
+    // the only thing that redraws per keystroke.
+    if (mounted) setState(() {});
+  }
+
+  /// Writes whatever has changed, and refreshes what is drawn around the text.
+  void _save() {
+    _idle?.cancel();
+    final CoreHostState? host = _host;
+    if (host == null) return;
+    final String body = _body.text;
+    final String title = _title.text.trim();
+    if (body == _savedBody && title == _savedTitle) return;
+
+    host.act((Brain brain) {
+      final DateTime now = DateTime.now();
+      // A blank title is refused by the core rather than stored as an empty
+      // string, so clearing a name leaves the last one standing. Renaming is a
+      // rename; there is no "untitle".
+      if (title != _savedTitle && title.isNotEmpty) {
+        brain.titleNote(noteId: widget.noteId, title: title, at: now);
+      }
+      if (body != _savedBody) {
+        brain.saveNote(noteId: widget.noteId, text: body, at: now);
+      }
+    });
+    _savedBody = body;
+    _savedTitle = title;
+    _read();
+    if (mounted) setState(() {});
+  }
+
+  /// Saves, then leaves.
+  void _done() {
+    _save();
+    ShellScope.of(context).dismissTop();
+  }
+
+  /// Follows a link, saving first so the note being left is on disk.
+  void _follow(void Function() go) {
+    _save();
+    go();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final CoreView view = widget.view;
+    final NotePage? page = _page;
+    final bool dirty =
+        _body.text != _savedBody || _title.text.trim() != _savedTitle;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Writing(
+          controller: _title,
+          hint: 'Untitled',
+          style: Typo.title(context),
+          capitalization: TextCapitalization.sentences,
+        ),
+        const SizedBox(height: 10),
+        Writing(
+          controller: _body,
+          hint: 'Write. [[Link]] to another note, #tag it, - list it.',
+          rows: 9,
+          autofocus: page == null || page.source.isEmpty,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _standing(page: page, dirty: dirty),
+          style: Typo.caption.copyWith(color: p.inkFaint),
+        ),
+        const SizedBox(height: 16),
+        Panel(
+          children: <Widget>[
+            AppRow(
+              title: dirty ? 'Save and close' : 'Close',
+              subtitle: 'Saved on the phone, in your own log',
+              onTap: _done,
+              chevron: false,
+            ),
+          ],
+        ),
+        if (page != null) ...<Widget>[
+          if (page.tags.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 26),
+            const Heading('Tags'),
+            _Tags(tags: page.tags),
+          ],
+          if (page.links.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 26),
+            const Heading('Links out'),
+            Panel(
+              children: <Widget>[
+                for (int i = 0; i < page.links.length; i++) ...<Widget>[
+                  if (i > 0)
+                    RowRule(inset: RowRule.forRow(context, hasTile: true)),
+                  _LinkRow(
+                    title: page.links[i],
+                    view: view,
+                    onGo: _follow,
+                  ),
+                ],
+              ],
+            ),
+          ],
+          if (page.backlinks.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 26),
+            const Heading('Links in'),
+            Text(
+              'Notes that point here. Nobody edited this one to make that '
+              'true.',
+              style: Typo.caption.copyWith(color: p.inkFaint),
+            ),
+            const SizedBox(height: 10),
+            Panel(
+              children: <Widget>[
+                for (int i = 0; i < page.backlinks.length; i++) ...<Widget>[
+                  if (i > 0)
+                    RowRule(inset: RowRule.forRow(context, hasTile: true)),
+                  AppRow(
+                    title: page.backlinks[i].name,
+                    leading: Tile(
+                      spec: Glyphs.thread,
+                      color: p.of(Temperature.seen),
+                    ),
+                    onTap: () => _follow(
+                      () => showNote(context, page.backlinks[i].id),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  /// How long it is and whether it is written down yet.
+  ///
+  /// The word count is the core's — it counts the words rather than the
+  /// markdown, which is why `**ratio**` is one word here and not three. It is
+  /// the count *as last saved*, and says so, rather than a live number this
+  /// screen worked out for itself.
+  String _standing({required NotePage? page, required bool dirty}) {
+    if (dirty) return 'Not saved yet';
+    if (page == null || page.words == 0) return 'Nothing written yet';
+    return '${page.words} ${page.words == 1 ? "word" : "words"} · saved';
+  }
+}
+
+/// One `[[link]]` out of this note.
+///
+/// Three destinations from one row, and the subtitle says which before it is
+/// tapped: a note that exists, a concept the lexicon knows by that name, or a
+/// name nobody has written — which becomes a new note already called that.
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({
+    required this.title,
+    required this.view,
+    required this.onGo,
+  });
+
+  final String title;
+  final CoreView view;
+
+  /// Saves this note before leaving it.
+  final void Function(void Function()) onGo;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final NoteRow? note = _noteTitled(view, title);
+    final String? concept = note == null ? conceptNamed(view, title) : null;
+
+    return AppRow(
+      title: title,
+      subtitle: switch ((note, concept)) {
+        // A note that exists but holds nothing says so. "0 words" reads as a
+        // failure to write; "Empty" is a page waiting, which is what it is.
+        (final NoteRow found, _) => found.isBlank
+            ? 'Empty'
+            : '${found.words} ${found.words == 1 ? "word" : "words"}',
+        (_, final String _) => 'A concept on your map',
+        _ => 'Not written yet · tap to start it',
+      },
+      leading: Tile(
+        spec: concept == null ? Glyphs.note : Glyphs.map,
+        color: p.of(note == null ? Temperature.unlit : Temperature.seen),
+      ),
+      onTap: () => onGo(() {
+        if (note != null) {
+          showNote(context, note.id);
+        } else if (concept != null) {
+          showConcept(context, concept);
+        } else {
+          writeNote(context, titled: title);
+        }
+      }),
+    );
+  }
+}
+
+/// The note the reader called [title], if there is one.
+///
+/// **Titles are not unique and this takes the first**, which is the same rule
+/// the core's own link resolution uses. Two notes with one name is a thing
+/// people do, and refusing to follow the link would be worse than following it
+/// to the older of the two.
+NoteRow? _noteTitled(CoreView view, String title) {
+  final String wanted = title.toLowerCase();
+  for (final NoteRow note in view.notes) {
+    if ((note.title ?? '').toLowerCase() == wanted) return note;
+  }
+  return null;
+}
+
+/// Every `#tag` in the note, as words.
+///
+/// **No colour.** Colour means a learning temperature in this app and a tag is
+/// not one, so these are ink on a sunk surface like every other neutral thing.
+class _Tags extends StatelessWidget {
+  const _Tags({required this.tags});
+
+  final List<String> tags;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: <Widget>[
+        for (final String tag in tags)
+          Squircle(
+            radius: R.chip,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              color: p.surfaceSunk,
+              child: Text(
+                '#$tag',
+                style: Typo.caption.copyWith(color: p.inkSoft),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

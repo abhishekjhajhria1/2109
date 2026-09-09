@@ -137,6 +137,89 @@ char *brain_inbox(BrainHandle *handle);
  * your own copy. */
 char *brain_map_nodes(BrainHandle *handle, double now_ms);
 
+/* Every curated edge, as {from, kind, to}. The other half of the map: the nodes
+ * call answers only what has been touched, so the shape of the world comes from
+ * here rather than from you parsing the content bundle a second time.
+ *
+ * Takes no clock, deliberately - the shape of a syllabus is not a fact about a
+ * moment. */
+char *brain_map_edges(BrainHandle *handle);
+
+/* ---- notes, highlights and links: the second brain ---- */
+
+/* Every note, newest work first: title, opening line, word count, and what
+ * links to it. The `Notes` projection has been folded on every op since it was
+ * written and had no door on this boundary until 6 Sep 2026. */
+char *brain_notes(BrainHandle *handle);
+
+/* One note opened: blocks in order, its [[links]], its #tags, and the notes
+ * that point at it. Answers the JSON null for a note that does not exist. */
+char *brain_note_page(BrainHandle *handle, const char *note_id);
+
+/* Titles that are linked to and do not exist yet - unresolved links, and also
+ * a writing prompt. */
+char *brain_wanted_notes(BrainHandle *handle);
+
+/* Turns an edited note into the ops that bring it up to date - the call an
+ * editor is built on. The reader edits one piece of text and the core works out
+ * which existing block each line IS, so an unchanged paragraph keeps its id and
+ * every highlight and card anchored to it survives (I-7). Writing block ops
+ * from your own diff breaks that on the first inserted paragraph, silently.
+ *
+ * `fresh_ids_json` is a JSON array of block ids you minted; only genuinely new
+ * blocks draw from it. Returns a JSON array of ops to append, empty when
+ * nothing changed. */
+char *brain_note_save_ops(BrainHandle *handle, const char *op_id_prefix, double at_ms,
+                          const char *note_id, const char *text,
+                          const char *fresh_ids_json);
+
+/* A new, empty, untitled note. The title and the first block are separate ops
+ * so a surface can make the page before the reader has decided either. */
+char *brain_note_created_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *note_id);
+
+char *brain_note_titled_op(BrainHandle *handle, const char *op_id, double at_ms,
+                           const char *note_id, const char *title);
+
+/* A block written or rewritten. Upsert, so a surface never has to know whether
+ * the block exists yet. `parent` may be NULL for a top-level block. The block
+ * id is minted at the edge and is stable across edits to its neighbours (I-7),
+ * which is what lets a card keep pointing at the right paragraph. */
+char *brain_block_upserted_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *note_id, const char *block_id,
+                              const char *parent, uint32_t order, const char *text);
+
+char *brain_block_removed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                             const char *block_id);
+
+/* A highlight. The anchor is the marked text plus a little either side, NOT a
+ * character range - an offset breaks the moment the extractor changes by a
+ * word. `colour` is important, confusing or known, and carries meaning rather
+ * than decoration. `note` may be NULL. */
+char *brain_highlight_added_op(BrainHandle *handle, const char *op_id, double at_ms,
+                               const char *highlight_id, const char *capture,
+                               const char *exact, const char *prefix, const char *suffix,
+                               uint32_t start_hint, const char *colour, const char *note);
+
+/* A link the reader drew themselves. `kind` is requires, part_of, example_of or
+ * contradicts; there is no untyped option, because an untyped "these are
+ * related" link is what makes a knowledge graph decorative. An unrecognised
+ * kind is refused rather than defaulted. */
+char *brain_edge_asserted_op(BrainHandle *handle, const char *op_id, double at_ms,
+                             const char *from, const char *kind, const char *to);
+
+char *brain_edge_retracted_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *from, const char *kind, const char *to);
+
+/* Why the repeatedly-failed cards are being failed, with the missing
+ * prerequisites NAMED.
+ *
+ * A verdict of "missing_foundation" is the sentence this whole product exists
+ * to be able to say: not that the reader is failing a card, but that they never
+ * learned the thing under it. Empty until something has been failed enough
+ * times to be worth explaining, which is the usual answer. */
+char *brain_diagnose(BrainHandle *handle, double now_ms);
+
 /* The review queue, each card ready to be asked. One call for a whole session
  * rather than one per card. */
 char *brain_due_cards(BrainHandle *handle, double now_ms);
@@ -214,6 +297,27 @@ char *brain_mark_recall(BrainHandle *handle, const char *concept, const char *sa
  * The sentence arrives already written. Nothing waits on a model. */
 char *brain_check_in(BrainHandle *handle, double now_ms, uint32_t minutes,
                      int16_t utc_offset_minutes);
+
+/* Builds a NoticeShown op for the notice brain_check_in() just returned.
+ *
+ * The other half of the check-in, and not optional. The core will not repeat
+ * an observation it knows has been heard, and it learns that only from this
+ * op. Draw `said` without recording `notice` and the same sentence arrives
+ * every morning for ever, which turns a remark into nagging.
+ *
+ * Written when the notice is shown, not when it is dismissed: one hearing is
+ * the rule, and somebody who scrolls past mid-sentence has still heard it. */
+char *brain_notice_shown_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *notice);
+
+/* Builds a ToneChosen op: "plain", "warm" or "roast".
+ *
+ * Recorded, never inferred. How somebody wants to be spoken to is a thing they
+ * say, and it lives in the log rather than a settings blob so every change of
+ * mind is auditable beside the sentences it changed. Tone changes the wording
+ * and never which notice fires. */
+char *brain_tone_chosen_op(BrainHandle *handle, const char *op_id, double at_ms,
+                           const char *tone);
 
 /* When the user said they mean to work, and for how long. Always answers; with
  * no routine set it returns the default, which has no days in it and therefore
@@ -407,6 +511,19 @@ char *brain_exam_chosen_op(BrainHandle *handle, const char *op_id, double at_ms,
  * studying it changed. */
 char *brain_exam_dropped_op(BrainHandle *handle, const char *op_id, double at_ms,
                             const char *exam);
+
+/* Builds a GoalSet op naming when the exam is.
+ *
+ * The only thing that gives brain_outlook() a horizon: without one it answers
+ * has_date false and every number in it is zero. That is correct rather than
+ * empty - a horizon nobody named is not a horizon, and decay measured against
+ * a date the reader never gave is a deadline the app invented for them.
+ *
+ * `sitting_on_ms` is an instant, unlike the local hour in
+ * brain_routine_set_op(): a routine is a fact about a life and survives
+ * travel, an exam sitting is a moment and does not move when the reader does. */
+char *brain_goal_set_op(BrainHandle *handle, const char *op_id, double at_ms,
+                        const char *exam, double sitting_on_ms);
 
 /* Builds a ConceptTouched op for something just read about.
  *

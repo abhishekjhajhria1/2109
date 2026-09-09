@@ -69,6 +69,8 @@ class Palette {
     required this.mastered,
     required this.cooling,
     required this.link,
+    required this.land,
+    required this.landRise,
     required this.glass,
     required this.glassEdge,
     required this.glow,
@@ -93,6 +95,8 @@ class Palette {
     mastered: Color(0xFF157F6B),
     cooling: Color(0xFF8A4A63),
     link: Color(0x21171A22),
+    land: Color(0xFFE4E8F0),
+    landRise: Color(0xFFFFFFFF),
     glass: Color(0xC7FFFFFF),
     glassEdge: Color(0x17171A22),
     glow: 0,
@@ -118,6 +122,8 @@ class Palette {
     mastered: Color(0xFF6FE0C8),
     cooling: Color(0xFF9A5C78),
     link: Color(0x1CE9EAF3),
+    land: Color(0xFF0E1119),
+    landRise: Color(0xFF1B1F2C),
     glass: Color(0xB8161923),
     glassEdge: Color(0x17FFFFFF),
     glow: 1,
@@ -170,6 +176,25 @@ class Palette {
 
   /// Threads between stars, which must recede behind them.
   final Color link;
+
+  /// The map's ground, the first of its two tones.
+  ///
+  /// **The Atlas draws the world in two tones and nothing else**, so that every
+  /// hue on that screen is a learning temperature. [ground] is the void — space
+  /// the content has nothing in — [land] is a region, and [landRise] is a
+  /// district inside it. They are tokens rather than alphas over a surface for
+  /// one reason found the hard way: `surface` at two opacities over a near-black
+  /// ground is the same near-black twice, and the map drew as an empty screen
+  /// with labels on it.
+  ///
+  /// The direction reverses between the themes and that is not an inversion. In
+  /// dark the land rises out of the void towards the light; on paper there is
+  /// nothing brighter than the page, so the region is *sunk* and the district is
+  /// the paper itself.
+  final Color land;
+
+  /// The second tone: a district, the brighter ground inside a region.
+  final Color landRise;
 
   /// The fill of the one layer that outranks content — the navbar, a sheet.
   /// Never a content panel: glass with nothing moving behind it is a grey box

@@ -37,8 +37,9 @@ use crate::log::{Appended, LogError, MemoryLog, OpLog};
 use crate::migrate::{migrate, MigrationError};
 use crate::op::{AiPurpose, Feature, Op, PendingOp, Tone, TriageState};
 use crate::projection::{
-    Archetype, Calibration, Companion, DueCard, Facts, Knowledge, Library, Meter, Notice, Page,
-    Party, Projection, Projections, Rapport, Readiness, Suggestion, Temperature, Workings,
+    Archetype, Calibration, Companion, DueCard, Facts, Knowledge, Library, Meter, Notes,
+    Notice, Page, Party, Projection, Projections, Rapport, Readiness, Suggestion, Temperature,
+    Workings,
 };
 use crate::prose::Prose;
 use crate::roadmap::Roadmap;
@@ -332,6 +333,18 @@ impl Session {
     }
 
     /// What the user has saved.
+    /// Notes, their blocks, and the links between them.
+    ///
+    /// **Folded on every op since the projection was written, and reachable
+    /// from nowhere until 6 Sep 2026.** `Notes` answers backlinks, unresolved
+    /// `[[links]]` and lookup by title - the whole second-brain half of this
+    /// product - and no accessor existed, so no wire function could exist, so
+    /// no surface could ask. See ADR-0048.
+    pub fn notes(&self) -> &Notes {
+        &self.projections.notes
+    }
+
+    /// Captures, their triage state and their highlights.
     pub fn library(&self) -> &Library {
         &self.projections.library
     }

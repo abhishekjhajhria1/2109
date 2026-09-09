@@ -569,6 +569,42 @@ pub unsafe extern "C" fn brain_exam_dropped_op(
     })
 }
 
+/// Builds a `GoalSet` op naming when the exam is.
+///
+/// **The only thing that gives [`brain_outlook`] a horizon.** Without one the
+/// outlook answers `has_date: false` and every number in it is zero, which is
+/// correct rather than empty: a horizon nobody named is not a horizon, and
+/// decay measured against a date the reader never gave would be a deadline the
+/// app invented for them.
+///
+/// `sitting_on_ms` is an instant rather than a local date, unlike the hour in
+/// [`brain_routine_set_op`]. The difference is the point: a routine is a fact
+/// about a life and survives travel, an exam sitting is a fact about a moment
+/// that does not move when the reader does.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_goal_set_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    exam: *const c_char,
+    sitting_on_ms: f64,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let exam = borrow(exam).map(str::to_owned);
+
+    answering(handle, "goal_set_op", move |_| {
+        brain_wire::goal_set_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &exam.ok_or("exam was null or not valid UTF-8")?,
+            sitting_on_ms,
+        )
+    })
+}
+
 // ---- the party ----
 
 /// Who is in the party, in the order they must be drawn, and what they see.
@@ -764,6 +800,350 @@ pub unsafe extern "C" fn brain_map_nodes(handle: *mut Brain, now_ms: f64) -> *mu
 #[no_mangle]
 pub unsafe extern "C" fn brain_roadmap(handle: *mut Brain, now_ms: f64) -> *mut c_char {
     answering(handle, "roadmap", |brain| brain_wire::roadmap(&brain.session, now_ms))
+}
+
+/// Every curated edge, for drawing the map.
+///
+/// The other half of [`brain_map_nodes`], which answers only concepts the
+/// reader has touched - so a surface drawing the whole world has to hold the
+/// shape of it, and before this existed it held that shape by parsing the
+/// content bundle a second time. Two parsers of one format are two sets of
+/// rules about what an edge is.
+///
+/// Takes no time, unlike almost everything else here, and that is the honest
+/// signature: the shape of the syllabus is not a fact about a moment.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_map_edges(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "map_edges", |brain| brain_wire::map_edges(&brain.session))
+}
+
+/// Every note, newest work first.
+///
+/// **The second-brain half, and nothing could ask for it before.** The `Notes`
+/// projection has been folded on every op since it was written; `Session` had
+/// no accessor, so no wire function existed, so no surface could show a note.
+/// See ADR-0048.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_notes(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "notes", |brain| brain_wire::notes(&brain.session))
+}
+
+/// One note: its blocks in order, its links, its tags and its backlinks.
+///
+/// Answers the JSON `null` for a note that does not exist, which is a real
+/// answer rather than a failure - a surface that opened a removed note draws an
+/// absence.
+///
+/// # Safety
+/// `handle` must be live; `note_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_page(
+    handle: *mut Brain,
+    note_id: *const c_char,
+) -> *mut c_char {
+    let note_id = borrow(note_id).map(str::to_owned);
+    answering(handle, "note_page", move |brain| {
+        brain_wire::note_page(
+            &brain.session,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Titles that are linked to and do not exist yet.
+///
+/// Obsidian's unresolved links, and here also a writing prompt: a name somebody
+/// reached for is a note they already believe should exist.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_wanted_notes(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "wanted_notes", |brain| brain_wire::wanted_notes(&brain.session))
+}
+
+/// Turns an edited note into the ops that bring it up to date.
+///
+/// **The call an editor is built on.** The reader edits one piece of text and
+/// the core works out which existing block each line *is*, so an unchanged
+/// paragraph keeps its id and every highlight and card anchored to it survives
+/// (I-7). A surface writing block ops from its own diff breaks that on the
+/// first inserted paragraph, silently.
+///
+/// `fresh_ids_json` is a JSON array of block ids minted by the caller (ADR-0005
+/// - ids come from the edge). Only genuinely new blocks draw from it, so a save
+///   that changes nothing consumes none and returns an empty array.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_save_ops(
+    handle: *mut Brain,
+    op_id_prefix: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    text: *const c_char,
+    fresh_ids_json: *const c_char,
+) -> *mut c_char {
+    let op_id_prefix = borrow(op_id_prefix).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    let fresh = borrow(fresh_ids_json).map(str::to_owned);
+
+    answering(handle, "note_save_ops", move |brain| {
+        let fresh: Vec<String> =
+            serde_json::from_str(&fresh.ok_or("fresh_ids_json was null or not valid UTF-8")?)
+                .map_err(|e| format!("fresh_ids_json is not an array of ids: {e}"))?;
+        brain_wire::note_save_ops(
+            &brain.session,
+            &op_id_prefix.ok_or("op_id_prefix was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+            &fresh,
+        )
+    })
+}
+
+/// Builds a `NoteCreated` op.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_created_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    answering(handle, "note_created_op", move |_| {
+        brain_wire::note_created_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `NoteTitled` op.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_titled_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    title: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let title = borrow(title).map(str::to_owned);
+    answering(handle, "note_titled_op", move |_| {
+        brain_wire::note_titled_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &title.ok_or("title was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `BlockUpserted` op - a block written or rewritten.
+///
+/// `parent` may be null for a block at the top level.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_block_upserted_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    block_id: *const c_char,
+    parent: *const c_char,
+    order: u32,
+    text: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    let parent = borrow(parent).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "block_upserted_op", move |_| {
+        brain_wire::block_upserted_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+            parent.as_deref(),
+            order,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `BlockRemoved` op.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_block_removed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    block_id: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    answering(handle, "block_removed_op", move |_| {
+        brain_wire::block_removed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `HighlightAdded` op.
+///
+/// The anchor is the marked text plus a little either side, **not** a character
+/// range: an offset breaks the moment the extractor changes by a word.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+// The attribute sits **above** `#[no_mangle]`, not between it and the
+// signature: `tests/header.rs` arms on `#[no_mangle]` and reads the next line,
+// so anything in between makes the export invisible to it and the header check
+// reports a link error that is not real.
+#[allow(clippy::too_many_arguments)]
+#[no_mangle]
+pub unsafe extern "C" fn brain_highlight_added_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    highlight_id: *const c_char,
+    capture: *const c_char,
+    exact: *const c_char,
+    prefix: *const c_char,
+    suffix: *const c_char,
+    start_hint: u32,
+    colour: *const c_char,
+    note: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let highlight_id = borrow(highlight_id).map(str::to_owned);
+    let capture = borrow(capture).map(str::to_owned);
+    let exact = borrow(exact).map(str::to_owned);
+    let prefix = borrow(prefix).map(str::to_owned).unwrap_or_default();
+    let suffix = borrow(suffix).map(str::to_owned).unwrap_or_default();
+    let colour = borrow(colour).map(str::to_owned);
+    let note = borrow(note).map(str::to_owned);
+    answering(handle, "highlight_added_op", move |_| {
+        brain_wire::highlight_added_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &highlight_id.ok_or("highlight_id was null or not valid UTF-8")?,
+            &capture.ok_or("capture was null or not valid UTF-8")?,
+            &exact.ok_or("exact was null or not valid UTF-8")?,
+            &prefix,
+            &suffix,
+            start_hint,
+            &colour.ok_or("colour was null or not valid UTF-8")?,
+            note.as_deref(),
+        )
+    })
+}
+
+/// Builds an `EdgeAsserted` op - a link the reader drew themselves.
+///
+/// `kind` is `requires`, `part_of`, `example_of` or `contradicts`. An
+/// unrecognised kind is refused rather than defaulted: defaulting to `requires`
+/// would put a prerequisite in somebody's graph that they did not draw.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_edge_asserted_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    from: *const c_char,
+    kind: *const c_char,
+    to: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let from = borrow(from).map(str::to_owned);
+    let kind = borrow(kind).map(str::to_owned);
+    let to = borrow(to).map(str::to_owned);
+    answering(handle, "edge_asserted_op", move |_| {
+        brain_wire::edge_asserted_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &from.ok_or("from was null or not valid UTF-8")?,
+            &kind.ok_or("kind was null or not valid UTF-8")?,
+            &to.ok_or("to was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds an `EdgeRetracted` op.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_edge_retracted_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    from: *const c_char,
+    kind: *const c_char,
+    to: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let from = borrow(from).map(str::to_owned);
+    let kind = borrow(kind).map(str::to_owned);
+    let to = borrow(to).map(str::to_owned);
+    answering(handle, "edge_retracted_op", move |_| {
+        brain_wire::edge_retracted_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &from.ok_or("from was null or not valid UTF-8")?,
+            &kind.ok_or("kind was null or not valid UTF-8")?,
+            &to.ok_or("to was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Why the repeatedly-failed cards are being failed.
+///
+/// **This is the product's own sentence, and until now no phone could ask for
+/// it.** `Verdict::MissingFoundation` carries the named prerequisites a reader
+/// does not hold under a card they keep failing - which is the difference
+/// between "you are bad at this" and "you never learned the thing under it",
+/// and the entire reason this project models a graph rather than a pile of
+/// cards. It has been computed and tested in the core since the beginning and
+/// was exported to WASM only; the FFI, which is what the app speaks, had no
+/// door to it at all.
+///
+/// Returns an empty array when nothing has been failed enough times to say
+/// anything, which is the usual answer and is not a gap.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_diagnose(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "diagnose", |brain| brain_wire::diagnose(&brain.session, now_ms))
 }
 
 /// The review queue, each card ready to be asked.
@@ -968,6 +1348,66 @@ pub unsafe extern "C" fn brain_check_in(
 ) -> *mut c_char {
     answering(handle, "check_in", |brain| {
         brain_wire::check_in(&brain.session, now_ms, minutes, utc_offset_minutes)
+    })
+}
+
+/// Builds a `NoticeShown` op for the notice [`brain_check_in`] just returned.
+///
+/// **The other half of the check-in, and not optional.** The core will not
+/// repeat an observation it knows has been heard, and it learns that only from
+/// this op. A surface that draws `said` without recording `notice` gets the
+/// same sentence every morning for ever, which turns a remark into nagging.
+///
+/// Written when the notice is *shown*, not when it is dismissed: one hearing is
+/// the rule, and somebody who scrolls past mid-sentence has still heard it.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_notice_shown_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    notice: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let notice = borrow(notice).map(str::to_owned);
+
+    answering(handle, "notice_shown_op", move |_| {
+        brain_wire::notice_shown_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &notice.ok_or("notice was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `ToneChosen` op: `plain`, `warm` or `roast`.
+///
+/// **Recorded, never inferred.** How somebody wants to be spoken to is a thing
+/// they say, not a thing an app deduces from their behaviour, and it is in the
+/// log rather than in a settings blob so every change of mind is auditable
+/// beside the sentences it changed. Tone changes the wording and never which
+/// notice fires — see ADR-0015.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_tone_chosen_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    tone: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let tone = borrow(tone).map(str::to_owned);
+
+    answering(handle, "tone_chosen_op", move |_| {
+        brain_wire::tone_chosen_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &tone.ok_or("tone was null or not valid UTF-8")?,
+        )
     })
 }
 
@@ -1245,6 +1685,10 @@ mod tests {
             assert!(brain_today(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_inbox(std::ptr::null_mut()).is_null());
             assert!(brain_map_nodes(std::ptr::null_mut(), 0.0).is_null());
+            assert!(brain_map_edges(std::ptr::null_mut()).is_null());
+            assert!(brain_notes(std::ptr::null_mut()).is_null());
+            assert!(brain_wanted_notes(std::ptr::null_mut()).is_null());
+            assert!(brain_diagnose(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_due_cards(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_check_in(std::ptr::null_mut(), 0.0, 30, 0).is_null());
             assert!(brain_routine(std::ptr::null_mut()).is_null());

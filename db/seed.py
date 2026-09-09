@@ -103,10 +103,16 @@ def main():
 
         w("")
         for x in bundle.get("exams", []):
-            w("insert into exam (id, bundle, name, blurb) values (%s, %s, %s, %s)"
-              % (q(x["id"]), q(name), q(x.get("name", x["id"])), q(x.get("blurb", ""))))
+            # `group` is quoted because it is reserved in SQL. It is also the
+            # field the core drops, which is exactly why it went missing here
+            # for a while and no test noticed - see dumped_bundles.rs.
+            w('insert into exam (id, bundle, name, blurb, "group") values'
+              " (%s, %s, %s, %s, %s)"
+              % (q(x["id"]), q(name), q(x.get("name", x["id"])),
+                 q(x.get("blurb", "")), q(x.get("group", ""))))
             w("  on conflict (id) do update set bundle = excluded.bundle,")
-            w("      name = excluded.name, blurb = excluded.blurb;")
+            w('      name = excluded.name, blurb = excluded.blurb,')
+            w('      "group" = excluded."group";')
             for s in x.get("concepts", []):
                 w("insert into exam_concept (exam, concept, weight, papers_in_ten, formats)")
                 w("  values (%s, %s, %s, %s, %s)" % (

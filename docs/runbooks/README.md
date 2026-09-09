@@ -34,6 +34,7 @@ The two or three common failures and their fixes.
 | [`build-and-test.md`](build-and-test.md) | Build and test the Rust core, and check the extension wiring | **Written** |
 | [`run-on-android.md`](run-on-android.md) | Run the app on an emulator - the only harness that catches a dead tap | **Written** |
 | [`build-for-mobile.md`](build-for-mobile.md) | Build `libbrain.so` for the three Android ABIs, and build an APK small enough to send somebody | **Written** |
+| [`see-a-state-that-takes-days.md`](see-a-state-that-takes-days.md) | Seed a real op log, for screens that only appear after a history and therefore cannot be reached by tapping | **Written** |
 | [`ship-it.md`](ship-it.md) | Get the app into somebody's hands, and eventually onto a store — including the one irreversible step | **Written** |
 | `add-a-capture-source.md` | Support a new site or content type in the extension | TODO |
 | `add-a-syllabus.md` | Add a new exam overlay onto the Concept DAG | TODO |

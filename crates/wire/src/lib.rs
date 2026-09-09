@@ -37,13 +37,18 @@
 //! below is one `session.*` call plus a struct; if a new one needs more than
 //! that, the missing composition belongs in `Session`, not here. See ADR-0007.
 
+use brain_core::blocks::{self, Block, Change};
 use brain_core::fsrs::{Budget, Grade};
-use brain_core::ids::{CaptureId, CardId, ConceptId, ExamId, OpId, PartnerId, Seq};
+use brain_core::ids::{
+    BlockId, CaptureId, CardId, ConceptId, ExamId, HighlightId, NoteId, OpId, PartnerId, Seq,
+};
 use brain_core::ingest::{Line, Scan, Shot};
 use brain_core::log::OpLog;
+use brain_core::markdown;
 use brain_core::op::{
-    CaptureKind, Feature, NoticeKind, Op, OpKind, PendingOp, ShareGrain, SuggestionKind, Tone,
-    TouchDepth, TouchSource, TriageState, Weekday,
+    CaptureKind, EdgeKind, Feature, HighlightColour, NoticeKind, Op, OpKind, PendingOp,
+    ShareGrain, SuggestionKind, TextAnchor, Tone, TouchDepth, TouchSource, TriageState,
+    Weekday,
 };
 use brain_core::projection::{
     Archetype, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
@@ -52,9 +57,9 @@ use brain_core::roadmap::Priority;
 use brain_core::session::{Named, Session, Verdict};
 use brain_core::syllabus::{QuestionFormat, Weight};
 use brain_core::time::{Now, Timestamp};
-use brain_core::voice::{self, Recall};
+use brain_core::voice::{self, Recall, Utterance};
 use serde::Serialize;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// The op schema this build speaks.
 pub fn schema_version() -> u32 {
@@ -182,7 +187,16 @@ struct ConceptDto {
     explanation: Option<String>,
 }
 
-#[derive(serde::Deserialize)]
+/// One edge, in both directions across the boundary.
+///
+/// **Deserialized from a content bundle and serialized back out to a map**, and
+/// the fact that it is one struct is the point rather than a saving: a surface
+/// that draws the graph and this crate that owns it then cannot hold two
+/// spellings of what an edge is. `map_edges` was added precisely because a
+/// surface had started parsing bundles itself, and giving that surface a
+/// *differently shaped* answer would have recreated the problem in a place
+/// nobody would look for it.
+#[derive(serde::Deserialize, Serialize)]
 struct EdgeDto {
     from: String,
     /// `requires`, `part_of`, `example_of` or `contradicts`.
@@ -873,6 +887,138 @@ pub fn map_nodes(session: &Session, now_ms: f64) -> Result<String, String> {
     encode(&nodes)
 }
 
+/// Every curated edge, for drawing the map.
+///
+/// The other half of [`map_nodes`], and it exists for the same reason that one
+/// does not ship it: `map_nodes` answers only concepts the reader has *touched*,
+/// so a surface drawing a map has to hold its own copy of the shape of the
+/// world. It was holding that copy by **parsing the content bundle a second
+/// time**, which made the surface a second reader of a format this crate
+/// already parses - and a second parser is a second set of rules about what an
+/// edge is, which will disagree eventually.
+///
+/// **Curated edges only, and the omission is deliberate.** A prerequisite the
+/// reader asserted is an op and lives in the knowledge projection; this is the
+/// graph the content shipped. Joining the two is what `workings` does, and it
+/// needs both stores plus a temperature per edge - a different answer, at a
+/// different size, for a different screen. Widening this one to match would
+/// send the whole joined graph across the boundary on every render, which is
+/// the exact cost `map_nodes` refuses to pay.
+///
+/// Ordering is the graph's own, which is sorted, so two calls give the same
+/// answer and a surface can rely on the order it draws in.
+pub fn map_edges(session: &Session) -> Result<String, String> {
+    let edges: Vec<EdgeDto> = session
+        .graph()
+        .edges()
+        .map(|(from, kind, to)| EdgeDto {
+            from: id_of(from),
+            // Named rather than derived from the enum, and named to match the
+            // content bundle's own spelling - which is the same struct this
+            // very function returns, so the two can never drift.
+            kind: match kind {
+                EdgeKind::Requires => "requires",
+                EdgeKind::PartOf => "part_of",
+                EdgeKind::ExampleOf => "example_of",
+                EdgeKind::Contradicts => "contradicts",
+            }
+            .to_owned(),
+            to: id_of(to),
+        })
+        .collect();
+
+    encode(&edges)
+}
+
+/// Every note, newest work first, as a list a surface can draw.
+///
+/// **The second-brain half of this product, and until 6 Sep 2026 nothing could
+/// ask for it.** `Notes` has been folded on every op since it was written and
+/// `Session` had no accessor for it, so no wire function could exist and no
+/// surface could show a note. See ADR-0048.
+pub fn notes(session: &Session) -> Result<String, String> {
+    let notes = session.notes();
+    let pages: Vec<NoteDto> = notes
+        .pages()
+        .into_iter()
+        .map(|page| NoteDto {
+            note: page.note.as_str().to_owned(),
+            title: page.title.clone(),
+            // The first line or so, for a row. Composed here rather than by the
+            // surface because `Page` already knows how to skip a heading and
+            // stop on a word boundary.
+            opening: page.opening(90),
+            words: page.words(),
+            blocks: page.len(),
+            links: page.links(),
+            backlinks: notes
+                .backlinks(&page.note)
+                .into_iter()
+                .map(|id| id.as_str().to_owned())
+                .collect(),
+        })
+        .collect();
+
+    encode(&pages)
+}
+
+/// One note: its blocks in order, and what points at it.
+pub fn note_page(session: &Session, note_id: &str) -> Result<String, String> {
+    let notes = session.notes();
+    let note = NoteId::new(note_id);
+    let Some(page) = notes.page(&note) else {
+        // A note that does not exist is `null`, not an error. A surface that
+        // opened a deleted note should draw an absence, not a failure.
+        return Ok("null".to_owned());
+    };
+
+    encode(&PageDto {
+        note: page.note.as_str().to_owned(),
+        title: page.title.clone(),
+        // **What an editor loads.** The blocks are below it and are what
+        // highlights and cards anchor to; this is the same note as one piece of
+        // markdown, and saving it back unchanged writes nothing.
+        source: page.source(),
+        words: page.words(),
+        blocks: page
+            .in_order()
+            .into_iter()
+            .map(|held| BlockDto {
+                block: held.block.as_str().to_owned(),
+                parent: held.parent.as_ref().map(|id| id.as_str().to_owned()),
+                order: held.order,
+                text: held.text.clone(),
+            })
+            .collect(),
+        links: page.links(),
+        tags: page.tags(),
+        backlinks: notes
+            .backlinks(&note)
+            .into_iter()
+            .filter_map(|id| notes.page(id))
+            .map(|other| NoteRefDto {
+                note: other.note.as_str().to_owned(),
+                title: other.title.clone(),
+                // **Because most notes are untitled.** A backlink is often the
+                // first time a note is named anywhere, and a note somebody
+                // started by typing rather than by naming has only its first
+                // line. Falling back to the id put `note-01M1TQRY…` on screen,
+                // which is worse than any sentence.
+                opening: other.opening(60),
+            })
+            .collect(),
+    })
+}
+
+/// Titles that are linked to and do not exist yet.
+///
+/// Obsidian calls these unresolved links and they are one of the two things it
+/// is famous for. Here they are also a **writing prompt**: a name somebody
+/// reached for is a note they already believe should exist.
+pub fn wanted_notes(session: &Session) -> Result<String, String> {
+    encode(&session.notes().wanted())
+}
+
 /// Why the repeatedly-failed cards are being failed.
 ///
 /// Came for free when this crate moved onto `Session` - the composition of
@@ -1382,20 +1528,22 @@ pub fn titles(session: &Session) -> Result<String, String> {
 /// on the first call.
 pub fn heard(session: &Session, said: &str, known: &[String]) -> Result<String, String> {
     let lexicon = session.lexicon();
-    let already: BTreeSet<ConceptId> = known.iter().map(ConceptId::new).collect();
+    // **`Utterance` does the matching, not this function.** It used to run its
+    // own loop here, which was a second matcher beside the core's - and the two
+    // did not agree about the case that matters: a recogniser revising `Bayes`
+    // back to `bays` two words later would have taken the concept out of
+    // `named` again, un-lighting a star somebody had just watched arrive.
+    // Once named, stays named, and the rule lives in one place.
+    let mut utterance = Utterance::resuming(known.iter().map(ConceptId::new).collect());
+    let heard = utterance.hear(said, lexicon);
 
-    let mut named = Vec::new();
-    let mut fresh = Vec::new();
+    let name =
+        |concept: &ConceptId| TouchedDto { id: id_of(concept), title: lexicon.title(concept) };
 
-    for concept in lexicon.concepts_in(said) {
-        let dto = TouchedDto { id: id_of(&concept), title: lexicon.title(&concept) };
-        if !already.contains(&concept) {
-            fresh.push(dto.clone());
-        }
-        named.push(dto);
-    }
-
-    encode(&HeardDto { named, fresh })
+    encode(&HeardDto {
+        named: heard.named.iter().map(name).collect(),
+        fresh: heard.fresh.iter().map(name).collect(),
+    })
 }
 
 /// A transcript, cleaned up the way the speaker would have typed it.
@@ -1737,6 +1885,274 @@ pub fn card_reviewed_op(
 /// `concept` may be one the graph has never heard of. Arriving at an idea
 /// from outside the syllabus is a thing this product deliberately allows, and
 /// refusing the card would be the app telling somebody their own question was
+/// Turns an edited note into the ops that bring it up to date.
+///
+/// **This is what makes an editor possible without the surface knowing what a
+/// block is.** A reader edits one piece of text; `blocks::reconcile` works out
+/// which existing block each new line *is*, so a paragraph that did not change
+/// keeps its id and every highlight and card anchored to it survives (I-7).
+/// Writing block ops from a surface's own diff would break that on the first
+/// inserted paragraph, silently.
+///
+/// `fresh` is a pool of block ids **minted at the edge**, per ADR-0005 — ids do
+/// not come from here. The pool is drawn from only when a genuinely new block
+/// appears, so a save that changes nothing consumes none and produces no ops.
+/// Running out is an error naming how many more were needed rather than a
+/// silent truncation.
+///
+/// Returns a JSON array of ops, in order, for the caller to append.
+pub fn note_save_ops(
+    session: &Session,
+    op_id_prefix: &str,
+    at_ms: f64,
+    note_id: &str,
+    text: &str,
+    fresh: &[String],
+) -> Result<String, String> {
+    let note = NoteId::new(note_id);
+    let existing: Vec<Block> = session
+        .notes()
+        .page(&note)
+        .map(|page| {
+            page.in_order()
+                .into_iter()
+                .map(|held| Block {
+                    id: held.block.clone(),
+                    parent: held.parent.clone(),
+                    order: held.order,
+                    text: held.text.clone(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let incoming = markdown::parse(text);
+
+    let mut pool = fresh.iter();
+    let mut short = 0usize;
+    let changes = blocks::reconcile(&existing, &incoming, || match pool.next() {
+        Some(id) => BlockId::new(id),
+        None => {
+            short += 1;
+            // Reconcile needs an id to continue; this one is reported as an
+            // error below and never reaches an op.
+            BlockId::new("")
+        }
+    });
+    if short > 0 {
+        return Err(format!("{short} more block ids were needed than were supplied"));
+    }
+
+    // `PendingOp`, exactly like every other builder here: a sequence number is
+    // the server's to assign, and the caller appends these the same way it
+    // appends a single built op.
+    let ops: Vec<PendingOp> = changes
+        .into_iter()
+        .enumerate()
+        .map(|(n, change)| {
+            let kind = match change {
+                Change::Upsert { block, parent, order, text } => {
+                    OpKind::BlockUpserted { note: note.clone(), block, parent, order, text }
+                }
+                Change::Remove { block } => OpKind::BlockRemoved { block },
+            };
+            PendingOp::new(
+                OpId::new(format!("{op_id_prefix}-{n}")),
+                Timestamp::from_millis(at_ms as i64),
+                kind,
+            )
+        })
+        .collect();
+
+    serde_json::to_string(&ops).map_err(|e| format!("could not encode ops: {e}"))
+}
+
+/// Builds a `NoteCreated` op.
+///
+/// A note starts empty and untitled; the first block and the title are separate
+/// ops, because a surface should be able to create the page before the reader
+/// has decided either.
+pub fn note_created_op(op_id: &str, at_ms: f64, note_id: &str) -> Result<String, String> {
+    encode_op(op_id, at_ms, OpKind::NoteCreated { note: NoteId::new(note_id) })
+}
+
+/// Builds a `NoteTitled` op.
+pub fn note_titled_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    title: &str,
+) -> Result<String, String> {
+    if title.trim().is_empty() {
+        return Err("a title cannot be blank; leave it untitled instead".to_owned());
+    }
+    encode_op(
+        op_id,
+        at_ms,
+        OpKind::NoteTitled { note: NoteId::new(note_id), title: title.to_owned() },
+    )
+}
+
+/// Builds a `BlockUpserted` op - a block written or rewritten.
+///
+/// **Upsert, so a surface never has to know whether the block exists.** The
+/// block id is minted at the edge and is stable across edits to its neighbours
+/// (I-7), which is what lets a card or a highlight keep pointing at the right
+/// paragraph after the one above it is rewritten.
+pub fn block_upserted_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    block_id: &str,
+    parent: Option<&str>,
+    order: u32,
+    text: &str,
+) -> Result<String, String> {
+    encode_op(
+        op_id,
+        at_ms,
+        OpKind::BlockUpserted {
+            note: NoteId::new(note_id),
+            block: BlockId::new(block_id),
+            parent: parent.map(BlockId::new),
+            order,
+            text: text.to_owned(),
+        },
+    )
+}
+
+/// Builds a `BlockRemoved` op.
+pub fn block_removed_op(op_id: &str, at_ms: f64, block_id: &str) -> Result<String, String> {
+    encode_op(op_id, at_ms, OpKind::BlockRemoved { block: BlockId::new(block_id) })
+}
+
+/// Builds a `HighlightAdded` op.
+///
+/// The anchor is the marked text plus a little either side, **not** an offset:
+/// a character range breaks the moment the extractor changes by one word, and
+/// the extractor is a density heuristic that changes often.
+///
+/// Ten arguments, and clippy is right that it is a lot. The alternative is a
+/// struct that would be flattened again one layer down at the C boundary, which
+/// cannot take one — so the shape here is the boundary's, not this function's.
+#[allow(clippy::too_many_arguments)]
+pub fn highlight_added_op(
+    op_id: &str,
+    at_ms: f64,
+    highlight_id: &str,
+    capture: &str,
+    exact: &str,
+    prefix: &str,
+    suffix: &str,
+    start_hint: u32,
+    colour: &str,
+    note: Option<&str>,
+) -> Result<String, String> {
+    if exact.trim().is_empty() {
+        return Err("a highlight has to mark some text".to_owned());
+    }
+    encode_op(
+        op_id,
+        at_ms,
+        OpKind::HighlightAdded {
+            highlight: HighlightId::new(highlight_id),
+            capture: CaptureId::new(capture),
+            // **The anchor carries its neighbours, not an offset.** A character
+            // range breaks the moment the extractor changes by one word; the
+            // exact text plus a little either side survives a re-render, which
+            // is the whole reason `TextAnchor` has this shape.
+            anchor: TextAnchor {
+                exact: exact.to_owned(),
+                prefix: prefix.to_owned(),
+                suffix: suffix.to_owned(),
+                start_hint,
+            },
+            colour: highlight_colour(colour)?,
+            note: note.map(str::to_owned).filter(|n| !n.trim().is_empty()),
+        },
+    )
+}
+
+/// The wire spelling of a highlight colour, refused rather than defaulted.
+///
+/// A colour here is a *meaning* - worth remembering, not understood, already
+/// known - and defaulting an unknown one would file a confusion as something
+/// the reader already knows.
+fn highlight_colour(name: &str) -> Result<HighlightColour, String> {
+    match name {
+        "important" => Ok(HighlightColour::Important),
+        "confusing" => Ok(HighlightColour::Confusing),
+        "known" => Ok(HighlightColour::Known),
+        other => Err(format!("unknown highlight colour: {other}")),
+    }
+}
+
+/// Builds an `EdgeAsserted` op - a link the reader drew themselves.
+///
+/// **Typed, and there is no untyped option.** An untyped "these are related"
+/// link is what makes a knowledge graph decorative, which is the single
+/// clearest thing this product has learnt from the tools it is competing with.
+pub fn edge_asserted_op(
+    op_id: &str,
+    at_ms: f64,
+    from: &str,
+    kind: &str,
+    to: &str,
+) -> Result<String, String> {
+    if from == to {
+        return Err("a concept cannot stand on itself".to_owned());
+    }
+    encode_op(
+        op_id,
+        at_ms,
+        OpKind::EdgeAsserted {
+            from: ConceptId::new(from),
+            to: ConceptId::new(to),
+            kind: edge_kind(kind)?,
+        },
+    )
+}
+
+/// Builds an `EdgeRetracted` op.
+pub fn edge_retracted_op(
+    op_id: &str,
+    at_ms: f64,
+    from: &str,
+    kind: &str,
+    to: &str,
+) -> Result<String, String> {
+    encode_op(
+        op_id,
+        at_ms,
+        OpKind::EdgeRetracted {
+            from: ConceptId::new(from),
+            to: ConceptId::new(to),
+            kind: edge_kind(kind)?,
+        },
+    )
+}
+
+/// One op, encoded. Every builder above funnels through here.
+fn encode_op(op_id: &str, at_ms: f64, kind: OpKind) -> Result<String, String> {
+    let op = PendingOp::new(OpId::new(op_id), Timestamp::from_millis(at_ms as i64), kind);
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
+/// The wire spelling of an edge kind, refused rather than defaulted.
+///
+/// Defaulting an unrecognised kind to `Requires` would put a prerequisite in
+/// somebody's graph that they did not draw, and prerequisites decide what the
+/// app tells them they are not ready for.
+fn edge_kind(name: &str) -> Result<EdgeKind, String> {
+    match name {
+        "requires" => Ok(EdgeKind::Requires),
+        "part_of" => Ok(EdgeKind::PartOf),
+        "example_of" => Ok(EdgeKind::ExampleOf),
+        "contradicts" => Ok(EdgeKind::Contradicts),
+        other => Err(format!("unknown edge kind: {other}")),
+    }
+}
+
 /// not on the list.
 pub fn card_created_op(
     op_id: &str,
@@ -2182,6 +2598,48 @@ struct NodeDto {
     recall: f64,
 }
 
+/// One note, as a row.
+#[derive(Serialize)]
+struct NoteDto {
+    note: String,
+    title: Option<String>,
+    opening: Option<String>,
+    words: usize,
+    blocks: usize,
+    links: Vec<String>,
+    backlinks: Vec<String>,
+}
+
+/// One note, opened.
+#[derive(Serialize)]
+struct PageDto {
+    note: String,
+    title: Option<String>,
+    source: String,
+    words: usize,
+    blocks: Vec<BlockDto>,
+    links: Vec<String>,
+    tags: Vec<String>,
+    backlinks: Vec<NoteRefDto>,
+}
+
+/// One block of a note.
+#[derive(Serialize)]
+struct BlockDto {
+    block: String,
+    parent: Option<String>,
+    order: u32,
+    text: String,
+}
+
+/// A note named from somewhere else.
+#[derive(Serialize)]
+struct NoteRefDto {
+    note: String,
+    title: Option<String>,
+    opening: Option<String>,
+}
+
 /// Why one card keeps being failed.
 #[derive(Serialize)]
 struct DiagnosisDto {
@@ -2423,6 +2881,11 @@ struct DayKeptDto {
 #[derive(Serialize)]
 struct OutlookDto {
     has_date: bool,
+    /// The day itself, as an instant, so a surface can show the reader the date
+    /// they gave rather than only a count of days to it. **A number nobody can
+    /// check is a number nobody can correct** - "in 38 days" cannot be read
+    /// back as a typo and "12 October" can.
+    day_ms: Option<f64>,
     days_left: f64,
     holding: usize,
     at_risk: usize,
@@ -2438,6 +2901,7 @@ pub fn outlook(session: &Session, now_ms: f64) -> Result<String, String> {
     let outlook = session.outlook(at(now_ms));
     encode(&OutlookDto {
         has_date: outlook.has_date(),
+        day_ms: outlook.day.map(|day| day.as_millis() as f64),
         days_left: outlook.days_left,
         holding: outlook.holding,
         at_risk: outlook.at_risk,

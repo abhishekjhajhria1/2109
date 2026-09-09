@@ -67,3 +67,20 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | 0033 | The party, and what a friend may see | **REMOVED 2 Sep 2026** — in the zip |
 | [0034](0034-prose-in-the-content-bundle.md) | An explanation is a field on the concept, and does not bump the format | Accepted |
 | [0035](0035-the-promise-and-the-refusal-of-the-streak.md) | A promise is measured as a distribution, never as a chain | Accepted |
+| [0036](0036-the-atlas-is-a-map-not-a-scatter.md) | The Atlas is a map, drawn as terrain — not a scatter of stars | Accepted |
+| [0037](0037-the-second-lens-is-a-constellation-you-walk-through.md) | The second lens is a constellation, and the panel is a way in | Accepted |
+| [0038](0038-the-diagnosis-reaches-a-screen.md) | The diagnosis reaches a screen, and the map stops parsing content | Accepted |
+| [0039](0039-the-path-has-a-horizon.md) | The Path is one straight line with a horizon on it | Accepted |
+| [0040](0040-you-is-a-portrait-and-the-sky-owns-its-ground.md) | You opens with the reader's own sky, and the sky owns its ground | Accepted |
+| [0041](0041-the-picker-says-what-a-roadmap-is.md) | The picker says what a roadmap is, not how big its file is | Accepted |
+| [0042](0042-the-review-card-is-centred-and-the-maths-is-set.md) | The review card is centred, and the maths is set as maths | Accepted |
+| [0043](0043-next-means-not-yet-learned-and-is-said-once.md) | "Next" means not-yet-learned, and each thing is said once | Accepted |
+| [0044](0044-every-control-says-what-it-sets.md) | Every control on You says what it sets | Accepted |
+| [0045](0045-a-roadmap-concept-carries-prose.md) | Eight more roadmaps, and a concept that explains itself | Accepted |
+| [0046](0046-the-map-arrives-with-the-roadmap.md) | The map arrives with the roadmap, and the roadmap list is a sheet | Accepted |
+| [0047](0047-the-empty-space-becomes-a-card-you-can-send.md) | The empty space becomes a card you can send | Accepted |
+| [0048](0048-the-second-brain-had-no-door.md) | The second brain had no door | Accepted |
+| [0049](0049-bring-your-own-key-and-what-may-be-kept.md) | Bring your own key, and what may be kept from it | Proposed — not implemented |
+| [0050](0050-a-note-is-stored-as-what-was-typed.md) | A note is stored as what was typed, and the editor is the thing that found out it was not | Accepted |
+| [0051](0051-speech-is-the-platforms-and-everything-after-the-words-is-ours.md) | Speech is the platform's, and everything after the words is ours | Accepted — Android built, iOS owed |
+| [0052](0052-the-syllabus-leaves-software.md) | The syllabus leaves software: ten electrical engineering roadmaps and three for what is never assigned | Accepted |

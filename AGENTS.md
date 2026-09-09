@@ -25,7 +25,7 @@ Then find the module you're changing and read its `README.md`. Every module has
 one. It states what the module owns, what it exposes, its invariants, and its traps.
 
 **The app was deleted on 2 Sep 2026 and rebuilt from nothing on 2-3 Sep 2026.**
-`app/` now holds six screens (arrival, today, path, map, you, review), the
+`app/` now holds six screens (arrival, today, path, atlas, you, review), the
 design system, the shell, and the Dart side of the FFI boundary. It **runs**:
 built and driven on an Android emulator on 3 Sep 2026, choosing an exam and
 grading a card through the real core, with the ops landing in

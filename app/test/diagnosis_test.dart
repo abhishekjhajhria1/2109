@@ -1,0 +1,250 @@
+/// The sentence this product exists to say, on a screen.
+///
+/// `Session::diagnose` has computed *you are not failing this, you never learned
+/// the thing under it* since the beginning. It was exported to WASM and **never
+/// put on the FFI**, so the phone could not ask; and no surface drew it. This
+/// file is the guard on both halves of that being fixed.
+///
+/// Every answer below is a **literal core answer** in the shape
+/// `brain_diagnose` returns, not a mock, because the bug class this has is the
+/// surface and the core disagreeing about a field name — which reads as a
+/// screen that is simply always empty.
+library;
+
+import 'dart:convert';
+
+import 'package:constellation/core/answers.dart';
+import 'package:constellation/core/view.dart';
+import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/tokens.dart';
+import 'package:constellation/screens/today.dart';
+import 'package:constellation/shell/prefs.dart';
+import 'package:constellation/shell/target.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fonts.dart';
+
+/// Exactly what the core answers for a reader failing one card with a cold
+/// prerequisite under it.
+const String _missingFoundation =
+    '[{"card":"k-bayes","concept":"quant/stats/bayes","lapses":4,'
+    '"missing":["quant/stats/conditional"],"verdict":"missing_foundation"}]';
+
+/// The same reader, failing something with nothing missing underneath.
+const String _needsRepetition =
+    '[{"card":"k-bayes","concept":"quant/stats/bayes","lapses":4,'
+    '"missing":[],"verdict":"needs_repetition"}]';
+
+void main() {
+  setUpAll(loadShippedFonts);
+
+  test('a diagnosis parses every field the core sends', () {
+    final List<Diagnosis> found = Diagnosis.parseAll(_missingFoundation);
+    expect(found, hasLength(1));
+    expect(found.first.card, 'k-bayes');
+    expect(found.first.concept, 'quant/stats/bayes');
+    // `lapses` is a whole number in the JSON, so it decodes as `int`. A bare
+    // `as double?` on it is the single most common cause of a grey screen in
+    // this app, and this is the assertion that would catch it.
+    expect(found.first.lapses, 4);
+    expect(found.first.missing, <String>['quant/stats/conditional']);
+    expect(found.first.isMissingFoundation, isTrue);
+  });
+
+  test('an empty answer is a legitimate one', () {
+    expect(Diagnosis.parseAll('[]'), isEmpty);
+  });
+
+  test('only a missing foundation is actionable', () {
+    expect(
+      Diagnosis.parseAll(_needsRepetition).first.isMissingFoundation,
+      isFalse,
+      reason:
+          'needs_repetition is what the review queue is already for; saying it '
+          'out loud is telling somebody they are bad at something',
+    );
+  });
+
+  testWidgets('the missing foundation is named on Today', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, _view(_missingFoundation));
+
+    expect(find.text('You keep missing Bayes theorem.'), findsOneWidget);
+    expect(
+      find.text('It stands on something you have not learned yet.'),
+      findsOneWidget,
+    );
+    // **The name, not a count.** A number here would be the app knowing what is
+    // wrong and not saying.
+    expect(find.text('Conditional probability'), findsOneWidget);
+  });
+
+  testWidgets('a reader who is not struggling is told nothing', (
+    WidgetTester tester,
+  ) async {
+    // The screen must be *absent*, not empty. A heading with nothing under it
+    // is a hole advertised, and this is the state almost every reader is in
+    // almost every day.
+    await _pump(tester, _view('[]'));
+    expect(find.textContaining('You keep missing'), findsNothing);
+
+    await _pump(tester, _view(_needsRepetition));
+    expect(
+      find.textContaining('You keep missing'),
+      findsNothing,
+      reason: 'needs_repetition has nowhere to send anybody',
+    );
+  });
+
+  testWidgets('Next does not repeat what the diagnosis just named', (
+    WidgetTester tester,
+  ) async {
+    // One screen said "Factors and multiples" twice and "Integers" twice, in
+    // adjacent blocks. It reads as a bug, and it spends the most valuable space
+    // on the screen repeating what the reader was just told.
+    await _pump(tester, _view(_missingFoundation, next: <String>[
+      'quant/stats/bayes',
+      'quant/stats/conditional',
+      'quant/arithmetic/primes',
+    ]));
+
+    // The foundation is a row in the diagnosis. Without the filter it is also a
+    // row in Next, and **findsOneWidget is the whole assertion** — the failure
+    // this guards against is the same name drawn twice, not drawn zero times.
+    expect(find.text('Conditional probability'), findsOneWidget);
+    // The concept being failed is named in the headline sentence, so it must
+    // not also appear as a row of its own.
+    expect(
+      find.text('You keep missing Bayes theorem.'),
+      findsOneWidget,
+    );
+    expect(find.text('Bayes theorem'), findsNothing, reason: 'not a row too');
+    // What the diagnosis did not mention survives.
+    expect(find.text('Prime numbers'), findsOneWidget);
+  });
+
+  testWidgets('with no diagnosis, Next is whatever the core said', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, _view('[]', next: <String>[
+      'quant/stats/bayes',
+      'quant/arithmetic/primes',
+    ]));
+    // Nothing to reconcile, so the list is the core's, untouched.
+    expect(find.text('Bayes theorem'), findsOneWidget);
+    expect(find.text('Prime numbers'), findsOneWidget);
+  });
+
+  testWidgets('tapping the foundation aims the map at it', (
+    WidgetTester tester,
+  ) async {
+    // The row is the only thing in the app that hands a concept to another
+    // destination, and neither a golden nor an analyzer run can tell whether it
+    // actually does — a row that draws perfectly and sets nothing looks
+    // identical.
+    final ValueNotifier<String?> target = ValueNotifier<String?>(null);
+    addTearDown(target.dispose);
+    bool opened = false;
+
+    await _pump(
+      tester,
+      _view(_missingFoundation),
+      target: target,
+      onOpenMap: () => opened = true,
+    );
+
+    await tester.tap(find.text('Conditional probability'));
+    await tester.pump();
+
+    expect(target.value, 'quant/stats/conditional');
+    expect(opened, isTrue, reason: 'and it goes there');
+  });
+
+  testWidgets('with no map to open, the row still leads somewhere', (
+    WidgetTester tester,
+  ) async {
+    // The Atlas arrives at rung 4. Before then the row must not offer a journey
+    // it cannot make — "nothing is drawn locked" applies to affordances too.
+    await _pump(tester, _view(_missingFoundation), onOpenMap: null);
+    expect(find.textContaining('show on the map'), findsNothing);
+    expect(find.text('Unlit'), findsWidgets);
+  });
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  CoreView view, {
+  ValueNotifier<String?>? target,
+  VoidCallback? onOpenMap = _noop,
+}) async {
+  tester.view
+    ..physicalSize = const Size(412, 915)
+    ..devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  final ValueNotifier<String?> channel =
+      target ?? ValueNotifier<String?>(null);
+  if (target == null) addTearDown(channel.dispose);
+
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: Chrome(
+        palette: Palette.dark,
+        child: SettingsHost(
+          child: MapTarget(
+            target: channel,
+            child: KeyedSubtree(
+              key: UniqueKey(),
+              child: Today(
+                view: view,
+                onOpenMap: onOpenMap,
+                onReview: _noop,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+void _noop() {}
+
+/// A reader a week in, with the diagnosis the core would give them.
+///
+/// The titles are the lexicon's, so the screen is asserted against the words a
+/// reader actually sees rather than against ids.
+CoreView _view(String diagnoses, {List<String> next = const <String>[]}) =>
+    CoreView(
+  // The census is an object keyed by temperature, not an array — the shape the
+  // core actually sends, read off `TodayView.parse` rather than guessed.
+  today: TodayView.parse(
+    '{"headline":"10 cards due.","due_cards":10,'
+    '"census":{"cooling":1,"unlit":40},'
+    '"next_to_learn":${jsonEncode(next)}}',
+  ),
+  exams: const <ExamStanding>[],
+  nodes: MapNode.parseAll(
+    '[{"id":"quant/stats/bayes","state":"cooling","recall":0.3}]',
+  ),
+  roadmap: RoadmapView.parse('{}'),
+  ladder: const <LadderRung>[],
+  titles: const <String, String>{
+    'quant/stats/bayes': 'Bayes theorem',
+    'quant/stats/conditional': 'Conditional probability',
+    'quant/arithmetic/primes': 'Prime numbers',
+  },
+  routine: RoutineView.parse('{}'),
+  kept: null,
+  checkIn: null,
+  outlook: null,
+  opCount: 0,
+  library: LibraryView.parse('{}'),
+  diagnoses: Diagnosis.parseAll(diagnoses),
+  examNames: const <String, String>{},
+  examGroups: const <String, String>{},
+);

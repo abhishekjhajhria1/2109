@@ -1,0 +1,697 @@
+<title>Constellation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   CONSTELLATION — the site.
+   Palette, type and motion are the app's own (WHAT-WE-ARE-BUILDING Part 10).
+   There is no brand accent anywhere: colour means a learning temperature and
+   nothing else, and the word always travels with the colour (I-35).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --ground:#f1f3f7; --surface:#ffffff; --sunk:#e8ebf1;
+  --rule:#dbdfe8; --rule-soft:#e9ecf2;
+  --ink:#171a22; --soft:#5b6274; --faint:#8b91a2;
+  --unlit:#c8ccd8; --seen:#a85436; --encoded:#9d711f;
+  --recalled:#157f6b; --cooling:#8a4a63;
+  --glass:rgba(255,255,255,.78); --glass-edge:rgba(23,26,34,.09);
+  --ease:cubic-bezier(.32,.72,0,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) {
+    --ground:#06070e; --surface:#10131e; --sunk:#0a0c15;
+    --rule:#232838; --rule-soft:#1a1e2b;
+    --ink:#e9eaf3; --soft:#8e94a9; --faint:#666c84;
+    --unlit:#2a2e3b; --seen:#bf6d4f; --encoded:#dda45c;
+    --recalled:#6fe0c8; --cooling:#9a5c78;
+    --glass:rgba(22,25,35,.72); --glass-edge:rgba(255,255,255,.09);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground:#06070e; --surface:#10131e; --sunk:#0a0c15;
+  --rule:#232838; --rule-soft:#1a1e2b;
+  --ink:#e9eaf3; --soft:#8e94a9; --faint:#666c84;
+  --unlit:#2a2e3b; --seen:#bf6d4f; --encoded:#dda45c;
+  --recalled:#6fe0c8; --cooling:#9a5c78;
+  --glass:rgba(22,25,35,.72); --glass-edge:rgba(255,255,255,.09);
+  color-scheme:dark;
+}
+
+/* The sky is night in every theme — a sky is dark, and stars glow in it. */
+.night {
+  --ground:#06070e; --surface:#10131e; --sunk:#0a0c15;
+  --rule:#232838; --rule-soft:#1a1e2b;
+  --ink:#e9eaf3; --soft:#8e94a9; --faint:#666c84;
+  --unlit:#2a2e3b; --seen:#bf6d4f; --encoded:#dda45c;
+  --recalled:#6fe0c8; --cooling:#9a5c78;
+  background:#06070e; color:#e9eaf3;
+}
+
+* { box-sizing:border-box; }
+body {
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  font-size:16px; line-height:1.62; -webkit-font-smoothing:antialiased;
+}
+h1, h2, h3 {
+  font-family:Fraunces, ui-serif, Georgia, serif;
+  font-variation-settings:"opsz" 96; font-weight:600;
+  margin:0; text-wrap:balance; letter-spacing:-.014em;
+}
+.mono, .eyebrow, .num { font-family:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-variant-numeric:tabular-nums; }
+a { color:inherit; }
+::selection { background:rgba(21,127,107,.22); }
+:focus-visible { outline:2px solid var(--recalled); outline-offset:3px; border-radius:4px; }
+
+.wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+.measure { max-width:64ch; }
+.eyebrow { font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--faint); margin:0 0 14px; }
+
+/* ── rail ───────────────────────────────────────────────────────────────── */
+.rail { position:sticky; top:0; z-index:40; background:var(--glass);
+  backdrop-filter:blur(18px) saturate(1.4); -webkit-backdrop-filter:blur(18px) saturate(1.4);
+  border-bottom:1px solid var(--glass-edge); }
+.rail-in { max-width:1080px; margin:0 auto; padding:0 24px; height:54px;
+  display:flex; align-items:center; gap:16px; }
+.brand { font-family:Fraunces, ui-serif, Georgia, serif; font-weight:600; font-size:15.5px;
+  font-variation-settings:"opsz" 20; letter-spacing:-.01em; }
+.rail .sub { font-size:12px; color:var(--faint); flex:1; }
+@media (max-width:620px){ .rail .sub{ display:none; } }
+.themeBtn { font:500 11.5px/1 "IBM Plex Mono", monospace; letter-spacing:.06em;
+  border:1px solid var(--rule); background:var(--surface); color:var(--soft);
+  padding:8px 12px; border-radius:10px; cursor:pointer;
+  transition:background .16s var(--ease), color .16s var(--ease); }
+.themeBtn:hover { background:var(--sunk); color:var(--ink); }
+
+/* ── the sky ────────────────────────────────────────────────────────────── */
+.sky { position:relative; overflow:hidden; padding:78px 0 0; }
+.sky h1 { font-weight:300; font-variation-settings:"opsz" 144;
+  font-size:clamp(33px,5.9vw,72px); line-height:1.0; letter-spacing:-.03em;
+  max-width:19ch; }
+.sky h1 span { color:var(--soft); }
+.sky .lede { max-width:56ch; margin:22px 0 0; color:#aeb5c9; font-size:16.5px; }
+.sky .lede b { color:#e6e9f3; font-weight:500; }
+
+.mapfield { position:relative; margin-top:46px; }
+#map { display:block; width:100%; height:clamp(360px,50vh,520px); touch-action:manipulation;
+  cursor:crosshair; }
+#map:focus-visible { outline:2px solid var(--recalled); outline-offset:-2px; }
+.maphint { position:absolute; left:24px; bottom:12px; margin:0; font-size:11px;
+  font-family:"IBM Plex Mono", monospace;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--faint); pointer-events:none; }
+
+/* ── the readout ────────────────────────────────────────────────────────── */
+.readout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  gap:0 44px; padding:34px 0 60px; border-top:1px solid var(--rule-soft); margin-top:26px; }
+@media (max-width:820px){ .readout{ grid-template-columns:1fr; gap:38px; } }
+
+.probe h2 { font-size:27px; font-weight:400; font-variation-settings:"opsz" 60;
+  letter-spacing:-.018em; display:flex; align-items:baseline; gap:11px; flex-wrap:wrap; }
+.stands { list-style:none; margin:20px 0 0; padding:0; display:flex;
+  flex-direction:column; }
+.stands li { display:flex; align-items:baseline; gap:10px; min-height:34px;
+  padding:5px 0; border-bottom:1px solid var(--rule-soft); font-size:14.5px; }
+.stands li:last-child { border-bottom:0; }
+.stands .nm { flex:1; min-width:0; }
+.stands .dep { color:var(--faint); font-size:12px; letter-spacing:.08em;
+  text-transform:uppercase; font-family:"IBM Plex Mono", monospace; }
+.pip { width:8px; height:8px; border-radius:99px; flex:none; transform:translateY(-1px); }
+.state { font-family:"IBM Plex Mono", monospace; font-size:11.5px; letter-spacing:.1em;
+  text-transform:uppercase; display:inline-flex; align-items:center; gap:7px; }
+.gap { margin:22px 0 0; padding:16px 0 0; border-top:1px solid var(--rule);
+  font-family:Fraunces, ui-serif, Georgia, serif; font-size:19px; line-height:1.42;
+  font-variation-settings:"opsz" 40; font-weight:400; letter-spacing:-.012em;
+  text-wrap:balance; }
+
+.census { align-self:start; }
+.census-rows { display:flex; flex-direction:column; gap:2px; margin-top:16px; }
+.crow { display:grid; grid-template-columns:96px 1fr 34px; align-items:center;
+  gap:12px; min-height:30px; }
+.crow .lbl { font-family:"IBM Plex Mono", monospace; font-size:11.5px;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--soft); }
+.crow .bar { height:8px; border-radius:99px; background:var(--sunk); overflow:hidden; }
+.crow .bar i { display:block; height:100%; border-radius:99px;
+  transition:width .32s var(--ease); }
+.crow .n { font-family:"IBM Plex Mono", monospace; font-size:13px; text-align:right;
+  color:var(--ink); }
+.census .foot { margin:18px 0 0; font-size:12.5px; color:var(--faint); max-width:34ch; }
+
+/* ── paper ──────────────────────────────────────────────────────────────── */
+section.band { padding:76px 0; border-bottom:1px solid var(--rule-soft); }
+section.band:last-of-type { border-bottom:0; }
+.band h2 { font-size:clamp(25px,3.2vw,35px); line-height:1.14; }
+.band .intro { color:var(--soft); margin:16px 0 0; font-size:16.5px; }
+.band .intro b { color:var(--ink); font-weight:500; }
+
+.claims { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:34px;
+  margin-top:44px; }
+@media (max-width:840px){ .claims{ grid-template-columns:1fr; gap:30px; } }
+.claim { border-top:2px solid var(--ink); padding-top:16px; }
+.claim h3 { font-size:18.5px; font-weight:600; font-variation-settings:"opsz" 30;
+  letter-spacing:-.01em; }
+.claim p { margin:9px 0 0; color:var(--soft); font-size:14.5px; }
+.claim .term { margin-top:14px; font-size:11px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--faint); font-family:"IBM Plex Mono", monospace; }
+
+.refuse { margin-top:40px; border-top:1px solid var(--rule); }
+.rrow { display:grid; grid-template-columns:minmax(0,15rem) minmax(0,1fr);
+  gap:6px 34px; padding:17px 0; border-bottom:1px solid var(--rule-soft); }
+@media (max-width:700px){ .rrow{ grid-template-columns:1fr; } }
+.rrow .no { font-family:"IBM Plex Mono", monospace; font-size:13.5px; color:var(--ink);
+  letter-spacing:-.01em; margin:0; }
+.rrow .no s { color:var(--faint); text-decoration-thickness:1px;
+  text-decoration-color:var(--cooling); }
+.rrow .why { color:var(--soft); font-size:14.5px; margin:0; }
+
+.build { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0 44px; margin-top:34px; }
+@media (max-width:760px){ .build{ grid-template-columns:1fr; } }
+.brow { padding:20px 0; border-bottom:1px solid var(--rule-soft); }
+.brow h3 { font-size:15px; font-weight:600; font-variation-settings:"opsz" 24; }
+.brow p { margin:7px 0 0; color:var(--soft); font-size:14px; }
+.brow code { font-family:"IBM Plex Mono", monospace; font-size:12.5px;
+  background:var(--sunk); padding:1px 5px; border-radius:5px; }
+
+.acts { margin-top:38px; }
+.act { display:grid; grid-template-columns:88px minmax(0,1fr); gap:8px 26px;
+  padding:22px 0; border-top:1px solid var(--rule); }
+@media (max-width:640px){ .act{ grid-template-columns:1fr; gap:6px; } }
+.act .k { font-family:"IBM Plex Mono", monospace; font-size:12px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--faint); padding-top:3px; margin:0; }
+.act h3 { font-size:17.5px; font-weight:600; font-variation-settings:"opsz" 30; }
+.act p.d { margin:7px 0 0; color:var(--soft); font-size:14.5px; max-width:56ch; }
+.act .now { display:inline-flex; align-items:center; gap:8px; margin:11px 0 0;
+  font-family:"IBM Plex Mono", monospace; font-size:11.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--soft); }
+
+footer { padding:52px 0 68px; color:var(--faint); font-size:13px; }
+footer .fr { display:flex; flex-wrap:wrap; gap:10px 26px; align-items:baseline; }
+footer b { font-family:Fraunces, ui-serif, Georgia, serif; font-weight:600;
+  color:var(--ink); font-size:15px; font-variation-settings:"opsz" 20; }
+
+@media (prefers-reduced-motion:reduce) {
+  * { animation:none !important; transition-duration:.01ms !important; }
+}
+</style>
+
+<header class="rail">
+  <div class="rail-in">
+    <span class="brand">Constellation</span>
+    <span class="sub">A second brain that models the reader, not the library</span>
+    <button class="themeBtn" id="themeBtn" type="button">Light / dark</button>
+  </div>
+</header>
+
+<div class="night">
+  <section class="sky">
+    <div class="wrap">
+      <p class="eyebrow">GMAT · GRE · CAT</p>
+      <h1>You are not failing probability. <span>You never learned counting principles.</span></h1>
+      <p class="lede">Obsidian knows a note exists. Anki knows you forgot a card. Neither can
+        say that sentence, because saying it needs two things at once: a <b>typed prerequisite
+        graph</b> and <b>per-concept memory state</b> for one particular reader. Below is the
+        real graph — 49 concepts and 53 prerequisites out of the shipped quant content, lit
+        with one worked example of a reader five weeks in.</p>
+    </div>
+
+    <div class="mapfield">
+      <canvas id="map" tabindex="0" role="img"
+              aria-label="The quant prerequisite map. Use the arrow keys to move between concepts; the reading below updates."></canvas>
+      <p class="maphint">Tap a star · arrow keys walk the graph</p>
+    </div>
+
+    <div class="wrap">
+      <div class="readout">
+        <div class="probe">
+          <h2><span id="pName">Probability</span>
+              <span class="state" id="pState"><i class="pip"></i><span></span></span></h2>
+          <p class="eyebrow" style="margin:18px 0 0">Stands on</p>
+          <ul class="stands" id="pStands" aria-live="polite"></ul>
+          <p class="gap" id="pGap"></p>
+        </div>
+        <div class="census">
+          <p class="eyebrow">The whole map, counted</p>
+          <div class="census-rows" id="census"></div>
+          <p class="foot">Every number here is counted from the graph on this page. None of it
+            is a score, a rank, or a percentage of anybody else.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="band">
+  <div class="wrap">
+    <div class="measure">
+      <p class="eyebrow">What it computes</p>
+      <h2>Three things that only exist once a concept carries a state.</h2>
+      <p class="intro">Each is a query over the same graph you just touched. If a sentence on a
+        screen cannot be traced back to one, it does not get written —
+        <b>the app has findings, not opinions</b>.</p>
+    </div>
+    <div class="claims">
+      <div class="claim">
+        <h3>The gap, named and never gated</h3>
+        <p>Walk the prerequisites of what you got wrong until you reach the deepest thing you
+          never learned. The page still opens in full; it just says which part will not land
+          yet.</p>
+        <p class="term">Gap · missing_prerequisites</p>
+      </div>
+      <div class="claim">
+        <h3>A floor, not a countdown</h3>
+        <p>What you hold now, and what you would still hold on exam day having studied nothing
+          further. A lower bound on the past, never a forecast about the person.</p>
+        <p class="term">Invariant I-30</p>
+      </div>
+      <div class="claim">
+        <h3>Your forgetting curve, not the average one</h3>
+        <p>The curve is fitted to your own review history, and only replaces the population
+          default once your history actually beats it. The one thing here that genuinely
+          improves with use.</p>
+        <p class="term">Fit · FSRS-6</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="measure">
+      <p class="eyebrow">What it refuses</p>
+      <h2>Product rules, not preferences. Each is enforced somewhere in code.</h2>
+      <p class="intro">These cost something to hold, and they are the reason a sentence from
+        this app is worth reading. <b>An app that will tell you to close it is an app you can
+        believe when it says something is slipping.</b></p>
+    </div>
+    <div class="refuse">
+      <div class="rrow"><p class="no"><s>Streaks</s></p>
+        <p class="why">Nothing that can be broken, and nothing that punishes a day off. A broken
+          streak is a reason to stop opening the app.</p></div>
+      <div class="rrow"><p class="no"><s>Badges, ranks, levels, leaderboards</s></p>
+        <p class="why">The moment two numbers sit next to one another, one of them is losing.</p></div>
+      <div class="rrow"><p class="no"><s>A countdown to the exam</s></p>
+        <p class="why">The exam view is a floor — what you hold — never a prediction about
+          whether you are going to make it.</p></div>
+      <div class="rrow"><p class="no"><s>The daily nag</s></p>
+        <p class="why">At most one interruption a day, spent only when there is evidence worth
+          spending it on. Usually unspent.</p></div>
+      <div class="rrow"><p class="no"><s>A badge count on the icon</s></p>
+        <p class="why">Anxiety with no information in it.</p></div>
+      <div class="rrow"><p class="no"><s>Locked rows and teasers</s></p>
+        <p class="why">A feature that has not arrived is not drawn at all. There is no list of
+          what you cannot have.</p></div>
+      <div class="rrow"><p class="no"><s>Ambient capture</s></p>
+        <p class="why">Nothing is recorded without an explicit action. Permission is itself a
+          logged event, so it defaults to off, can be withdrawn, and is auditable a year
+          later.</p></div>
+      <div class="rrow"><p class="no"><s>Busywork on an empty queue</s></p>
+        <p class="why">When nothing is due and nothing is slipping, the screen says exactly that
+          and suggests you come back Saturday.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="measure">
+      <p class="eyebrow">How it is built</p>
+      <h2>One append-only log. Everything else is derived, and can be thrown away.</h2>
+      <p class="intro">Mastery, the graph, the roadmap and the review queue are folds over the
+        same list of events. <b>If a projection cannot be deleted and rebuilt identically from
+        the log, that is a bug</b> — not a preference.</p>
+    </div>
+    <div class="build">
+      <div class="brow"><h3>Replay is pure</h3>
+        <p>Applying an event receives no clock. Elapsed time is derived from the log, never
+          observed, so two devices replaying one history agree exactly.</p></div>
+      <div class="brow"><h3>The linter holds the line</h3>
+        <p><code>SystemTime</code>, <code>Instant</code>, <code>HashMap</code> and
+          <code>HashSet</code> are denied inside the core, each with the reason printed in the
+          error message.</p></div>
+      <div class="brow"><h3>Budgets count steps, never milliseconds</h3>
+        <p>A time-boxed optimiser gives a fast phone and a slow phone different answers from one
+          log — which is two devices disagreeing about what is due.</p></div>
+      <div class="brow"><h3>One core, three surfaces</h3>
+        <p>A Rust core carrying every rule, with a phone, a browser extension and a server on
+          top. A scheduling rule written in Dart or TypeScript is in the wrong place.</p></div>
+      <div class="brow"><h3>Three exams, one graph</h3>
+        <p>Concepts are exam-agnostic; an exam is an overlay of scope and weight onto them. That
+          is why GMAT, GRE and CAT together cost about 1.3× one, rather than 3×.</p></div>
+      <div class="brow"><h3>It works with the AI switched off</h3>
+        <p>Scheduling, the map, the roadmap and review are local and always will be. The
+          assistant is a tier on top that decides what is worth saying, never what is true.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="measure">
+      <p class="eyebrow">Where it actually is</p>
+      <h2>Three acts, and the test each one has to pass.</h2>
+      <p class="intro">Written against the code as it stands rather than as a plan. Where the
+        two disagreed, the code won.</p>
+    </div>
+    <div class="acts">
+      <div class="act">
+        <p class="k">Act one</p>
+        <div>
+          <h3>A straight answer about what to study</h3>
+          <p class="d">It passes when somebody who opens it on day one and never returns still
+            got that answer. Capture from the browser, a graph that assembles itself as you
+            save, no account and no server.</p>
+          <p class="now"><i class="pip" style="background:var(--recalled)"></i>Core, extension and content are built</p>
+        </div>
+      </div>
+      <div class="act">
+        <p class="k">Act two</p>
+        <div>
+          <h3>A second brain</h3>
+          <p class="d">It passes when the map is worth opening on a day nothing is due.
+            Accounts, sync, the phone app, roadmaps for three exams, and scheduled review.</p>
+          <p class="now"><i class="pip" style="background:var(--encoded)"></i>The phone app runs against the real core</p>
+        </div>
+      </div>
+      <div class="act">
+        <p class="k">Act three</p>
+        <div>
+          <h3>Something in your life</h3>
+          <p class="d">It passes when it is useful without being opened — and it has to survive
+            the exam ending. Once you stop preparing, the value moves to the map you built and
+            to what can be said across it, every explanation drawn at your own temperature.</p>
+          <p class="now"><i class="pip" style="background:var(--unlit)"></i>Specified, not started</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fr">
+      <b>Constellation</b>
+      <span>Working name. Not settled.</span>
+      <span>The map above is real content, lit with one worked example.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ── the real graph, from content/gmat-quant.json ──────────────────────── */
+  var T=["Integers","Factors and multiples","Prime numbers","Prime factorisation","GCD and LCM","Divisibility rules","Remainders","Odd and even","Fractions","Decimals","Percentages","Percent change","Ratio and proportion","Rates","Speed, distance and time","Work and rate","Mixtures","Averages","Weighted averages","Exponents","Roots and radicals","The number line","Absolute value","Variables and expressions","Linear equations","Simultaneous equations","Inequalities","Factoring","Quadratic equations","Functions","Sequences","Translating word problems","Mean, median and mode","Range and standard deviation","Sets and overlapping groups","Counting principles","Permutations","Combinations","Probability","Lines and angles","Triangles","Right triangles","The Pythagorean theorem","Quadrilaterals","Circles","The coordinate plane","Slope","Data sufficiency","Estimation"];
+  var E=[[0,1,0],[0,7,0],[0,21,0],[1,2,0],[1,5,0],[2,3,0],[3,4,0],[5,6,0],[21,22,0],[1,8,0],[8,9,0],[8,12,0],[9,10,0],[10,11,0],[12,13,0],[12,16,0],[13,14,0],[13,15,0],[10,16,0],[8,17,0],[17,18,0],[12,18,0],[0,19,0],[19,20,0],[0,23,0],[23,24,0],[24,25,0],[24,26,0],[22,26,0],[23,27,0],[19,27,0],[27,28,0],[24,29,0],[29,30,0],[24,31,0],[12,31,0],[17,32,0],[32,33,0],[0,34,0],[34,35,0],[35,36,0],[36,37,0],[37,38,0],[8,38,0],[39,40,0],[40,41,0],[41,42,0],[20,42,0],[39,43,0],[39,44,0],[21,45,0],[45,46,0],[24,46,0],[41,40,1],[11,10,1],[3,1,1],[4,1,1],[32,33,1],[46,45,1],[14,13,2],[15,13,2],[16,18,2],[42,41,2],[11,12,2],[37,35,2],[36,35,2],[4,3,1],[5,6,2],[7,6,2],[10,8,2],[18,17,1],[20,19,2],[22,21,1],[27,28,1],[30,29,2],[36,35,1],[37,35,1],[41,40,2],[42,41,1],[45,39,2]];
+  var G=[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,2,2,2,2,2,2,2,2,3,3];
+  var N = T.length, i;
+
+  /* One worked example of a reader five weeks in. Nobody's real data. */
+  var ST=[3,3,3,2,2,3,4,3,3,3,3,2,3,2,4,1,0,3,2,3,2,3,4,3,3,2,4,2,1,1,0,2,2,1,2,0,0,0,1,3,2,2,3,1,4,2,1,1,0];
+  var WORD = ["unlit","seen","encoded","recalled","cooling"];
+  var SKY  = ["#2a2e3b","#bf6d4f","#dda45c","#6fe0c8","#9a5c78"];
+  var VAR  = ["--unlit","--seen","--encoded","--recalled","--cooling"];
+
+  /* ── prerequisites ─────────────────────────────────────────────────────── */
+  var into = [];
+  for (i = 0; i < N; i++) into.push([]);
+  E.forEach(function (e) { if (e[2] === 0) into[e[1]].push(e[0]); });
+
+  function ancestors(n) {
+    var seen = {}, out = [], stack = into[n].slice();
+    while (stack.length) {
+      var v = stack.pop();
+      if (seen[v]) continue;
+      seen[v] = 1; out.push(v);
+      into[v].forEach(function (p) { if (!seen[p]) stack.push(p); });
+    }
+    return out;
+  }
+  /* The deepest unlit thing underneath: an unlit ancestor with no unlit ancestor. */
+  function rootGaps(n) {
+    var roots = [];
+    ancestors(n).forEach(function (a) {
+      if (ST[a] !== 0) return;
+      var deeper = ancestors(a).some(function (p) { return ST[p] === 0; });
+      if (!deeper) roots.push(a);
+    });
+    return roots;
+  }
+
+  /* ── deterministic layout ──────────────────────────────────────────────── */
+  function rng(s) { return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  var rand = rng(20260906);
+  var AN = [[0.94, 0.26], [0.42, 0.54], [0.86, 0.84], [1.68, 0.20], [1.46, 0.60]];
+  var X = [], Y = [], ASPECT = 1.9;
+  for (i = 0; i < N; i++) {
+    X.push(AN[G[i]][0] + (rand() - 0.5) * 0.34);
+    Y.push(AN[G[i]][1] + (rand() - 0.5) * 0.34);
+  }
+  (function relax() {
+    var k = 0.155, temp = 0.10, it, a, b, vx, vy, d;
+    for (it = 0; it < 460; it++) {
+      var dx = new Float64Array(N), dy = new Float64Array(N);
+      for (a = 0; a < N; a++) for (b = a + 1; b < N; b++) {
+        vx = X[a] - X[b]; vy = Y[a] - Y[b];
+        d = Math.sqrt(vx * vx + vy * vy) || 0.001;
+        var rep = (k * k) / (d * d) * 0.9;
+        dx[a] += vx * rep; dy[a] += vy * rep; dx[b] -= vx * rep; dy[b] -= vy * rep;
+      }
+      E.forEach(function (e) {
+        var s = e[0], t = e[1], w = e[2] === 0 ? 1 : 0.45;
+        var ex = X[t] - X[s], ey = Y[t] - Y[s];
+        var ed = Math.sqrt(ex * ex + ey * ey) || 0.001;
+        var att = (ed / k) * 0.020 * w;
+        dx[s] += ex / ed * att; dy[s] += ey / ed * att;
+        dx[t] -= ex / ed * att; dy[t] -= ey / ed * att;
+      });
+      for (a = 0; a < N; a++) {
+        dx[a] += (AN[G[a]][0] - X[a]) * 0.012;
+        dy[a] += (AN[G[a]][1] - Y[a]) * 0.012;
+        var m = Math.sqrt(dx[a] * dx[a] + dy[a] * dy[a]) || 1;
+        var lim = Math.min(m, temp);
+        X[a] += dx[a] / m * lim; Y[a] += dy[a] / m * lim;
+      }
+      temp *= 0.992;
+    }
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (a = 0; a < N; a++) {
+      if (X[a] < x0) x0 = X[a]; if (X[a] > x1) x1 = X[a];
+      if (Y[a] < y0) y0 = Y[a]; if (Y[a] > y1) y1 = Y[a];
+    }
+    ASPECT = (x1 - x0) / (y1 - y0);
+    for (a = 0; a < N; a++) { X[a] = (X[a] - x0) / (x1 - x0); Y[a] = (Y[a] - y0) / (y1 - y0); }
+  }());
+
+  var PH = [];
+  for (i = 0; i < N; i++) PH.push(rand() * 6.283);
+
+  /* ── painting ──────────────────────────────────────────────────────────── */
+  var cv = document.getElementById("map"), g = cv.getContext("2d");
+  var px = [], py = [], scale = 1, focus = 38, chain = {}, gaps = {};
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function measure() {
+    var r = cv.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr);
+    cv.height = Math.round(r.height * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var pad = Math.min(64, r.width * 0.08);
+    var s = Math.min((r.width - pad * 2) / ASPECT, r.height - pad * 2);
+    var ox = (r.width - s * ASPECT) / 2, oy = (r.height - s) / 2;
+    for (var n = 0; n < N; n++) { px[n] = ox + X[n] * s * ASPECT; py[n] = oy + Y[n] * s; }
+    scale = Math.max(0.7, Math.min(1.45, s / 300));
+  }
+
+  /* the app's own star formula: scale × (1.8 + state) × (0.72 + 0.28 × recall) */
+  function radius(n) {
+    var st = ST[n];
+    var bump = st === 3 ? 2.4 : st === 2 ? 1.5 : 0.7;
+    var recall = st === 3 ? 0.95 : st === 2 ? 0.7 : st === 4 ? 0.35 : st === 1 ? 0.3 : 0.12;
+    return scale * (1.8 + bump) * (0.72 + 0.28 * recall);
+  }
+
+  function paint(t) {
+    var r = cv.getBoundingClientRect(), n, e;
+    g.clearRect(0, 0, r.width, r.height);
+
+    for (e = 0; e < E.length; e++) {
+      var s = E[e][0], d = E[e][1], kind = E[e][2];
+      var lit = kind === 0 && chain[s] && chain[d];
+      g.beginPath(); g.moveTo(px[s], py[s]); g.lineTo(px[d], py[d]);
+      if (lit) { g.strokeStyle = SKY[ST[s]]; g.globalAlpha = 0.6; g.lineWidth = 1.4; }
+      else { g.strokeStyle = "#e9eaf3"; g.globalAlpha = kind === 0 ? 0.10 : 0.05; g.lineWidth = 1; }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+
+    for (n = 0; n < N; n++) {
+      var rad = radius(n), c = SKY[ST[n]], inChain = !!chain[n];
+      var tw = t === null ? 1 : 0.88 + 0.12 * Math.sin(t * 0.9 + PH[n]);
+      g.globalAlpha = inChain ? 1 : 0.4;
+      if (ST[n] !== 0) { g.shadowColor = c; g.shadowBlur = (inChain ? 16 : 8) * tw; }
+      g.fillStyle = c;
+      g.beginPath(); g.arc(px[n], py[n], rad * (inChain ? 1.12 : 1), 0, 6.2832); g.fill();
+      g.shadowBlur = 0;
+    }
+    g.globalAlpha = 1;
+
+    function ring(n, col, extra) {
+      g.strokeStyle = col; g.lineWidth = 1.4; g.globalAlpha = 0.75;
+      g.beginPath(); g.arc(px[n], py[n], radius(n) * 1.8 + extra, 0, 6.2832); g.stroke();
+      g.globalAlpha = 1;
+    }
+    Object.keys(gaps).forEach(function (key) { ring(+key, "#5d6579", 9); });
+    if (focus !== null) ring(focus, SKY[ST[focus]], 7);
+
+    if (focus !== null) {
+      g.font = "500 11.5px 'IBM Plex Sans', system-ui, sans-serif";
+      g.textBaseline = "middle";
+      Object.keys(chain).forEach(function (key) {
+        var n = +key, left = px[n] > r.width * 0.68;
+        g.textAlign = left ? "right" : "left";
+        var tx = px[n] + (left ? -(radius(n) + 8) : (radius(n) + 8));
+        g.lineWidth = 3.4; g.strokeStyle = "rgba(6,7,14,.92)";
+        g.strokeText(T[n], tx, py[n]);
+        g.fillStyle = n === focus ? "#e9eaf3" : (gaps[n] ? "#8b93aa" : "#aab1c6");
+        g.fillText(T[n], tx, py[n]);
+      });
+    }
+  }
+
+  /* ── the reading ───────────────────────────────────────────────────────── */
+  var pName = document.getElementById("pName"),
+      pState = document.getElementById("pState"),
+      pStands = document.getElementById("pStands"),
+      pGap = document.getElementById("pGap");
+
+  function join(list) {
+    if (list.length === 1) return list[0];
+    return list.slice(0, -1).join(", ") + " and " + list[list.length - 1];
+  }
+  function lower(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+
+  function select(n) {
+    focus = n;
+    var anc = ancestors(n), roots = rootGaps(n);
+    chain = {}; gaps = {};
+    chain[n] = 1;
+    anc.forEach(function (a) { chain[a] = 1; });
+    roots.forEach(function (a) { gaps[a] = 1; });
+
+    pName.textContent = T[n];
+    pState.style.color = "var(" + VAR[ST[n]] + ")";
+    pState.firstElementChild.style.background = "var(" + VAR[ST[n]] + ")";
+    pState.lastElementChild.textContent = WORD[ST[n]];
+
+    pStands.textContent = "";
+    if (!into[n].length) {
+      var li0 = document.createElement("li");
+      li0.innerHTML = '<span class="nm">Nothing. This is where the graph starts.</span>';
+      pStands.appendChild(li0);
+    } else {
+      into[n].forEach(function (d) {
+        var li = document.createElement("li"), deep = ancestors(d).length;
+        li.innerHTML = '<i class="pip"></i><span class="nm"></span>' +
+                       '<span class="state"></span><span class="dep"></span>';
+        li.children[0].style.background = "var(" + VAR[ST[d]] + ")";
+        li.children[1].textContent = T[d];
+        li.children[2].textContent = WORD[ST[d]];
+        li.children[2].style.color = "var(" + VAR[ST[d]] + ")";
+        li.children[3].textContent = deep ? deep + " below" : "root";
+        pStands.appendChild(li);
+      });
+    }
+
+    if (roots.length) {
+      pGap.textContent = "You are not failing " + lower(T[n]) + ". You never learned " +
+        join(roots.map(function (a) { return lower(T[a]); })) + ".";
+      pGap.style.color = "var(--ink)";
+    } else if (ST[n] === 0) {
+      pGap.textContent = "Everything underneath " + lower(T[n]) +
+        " is already held. This one is ready to learn.";
+      pGap.style.color = "var(--soft)";
+    } else if (ST[n] === 4) {
+      pGap.textContent = "Nothing underneath is missing. This is fading on its own, and it is due.";
+      pGap.style.color = "var(--soft)";
+    } else {
+      pGap.textContent = "Nothing underneath is missing. Whatever goes wrong here is this " +
+        "concept itself, not its foundations.";
+      pGap.style.color = "var(--soft)";
+    }
+    if (reduced) paint(null);
+  }
+
+  /* ── the census, counted from the graph ────────────────────────────────── */
+  (function census() {
+    var counts = [0, 0, 0, 0, 0];
+    ST.forEach(function (s) { counts[s]++; });
+    var max = Math.max.apply(null, counts), host = document.getElementById("census");
+    [3, 2, 1, 4, 0].forEach(function (s) {
+      var row = document.createElement("div");
+      row.className = "crow";
+      row.innerHTML = '<span class="lbl"></span><span class="bar"><i></i></span><span class="n"></span>';
+      row.children[0].textContent = WORD[s];
+      row.children[1].firstElementChild.style.width = (counts[s] / max * 100).toFixed(1) + "%";
+      row.children[1].firstElementChild.style.background = "var(" + VAR[s] + ")";
+      row.children[2].textContent = counts[s];
+      host.appendChild(row);
+    });
+  }());
+
+  /* ── input ─────────────────────────────────────────────────────────────── */
+  function hit(x, y) {
+    var best = -1, bd = 24 * 24;
+    for (var n = 0; n < N; n++) {
+      var dx = px[n] - x, dy = py[n] - y, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
+  cv.addEventListener("pointerdown", function (ev) {
+    var r = cv.getBoundingClientRect();
+    var n = hit(ev.clientX - r.left, ev.clientY - r.top);
+    if (n >= 0) { select(n); cv.focus(); }
+  });
+  cv.addEventListener("pointermove", function (ev) {
+    var r = cv.getBoundingClientRect();
+    cv.style.cursor = hit(ev.clientX - r.left, ev.clientY - r.top) >= 0 ? "pointer" : "crosshair";
+  });
+  cv.addEventListener("keydown", function (ev) {
+    var k = ev.key;
+    if (k !== "ArrowRight" && k !== "ArrowLeft" && k !== "ArrowUp" && k !== "ArrowDown") return;
+    ev.preventDefault();
+    var step = (k === "ArrowRight" || k === "ArrowDown") ? 1 : -1;
+    select((focus + step + N) % N);
+  });
+
+  var t0 = performance.now();
+  function frame() { paint((performance.now() - t0) / 1000); requestAnimationFrame(frame); }
+  function boot() { measure(); if (reduced) paint(null); }
+
+  window.addEventListener("resize", boot);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot);
+
+  boot();
+  select(38);
+  if (!reduced) requestAnimationFrame(frame);
+
+  /* ── theme ─────────────────────────────────────────────────────────────── */
+  var root = document.documentElement;
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    var st = root.getAttribute("data-theme"), dark;
+    if (st === "dark") dark = true;
+    else if (st === "light") dark = false;
+    else dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+  });
+}());
+</script>

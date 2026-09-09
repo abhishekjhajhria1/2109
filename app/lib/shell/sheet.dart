@@ -146,7 +146,13 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final double maxH = MediaQuery.sizeOf(context).height * 0.9;
+    // **The keyboard, which a sheet anchored to the bottom is otherwise under.**
+    // Nothing in this app took text inside a sheet until the notes editor, so
+    // this was correct and untested at the same time. The panel is lifted by the
+    // inset and its ceiling drops by it, so a tall note still stops short of the
+    // status bar rather than growing behind the keyboard.
+    final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final double maxH = (MediaQuery.sizeOf(context).height - keyboard) * 0.9;
 
     return AnimatedBuilder(
       animation: _c,
@@ -182,60 +188,63 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
       },
       // Built once and slid by the builder — the content does not rebuild per
       // frame of the animation.
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        // A sheet holds itself narrower than a phone on a wide window rather
-        // than stretching a column of prose across it.
-        child: Measured(
-          width: 560,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxH),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: p.surface,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(R.sheet),
-                ),
-                border: p.isDark
-                    ? Border(
-                        top: BorderSide(color: p.rule, width: M.hair),
-                      )
-                    : null,
-                boxShadow: [
-                  BoxShadow(
-                    color: p.isDark
-                        ? const Color(0xB3000000)
-                        : const Color(0x33171A22),
-                    blurRadius: 40,
-                    offset: const Offset(0, -8),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          // A sheet holds itself narrower than a phone on a wide window rather
+          // than stretching a column of prose across it.
+          child: Measured(
+            width: 560,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxH),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(R.sheet),
                   ),
-                ],
-              ),
-              child: Squircle(
-                radius: R.sheet,
-                topOnly: true,
-                child: Column(
-                  key: _panelKey,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _Handle(onDrag: _drag, onRelease: _release),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: EdgeInsets.only(
-                          left: M.margin,
-                          right: M.margin,
-                          top: 4,
-                          bottom: bottomRoom(context),
-                        ),
-                        child: widget.child,
-                      ),
+                  border: p.isDark
+                      ? Border(
+                          top: BorderSide(color: p.rule, width: M.hair),
+                        )
+                      : null,
+                  boxShadow: [
+                    BoxShadow(
+                      color: p.isDark
+                          ? const Color(0xB3000000)
+                          : const Color(0x33171A22),
+                      blurRadius: 40,
+                      offset: const Offset(0, -8),
                     ),
                   ],
                 ),
+                child: Squircle(
+                  radius: R.sheet,
+                  topOnly: true,
+                  child: Column(
+                    key: _panelKey,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _Handle(onDrag: _drag, onRelease: _release),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.only(
+                            left: M.margin,
+                            right: M.margin,
+                            top: 4,
+                            bottom: bottomRoom(context),
+                          ),
+                          child: widget.child,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+            ),
         ),
       ),
     );

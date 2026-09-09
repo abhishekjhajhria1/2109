@@ -41,6 +41,7 @@ import 'screens/you.dart';
 import 'shell/navbar.dart';
 import 'shell/prefs.dart';
 import 'shell/shell.dart';
+import 'shell/target.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -82,14 +83,74 @@ class ConstellationApp extends StatelessWidget {
       // **The settings host is above the theme**, because the theme is one of
       // the settings. It is also above the core, so a re-read never resets which
       // way the reader is looking at their sky.
-      builder: (BuildContext context, Widget? _) =>
-          const SettingsHost(store: FileSettings(), child: _Themed()),
+      builder: (BuildContext context, Widget? _) => const _Overlaid(
+        child: SettingsHost(store: FileSettings(), child: _Themed()),
+      ),
     );
   }
 }
 
-class _Themed extends StatelessWidget {
+/// An [Overlay] over the whole app, and the one thing it is for.
+///
+/// **Text selection handles and the copy menu live in an overlay.** This app
+/// installs no `Navigator` — there are no routes, and sheets are a stack the
+/// shell owns — so nothing provides one for free, and an `EditableText` that
+/// asks for handles without one asserts the moment it takes focus. That was
+/// invisible until the notes editor, because the only text input in the app was
+/// a search box that nobody needs to select inside.
+///
+/// The base entry is built once and told to rebuild when the child changes,
+/// rather than being reconstructed in `build`: `Overlay` reads `initialEntries`
+/// on its first build and ignores every later one, so an entry rebuilt each
+/// frame would silently freeze the whole app at its first frame.
+class _Overlaid extends StatefulWidget {
+  const _Overlaid({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Overlaid> createState() => _OverlaidState();
+}
+
+class _OverlaidState extends State<_Overlaid> {
+  late final OverlayEntry _base = OverlayEntry(
+    opaque: true,
+    maintainState: true,
+    builder: (BuildContext _) => widget.child,
+  );
+
+  @override
+  void didUpdateWidget(_Overlaid old) {
+    super.didUpdateWidget(old);
+    if (widget.child != old.child) _base.markNeedsBuild();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Overlay(initialEntries: <OverlayEntry>[_base]);
+}
+
+class _Themed extends StatefulWidget {
   const _Themed();
+
+  @override
+  State<_Themed> createState() => _ThemedState();
+}
+
+class _ThemedState extends State<_Themed> {
+  /// Where the map should open, when a screen has an opinion.
+  ///
+  /// **Stateful only for this.** The notifier has to outlive a rebuild — the
+  /// palette changes on every brightness flip — and an `InheritedNotifier`
+  /// handed a fresh notifier each time notifies nobody, which is a channel that
+  /// silently never delivers.
+  final ValueNotifier<String?> _mapTarget = ValueNotifier<String?>(null);
+
+  @override
+  void dispose() {
+    _mapTarget.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +178,9 @@ class _Themed extends StatelessWidget {
 
     return Chrome(
       palette: palette,
-      child: CoreHost(
+      child: MapTarget(
+        target: _mapTarget,
+        child: CoreHost(
         loading: ColoredBox(color: palette.ground),
         failed: (BuildContext context, String reason) => _Failed(reason),
         child: (BuildContext context, CoreView view) => Shell(
@@ -136,6 +199,7 @@ class _Themed extends StatelessWidget {
           ],
           build: (BuildContext context, Dest dest) =>
               _Shared(child: _screen(context, dest, view)),
+          ),
         ),
       ),
     );
@@ -244,6 +308,8 @@ Widget _screen(
   Dest.today when !view.today.hasChosenExam => Arrival(
     exams: view.exams,
     names: view.examName,
+    groups: view.examGroup,
+    blurbs: view.examBlurb,
     onChoose: (String exam) => CoreHost.actOn(
       context,
     ).act((brain) => brain.chooseExam(exam, DateTime.now())),
@@ -263,5 +329,13 @@ Widget _screen(
   ),
   Dest.path => PathScreen(view: view),
   Dest.atlas => Atlas(view: view),
-  Dest.you => You(view: view),
+  Dest.you => You(
+    view: view,
+    // The portrait is the reader's own sky, and the place to explore it is one
+    // tap away. Null until the map arrives, and then it is simply a picture —
+    // an affordance that goes nowhere is worse than none.
+    onOpenMap: view.mapArrived
+        ? () => ShellScope.of(context).go(Dest.atlas)
+        : null,
+  ),
 };

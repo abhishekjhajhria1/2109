@@ -1376,3 +1376,488 @@ is worse than one that suggests nothing. Three tests pin this —
 `a_day_taken_out_and_put_back_starts_again_rather_than_resuming`.
 
 **See:** `crates/core/src/projection/companion.rs`, `promised`; ADR-0035.
+
+### The Atlas contour radii are `_spacing * 1.9`, not `_spacing`
+**Looks like:** two magic multipliers where the layout already publishes the
+distance between two places. Somebody will "simplify" them to `_spacing`.
+**Actually:** `_spacing` is the radius of the ground one place *owns* in the
+sunflower, not the distance to its nearest neighbour. A sunflower is laid out so
+each point owns a disc of `_spacing`, which puts two neighbours roughly
+`1.85 x _spacing` apart. Drawn at the spacing, the ground around adjacent
+concepts does not meet and the map draws as detached foam instead of as land.
+**If you change it:** every district becomes a cluster of separate bubbles and
+nobody can tell why, because both numbers look right.
+**See:** `contourReach` / `shoreReach` in `app/lib/design/cartography.dart`,
+ADR-0036.
+
+### The Atlas draws terrain as contour lines and fills nothing
+**Looks like:** a filled shape would be simpler, faster and more solid-looking.
+Two earlier versions did exactly that.
+**Actually:** filled discs unioned around each concept carry the same
+information and read as **fog**. Contour lines stay crisp at every zoom, and
+their spacing carries the gradient for free — close together is a steep edge,
+far apart is a plain. It is also why the map survives being pulled right out:
+a fill at that scale is a grey smear, and lines are still lines.
+**If you change it:** the screen goes back to looking like cotton wool, which
+is the specific thing the user rejected twice.
+**See:** `_paintGround` in `app/lib/design/lenses.dart`, ADR-0036.
+
+### An Atlas place dot does not scale with the zoom
+**Looks like:** everything else on the canvas is under a zoom factor and the
+pins are not, so they must have been missed.
+**Actually:** a pin on a map is a constant size however far out you pull. The
+land scales, the labels scale, the pin does not — because it is not a piece of
+territory, it is a mark saying *something is here*. Scaled with the zoom, every
+place is sub-pixel at the one zoom the map opens at.
+**If you change it:** the map opens looking empty.
+**See:** `placeRadius` in `app/lib/design/lenses.dart`.
+
+### The helix yaw is clamped to about 54 degrees and cannot be spun freely
+**Looks like:** an arbitrary limit on a rotation that would be more fun without
+one.
+**Actually:** the strands stand in a **row**. At a right angle the row is
+edge-on and six domains collapse into one column — a view of nothing, one flick
+away, with no obvious way back. The clamp is the same decision as the pitch
+clamp and for the same reason.
+**If you change it:** a normal drag lands the reader on a single vertical line
+and the lens looks broken.
+**See:** `_swing` in `app/lib/screens/atlas.dart`, ADR-0036.
+
+### `AppRow` takes a `fill` colour and exactly one caller passes it
+**Looks like:** an unused parameter that should be deleted.
+**Actually:** the Atlas toolbar is a glass group, and a row painting `surface`
+inside it fills the glass in with an opaque rectangle. The blur is still
+computed and is still costing a render pass; it just cannot be seen. That is the
+quietest way a glass surface stops being one.
+**If you change it:** the toolbar looks like a plain panel and nobody can say
+why the frame budget went up.
+**See:** `_Glass` in `app/lib/screens/atlas.dart`.
+
+### `brain_map_edges` takes no clock and every neighbour of it does
+**Looks like:** an oversight. Every other query on the boundary takes `now_ms`,
+so somebody will add it "for consistency".
+**Actually:** the shape of a syllabus is not a fact about a moment. A `Now`
+parameter on this would be a lie about what the answer depends on, and it would
+make a caller believe the edges can change under them between two renders.
+**If you change it:** every surface starts re-fetching a constant on a timer.
+**See:** ADR-0038.
+
+### `wire::map_edges` serializes the same DTO the content bundle deserializes
+**Looks like:** a struct doing two unrelated jobs, begging to be split into an
+ingest type and a wire type.
+**Actually:** the call exists *because* a surface had begun parsing content
+bundles itself, which made it a second reader of a format the core owns. Giving
+that surface a differently-shaped answer would have recreated the same problem
+one layer along, in a place nobody would look. One struct is the guarantee that
+the two spellings cannot drift.
+**If you change it:** the bug comes back and is harder to see.
+**See:** `EdgeDto` in `crates/wire/src/lib.rs`, ADR-0038.
+
+### Today composes the diagnosis sentence itself, and I-9 says surfaces do not
+**Looks like:** a straight violation of "every string arrives already worded
+from the core".
+**Actually:** a stated exception, not a precedent. `Companion` has no notice for
+this yet; every *name* in the sentence is the core's; and the shape is fixed so
+it cannot drift into a judgement about the person. It is written down here and
+in ADR-0038 so it gets moved rather than copied.
+**If you change it:** nothing, if you are moving it into `Companion`. That is
+the intended repair.
+**See:** `_Diagnoses` in `app/lib/screens/today.dart`.
+
+### `_Themed` is a StatefulWidget and nothing in it appears to need state
+**Looks like:** a stateless widget somebody upgraded for no reason - it reads a
+palette and returns a tree.
+**Actually:** it owns the `MapTarget` notifier, and that notifier has to survive
+a rebuild. The palette changes on every brightness flip, and an
+`InheritedNotifier` handed a *fresh* notifier each build notifies nobody - a
+channel that silently never delivers, with no error anywhere.
+**If you change it:** tapping a missing foundation on Today opens the Atlas on
+whatever it was already showing, and only sometimes.
+**See:** `app/lib/shell/target.dart`, ADR-0038.
+
+### The seeded-log example asserts before it writes
+**Looks like:** a redundant check - it just built the ops, of course they are
+there.
+**Actually:** the whole value of a fixture is that the state is in it. A seeder
+that silently emits a log *without* the diagnosis sends the next person hunting
+through a screen for a bug that is in the fixture, and that is a very long
+afternoon.
+**If you change it:** you will find out the hard way, once.
+**See:** `crates/store/examples/seed_a_log.rs`, ADR-0038.
+
+### Path measures every row with a `TextPainter` instead of using a row height
+**Looks like:** an expensive layout pass where `56 * scale` would do, and a
+`TextPainter` allocated per row on top of it.
+**Actually:** a fixed row height has to fit the worst case - a two-line title
+with a subline at 200% - so every short row pays for the longest one and the
+screen goes back to nine concepts on a phone. It is also the only version that
+cannot overflow: `56 * scale` clipped a wrapped title by three pixels at 200%,
+which the camera caught and no assertion could.
+**If you change it:** the screen loses half its density, or it overflows at a
+text size you did not test at.
+**See:** `_Layout.lay` in `app/lib/screens/path.dart`, ADR-0039.
+
+### `_Stop` carries its own subtitle instead of the label widget building one
+**Looks like:** state duplicated onto a model that already has the entry it
+could compute from.
+**Actually:** the layout has to know whether a row has a second line *before*
+any widget for that row exists, because it is measuring heights. Two places
+deciding whether a row has a subtitle is two places that will eventually
+disagree, and the symptom is a row clipped by exactly one line.
+**If you change it:** rows with sublines clip, intermittently, depending on
+which branch of `_subtitle` they took.
+**See:** `_subtitle` in `app/lib/screens/path.dart`.
+
+### Path's waiting section is dotted rather than a lighter solid line
+**Looks like:** a dashed line where an opacity change would be simpler and would
+reuse the existing paint.
+**Actually:** a lighter line is a line somebody has to compare against another
+line to read, and there is no other line on screen once you have scrolled past
+the boundary. A dotted line is unambiguous at a glance and it survives
+greyscale, which two values of grey do not (I-35).
+**If you change it:** the horizon stops being readable exactly when the reader
+has scrolled to where it matters.
+**See:** `_dotted` in `app/lib/screens/path.dart`, ADR-0039.
+
+### `SkyView` fills its own background with `ground` on every paint
+**Looks like:** a redundant full-size `drawRect`. Every caller already sits on
+the ground, and the app root is a `ColoredBox(ground)`.
+**Actually:** a glowing star is drawn with a `MaskFilter.blur`, and a blur in a
+`CustomPainter` samples the **layer**, not this painter's own output - the same
+hazard `_paintFade` records for blend modes. Inside a scroll view, with nothing
+opaque underneath, the glow pulled in content scrolled past the viewport and
+smeared a ghost of it across the sky. It is **dark-only** (`glow` is 0 in light)
+and it showed up in a golden and never on a device.
+**If you change it:** a faint mirror of the screen's own text appears at the top
+of You, in dark, and you will not reproduce it by looking at a phone.
+**See:** `_paintDust` in `app/lib/design/sky.dart`, ADR-0040.
+
+### The sky's dust draws even when there are stars
+**Looks like:** an empty state that forgot to turn itself off - the function was
+literally called `_paintEmpty`.
+**Actually:** the dust is **not concepts** and never becomes any; it is the
+ground the map is drawn on, and there is no reason for ground to appear only
+when nothing is on it. Drawn only when the sky was empty, a reader with four lit
+concepts got four dots in a void, which reads as a rendering fault rather than
+as a beginning. It is fainter than any real star at any temperature, so nothing
+in it can be mistaken for something known.
+**If you change it:** every early reader's sky looks broken, on Today as well as
+on You.
+**See:** `_paintDust` in `app/lib/design/sky.dart`, ADR-0040.
+
+### You reads held-vs-total from `roadmap`, not from the census it sits under
+**Looks like:** reaching past the data already on screen. The census is right
+there and sums to the same number.
+**Actually:** it sums to the same number *today*, because the census happens to
+cover exactly the syllabus. Path states the same quantity from `roadmap`, and
+two screens computing one fact two ways is how they drift - silently, and in a
+direction nobody notices until a reader reports that two screens disagree.
+**If you change it:** nothing, until the census stops covering the syllabus
+exactly, and then two screens argue.
+**See:** `_held` in `app/lib/screens/you.dart`, ADR-0039, ADR-0040.
+
+### `AppRow.subtitleLines` exists and exactly one caller passes it
+**Looks like:** a parameter added for one screen, which every guide says to
+inline back into that screen.
+**Actually:** a subline is normally a secondary fact, and rows scan better when
+every one is the same height - which is why the default is 1 and why it should
+stay. The exception is a row whose subline **is** the content: on day one the
+curator's sentence about a roadmap is the thing somebody chooses on, and at one
+line a third of them ended in "a process that can b…". Truncating that to keep
+rows even is tidiness beating the reason the screen exists.
+**If you change it:** the roadmap picker goes back to truncating the only line
+on it that answers the question it asked.
+**See:** `_Shelf` in `app/lib/screens/arrival.dart`, ADR-0041.
+
+### `CoreView.examBlurb` returns empty instead of falling back to the id
+**Looks like:** an inconsistency. `nameOf`, `examName` and `examGroup` all fall
+back to something rather than to nothing.
+**Actually:** those fall back because an id on screen is *obviously* a missing
+name, and a reader can tell. A missing **sentence** is different - there is
+nothing an id could stand in for, and a row is better with one line than with
+`quiet` printed under its title as though that were a description.
+**If you change it:** every roadmap whose bundle has no blurb gets its own id as
+its description, on the first screen anybody sees.
+**See:** `app/lib/core/view.dart`, ADR-0041.
+
+### The arrival search matches the blurb as well as the name
+**Looks like:** scope creep on a search that was deliberately a plain name
+match, and a step toward the fuzzy matching ADR-0031 argues against.
+**Actually:** it is still an exact substring match, just over more authored
+text. It is there because most words only exist in the blurb - somebody looking
+for "algorithms" wants Theory of DSA, and no roadmap has that word in its name.
+Nothing about it is a guess, which is the property ADR-0031 actually protects.
+**If you change it:** the search silently stops finding two thirds of what
+people type.
+**See:** `_matching` in `app/lib/screens/arrival.dart`, ADR-0041.
+
+### The review answer grows with a `heightFactor` instead of just fading in
+**Looks like:** an `Align` wrapping a `ClipRect` where an `Opacity` would do,
+and the opacity is right there beside it already doing the fade.
+**Actually:** the card is centred in the space it has, so the *height* of the
+answer decides where the question sits. Fading a full-height answer in makes the
+question jerk upward the instant it enters the tree. Growing the height on the
+same curve as the fade makes the settle read as the card opening.
+**If you change it:** the question jumps by roughly half the answer's height,
+every single reveal, on the screen with the most minutes in it.
+**See:** `_Card` in `app/lib/screens/review.dart`, ADR-0042.
+
+### The maths notation script names its multiplication sites instead of matching
+**Looks like:** five hardcoded strings where ` x ` -> ` × ` would do the lot.
+**Actually:** `If -1 < x < 0, how do x, x^2 and x^3 compare?` contains ` x ` and
+it is a **variable**. A blind replacement turns a real card into nonsense, and
+nothing in either test suite reads card prose for sense - it would have shipped.
+The script refuses to write if a named site has moved, so the failure is loud
+rather than silent.
+**If you change it:** you corrupt content, which is the moat, and no test
+notices.
+**See:** ADR-0042. The script lives with that ADR rather than in the repo,
+because it is a one-time conversion and a permanent copy invites a second run.
+
+### Content carries Unicode superscripts, not `^`, and nothing enforces it
+**Looks like:** an inconsistency waiting to happen - the next author will type
+`x^2` because that is what a keyboard does.
+**Actually:** it *is* waiting to happen. All twenty-one sites were in
+`gmat-quant.json`, the only bundle with algebra in it; the other twenty-six
+roadmaps are prose. There is **no lint** over the content for this yet, so a new
+maths bundle will arrive with carets and render as source code on the largest
+text in the app.
+**If you change it:** nothing today. Write the lint.
+**See:** ADR-0042.
+
+### `Roadmap::next` filters on `is_unlearned`, not `is_actionable`
+**Looks like:** two predicates that mean the same thing, one of which should be
+deleted.
+**Actually:** they answer different questions. `is_actionable` means *nothing
+underneath is missing*, which is as true of a concept somebody mastered a month
+ago as of one they have never opened - and Path's **Ready now** band is right to
+show both, because that band is the whole route. `is_unlearned` additionally
+excludes `Mastered`, and it exists because `next_to_learn` feeds a heading on
+the home screen that says **Next**. Telling somebody to go and learn what they
+hold is a false claim on the first screen they see.
+**If you change it:** Today offers mastered concepts as things to learn, and it
+looks like a content problem rather than a scheduling one.
+**See:** `crates/core/src/roadmap.rs`, ADR-0043.
+
+### Today filters `Next` against the diagnosis, on the surface
+**Looks like:** business logic in a widget, which this codebase otherwise
+refuses - the core owns all logic and surfaces own none.
+**Actually:** the core cannot know what else this screen is showing. Two answers
+to two different questions have to be reconciled by whoever asked both, and no
+other surface draws these two lists together. Without it, one screen names
+"Factors and multiples" twice and "Integers" twice in adjacent blocks, which
+reads as a bug and spends the best space on the screen repeating itself.
+**If you change it:** the duplication comes back, and only when a diagnosis is
+present - so it will be seen by readers and not by whoever is testing.
+**See:** `_next` in `app/lib/screens/today.dart`, ADR-0043.
+
+### Every segmented control on You carries a caption, even the obvious ones
+**Looks like:** noise. *Automatic / Light / Dark* plainly means theme, so the
+`THEME` label above it is redundant and somebody will delete it for cleanliness.
+**Actually:** six of these sat under two headings with no labels at all, and
+only that one was guessable. *Constellation / Stellar stream* said nothing about
+what it applied to; *Plain / Warm / Roast* said nothing about what it changed;
+*10 / 25 / 45 min* gave no unit of what. Labelling five and leaving the sixth
+bare is worse than labelling all six - the reader then has to work out which
+controls explain themselves and which do not.
+**If you change it:** the screen goes back to being a column of anonymous pills,
+which is the thing `taste` calls mystery meat.
+**See:** `_Field` in `app/lib/screens/you.dart`, ADR-0044.
+
+### Every concept in `skills.json` is weighted `core` with `papers_in_ten: 8`
+**Looks like:** a copied constant that nobody thought about, and a syllabus
+overlay doing no work.
+**Actually:** these are short roadmaps - seven or eight concepts - where
+everything genuinely is essential, and a uniform weight is the honest
+description of that. It stops being honest the moment one of them grows
+optional material, and there is nothing that will tell you when that happens.
+**If you change it:** nothing today. But if you add a ninth concept to one of
+these that is genuinely nice-to-have, give the whole roadmap real weights rather
+than adding one more `core`.
+**See:** `content/skills.json`, ADR-0045.
+
+### A *missing* explanation is legal; a *blank* one is refused
+**Looks like:** an inconsistency in validation - why refuse `"   "` and allow
+the field to be absent?
+**Actually:** absent means "written before explanations existed", which is true
+of 244 concepts and must keep loading (ADR-0034). Blank means somebody wrote the
+field and left it empty, which is a mistake worth catching. The consequence is
+that **no test can see the 244 missing ones**, so the gap is invisible to CI and
+only visible by opening a sheet.
+**If you change it:** make it a per-bundle opt-in rather than a global switch,
+or every old bundle stops loading at once.
+**See:** `crates/wire/tests/bundles.rs`, ADR-0045.
+
+### The map's ladder rung uses `ExamsChosen`, not `ConceptsLit`
+**Looks like:** the odd one out. Three rungs count lit concepts and the map -
+the most map-like feature of all - does not.
+**Actually:** it did, twice, and both numbers were chosen when the Atlas drew
+only *touched* concepts. ADR-0036 made it draw the whole syllabus, so there is a
+world to look at the moment a roadmap is in scope and nothing to wait for. A
+reader who had just chosen a syllabus was being told there was no map of it.
+**If you change it:** the Atlas disappears for the first several sessions, which
+is what it did before, and the tab reappearing later looks like a bug.
+**See:** `LADDER` in `crates/core/src/projection/readiness.rs`, ADR-0046.
+
+### `_triggerWords` branches on the count for `exams_chosen`
+**Looks like:** a needless conditional - the string used to be one line.
+**Actually:** two rungs use this trigger now (the map at one roadmap, subject
+filters at two) and the fixed string said "with a second exam" for both. The
+map's receipt then named a condition the reader had not met, on the screen whose
+entire job is being honest about what the app decided and why.
+**If you change it:** *What arrived* lies about one of the two.
+**See:** `app/lib/screens/you.dart`, ADR-0046.
+
+### `_frame` caps zoom at 2.4, not at 1
+**Looks like:** an arbitrary number, and one that seems to allow zooming past
+"the whole world fits".
+**Actually:** it was 1.1, and a nine-concept roadmap needs about 1.4 to fill a
+phone - so a short roadmap drew as a blob in the corner with the rest of the
+window empty. The `_home` floor already refuses to frame a rect smaller than
+about twenty places across, so there is nothing here for a low cap to protect
+against.
+**If you change it:** short roadmaps look broken, and only short ones, so it
+survives every test on the shipped 338-concept world.
+**See:** `_frame` in `app/lib/screens/atlas.dart`, ADR-0047.
+
+### The share card is saved to a file rather than handed to a share sheet
+**Looks like:** a half-finished feature - the row says "Save the image" where it
+obviously wants to say "Share".
+**Actually:** a system share sheet needs a platform channel per OS and this
+project has none yet. Writing the PNG is the half that works today and is
+honest about what it does; the share-sheet call is one line on top of it when
+the channel exists. Naming the row "Share" before that would be the app claiming
+something it cannot do.
+**See:** `writeShareImage` in `app/lib/sheets/share.dart`, ADR-0047.
+
+### `#[allow(...)]` goes ABOVE `#[no_mangle]`, never between it and the fn
+**Looks like:** attribute order is cosmetic, and grouping the allow with the
+signature reads better.
+**Actually:** `crates/ffi/tests/header.rs` arms on a line equal to
+`#[no_mangle]` and then reads the *next* line for the signature. Anything in
+between makes the export invisible to the checker, which then reports the
+function as "declared in the header but not exported" - a link error that does
+not exist. It cost one debugging cycle to find.
+**If you change it:** the header test fails and blames the header.
+**See:** `brain_highlight_added_op` in `crates/ffi/src/lib.rs`, ADR-0048.
+
+### `Session::notes()` exists and, for a long time, did not
+**Looks like:** an ordinary accessor, one of several.
+**Actually:** it is the reason the entire second-brain half of this product was
+invisible. `Notes` - backlinks, unresolved links, block order, tags - was folded
+on every op from the day it was written and had no accessor, so no wire function
+could exist, so no surface could show a note. Four such holes were found in one
+week; when adding a projection, **add the accessor, the wire function and a test
+in the same change**, or the work is invisible and nothing fails.
+**See:** ADR-0048.
+
+### `markdown::Line.text` is not the source line, and `BlockUpserted` has no kind
+**Looks like:** `Line.text` is the block's markdown, so storing it in
+`BlockUpserted.text` — a field documented as *"the markdown source"* — is the
+obvious thing.
+**Actually:** `parse` **removes the marker that identified the block**. `# Bayes`
+becomes a `Heading(1)` whose text is `Bayes`; `- prior` becomes a `Bullet` whose
+text is `prior`. The op carries no kind, so nothing can put the marker back. A
+note stored that way comes back from the log with every `#`, `- ` and `> ` gone
+— all the words present, all the blocks present, all the links and tags and
+backlinks correct, and the document ruined.
+**Why nothing caught it for months:** every test wrote a paragraph, and for a
+paragraph the stripped text and the source line are the same string.
+**Now:** `Line` carries `source` as well as `text`, `blocks::reconcile` stores
+and matches on `source`, and `Page::source()` joins them back into a document.
+Store `line.source`, never `line.text`.
+**See:** invariant I-46, ADR-0050.
+
+### A sheet with a text field in it needs the keyboard inset, and an Overlay
+**Looks like:** `Sheet` was fine — it had shipped for months.
+**Actually:** it is anchored to `bottom: 0`, so the keyboard covers it, and
+nothing in this app took text inside a sheet until the notes editor. It was
+correct and untested at the same time. Separately, text selection handles and
+the copy menu live in an `Overlay`; this app installs no `Navigator`, so nothing
+provides one, and an `EditableText` that asks for handles without one **asserts
+the moment it takes focus** — in the app and in every widget test that mounts
+the screen.
+**Now:** `Sheet` pads by `MediaQuery.viewInsetsOf(context).bottom` and drops its
+ceiling by the same amount; `main.dart` installs one `Overlay` over the whole
+app; and `Writing` asks `Overlay.maybeOf` and degrades to a field with no
+handles rather than crashing when mounted bare by a test or the camera.
+**See:** ADR-0050.
+
+### A permission grant arrives after the finger has lifted
+**Looks like:** the natural thing to do when the microphone is allowed is to
+start listening, since that is what the reader was trying to do.
+**Actually:** the dialog goes up while a finger is on a hold-to-talk button and
+is answered *after* that finger has lifted. Starting on the grant opens the
+microphone with nobody holding anything down and nothing on screen to stop it —
+on a real device the status bar lights up and the app has no way to say why.
+**Now:** `Speech.kt` sends `granted` and stops there; `Dictation` has an
+`allowed` state and the sheet says "Allowed. Hold the button and talk." The
+first press asks, the second one talks.
+**See:** `app/test/voice_test.dart::a grant does not open the microphone`,
+ADR-0051.
+
+### `SpeechRecognizer.isRecognitionAvailable` lies on Android 11 and up
+**Looks like:** a phone with no speech recogniser, so the feature is not offered.
+**Actually:** package visibility. Without a `<queries>` entry for
+`android.speech.RecognitionService` the app is not allowed to *see* a perfectly
+good recogniser, and the failure is a button that is simply never drawn, with
+nothing in the log to say why.
+**See:** `app/android/app/src/main/AndroidManifest.xml`, ADR-0051.
+
+### A field the core drops cannot be checked by comparing through the core
+**Looks like:** `dumped_bundles.rs` loads the database's bundles and the files'
+bundles through `load_content` and compares concepts, cards and edges. Thorough,
+and green.
+**Actually:** an exam's `name`, `blurb` and `group` are dropped at load on
+purpose — the core renders nothing, so a display string it merely carried around
+would be a second source of truth. Every surface reads them straight from the
+bundle. So a comparison made *through the core* is structurally blind to them,
+and no amount of care in those assertions would ever have helped.
+`group` — the shelf a roadmap is filed under — was missing from the `exam` table
+entirely: absent from the schema, written by neither `seed.py` nor `push.py`,
+emitted by `bundle_json` never. All three existing checks passed while a
+database-fed build filed all 38 roadmaps under "More".
+**Now:** the column exists, both writers send it, the view emits it, and
+`the_fields_the_core_drops_survive_the_database_anyway` compares those three
+fields as **raw JSON**, deliberately not through the core. The general rule: when
+the core discards something on purpose, that is precisely the thing a
+core-level test can never check for you.
+**See:** `crates/wire/tests/dumped_bundles.rs`, `db/schema.sql`,
+`docs/runbooks/content-database.md`.
+
+### `information` weights four concepts that `curious.json` declares
+**Looks like:** a roadmap in `hard-won.json` reaching into another bundle, and
+`curious.json` losing the property that made it the curious half — "in every
+graph and in nobody's syllabus".
+**Actually:** the alternative is illegal. `no_two_concepts_are_called_the_same
+_thing` refuses a second concept called Compression, Information, Encryption or
+Error correction, and it refuses it for a real reason: two stars with one name
+split a reader's history between them depending on which roadmap they chose. A
+concept is global (ADR-0003), so a second roadmap that wants one **overlays**
+it. `lld` and `hld` have weighted `tech/dsa/complexity` this way since they were
+written.
+What actually made `curious.json` the curious half is that it ships **no `exams`
+block of its own**, and that is still true — the overlay lives in the file that
+wanted it. The comment in `_bundledContent` was corrected rather than left
+standing.
+**If you change it:** duplicating the four concepts into `tech/info/…` fails the
+title test immediately; renaming the originals orphans every op that mentions
+them, which is unrecoverable because content is not versioned per user.
+**See:** `content/hard-won.json`, `content/curious.json`, ADR-0052.
+
+### Two roadmaps got longer without anyone editing them
+**Looks like:** `net` and `cs` changed their Path ordering, and nothing in
+`roadmaps.json` or `skills.json` was touched.
+**Actually:** `hard-won.json` adds `requires` edges that point *into* those
+bundles — `tech/net/dns` requires `tech/diag/name-resolution`, `tech/net/tls`
+requires `tech/diag/tls-debug`, `tech/cs/encoding` requires
+`tech/edges/unicode`, `tech/linux/processes` requires `tech/diag/processes`.
+That is deliberate: knowing what DNS is comes before debugging it, and the graph
+is one graph, not one per bundle.
+The consequence is that **a bundle can change another bundle's roadmap**, and
+the only thing that will tell you is the learning order. `everything_this_build
+_ships_loads_as_one_graph` checks the union is still acyclic; nothing checks
+that an ordering you liked survived.
+**If you change it:** dropping those edges makes each roadmap self-contained and
+makes the graph a worse map, which is the thing the product is for.
+**See:** `content/hard-won.json`, `crates/wire/tests/bundles.rs`, ADR-0052.

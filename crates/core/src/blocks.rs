@@ -150,7 +150,11 @@ pub fn reconcile(
     // exists to prevent, and it is only prevented by refusing to go backwards.
     let mut cursor = 0usize;
     for (new_at, text) in incoming.iter().enumerate() {
-        let text = &text.text;
+        // **The source line, not the stripped text.** A block is stored as it
+        // was typed so that a note survives the round trip through the log; a
+        // comparison against the stripped text would match `# Ratios` to a
+        // paragraph reading `Ratios` and quietly demote the heading.
+        let text = &text.source;
         if let Some(old_at) = (cursor..existing.len()).find(|at| existing[*at].text == *text) {
             matched[new_at] = Some(old_at);
             taken[old_at] = true;
@@ -179,7 +183,8 @@ pub fn reconcile(
         let to = gap_end.unwrap_or(existing.len());
 
         for old_at in from..to {
-            if !taken[old_at] && same_paragraph(&existing[old_at].text, &incoming[new_at].text)
+            if !taken[old_at]
+                && same_paragraph(&existing[old_at].text, &incoming[new_at].source)
             {
                 matched[new_at] = Some(old_at);
                 taken[old_at] = true;
@@ -199,7 +204,7 @@ pub fn reconcile(
             continue;
         }
         if let Some(old_at) = (0..existing.len())
-            .find(|at| !taken[*at] && existing[*at].text == incoming[new_at].text)
+            .find(|at| !taken[*at] && existing[*at].text == incoming[new_at].source)
         {
             matched[new_at] = Some(old_at);
             taken[old_at] = true;
@@ -256,12 +261,12 @@ pub fn reconcile(
         match matched[new_at] {
             Some(old_at) => {
                 let was = &existing[old_at];
-                if was.text != line.text || was.order != order || was.parent != parent {
+                if was.text != line.source || was.order != order || was.parent != parent {
                     changes.push(Change::Upsert {
                         block: was.id.clone(),
                         parent,
                         order,
-                        text: line.text.clone(),
+                        text: line.source.clone(),
                     });
                 }
             }
@@ -269,7 +274,7 @@ pub fn reconcile(
                 block: ids[new_at].clone(),
                 parent,
                 order,
-                text: line.text.clone(),
+                text: line.source.clone(),
             }),
         }
     }
@@ -293,7 +298,12 @@ mod tests {
     fn flat(texts: &[&str]) -> Vec<Line> {
         texts
             .iter()
-            .map(|text| Line { kind: Kind::Paragraph, text: (*text).to_owned(), depth: 0 })
+            .map(|text| Line {
+                kind: Kind::Paragraph,
+                text: (*text).to_owned(),
+                source: (*text).to_owned(),
+                depth: 0,
+            })
             .collect()
     }
 
@@ -445,7 +455,7 @@ mod tests {
 
         assert_eq!(
             after.iter().map(|b| b.text.as_str()).collect::<Vec<_>>(),
-            incoming.iter().map(|line| line.text.as_str()).collect::<Vec<_>>()
+            incoming.iter().map(|line| line.source.as_str()).collect::<Vec<_>>()
         );
         assert!(
             reconcile(&after, &incoming, minter()).is_empty(),

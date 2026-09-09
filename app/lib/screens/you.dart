@@ -1,11 +1,52 @@
 /// You: the person, and the switches.
 ///
-/// The order is the argument, and it is the one from the phone design: your
-/// standing, then your sky, then what the app decided to show you and why, then
-/// the exams it is all for. What is deliberately **not** here is a level, a
-/// rank, a score, a badge shelf, or a comparison against another person — this
-/// product refuses those permanently, and You is the screen where a lesser app
-/// would have grown them.
+/// The order is the argument: your standing, then your rhythm, then how the app
+/// looks and speaks, then your data. What is deliberately **not** here is a
+/// level, a rank, a score, a badge shelf, or a comparison against another
+/// person — this product refuses those permanently, and You is the screen where
+/// a lesser app would have grown them.
+///
+/// ## The sky is the portrait
+///
+/// The screen is called You and it was ninety percent switches: a census strip,
+/// one figure, and then six equally-loud headings over five groups of pills.
+/// Nothing on it was *the person*.
+///
+/// So it opens with **this reader's own sky** — every star a concept they have
+/// actually touched, at the temperature the core reports. It is the same
+/// drawing Today puts in an 84pt band, given the room to be a portrait instead
+/// of a mood, and it is the one place in the app where the picture is of the
+/// reader rather than of the syllabus. Nothing about it is invented: an empty
+/// sky on day one is an honest empty sky.
+///
+/// ## The percentage went
+///
+/// It said `2%` over `of your syllabus held`, and a percentage of a person is a
+/// **score** — the thing this file's own header refuses, three lines up from
+/// where it was drawn. It is now `3 of 48 held`, which is the same fact, cannot
+/// be compared to anybody, and matches how Path states the same quantity
+/// (ADR-0039). One number, one spelling, two screens.
+///
+/// ## Every control says what it sets
+///
+/// Six segmented pickers sat under two headings with **no labels at all**.
+/// *Automatic / Light / Dark* is guessable. *Constellation / Stellar stream*
+/// is not — nothing on the screen said it was about the sky, or that there was
+/// a sky it applied to. Neither is *Plain / Warm / Roast*, or a row of
+/// *10 / 25 / 45 min* with no unit of what.
+///
+/// That is mystery meat: a control whose meaning is a puzzle, which `taste`
+/// names as a failure mode and which this screen had six of. Every one now
+/// carries a caption naming what it changes, and the two whose *consequence*
+/// is not obvious carry a second line saying what picking it does.
+///
+/// ## Four groups, not seven
+///
+/// Every heading was `Typo.title` in the display face, so seven things were
+/// equally loud and nothing led. They are now four, and they are grouped by what
+/// a thing *is*: what you told us about your life, how the app looks and
+/// speaks, and your data. Fewer ideas, in the order somebody would look for
+/// them.
 ///
 /// **What arrived is a receipt, not a store.** A system that decides what you
 /// see owes you the list of what it decided and a switch to overrule it — so the
@@ -25,85 +66,282 @@ import '../core/view.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
+import '../design/sky.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
+import '../sheets/exam_day.dart';
+import '../sheets/notes.dart';
+import '../sheets/roadmaps.dart';
+import '../sheets/share.dart';
 import '../shell/prefs.dart';
 import 'today.dart' show Census;
 
 /// The fourth destination. Present from day one, once an exam is chosen.
 class You extends StatelessWidget {
-  const You({super.key, required this.view});
+  const You({super.key, required this.view, this.onOpenMap});
 
   /// Everything the core currently says.
   final CoreView view;
+
+  /// Opens the Atlas. Null before the map has arrived, and then the portrait is
+  /// simply a picture.
+  ///
+  /// **A door rather than a poster.** The sky here is the reader's own, and the
+  /// place to actually explore it is one tap away — Today's band already works
+  /// exactly this way, so a sky that did nothing on the one screen it fills
+  /// was the odd one out.
+  final VoidCallback? onOpenMap;
 
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     final TodayView today = view.today;
 
+    final double top = MediaQuery.paddingOf(context).top;
+    // A portrait, not a map: tall enough to be a picture of somebody and short
+    // enough that the first switch is still reachable without scrolling far.
+    // **Never scaled by the reader's type size** — the sky is a picture, and two
+    // people at different text sizes must see the same one.
+    final double skyHeight = MediaQuery.sizeOf(context).height * 0.22;
+
     return CustomScrollView(
       slivers: [
+        // The reader's own sky, full-bleed and above the safe area, because a
+        // portrait that stops at the status bar is a picture in a box. It fades
+        // into the ground over its last quarter, which is what lets it be
+        // full-bleed with no radius and still not end in a hard edge.
+        SliverToBoxAdapter(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onOpenMap,
+            child: SizedBox(
+              height: skyHeight + top,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  SkyView(
+                    nodes: view.nodes,
+                    tuning: SkyTuning.portrait,
+                    style: SettingsHost.skyOf(context),
+                    fadeBottom: true,
+                  ),
+                  // The title sits on the picture rather than above it, over a
+                  // vignette in the ground's own colour — which is what keeps it
+                  // legible on the day a mastered star, the one temperature that
+                  // glows, lands directly behind the word. The strip ignores
+                  // pointers, so nothing about the sky underneath changes.
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: EdgeInsets.only(
+                          left: M.margin,
+                          right: M.margin,
+                          top: top + 12,
+                          bottom: 22,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: <Color>[
+                              p.ground,
+                              p.ground.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                        child: Text(
+                          'You',
+                          style: Typo.hero(context).copyWith(color: p.ink),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         SliverToBoxAdapter(
           child: Measured(
             child: Padding(
               padding: EdgeInsets.only(
                 left: M.margin,
                 right: M.margin,
-                top: MediaQuery.paddingOf(context).top + 12,
                 bottom: bottomRoom(context),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('You', style: Typo.hero(context).copyWith(color: p.ink)),
-                  const SizedBox(height: 20),
                   // Standing: the sky counted. Not a claim the surface
-                  // composed.
+                  // composed — and it sits directly under the picture it is
+                  // counting, which is the only place it reads as a caption
+                  // rather than as a scoreboard.
                   Census(census: today.census),
-                  const SizedBox(height: 18),
-                  // **One figure, where there were three statements of the same
-                  // fact.** The census above already says how many concepts are
-                  // mastered and how many encoded; `concepts lit` was that sum
-                  // restated, and `held` was the first of them restated again as
-                  // a fraction. What the census genuinely cannot say is how much
-                  // of the *syllabus* that adds up to, so that is what stays.
-                  Figure(
-                    value: '${(today.mastered * 100).round()}%',
-                    label: 'of your syllabus held',
+                  const SizedBox(height: 10),
+                  Text(
+                    _held(view.roadmap),
+                    style: Typo.body.copyWith(color: p.inkSoft),
                   ),
-                  const SizedBox(height: 30),
-                  // Both of these are ways of *looking*, not facts about what is
-                  // known, which is why neither is an op and both live in
-                  // `settings.json` beside the log.
-                  const Heading('Appearance'),
-                  const ThemePicker(),
-                  const SizedBox(height: 12),
-                  const SkyStylePicker(),
-                  const SizedBox(height: 30),
-                  // The honest form of a habit feature: a commitment the
-                  // reader sets, which the app can be measured against. **Not a
-                  // streak** - nothing here counts days they did not miss, and
-                  // nothing can be broken.
-                  const Heading('When you study'),
+                  const SizedBox(height: 14),
+                  // **The portrait's other half.** The sky above is a picture of
+                  // this reader and, on a short roadmap with nothing lit, a
+                  // third of a screen of grey dust — space that was real and was
+                  // not earning it. This is what the space is for: the map as
+                  // something that can leave the app, which is the only organic
+                  // reach a product refusing streaks and badges is allowed.
+                  Panel(
+                    children: <Widget>[
+                      AppRow(
+                        title: 'Share your map',
+                        subtitle: 'Drawn on the phone · nothing uploaded',
+                        onTap: () => showShareCard(context, view),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 34),
+                  // The permanent address for the writing half. Today carries
+                  // it too, under the queue, but Today is about a day and this
+                  // is where somebody looks for a thing they know they have.
+                  const Heading('What you write'),
+                  Panel(
+                    children: <Widget>[
+                      AppRow(
+                        title: 'Notes',
+                        subtitle: view.notes.isEmpty
+                            ? 'Nothing written yet'
+                            : '${view.notes.length} '
+                                  '${view.notes.length == 1 ? "note" : "notes"}',
+                        onTap: () => showNotes(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 34),
+                  // Everything the reader has told the app about their own life,
+                  // in one group. All three are the same kind of fact — a thing
+                  // they state, which the app then has to be honest about — and
+                  // they were three separate headings saying so three times.
+                  const Heading('Your rhythm'),
                   _Routine(routine: view.routine),
                   // The promise, joined to the record - ADR-0035. Directly
                   // under the control it measures, because a mirror somewhere
                   // else on the screen is a scoreboard.
                   _Kept(kept: view.kept, routine: view.routine),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 16),
+                  // The horizon, and the only thing that gives the outlook on
+                  // Today anything to measure against.
+                  _ExamDay(view: view),
+                  const SizedBox(height: 34),
+                  // How the app *presents*, in one group. Theme and sky style
+                  // are ways of looking and live in `settings.json`; tone is
+                  // said rather than inferred and is an op, because it belongs
+                  // in the log beside the sentences it changed. Different
+                  // storage, same question from the reader's side.
+                  const Heading('Look and voice'),
+                  const _Field(label: 'Theme', child: ThemePicker()),
+                  const SizedBox(height: 16),
+                  const _Field(
+                    label: 'The sky',
+                    // Names the thing it changes *and* what the other option
+                    // does, because "Stellar stream" is a name rather than a
+                    // description and nothing else on screen explains it.
+                    note:
+                        'Stellar stream drifts slowly. Constellation holds '
+                        'still.',
+                    child: SkyStylePicker(),
+                  ),
+                  const SizedBox(height: 16),
+                  _Field(
+                    label: 'How it speaks',
+                    note:
+                        'Only ever changes the wording, never what gets '
+                        'said.',
+                    child: _ToneChoice(tone: view.checkIn?.tone ?? 'plain'),
+                  ),
+                  const SizedBox(height: 34),
                   const Heading('Your data'),
                   _Backup(opCount: view.opCount),
                   const SizedBox(height: 30),
                   _Arrived(ladder: view.ladder),
                   const SizedBox(height: 30),
-                  _Exams(exams: view.exams, names: view.examName),
+                  _Roadmaps(view: view),
                 ],
               ),
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// How much of the syllabus is held, **as counts and never as a percentage**.
+  ///
+  /// It used to read `2%` over `of your syllabus held`. A percentage of a person
+  /// is a score, and a score is the one thing this screen exists not to grow —
+  /// it can be compared, and the moment two of them sit side by side one of them
+  /// is losing. Counts say exactly the same thing and cannot.
+  ///
+  /// Read from `roadmap`, which is where Path reads it, rather than summed from
+  /// the census — **one source, so the two screens cannot disagree.** They
+  /// happen to agree today because the census covers exactly the syllabus, and
+  /// "happens to agree" is how two numbers drift.
+  ///
+  /// Path states the same quantity the same way (ADR-0039). One number, one
+  /// spelling, two screens.
+  String _held(RoadmapView roadmap) {
+    final int total = roadmap.total;
+    if (total <= 0) return 'Your sky fills in as concepts come into scope.';
+    final int held = (roadmap.mastery * total).round().clamp(0, total);
+    return '$held of $total held';
+  }
+}
+
+/// One labelled control.
+///
+/// **A segmented picker with no caption is a puzzle**, and this screen had six
+/// of them stacked in two groups. *Automatic / Light / Dark* is guessable;
+/// *Constellation / Stellar stream* is not, and nothing else on the screen said
+/// what it applied to.
+///
+/// [note] is for the ones where naming the control is not enough — where a
+/// reader would still have to pick one and watch what happened. It says what
+/// the choice *does*, in one line, and it is absent where the label already
+/// answers that.
+class _Field extends StatelessWidget {
+  const _Field({required this.label, required this.child, this.note});
+
+  /// What this control sets.
+  final String label;
+
+  /// What picking one does, when that is not obvious from the options.
+  final String? note;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    final String? note = this.note;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 7 * k),
+          child: Text(
+            label.toUpperCase(),
+            style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 1.2),
+          ),
+        ),
+        child,
+        if (note != null)
+          Padding(
+            padding: EdgeInsets.only(left: 4, top: 7 * k),
+            child: Text(note, style: Typo.caption.copyWith(color: p.inkFaint)),
+          ),
       ],
     );
   }
@@ -187,49 +425,62 @@ class _Routine extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            for (int i = 0; i < _week.length; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: _DayChip(
-                  letter: _week[i].$2,
-                  wire: _week[i].$1,
-                  on: chosen.contains(_week[i].$1),
-                  onTap: () {
-                    final Set<String> next = {...chosen};
-                    if (!next.remove(_week[i].$1)) next.add(_week[i].$1);
-                    _write(
-                      context,
-                      days: [
-                        for (final (String wire, _) in _week)
-                          if (next.contains(wire)) wire,
-                      ],
-                    );
-                  },
+        _Field(
+          label: 'Days you mean to work',
+          child: Row(
+            children: [
+              for (int i = 0; i < _week.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _DayChip(
+                    letter: _week[i].$2,
+                    wire: _week[i].$1,
+                    on: chosen.contains(_week[i].$1),
+                    onTap: () {
+                      final Set<String> next = {...chosen};
+                      if (!next.remove(_week[i].$1)) next.add(_week[i].$1);
+                      _write(
+                        context,
+                        days: [
+                          for (final (String wire, _) in _week)
+                            if (next.contains(wire)) wire,
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _Field(
+          label: 'When, roughly',
+          child: Segmented<int>(
+            options: [for (final (int h, _) in _times) h],
+            selected: routine.hour,
+            label: (int h) => _times
+                .firstWhere((t) => t.$1 == h, orElse: () => (h, '$h:00'))
+                .$2,
+            onChanged: (int h) => _write(context, hour: h),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _Field(
+          label: 'How long you can give it',
+          // The one control on this screen whose number the app actually
+          // *uses* for something a reader will notice, so it says so.
+          note: 'The plan on Today is sized to this.',
+          child: Segmented<int>(
+            options: [for (final (int m, _) in _lengths) m],
+            selected: routine.minutes,
+            label: (int m) => _lengths
+                .firstWhere((l) => l.$1 == m, orElse: () => (m, '$m min'))
+                .$2,
+            onChanged: (int m) => _write(context, minutes: m),
+          ),
         ),
         const SizedBox(height: 12),
-        Segmented<int>(
-          options: [for (final (int h, _) in _times) h],
-          selected: routine.hour,
-          label: (int h) =>
-              _times.firstWhere((t) => t.$1 == h, orElse: () => (h, '$h:00')).$2,
-          onChanged: (int h) => _write(context, hour: h),
-        ),
-        const SizedBox(height: 12),
-        Segmented<int>(
-          options: [for (final (int m, _) in _lengths) m],
-          selected: routine.minutes,
-          label: (int m) => _lengths
-              .firstWhere((l) => l.$1 == m, orElse: () => (m, '$m min'))
-              .$2,
-          onChanged: (int m) => _write(context, minutes: m),
-        ),
-        const SizedBox(height: 10),
         Text(
           // Absence is said plainly rather than hedged.
           routine.set
@@ -240,6 +491,115 @@ class _Routine extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The exam day, and the row that sets it.
+///
+/// **Nothing on Today's outlook can draw until this is set**, which is why the
+/// absence is stated in words rather than left as a blank row. `brain_outlook`
+/// answers `has_date: false` and every number in it is zero until a `GoalSet`
+/// op exists, and that is the honest answer: a horizon nobody named is not a
+/// horizon, and a deadline the app picked for the reader would be a countdown
+/// with extra steps.
+///
+/// **One date, because the core holds one.** `GoalSet` names an exam and the
+/// companion keeps the last target regardless of which — so drawing a date per
+/// chosen exam would show the same day twice and call it two facts. The row
+/// says so instead.
+class _ExamDay extends StatelessWidget {
+  const _ExamDay({required this.view});
+
+  final CoreView view;
+
+  /// The date as a person writes it. `12 October 2026`, never `12/10` — half
+  /// the people who could read this screen would read that as the tenth of
+  /// December.
+  static String spell(DateTime day) =>
+      '${day.day} ${monthNames[day.month - 1]} ${day.year}';
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final List<ExamStanding> chosen = [
+      for (final ExamStanding e in view.exams)
+        if (e.chosen) e,
+    ];
+    // No exam, no sitting. The picker needs one to name in the op, and a reader
+    // who has not chosen a syllabus has not got an exam day to give.
+    if (chosen.isEmpty) return const SizedBox.shrink();
+
+    final DateTime? day = view.outlook?.day;
+    final int days = (view.outlook?.daysLeft ?? 0).round();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Panel(
+          children: [
+            AppRow(
+              title: 'Exam day',
+              subtitle: day == null
+                  ? 'Not set'
+                  // The count is the second half of the line and never the
+                  // first: the date is the fact, the days are context. A
+                  // number of days on its own, growing more urgent every
+                  // morning whether or not the reader did anything, is the
+                  // countdown this product refuses.
+                  : '${spell(day)} — $days days',
+              onTap: () => showExamDay(
+                context,
+                chosen.first.id,
+                view.examName(chosen.first.id),
+                current: day,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          day == null
+              ? 'Without one, Today cannot say what will have faded by then.'
+              : chosen.length > 1
+              ? 'One sitting is held. Setting another replaces it.'
+              : 'Used only to say what will have faded by then.',
+          style: Typo.caption.copyWith(color: p.inkFaint),
+        ),
+      ],
+    );
+  }
+}
+
+/// How the companion words what it noticed.
+///
+/// **Tone changes the wording and never which notice fires.** The evidence is
+/// the same in all three; a companion that softened *what* it had seen rather
+/// than how it said it would be lying politely, which is worse than being
+/// blunt. See ADR-0015.
+class _ToneChoice extends StatelessWidget {
+  const _ToneChoice({required this.tone});
+
+  /// `plain`, `warm` or `roast`, as the core reports it.
+  final String tone;
+
+  static const List<(String, String)> _tones = [
+    ('plain', 'Plain'),
+    ('warm', 'Warm'),
+    ('roast', 'Roast'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Segmented<String>(
+    options: [for (final (String wire, _) in _tones) wire],
+    // Falls back to the first rather than to nothing: the core's own default is
+    // plain, and a control with nothing selected in it reads as broken rather
+    // than as unset.
+    selected: _tones.any((t) => t.$1 == tone) ? tone : 'plain',
+    label: (String wire) =>
+        _tones.firstWhere((t) => t.$1 == wire, orElse: () => (wire, wire)).$2,
+    onChanged: (String wire) => CoreHost.actOn(
+      context,
+    ).act((brain) => brain.chooseTone(wire, DateTime.now())),
+  );
 }
 
 /// One day of the week, on or off.
@@ -279,9 +639,7 @@ class _DayChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(R.chip),
             border: on
                 ? Border.all(color: p.inkFaint, width: M.hair * 2)
-                : (p.isDark
-                      ? Border.all(color: p.rule, width: M.hair)
-                      : null),
+                : (p.isDark ? Border.all(color: p.rule, width: M.hair) : null),
           ),
           child: Text(
             letter,
@@ -484,7 +842,12 @@ class _Arrived extends StatelessWidget {
       'videos_saved' => 'After saving ${r.count} videos',
       'notes_written' => 'After your first note',
       'active_days' => 'After ${r.count} active days',
-      'exams_chosen' => 'With a second exam',
+      // **The count, not a hardcoded 'second'.** Two rungs use this trigger
+      // now — the map at one roadmap and subject filters at two — and the
+      // wording said "with a second exam" for both, so the map's receipt named
+      // a condition the reader had not met.
+      'exams_chosen' =>
+        r.count <= 1 ? 'After choosing a roadmap' : 'With a second roadmap',
       _ => 'Available now',
     };
   }
@@ -510,84 +873,55 @@ class _Arrived extends StatelessWidget {
   };
 }
 
-/// The exams this is all for. Chosen ones first; the rest addable, each showing
-/// how much of it is already yours — because a second exam is an overlay on the
-/// first, not a second syllabus from scratch (ADR-0003).
-class _Exams extends StatelessWidget {
-  const _Exams({required this.exams, required this.names});
+/// The way in to the roadmaps, and what is chosen right now.
+///
+/// **A row rather than the list.** There are thirty-seven roadmaps; drawn out in
+/// full they were the longest thing on the screen by a wide margin, and they sat
+/// at the bottom of a settings page where nobody scrolls to browse. A screen
+/// does not get better by having more of everything on it.
+///
+/// So the row says what is chosen — which is the fact somebody opening You
+/// actually wants — and opens the full list as a sheet, where it has the whole
+/// window and the same shelves the picker uses.
+class _Roadmaps extends StatelessWidget {
+  const _Roadmaps({required this.view});
 
-  final List<ExamStanding> exams;
-
-  /// **Passed down rather than looked up.** `CoreHost.of` throws where there is
-  /// no host, and the camera shoots this screen standing on its own.
-  final String Function(String) names;
+  final CoreView view;
 
   @override
   Widget build(BuildContext context) {
-    // Chosen first, because those are the ones a reader came to check - then
-    // everything else. Within each group, by the name on the row rather than
-    // the id behind it; the core answers in id order and that is not what
-    // anybody is reading. See the same rule in `arrival.dart`.
-    int byName(ExamStanding a, ExamStanding b) =>
-        names(a.id).toLowerCase().compareTo(names(b.id).toLowerCase());
-    final List<ExamStanding> ordered = [
-      ...exams.where((ExamStanding e) => e.chosen).toList()..sort(byName),
-      ...exams.where((ExamStanding e) => !e.chosen).toList()..sort(byName),
+    final List<ExamStanding> chosen = <ExamStanding>[
+      for (final ExamStanding e in view.exams)
+        if (e.chosen) e,
     ];
-    if (ordered.isEmpty) return const SizedBox.shrink();
+    final List<String> names =
+        chosen.map((ExamStanding e) => view.examName(e.id)).toList()..sort();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Heading('Exams'),
+      children: <Widget>[
+        const Heading('Roadmaps'),
         Panel(
-          children: [
-            for (int i = 0; i < ordered.length; i++) ...[
-              if (i > 0)
-                RowRule(inset: RowRule.forRow(context, hasTile: false)),
-              _ExamRow(exam: ordered[i], names: names),
-            ],
+          children: <Widget>[
+            AppRow(
+              title: names.isEmpty ? 'Nothing chosen' : names.join(' · '),
+              // The count is the *other* roadmaps, not all of them: the row
+              // above already names what is chosen, and "37 more" is the number
+              // that answers what tapping does.
+              subtitle: _more(view.exams.length - chosen.length),
+              onTap: () => showRoadmaps(context, view),
+            ),
           ],
         ),
       ],
     );
   }
-}
 
-class _ExamRow extends StatelessWidget {
-  const _ExamRow({required this.exam, required this.names});
-
-  final ExamStanding exam;
-  final String Function(String) names;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    if (exam.chosen) {
-      return AppRow(
-        title: names(exam.id),
-        subtitle: '${exam.concepts} concepts',
-        trailing: Text(
-          'Chosen',
-          style: Typo.caption.copyWith(color: p.inkFaint),
-        ),
-        chevron: false,
-      );
-    }
-    return AppRow(
-      title: names(exam.id),
-      // Lead with the overlap when there is one — the number that makes "an
-      // overlay, not a restart" true rather than a promise.
-      subtitle: exam.shares > 0
-          ? '${exam.shares} shared with your syllabus'
-          : '${exam.concepts} concepts',
-      trailing: Text('Add', style: Typo.caption.copyWith(color: p.inkSoft)),
-      chevron: false,
-      onTap: () => CoreHost.actOn(
-        context,
-      ).act((brain) => brain.chooseExam(exam.id, DateTime.now())),
-    );
-  }
+  String _more(int rest) => switch (rest) {
+    <= 0 => 'The only one there is',
+    1 => '1 more to add',
+    _ => '$rest more to add',
+  };
 }
 
 /// What the routine came to — the promise joined to the record (ADR-0035).

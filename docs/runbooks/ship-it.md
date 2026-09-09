@@ -15,10 +15,10 @@ two weeks for the Play Store, most of it waiting.
 
 | | Status |
 |---|---|
-| The core, all three boundaries | Built, 694 tests |
+| The core, all three boundaries | Built, 722 tests |
 | The Android app | Built, runs on a device against the real core |
 | **The server** | **Built** — `crates/server`, 2,877 lines, 53 tests: accounts (Argon2id, opaque session tokens), sync (`GET`/`POST /v1/ops`), content delivery with ETag, blobs, tiers |
-| The content | 280 concepts, 554 cards, 29 roadmaps |
+| The content | 460 concepts, 920 cards, 51 roadmaps across 8 bundles |
 | A client that talks to the server | **Nothing. Zero HTTP requests have ever been made** |
 | A host for the server | Nothing |
 | TLS, rate limiting, password reset | Nothing — the startup banner says so |

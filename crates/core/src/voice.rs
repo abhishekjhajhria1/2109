@@ -79,6 +79,17 @@ impl Utterance {
         Self::default()
     }
 
+    /// An utterance that has already named these, picking up where it left off.
+    ///
+    /// **For a boundary, which cannot hold state between two calls.** A surface
+    /// hands back what it has been told so far and gets the same answer a
+    /// long-lived `Utterance` would give - so the matcher stays in one place
+    /// rather than being written a second time on the other side of an FFI,
+    /// where the two would disagree the first time somebody mumbled.
+    pub fn resuming(named: Vec<ConceptId>) -> Self {
+        Self { said: String::new(), named }
+    }
+
     /// Takes the transcript as it currently stands and reports what is new.
     ///
     /// **The whole partial, every time, not the delta.** Recognisers revise:

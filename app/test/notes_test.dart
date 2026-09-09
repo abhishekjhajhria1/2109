@@ -1,0 +1,278 @@
+/// The second brain, on a screen.
+///
+/// Four op kinds have been in the schema since v1, a projection has folded them
+/// since it was written, and until 6 Sep 2026 **`Session` had no accessor for
+/// it** — so no wire function could exist and no surface could show a note
+/// (ADR-0048). This file is the guard on that door staying open.
+///
+/// Every answer below is a **literal answer from the real core**, printed by
+/// `cargo run -p brain-wire --example a_note` and pasted. Nothing here is
+/// hand-written JSON, because the bug this class of test exists to catch is the
+/// surface and the core disagreeing about a field name — which does not look
+/// like a bug. It looks like a screen that is always empty, and it has cost this
+/// project a whole feature twice (ADR-0038, ADR-0041).
+library;
+
+import 'package:constellation/core/answers.dart';
+import 'package:constellation/core/view.dart';
+import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/tokens.dart';
+import 'package:constellation/screens/today.dart';
+import 'package:constellation/sheets/notes.dart';
+import 'package:constellation/shell/prefs.dart';
+import 'package:constellation/shell/target.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fonts.dart';
+
+/// `brain_notes` for a reader with two notes, one linking to the other.
+const String _notes =
+    '[{"note":"note-1","title":"Bayes","opening":"Bayes","words":12,'
+    '"blocks":5,"links":[],"backlinks":["note-2"]},'
+    '{"note":"note-2","title":"Medical testing","opening":"Base rates matter '
+    'here more than the test does. See Bayes and Base rate.","words":14,'
+    '"blocks":1,"links":["Base rate","Bayes"],"backlinks":[]}]';
+
+/// `brain_note_page note-1` — a heading, a paragraph, two bullets and a tag.
+const String _page =
+    '{"note":"note-1","title":"Bayes","source":"# Bayes\\n\\nConditional '
+    'probability, but backwards.\\n\\n- prior\\n- likelihood\\n\\nWorth '
+    'revisiting #stats","words":12,"blocks":['
+    '{"block":"b-1-0","parent":null,"order":0,"text":"# Bayes"},'
+    '{"block":"b-1-1","parent":"b-1-0","order":0,"text":"Conditional '
+    'probability, but backwards."},'
+    '{"block":"b-1-2","parent":"b-1-0","order":1,"text":"- prior"},'
+    '{"block":"b-1-3","parent":"b-1-0","order":2,"text":"- likelihood"},'
+    '{"block":"b-1-4","parent":"b-1-0","order":3,"text":"Worth revisiting '
+    '#stats"}],"links":[],"tags":["stats"],'
+    '"backlinks":[{"note":"note-2","title":"Medical testing",'
+    '"opening":"Base rates matter here more than the test does. See '
+    'Bayes…"}]}';
+
+/// `brain_wanted_notes` — a name linked to and never written.
+const String _wanted = '["Base rate"]';
+
+/// The markdown that produced [_page], character for character.
+const String _typed =
+    '# Bayes\n\nConditional probability, but backwards.\n\n- prior\n'
+    '- likelihood\n\nWorth revisiting #stats';
+
+void main() {
+  setUpAll(loadShippedFonts);
+
+  test('a note row carries everything a list needs', () {
+    final List<NoteRow> rows = NoteRow.parseAll(_notes);
+    expect(rows, hasLength(2));
+    expect(rows.first.id, 'note-1');
+    expect(rows.first.title, 'Bayes');
+    // Whole numbers in JSON decode as `int`. A bare `as double?` on one of
+    // these is the single most common cause of a grey screen in this app.
+    expect(rows.first.words, 12);
+    expect(rows.first.blocks, 5);
+    // **The backlink, on the note that was never edited.** Nobody touched
+    // Bayes; the other note named it, and that is the whole feature.
+    expect(rows.first.backlinks, <String>['note-2']);
+    expect(rows.last.links, <String>['Base rate', 'Bayes']);
+  });
+
+  test('an opened note comes back as the markdown that was typed', () {
+    // **The defect only an editor could find.** `markdown::parse` strips the
+    // marker that identifies a block, and the op carries no kind, so a note
+    // stored as its stripped text loses every `#`, `- ` and `> ` the moment it
+    // is reloaded — silently, with every word still present. Blocks hold their
+    // source now, and this is the assertion that says so.
+    final NotePage page = NotePage.parse(_page)!;
+    expect(page.source, _typed);
+    expect(page.blocks.first.text, '# Bayes');
+    expect(page.blocks[2].text, '- prior');
+  });
+
+  test('the structure a heading gives a note survives being stored', () {
+    final NotePage page = NotePage.parse(_page)!;
+    expect(page.blocks.first.parent, isNull, reason: 'the heading is top level');
+    expect(
+      page.blocks[1].parent,
+      page.blocks.first.id,
+      reason: 'and the paragraph under it belongs to it',
+    );
+  });
+
+  test('links, tags and backlinks are all the core\'s', () {
+    final NotePage page = NotePage.parse(_page)!;
+    expect(page.tags, <String>['stats']);
+    expect(page.backlinks, hasLength(1));
+    expect(page.backlinks.first.name, 'Medical testing');
+  });
+
+  test('an untitled note is named by its first line in a backlink', () {
+    // **What the phone showed on the first run.** Most notes are untitled, and
+    // a backlink is often the first place a note is named at all — so falling
+    // back to the id put `note-01M1TQRY…` on a row, which is worse than any
+    // sentence. The core sends the opening line for exactly this.
+    const String pointed =
+        '{"note":"n2","title":null,"source":"","words":0,"blocks":[],'
+        '"links":[],"tags":[],"backlinks":[{"note":"n1","title":null,'
+        '"opening":"Conditional probability, but backwards."}]}';
+    final NotePage page = NotePage.parse(pointed)!;
+    expect(page.backlinks.single.name, 'Conditional probability, but backwards.');
+  });
+
+  test('a note that does not exist is an absence, not a failure', () {
+    expect(NotePage.parse('null'), isNull);
+  });
+
+  test('an untitled note is drawn by its opening, never by its id', () {
+    // Null is not an empty string here. A note somebody started and has not
+    // named should show what they wrote; only a note with neither is
+    // "Untitled", and that is a page waiting rather than a failure.
+    const String untitled =
+        '[{"note":"note-9","title":null,"opening":"A thought about ratios",'
+        '"words":5,"blocks":1,"links":[],"backlinks":[]}]';
+    final NoteRow row = NoteRow.parseAll(untitled).single;
+    expect(row.title, isNull);
+    expect(row.name, 'A thought about ratios');
+
+    const String blank =
+        '[{"note":"note-9","title":null,"opening":null,"words":0,"blocks":0,'
+        '"links":[],"backlinks":[]}]';
+    final NoteRow empty = NoteRow.parseAll(blank).single;
+    expect(empty.name, 'Untitled');
+    expect(empty.isBlank, isTrue);
+  });
+
+  test('a name nobody wrote is wanted, and stops being once it is', () {
+    expect(parseWanted(_wanted), <String>['Base rate']);
+    expect(parseWanted('[]'), isEmpty);
+  });
+
+  testWidgets('the list shows what is written and what was only reached for', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, _NotesSheetUnder(view: _view()));
+
+    expect(find.text('Bayes'), findsOneWidget);
+    expect(find.text('Medical testing'), findsOneWidget);
+    // Counts, never a percentage — and what points *at* a note is counted too,
+    // because that is the thing a second brain is for.
+    expect(find.text('12 words · 1 in'), findsOneWidget);
+
+    // The unwritten name, as a writing prompt rather than as an error.
+    expect(find.text('Base rate'), findsOneWidget);
+    expect(find.text('Not written yet'), findsOneWidget);
+  });
+
+  testWidgets('a wanted name that is also a concept says so', (
+    WidgetTester tester,
+  ) async {
+    // **The one place the second brain touches the map.** Somebody linking to a
+    // name their syllabus already covers should find that out. The join is a
+    // lookup, not a decision: the lexicon either has a concept by that name or
+    // it does not.
+    await _pump(
+      tester,
+      _NotesSheetUnder(
+        view: _view(
+          titles: const <String, String>{'quant/stats/base-rate': 'Base rate'},
+        ),
+      ),
+    );
+
+    expect(find.text('Also a concept on your map'), findsOneWidget);
+    expect(find.text('Not written yet'), findsNothing);
+  });
+
+  testWidgets('Today offers a page to write on and never a chore', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, _TodayUnder(view: _view(notes: const <NoteRow>[])));
+
+    // With nothing written it is one row, and it is a verb.
+    expect(find.text('Write something'), findsOneWidget);
+    expect(find.text('A blank page'), findsOneWidget);
+    // **Nothing counts up and nothing is due.** No streak, no "you have not
+    // written in N days", no number that grows while the reader does nothing.
+    expect(find.textContaining('days'), findsNothing);
+  });
+
+  testWidgets('Today shows the writing itself once there is some', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, _TodayUnder(view: _view()));
+
+    expect(find.text('Bayes'), findsOneWidget);
+    expect(find.text('All notes'), findsOneWidget);
+    expect(find.text('2 notes · 1 linked to, not written'), findsOneWidget);
+  });
+}
+
+/// A reader with the two notes above, and one name they linked to and never
+/// wrote.
+CoreView _view({
+  List<NoteRow>? notes,
+  Map<String, String> titles = const <String, String>{},
+}) => CoreView(
+  today: TodayView.parse(
+    '{"headline":"Nothing due.","due_cards":0,"due_minutes":0,'
+    '"inbox_count":0,"inbox_minutes":0,"slipping":0,"next_to_learn":[],'
+    '"census":{"unlit":4},"exams":[],"offer":null,"concepts_known":0,'
+    '"mastered":0}',
+  ),
+  exams: const <ExamStanding>[],
+  nodes: const <MapNode>[],
+  roadmap: RoadmapView.parse('{"slipping":[],"ready":[],"blocked":[]}'),
+  ladder: const <LadderRung>[],
+  titles: titles,
+  routine: RoutineView.parse('{}'),
+  kept: null,
+  checkIn: null,
+  outlook: null,
+  opCount: 0,
+  library: LibraryView.parse('{}'),
+  examNames: const <String, String>{},
+  examGroups: const <String, String>{},
+  notes: notes ?? NoteRow.parseAll(_notes),
+  wanted: parseWanted(_wanted),
+);
+
+Future<void> _pump(WidgetTester tester, Widget child) async {
+  tester.view
+    ..physicalSize = const Size(412, 915)
+    ..devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: SettingsHost(
+        child: Chrome(palette: Palette.dark, child: child),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+/// The sheet's content, in a scroll view, the way [Sheet] presents it.
+class _NotesSheetUnder extends StatelessWidget {
+  const _NotesSheetUnder({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.all(20),
+    child: NotesSheet(view: view),
+  );
+}
+
+/// Today, with the map target channel it expects above it.
+class _TodayUnder extends StatelessWidget {
+  const _TodayUnder({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) => MapTarget(
+    target: ValueNotifier<String?>(null),
+    child: Today(view: view, onReview: () {}, onOpenMap: () {}),
+  );
+}

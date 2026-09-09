@@ -1,1554 +1,2079 @@
 {
- "format": 1,
- "about": "Ten roadmaps for people building software and the products around it. One shared concept graph with an overlay per role (ADR-0003). The topic order is the ordinary one any practitioner would recognise; every card was written for this app, and states a finding rather than defining a term.",
- "concepts": [
-  {
-   "id": "tech/frontend/html",
-   "title": "HTML and semantics"
-  },
-  {
-   "id": "tech/frontend/css-box",
-   "title": "The box model"
-  },
-  {
-   "id": "tech/frontend/layout",
-   "title": "Flexbox and grid"
-  },
-  {
-   "id": "tech/frontend/js",
-   "title": "JavaScript essentials"
-  },
-  {
-   "id": "tech/frontend/dom",
-   "title": "The DOM and events"
-  },
-  {
-   "id": "tech/frontend/async",
-   "title": "Async and the event loop"
-  },
-  {
-   "id": "tech/frontend/components",
-   "title": "Components and state"
-  },
-  {
-   "id": "tech/frontend/a11y",
-   "title": "Accessibility"
-  },
-  {
-   "id": "tech/frontend/perf",
-   "title": "Rendering performance"
-  },
-  {
-   "id": "tech/backend/http",
-   "title": "HTTP"
-  },
-  {
-   "id": "tech/backend/rest",
-   "title": "REST and API shape"
-  },
-  {
-   "id": "tech/backend/auth",
-   "title": "Authentication and sessions"
-  },
-  {
-   "id": "tech/backend/validation",
-   "title": "Validation and trust boundaries"
-  },
-  {
-   "id": "tech/backend/persistence",
-   "title": "Persistence patterns"
-  },
-  {
-   "id": "tech/backend/background",
-   "title": "Background work"
-  },
-  {
-   "id": "tech/backend/testing",
-   "title": "Testing services"
-  },
-  {
-   "id": "tech/devops/linux",
-   "title": "Linux and processes"
-  },
-  {
-   "id": "tech/devops/containers",
-   "title": "Containers"
-  },
-  {
-   "id": "tech/devops/ci",
-   "title": "CI and pipelines"
-  },
-  {
-   "id": "tech/devops/iac",
-   "title": "Infrastructure as code"
-  },
-  {
-   "id": "tech/devops/monitoring",
-   "title": "Monitoring and alerting"
-  },
-  {
-   "id": "tech/devops/deploy",
-   "title": "Deployment strategies"
-  },
-  {
-   "id": "tech/db/model",
-   "title": "Relational modelling"
-  },
-  {
-   "id": "tech/db/sql",
-   "title": "SQL"
-  },
-  {
-   "id": "tech/db/indexing",
-   "title": "Indexes"
-  },
-  {
-   "id": "tech/db/transactions",
-   "title": "Transactions and isolation"
-  },
-  {
-   "id": "tech/db/nosql",
-   "title": "Non-relational stores"
-  },
-  {
-   "id": "tech/cs/memory",
-   "title": "Memory and the stack"
-  },
-  {
-   "id": "tech/cs/os",
-   "title": "Processes and threads"
-  },
-  {
-   "id": "tech/cs/networking",
-   "title": "Networking"
-  },
-  {
-   "id": "tech/cs/encoding",
-   "title": "Text and encoding"
-  },
-  {
-   "id": "tech/cs/compilers",
-   "title": "Compilation and runtime"
-  },
-  {
-   "id": "tech/ml/data",
-   "title": "Data and leakage"
-  },
-  {
-   "id": "tech/ml/fitting",
-   "title": "Fitting and generalisation"
-  },
-  {
-   "id": "tech/ml/evaluation",
-   "title": "Evaluation"
-  },
-  {
-   "id": "tech/ml/regularisation",
-   "title": "Regularisation"
-  },
-  {
-   "id": "tech/ml/deployment",
-   "title": "Models in production"
-  },
-  {
-   "id": "tech/sec/threat",
-   "title": "Thinking in threats"
-  },
-  {
-   "id": "tech/sec/injection",
-   "title": "Injection"
-  },
-  {
-   "id": "tech/sec/authz",
-   "title": "Access control"
-  },
-  {
-   "id": "tech/sec/secrets",
-   "title": "Secrets and cryptography"
-  },
-  {
-   "id": "tech/sec/supply",
-   "title": "Supply chain"
-  },
-  {
-   "id": "tech/git/model",
-   "title": "The object model"
-  },
-  {
-   "id": "tech/git/history",
-   "title": "Rewriting history"
-  },
-  {
-   "id": "tech/git/recovery",
-   "title": "Recovering work"
-  },
-  {
-   "id": "tech/git/collab",
-   "title": "Working with others"
-  },
-  {
-   "id": "tech/pm/problem",
-   "title": "Framing the problem"
-  },
-  {
-   "id": "tech/pm/discovery",
-   "title": "Discovery"
-  },
-  {
-   "id": "tech/pm/prioritise",
-   "title": "Prioritisation"
-  },
-  {
-   "id": "tech/pm/metrics",
-   "title": "Metrics"
-  },
-  {
-   "id": "tech/pm/experiments",
-   "title": "Experiments"
-  },
-  {
-   "id": "tech/data/questions",
-   "title": "Asking the question"
-  },
-  {
-   "id": "tech/data/cleaning",
-   "title": "Cleaning"
-  },
-  {
-   "id": "tech/data/stats",
-   "title": "Describing honestly"
-  },
-  {
-   "id": "tech/data/viz",
-   "title": "Showing it"
-  },
-  {
-   "id": "tech/data/cohorts",
-   "title": "Cohorts and time"
-  }
- ],
- "edges": [
-  {
-   "from": "tech/frontend/html",
-   "kind": "requires",
-   "to": "tech/frontend/css-box"
-  },
-  {
-   "from": "tech/frontend/css-box",
-   "kind": "requires",
-   "to": "tech/frontend/layout"
-  },
-  {
-   "from": "tech/frontend/html",
-   "kind": "requires",
-   "to": "tech/frontend/js"
-  },
-  {
-   "from": "tech/frontend/js",
-   "kind": "requires",
-   "to": "tech/frontend/dom"
-  },
-  {
-   "from": "tech/frontend/js",
-   "kind": "requires",
-   "to": "tech/frontend/async"
-  },
-  {
-   "from": "tech/frontend/dom",
-   "kind": "requires",
-   "to": "tech/frontend/components"
-  },
-  {
-   "from": "tech/frontend/async",
-   "kind": "requires",
-   "to": "tech/frontend/components"
-  },
-  {
-   "from": "tech/frontend/components",
-   "kind": "requires",
-   "to": "tech/frontend/a11y"
-  },
-  {
-   "from": "tech/frontend/components",
-   "kind": "requires",
-   "to": "tech/frontend/perf"
-  },
-  {
-   "from": "tech/backend/http",
-   "kind": "requires",
-   "to": "tech/backend/rest"
-  },
-  {
-   "from": "tech/backend/http",
-   "kind": "requires",
-   "to": "tech/backend/auth"
-  },
-  {
-   "from": "tech/backend/rest",
-   "kind": "requires",
-   "to": "tech/backend/validation"
-  },
-  {
-   "from": "tech/backend/validation",
-   "kind": "requires",
-   "to": "tech/backend/persistence"
-  },
-  {
-   "from": "tech/backend/persistence",
-   "kind": "requires",
-   "to": "tech/backend/background"
-  },
-  {
-   "from": "tech/backend/rest",
-   "kind": "requires",
-   "to": "tech/backend/testing"
-  },
-  {
-   "from": "tech/devops/linux",
-   "kind": "requires",
-   "to": "tech/devops/containers"
-  },
-  {
-   "from": "tech/devops/containers",
-   "kind": "requires",
-   "to": "tech/devops/ci"
-  },
-  {
-   "from": "tech/devops/ci",
-   "kind": "requires",
-   "to": "tech/devops/iac"
-  },
-  {
-   "from": "tech/devops/ci",
-   "kind": "requires",
-   "to": "tech/devops/monitoring"
-  },
-  {
-   "from": "tech/devops/iac",
-   "kind": "requires",
-   "to": "tech/devops/deploy"
-  },
-  {
-   "from": "tech/devops/monitoring",
-   "kind": "requires",
-   "to": "tech/devops/deploy"
-  },
-  {
-   "from": "tech/db/model",
-   "kind": "requires",
-   "to": "tech/db/sql"
-  },
-  {
-   "from": "tech/db/sql",
-   "kind": "requires",
-   "to": "tech/db/indexing"
-  },
-  {
-   "from": "tech/db/sql",
-   "kind": "requires",
-   "to": "tech/db/transactions"
-  },
-  {
-   "from": "tech/db/model",
-   "kind": "requires",
-   "to": "tech/db/nosql"
-  },
-  {
-   "from": "tech/cs/memory",
-   "kind": "requires",
-   "to": "tech/cs/os"
-  },
-  {
-   "from": "tech/cs/os",
-   "kind": "requires",
-   "to": "tech/cs/networking"
-  },
-  {
-   "from": "tech/cs/memory",
-   "kind": "requires",
-   "to": "tech/cs/encoding"
-  },
-  {
-   "from": "tech/cs/memory",
-   "kind": "requires",
-   "to": "tech/cs/compilers"
-  },
-  {
-   "from": "tech/ml/data",
-   "kind": "requires",
-   "to": "tech/ml/fitting"
-  },
-  {
-   "from": "tech/ml/fitting",
-   "kind": "requires",
-   "to": "tech/ml/evaluation"
-  },
-  {
-   "from": "tech/ml/fitting",
-   "kind": "requires",
-   "to": "tech/ml/regularisation"
-  },
-  {
-   "from": "tech/ml/evaluation",
-   "kind": "requires",
-   "to": "tech/ml/deployment"
-  },
-  {
-   "from": "tech/sec/threat",
-   "kind": "requires",
-   "to": "tech/sec/injection"
-  },
-  {
-   "from": "tech/sec/threat",
-   "kind": "requires",
-   "to": "tech/sec/authz"
-  },
-  {
-   "from": "tech/sec/authz",
-   "kind": "requires",
-   "to": "tech/sec/secrets"
-  },
-  {
-   "from": "tech/sec/secrets",
-   "kind": "requires",
-   "to": "tech/sec/supply"
-  },
-  {
-   "from": "tech/git/model",
-   "kind": "requires",
-   "to": "tech/git/history"
-  },
-  {
-   "from": "tech/git/history",
-   "kind": "requires",
-   "to": "tech/git/recovery"
-  },
-  {
-   "from": "tech/git/history",
-   "kind": "requires",
-   "to": "tech/git/collab"
-  },
-  {
-   "from": "tech/pm/problem",
-   "kind": "requires",
-   "to": "tech/pm/discovery"
-  },
-  {
-   "from": "tech/pm/discovery",
-   "kind": "requires",
-   "to": "tech/pm/prioritise"
-  },
-  {
-   "from": "tech/pm/prioritise",
-   "kind": "requires",
-   "to": "tech/pm/metrics"
-  },
-  {
-   "from": "tech/pm/metrics",
-   "kind": "requires",
-   "to": "tech/pm/experiments"
-  },
-  {
-   "from": "tech/data/questions",
-   "kind": "requires",
-   "to": "tech/data/cleaning"
-  },
-  {
-   "from": "tech/data/cleaning",
-   "kind": "requires",
-   "to": "tech/data/stats"
-  },
-  {
-   "from": "tech/data/stats",
-   "kind": "requires",
-   "to": "tech/data/viz"
-  },
-  {
-   "from": "tech/data/stats",
-   "kind": "requires",
-   "to": "tech/data/cohorts"
-  }
- ],
- "cards": [
-  {
-   "id": "r-frontend-html-01",
-   "concept": "tech/frontend/html",
-   "prompt": "Why use a <button> instead of a styled <div>?",
-   "answer": "Focus, keyboard activation, and the accessibility role all come free. Rebuilding them on a div is work you will do incompletely."
-  },
-  {
-   "id": "r-frontend-html-02",
-   "concept": "tech/frontend/html",
-   "prompt": "What does semantic markup buy that CSS classes do not?",
-   "answer": "Meaning that survives the stylesheet. Screen readers, search engines and reader modes all read structure, not appearance."
-  },
-  {
-   "id": "r-frontend-css-box-01",
-   "concept": "tech/frontend/css-box",
-   "prompt": "What does `box-sizing: border-box` change?",
-   "answer": "Width includes padding and border rather than excluding them, so a 200px box stays 200px when you add padding."
-  },
-  {
-   "id": "r-frontend-css-box-02",
-   "concept": "tech/frontend/css-box",
-   "prompt": "Why does a margin sometimes not appear where you expect?",
-   "answer": "Adjacent vertical margins collapse into the larger of the two. Padding and borders do not collapse, which is why they are the usual fix."
-  },
-  {
-   "id": "r-frontend-layout-01",
-   "concept": "tech/frontend/layout",
-   "prompt": "When is grid the right choice over flexbox?",
-   "answer": "When you are placing things in two dimensions at once. Flexbox lays out along one axis and wraps; grid positions rows and columns together."
-  },
-  {
-   "id": "r-frontend-layout-02",
-   "concept": "tech/frontend/layout",
-   "prompt": "What does `min-width: auto` on a flex item cause?",
-   "answer": "A flex item refuses to shrink below its content, so a long word overflows the container. `min-width: 0` is the fix."
-  },
-  {
-   "id": "r-frontend-js-01",
-   "concept": "tech/frontend/js",
-   "prompt": "What is a closure, in terms of what it keeps alive?",
-   "answer": "A function plus the variables of the scope it was created in, which stay reachable as long as the function does."
-  },
-  {
-   "id": "r-frontend-js-02",
-   "concept": "tech/frontend/js",
-   "prompt": "Why does `this` differ between a function and an arrow function?",
-   "answer": "An arrow function has no `this` of its own and takes the enclosing scope's. A normal function's `this` is decided by how it is called."
-  },
-  {
-   "id": "r-frontend-dom-01",
-   "concept": "tech/frontend/dom",
-   "prompt": "What is event delegation and why does it scale?",
-   "answer": "One listener on an ancestor handles events from many descendants as they bubble. It survives children being added and removed."
-  },
-  {
-   "id": "r-frontend-dom-02",
-   "concept": "tech/frontend/dom",
-   "prompt": "What does `event.preventDefault()` not do?",
-   "answer": "It does not stop the event travelling. That is `stopPropagation`, and confusing the two produces handlers that fire when they should not."
-  },
-  {
-   "id": "r-frontend-async-01",
-   "concept": "tech/frontend/async",
-   "prompt": "Why does a long synchronous loop freeze the page?",
-   "answer": "Rendering and input share one thread with your code. Nothing repaints until the stack empties."
-  },
-  {
-   "id": "r-frontend-async-02",
-   "concept": "tech/frontend/async",
-   "prompt": "What is the difference between a microtask and a macrotask?",
-   "answer": "Promise callbacks are microtasks and run before the next render; timers are macrotasks and run after. A promise chain can starve the frame."
-  },
-  {
-   "id": "r-frontend-components-01",
-   "concept": "tech/frontend/components",
-   "prompt": "What makes state 'derived', and why should it not be stored?",
-   "answer": "It can be computed from other state. Storing it creates a second source of truth that will disagree after the first bug."
-  },
-  {
-   "id": "r-frontend-components-02",
-   "concept": "tech/frontend/components",
-   "prompt": "Why do list items need stable keys?",
-   "answer": "The reconciler matches old and new children by key. Index keys reorder wrongly and carry the wrong state onto the wrong row."
-  },
-  {
-   "id": "r-frontend-a11y-01",
-   "concept": "tech/frontend/a11y",
-   "prompt": "What is the first accessibility test that costs nothing?",
-   "answer": "Use the page with the keyboard alone. If you cannot reach or activate something, neither can a large group of users."
-  },
-  {
-   "id": "r-frontend-a11y-02",
-   "concept": "tech/frontend/a11y",
-   "prompt": "Why is colour alone never a valid signal?",
-   "answer": "Roughly one in twelve men cannot separate some pairs. The state has to be in shape, position or words as well."
-  },
-  {
-   "id": "r-frontend-perf-01",
-   "concept": "tech/frontend/perf",
-   "prompt": "What is layout thrashing?",
-   "answer": "Reading a layout property after writing one, in a loop, which forces a synchronous reflow each time. Batch the reads, then the writes."
-  },
-  {
-   "id": "r-frontend-perf-02",
-   "concept": "tech/frontend/perf",
-   "prompt": "Which CSS properties can animate without layout or paint?",
-   "answer": "`transform` and `opacity`. Anything else risks a reflow on every frame."
-  },
-  {
-   "id": "r-backend-http-01",
-   "concept": "tech/backend/http",
-   "prompt": "What does an idempotent HTTP method promise?",
-   "answer": "That repeating it has the same effect as doing it once. GET, PUT and DELETE promise it; POST does not, which is why retries need care."
-  },
-  {
-   "id": "r-backend-http-02",
-   "concept": "tech/backend/http",
-   "prompt": "What is the difference between 401 and 403?",
-   "answer": "401 means the request was not authenticated — try again with credentials. 403 means it was, and the answer is still no."
-  },
-  {
-   "id": "r-backend-rest-01",
-   "concept": "tech/backend/rest",
-   "prompt": "What makes an endpoint RESTful beyond using nouns?",
-   "answer": "The verb carries the action and the URL identifies a resource, so intermediaries can cache and retry without understanding your domain."
-  },
-  {
-   "id": "r-backend-rest-02",
-   "concept": "tech/backend/rest",
-   "prompt": "Why version an API at all?",
-   "answer": "Because you cannot deploy every client at once. A version is the promise that today's caller still works tomorrow."
-  },
-  {
-   "id": "r-backend-auth-01",
-   "concept": "tech/backend/auth",
-   "prompt": "What is the difference between authentication and authorisation?",
-   "answer": "Authentication is who you are; authorisation is what you may do. Conflating them is how a valid login becomes an admin."
-  },
-  {
-   "id": "r-backend-auth-02",
-   "concept": "tech/backend/auth",
-   "prompt": "Why should a JWT not be used as a session you can revoke?",
-   "answer": "It is valid until it expires because nothing is consulted to check it. Revocation needs state somewhere, which is what a JWT was avoiding."
-  },
-  {
-   "id": "r-backend-validation-01",
-   "concept": "tech/backend/validation",
-   "prompt": "Where must validation happen, and why not the client?",
-   "answer": "At the server, because the client is under the caller's control. Client validation is a courtesy to honest users."
-  },
-  {
-   "id": "r-backend-validation-02",
-   "concept": "tech/backend/validation",
-   "prompt": "What is the difference between validation and sanitisation?",
-   "answer": "Validation rejects input that is wrong. Sanitisation changes input to be safe. Doing the second silently hides the first."
-  },
-  {
-   "id": "r-backend-persistence-01",
-   "concept": "tech/backend/persistence",
-   "prompt": "What problem does a transaction actually solve?",
-   "answer": "Partial writes. Either every change lands or none does, so no reader ever sees half an operation."
-  },
-  {
-   "id": "r-backend-persistence-02",
-   "concept": "tech/backend/persistence",
-   "prompt": "What is the N+1 query problem?",
-   "answer": "One query for a list, then one per row. It looks fine on ten rows and falls over on ten thousand."
-  },
-  {
-   "id": "r-backend-background-01",
-   "concept": "tech/backend/background",
-   "prompt": "Why should a request handler not do slow work inline?",
-   "answer": "It holds a connection and a thread while the user waits, and a timeout leaves the work in an unknown state. Hand it to a queue with an id."
-  },
-  {
-   "id": "r-backend-background-02",
-   "concept": "tech/backend/background",
-   "prompt": "What does at-least-once delivery force you to build?",
-   "answer": "Idempotent consumers. The broker will redeliver, so the handler has to tolerate seeing the same message twice."
-  },
-  {
-   "id": "r-backend-testing-01",
-   "concept": "tech/backend/testing",
-   "prompt": "What does a test double hide that an integration test catches?",
-   "answer": "The contract drifting. A fake you wrote agrees with your belief about the dependency, not with the dependency."
-  },
-  {
-   "id": "r-backend-testing-02",
-   "concept": "tech/backend/testing",
-   "prompt": "Why is a flaky test worse than a missing one?",
-   "answer": "It trains the team to ignore a red build, which is the signal every other test depends on."
-  },
-  {
-   "id": "r-devops-linux-01",
-   "concept": "tech/devops/linux",
-   "prompt": "What does an exit code of 0 mean, and why does it matter in a pipeline?",
-   "answer": "Success. Every shell, CI step and orchestrator branches on it, so a script that fails silently with 0 breaks everything downstream."
-  },
-  {
-   "id": "r-devops-linux-02",
-   "concept": "tech/devops/linux",
-   "prompt": "What is the difference between a signal and an exit?",
-   "answer": "A signal is sent to a process from outside; an exit is the process ending on its own. A container killed by SIGKILL never ran its cleanup."
-  },
-  {
-   "id": "r-devops-containers-01",
-   "concept": "tech/devops/containers",
-   "prompt": "What does a container actually isolate?",
-   "answer": "Namespaces for what a process can see and cgroups for what it can use. It shares the host kernel, which is why it is not a VM."
-  },
-  {
-   "id": "r-devops-containers-02",
-   "concept": "tech/devops/containers",
-   "prompt": "Why does layer order matter in a Dockerfile?",
-   "answer": "Layers cache from the top. Copying source before installing dependencies invalidates the dependency layer on every code change."
-  },
-  {
-   "id": "r-devops-ci-01",
-   "concept": "tech/devops/ci",
-   "prompt": "What makes a build reproducible?",
-   "answer": "Pinned inputs — versions, base images, lockfiles — so the same commit produces the same artefact next year."
-  },
-  {
-   "id": "r-devops-ci-02",
-   "concept": "tech/devops/ci",
-   "prompt": "Why build an artefact once and promote it?",
-   "answer": "Rebuilding per environment means the thing you tested is not the thing you shipped."
-  },
-  {
-   "id": "r-devops-iac-01",
-   "concept": "tech/devops/iac",
-   "prompt": "What does declarative infrastructure buy over a script?",
-   "answer": "Convergence. It states the desired end state and can be applied repeatedly, where a script encodes the steps from one specific starting point."
-  },
-  {
-   "id": "r-devops-iac-02",
-   "concept": "tech/devops/iac",
-   "prompt": "Why is drift dangerous even when nothing is broken?",
-   "answer": "The code no longer describes reality, so the next apply does something nobody predicted."
-  },
-  {
-   "id": "r-devops-monitoring-01",
-   "concept": "tech/devops/monitoring",
-   "prompt": "What makes an alert worth waking someone for?",
-   "answer": "A user is affected and a human can do something about it now. Anything else is a dashboard."
-  },
-  {
-   "id": "r-devops-monitoring-02",
-   "concept": "tech/devops/monitoring",
-   "prompt": "Why alert on symptoms rather than causes?",
-   "answer": "Causes are many and change; the symptom — errors, latency, saturation — is what the user feels and stays true across rewrites."
-  },
-  {
-   "id": "r-devops-deploy-01",
-   "concept": "tech/devops/deploy",
-   "prompt": "What does a blue-green deploy give you that a rolling one does not?",
-   "answer": "An instant rollback, because the old version is still running and switching back is a routing change."
-  },
-  {
-   "id": "r-devops-deploy-02",
-   "concept": "tech/devops/deploy",
-   "prompt": "What has to be true before you can deploy a schema change safely?",
-   "answer": "Old and new code both work against both schemas. That means expand, migrate, then contract — three deploys, not one."
-  },
-  {
-   "id": "r-db-model-01",
-   "concept": "tech/db/model",
-   "prompt": "What does normalisation actually prevent?",
-   "answer": "Update anomalies — the same fact stored twice, then changed in one place. It is about correctness, not tidiness."
-  },
-  {
-   "id": "r-db-model-02",
-   "concept": "tech/db/model",
-   "prompt": "When is denormalising defensible?",
-   "answer": "When a read pattern is measured, hot, and the duplication is maintained by the write path rather than by hope."
-  },
-  {
-   "id": "r-db-sql-01",
-   "concept": "tech/db/sql",
-   "prompt": "Why does a LEFT JOIN with a WHERE on the right table become an INNER JOIN?",
-   "answer": "WHERE runs after the join and discards the null-filled rows. The condition belongs in the ON clause."
-  },
-  {
-   "id": "r-db-sql-02",
-   "concept": "tech/db/sql",
-   "prompt": "What is the difference between WHERE and HAVING?",
-   "answer": "WHERE filters rows before grouping; HAVING filters groups after. Aggregates only exist for HAVING."
-  },
-  {
-   "id": "r-db-indexing-01",
-   "concept": "tech/db/indexing",
-   "prompt": "Why does an index on (a, b) help a query on `a` but not on `b`?",
-   "answer": "It is sorted by a first. Without a fixed, you cannot binary search on b — the same reason a phone book fails on first names."
-  },
-  {
-   "id": "r-db-indexing-02",
-   "concept": "tech/db/indexing",
-   "prompt": "What does every index cost?",
-   "answer": "Write time and space. Each insert updates every index, so an index nothing reads is a pure tax."
-  },
-  {
-   "id": "r-db-transactions-01",
-   "concept": "tech/db/transactions",
-   "prompt": "What anomaly does READ COMMITTED still allow?",
-   "answer": "Non-repeatable reads: the same row read twice in one transaction can differ, because other transactions commit in between."
-  },
-  {
-   "id": "r-db-transactions-02",
-   "concept": "tech/db/transactions",
-   "prompt": "What is a deadlock in a database, and what usually fixes it?",
-   "answer": "Two transactions each holding what the other needs. A consistent order of access removes the cycle."
-  },
-  {
-   "id": "r-db-nosql-01",
-   "concept": "tech/db/nosql",
-   "prompt": "What do you give up by choosing a document store?",
-   "answer": "Joins and cross-document constraints. You buy locality, and you pay by duplicating and maintaining it yourself."
-  },
-  {
-   "id": "r-db-nosql-02",
-   "concept": "tech/db/nosql",
-   "prompt": "What decides a key-value schema?",
-   "answer": "The access pattern, entirely. You design the key for the query you will make, because there is no other way in."
-  },
-  {
-   "id": "r-cs-memory-01",
-   "concept": "tech/cs/memory",
-   "prompt": "What is the practical difference between stack and heap allocation?",
-   "answer": "The stack is freed by returning and is bounded; the heap must be released and can fragment. Lifetime is the real distinction."
-  },
-  {
-   "id": "r-cs-memory-02",
-   "concept": "tech/cs/memory",
-   "prompt": "Why does cache locality often beat algorithmic improvement on small inputs?",
-   "answer": "A cache miss costs about a hundred times a hit, so a linear scan of contiguous memory can beat a tree that pointer-chases."
-  },
-  {
-   "id": "r-cs-os-01",
-   "concept": "tech/cs/os",
-   "prompt": "What does a thread share with its process, and what does it not?",
-   "answer": "It shares the address space and file descriptors; it has its own stack and registers. Shared memory is why threads need synchronisation."
-  },
-  {
-   "id": "r-cs-os-02",
-   "concept": "tech/cs/os",
-   "prompt": "What is a context switch actually costing?",
-   "answer": "Saved registers, a scheduler decision, and a cold cache afterwards. The last one is usually the largest and the least visible."
-  },
-  {
-   "id": "r-cs-networking-01",
-   "concept": "tech/cs/networking",
-   "prompt": "What does TCP give you that UDP does not?",
-   "answer": "Ordering, retransmission and flow control — at the cost of head-of-line blocking, which is why real-time media often prefers UDP."
-  },
-  {
-   "id": "r-cs-networking-02",
-   "concept": "tech/cs/networking",
-   "prompt": "What happens in a TLS handshake, in one sentence?",
-   "answer": "The parties agree a cipher, the server proves its identity with a certificate, and they derive a shared symmetric key."
-  },
-  {
-   "id": "r-cs-encoding-01",
-   "concept": "tech/cs/encoding",
-   "prompt": "Why is `length` of a string an ambiguous question?",
-   "answer": "Bytes, code units, code points and grapheme clusters are four different numbers, and only the last matches what a person sees."
-  },
-  {
-   "id": "r-cs-encoding-02",
-   "concept": "tech/cs/encoding",
-   "prompt": "What breaks when you assume one byte is one character?",
-   "answer": "Everything outside ASCII: truncation splits a character, and reversing a string produces mojibake."
-  },
-  {
-   "id": "r-cs-compilers-01",
-   "concept": "tech/cs/compilers",
-   "prompt": "What does a JIT know that an ahead-of-time compiler does not?",
-   "answer": "The actual types and branches taken at runtime, so it can specialise. It pays with warm-up."
-  },
-  {
-   "id": "r-cs-compilers-02",
-   "concept": "tech/cs/compilers",
-   "prompt": "What is undefined behaviour, and why is it worse than a crash?",
-   "answer": "The compiler is entitled to assume it never happens, so it optimises accordingly. The symptom appears far from the cause."
-  },
-  {
-   "id": "r-ml-data-01",
-   "concept": "tech/ml/data",
-   "prompt": "What is data leakage?",
-   "answer": "Information in training that will not exist at prediction time. It produces excellent offline scores and a useless model."
-  },
-  {
-   "id": "r-ml-data-02",
-   "concept": "tech/ml/data",
-   "prompt": "Why must the split come before any fitting, including scaling?",
-   "answer": "A scaler fitted on everything has seen the test set. The number it produces is a summary of data you were pretending not to have."
-  },
-  {
-   "id": "r-ml-fitting-01",
-   "concept": "tech/ml/fitting",
-   "prompt": "What does the bias-variance trade-off actually describe?",
-   "answer": "Error from being too simple to capture the pattern against error from tracking noise in the sample. Capacity moves you along it."
-  },
-  {
-   "id": "r-ml-fitting-02",
-   "concept": "tech/ml/fitting",
-   "prompt": "How do you tell overfitting from underfitting on a learning curve?",
-   "answer": "A wide, persistent gap between training and validation is overfitting. Both flat and bad is underfitting."
-  },
-  {
-   "id": "r-ml-evaluation-01",
-   "concept": "tech/ml/evaluation",
-   "prompt": "Why is accuracy misleading on imbalanced data?",
-   "answer": "Predicting the majority class always scores well. Precision, recall and the base rate are what say whether anything was learned."
-  },
-  {
-   "id": "r-ml-evaluation-02",
-   "concept": "tech/ml/evaluation",
-   "prompt": "What does cross-validation buy over a single split?",
-   "answer": "An estimate of the variance of your estimate. One split can be lucky, and you cannot tell from inside it."
-  },
-  {
-   "id": "r-ml-regularisation-01",
-   "concept": "tech/ml/regularisation",
-   "prompt": "What does L1 do that L2 does not?",
-   "answer": "It drives coefficients to exactly zero, so it selects features. L2 shrinks them toward zero without removing any."
-  },
-  {
-   "id": "r-ml-regularisation-02",
-   "concept": "tech/ml/regularisation",
-   "prompt": "Why is early stopping a form of regularisation?",
-   "answer": "It limits how far the model can travel toward fitting noise, which is the same thing a capacity penalty does."
-  },
-  {
-   "id": "r-ml-deployment-01",
-   "concept": "tech/ml/deployment",
-   "prompt": "What is training-serving skew?",
-   "answer": "The features computed at serving time differ from those computed at training time. It is the most common reason a good model performs badly live."
-  },
-  {
-   "id": "r-ml-deployment-02",
-   "concept": "tech/ml/deployment",
-   "prompt": "Why does a deployed model degrade without any code changing?",
-   "answer": "The world moves. The input distribution drifts away from the one it was fitted on, and nothing announces it."
-  },
-  {
-   "id": "r-sec-threat-01",
-   "concept": "tech/sec/threat",
-   "prompt": "What is a threat model, in one question?",
-   "answer": "Who is trying to do what, with what access. A control that does not answer to a threat is theatre."
-  },
-  {
-   "id": "r-sec-threat-02",
-   "concept": "tech/sec/threat",
-   "prompt": "Why is 'we have never been breached' not evidence?",
-   "answer": "Detection is a capability. Absence of a report is absence of detection at least as often as absence of an incident."
-  },
-  {
-   "id": "r-sec-injection-01",
-   "concept": "tech/sec/injection",
-   "prompt": "What actually prevents SQL injection?",
-   "answer": "Parameterised queries: the statement is parsed before the data arrives, so data can never become syntax. Escaping is a weaker imitation."
-  },
-  {
-   "id": "r-sec-injection-02",
-   "concept": "tech/sec/injection",
-   "prompt": "Why is escaping context-dependent?",
-   "answer": "The same string is safe in HTML text, dangerous in an attribute, and dangerous differently in a URL or a script. One escape function cannot know."
-  },
-  {
-   "id": "r-sec-authz-01",
-   "concept": "tech/sec/authz",
-   "prompt": "What is the most commonly missed authorisation check?",
-   "answer": "Object-level: the caller is logged in and asks for someone else's id. Authentication passed; ownership was never tested."
-  },
-  {
-   "id": "r-sec-authz-02",
-   "concept": "tech/sec/authz",
-   "prompt": "Why is a hidden UI control not access control?",
-   "answer": "The endpoint is still there. Anything the client can be persuaded not to show, it can be persuaded to show."
-  },
-  {
-   "id": "r-sec-secrets-01",
-   "concept": "tech/sec/secrets",
-   "prompt": "Why hash passwords with bcrypt or argon2 rather than SHA-256?",
-   "answer": "Speed is the enemy. A fast hash lets an attacker try billions per second; these are deliberately slow and salted."
-  },
-  {
-   "id": "r-sec-secrets-02",
-   "concept": "tech/sec/secrets",
-   "prompt": "What is the point of a salt?",
-   "answer": "It makes identical passwords hash differently, which defeats precomputed tables and stops one crack revealing many accounts."
-  },
-  {
-   "id": "r-sec-supply-01",
-   "concept": "tech/sec/supply",
-   "prompt": "What does a lockfile protect you from?",
-   "answer": "A dependency changing under you between builds — including a compromised version published after you last looked."
-  },
-  {
-   "id": "r-sec-supply-02",
-   "concept": "tech/sec/supply",
-   "prompt": "Why is a transitive dependency the dangerous one?",
-   "answer": "Nobody chose it, so nobody reviews it, and it runs with exactly the same privileges as code you wrote."
-  },
-  {
-   "id": "r-git-model-01",
-   "concept": "tech/git/model",
-   "prompt": "What is a commit, physically?",
-   "answer": "A snapshot of the whole tree plus pointers to its parents. Diffs are computed on demand, not stored."
-  },
-  {
-   "id": "r-git-model-02",
-   "concept": "tech/git/model",
-   "prompt": "What is a branch, physically?",
-   "answer": "A file containing one commit hash. That is why creating and deleting them is instant."
-  },
-  {
-   "id": "r-git-history-01",
-   "concept": "tech/git/history",
-   "prompt": "What does rebase do that merge does not?",
-   "answer": "It replays your commits onto a new base, producing new commits with new hashes and a linear history. Merge preserves both parents."
-  },
-  {
-   "id": "r-git-history-02",
-   "concept": "tech/git/history",
-   "prompt": "Why is force-pushing a shared branch dangerous?",
-   "answer": "The commits others hold are no longer reachable from the branch. Their next pull produces a divergence they did not create."
-  },
-  {
-   "id": "r-git-recovery-01",
-   "concept": "tech/git/recovery",
-   "prompt": "What can `git reflog` recover that `git log` cannot show?",
-   "answer": "Commits no branch points at any more — after a bad reset, rebase or branch deletion. They survive until garbage collection."
-  },
-  {
-   "id": "r-git-recovery-02",
-   "concept": "tech/git/recovery",
-   "prompt": "What is the difference between reset --soft, --mixed and --hard?",
-   "answer": "All move the branch pointer. Soft keeps the index and working tree, mixed keeps the working tree, hard discards both."
-  },
-  {
-   "id": "r-git-collab-01",
-   "concept": "tech/git/collab",
-   "prompt": "What makes a good commit message first line?",
-   "answer": "What changed and why, in the imperative, under about fifty characters. It is read in a list, out of context, years later."
-  },
-  {
-   "id": "r-git-collab-02",
-   "concept": "tech/git/collab",
-   "prompt": "Why review a diff rather than a final state?",
-   "answer": "The diff shows intent and the reasoning that got there. The final state hides what was considered and rejected."
-  },
-  {
-   "id": "r-pm-problem-01",
-   "concept": "tech/pm/problem",
-   "prompt": "What is wrong with a request stated as a solution?",
-   "answer": "It hides the problem, so you cannot judge whether a cheaper or better solution exists. Ask what happens if it is not built."
-  },
-  {
-   "id": "r-pm-problem-02",
-   "concept": "tech/pm/problem",
-   "prompt": "What makes a problem statement testable?",
-   "answer": "It names who has it, how often, and what they do today instead. All three are checkable and none require the product to exist."
-  },
-  {
-   "id": "r-pm-discovery-01",
-   "concept": "tech/pm/discovery",
-   "prompt": "Why is 'would you use this?' a bad interview question?",
-   "answer": "It asks for a prediction and gets politeness. Ask what they did last time instead — past behaviour is evidence."
-  },
-  {
-   "id": "r-pm-discovery-02",
-   "concept": "tech/pm/discovery",
-   "prompt": "How many interviews before a pattern is real?",
-   "answer": "Fewer than people think for problems, more than people think for solutions. The same pain from five unprompted strangers is signal."
-  },
-  {
-   "id": "r-pm-prioritise-01",
-   "concept": "tech/pm/prioritise",
-   "prompt": "What does a scoring framework actually do?",
-   "answer": "It makes the assumptions explicit and comparable. The number is not the output; the argument about the inputs is."
-  },
-  {
-   "id": "r-pm-prioritise-02",
-   "concept": "tech/pm/prioritise",
-   "prompt": "Why is 'what will we not do' the harder half of a roadmap?",
-   "answer": "Because a list of everything is a list of nothing. Capacity is fixed and the cost of a yes is an invisible no."
-  },
-  {
-   "id": "r-pm-metrics-01",
-   "concept": "tech/pm/metrics",
-   "prompt": "What makes a good primary metric?",
-   "answer": "It moves when the product gets better for users, and it is hard to move by making the product worse. Most vanity metrics fail the second test."
-  },
-  {
-   "id": "r-pm-metrics-02",
-   "concept": "tech/pm/metrics",
-   "prompt": "What is a counter-metric for?",
-   "answer": "Catching the damage a target causes. Engagement up and retention down is a result you only see if you were watching both."
-  },
-  {
-   "id": "r-pm-experiments-01",
-   "concept": "tech/pm/experiments",
-   "prompt": "Why must the sample size be decided before the test?",
-   "answer": "Stopping when the result looks good turns a coin flip into a finding. The stopping rule is part of the experiment."
-  },
-  {
-   "id": "r-pm-experiments-02",
-   "concept": "tech/pm/experiments",
-   "prompt": "What does a non-significant result tell you?",
-   "answer": "That you did not detect an effect of the size you powered for. It is not evidence that there is no effect."
-  },
-  {
-   "id": "r-data-questions-01",
-   "concept": "tech/data/questions",
-   "prompt": "What should you establish before writing any query?",
-   "answer": "What decision the answer changes. An analysis nobody acts on is a report, and reports are where analysis goes to be ignored."
-  },
-  {
-   "id": "r-data-questions-02",
-   "concept": "tech/data/questions",
-   "prompt": "Why is the denominator usually the harder half?",
-   "answer": "Rates are decided by who is included. Most disagreements about a number are disagreements about the population."
-  },
-  {
-   "id": "r-data-cleaning-01",
-   "concept": "tech/data/cleaning",
-   "prompt": "Why is dropping nulls a decision rather than a cleanup?",
-   "answer": "Missingness is rarely random. Dropping rows changes the population, usually toward the users who behave differently."
-  },
-  {
-   "id": "r-data-cleaning-02",
-   "concept": "tech/data/cleaning",
-   "prompt": "What does a duplicate row usually mean?",
-   "answer": "A join fanned out, or the grain of the table is not what you assumed. Deduplicating without finding out hides the real bug."
-  },
-  {
-   "id": "r-data-stats-01",
-   "concept": "tech/data/stats",
-   "prompt": "When does the mean mislead?",
-   "answer": "On a skewed distribution, which most usage data is. The median and a percentile say more about a typical user."
-  },
-  {
-   "id": "r-data-stats-02",
-   "concept": "tech/data/stats",
-   "prompt": "What does a correlation not tell you?",
-   "answer": "Direction, or whether a third thing causes both. It also says nothing about magnitude that matters to anyone."
-  },
-  {
-   "id": "r-data-viz-01",
-   "concept": "tech/data/viz",
-   "prompt": "When must a bar chart's axis start at zero?",
-   "answer": "Always — the bar's length is the encoding, so a truncated axis lies about the ratio. A line chart has no such obligation."
-  },
-  {
-   "id": "r-data-viz-02",
-   "concept": "tech/data/viz",
-   "prompt": "What is the first question to ask of any chart you make?",
-   "answer": "What is the one sentence a reader should leave with. If there are three, it is three charts."
-  },
-  {
-   "id": "r-data-cohorts-01",
-   "concept": "tech/data/cohorts",
-   "prompt": "Why does a cohort view beat a total?",
-   "answer": "A total mixes new and old users, so an improvement for newcomers can be hidden by a larger, older group. Cohorts hold that constant."
-  },
-  {
-   "id": "r-data-cohorts-02",
-   "concept": "tech/data/cohorts",
-   "prompt": "What is survivorship bias, in an analytics table?",
-   "answer": "Only the users still present are in it. Averaging over them describes the people the product already suits."
-  }
- ],
- "exams": [
-  {
-   "id": "frontend",
-   "name": "Frontend",
-   "blurb": "the browser, and what it makes you responsible for",
-   "concepts": [
+  "format": 1,
+  "about": "Ten roadmaps for people building software and the products around it. One shared concept graph with an overlay per role (ADR-0003). The topic order is the ordinary one any practitioner would recognise; every card was written for this app, and states a finding rather than defining a term.",
+  "concepts": [
     {
-     "concept": "tech/frontend/html",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "tech/frontend/html",
+      "title": "HTML and semantics",
+      "aliases": [
+        "html",
+        "semantic html",
+        "markup"
+      ],
+      "explanation": "The document, described by what each part *is* rather than by how it looks. A heading, a button, a list and a navigation region are different elements because the browser, the screen reader and the keyboard all behave differently for each. Styling a div into a button loses focus handling, keyboard activation and the announcement, and every one of those has to be rebuilt by hand."
     },
     {
-     "concept": "tech/frontend/css-box",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "tech/frontend/css-box",
+      "title": "The box model",
+      "aliases": [
+        "box model",
+        "box sizing",
+        "margin collapse"
+      ],
+      "explanation": "Every element is a rectangle with content, padding, border and margin around it, and layout is those rectangles interacting. Two behaviours cause most of the confusion: width means the content box unless box-sizing says otherwise, so padding makes things wider than the number you wrote; and vertical margins between siblings collapse into one rather than adding."
     },
     {
-     "concept": "tech/frontend/layout",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "tech/frontend/layout",
+      "title": "Flexbox and grid",
+      "aliases": [
+        "flexbox",
+        "css grid",
+        "flex"
+      ],
+      "explanation": "Two layout systems with different jobs. Flexbox distributes space along one axis and wraps, which is what you want for a row of controls or a stack that should share space. Grid places items into rows and columns you defined in advance, which is what you want for a page. Reaching for grid one dimension at a time is the usual sign of the wrong choice."
     },
     {
-     "concept": "tech/frontend/js",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "tech/frontend/js",
+      "title": "JavaScript essentials",
+      "aliases": [
+        "javascript",
+        "closure",
+        "hoisting"
+      ],
+      "explanation": "The language the browser runs, and three of its features explain most of its surprises. Closures keep the variables a function referred to alive for as long as the function is; `this` is decided by how a function is called rather than where it is written, except in arrow functions which capture it; and almost everything is an object, including functions."
     },
     {
-     "concept": "tech/frontend/dom",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "tech/frontend/dom",
+      "title": "The DOM and events",
+      "aliases": [
+        "dom",
+        "event delegation",
+        "event bubbling"
+      ],
+      "explanation": "The live tree the browser builds from the document, and the event system that walks it. An event travels down to the target and back up, which is what makes delegation possible: one listener on a parent handles children that do not exist yet. Touching the DOM is expensive relative to touching JavaScript objects, and most rendering advice is a consequence of that."
     },
     {
-     "concept": "tech/frontend/async",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "tech/frontend/async",
+      "title": "Async and the event loop",
+      "aliases": [
+        "event loop",
+        "promises",
+        "async await",
+        "microtask"
+      ],
+      "explanation": "The browser has one thread for your code and the rendering, so anything slow and synchronous stops the page. Asynchronous work hands control back and is resumed from a queue, and there are two queues: microtasks, which are drained completely after the current work, and macrotasks, which get one turn per loop. That difference decides ordering more often than people expect."
     },
     {
-     "concept": "tech/frontend/components",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "tech/frontend/components",
+      "title": "Components and state",
+      "aliases": [
+        "component state",
+        "derived state",
+        "props"
+      ],
+      "explanation": "Splitting the interface into pieces that own their own markup and state. The discipline that makes it work is deciding what is genuinely state and what is derived from it: anything you can compute should be computed, because a stored copy is a second source of truth that will disagree. Identity matters too, which is what keys in a list are for."
     },
     {
-     "concept": "tech/frontend/a11y",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "tech/frontend/a11y",
+      "title": "Accessibility",
+      "aliases": [
+        "accessibility",
+        "a11y",
+        "screen reader",
+        "aria"
+      ],
+      "explanation": "Building so the interface works for people not using it the way you are: with a keyboard, with a screen reader, at 200% text, without colour vision. Most of it is free if the markup is honest, which is why semantics comes first. The cheapest test is to put the mouse down and try to complete the task with the keyboard alone."
     },
     {
-     "concept": "tech/frontend/perf",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "tech/frontend/perf",
+      "title": "Rendering performance",
+      "aliases": [
+        "rendering performance",
+        "layout thrashing",
+        "reflow",
+        "repaint"
+      ],
+      "explanation": "Making the browser do less work per frame. The frame budget is about 16 milliseconds and it is spent on style, layout, paint and composite; the cheapest changes are the ones that skip the first stages, which is why transform and opacity animate smoothly and width does not. Layout thrashing is the classic mistake: reading a measured value after writing forces the browser to lay out again, in a loop."
+    },
+    {
+      "id": "tech/backend/http",
+      "title": "HTTP",
+      "aliases": [
+        "http",
+        "http methods",
+        "status codes"
+      ],
+      "explanation": "A request-response protocol where the method and the status code carry the meaning. The methods make promises: GET has no side effects, PUT and DELETE can be repeated safely, POST cannot. Those promises are why caches, proxies and retry logic can act on your traffic without knowing anything about your application."
+    },
+    {
+      "id": "tech/backend/rest",
+      "title": "REST and API shape",
+      "aliases": [
+        "rest",
+        "restful",
+        "api versioning"
+      ],
+      "explanation": "Shaping an API around resources and the operations HTTP already defines, so that the protocol does the work instead of a verb in every path. The value is predictability rather than purity: a caller who knows one endpoint can guess the next. Versioning exists because a public interface is a promise, and the moment you break it you need a way to keep the old promise too."
+    },
+    {
+      "id": "tech/backend/auth",
+      "title": "Authentication and sessions",
+      "aliases": [
+        "authentication",
+        "session",
+        "jwt",
+        "oauth"
+      ],
+      "explanation": "Authentication establishes who somebody is; authorisation decides what they may do. Sessions are the mechanism for carrying the first across requests, and the design question is where the truth lives. A signed token that carries its own claims is fast and stateless, which is precisely why it cannot be revoked before it expires."
+    },
+    {
+      "id": "tech/backend/validation",
+      "title": "Validation and trust boundaries",
+      "aliases": [
+        "input validation",
+        "sanitisation",
+        "trust boundary"
+      ],
+      "explanation": "Deciding where the untrusted world stops. Anything arriving from a client is a claim rather than a fact, including from your own app, because the client is a thing an attacker controls. Validation rejects what does not meet the rules; sanitisation changes data to make it safe in a particular context. Confusing them produces mangled data that is still unsafe somewhere else."
+    },
+    {
+      "id": "tech/backend/persistence",
+      "title": "Persistence patterns",
+      "aliases": [
+        "transaction",
+        "n+1 query",
+        "orm"
+      ],
+      "explanation": "Getting data in and out of a store without losing it or reading it wrong. A transaction exists so that several writes either all happen or none do, which is what stops a partial failure leaving a contradiction on disk. The common performance failure is the opposite of interesting: one query per row in a loop, where one query for the whole set would do."
+    },
+    {
+      "id": "tech/backend/background",
+      "title": "Background work",
+      "aliases": [
+        "background job",
+        "worker",
+        "at least once"
+      ],
+      "explanation": "Moving work out of the request so the response can be fast and so a failure can be retried. The moment work is asynchronous, delivery becomes at-least-once in practice, which means every job has to be safe to run twice. Building for that up front is much cheaper than discovering it from duplicate emails."
+    },
+    {
+      "id": "tech/backend/testing",
+      "title": "Testing services",
+      "aliases": [
+        "integration test",
+        "test double",
+        "mocking",
+        "flaky test"
+      ],
+      "explanation": "Deciding what to hold still so a failure means something. Doubles make tests fast and deterministic and hide exactly the things that break in production: the real serialisation, the real schema, the real timeout. A flaky test is worse than a missing one because it teaches the team to ignore red, which is the only signal the suite has."
+    },
+    {
+      "id": "tech/devops/linux",
+      "title": "Linux and processes",
+      "aliases": [
+        "linux",
+        "exit code",
+        "signals",
+        "shell"
+      ],
+      "explanation": "Processes, files and the conventions that let small programs compose. Exit codes are the interface: zero means success and everything else is a failure, which is what shell chaining, CI steps and orchestrators all read. Signals are the other half, and the difference between a graceful stop and a kill is whether the process was given a chance to answer one."
+    },
+    {
+      "id": "tech/devops/containers",
+      "title": "Containers",
+      "aliases": [
+        "docker",
+        "container",
+        "dockerfile",
+        "image layers"
+      ],
+      "explanation": "A process with its own view of the filesystem, network and process table, using kernel features rather than a virtual machine. It isolates dependencies and namespaces, not the kernel, which is why a container is cheap and why it is not a security boundary on its own. The image is layers, so ordering instructions from least to most frequently changed is what makes rebuilds fast."
+    },
+    {
+      "id": "tech/devops/ci",
+      "title": "CI and pipelines",
+      "aliases": [
+        "continuous integration",
+        "ci pipeline",
+        "build pipeline"
+      ],
+      "explanation": "Running the same checks on every change, in a clean environment, so that green means something. Reproducibility is the property that matters: pinned dependencies, a fixed base image and no network reaching for a moving target. Building the artefact once and promoting the same bytes through environments is what makes staging evidence about production."
+    },
+    {
+      "id": "tech/devops/iac",
+      "title": "Infrastructure as code",
+      "aliases": [
+        "infrastructure as code",
+        "terraform",
+        "drift"
+      ],
+      "explanation": "Describing infrastructure as a file that can be reviewed, versioned and applied. Declarative beats scripted because the file states the desired end state and the tool works out the steps, which makes it safe to run twice. Drift, where reality no longer matches the file, is dangerous even when nothing is broken, because the next apply will either undo somebody's fix or fail in a way nobody expected."
+    },
+    {
+      "id": "tech/devops/monitoring",
+      "title": "Monitoring and alerting",
+      "aliases": [
+        "alerting",
+        "on call",
+        "symptom based alerting"
+      ],
+      "explanation": "Knowing whether the thing is working, and being told when it is not. The bar for an alert is that a person must act now, so an alert nobody acts on is training people to ignore alerts. Alerting on symptoms, meaning what users experience, survives an architecture change; alerting on causes generates noise the moment a cause stops mattering."
+    },
+    {
+      "id": "tech/devops/deploy",
+      "title": "Deployment strategies",
+      "aliases": [
+        "blue green",
+        "canary",
+        "rolling deploy",
+        "expand migrate contract"
+      ],
+      "explanation": "Getting a change into production without an outage. Rolling replaces instances gradually and briefly runs two versions at once; blue-green keeps a whole second environment and switches, which makes rollback instant and costs double the capacity. Schema changes are the hard case: the database has to be compatible with both versions at once, which forces expand, migrate, contract."
+    },
+    {
+      "id": "tech/db/model",
+      "title": "Relational modelling",
+      "aliases": [
+        "normalisation",
+        "normalization",
+        "schema design",
+        "denormalisation"
+      ],
+      "explanation": "Deciding what the tables are. Normalisation is the discipline of storing each fact once, which is what prevents two rows disagreeing after an update. Denormalising trades that for read speed and is defensible when the duplicated value is genuinely immutable, or when one writer owns it and can keep the copies in step."
+    },
+    {
+      "id": "tech/db/sql",
+      "title": "SQL",
+      "aliases": [
+        "sql",
+        "join",
+        "left join",
+        "group by"
+      ],
+      "explanation": "A declarative language: you say what you want and the planner decides how. The two things that surprise people are both about order. A WHERE on the right-hand table of a LEFT JOIN filters after the join and quietly turns it into an inner join, and HAVING filters after grouping while WHERE filters before, so they are not interchangeable."
+    },
+    {
+      "id": "tech/db/indexing",
+      "title": "Indexes",
+      "aliases": [
+        "index",
+        "composite index",
+        "query plan"
+      ],
+      "explanation": "A separate ordered structure that lets the database find rows without reading the table. A composite index is sorted by the first column, then the second, which is why it serves a query on the leading column and not one on the second alone. Every index is a copy that must be updated on every write, so the cost is paid on writes and on disk."
+    },
+    {
+      "id": "tech/db/transactions",
+      "title": "Transactions and isolation",
+      "aliases": [
+        "isolation level",
+        "acid",
+        "read committed",
+        "database deadlock"
+      ],
+      "explanation": "A group of statements that succeed or fail together, with an isolation level deciding what concurrent transactions can see. The levels are a ladder of anomalies allowed rather than a quality setting: read committed still permits the same query to return different rows twice in one transaction. Deadlocks are almost always two transactions taking the same locks in different orders."
+    },
+    {
+      "id": "tech/db/nosql",
+      "title": "Non-relational stores",
+      "aliases": [
+        "nosql",
+        "document store",
+        "key value store",
+        "mongodb"
+      ],
+      "explanation": "Stores that give up some of the relational contract for something else. A document store buys a flexible shape and a whole-record read, and gives up joins and constraints, which means the application now owns the integrity the database used to enforce. A key-value store buys speed and predictable scaling, and gives up asking any question you did not design a key for."
+    },
+    {
+      "id": "tech/cs/memory",
+      "title": "Memory and the stack",
+      "aliases": [
+        "stack and heap",
+        "cache locality",
+        "allocation"
+      ],
+      "explanation": "Where values live and how long they last. The stack is a pointer that moves up and down with calls, so allocation is nearly free and lifetimes are tied to the frame; the heap can outlive a call and costs a real allocator. The other half is locality: memory arrives in cache lines, so laying data out in the order you will read it often beats a smarter algorithm."
+    },
+    {
+      "id": "tech/cs/os",
+      "title": "Processes and threads",
+      "aliases": [
+        "process",
+        "thread",
+        "context switch"
+      ],
+      "explanation": "A process is an isolated address space; threads inside it share that space and have their own stacks. Sharing memory is why threads are fast to communicate and why they can corrupt each other. A context switch costs microseconds of bookkeeping and rather more in cache that no longer holds what the next thread wants."
+    },
+    {
+      "id": "tech/cs/networking",
+      "title": "Networking",
+      "aliases": [
+        "tcp",
+        "udp",
+        "tls",
+        "handshake"
+      ],
+      "explanation": "Getting bytes between machines that can lose them. TCP adds ordering, retransmission and flow control on top of a network that guarantees none of it, and the cost is a handshake and head-of-line blocking. UDP gives you the unreliability directly, which is the right trade when late data is worthless anyway."
+    },
+    {
+      "id": "tech/cs/encoding",
+      "title": "Text and encoding",
+      "aliases": [
+        "unicode",
+        "utf-8",
+        "character encoding",
+        "grapheme"
+      ],
+      "explanation": "Text is bytes plus an agreement about what they mean, and Unicode makes that agreement layered: code points, encoded as bytes, rendered as grapheme clusters. Length is ambiguous because those three counts differ, and any code that assumes one byte is one character breaks on the first accented letter, then differently on the first emoji."
+    },
+    {
+      "id": "tech/cs/compilers",
+      "title": "Compilation and runtime",
+      "aliases": [
+        "jit",
+        "compiler",
+        "undefined behaviour",
+        "undefined behavior"
+      ],
+      "explanation": "Turning source into something that runs, either ahead of time or while it runs. A JIT can see the actual types and hot paths of this particular execution, which is information no ahead-of-time compiler has; it pays for it with warm-up. Undefined behaviour is the other half of the bargain: the compiler assumes it cannot happen and optimises accordingly, which is why the symptom appears somewhere else entirely."
+    },
+    {
+      "id": "tech/ml/data",
+      "title": "Data and leakage",
+      "aliases": [
+        "data leakage",
+        "train test split",
+        "leakage"
+      ],
+      "explanation": "Everything downstream is decided here. Leakage is any information about the answer reaching the model that will not exist at prediction time, and it is usually accidental: a column derived from the target, a duplicate row across the split, or a scaler fitted before the split. It produces excellent offline numbers and a model that fails in production, which is the worst possible failure shape."
+    },
+    {
+      "id": "tech/ml/fitting",
+      "title": "Fitting and generalisation",
+      "aliases": [
+        "overfitting",
+        "underfitting",
+        "bias variance",
+        "generalisation"
+      ],
+      "explanation": "Learning the pattern rather than the sample. A model too simple to represent the relationship is biased and wrong the same way everywhere; one flexible enough to fit the noise has variance and is wrong differently on every sample. The learning curve tells them apart: both errors high and converged is underfitting, a large gap between train and validation is overfitting."
+    },
+    {
+      "id": "tech/ml/evaluation",
+      "title": "Evaluation",
+      "aliases": [
+        "precision and recall",
+        "cross validation",
+        "f1",
+        "confusion matrix"
+      ],
+      "explanation": "Choosing a number that means what you want. Accuracy is misleading whenever the classes are unbalanced, because predicting the majority every time scores well and is useless. Precision and recall separate the two ways of being wrong, and which you care about is a product decision. Cross-validation is about the reliability of the estimate rather than the model."
+    },
+    {
+      "id": "tech/ml/regularisation",
+      "title": "Regularisation",
+      "aliases": [
+        "regularization",
+        "l1",
+        "l2",
+        "early stopping",
+        "dropout"
+      ],
+      "explanation": "Deliberately limiting a model so it cannot fit the noise. L2 shrinks all weights towards zero and keeps them; L1 can drive them exactly to zero, which makes it a feature selector as well. Early stopping is the same idea applied to time: stop while the model still generalises, before it starts memorising."
+    },
+    {
+      "id": "tech/ml/deployment",
+      "title": "Models in production",
+      "aliases": [
+        "training serving skew",
+        "model drift",
+        "mlops"
+      ],
+      "explanation": "A model in production is a system, not a file. Training-serving skew is the gap between how a feature was computed offline and how it is computed live, and it is the most common cause of a model that scored well and performs badly. Even with the code frozen, the world moves under it, which is why monitoring inputs matters as much as monitoring outputs."
+    },
+    {
+      "id": "tech/sec/threat",
+      "title": "Thinking in threats",
+      "aliases": [
+        "threat model",
+        "threat modelling",
+        "attack surface"
+      ],
+      "explanation": "Asking who would attack this, what they want, and what they can reach. It is a design activity rather than a checklist, and its output is a short list of things worth defending against. Not having been breached is not evidence of anything, because most breaches are found long after they happen and some are never found at all."
+    },
+    {
+      "id": "tech/sec/injection",
+      "title": "Injection",
+      "aliases": [
+        "sql injection",
+        "xss",
+        "parameterised query",
+        "cross site scripting"
+      ],
+      "explanation": "Data being read as instructions. It is prevented by keeping the two apart, which for SQL means parameterised queries and never string concatenation. Escaping is a second-best defence because the correct escape depends on where the value lands: HTML, an attribute, a URL and JavaScript all have different rules, and the wrong one is no defence."
+    },
+    {
+      "id": "tech/sec/authz",
+      "title": "Access control",
+      "aliases": [
+        "authorisation",
+        "authorization",
+        "access control",
+        "idor",
+        "rbac"
+      ],
+      "explanation": "Checking that this user may do this thing to this object. The check that gets missed is the object-level one: the endpoint verifies you are logged in and not that the record belongs to you, which is why changing an id in a URL is the first thing anyone tries. Hiding a control in the UI is not access control, because the request can be made without the UI."
+    },
+    {
+      "id": "tech/sec/secrets",
+      "title": "Secrets and cryptography",
+      "aliases": [
+        "password hashing",
+        "bcrypt",
+        "argon2",
+        "salt",
+        "secrets management"
+      ],
+      "explanation": "Storing things that must stay secret, and the fact that password hashing is not general-purpose hashing. SHA-256 is fast, which is exactly wrong here: bcrypt and argon2 are deliberately slow and memory-hard so that guessing at scale costs real money. A salt makes each hash unique so one precomputed table cannot break every account at once."
+    },
+    {
+      "id": "tech/sec/supply",
+      "title": "Supply chain",
+      "aliases": [
+        "supply chain",
+        "lockfile",
+        "transitive dependency",
+        "dependency confusion"
+      ],
+      "explanation": "Your code is a small fraction of what you ship. A lockfile pins the exact versions and hashes so that the build is the same tomorrow and so that a republished package cannot change under you. Transitive dependencies are the dangerous ones because nobody chose them, nobody reads them, and they run with the same permissions as everything else."
+    },
+    {
+      "id": "tech/git/model",
+      "title": "The object model",
+      "aliases": [
+        "git object model",
+        "commit",
+        "git branch"
+      ],
+      "explanation": "Git stores snapshots, addressed by the hash of their contents. A commit is a snapshot of the whole tree plus its parents and a message; a branch is a file containing one commit id, which is why creating and deleting branches is instant. Almost every confusing Git behaviour makes sense once you know that moving a branch is writing forty bytes."
+    },
+    {
+      "id": "tech/git/history",
+      "title": "Rewriting history",
+      "aliases": [
+        "rebase",
+        "merge",
+        "force push",
+        "interactive rebase"
+      ],
+      "explanation": "History is data and can be rewritten. Merge records that two lines came together and keeps both; rebase replays your commits onto a new base and produces new commits with new ids. That is the whole danger of force-pushing a shared branch: everyone else's copy now refers to commits that are no longer on it."
+    },
+    {
+      "id": "tech/git/recovery",
+      "title": "Recovering work",
+      "aliases": [
+        "reflog",
+        "git reset",
+        "recover lost commit"
+      ],
+      "explanation": "Almost nothing committed is ever really lost. The reflog records every position a branch has held locally, including ones no longer reachable from any branch, which is what recovers a bad reset or a deleted branch. The three resets differ only in how far they undo: the branch pointer, the index, and the working tree."
+    },
+    {
+      "id": "tech/git/collab",
+      "title": "Working with others",
+      "aliases": [
+        "commit message",
+        "code review",
+        "pull request"
+      ],
+      "explanation": "The parts of Git that are about other people. A commit message's first line is read in a list of a hundred, so it should say what changed and why in a clause. Reviewing the diff rather than the final state is what lets a reviewer see the decision being made, which is the only part they can usefully disagree with."
+    },
+    {
+      "id": "tech/pm/problem",
+      "title": "Framing the problem",
+      "aliases": [
+        "problem statement",
+        "problem framing"
+      ],
+      "explanation": "A request stated as a solution has already thrown away the information you need: what the person was trying to do, and why the current way fails. Restating it as a problem gives you back the range of possible answers. A problem statement is testable when you can say what would change, for whom, and how you would notice."
+    },
+    {
+      "id": "tech/pm/discovery",
+      "title": "Discovery",
+      "aliases": [
+        "customer discovery",
+        "user interview",
+        "customer interview"
+      ],
+      "explanation": "Finding out what is actually true, before building. Asking whether somebody would use a thing gets you a prediction about a hypothetical, which people are bad at and polite about; asking what they did last time it happened gets you evidence. Patterns become real when they repeat across people who do not know each other, which is usually sooner than people expect and later than one interview."
+    },
+    {
+      "id": "tech/pm/prioritise",
+      "title": "Prioritisation",
+      "aliases": [
+        "prioritisation",
+        "prioritization",
+        "rice",
+        "roadmap"
+      ],
+      "explanation": "Deciding what not to do. A scoring framework does not produce the answer; it makes the assumptions explicit so that a disagreement is about a number rather than about taste. The hard half of a roadmap is the list of things deliberately declined, because without it every priority is provisional and everything stays half-started."
+    },
+    {
+      "id": "tech/pm/metrics",
+      "title": "Metrics",
+      "aliases": [
+        "north star metric",
+        "primary metric",
+        "counter metric"
+      ],
+      "explanation": "A number that changes a decision. A good primary metric moves when you do something good, resists being gamed, and is close enough to the work to give feedback this month. A counter-metric exists because every metric can be improved destructively, and naming the thing you refuse to sacrifice is what stops that."
+    },
+    {
+      "id": "tech/pm/experiments",
+      "title": "Experiments",
+      "aliases": [
+        "ab test",
+        "a/b test",
+        "statistical significance"
+      ],
+      "explanation": "Comparing two versions on a live audience, honestly. The sample size has to be decided in advance because stopping when the result looks good turns randomness into a finding. A non-significant result is not evidence that nothing happened; it usually means the effect, if there is one, is smaller than this test could see."
+    },
+    {
+      "id": "tech/data/questions",
+      "title": "Asking the question",
+      "aliases": [
+        "defining the question",
+        "denominator"
+      ],
+      "explanation": "Deciding what is being asked before writing any SQL. That means the population, the time window, and what a single row of the answer would represent. The denominator is usually harder than the numerator and is where most disagreements about a number turn out to live: two people counting different people will never reconcile their percentages."
+    },
+    {
+      "id": "tech/data/cleaning",
+      "title": "Cleaning",
+      "aliases": [
+        "data cleaning",
+        "missing data",
+        "duplicates"
+      ],
+      "explanation": "Every cleaning step is a decision that changes the answer. Dropping rows with nulls silently changes the population, and if the missingness is related to the thing being measured it biases the result rather than tidying it. A duplicate row is usually a join fanning out or a pipeline running twice, and deduplicating without finding out which hides the real problem."
+    },
+    {
+      "id": "tech/data/stats",
+      "title": "Describing honestly",
+      "aliases": [
+        "descriptive statistics",
+        "correlation",
+        "percentiles"
+      ],
+      "explanation": "Describing data without overstating it. The mean is misleading for skewed distributions and for anything with a long tail, which is most human behaviour, so a median and a couple of percentiles usually say more. Correlation says two things move together and nothing about direction, cause or a third thing driving both."
+    },
+    {
+      "id": "tech/data/viz",
+      "title": "Showing it",
+      "aliases": [
+        "data visualisation",
+        "charts",
+        "visualization"
+      ],
+      "explanation": "A chart is an argument, and the encoding decides what it argues. Bar length is read as magnitude, so a truncated axis on a bar chart exaggerates a difference; a line chart of a trend has no such obligation. The first question to ask of your own chart is what somebody would conclude from it in three seconds, because that is what they will do."
+    },
+    {
+      "id": "tech/data/cohorts",
+      "title": "Cohorts and time",
+      "aliases": [
+        "cohort analysis",
+        "survivorship bias"
+      ],
+      "explanation": "Grouping people by when they arrived, and watching each group over time. A total mixes new and old users and hides both: a product getting worse while growing looks flat. Survivorship bias is the same problem inside a table, where the rows still present are the ones that did not leave, so any average over them describes the survivors and nobody else."
     }
-   ]
-  },
-  {
-   "id": "backend",
-   "name": "Backend",
-   "blurb": "services, data and the contracts between them",
-   "concepts": [
+  ],
+  "edges": [
     {
-     "concept": "tech/backend/http",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "from": "tech/frontend/html",
+      "kind": "requires",
+      "to": "tech/frontend/css-box"
     },
     {
-     "concept": "tech/backend/rest",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "from": "tech/frontend/css-box",
+      "kind": "requires",
+      "to": "tech/frontend/layout"
     },
     {
-     "concept": "tech/backend/auth",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "from": "tech/frontend/html",
+      "kind": "requires",
+      "to": "tech/frontend/js"
     },
     {
-     "concept": "tech/backend/validation",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "from": "tech/frontend/js",
+      "kind": "requires",
+      "to": "tech/frontend/dom"
     },
     {
-     "concept": "tech/backend/persistence",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "from": "tech/frontend/js",
+      "kind": "requires",
+      "to": "tech/frontend/async"
     },
     {
-     "concept": "tech/backend/background",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "from": "tech/frontend/dom",
+      "kind": "requires",
+      "to": "tech/frontend/components"
     },
     {
-     "concept": "tech/backend/testing",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "from": "tech/frontend/async",
+      "kind": "requires",
+      "to": "tech/frontend/components"
+    },
+    {
+      "from": "tech/frontend/components",
+      "kind": "requires",
+      "to": "tech/frontend/a11y"
+    },
+    {
+      "from": "tech/frontend/components",
+      "kind": "requires",
+      "to": "tech/frontend/perf"
+    },
+    {
+      "from": "tech/backend/http",
+      "kind": "requires",
+      "to": "tech/backend/rest"
+    },
+    {
+      "from": "tech/backend/http",
+      "kind": "requires",
+      "to": "tech/backend/auth"
+    },
+    {
+      "from": "tech/backend/rest",
+      "kind": "requires",
+      "to": "tech/backend/validation"
+    },
+    {
+      "from": "tech/backend/validation",
+      "kind": "requires",
+      "to": "tech/backend/persistence"
+    },
+    {
+      "from": "tech/backend/persistence",
+      "kind": "requires",
+      "to": "tech/backend/background"
+    },
+    {
+      "from": "tech/backend/rest",
+      "kind": "requires",
+      "to": "tech/backend/testing"
+    },
+    {
+      "from": "tech/devops/linux",
+      "kind": "requires",
+      "to": "tech/devops/containers"
+    },
+    {
+      "from": "tech/devops/containers",
+      "kind": "requires",
+      "to": "tech/devops/ci"
+    },
+    {
+      "from": "tech/devops/ci",
+      "kind": "requires",
+      "to": "tech/devops/iac"
+    },
+    {
+      "from": "tech/devops/ci",
+      "kind": "requires",
+      "to": "tech/devops/monitoring"
+    },
+    {
+      "from": "tech/devops/iac",
+      "kind": "requires",
+      "to": "tech/devops/deploy"
+    },
+    {
+      "from": "tech/devops/monitoring",
+      "kind": "requires",
+      "to": "tech/devops/deploy"
+    },
+    {
+      "from": "tech/db/model",
+      "kind": "requires",
+      "to": "tech/db/sql"
+    },
+    {
+      "from": "tech/db/sql",
+      "kind": "requires",
+      "to": "tech/db/indexing"
+    },
+    {
+      "from": "tech/db/sql",
+      "kind": "requires",
+      "to": "tech/db/transactions"
+    },
+    {
+      "from": "tech/db/model",
+      "kind": "requires",
+      "to": "tech/db/nosql"
+    },
+    {
+      "from": "tech/cs/memory",
+      "kind": "requires",
+      "to": "tech/cs/os"
+    },
+    {
+      "from": "tech/cs/os",
+      "kind": "requires",
+      "to": "tech/cs/networking"
+    },
+    {
+      "from": "tech/cs/memory",
+      "kind": "requires",
+      "to": "tech/cs/encoding"
+    },
+    {
+      "from": "tech/cs/memory",
+      "kind": "requires",
+      "to": "tech/cs/compilers"
+    },
+    {
+      "from": "tech/ml/data",
+      "kind": "requires",
+      "to": "tech/ml/fitting"
+    },
+    {
+      "from": "tech/ml/fitting",
+      "kind": "requires",
+      "to": "tech/ml/evaluation"
+    },
+    {
+      "from": "tech/ml/fitting",
+      "kind": "requires",
+      "to": "tech/ml/regularisation"
+    },
+    {
+      "from": "tech/ml/evaluation",
+      "kind": "requires",
+      "to": "tech/ml/deployment"
+    },
+    {
+      "from": "tech/sec/threat",
+      "kind": "requires",
+      "to": "tech/sec/injection"
+    },
+    {
+      "from": "tech/sec/threat",
+      "kind": "requires",
+      "to": "tech/sec/authz"
+    },
+    {
+      "from": "tech/sec/authz",
+      "kind": "requires",
+      "to": "tech/sec/secrets"
+    },
+    {
+      "from": "tech/sec/secrets",
+      "kind": "requires",
+      "to": "tech/sec/supply"
+    },
+    {
+      "from": "tech/git/model",
+      "kind": "requires",
+      "to": "tech/git/history"
+    },
+    {
+      "from": "tech/git/history",
+      "kind": "requires",
+      "to": "tech/git/recovery"
+    },
+    {
+      "from": "tech/git/history",
+      "kind": "requires",
+      "to": "tech/git/collab"
+    },
+    {
+      "from": "tech/pm/problem",
+      "kind": "requires",
+      "to": "tech/pm/discovery"
+    },
+    {
+      "from": "tech/pm/discovery",
+      "kind": "requires",
+      "to": "tech/pm/prioritise"
+    },
+    {
+      "from": "tech/pm/prioritise",
+      "kind": "requires",
+      "to": "tech/pm/metrics"
+    },
+    {
+      "from": "tech/pm/metrics",
+      "kind": "requires",
+      "to": "tech/pm/experiments"
+    },
+    {
+      "from": "tech/data/questions",
+      "kind": "requires",
+      "to": "tech/data/cleaning"
+    },
+    {
+      "from": "tech/data/cleaning",
+      "kind": "requires",
+      "to": "tech/data/stats"
+    },
+    {
+      "from": "tech/data/stats",
+      "kind": "requires",
+      "to": "tech/data/viz"
+    },
+    {
+      "from": "tech/data/stats",
+      "kind": "requires",
+      "to": "tech/data/cohorts"
+    },
+    {
+      "from": "tech/frontend/layout",
+      "kind": "part_of",
+      "to": "tech/frontend/css-box"
+    },
+    {
+      "from": "tech/frontend/dom",
+      "kind": "part_of",
+      "to": "tech/frontend/js"
+    },
+    {
+      "from": "tech/frontend/async",
+      "kind": "part_of",
+      "to": "tech/frontend/js"
+    },
+    {
+      "from": "tech/frontend/a11y",
+      "kind": "example_of",
+      "to": "tech/frontend/html"
+    },
+    {
+      "from": "tech/frontend/perf",
+      "kind": "example_of",
+      "to": "tech/frontend/dom"
+    },
+    {
+      "from": "tech/backend/rest",
+      "kind": "example_of",
+      "to": "tech/backend/http"
+    },
+    {
+      "from": "tech/backend/auth",
+      "kind": "part_of",
+      "to": "tech/backend/http"
+    },
+    {
+      "from": "tech/backend/validation",
+      "kind": "part_of",
+      "to": "tech/sec/threat"
+    },
+    {
+      "from": "tech/backend/persistence",
+      "kind": "example_of",
+      "to": "tech/db/transactions"
+    },
+    {
+      "from": "tech/devops/containers",
+      "kind": "example_of",
+      "to": "tech/devops/linux"
+    },
+    {
+      "from": "tech/devops/iac",
+      "kind": "part_of",
+      "to": "tech/devops/ci"
+    },
+    {
+      "from": "tech/devops/deploy",
+      "kind": "part_of",
+      "to": "tech/devops/ci"
+    },
+    {
+      "from": "tech/devops/monitoring",
+      "kind": "part_of",
+      "to": "tech/devops/deploy"
+    },
+    {
+      "from": "tech/db/indexing",
+      "kind": "part_of",
+      "to": "tech/db/sql"
+    },
+    {
+      "from": "tech/db/transactions",
+      "kind": "part_of",
+      "to": "tech/db/model"
+    },
+    {
+      "from": "tech/db/nosql",
+      "kind": "contradicts",
+      "to": "tech/db/model"
+    },
+    {
+      "from": "tech/cs/os",
+      "kind": "part_of",
+      "to": "tech/cs/memory"
+    },
+    {
+      "from": "tech/cs/networking",
+      "kind": "part_of",
+      "to": "tech/cs/os"
+    },
+    {
+      "from": "tech/cs/encoding",
+      "kind": "example_of",
+      "to": "tech/cs/memory"
+    },
+    {
+      "from": "tech/ml/regularisation",
+      "kind": "part_of",
+      "to": "tech/ml/fitting"
+    },
+    {
+      "from": "tech/ml/evaluation",
+      "kind": "part_of",
+      "to": "tech/ml/fitting"
+    },
+    {
+      "from": "tech/ml/data",
+      "kind": "part_of",
+      "to": "tech/ml/deployment"
+    },
+    {
+      "from": "tech/sec/injection",
+      "kind": "example_of",
+      "to": "tech/backend/validation"
+    },
+    {
+      "from": "tech/sec/authz",
+      "kind": "part_of",
+      "to": "tech/backend/auth"
+    },
+    {
+      "from": "tech/sec/secrets",
+      "kind": "part_of",
+      "to": "tech/backend/auth"
+    },
+    {
+      "from": "tech/git/recovery",
+      "kind": "part_of",
+      "to": "tech/git/model"
+    },
+    {
+      "from": "tech/git/history",
+      "kind": "part_of",
+      "to": "tech/git/model"
+    },
+    {
+      "from": "tech/pm/experiments",
+      "kind": "part_of",
+      "to": "tech/pm/metrics"
+    },
+    {
+      "from": "tech/pm/discovery",
+      "kind": "part_of",
+      "to": "tech/pm/problem"
+    },
+    {
+      "from": "tech/data/cohorts",
+      "kind": "example_of",
+      "to": "tech/data/stats"
+    },
+    {
+      "from": "tech/data/viz",
+      "kind": "part_of",
+      "to": "tech/data/questions"
     }
-   ]
-  },
-  {
-   "id": "devops",
-   "name": "DevOps",
-   "blurb": "shipping it, running it, and knowing when it breaks",
-   "concepts": [
+  ],
+  "cards": [
     {
-     "concept": "tech/devops/linux",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "r-frontend-html-01",
+      "concept": "tech/frontend/html",
+      "prompt": "Why use a <button> instead of a styled <div>?",
+      "answer": "Focus, keyboard activation, and the accessibility role all come free. Rebuilding them on a div is work you will do incompletely."
     },
     {
-     "concept": "tech/devops/containers",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "r-frontend-html-02",
+      "concept": "tech/frontend/html",
+      "prompt": "What does semantic markup buy that CSS classes do not?",
+      "answer": "Meaning that survives the stylesheet. Screen readers, search engines and reader modes all read structure, not appearance."
     },
     {
-     "concept": "tech/devops/ci",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "r-frontend-css-box-01",
+      "concept": "tech/frontend/css-box",
+      "prompt": "What does `box-sizing: border-box` change?",
+      "answer": "Width includes padding and border rather than excluding them, so a 200px box stays 200px when you add padding."
     },
     {
-     "concept": "tech/devops/iac",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "r-frontend-css-box-02",
+      "concept": "tech/frontend/css-box",
+      "prompt": "Why does a margin sometimes not appear where you expect?",
+      "answer": "Adjacent vertical margins collapse into the larger of the two. Padding and borders do not collapse, which is why they are the usual fix."
     },
     {
-     "concept": "tech/devops/monitoring",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "r-frontend-layout-01",
+      "concept": "tech/frontend/layout",
+      "prompt": "When is grid the right choice over flexbox?",
+      "answer": "When you are placing things in two dimensions at once. Flexbox lays out along one axis and wraps; grid positions rows and columns together."
     },
     {
-     "concept": "tech/devops/deploy",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "r-frontend-layout-02",
+      "concept": "tech/frontend/layout",
+      "prompt": "What does `min-width: auto` on a flex item cause?",
+      "answer": "A flex item refuses to shrink below its content, so a long word overflows the container. `min-width: 0` is the fix."
+    },
+    {
+      "id": "r-frontend-js-01",
+      "concept": "tech/frontend/js",
+      "prompt": "What is a closure, in terms of what it keeps alive?",
+      "answer": "A function plus the variables of the scope it was created in, which stay reachable as long as the function does."
+    },
+    {
+      "id": "r-frontend-js-02",
+      "concept": "tech/frontend/js",
+      "prompt": "Why does `this` differ between a function and an arrow function?",
+      "answer": "An arrow function has no `this` of its own and takes the enclosing scope's. A normal function's `this` is decided by how it is called."
+    },
+    {
+      "id": "r-frontend-dom-01",
+      "concept": "tech/frontend/dom",
+      "prompt": "What is event delegation and why does it scale?",
+      "answer": "One listener on an ancestor handles events from many descendants as they bubble. It survives children being added and removed."
+    },
+    {
+      "id": "r-frontend-dom-02",
+      "concept": "tech/frontend/dom",
+      "prompt": "What does `event.preventDefault()` not do?",
+      "answer": "It does not stop the event travelling. That is `stopPropagation`, and confusing the two produces handlers that fire when they should not."
+    },
+    {
+      "id": "r-frontend-async-01",
+      "concept": "tech/frontend/async",
+      "prompt": "Why does a long synchronous loop freeze the page?",
+      "answer": "Rendering and input share one thread with your code. Nothing repaints until the stack empties."
+    },
+    {
+      "id": "r-frontend-async-02",
+      "concept": "tech/frontend/async",
+      "prompt": "What is the difference between a microtask and a macrotask?",
+      "answer": "Promise callbacks are microtasks and run before the next render; timers are macrotasks and run after. A promise chain can starve the frame."
+    },
+    {
+      "id": "r-frontend-components-01",
+      "concept": "tech/frontend/components",
+      "prompt": "What makes state 'derived', and why should it not be stored?",
+      "answer": "It can be computed from other state. Storing it creates a second source of truth that will disagree after the first bug."
+    },
+    {
+      "id": "r-frontend-components-02",
+      "concept": "tech/frontend/components",
+      "prompt": "Why do list items need stable keys?",
+      "answer": "The reconciler matches old and new children by key. Index keys reorder wrongly and carry the wrong state onto the wrong row."
+    },
+    {
+      "id": "r-frontend-a11y-01",
+      "concept": "tech/frontend/a11y",
+      "prompt": "What is the first accessibility test that costs nothing?",
+      "answer": "Use the page with the keyboard alone. If you cannot reach or activate something, neither can a large group of users."
+    },
+    {
+      "id": "r-frontend-a11y-02",
+      "concept": "tech/frontend/a11y",
+      "prompt": "Why is colour alone never a valid signal?",
+      "answer": "Roughly one in twelve men cannot separate some pairs. The state has to be in shape, position or words as well."
+    },
+    {
+      "id": "r-frontend-perf-01",
+      "concept": "tech/frontend/perf",
+      "prompt": "What is layout thrashing?",
+      "answer": "Reading a layout property after writing one, in a loop, which forces a synchronous reflow each time. Batch the reads, then the writes."
+    },
+    {
+      "id": "r-frontend-perf-02",
+      "concept": "tech/frontend/perf",
+      "prompt": "Which CSS properties can animate without layout or paint?",
+      "answer": "`transform` and `opacity`. Anything else risks a reflow on every frame."
+    },
+    {
+      "id": "r-backend-http-01",
+      "concept": "tech/backend/http",
+      "prompt": "What does an idempotent HTTP method promise?",
+      "answer": "That repeating it has the same effect as doing it once. GET, PUT and DELETE promise it; POST does not, which is why retries need care."
+    },
+    {
+      "id": "r-backend-http-02",
+      "concept": "tech/backend/http",
+      "prompt": "What is the difference between 401 and 403?",
+      "answer": "401 means the request was not authenticated — try again with credentials. 403 means it was, and the answer is still no."
+    },
+    {
+      "id": "r-backend-rest-01",
+      "concept": "tech/backend/rest",
+      "prompt": "What makes an endpoint RESTful beyond using nouns?",
+      "answer": "The verb carries the action and the URL identifies a resource, so intermediaries can cache and retry without understanding your domain."
+    },
+    {
+      "id": "r-backend-rest-02",
+      "concept": "tech/backend/rest",
+      "prompt": "Why version an API at all?",
+      "answer": "Because you cannot deploy every client at once. A version is the promise that today's caller still works tomorrow."
+    },
+    {
+      "id": "r-backend-auth-01",
+      "concept": "tech/backend/auth",
+      "prompt": "What is the difference between authentication and authorisation?",
+      "answer": "Authentication is who you are; authorisation is what you may do. Conflating them is how a valid login becomes an admin."
+    },
+    {
+      "id": "r-backend-auth-02",
+      "concept": "tech/backend/auth",
+      "prompt": "Why should a JWT not be used as a session you can revoke?",
+      "answer": "It is valid until it expires because nothing is consulted to check it. Revocation needs state somewhere, which is what a JWT was avoiding."
+    },
+    {
+      "id": "r-backend-validation-01",
+      "concept": "tech/backend/validation",
+      "prompt": "Where must validation happen, and why not the client?",
+      "answer": "At the server, because the client is under the caller's control. Client validation is a courtesy to honest users."
+    },
+    {
+      "id": "r-backend-validation-02",
+      "concept": "tech/backend/validation",
+      "prompt": "What is the difference between validation and sanitisation?",
+      "answer": "Validation rejects input that is wrong. Sanitisation changes input to be safe. Doing the second silently hides the first."
+    },
+    {
+      "id": "r-backend-persistence-01",
+      "concept": "tech/backend/persistence",
+      "prompt": "What problem does a transaction actually solve?",
+      "answer": "Partial writes. Either every change lands or none does, so no reader ever sees half an operation."
+    },
+    {
+      "id": "r-backend-persistence-02",
+      "concept": "tech/backend/persistence",
+      "prompt": "What is the N+1 query problem?",
+      "answer": "One query for a list, then one per row. It looks fine on ten rows and falls over on ten thousand."
+    },
+    {
+      "id": "r-backend-background-01",
+      "concept": "tech/backend/background",
+      "prompt": "Why should a request handler not do slow work inline?",
+      "answer": "It holds a connection and a thread while the user waits, and a timeout leaves the work in an unknown state. Hand it to a queue with an id."
+    },
+    {
+      "id": "r-backend-background-02",
+      "concept": "tech/backend/background",
+      "prompt": "What does at-least-once delivery force you to build?",
+      "answer": "Idempotent consumers. The broker will redeliver, so the handler has to tolerate seeing the same message twice."
+    },
+    {
+      "id": "r-backend-testing-01",
+      "concept": "tech/backend/testing",
+      "prompt": "What does a test double hide that an integration test catches?",
+      "answer": "The contract drifting. A fake you wrote agrees with your belief about the dependency, not with the dependency."
+    },
+    {
+      "id": "r-backend-testing-02",
+      "concept": "tech/backend/testing",
+      "prompt": "Why is a flaky test worse than a missing one?",
+      "answer": "It trains the team to ignore a red build, which is the signal every other test depends on."
+    },
+    {
+      "id": "r-devops-linux-01",
+      "concept": "tech/devops/linux",
+      "prompt": "What does an exit code of 0 mean, and why does it matter in a pipeline?",
+      "answer": "Success. Every shell, CI step and orchestrator branches on it, so a script that fails silently with 0 breaks everything downstream."
+    },
+    {
+      "id": "r-devops-linux-02",
+      "concept": "tech/devops/linux",
+      "prompt": "What is the difference between a signal and an exit?",
+      "answer": "A signal is sent to a process from outside; an exit is the process ending on its own. A container killed by SIGKILL never ran its cleanup."
+    },
+    {
+      "id": "r-devops-containers-01",
+      "concept": "tech/devops/containers",
+      "prompt": "What does a container actually isolate?",
+      "answer": "Namespaces for what a process can see and cgroups for what it can use. It shares the host kernel, which is why it is not a VM."
+    },
+    {
+      "id": "r-devops-containers-02",
+      "concept": "tech/devops/containers",
+      "prompt": "Why does layer order matter in a Dockerfile?",
+      "answer": "Layers cache from the top. Copying source before installing dependencies invalidates the dependency layer on every code change."
+    },
+    {
+      "id": "r-devops-ci-01",
+      "concept": "tech/devops/ci",
+      "prompt": "What makes a build reproducible?",
+      "answer": "Pinned inputs — versions, base images, lockfiles — so the same commit produces the same artefact next year."
+    },
+    {
+      "id": "r-devops-ci-02",
+      "concept": "tech/devops/ci",
+      "prompt": "Why build an artefact once and promote it?",
+      "answer": "Rebuilding per environment means the thing you tested is not the thing you shipped."
+    },
+    {
+      "id": "r-devops-iac-01",
+      "concept": "tech/devops/iac",
+      "prompt": "What does declarative infrastructure buy over a script?",
+      "answer": "Convergence. It states the desired end state and can be applied repeatedly, where a script encodes the steps from one specific starting point."
+    },
+    {
+      "id": "r-devops-iac-02",
+      "concept": "tech/devops/iac",
+      "prompt": "Why is drift dangerous even when nothing is broken?",
+      "answer": "The code no longer describes reality, so the next apply does something nobody predicted."
+    },
+    {
+      "id": "r-devops-monitoring-01",
+      "concept": "tech/devops/monitoring",
+      "prompt": "What makes an alert worth waking someone for?",
+      "answer": "A user is affected and a human can do something about it now. Anything else is a dashboard."
+    },
+    {
+      "id": "r-devops-monitoring-02",
+      "concept": "tech/devops/monitoring",
+      "prompt": "Why alert on symptoms rather than causes?",
+      "answer": "Causes are many and change; the symptom — errors, latency, saturation — is what the user feels and stays true across rewrites."
+    },
+    {
+      "id": "r-devops-deploy-01",
+      "concept": "tech/devops/deploy",
+      "prompt": "What does a blue-green deploy give you that a rolling one does not?",
+      "answer": "An instant rollback, because the old version is still running and switching back is a routing change."
+    },
+    {
+      "id": "r-devops-deploy-02",
+      "concept": "tech/devops/deploy",
+      "prompt": "What has to be true before you can deploy a schema change safely?",
+      "answer": "Old and new code both work against both schemas. That means expand, migrate, then contract — three deploys, not one."
+    },
+    {
+      "id": "r-db-model-01",
+      "concept": "tech/db/model",
+      "prompt": "What does normalisation actually prevent?",
+      "answer": "Update anomalies — the same fact stored twice, then changed in one place. It is about correctness, not tidiness."
+    },
+    {
+      "id": "r-db-model-02",
+      "concept": "tech/db/model",
+      "prompt": "When is denormalising defensible?",
+      "answer": "When a read pattern is measured, hot, and the duplication is maintained by the write path rather than by hope."
+    },
+    {
+      "id": "r-db-sql-01",
+      "concept": "tech/db/sql",
+      "prompt": "Why does a LEFT JOIN with a WHERE on the right table become an INNER JOIN?",
+      "answer": "WHERE runs after the join and discards the null-filled rows. The condition belongs in the ON clause."
+    },
+    {
+      "id": "r-db-sql-02",
+      "concept": "tech/db/sql",
+      "prompt": "What is the difference between WHERE and HAVING?",
+      "answer": "WHERE filters rows before grouping; HAVING filters groups after. Aggregates only exist for HAVING."
+    },
+    {
+      "id": "r-db-indexing-01",
+      "concept": "tech/db/indexing",
+      "prompt": "Why does an index on (a, b) help a query on `a` but not on `b`?",
+      "answer": "It is sorted by a first. Without a fixed, you cannot binary search on b — the same reason a phone book fails on first names."
+    },
+    {
+      "id": "r-db-indexing-02",
+      "concept": "tech/db/indexing",
+      "prompt": "What does every index cost?",
+      "answer": "Write time and space. Each insert updates every index, so an index nothing reads is a pure tax."
+    },
+    {
+      "id": "r-db-transactions-01",
+      "concept": "tech/db/transactions",
+      "prompt": "What anomaly does READ COMMITTED still allow?",
+      "answer": "Non-repeatable reads: the same row read twice in one transaction can differ, because other transactions commit in between."
+    },
+    {
+      "id": "r-db-transactions-02",
+      "concept": "tech/db/transactions",
+      "prompt": "What is a deadlock in a database, and what usually fixes it?",
+      "answer": "Two transactions each holding what the other needs. A consistent order of access removes the cycle."
+    },
+    {
+      "id": "r-db-nosql-01",
+      "concept": "tech/db/nosql",
+      "prompt": "What do you give up by choosing a document store?",
+      "answer": "Joins and cross-document constraints. You buy locality, and you pay by duplicating and maintaining it yourself."
+    },
+    {
+      "id": "r-db-nosql-02",
+      "concept": "tech/db/nosql",
+      "prompt": "What decides a key-value schema?",
+      "answer": "The access pattern, entirely. You design the key for the query you will make, because there is no other way in."
+    },
+    {
+      "id": "r-cs-memory-01",
+      "concept": "tech/cs/memory",
+      "prompt": "What is the practical difference between stack and heap allocation?",
+      "answer": "The stack is freed by returning and is bounded; the heap must be released and can fragment. Lifetime is the real distinction."
+    },
+    {
+      "id": "r-cs-memory-02",
+      "concept": "tech/cs/memory",
+      "prompt": "Why does cache locality often beat algorithmic improvement on small inputs?",
+      "answer": "A cache miss costs about a hundred times a hit, so a linear scan of contiguous memory can beat a tree that pointer-chases."
+    },
+    {
+      "id": "r-cs-os-01",
+      "concept": "tech/cs/os",
+      "prompt": "What does a thread share with its process, and what does it not?",
+      "answer": "It shares the address space and file descriptors; it has its own stack and registers. Shared memory is why threads need synchronisation."
+    },
+    {
+      "id": "r-cs-os-02",
+      "concept": "tech/cs/os",
+      "prompt": "What is a context switch actually costing?",
+      "answer": "Saved registers, a scheduler decision, and a cold cache afterwards. The last one is usually the largest and the least visible."
+    },
+    {
+      "id": "r-cs-networking-01",
+      "concept": "tech/cs/networking",
+      "prompt": "What does TCP give you that UDP does not?",
+      "answer": "Ordering, retransmission and flow control — at the cost of head-of-line blocking, which is why real-time media often prefers UDP."
+    },
+    {
+      "id": "r-cs-networking-02",
+      "concept": "tech/cs/networking",
+      "prompt": "What happens in a TLS handshake, in one sentence?",
+      "answer": "The parties agree a cipher, the server proves its identity with a certificate, and they derive a shared symmetric key."
+    },
+    {
+      "id": "r-cs-encoding-01",
+      "concept": "tech/cs/encoding",
+      "prompt": "Why is `length` of a string an ambiguous question?",
+      "answer": "Bytes, code units, code points and grapheme clusters are four different numbers, and only the last matches what a person sees."
+    },
+    {
+      "id": "r-cs-encoding-02",
+      "concept": "tech/cs/encoding",
+      "prompt": "What breaks when you assume one byte is one character?",
+      "answer": "Everything outside ASCII: truncation splits a character, and reversing a string produces mojibake."
+    },
+    {
+      "id": "r-cs-compilers-01",
+      "concept": "tech/cs/compilers",
+      "prompt": "What does a JIT know that an ahead-of-time compiler does not?",
+      "answer": "The actual types and branches taken at runtime, so it can specialise. It pays with warm-up."
+    },
+    {
+      "id": "r-cs-compilers-02",
+      "concept": "tech/cs/compilers",
+      "prompt": "What is undefined behaviour, and why is it worse than a crash?",
+      "answer": "The compiler is entitled to assume it never happens, so it optimises accordingly. The symptom appears far from the cause."
+    },
+    {
+      "id": "r-ml-data-01",
+      "concept": "tech/ml/data",
+      "prompt": "What is data leakage?",
+      "answer": "Information in training that will not exist at prediction time. It produces excellent offline scores and a useless model."
+    },
+    {
+      "id": "r-ml-data-02",
+      "concept": "tech/ml/data",
+      "prompt": "Why must the split come before any fitting, including scaling?",
+      "answer": "A scaler fitted on everything has seen the test set. The number it produces is a summary of data you were pretending not to have."
+    },
+    {
+      "id": "r-ml-fitting-01",
+      "concept": "tech/ml/fitting",
+      "prompt": "What does the bias-variance trade-off actually describe?",
+      "answer": "Error from being too simple to capture the pattern against error from tracking noise in the sample. Capacity moves you along it."
+    },
+    {
+      "id": "r-ml-fitting-02",
+      "concept": "tech/ml/fitting",
+      "prompt": "How do you tell overfitting from underfitting on a learning curve?",
+      "answer": "A wide, persistent gap between training and validation is overfitting. Both flat and bad is underfitting."
+    },
+    {
+      "id": "r-ml-evaluation-01",
+      "concept": "tech/ml/evaluation",
+      "prompt": "Why is accuracy misleading on imbalanced data?",
+      "answer": "Predicting the majority class always scores well. Precision, recall and the base rate are what say whether anything was learned."
+    },
+    {
+      "id": "r-ml-evaluation-02",
+      "concept": "tech/ml/evaluation",
+      "prompt": "What does cross-validation buy over a single split?",
+      "answer": "An estimate of the variance of your estimate. One split can be lucky, and you cannot tell from inside it."
+    },
+    {
+      "id": "r-ml-regularisation-01",
+      "concept": "tech/ml/regularisation",
+      "prompt": "What does L1 do that L2 does not?",
+      "answer": "It drives coefficients to exactly zero, so it selects features. L2 shrinks them toward zero without removing any."
+    },
+    {
+      "id": "r-ml-regularisation-02",
+      "concept": "tech/ml/regularisation",
+      "prompt": "Why is early stopping a form of regularisation?",
+      "answer": "It limits how far the model can travel toward fitting noise, which is the same thing a capacity penalty does."
+    },
+    {
+      "id": "r-ml-deployment-01",
+      "concept": "tech/ml/deployment",
+      "prompt": "What is training-serving skew?",
+      "answer": "The features computed at serving time differ from those computed at training time. It is the most common reason a good model performs badly live."
+    },
+    {
+      "id": "r-ml-deployment-02",
+      "concept": "tech/ml/deployment",
+      "prompt": "Why does a deployed model degrade without any code changing?",
+      "answer": "The world moves. The input distribution drifts away from the one it was fitted on, and nothing announces it."
+    },
+    {
+      "id": "r-sec-threat-01",
+      "concept": "tech/sec/threat",
+      "prompt": "What is a threat model, in one question?",
+      "answer": "Who is trying to do what, with what access. A control that does not answer to a threat is theatre."
+    },
+    {
+      "id": "r-sec-threat-02",
+      "concept": "tech/sec/threat",
+      "prompt": "Why is 'we have never been breached' not evidence?",
+      "answer": "Detection is a capability. Absence of a report is absence of detection at least as often as absence of an incident."
+    },
+    {
+      "id": "r-sec-injection-01",
+      "concept": "tech/sec/injection",
+      "prompt": "What actually prevents SQL injection?",
+      "answer": "Parameterised queries: the statement is parsed before the data arrives, so data can never become syntax. Escaping is a weaker imitation."
+    },
+    {
+      "id": "r-sec-injection-02",
+      "concept": "tech/sec/injection",
+      "prompt": "Why is escaping context-dependent?",
+      "answer": "The same string is safe in HTML text, dangerous in an attribute, and dangerous differently in a URL or a script. One escape function cannot know."
+    },
+    {
+      "id": "r-sec-authz-01",
+      "concept": "tech/sec/authz",
+      "prompt": "What is the most commonly missed authorisation check?",
+      "answer": "Object-level: the caller is logged in and asks for someone else's id. Authentication passed; ownership was never tested."
+    },
+    {
+      "id": "r-sec-authz-02",
+      "concept": "tech/sec/authz",
+      "prompt": "Why is a hidden UI control not access control?",
+      "answer": "The endpoint is still there. Anything the client can be persuaded not to show, it can be persuaded to show."
+    },
+    {
+      "id": "r-sec-secrets-01",
+      "concept": "tech/sec/secrets",
+      "prompt": "Why hash passwords with bcrypt or argon2 rather than SHA-256?",
+      "answer": "Speed is the enemy. A fast hash lets an attacker try billions per second; these are deliberately slow and salted."
+    },
+    {
+      "id": "r-sec-secrets-02",
+      "concept": "tech/sec/secrets",
+      "prompt": "What is the point of a salt?",
+      "answer": "It makes identical passwords hash differently, which defeats precomputed tables and stops one crack revealing many accounts."
+    },
+    {
+      "id": "r-sec-supply-01",
+      "concept": "tech/sec/supply",
+      "prompt": "What does a lockfile protect you from?",
+      "answer": "A dependency changing under you between builds — including a compromised version published after you last looked."
+    },
+    {
+      "id": "r-sec-supply-02",
+      "concept": "tech/sec/supply",
+      "prompt": "Why is a transitive dependency the dangerous one?",
+      "answer": "Nobody chose it, so nobody reviews it, and it runs with exactly the same privileges as code you wrote."
+    },
+    {
+      "id": "r-git-model-01",
+      "concept": "tech/git/model",
+      "prompt": "What is a commit, physically?",
+      "answer": "A snapshot of the whole tree plus pointers to its parents. Diffs are computed on demand, not stored."
+    },
+    {
+      "id": "r-git-model-02",
+      "concept": "tech/git/model",
+      "prompt": "What is a branch, physically?",
+      "answer": "A file containing one commit hash. That is why creating and deleting them is instant."
+    },
+    {
+      "id": "r-git-history-01",
+      "concept": "tech/git/history",
+      "prompt": "What does rebase do that merge does not?",
+      "answer": "It replays your commits onto a new base, producing new commits with new hashes and a linear history. Merge preserves both parents."
+    },
+    {
+      "id": "r-git-history-02",
+      "concept": "tech/git/history",
+      "prompt": "Why is force-pushing a shared branch dangerous?",
+      "answer": "The commits others hold are no longer reachable from the branch. Their next pull produces a divergence they did not create."
+    },
+    {
+      "id": "r-git-recovery-01",
+      "concept": "tech/git/recovery",
+      "prompt": "What can `git reflog` recover that `git log` cannot show?",
+      "answer": "Commits no branch points at any more — after a bad reset, rebase or branch deletion. They survive until garbage collection."
+    },
+    {
+      "id": "r-git-recovery-02",
+      "concept": "tech/git/recovery",
+      "prompt": "What is the difference between reset --soft, --mixed and --hard?",
+      "answer": "All move the branch pointer. Soft keeps the index and working tree, mixed keeps the working tree, hard discards both."
+    },
+    {
+      "id": "r-git-collab-01",
+      "concept": "tech/git/collab",
+      "prompt": "What makes a good commit message first line?",
+      "answer": "What changed and why, in the imperative, under about fifty characters. It is read in a list, out of context, years later."
+    },
+    {
+      "id": "r-git-collab-02",
+      "concept": "tech/git/collab",
+      "prompt": "Why review a diff rather than a final state?",
+      "answer": "The diff shows intent and the reasoning that got there. The final state hides what was considered and rejected."
+    },
+    {
+      "id": "r-pm-problem-01",
+      "concept": "tech/pm/problem",
+      "prompt": "What is wrong with a request stated as a solution?",
+      "answer": "It hides the problem, so you cannot judge whether a cheaper or better solution exists. Ask what happens if it is not built."
+    },
+    {
+      "id": "r-pm-problem-02",
+      "concept": "tech/pm/problem",
+      "prompt": "What makes a problem statement testable?",
+      "answer": "It names who has it, how often, and what they do today instead. All three are checkable and none require the product to exist."
+    },
+    {
+      "id": "r-pm-discovery-01",
+      "concept": "tech/pm/discovery",
+      "prompt": "Why is 'would you use this?' a bad interview question?",
+      "answer": "It asks for a prediction and gets politeness. Ask what they did last time instead — past behaviour is evidence."
+    },
+    {
+      "id": "r-pm-discovery-02",
+      "concept": "tech/pm/discovery",
+      "prompt": "How many interviews before a pattern is real?",
+      "answer": "Fewer than people think for problems, more than people think for solutions. The same pain from five unprompted strangers is signal."
+    },
+    {
+      "id": "r-pm-prioritise-01",
+      "concept": "tech/pm/prioritise",
+      "prompt": "What does a scoring framework actually do?",
+      "answer": "It makes the assumptions explicit and comparable. The number is not the output; the argument about the inputs is."
+    },
+    {
+      "id": "r-pm-prioritise-02",
+      "concept": "tech/pm/prioritise",
+      "prompt": "Why is 'what will we not do' the harder half of a roadmap?",
+      "answer": "Because a list of everything is a list of nothing. Capacity is fixed and the cost of a yes is an invisible no."
+    },
+    {
+      "id": "r-pm-metrics-01",
+      "concept": "tech/pm/metrics",
+      "prompt": "What makes a good primary metric?",
+      "answer": "It moves when the product gets better for users, and it is hard to move by making the product worse. Most vanity metrics fail the second test."
+    },
+    {
+      "id": "r-pm-metrics-02",
+      "concept": "tech/pm/metrics",
+      "prompt": "What is a counter-metric for?",
+      "answer": "Catching the damage a target causes. Engagement up and retention down is a result you only see if you were watching both."
+    },
+    {
+      "id": "r-pm-experiments-01",
+      "concept": "tech/pm/experiments",
+      "prompt": "Why must the sample size be decided before the test?",
+      "answer": "Stopping when the result looks good turns a coin flip into a finding. The stopping rule is part of the experiment."
+    },
+    {
+      "id": "r-pm-experiments-02",
+      "concept": "tech/pm/experiments",
+      "prompt": "What does a non-significant result tell you?",
+      "answer": "That you did not detect an effect of the size you powered for. It is not evidence that there is no effect."
+    },
+    {
+      "id": "r-data-questions-01",
+      "concept": "tech/data/questions",
+      "prompt": "What should you establish before writing any query?",
+      "answer": "What decision the answer changes. An analysis nobody acts on is a report, and reports are where analysis goes to be ignored."
+    },
+    {
+      "id": "r-data-questions-02",
+      "concept": "tech/data/questions",
+      "prompt": "Why is the denominator usually the harder half?",
+      "answer": "Rates are decided by who is included. Most disagreements about a number are disagreements about the population."
+    },
+    {
+      "id": "r-data-cleaning-01",
+      "concept": "tech/data/cleaning",
+      "prompt": "Why is dropping nulls a decision rather than a cleanup?",
+      "answer": "Missingness is rarely random. Dropping rows changes the population, usually toward the users who behave differently."
+    },
+    {
+      "id": "r-data-cleaning-02",
+      "concept": "tech/data/cleaning",
+      "prompt": "What does a duplicate row usually mean?",
+      "answer": "A join fanned out, or the grain of the table is not what you assumed. Deduplicating without finding out hides the real bug."
+    },
+    {
+      "id": "r-data-stats-01",
+      "concept": "tech/data/stats",
+      "prompt": "When does the mean mislead?",
+      "answer": "On a skewed distribution, which most usage data is. The median and a percentile say more about a typical user."
+    },
+    {
+      "id": "r-data-stats-02",
+      "concept": "tech/data/stats",
+      "prompt": "What does a correlation not tell you?",
+      "answer": "Direction, or whether a third thing causes both. It also says nothing about magnitude that matters to anyone."
+    },
+    {
+      "id": "r-data-viz-01",
+      "concept": "tech/data/viz",
+      "prompt": "When must a bar chart's axis start at zero?",
+      "answer": "Always — the bar's length is the encoding, so a truncated axis lies about the ratio. A line chart has no such obligation."
+    },
+    {
+      "id": "r-data-viz-02",
+      "concept": "tech/data/viz",
+      "prompt": "What is the first question to ask of any chart you make?",
+      "answer": "What is the one sentence a reader should leave with. If there are three, it is three charts."
+    },
+    {
+      "id": "r-data-cohorts-01",
+      "concept": "tech/data/cohorts",
+      "prompt": "Why does a cohort view beat a total?",
+      "answer": "A total mixes new and old users, so an improvement for newcomers can be hidden by a larger, older group. Cohorts hold that constant."
+    },
+    {
+      "id": "r-data-cohorts-02",
+      "concept": "tech/data/cohorts",
+      "prompt": "What is survivorship bias, in an analytics table?",
+      "answer": "Only the users still present are in it. Averaging over them describes the people the product already suits."
     }
-   ]
-  },
-  {
-   "id": "databases",
-   "name": "Databases and SQL",
-   "blurb": "how data is stored, asked for, and kept correct",
-   "concepts": [
+  ],
+  "exams": [
     {
-     "concept": "tech/db/model",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "frontend",
+      "name": "Frontend",
+      "blurb": "the browser, and what it makes you responsible for",
+      "group": "Languages and platforms",
+      "concepts": [
+        {
+          "concept": "tech/frontend/html",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/frontend/css-box",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/frontend/layout",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/frontend/js",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/frontend/dom",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/frontend/async",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/frontend/components",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/frontend/a11y",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/frontend/perf",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
     },
     {
-     "concept": "tech/db/sql",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "backend",
+      "name": "Backend",
+      "blurb": "services, data and the contracts between them",
+      "group": "Languages and platforms",
+      "concepts": [
+        {
+          "concept": "tech/backend/http",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/backend/rest",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/backend/auth",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/backend/validation",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/backend/persistence",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/backend/background",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/backend/testing",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
     },
     {
-     "concept": "tech/db/indexing",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "devops",
+      "name": "DevOps",
+      "blurb": "shipping it, running it, and knowing when it breaks",
+      "group": "Systems",
+      "concepts": [
+        {
+          "concept": "tech/devops/linux",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/devops/containers",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/devops/ci",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/devops/iac",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/devops/monitoring",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/devops/deploy",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
     },
     {
-     "concept": "tech/db/transactions",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "databases",
+      "name": "Databases and SQL",
+      "blurb": "how data is stored, asked for, and kept correct",
+      "group": "Data and AI",
+      "concepts": [
+        {
+          "concept": "tech/db/model",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/db/sql",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/db/indexing",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/db/transactions",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/db/nosql",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
     },
     {
-     "concept": "tech/db/nosql",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
+      "id": "cs",
+      "name": "CS fundamentals",
+      "blurb": "the machine under the language",
+      "group": "Systems",
+      "concepts": [
+        {
+          "concept": "tech/cs/memory",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/cs/os",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/cs/networking",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/cs/encoding",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/cs/compilers",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "ml",
+      "name": "Machine learning",
+      "blurb": "fitting, generalising, and knowing which you did",
+      "group": "Data and AI",
+      "concepts": [
+        {
+          "concept": "tech/ml/data",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/ml/fitting",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/ml/evaluation",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/ml/regularisation",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/ml/deployment",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "blurb": "how systems are broken, and what actually stops it",
+      "group": "Systems",
+      "concepts": [
+        {
+          "concept": "tech/sec/threat",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/sec/injection",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/sec/authz",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/sec/secrets",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/sec/supply",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "blurb": "history as a graph, and how to not lose work",
+      "group": "Craft",
+      "concepts": [
+        {
+          "concept": "tech/git/model",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/git/history",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/git/recovery",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/git/collab",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "pm",
+      "name": "Product management",
+      "blurb": "deciding what to build and knowing if it worked",
+      "group": "Product and life",
+      "concepts": [
+        {
+          "concept": "tech/pm/problem",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/pm/discovery",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/pm/prioritise",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/pm/metrics",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/pm/experiments",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "name": "Data analysis",
+      "blurb": "getting an honest number out of messy reality",
+      "group": "Data and AI",
+      "concepts": [
+        {
+          "concept": "tech/data/questions",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/data/cleaning",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/data/stats",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/data/viz",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        },
+        {
+          "concept": "tech/data/cohorts",
+          "weight": "core",
+          "papers_in_ten": 7,
+          "formats": []
+        }
+      ]
     }
-   ]
-  },
-  {
-   "id": "cs",
-   "name": "CS fundamentals",
-   "blurb": "the machine under the language",
-   "concepts": [
-    {
-     "concept": "tech/cs/memory",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/cs/os",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/cs/networking",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/cs/encoding",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/cs/compilers",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    }
-   ]
-  },
-  {
-   "id": "ml",
-   "name": "Machine learning",
-   "blurb": "fitting, generalising, and knowing which you did",
-   "concepts": [
-    {
-     "concept": "tech/ml/data",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/ml/fitting",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/ml/evaluation",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/ml/regularisation",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/ml/deployment",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    }
-   ]
-  },
-  {
-   "id": "security",
-   "name": "Security",
-   "blurb": "how systems are broken, and what actually stops it",
-   "concepts": [
-    {
-     "concept": "tech/sec/threat",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/sec/injection",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/sec/authz",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/sec/secrets",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/sec/supply",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    }
-   ]
-  },
-  {
-   "id": "git",
-   "name": "Git",
-   "blurb": "history as a graph, and how to not lose work",
-   "concepts": [
-    {
-     "concept": "tech/git/model",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/git/history",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/git/recovery",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/git/collab",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    }
-   ]
-  },
-  {
-   "id": "pm",
-   "name": "Product management",
-   "blurb": "deciding what to build and knowing if it worked",
-   "concepts": [
-    {
-     "concept": "tech/pm/problem",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/pm/discovery",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/pm/prioritise",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/pm/metrics",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/pm/experiments",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    }
-   ]
-  },
-  {
-   "id": "data",
-   "name": "Data analysis",
-   "blurb": "getting an honest number out of messy reality",
-   "concepts": [
-    {
-     "concept": "tech/data/questions",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/data/cleaning",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/data/stats",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/data/viz",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    },
-    {
-     "concept": "tech/data/cohorts",
-     "weight": "core",
-     "papers_in_ten": 7,
-     "formats": []
-    }
-   ]
-  }
- ]
+  ]
 }

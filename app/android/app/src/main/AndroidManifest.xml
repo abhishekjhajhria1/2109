@@ -11,6 +11,20 @@
          so the server must be HTTPS - TLS terminates in front of it. -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- The microphone, for a thought spoken rather than typed.
+
+         Declared, and asked for at the moment somebody presses the button -
+         never at launch. A microphone permission requested by an app you have
+         not yet asked to listen is a permission most people refuse, and rightly.
+
+         The audio is never kept. The transcript is the capture, so there is no
+         recording to leak, to sync, or to have to explain. From Android 12 the
+         recogniser is `createOnDeviceSpeechRecognizer`, which is a guarantee
+         that the audio never leaves the phone; below that we ask for
+         `EXTRA_PREFER_OFFLINE` and the app says that it is a request rather
+         than a promise. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+
     <!-- Predictive back. Without this flag PopScope never sees the gesture, so
          the shell cannot close its top sheet and back closes the app instead —
          correct on iOS, hostile on Android, and identical code on both. This is
@@ -71,6 +85,14 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Package visibility, Android 11 and up. Without this
+             `SpeechRecognizer.isRecognitionAvailable` answers false on a phone
+             that has a perfectly good recogniser installed, because the app is
+             not allowed to see it - and the failure is a button that is simply
+             never offered, with nothing in the log. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
     </queries>
 </manifest>

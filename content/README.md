@@ -15,8 +15,8 @@ One JSON file, read by two different things for two different reasons:
 
 | Reader | Takes | Why |
 |---|---|---|
-| `brain-core`, via `brain_load_content` | everything except `exams[].name` and `exams[].blurb` | The graph, the deck, each exam's weighting, what every concept is **called** (ADR-0026, because the core has to match prose against names) and what each one **is** (ADR-0034). It stores and returns those strings; it renders nothing. |
-| The surface (`app/lib/core/view.dart`) | `exams[].id`, `exams[].name`, `exams[].blurb` | The picker's display names, which are the one thing the core drops. Everything else it needs, it asks the core for. |
+| `brain-core`, via `brain_load_content` | everything except `exams[].name`, `exams[].blurb` and `exams[].group` | The graph, the deck, each exam's weighting, what every concept is **called** (ADR-0026, because the core has to match prose against names) and what each one **is** (ADR-0034). It stores and returns those strings; it renders nothing. |
+| The surface (`app/lib/core/view.dart`) | `exams[].id`, `exams[].name`, `exams[].blurb`, `exams[].group` | The picker's display names and the shelf each one sits on — the things the core drops. Everything else it needs, it asks the core for. |
 
 One file, two readers, and no second source of truth about which concepts
 exist. A title present here for an id the core rejects is caught by
@@ -49,6 +49,7 @@ exist. A title present here for an id the core rejects is caught by
       "id": "cat",
       "name": "CAT Quant",
       "blurb": "arithmetic-heavy, no data sufficiency",
+      "group": "Exams",
       "concepts": [
         {
           "concept": "quant/arithmetic/fractions",
@@ -62,7 +63,7 @@ exist. A title present here for an id the core rejects is caught by
 }
 ```
 
-`cards`, `exams`, `aliases` and `explanation` are all optional. A bundle
+`cards`, `exams`, `aliases`, `explanation` and `group` are all optional. A bundle
 published before any of them existed still loads — a reader on one simply has no
 deck, no exam to pick, or no paragraph under a name, which is exactly where they
 already were. That is why none of them bumped `format`.
@@ -115,6 +116,7 @@ concepts and edges are exam-agnostic; `exams` is the only place they differ.
 |---|---|---|
 | `id` | the core | What an `ExamChosen` op names. Permanent, like a concept id. |
 | `name`, `blurb` | the surface | What the picker shows. The core drops both. |
+| `group` | the surface | Which shelf the picker files it under. **Authored, never derived** — see below. Absent means the shelf called *More*. |
 | `concepts[].weight` | the core | `rare`, `occasional`, `common` or `core`. Four coarse bands, deliberately: weighting is a judgement from past papers, and false precision here would invite false precision downstream. |
 | `concepts[].papers_in_ten` | the core | Roughly how many of the last ten papers contained it. `0` means nobody counted. Shown because "appears in 8 of the last 10" persuades where a weight label does not. |
 | `concepts[].formats` | the core | `problem_solving`, `data_sufficiency`, `data_interpretation`, `quant_comparison`, `reading_comprehension`, `critical_reasoning`, `sentence_correction`, `text_completion`, `logical_reasoning`. |
@@ -132,6 +134,62 @@ the top of Path forever with nothing behind it.
 no geometry, so `gmat` simply omits those eight ids — that is what makes the
 census honest for a GMAT reader, and it is why the three exams here have
 different lengths.
+
+### An overlay may weight a concept another bundle declared
+
+`exams[].concepts[].concept` is an id, and an id is global (ADR-0003). It does
+not have to be an id *this file* declares. `lld` and `hld` have weighted
+`tech/dsa/complexity` from `tech-roles.json` since they were written, and
+`information` in `hard-won.json` is built mostly this way: four of its eight
+concepts are the `world/signal/…` set in `curious.json`.
+
+**This is the only legal way for two roadmaps to want the same idea**, and it is
+not a preference — `no_two_concepts_are_called_the_same_thing` in
+`crates/wire/tests/bundles.rs` refuses the alternative outright. A second
+concept called Compression would split one reader's history across two stars.
+
+It also means a bundle can be given an overlay by a file it has never heard of.
+`curious.json` still ships no `exams` block of its own, which is what makes it
+the curious half; `hard-won.json` is what put four of its concepts into a
+syllabus, and the comment in `_bundledContent` says so rather than letting the
+older claim stand.
+
+## Shelves, and why the group is authored
+
+Three roadmaps are a list. Fifty-one are a wall — DevOps lands between
+Databases and Frontend, and somebody who came to learn Python reads twenty names
+to find out that it is there. So the picker files them on shelves, and `group`
+is the shelf.
+
+**It is a field on the exam, beside `name`, and not something derived from the
+id.** A prefix cannot know that Statistics belongs next to machine learning
+rather than next to GMAT quant; a curator decides that, and deriving it would
+leave nobody able to move it. It is a display fact, like `name`, so the core
+drops it and renders nothing.
+
+The seven shelves in use, and every exam is on one of them:
+
+| Shelf | Holds |
+|---|---|
+| `Exams` | `gmat`, `gre`, `cat` |
+| `Languages and platforms` | `frontend`, `backend`, `python`, `js-ts`, `android`, `ios`, `rust`, `go`, `android-ship` |
+| `Systems` | `devops`, `cs`, `security`, `net`, `linux`, `cloud`, `dsa`, `lld`, `hld`, `diagnosis`, `information` |
+| `Hardware and electronics` | `circuits`, `analog`, `digital`, `signals`, `dsp`, `control`, `power`, `rf`, `pcb`, `embedded` |
+| `Data and AI` | `databases`, `ml`, `data`, `data-eng`, `llm`, `statistics` |
+| `Craft` | `git`, `testing`, `ux`, `writing`, `speaking`, `sharp-edges` |
+| `Product and life` | `pm`, `money`, `gtm`, `interview`, `econ`, `fitness` |
+
+`Hardware and electronics` is the newest and the only one that is not about
+software. It is drawn below `Systems` rather than at the end: somebody who came
+for software should not scroll past ten roadmaps about circuits, and somebody
+who came for circuits is looking for a heading rather than scanning for a name.
+
+The order they are drawn in is a judgement and lives in the surface
+(`_shelfOrder` in `app/lib/screens/arrival.dart`), not here: exams first,
+because somebody preparing for one arrived for exactly that. **A shelf named in
+a bundle that the surface has not heard of is drawn after the ones it knows,
+never dropped** — a new group must appear as a heading rather than swallow the
+roadmaps under it.
 
 ## Ids are paths, and they are permanent
 
@@ -161,11 +219,11 @@ Not here, and each one is real work:
   exams are generally understood, not against a paper-by-paper count. They are
   honest bands, not measurements; `papers_in_ten` is banded from the weight
   rather than counted, and says so.
-- **Explainer prose for the syllabus.** The format has a place for it now and
-  `curious.json` uses it for all thirty-three of its concepts, but not one
-  concept in `gmat-quant.json`, `roadmaps.json`, `tech-roles.json` or
-  `study.json` is explained — 33 of 277. A workings page for those still draws structure and temperature
-  around a name with no paragraph under it.
+- **Nothing, on prose.** This was the largest gap in the project and it is
+  closed: all 460 concepts across all eight bundles carry an `explanation`, so
+  no concept sheet opens blank. No test can see a *missing* one — absent is
+  legal and only blank is refused — so the way this stays true is that a new
+  bundle is written with prose rather than having it added later.
 
 `DECISIONS.md` says the syllabus is the moat, not the code. This is the first
 few metres of it.

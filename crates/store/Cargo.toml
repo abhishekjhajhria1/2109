@@ -10,6 +10,13 @@ description = "The op log on disk. One op per line, no database, no dependencies
 brain-core = { path = "../core" }
 serde_json = "1"
 
+# For `examples/seed_a_log.rs` only, which builds a reader's history with the
+# same functions the app calls. No cycle: `brain-wire` depends on `brain-core`
+# and not on this crate, and this is a dev dependency so nothing shipping
+# carries it.
+[dev-dependencies]
+brain-wire = { path = "../wire" }
+
 [lints.rust]
 missing_docs = "warn"
 unsafe_code = "forbid"

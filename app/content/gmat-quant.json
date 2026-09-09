@@ -4,199 +4,474 @@
   "concepts": [
     {
       "id": "quant/arithmetic/integers",
-      "title": "Integers"
+      "title": "Integers",
+      "aliases": [
+        "integers",
+        "whole numbers",
+        "even and odd",
+        "divisibility"
+      ],
+      "explanation": "The whole numbers and their negatives, with zero in the middle. Almost every trap on this exam lives in what that sentence includes: zero is an integer, negatives are integers, and a question that says integer has not said positive. Getting into the habit of testing 0, 1, -1 and a large negative against any claim about integers catches more errors than any other single move."
     },
     {
       "id": "quant/arithmetic/factors-multiples",
-      "title": "Factors and multiples"
+      "title": "Factors and multiples",
+      "aliases": [
+        "factor",
+        "multiple",
+        "divisor"
+      ],
+      "explanation": "A factor divides into a number exactly; a multiple is what you get by multiplying it. They are the same relationship read from opposite ends, so 6 is a factor of 24 and 24 is a multiple of 6. Every number is a factor of itself and a multiple of itself, and 1 is a factor of everything, which is why counting factors always starts at two unless the number is 1."
     },
     {
       "id": "quant/arithmetic/primes",
-      "title": "Prime numbers"
+      "title": "Prime numbers",
+      "aliases": [
+        "prime",
+        "prime number"
+      ],
+      "explanation": "A prime has exactly two distinct factors: itself and 1. That is the whole definition, and it is written that way so that every number breaks into primes in exactly one way. Primes are the atoms of arithmetic, so anything you can ask about factors, divisibility, common divisors or remainders is really a question about which primes are present and how many of each."
     },
     {
       "id": "quant/arithmetic/prime-factorisation",
-      "title": "Prime factorisation"
+      "title": "Prime factorisation",
+      "aliases": [
+        "prime factorization",
+        "prime factors"
+      ],
+      "explanation": "Writing a number as a product of primes, with exponents. It is unique, which is what makes it useful: once you have 360 as 2 cubed times 3 squared times 5, you can read off the number of factors, the greatest common divisor with anything else, whether it is a perfect square, and how many trailing zeros a product will have. Most number-property questions are this in disguise."
     },
     {
       "id": "quant/arithmetic/gcd-lcm",
-      "title": "GCD and LCM"
+      "title": "GCD and LCM",
+      "aliases": [
+        "gcd",
+        "lcm",
+        "hcf",
+        "highest common factor",
+        "greatest common divisor",
+        "lowest common multiple"
+      ],
+      "explanation": "The greatest common divisor is the largest number dividing both; the lowest common multiple is the smallest number both divide into. From prime factorisations they are trivial: take the lower power of each prime for the GCD and the higher power for the LCM. GCD answers how big equal groups can be, LCM answers when two cycles line up again."
     },
     {
       "id": "quant/arithmetic/divisibility-rules",
-      "title": "Divisibility rules"
+      "title": "Divisibility rules",
+      "aliases": [
+        "divisibility",
+        "divisibility test"
+      ],
+      "explanation": "Shortcuts for deciding whether one number divides another without doing the division. They are not tricks; each one falls out of what the base ten digits mean. The digit sum works for 3 and 9 because 10 leaves remainder 1 when divided by either, and the last three digits work for 8 because 1000 is divisible by 8. Knowing why is what stops you misremembering the rule for 7."
     },
     {
       "id": "quant/arithmetic/remainders",
-      "title": "Remainders"
+      "title": "Remainders",
+      "aliases": [
+        "remainder",
+        "modular arithmetic"
+      ],
+      "explanation": "What is left when a division does not come out exactly. The useful idea is that remainders behave under addition and multiplication: if you only care about the remainder, you can replace any number by its own remainder first and the answer is unchanged. That turns a question about a hundredth power into a question about a short repeating cycle."
     },
     {
       "id": "quant/arithmetic/odd-even",
-      "title": "Odd and even"
+      "title": "Odd and even",
+      "aliases": [
+        "parity",
+        "odd and even"
+      ],
+      "explanation": "Parity is arithmetic with only two values, and the rules follow from the fact that even means a factor of 2 is present. Sums flip parity when exactly one term is odd; a product is odd only when every factor is odd. Because there are so few cases, a parity argument often settles a data sufficiency question that looks as though it needs the actual numbers."
     },
     {
       "id": "quant/arithmetic/fractions",
-      "title": "Fractions"
+      "title": "Fractions",
+      "aliases": [
+        "fraction"
+      ],
+      "explanation": "A fraction is a division that has not been carried out yet, and that reading is what makes the rules obvious rather than memorised. Multiplying top and bottom by the same number changes nothing because it is multiplying by one. Adding needs a common denominator because you cannot add pieces of different sizes. Dividing by a fraction is multiplying by its reciprocal because dividing by a half asks how many halves fit."
     },
     {
       "id": "quant/arithmetic/decimals",
-      "title": "Decimals"
+      "title": "Decimals",
+      "aliases": [
+        "decimal",
+        "recurring decimal",
+        "terminating decimal"
+      ],
+      "explanation": "A decimal is a fraction whose denominator is a power of ten, so the two are the same object written differently. That explains which fractions terminate: only those whose denominator, in lowest terms, is built from 2s and 5s, the primes in ten. Everything else repeats, and the length of the repeat is a fact about the denominator rather than about the numerator."
     },
     {
       "id": "quant/arithmetic/percentages",
-      "title": "Percentages"
+      "title": "Percentages",
+      "aliases": [
+        "percentage",
+        "per cent",
+        "percent"
+      ],
+      "explanation": "A percentage is a fraction with 100 underneath, so 15% is 15/100 and nothing more. Almost every percentage error is a lost sense of what the whole was: per cent of means multiply, is what per cent of means divide by the second number. Writing the sentence as an equation before touching a number costs five seconds and removes the entire class of mistake."
     },
     {
       "id": "quant/arithmetic/percent-change",
-      "title": "Percent change"
+      "title": "Percent change",
+      "aliases": [
+        "percentage change",
+        "percent increase",
+        "percentage increase",
+        "percentage decrease"
+      ],
+      "explanation": "Change measured against where you started, which is why a rise and a fall of the same percentage do not cancel: the second one is a percentage of a different, larger number. Treating each change as a multiplier, up 20% is times 1.2 and down 20% is times 0.8, makes successive changes a single multiplication and makes the asymmetry obvious rather than surprising."
     },
     {
       "id": "quant/arithmetic/ratio-proportion",
-      "title": "Ratio and proportion"
+      "title": "Ratio and proportion",
+      "aliases": [
+        "ratio",
+        "proportion"
+      ],
+      "explanation": "A ratio compares two quantities without saying how big either is. 3:4 is the same relationship as 30:40, so a ratio always needs a real total before it becomes a number. The standard move is to write the parts as 3k and 4k: the unknown multiplier carries the size, the ratio carries the shape, and every sharing problem becomes one linear equation."
     },
     {
       "id": "quant/arithmetic/rates",
-      "title": "Rates"
+      "title": "Rates",
+      "aliases": [
+        "rates",
+        "speed distance time",
+        "work rate",
+        "unit rate"
+      ],
+      "explanation": "A rate is one quantity per unit of another, and every rate question is the same relation: amount equals rate times time. Speed, work, filling a tank and printing pages are one problem with different nouns. When two agents combine, their rates add and their times do not, which is the single most useful thing to hold on to."
     },
     {
       "id": "quant/arithmetic/speed-distance-time",
-      "title": "Speed, distance and time"
+      "title": "Speed, distance and time",
+      "aliases": [
+        "speed distance time",
+        "average speed"
+      ],
+      "explanation": "Distance equals speed times time, and the difficulty is never the formula. It is deciding which quantity is shared between the two halves of the question: the same road, the same clock, the same gap closing. Naming that shared quantity first turns a wordy problem into one equation, and it is why average speed over a there-and-back trip is not the average of the two speeds."
     },
     {
       "id": "quant/arithmetic/work-rate",
-      "title": "Work and rate"
+      "title": "Work and rate",
+      "aliases": [
+        "work rate",
+        "time and work"
+      ],
+      "explanation": "Work problems are rate problems where the job is one unit. A worker who takes 4 hours does a quarter of the job an hour, and rates add when people work together. Times do not add and cannot be averaged, because a fast worker spends less time contributing than a slow one, and the reciprocal is what notices that."
     },
     {
       "id": "quant/arithmetic/mixtures",
-      "title": "Mixtures"
+      "title": "Mixtures",
+      "aliases": [
+        "mixture",
+        "alligation"
+      ],
+      "explanation": "Combining two quantities at different concentrations. The reliable method is to count the thing itself rather than the percentage: how much acid is in each part, added up, over the total volume. Percentages of different amounts cannot be averaged, and mixtures are simply the most common place that temptation appears."
     },
     {
       "id": "quant/arithmetic/averages",
-      "title": "Averages"
+      "title": "Averages",
+      "aliases": [
+        "average",
+        "arithmetic mean"
+      ],
+      "explanation": "The mean is the total shared out equally, so the most useful form is total equals mean times count. Almost every average question is a question about the total in disguise: what one extra value does, what the missing number must be, how two groups combine. Going to the total first is faster than any rule about averages."
     },
     {
       "id": "quant/arithmetic/weighted-average",
-      "title": "Weighted averages"
+      "title": "Weighted averages",
+      "aliases": [
+        "weighted mean"
+      ],
+      "explanation": "When two groups of different sizes are combined, the overall mean sits between the two means and closer to the larger group. That is the whole idea, and it is enough to eliminate wrong answers on sight. The formal calculation is total over total; the intuition is that the answer leans towards whichever group has more weight behind it."
     },
     {
       "id": "quant/arithmetic/exponents",
-      "title": "Exponents"
+      "title": "Exponents",
+      "aliases": [
+        "exponent",
+        "powers",
+        "indices"
+      ],
+      "explanation": "An exponent counts repeated multiplication, and every rule follows from that by counting. Adding exponents when multiplying is counting the factors twice over; a zero exponent is one because dividing a power by itself leaves one; a negative exponent is a reciprocal because it continues the same halving pattern downwards. Rules recalled by counting are rules you cannot get backwards."
     },
     {
       "id": "quant/arithmetic/roots",
-      "title": "Roots and radicals"
+      "title": "Roots and radicals",
+      "aliases": [
+        "square root",
+        "radical",
+        "surd"
+      ],
+      "explanation": "A root undoes a power, and the square root symbol means the non-negative one specifically. That convention matters: x squared equals 9 has two solutions, but the square root of 9 is only 3. Simplifying a radical is prime factorisation again, pulling out anything that appears twice and leaving the rest inside."
     },
     {
       "id": "quant/arithmetic/number-line",
-      "title": "The number line"
+      "title": "The number line",
+      "aliases": [
+        "number line",
+        "absolute value",
+        "ordering numbers"
+      ],
+      "explanation": "Numbers laid out in order, which turns size and sign into position and direction. It is the fastest way to see the behaviour that catches people out: between 0 and 1 a number gets smaller when squared, negative numbers reverse under multiplication, and greater means further right rather than further from zero."
     },
     {
       "id": "quant/arithmetic/absolute-value",
-      "title": "Absolute value"
+      "title": "Absolute value",
+      "aliases": [
+        "modulus",
+        "absolute value"
+      ],
+      "explanation": "Distance from zero, which is why it is never negative and why removing the bars always produces two cases. Reading it as distance rather than as a sign-stripper is what makes the inequalities easy: less than four means within four of zero, so between -4 and 4; greater than four means outside that, which is two separate stretches of the line."
     },
     {
       "id": "quant/algebra/variables",
-      "title": "Variables and expressions"
+      "title": "Variables and expressions",
+      "aliases": [
+        "variables",
+        "expressions",
+        "algebraic expression"
+      ],
+      "explanation": "A letter standing for a number you have not been told yet. Everything legal in algebra is legal because it would be legal for the number the letter stands for, which is the check to make when a manipulation feels uncertain. The identities worth knowing cold, the square of a sum and the difference of two squares, are the ones that turn up disguised in half the algebra questions on the exam."
     },
     {
       "id": "quant/algebra/linear-equations",
-      "title": "Linear equations"
+      "title": "Linear equations",
+      "aliases": [
+        "linear equation",
+        "solving for x"
+      ],
+      "explanation": "An equation where the unknown appears only to the first power, so the graph is a straight line and there is exactly one solution unless the equation is degenerate. Solving is undoing operations in reverse order while keeping both sides equal, and the discipline of doing the same thing to both sides is what makes every later technique safe."
     },
     {
       "id": "quant/algebra/simultaneous-equations",
-      "title": "Simultaneous equations"
+      "title": "Simultaneous equations",
+      "aliases": [
+        "system of equations",
+        "simultaneous equation"
+      ],
+      "explanation": "Two unknowns need two independent facts. Substitution and elimination are two routes to the same place, and the interesting cases are the ones with no unique answer: two equations describing the same line have infinitely many solutions, and two parallel lines have none. On data sufficiency, spotting that two statements are the same fact twice is often the whole question."
     },
     {
       "id": "quant/algebra/inequalities",
-      "title": "Inequalities"
+      "title": "Inequalities",
+      "aliases": [
+        "inequality"
+      ],
+      "explanation": "Almost the same rules as equations, with one exception that causes nearly every error: multiplying or dividing by a negative flips the direction. This is also why you cannot multiply an inequality by a variable whose sign is unknown. Not because it is forbidden, but because the direction of the result is unknown too, which makes the conclusion worthless."
     },
     {
       "id": "quant/algebra/factoring",
-      "title": "Factoring"
+      "title": "Factoring",
+      "aliases": [
+        "factorising",
+        "factorisation",
+        "factorization"
+      ],
+      "explanation": "Rewriting a sum as a product, which matters because a product being zero tells you something and a sum being zero does not. The three patterns worth recognising instantly are the common factor, the difference of two squares, and the quadratic that splits into two brackets. Most hard algebra on the exam is an expression that becomes easy the moment it is factored."
     },
     {
       "id": "quant/algebra/quadratics",
-      "title": "Quadratic equations"
+      "title": "Quadratic equations",
+      "aliases": [
+        "quadratic",
+        "quadratic equation",
+        "discriminant"
+      ],
+      "explanation": "An equation with the unknown squared, so up to two solutions. Factoring is fastest when it works; the discriminant says how many real roots there are without solving; and the sum and product of the roots can be read straight off the coefficients. Exam questions much more often want one of those summary facts than the roots themselves."
     },
     {
       "id": "quant/algebra/functions",
-      "title": "Functions"
+      "title": "Functions",
+      "aliases": [
+        "function",
+        "function notation"
+      ],
+      "explanation": "A rule that turns each input into exactly one output. The notation is the whole difficulty: f(x) is not multiplication, and the letter is a name for the machine rather than a quantity. Once you read f(2) as run the rule on 2, the composite and made-up-symbol questions become substitution and nothing more."
     },
     {
       "id": "quant/algebra/sequences",
-      "title": "Sequences"
+      "title": "Sequences",
+      "aliases": [
+        "sequence",
+        "arithmetic progression",
+        "geometric progression",
+        "series"
+      ],
+      "explanation": "An ordered list with a rule behind it. Arithmetic sequences add a constant, geometric ones multiply by a constant, and both have a formula for the nth term and for a sum. The exam usually wants the sum of something regular, which pairs the first term with the last: the average of the ends, times how many there are."
     },
     {
       "id": "quant/algebra/word-problems",
-      "title": "Translating word problems"
+      "title": "Translating word problems",
+      "aliases": [
+        "word problems",
+        "translating to equations",
+        "story problems"
+      ],
+      "explanation": "The skill being tested is translation, not algebra. Name the unknown explicitly, write down what each sentence says about it, and only then solve. Most wrong answers come from a variable that quietly meant two different things, or from starting to calculate before the English was finished being read."
     },
     {
       "id": "quant/stats/mean-median-mode",
-      "title": "Mean, median and mode"
+      "title": "Mean, median and mode",
+      "aliases": [
+        "median",
+        "mode",
+        "mean"
+      ],
+      "explanation": "Three different answers to what is typical. The mean uses every value, so one extreme number drags it; the median only cares about position, so it does not; the mode is the most common value and can be absent or shared. A question that mentions an outlier is usually a question about which of the three moves."
     },
     {
       "id": "quant/stats/range-deviation",
-      "title": "Range and standard deviation"
+      "title": "Range and standard deviation",
+      "aliases": [
+        "standard deviation",
+        "range",
+        "spread"
+      ],
+      "explanation": "Two answers to how spread out this is. Range is the largest minus the smallest and ignores everything between. Standard deviation measures typical distance from the mean, so it is zero exactly when every value is identical, unchanged when the same amount is added to everything, and scaled when everything is multiplied. The exam asks about those behaviours far more often than it asks you to compute one."
     },
     {
       "id": "quant/stats/sets",
-      "title": "Sets and overlapping groups"
+      "title": "Sets and overlapping groups",
+      "aliases": [
+        "venn diagram",
+        "overlapping sets",
+        "inclusion exclusion"
+      ],
+      "explanation": "Counting when things can belong to more than one group. Adding the groups counts the overlap twice, so subtract it once: that is inclusion-exclusion, and it is the whole topic for two sets. A Venn diagram with the innermost region filled in first is the reliable way to keep three sets straight."
     },
     {
       "id": "quant/stats/counting",
-      "title": "Counting principles"
+      "title": "Counting principles",
+      "aliases": [
+        "fundamental counting principle",
+        "counting"
+      ],
+      "explanation": "If one choice can be made in m ways and an independent second in n ways, the pair can be made in m times n ways. Nearly all counting is this rule applied carefully, plus deciding whether choices are independent and whether something has been counted twice. Multiply for and, add for mutually exclusive or."
     },
     {
       "id": "quant/stats/permutations",
-      "title": "Permutations"
+      "title": "Permutations",
+      "aliases": [
+        "permutation",
+        "arrangements"
+      ],
+      "explanation": "Arrangements, where order matters. Five distinct books in a row is 5 factorial because each position removes one option from the next. Repeated items are the standard complication: dividing by the factorial of each repeated group removes the arrangements that swap identical letters and therefore were never different."
     },
     {
       "id": "quant/stats/combinations",
-      "title": "Combinations"
+      "title": "Combinations",
+      "aliases": [
+        "combination",
+        "choose"
+      ],
+      "explanation": "Selections, where order does not matter. A combination is a permutation with the orderings of the chosen group divided out, which is exactly what the factorial in the denominator is doing. The test for which one to use is one question: if I swap two of the chosen items, is it a different outcome? If not, it is a combination."
     },
     {
       "id": "quant/stats/probability",
-      "title": "Probability"
+      "title": "Probability",
+      "aliases": [
+        "probability",
+        "chance"
+      ],
+      "explanation": "Favourable outcomes over total outcomes, when the outcomes are equally likely. Multiplying probabilities is for independent events happening together; adding is for mutually exclusive alternatives. The most useful single habit is the complement: at least one is almost always faster as one minus the probability of none."
     },
     {
       "id": "quant/geometry/lines-angles",
-      "title": "Lines and angles"
+      "title": "Lines and angles",
+      "aliases": [
+        "angles",
+        "parallel lines",
+        "transversal"
+      ],
+      "explanation": "The facts everything else in geometry is built from: angles on a straight line total 180, angles round a point total 360, and a line crossing two parallel lines copies the same pair of angles at both crossings. Most geometry questions are a chase, one known angle leading to another and then to the one that was asked for."
     },
     {
       "id": "quant/geometry/triangles",
-      "title": "Triangles"
+      "title": "Triangles",
+      "aliases": [
+        "triangle",
+        "triangle inequality"
+      ],
+      "explanation": "Three sides, three angles, and two constraints that decide most questions: the angles total 180, and any two sides must together exceed the third. That second one, the triangle inequality, is what bounds an unknown side. Area is half base times height, where the height must be perpendicular to whichever side you called the base."
     },
     {
       "id": "quant/geometry/right-triangles",
-      "title": "Right triangles"
+      "title": "Right triangles",
+      "aliases": [
+        "right triangle",
+        "right angled triangle",
+        "special right triangles"
+      ],
+      "explanation": "A triangle with a 90 degree angle, which is where most exam geometry ends up because it connects lengths to arithmetic. Two side ratios are worth knowing on sight, the 3-4-5 family and the 5-12-13, along with the two special angle sets, 45-45-90 and 30-60-90. Recognising one of those saves the whole calculation."
     },
     {
       "id": "quant/geometry/pythagoras",
-      "title": "The Pythagorean theorem"
+      "title": "The Pythagorean theorem",
+      "aliases": [
+        "pythagorean theorem",
+        "pythagoras theorem"
+      ],
+      "explanation": "In a right triangle, the square on the hypotenuse equals the sum of the squares on the other two sides. It converts a picture into arithmetic, which is why it turns up far outside geometry: the distance between two points, the diagonal of a rectangle and the space diagonal of a box are all this theorem applied once or twice."
     },
     {
       "id": "quant/geometry/quadrilaterals",
-      "title": "Quadrilaterals"
+      "title": "Quadrilaterals",
+      "aliases": [
+        "quadrilateral",
+        "rectangle",
+        "parallelogram",
+        "trapezium",
+        "trapezoid"
+      ],
+      "explanation": "Four-sided figures, and a family tree rather than a list: a square is a rectangle is a parallelogram. Each step down adds a constraint, so anything true of a parallelogram is true of a square. Areas follow the same pattern, base times height throughout, with the trapezium averaging its two parallel sides first."
     },
     {
       "id": "quant/geometry/circles",
-      "title": "Circles"
+      "title": "Circles",
+      "aliases": [
+        "circle",
+        "circumference",
+        "sector",
+        "tangent"
+      ],
+      "explanation": "Every point at a fixed distance from the centre, and that single fact produces all of it. Circumference and area both follow from the radius, and a sector or an arc is simply the fraction of the circle its angle represents. The other fact worth holding is that a radius meeting a tangent does so at a right angle, which is what connects circles to right triangles."
     },
     {
       "id": "quant/geometry/coordinate-plane",
-      "title": "The coordinate plane"
+      "title": "The coordinate plane",
+      "aliases": [
+        "coordinate geometry",
+        "cartesian plane",
+        "distance formula",
+        "midpoint formula"
+      ],
+      "explanation": "Two number lines at right angles, which turns geometry into algebra. A point becomes a pair of numbers, distance becomes Pythagoras, and a midpoint becomes an average of the coordinates. Nothing here is new geometry; it is a way of doing the geometry you already have with arithmetic instead of a drawing."
     },
     {
       "id": "quant/geometry/slope",
-      "title": "Slope"
+      "title": "Slope",
+      "aliases": [
+        "gradient",
+        "slope of a line"
+      ],
+      "explanation": "Rise over run: how much the line climbs for each step to the right. Sign says which way it leans, magnitude says how steeply, zero is horizontal and undefined is vertical. Parallel lines share a slope and perpendicular ones have slopes that multiply to -1, which is what makes most coordinate geometry questions a two-line calculation."
     },
     {
       "id": "quant/reasoning/data-sufficiency",
-      "title": "Data sufficiency"
+      "title": "Data sufficiency",
+      "aliases": [
+        "data sufficiency"
+      ],
+      "explanation": "A question format rather than a topic. You are not asked for the answer; you are asked whether the answer could be worked out, which is a different and usually faster judgement. Each statement is tested alone before the two are combined, and the fastest disproof is a single pair of values that satisfy the statement and give different answers."
     },
     {
       "id": "quant/reasoning/estimation",
-      "title": "Estimation"
+      "title": "Estimation",
+      "aliases": [
+        "approximation",
+        "estimating"
+      ],
+      "explanation": "Deciding how much precision the question actually needs. When answer choices are far apart, or the question asks which is larger, rounding to something you can do in your head is both faster and less error-prone than exact arithmetic. The skill is knowing which direction each rounding pushed the answer, so that a close call can still be called."
     }
   ],
   "edges": [
@@ -529,6 +804,76 @@
       "from": "quant/stats/permutations",
       "kind": "example_of",
       "to": "quant/stats/counting"
+    },
+    {
+      "from": "quant/arithmetic/gcd-lcm",
+      "kind": "part_of",
+      "to": "quant/arithmetic/prime-factorisation"
+    },
+    {
+      "from": "quant/arithmetic/divisibility-rules",
+      "kind": "example_of",
+      "to": "quant/arithmetic/remainders"
+    },
+    {
+      "from": "quant/arithmetic/odd-even",
+      "kind": "example_of",
+      "to": "quant/arithmetic/remainders"
+    },
+    {
+      "from": "quant/arithmetic/percentages",
+      "kind": "example_of",
+      "to": "quant/arithmetic/fractions"
+    },
+    {
+      "from": "quant/arithmetic/weighted-average",
+      "kind": "part_of",
+      "to": "quant/arithmetic/averages"
+    },
+    {
+      "from": "quant/arithmetic/roots",
+      "kind": "example_of",
+      "to": "quant/arithmetic/exponents"
+    },
+    {
+      "from": "quant/arithmetic/absolute-value",
+      "kind": "part_of",
+      "to": "quant/arithmetic/number-line"
+    },
+    {
+      "from": "quant/algebra/factoring",
+      "kind": "part_of",
+      "to": "quant/algebra/quadratics"
+    },
+    {
+      "from": "quant/algebra/sequences",
+      "kind": "example_of",
+      "to": "quant/algebra/functions"
+    },
+    {
+      "from": "quant/stats/permutations",
+      "kind": "part_of",
+      "to": "quant/stats/counting"
+    },
+    {
+      "from": "quant/stats/combinations",
+      "kind": "part_of",
+      "to": "quant/stats/counting"
+    },
+    {
+      "from": "quant/geometry/right-triangles",
+      "kind": "example_of",
+      "to": "quant/geometry/triangles"
+    },
+    {
+      "from": "quant/geometry/pythagoras",
+      "kind": "part_of",
+      "to": "quant/geometry/right-triangles"
+    },
+    {
+      "from": "quant/geometry/coordinate-plane",
+      "kind": "example_of",
+      "to": "quant/geometry/lines-angles"
     }
   ],
   "cards": [
@@ -548,13 +893,13 @@
       "id": "gq-fac-01",
       "concept": "quant/arithmetic/factors-multiples",
       "prompt": "How many factors does 36 have?",
-      "answer": "Nine. 36 = 2^2 x 3^2, so (2+1)(2+1) = 9."
+      "answer": "Nine. 36 = 2² × 3², so (2+1)(2+1) = 9."
     },
     {
       "id": "gq-fac-02",
       "concept": "quant/arithmetic/factors-multiples",
       "prompt": "From a prime factorisation, how do you count the factors?",
-      "answer": "Add one to each exponent and multiply. 2^3 x 5^1 gives (3+1)(1+1) = 8."
+      "answer": "Add one to each exponent and multiply. 2³ × 5¹ gives (3+1)(1+1) = 8."
     },
     {
       "id": "gq-pri-01",
@@ -578,13 +923,13 @@
       "id": "gq-pfa-01",
       "concept": "quant/arithmetic/prime-factorisation",
       "prompt": "Prime factorise 360.",
-      "answer": "2^3 x 3^2 x 5."
+      "answer": "2³ × 3² × 5."
     },
     {
       "id": "gq-pfa-02",
       "concept": "quant/arithmetic/prime-factorisation",
       "prompt": "What does the largest power of 3 dividing 90 tell you?",
-      "answer": "90 = 2 x 3^2 x 5, so 3^2 divides it and 3^3 does not."
+      "answer": "90 = 2 × 3² × 5, so 3² divides it and 3³ does not."
     },
     {
       "id": "gq-gcd-01",
@@ -619,7 +964,7 @@
     {
       "id": "gq-rem-01",
       "concept": "quant/arithmetic/remainders",
-      "prompt": "What is the remainder when 7^100 is divided by 5?",
+      "prompt": "What is the remainder when 7¹⁰⁰ is divided by 5?",
       "answer": "1. Powers of 7 cycle mod 5 as 2, 4, 3, 1 with period 4, and 100 is a multiple of 4."
     },
     {
@@ -637,7 +982,7 @@
     {
       "id": "gq-oev-02",
       "concept": "quant/arithmetic/odd-even",
-      "prompt": "If n^2 is even, what is n?",
+      "prompt": "If n² is even, what is n?",
       "answer": "Even. Squaring preserves parity, so an even square can only come from an even root."
     },
     {
@@ -763,19 +1108,19 @@
     {
       "id": "gq-exp-01",
       "concept": "quant/arithmetic/exponents",
-      "prompt": "What is 2^0?",
+      "prompt": "What is 2⁰?",
       "answer": "1. Every non-zero base to the power 0 is 1."
     },
     {
       "id": "gq-exp-02",
       "concept": "quant/arithmetic/exponents",
-      "prompt": "(x^3)^4 and x^3 x x^4?",
-      "answer": "x^12 and x^7. Powers of powers multiply; powers of products add."
+      "prompt": "(x³)⁴ and x³ × x⁴?",
+      "answer": "x¹² and x⁷. Powers of powers multiply; powers of products add."
     },
     {
       "id": "gq-exp-03",
       "concept": "quant/arithmetic/exponents",
-      "prompt": "What is 2^-3?",
+      "prompt": "What is 2⁻³?",
       "answer": "1/8. A negative exponent is a reciprocal, not a negative number."
     },
     {
@@ -805,14 +1150,14 @@
     {
       "id": "gq-nml-01",
       "concept": "quant/arithmetic/number-line",
-      "prompt": "If -1 < x < 0, how do x, x^2 and x^3 compare?",
-      "answer": "x^2 is largest, then x, then x^3. Squaring a proper fraction shrinks it; the odd power keeps the sign."
+      "prompt": "If -1 < x < 0, how do x, x² and x³ compare?",
+      "answer": "x² is largest, then x, then x³. Squaring a proper fraction shrinks it; the odd power keeps the sign."
     },
     {
       "id": "gq-var-01",
       "concept": "quant/algebra/variables",
-      "prompt": "Expand (a + b)^2.",
-      "answer": "a^2 + 2ab + b^2. The middle term is what gets dropped."
+      "prompt": "Expand (a + b)².",
+      "answer": "a² + 2ab + b². The middle term is what gets dropped."
     },
     {
       "id": "gq-lin-01",
@@ -853,31 +1198,31 @@
     {
       "id": "gq-fct-01",
       "concept": "quant/algebra/factoring",
-      "prompt": "Factor x^2 - 9.",
+      "prompt": "Factor x² - 9.",
       "answer": "(x - 3)(x + 3). Difference of two squares."
     },
     {
       "id": "gq-fct-02",
       "concept": "quant/algebra/factoring",
-      "prompt": "Factor x^2 + 7x + 12.",
+      "prompt": "Factor x² + 7x + 12.",
       "answer": "(x + 3)(x + 4). Two numbers multiplying to 12 and adding to 7."
     },
     {
       "id": "gq-fct-03",
       "concept": "quant/algebra/factoring",
-      "prompt": "Factor x^2 - 5x + 6.",
+      "prompt": "Factor x² - 5x + 6.",
       "answer": "(x - 2)(x - 3)."
     },
     {
       "id": "gq-qua-01",
       "concept": "quant/algebra/quadratics",
       "prompt": "What is the discriminant, and what does it tell you?",
-      "answer": "b^2 - 4ac. Positive means two real roots, zero means one, negative means none."
+      "answer": "b² - 4ac. Positive means two real roots, zero means one, negative means none."
     },
     {
       "id": "gq-qua-02",
       "concept": "quant/algebra/quadratics",
-      "prompt": "For ax^2 + bx + c = 0, what are the sum and product of the roots?",
+      "prompt": "For ax² + bx + c = 0, what are the sum and product of the roots?",
       "answer": "Sum -b/a, product c/a. Faster than the formula when the question only wants one of them."
     },
     {
@@ -1028,7 +1373,7 @@
       "id": "gq-cir-01",
       "concept": "quant/geometry/circles",
       "prompt": "Circumference and area of a circle radius r?",
-      "answer": "2 pi r and pi r^2. Mixing them up costs more marks in this topic than anything else."
+      "answer": "2πr and πr². Mixing them up costs more marks in this topic than anything else."
     },
     {
       "id": "gq-cir-02",
@@ -1075,7 +1420,7 @@
     {
       "id": "gq-dsu-03",
       "concept": "quant/reasoning/data-sufficiency",
-      "prompt": "Statement gives x^2 = 16. Is x determined?",
+      "prompt": "Statement gives x² = 16. Is x determined?",
       "answer": "No. x = 4 or -4. An even power hides a sign, and that is the most-used trap in the format."
     },
     {
@@ -1090,6 +1435,7 @@
       "id": "gmat",
       "name": "GMAT Focus",
       "blurb": "quant reasoning · no geometry",
+      "group": "Exams",
       "concepts": [
         {
           "concept": "quant/arithmetic/integers",
@@ -1466,6 +1812,7 @@
       "id": "gre",
       "name": "GRE Quant",
       "blurb": "quant comparison and data interpretation",
+      "group": "Exams",
       "concepts": [
         {
           "concept": "quant/arithmetic/integers",
@@ -1953,6 +2300,7 @@
       "id": "cat",
       "name": "CAT Quant",
       "blurb": "arithmetic-heavy, no data sufficiency",
+      "group": "Exams",
       "concepts": [
         {
           "concept": "quant/arithmetic/integers",

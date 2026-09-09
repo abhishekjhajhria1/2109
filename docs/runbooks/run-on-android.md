@@ -2,7 +2,7 @@
 **When:** you changed something in `app/` and need to see it working, or you are
 about to call a surface done. **The three harnesses do not catch a dead tap** -
 `ShellScope` was broken for every destination while `flutter analyze`,
-`flutter test` and all 58 golden shots were green. Run it before you claim it
+`flutter test` and all 100 golden shots were green. Run it before you claim it
 works.
 
 **Time:** about five minutes the first time, one minute after.
@@ -97,3 +97,16 @@ because a bar at zero progress and a bar that cannot draw look identical.
   separately and nothing rebuilds them for you. `app/lib/core/brain.dart` holds
   `expectedSchema`, and the core holds `SCHEMA_VERSION`; if they disagree the
   app says so on launch rather than drawing a wrong number.
+- **The microphone works and the transcript never arrives.** A bare emulator
+  image has no *on-device* speech model, and from Android 12 the recogniser is
+  `createOnDeviceSpeechRecognizer` deliberately (ADR-0051) — so it fails with
+  `ERROR_LANGUAGE_UNAVAILABLE` and the app says "this phone has no offline
+  speech model for your language". That is the honest answer rather than a bug:
+  the permission was granted, the mic opened, and there was nothing to
+  recognise with. **Voice has to be checked on a real phone**, or on an image
+  with Google's speech services and a downloaded language.
+- **The "Say it" row is missing.** `SpeechRecognizer.isRecognitionAvailable`
+  answers false when the app cannot *see* a recogniser — Android 11 package
+  visibility. The `<queries>` entry for `android.speech.RecognitionService` in
+  the manifest is what fixes it, and its absence looks exactly like a phone
+  with no recogniser.

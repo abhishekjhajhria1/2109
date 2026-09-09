@@ -26,6 +26,17 @@ String _str(Map<String, dynamic> m, String key) => (m[key] as String?) ?? '';
 List<String> _strings(Map<String, dynamic> m, String key) =>
     ((m[key] as List?) ?? const []).whereType<String>().toList(growable: false);
 
+/// A string the core may legitimately send as null.
+///
+/// [_str] flattens null to `''` and that is right for a name that must always
+/// draw; it is wrong for a title, because **an untitled note and a note titled
+/// with a space are different things** and only one of them should be drawn as
+/// "Untitled".
+String? _maybe(Map<String, dynamic> m, String key) {
+  final Object? held = m[key];
+  return held is String && held.trim().isNotEmpty ? held : null;
+}
+
 Map<String, dynamic> _obj(String json) =>
     jsonDecode(json) as Map<String, dynamic>;
 
@@ -169,6 +180,62 @@ class MapNode {
 
   /// Probability of recall right now, 0..1.
   final double recall;
+}
+
+/// Why one card keeps being failed. From `brain_diagnose`.
+///
+/// **The most valuable thing this product can say**, and the reason it models a
+/// graph rather than a pile of cards: not *you are failing this*, but *you never
+/// learned the thing underneath it, and it is called this*.
+///
+/// The verdict is the core's word and is never composed here. Three surfaces
+/// have to agree about when somebody is struggling and why, and a surface that
+/// decides for itself is a surface that will eventually tell somebody they are
+/// missing a foundation they hold.
+class Diagnosis {
+  const Diagnosis({
+    required this.card,
+    required this.concept,
+    required this.lapses,
+    required this.missing,
+    required this.verdict,
+  });
+
+  static List<Diagnosis> parseAll(String json) => [
+    for (final Map<String, dynamic> m in _rows(json))
+      Diagnosis(
+        card: _str(m, 'card'),
+        concept: _str(m, 'concept'),
+        lapses: _int(m, 'lapses'),
+        missing: [
+          for (final Object? id in (m['missing'] as List?) ?? const [])
+            if (id is String) id,
+        ],
+        verdict: _str(m, 'verdict'),
+      ),
+  ];
+
+  /// The card being failed.
+  final String card;
+
+  /// The concept it asks about.
+  final String concept;
+
+  /// How many times it has been forgotten.
+  final int lapses;
+
+  /// The prerequisites this reader does not hold. **Named, never counted** —
+  /// a number here would be the app knowing what is wrong and not saying.
+  final List<String> missing;
+
+  /// `missing_foundation`, `needs_repetition` or `not_struggling`.
+  final String verdict;
+
+  /// Whether something underneath is missing.
+  ///
+  /// The only verdict a surface acts on differently, because it is the only one
+  /// with somewhere to send the reader.
+  bool get isMissingFoundation => verdict == 'missing_foundation';
 }
 
 /// One exam, and where this reader stands with it.
@@ -989,3 +1056,391 @@ class DayKept {
   /// How many of those they turned up for.
   final int kept;
 }
+
+/// What the companion has to say, and what to do with the time. From
+/// `brain_check_in`.
+///
+/// **The sentence is written by the core, never composed here.** Three surfaces
+/// have to agree about what is worth noticing and how it is worded, and a
+/// surface that assembles its own sentence is a surface that will eventually
+/// tell somebody something the evidence does not support (ADR-0015).
+///
+/// [said] is null most of the time. A companion with nothing to say says
+/// nothing — that is the design, not a gap.
+class CheckIn {
+  const CheckIn({
+    required this.tone,
+    required this.said,
+    required this.notice,
+    required this.plan,
+  });
+
+  static CheckIn parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return CheckIn(
+      tone: _str(m, 'tone'),
+      said: (m['said'] as String?)?.trim(),
+      notice: m['notice'] as String?,
+      plan: [
+        for (final Object? row in (m['plan'] as List?) ?? const [])
+          if (row is Map<String, dynamic>)
+            PlanStep(
+              kind: _str(row, 'kind'),
+              said: _str(row, 'said'),
+              minutes: (row['minutes'] as num?)?.toInt(),
+              capture: row['capture'] as String?,
+              url: row['url'] as String?,
+              concept: row['concept'] as String?,
+            ),
+      ],
+    );
+  }
+
+  /// `plain`, `warm` or `roast` — the reader's own choice, recorded, never
+  /// inferred. Tone changes the wording and never which notice fires.
+  final String tone;
+
+  /// The observation, already in words, or null when there is nothing true to
+  /// say.
+  final String? said;
+
+  /// Which observation it was, so the surface can record it as shown and the
+  /// core will not repeat it.
+  final String? notice;
+
+  /// What to do with the time, best first.
+  final List<PlanStep> plan;
+
+  /// Whether there is anything at all worth drawing.
+  bool get hasAnything => (said != null && said!.isNotEmpty) || plan.isNotEmpty;
+}
+
+/// One thing worth doing, sized to the time available.
+class PlanStep {
+  const PlanStep({
+    required this.kind,
+    required this.said,
+    required this.minutes,
+    required this.capture,
+    required this.url,
+    required this.concept,
+  });
+
+  /// `review`, `watch`, `read`, `look` or `wander`.
+  final String kind;
+
+  /// The offer, in the core's words.
+  final String said;
+
+  /// Roughly how long, when knowable.
+  final int? minutes;
+
+  /// The capture to open, for the three kinds that name one.
+  final String? capture;
+
+  /// Where it lives, resolved by the core so no surface has to join.
+  final String? url;
+
+  /// The concept to open, for `wander`.
+  final String? concept;
+}
+
+/// What the exam looks like from here, assuming no further study. From
+/// `brain_outlook`.
+///
+/// **Every number is a floor from the forgetting curve, not a forecast about
+/// the person** (ADR-0029). [atRisk] is the one that matters: things already
+/// held that will have decayed by exam day. It moves only when the reader
+/// studies, which is exactly what makes it honest where a countdown is not — a
+/// countdown grows more frightening every morning whether or not anything about
+/// the reader changed, which is a streak wearing a different hat.
+class Outlook {
+  const Outlook({
+    required this.hasDate,
+    required this.day,
+    required this.daysLeft,
+    required this.holding,
+    required this.atRisk,
+    required this.cold,
+    required this.untouched,
+    required this.covered,
+  });
+
+  static Outlook? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    return Outlook(
+      hasDate: decoded['has_date'] == true,
+      day: switch (decoded['day_ms']) {
+        final num ms => DateTime.fromMillisecondsSinceEpoch(ms.toInt()),
+        _ => null,
+      },
+      daysLeft: (decoded['days_left'] as num?)?.toDouble() ?? 0,
+      holding: _int(decoded, 'holding'),
+      atRisk: _int(decoded, 'at_risk'),
+      cold: _int(decoded, 'cold'),
+      untouched: _int(decoded, 'untouched'),
+      covered: (decoded['covered'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  /// Whether an exam date has been set at all. **Without one there is no
+  /// outlook to draw** — the numbers are computed against a date, and a
+  /// horizon nobody named is not a horizon.
+  final bool hasDate;
+
+  /// The day itself, so the reader can read back the date they gave.
+  ///
+  /// **A number nobody can check is a number nobody can correct.** "In 38 days"
+  /// cannot be recognised as a typo; "12 October" can.
+  final DateTime? day;
+
+  /// Days until it. Context in a quiet label, never the headline.
+  final double daysLeft;
+
+  /// Concepts expected to still be held on the day.
+  final int holding;
+
+  /// Concepts held now that will have faded by then. **The honest headline**:
+  /// hours already paid for, about to be lost, and the number falls when the
+  /// reader studies rather than rising when the clock ticks.
+  final int atRisk;
+
+  /// Concepts already cold.
+  final int cold;
+
+  /// Concepts in scope never touched at all.
+  final int untouched;
+
+  /// Weighted fraction of the exam still held on the day, 0 to 1.
+  final double covered;
+}
+
+// ---- notes: the second brain ----
+
+/// One note, as a row.
+///
+/// **The half of this product that had no door.** `Notes` has been folded on
+/// every op since it was written and `Session` had no accessor for it, so no
+/// wire function could exist and no surface could show a note — see ADR-0048.
+/// Every field here is the core's: the opening line is composed there, because
+/// skipping a heading and stopping on a word boundary is a fact about markdown.
+class NoteRow {
+  const NoteRow({
+    required this.id,
+    required this.title,
+    required this.opening,
+    required this.words,
+    required this.blocks,
+    required this.links,
+    required this.backlinks,
+  });
+
+  /// The note's id.
+  final String id;
+
+  /// What the reader named it, or null when they never did. **Null is not an
+  /// empty string**: an untitled note is drawn by its opening line, which is
+  /// the more useful thing anyway.
+  final String? title;
+
+  /// Its first line, plain, cut on a word boundary. Null for an empty note.
+  final String? opening;
+
+  /// How many words are in it.
+  final int words;
+
+  /// How many blocks it holds.
+  final int blocks;
+
+  /// The titles this note links to, whether or not they exist.
+  final List<String> links;
+
+  /// The notes that link here.
+  final List<String> backlinks;
+
+  /// What to put on a row.
+  ///
+  /// A title if there is one, the opening line if there is not, and the word
+  /// *Untitled* only for a note with neither — which is a note somebody
+  /// started and has not typed into yet.
+  String get name => title ?? opening ?? 'Untitled';
+
+  /// Whether it holds nothing at all.
+  bool get isBlank => blocks == 0;
+
+  static List<NoteRow> parseAll(String json) => _rows(json)
+      .map(
+        (Map<String, dynamic> m) => NoteRow(
+          id: _str(m, 'note'),
+          title: _maybe(m, 'title'),
+          opening: _maybe(m, 'opening'),
+          words: _int(m, 'words'),
+          blocks: _int(m, 'blocks'),
+          links: _strings(m, 'links'),
+          backlinks: _strings(m, 'backlinks'),
+        ),
+      )
+      .toList(growable: false);
+}
+
+/// One block of a note, as the log holds it.
+///
+/// Carried so a surface can anchor something to a paragraph. An editor works on
+/// [NotePage.source] instead — the blocks are what the core stores, not what a
+/// person edits.
+class NoteBlock {
+  const NoteBlock({
+    required this.id,
+    required this.parent,
+    required this.order,
+    required this.text,
+  });
+
+  /// Stable across edits to its neighbours (I-7).
+  final String id;
+
+  /// The block it sits under, or null at the top level.
+  final String? parent;
+
+  /// Its position among its siblings.
+  final int order;
+
+  /// Its markdown source, marker included.
+  final String text;
+}
+
+/// A note named from somewhere else.
+class NoteRef {
+  const NoteRef({required this.id, required this.title, required this.opening});
+
+  final String id;
+  final String? title;
+
+  /// Its first line, for the ordinary case of a note nobody named.
+  final String? opening;
+
+  /// What to call it.
+  ///
+  /// **Most notes are untitled**, so the opening line does most of the work
+  /// here — a backlink is often the first place a note is named at all. The id
+  /// is the last resort and only for a note that is genuinely blank; it is at
+  /// least obviously a missing name, which `note-01M1TQRY…` on a row is not.
+  String get name => title ?? opening ?? id;
+}
+
+/// One note, opened.
+class NotePage {
+  const NotePage({
+    required this.id,
+    required this.title,
+    required this.source,
+    required this.words,
+    required this.blocks,
+    required this.links,
+    required this.tags,
+    required this.backlinks,
+  });
+
+  /// The note's id.
+  final String id;
+
+  /// What the reader named it, or null.
+  final String? title;
+
+  /// **The whole note as markdown — what an editor loads and saves.**
+  ///
+  /// Composed by the core from the blocks, and it is a fixpoint: saving this
+  /// back unchanged writes no ops at all. That is not a nicety. Without it,
+  /// every reload of every note would produce an edit that looks exactly like
+  /// one the reader made.
+  final String source;
+
+  /// How many words are in it.
+  final int words;
+
+  /// Its blocks, in reading order.
+  final List<NoteBlock> blocks;
+
+  /// The titles it links to, whether or not they exist.
+  final List<String> links;
+
+  /// Every `#tag` in it.
+  final List<String> tags;
+
+  /// The notes that link here. **Obsidian's headline feature**, and it was
+  /// already built: writing `[[Bayes]]` in one note shows up on Bayes without
+  /// anybody editing Bayes.
+  final List<NoteRef> backlinks;
+
+  /// What to call it on a heading.
+  String get name => title ?? 'Untitled';
+
+  /// **Null for a note that does not exist**, which is a real answer rather
+  /// than a failure — a surface that opened a removed note draws an absence.
+  static NotePage? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    return NotePage(
+      id: _str(decoded, 'note'),
+      title: _maybe(decoded, 'title'),
+      source: _str(decoded, 'source'),
+      words: _int(decoded, 'words'),
+      blocks: ((decoded['blocks'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => NoteBlock(
+              id: _str(m, 'block'),
+              parent: _maybe(m, 'parent'),
+              order: _int(m, 'order'),
+              text: _str(m, 'text'),
+            ),
+          )
+          .toList(growable: false),
+      links: _strings(decoded, 'links'),
+      tags: _strings(decoded, 'tags'),
+      backlinks: ((decoded['backlinks'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => NoteRef(
+              id: _str(m, 'note'),
+              title: _maybe(m, 'title'),
+              opening: _maybe(m, 'opening'),
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+}
+
+/// Titles that are linked to and have not been written.
+List<String> parseWanted(String json) =>
+    ((jsonDecode(json) as List?) ?? const <Object?>[])
+        .whereType<String>()
+        .toList(growable: false);
+
+/// What a partial transcript named. From `brain_heard`.
+///
+/// **[fresh] is what to animate.** A surface wants to show a concept *arriving*
+/// while somebody is still speaking, not redraw a list, so the core reports
+/// what is new rather than making the screen diff two lists and get it wrong.
+class Heard {
+  const Heard({required this.named, required this.fresh});
+
+  /// Every concept named so far, in the order first said.
+  final List<Touched> named;
+
+  /// Those named for the first time by this instalment.
+  final List<Touched> fresh;
+
+  static Heard parse(String json) {
+    final Map<String, dynamic> decoded = _obj(json);
+    return Heard(
+      named: Touched.parseAll(decoded['named']),
+      fresh: Touched.parseAll(decoded['fresh']),
+    );
+  }
+}
+
+/// A polished transcript, which the core sends as a JSON string.
+String parsePolished(String json) => (jsonDecode(json) as String?) ?? '';

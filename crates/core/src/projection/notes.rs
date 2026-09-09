@@ -123,6 +123,23 @@ impl Page {
         out
     }
 
+    /// The whole note as markdown, exactly as an editor needs it back.
+    ///
+    /// **The other half of writing one.** A note is stored as blocks so that a
+    /// highlight, a card and a link can each point at a paragraph; a person
+    /// edits a document. This is the join, and it is the core's job rather than
+    /// a surface's because deciding that two bullets sit on consecutive lines
+    /// and two paragraphs do not is a fact about markdown, and markdown is
+    /// [`crate::markdown`]'s.
+    ///
+    /// Re-saving what this returns writes no ops. That is not a nicety: without
+    /// it, every reload of every note would look like an edit the reader made.
+    pub fn source(&self) -> String {
+        let blocks: Vec<String> =
+            self.in_order().into_iter().map(|held| held.text.clone()).collect();
+        markdown::document(&blocks)
+    }
+
     /// How many words are in it.
     pub fn words(&self) -> usize {
         self.plain().split_whitespace().count()

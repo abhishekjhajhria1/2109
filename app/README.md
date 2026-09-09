@@ -40,7 +40,7 @@ Deleted on 2 Sep 2026 and rebuilt from nothing over 2–3 Sep 2026.
 ```
 flutter analyze
 flutter test                      # assertions
-flutter test test/shots/shots.dart   # the camera: 58 golden screenshots
+flutter test test/shots/shots.dart   # the camera: 100 golden screenshots
 ```
 
 The camera is named `shots.dart`, not `shots_test.dart`, **so `flutter test` does

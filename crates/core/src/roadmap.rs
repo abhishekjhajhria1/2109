@@ -68,6 +68,23 @@ impl Step {
     pub fn is_actionable(&self) -> bool {
         !matches!(self.priority, Priority::Blocked)
     }
+
+    /// Whether this is something still to *learn*.
+    ///
+    /// **Actionable and unlearned are not the same question**, and conflating
+    /// them put `Fractions - Mastered` under a heading that says *Next* on the
+    /// home screen. `Priority::Ready` means only that nothing underneath is
+    /// missing, which is as true of a concept somebody has held for a month as
+    /// of one they have never opened.
+    ///
+    /// `Mastered` is the only temperature excluded, deliberately. `Encoded` is
+    /// learned-once and genuinely still being learned; `Cooling` is the most
+    /// urgent thing on the list. Only `Mastered` means *held*, and telling
+    /// somebody to go and learn what they hold is the kind of false claim this
+    /// product cannot afford anywhere, least of all on the screen it opens on.
+    pub fn is_unlearned(&self) -> bool {
+        self.is_actionable() && self.temperature != Temperature::Mastered
+    }
 }
 
 /// An ordered plan through a syllabus.
@@ -185,7 +202,7 @@ impl Roadmap {
     ///
     /// What the Today screen shows.
     pub fn next(&self, count: usize) -> Vec<&Step> {
-        self.steps.iter().filter(|step| step.is_actionable()).take(count).collect()
+        self.steps.iter().filter(|step| step.is_unlearned()).take(count).collect()
     }
 
     /// Steps in one priority band.
@@ -396,6 +413,51 @@ mod tests {
 
         assert!(next.iter().all(|step| step.is_actionable()));
         assert_eq!(next.len(), 2);
+    }
+
+    #[test]
+    fn next_does_not_offer_to_teach_what_is_already_held() {
+        // **The home screen says "Next" over this list.** A concept somebody
+        // has mastered is `Ready` - nothing underneath it is missing - and for
+        // a while that was enough to put it under a heading promising things
+        // left to learn. Telling a reader to go and learn what they hold is a
+        // false claim on the screen they open first.
+        let ops = Ops::new()
+            .push(0, card("card-1", "fractions"))
+            .push(0, review("card-1", Grade::Good))
+            .push(1, review("card-1", Grade::Good))
+            .push(4, review("card-1", Grade::Good));
+        let knowledge = ops.knowledge();
+        let roadmap = Roadmap::build(&graph(), &scope(), &knowledge, now(4));
+
+        let held = roadmap
+            .steps()
+            .iter()
+            .find(|step| step.concept == c("fractions"))
+            .expect("present");
+        assert_eq!(held.temperature, Temperature::Mastered);
+        assert!(held.is_actionable(), "it is still ready - nothing blocks it");
+        assert!(!held.is_unlearned(), "but it is not left to learn");
+
+        let next: Vec<&str> =
+            roadmap.next(10).iter().map(|step| step.concept.as_str()).collect();
+        assert!(
+            !next.contains(&"fractions"),
+            "mastered concepts must not be offered as next: {next:?}"
+        );
+    }
+
+    #[test]
+    fn next_still_offers_something_being_learned() {
+        // The line is `Mastered` and only `Mastered`. `Encoded` is
+        // learned-once and genuinely still being learned, so it stays - the
+        // fix must not empty the list.
+        let ops = Ops::new().push(0, touch("fractions", TouchDepth::Encoded));
+        let roadmap = Roadmap::build(&graph(), &scope(), &ops.knowledge(), now(0));
+
+        let next: Vec<&str> =
+            roadmap.next(10).iter().map(|step| step.concept.as_str()).collect();
+        assert!(next.contains(&"fractions"), "encoded is still to learn: {next:?}");
     }
 
     #[test]

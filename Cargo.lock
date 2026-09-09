@@ -83,6 +83,7 @@ name = "brain-store"
 version = "0.1.0"
 dependencies = [
  "brain-core",
+ "brain-wire",
  "serde_json",
 ]
 
