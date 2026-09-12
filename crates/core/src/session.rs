@@ -252,12 +252,45 @@ impl Session {
     /// next [`Session::record`] handed out sequence 1 again, and a store keyed
     /// by sequence overwrote its own oldest op. See I-3 and the test named for
     /// it below.
+    /// Replays a stored log, migrating it forward first.
+    ///
+    /// The single entry point for loading persisted data - it ties migration to
+    /// replay so no caller can accidentally skip the migration and silently get
+    /// a half-decoded log.
+    ///
+    /// Stored ops go back into the log at the positions they already hold, not
+    /// just into the projections. That distinction was a live data-loss bug: a
+    /// session that replayed only into projections had an empty log, so the
+    /// next [`Session::record`] handed out sequence 1 again, and a store keyed
+    /// by sequence overwrote its own oldest op. See I-3 and the test named for
+    /// it below.
+    ///
+    /// **Decodes straight from the text**, without building a
+    /// `serde_json::Value` of the whole log first. See [`crate::migrate::decode`].
+    pub fn load_stored_json(
+        &mut self,
+        stored_version: u32,
+        ops_json: &str,
+    ) -> Result<usize, LoadError> {
+        let ops = crate::migrate::decode(stored_version, ops_json)?;
+        self.replay_stored(ops)
+    }
+
+    /// Replays a stored log that has already been parsed into a tree.
+    ///
+    /// [`Self::load_stored_json`] is the one a surface wants; this stays for
+    /// callers that hold a `Value` for some other reason.
     pub fn load_stored(
         &mut self,
         stored_version: u32,
         payload: &serde_json::Value,
     ) -> Result<usize, LoadError> {
         let ops = migrate(stored_version, payload)?;
+        self.replay_stored(ops)
+    }
+
+    /// Puts already-decoded stored ops back into the log and the projections.
+    fn replay_stored(&mut self, ops: Vec<Op>) -> Result<usize, LoadError> {
         let mut replayed = 0;
         for op in ops {
             if let Some(stored) = self.log.reinstate(op)? {

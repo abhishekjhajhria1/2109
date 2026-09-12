@@ -12,7 +12,7 @@
 // here in single-digit milliseconds is free everywhere. Anything in hundreds is
 // something to schedule rather than something to do on a keystroke.
 //
-// What this has already caught, both of which were invisible in the tests:
+// What this has already caught, none of which was visible in the tests:
 //
 //   - `Vec::remove(0)` on the fit buffer, once per review, turning replay
 //     quadratic. Now a ring.
@@ -20,13 +20,25 @@
 //     migrate, which is the common path. 36k ops went 1.07s -> 577ms.
 //   - `import` shaping its reply through `serde_json::Value`, building a whole
 //     intermediate tree per op. 36k ops went 1.93s -> 272ms.
+//   - the whole `serde_json::Value` tree a load built before decoding a single
+//     op. Gone on the common path: 100k ops went 1103ms -> 675ms, and the
+//     decode inside that 543ms -> 149ms. ADR-0063.
 //
-// What it still shows, and what is still open: replay is linear at about 4us
-// per op to roughly 25k ops, then climbs. The suspect is WASM linear-memory
-// growth - the parsed JSON tree and the decoded ops are both alive at once, and
-// every grow copies everything. The fix is to decode in chunks rather than
-// parsing the whole log first. ADR-0005 targets 200ms for 100k ops and we are
-// not there yet; see DECISIONS.md.
+// **The note that used to sit here was wrong**, and it is worth saying how. It
+// blamed WASM linear-memory growth - the tree and the decoded ops alive at once,
+// every grow copying everything - and prescribed decoding in chunks. The tree
+// half was real and is now fixed. The rest is not memory growth at all: with the
+// tree gone, 78% of a cold replay is the fold, and the fold is two projections.
+// Measured natively at 100k ops: `search::Index` 219ms, `library::Library`
+// 149ms, `readiness` 35ms, the other seven under 14ms together. **The search
+// index costs more than decoding the entire log.** See ADR-0063 and
+// `cargo run -p brain-wire --release --example replay_cost`.
+//
+// Still open: 675ms for 100k against ADR-0005's 200ms, and the WASM curve past
+// 25k has not been re-measured since 30 Aug, because this needs wasm-pack and
+// the checked-in build is three schema versions stale. The memory-growth
+// suspicion is neither confirmed nor dropped - it is simply no longer the
+// biggest thing in the way.
 //
 // Needs the nodejs-target build - see smoke.cjs for the command.
 

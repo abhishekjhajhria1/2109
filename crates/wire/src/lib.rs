@@ -721,10 +721,7 @@ pub fn load(
     stored_version: u32,
     ops_json: &str,
 ) -> Result<usize, String> {
-    let payload: serde_json::Value = serde_json::from_str(ops_json)
-        .map_err(|e| format!("could not read stored ops: {e}"))?;
-
-    session.load_stored(stored_version, &payload).map_err(|e| e.to_string())
+    session.load_stored_json(stored_version, ops_json).map_err(|e| e.to_string())
 }
 
 /// Packs the whole log into a portable archive.

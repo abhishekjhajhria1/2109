@@ -235,6 +235,47 @@ fn v1_to_v2(op: &mut Map<String, Value>) {
 ///
 /// `stored_version` is what the client recorded alongside the log. A brand-new
 /// store with no ops can pass the current version.
+/// Brings a stored log forward, reading it straight from the JSON text.
+///
+/// **The tree is the cost, and on the common path there is no reason to build
+/// one.** [`migrate`] takes an already-parsed [`Value`], so a load parsed the
+/// whole log into a tree and then walked that tree into typed ops, with both
+/// alive at once. The tree is several times the size of the ops it produces,
+/// and on WASM every linear-memory growth copies everything that is already
+/// there - which is the climb `extension/test/cost.cjs` measures past 25k ops.
+///
+/// A log that needs migrating still goes through the tree: a step patches op
+/// shapes this build has no types for, so there is nothing else it could patch.
+/// That path is rare by construction - it runs once, after an upgrade.
+///
+/// When the fast decode fails, this falls back to the tree purely to say
+/// *which* op was undecodable. A precise message is worth a re-parse on a path
+/// that is about to fail anyway.
+pub fn decode(stored_version: u32, ops_json: &str) -> Result<Vec<Op>, MigrationError> {
+    let supported = crate::SCHEMA_VERSION;
+    if stored_version > supported {
+        return Err(MigrationError::FromTheFuture { stored: stored_version, supported });
+    }
+    if stored_version == supported {
+        if let Ok(ops) = serde_json::from_str::<Vec<Op>>(ops_json) {
+            return Ok(ops);
+        }
+        // Fall through to the tree, which knows how to name the offending op.
+    }
+
+    let payload: Value =
+        serde_json::from_str(ops_json).map_err(|_| MigrationError::NotAnArray)?;
+    migrate(stored_version, &payload)
+}
+
+/// Brings a stored log forward to the current schema and decodes it.
+///
+/// `stored_version` is what the client recorded alongside the log. A brand-new
+/// store with no ops can pass the current version.
+///
+/// Takes an already-parsed tree. [`decode`] is the one to reach for when the log
+/// is still text, which is every load: building this tree is the largest single
+/// cost in a cold replay.
 pub fn migrate(stored_version: u32, payload: &Value) -> Result<Vec<Op>, MigrationError> {
     let supported = crate::SCHEMA_VERSION;
 
@@ -528,5 +569,80 @@ mod tests {
             }
             other => panic!("wrong variant: {other:?}"),
         }
+    }
+}
+
+#[cfg(test)]
+mod decoding_from_text {
+    use super::*;
+
+    fn current_log() -> Value {
+        serde_json::json!([
+            {
+                "id": "op-1", "seq": 1, "at": 1_700_000_000_000i64,
+                "kind": {
+                    "op": "capture_saved", "capture": "cap-1",
+                    "url": "https://example.test/1", "title": "Ratio shortcuts",
+                    "kind": "article", "content_hash": "hash-1", "words": 800
+                }
+            },
+            { "id": "op-2", "seq": 2, "at": 1_700_000_001_000i64,
+              "kind": { "op": "session_started" } }
+        ])
+    }
+
+    #[test]
+    fn the_fast_path_and_the_tree_agree_op_for_op() {
+        // **The whole risk of the fast path in one test.** Two decoders for one
+        // format is two chances to disagree, and a disagreement here is a
+        // projection folded from ops that are subtly not the ones on disk -
+        // which nothing downstream could detect.
+        let tree = current_log();
+        let text = tree.to_string();
+
+        let straight = decode(crate::SCHEMA_VERSION, &text).expect("decodes");
+        let through_tree = migrate(crate::SCHEMA_VERSION, &tree).expect("migrates");
+
+        assert_eq!(straight, through_tree);
+        assert_eq!(straight.len(), 2);
+    }
+
+    #[test]
+    fn an_older_log_still_goes_through_the_steps() {
+        // The fast path must not swallow a log that needs bringing forward. A v1
+        // capture has no `words`, so it decodes only after the step has run.
+        let v1 = serde_json::json!([{
+            "id": "op-1", "seq": 1, "at": 1_700_000_000_000i64,
+            "kind": {
+                "op": "capture_saved", "capture": "cap-1",
+                "url": "https://example.test/1", "title": "Ratio shortcuts",
+                "kind": "article", "content_hash": "hash-1"
+            }
+        }]);
+
+        let ops = decode(1, &v1.to_string()).expect("migrates and decodes");
+        assert_eq!(ops.len(), 1);
+    }
+
+    #[test]
+    fn an_undecodable_op_is_still_named_by_its_index() {
+        // The fast decode cannot say *which* op failed, so it falls back to the
+        // tree to produce the message. Losing that would turn a precise fault
+        // into "the log is broken", on the one path where somebody needs to
+        // know exactly what is on their disk.
+        let mut log = current_log();
+        log[1]["kind"]["op"] = Value::from("no_such_op");
+
+        let error = decode(crate::SCHEMA_VERSION, &log.to_string()).expect_err("refused");
+        match error {
+            MigrationError::Undecodable { index, .. } => assert_eq!(index, 1),
+            other => panic!("expected the offending index, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_log_from_the_future_is_refused_without_parsing_it() {
+        let error = decode(crate::SCHEMA_VERSION + 1, "not even json").expect_err("refused");
+        assert!(matches!(error, MigrationError::FromTheFuture { .. }));
     }
 }
