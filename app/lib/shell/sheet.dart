@@ -154,92 +154,115 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
     final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final double maxH = (MediaQuery.sizeOf(context).height - keyboard) * 0.9;
 
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (BuildContext context, Widget? panel) {
-        // `panel` is the child below, built once and only slid by this builder.
-        return Stack(
-          children: [
-            // The scrim deepens as the panel rises and dismisses on a tap. Its
-            // opacity is tied to the panel's position, so dragging the sheet
-            // down lightens the room in step.
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _close,
-                child: ColoredBox(
-                  color: const Color(
-                    0xFF000000,
-                  ).withValues(alpha: 0.44 * _c.value),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: FractionalTranslation(
-                translation: Offset(0, 1 - _c.value),
-                child: panel,
-              ),
-            ),
-          ],
-        );
-      },
-      // Built once and slid by the builder — the content does not rebuild per
-      // frame of the animation.
-      child: Padding(
-        padding: EdgeInsets.only(bottom: keyboard),
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          // A sheet holds itself narrower than a phone on a wide window rather
-          // than stretching a column of prose across it.
-          child: Measured(
-            width: 560,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxH),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(R.sheet),
-                  ),
-                  border: p.isDark
-                      ? Border(
-                          top: BorderSide(color: p.rule, width: M.hair),
-                        )
-                      : null,
-                  boxShadow: [
-                    BoxShadow(
-                      color: p.isDark
-                          ? const Color(0xB3000000)
-                          : const Color(0x33171A22),
-                      blurRadius: 40,
-                      offset: const Offset(0, -8),
+    // **A route scope, declared by hand.** A modal route gives this for free;
+    // this sheet is a widget in the shell's stack and is given nothing. The
+    // scope is what tells a screen reader that a new surface arrived, rather
+    // than that a few controls appeared out of nowhere.
+    return Semantics(
+      scopesRoute: true,
+      explicitChildNodes: true,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (BuildContext context, Widget? panel) {
+          // `panel` is the child below, built once and only slid by this builder.
+          return Stack(
+            children: [
+              // The scrim deepens as the panel rises and dismisses on a tap. Its
+              // opacity is tied to the panel's position, so dragging the sheet
+              // down lightens the room in step.
+              //
+              // **Announced, because a full-screen tap target that says nothing
+              // is worse than not having one.** The wording is the platform's own
+              // for a barrier, so the reader is told there is a way out before
+              // they are told what is in front of them.
+              Positioned.fill(
+                child: Semantics(
+                  button: true,
+                  label: 'Dismiss',
+                  onTap: _close,
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _close,
+                    child: ColoredBox(
+                      color: const Color(
+                        0xFF000000,
+                      ).withValues(alpha: 0.44 * _c.value),
                     ),
-                  ],
+                  ),
                 ),
-                child: Squircle(
-                  radius: R.sheet,
-                  topOnly: true,
-                  child: Column(
-                    key: _panelKey,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _Handle(onDrag: _drag, onRelease: _release),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          padding: EdgeInsets.only(
-                            left: M.margin,
-                            right: M.margin,
-                            top: 4,
-                            bottom: bottomRoom(context),
-                          ),
-                          child: widget.child,
-                        ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: FractionalTranslation(
+                  translation: Offset(0, 1 - _c.value),
+                  child: panel,
+                ),
+              ),
+            ],
+          );
+        },
+        // Built once and slid by the builder — the content does not rebuild per
+        // frame of the animation.
+        child: Padding(
+          padding: EdgeInsets.only(bottom: keyboard),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            // A sheet holds itself narrower than a phone on a wide window rather
+            // than stretching a column of prose across it.
+            child: Measured(
+              width: 560,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxH),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(R.sheet),
+                    ),
+                    border: p.isDark
+                        ? Border(
+                            top: BorderSide(color: p.rule, width: M.hair),
+                          )
+                        : null,
+                    boxShadow: [
+                      BoxShadow(
+                        color: p.isDark
+                            ? const Color(0xB3000000)
+                            : const Color(0x33171A22),
+                        blurRadius: 40,
+                        offset: const Offset(0, -8),
                       ),
                     ],
+                  ),
+                  child: Squircle(
+                    radius: R.sheet,
+                    topOnly: true,
+                    child: Column(
+                      key: _panelKey,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _Handle(
+                          onDrag: _drag,
+                          onRelease: _release,
+                          onClose: _close,
+                        ),
+                        Flexible(
+                          child: SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: EdgeInsets.only(
+                              left: M.margin,
+                              right: M.margin,
+                              top: 4,
+                              bottom: bottomRoom(context),
+                            ),
+                            child: widget.child,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -254,29 +277,47 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
 /// The grip. A short bar, and the only part of the sheet that a drag moves —
 /// the body underneath is free to scroll.
 class _Handle extends StatelessWidget {
-  const _Handle({required this.onDrag, required this.onRelease});
+  const _Handle({
+    required this.onDrag,
+    required this.onRelease,
+    required this.onClose,
+  });
 
   final ValueChanged<DragUpdateDetails> onDrag;
   final ValueChanged<DragEndDetails> onRelease;
 
+  /// What a reader who cannot drag does instead.
+  final VoidCallback onClose;
+
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onVerticalDragUpdate: onDrag,
-      onVerticalDragEnd: onRelease,
-      child: SizedBox(
-        // A comfortable grab target above the content, reached with height
-        // rather than by drawing a bar anyone could mistake for content.
-        height: 26,
-        child: Center(
-          child: Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: p.inkFaint.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(2),
+    // **A drag is not an affordance a screen reader can use.** The handle is
+    // the one grip on the panel and it is drawn as a bar, which announces
+    // nothing and cannot be flung by anybody navigating with a swipe gesture
+    // that already means something else. As a button it is the first thing in
+    // the panel, so the way out is heard before the contents.
+    return Semantics(
+      button: true,
+      label: 'Close',
+      onTap: onClose,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: onDrag,
+        onVerticalDragEnd: onRelease,
+        child: SizedBox(
+          // A comfortable grab target above the content, reached with height
+          // rather than by drawing a bar anyone could mistake for content.
+          height: 26,
+          child: Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: p.inkFaint.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
           ),
         ),

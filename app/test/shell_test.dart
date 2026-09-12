@@ -19,7 +19,9 @@ library;
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/shell/navbar.dart';
+import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -188,7 +190,98 @@ void main() {
       reason: 'and whether to close is the mode\'s decision, not the shell\'s',
     );
   });
+  testWidgets('a sheet takes the screen behind it out of reach', (
+    WidgetTester tester,
+  ) async {
+    // **Nothing about this shows on screen, which is why it lasted.** The shell
+    // has no Navigator, so a sheet is a widget in a stack: it draws over the
+    // destination and leaves it exactly where it was in the semantics tree. A
+    // reader on TalkBack swipes off the end of the sheet and lands on a row
+    // they cannot see, behind a scrim that will not let them tap it.
+    final SemanticsHandle handle = tester.ensureSemantics();
+
+    late BuildContext inner;
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    expect(_labels(tester), contains('screen:today'));
+    expect(_labels(tester), contains('Path'), reason: 'the bar');
+
+    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    await tester.pumpAndSettle();
+
+    expect(_labels(tester), contains('in the sheet'));
+    expect(
+      _labels(tester),
+      isNot(contains('screen:today')),
+      reason: 'the destination is still drawn, but it is not there to be read',
+    );
+    expect(
+      _labels(tester),
+      isNot(contains('Path')),
+      reason: 'nor is the bar, under a scrim that already refuses the tap',
+    );
+
+    // And it all comes back, or a sheet would cost the reader the app.
+    ShellScope.of(inner).dismissTop();
+    await tester.pumpAndSettle();
+    expect(_labels(tester), contains('screen:today'));
+    expect(_labels(tester), contains('Path'));
+    handle.dispose();
+  });
+
+  testWidgets('a sheet says how to leave it without a drag', (
+    WidgetTester tester,
+  ) async {
+    // The only grip on the panel is a 4pt bar moved by a vertical fling. Both
+    // halves of that are unavailable to somebody navigating by swipe, and
+    // without a spoken way out the panel is a room with no door.
+    final SemanticsHandle handle = tester.ensureSemantics();
+
+    late BuildContext inner;
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    await tester.pumpAndSettle();
+
+    expect(_labels(tester), contains('Close'), reason: 'the grip');
+    expect(_labels(tester), contains('Dismiss'), reason: 'the scrim');
+
+    // **A word is not a door.** Performed as the platform performs it: the
+    // handle takes a vertical drag and no tap at all, so a synthesised pointer
+    // would prove nothing about what a screen reader can actually do.
+    final SemanticsNode grip = tester.semantics.find(
+      find.bySemanticsLabel('Close'),
+    );
+    grip.owner!.performAction(grip.id, SemanticsAction.tap);
+    await tester.pumpAndSettle();
+    expect(_labels(tester), isNot(contains('in the sheet')));
+    expect(_labels(tester), contains('screen:today'));
+    handle.dispose();
+  });
 }
+
+/// Every label in the semantics tree, in the order a screen reader walks them.
+///
+/// This is the framework's own simulated traversal, never
+/// `find.bySemanticsLabel` - that reads each render object's *cached* node,
+/// which outlives the node's removal from the tree and cheerfully reported the
+/// destination as still readable from under a sheet that had already excluded
+/// it. A test that reads the cache cannot see the bug it was written for.
+List<String> _labels(WidgetTester tester) => tester.semantics
+    .simulatedAccessibilityTraversal()
+    .map((SemanticsNode node) => node.label)
+    .where((String label) => label.isNotEmpty)
+    .toList();
 
 /// A mode that claims back, as Review does.
 class _Claimer extends StatefulWidget {

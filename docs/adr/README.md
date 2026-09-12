@@ -90,3 +90,4 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0056](0056-curated-from-the-log.md) | Curated from the log: which path leads, how much is new, how long a sitting is — and one switch for all three | Accepted — built |
 | [0057](0057-observing-behind-a-first-start-ask.md) | Observing, behind a first-start ask — and forgetting when told to stop. Schema 7 → 8 | Accepted — built |
 | [0058](0058-the-sky-is-the-path.md) | The sky is the path, the headline is the finding, and choices are words — the design review's findings, built | Accepted |
+| [0059](0059-a-sheet-is-a-route-said-by-hand.md) | A sheet is a route, said by hand: what a shell with no Navigator has to declare for itself | Accepted |

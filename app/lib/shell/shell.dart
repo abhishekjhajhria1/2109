@@ -272,76 +272,107 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         color: p.ground,
         child: Stack(
           children: [
+            // **Everything under the sheets, and it leaves the semantics and
+            // focus trees while one is up.** A sheet here is not a route - the
+            // shell has no Navigator - so nothing hands it the boundary a modal
+            // route is given for free. Without this a swipe on TalkBack walks
+            // straight out of the sheet and into the destination behind it,
+            // which the reader cannot see and the scrim will not let them tap,
+            // and every control back there is still in the focus order.
             Positioned.fill(
-              child: zone.railed
-                  ? Row(
-                      children: [
-                        _Rail(
-                          current: _current,
-                          onChanged: _go,
-                          destinations: dests,
-                        ),
-                        Expanded(child: inset),
-                      ],
-                    )
-                  : inset,
-            ),
-            // **The status bar gets ground to stand on.** Every destination
-            // scrolls under it, and with nothing there the clock and the
-            // battery sat on whatever row was passing — icons and words
-            // became one illegible line (found on the emulator, 12 Sep 2026;
-            // the camera shoots screens unscrolled and never saw it). A fade
-            // in the ground's own colour, not a bar: a scroll-edge effect
-            // rather than a header that is not there.
-            //
-            // **Solid for the bar's own height, then a short fade.** The first
-            // version faded from the top edge, and on the device a scrolled
-            // control still showed through behind the clock at 90%: a
-            // translucent ground under system icons is still two things
-            // drawn in one place.
-            if (mq.padding.top > 0)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: mq.padding.top + 20,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: <double>[
-                          0,
-                          mq.padding.top / (mq.padding.top + 20),
-                          1,
-                        ],
-                        colors: <Color>[
-                          p.ground,
-                          p.ground,
-                          p.ground.withValues(alpha: 0),
-                        ],
+              child: ExcludeFocus(
+                excluding: _sheets.isNotEmpty,
+                child: ExcludeSemantics(
+                  excluding: _sheets.isNotEmpty,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: zone.railed
+                            ? Row(
+                                children: [
+                                  _Rail(
+                                    current: _current,
+                                    onChanged: _go,
+                                    destinations: dests,
+                                  ),
+                                  Expanded(child: inset),
+                                ],
+                              )
+                            : inset,
                       ),
-                    ),
+                      // **The status bar gets ground to stand on.** Every destination
+                      // scrolls under it, and with nothing there the clock and the
+                      // battery sat on whatever row was passing — icons and words
+                      // became one illegible line (found on the emulator, 12 Sep 2026;
+                      // the camera shoots screens unscrolled and never saw it). A fade
+                      // in the ground's own colour, not a bar: a scroll-edge effect
+                      // rather than a header that is not there.
+                      //
+                      // **Solid for the bar's own height, then a short fade.** The first
+                      // version faded from the top edge, and on the device a scrolled
+                      // control still showed through behind the clock at 90%: a
+                      // translucent ground under system icons is still two things
+                      // drawn in one place.
+                      if (mq.padding.top > 0)
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: mq.padding.top + 20,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: <double>[
+                                    0,
+                                    mq.padding.top / (mq.padding.top + 20),
+                                    1,
+                                  ],
+                                  colors: <Color>[
+                                    p.ground,
+                                    p.ground,
+                                    p.ground.withValues(alpha: 0),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      // The bar floats OVER the content and outside every scroll view.
+                      // A BackdropFilter inside a list re-renders on every frame of
+                      // every scroll.
+                      if (barred)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: GlassNav(
+                            current: _current,
+                            onChanged: _go,
+                            destinations: dests,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
-            // The bar floats OVER the content and outside every scroll view.
-            // A BackdropFilter inside a list re-renders on every frame of
-            // every scroll.
-            if (barred)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: GlassNav(
-                  current: _current,
-                  onChanged: _go,
-                  destinations: dests,
+            ),
+            // Only the top sheet is reachable. The ones under it are drawn and
+            // nothing more - a sheet opened over a sheet leaves the first one
+            // visible at the edges, and a reader who cannot see that edge has
+            // no way to tell the two apart.
+            for (int i = 0; i < _sheets.length; i++)
+              Positioned.fill(
+                child: ExcludeFocus(
+                  excluding: i != _sheets.length - 1,
+                  child: ExcludeSemantics(
+                    excluding: i != _sheets.length - 1,
+                    child: Builder(builder: _sheets[i]),
+                  ),
                 ),
               ),
-            for (final WidgetBuilder sheet in _sheets)
-              Positioned.fill(child: Builder(builder: sheet)),
           ],
         ),
       ),
