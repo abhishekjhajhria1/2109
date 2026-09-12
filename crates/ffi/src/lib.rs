@@ -813,6 +813,24 @@ pub unsafe extern "C" fn brain_inbox(handle: *mut Brain) -> *mut c_char {
     answering(handle, "inbox", |brain| brain_wire::inbox(&brain.session))
 }
 
+/// Everything already saved carrying this exact content.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_duplicates_of_hash(
+    handle: *mut Brain,
+    content_hash: *const c_char,
+) -> *mut c_char {
+    let content_hash = borrow(content_hash).map(str::to_owned);
+
+    answering(handle, "duplicates_of_hash", move |brain| {
+        let content_hash =
+            content_hash.ok_or("the content hash was null or not valid UTF-8")?;
+        brain_wire::duplicates_of_hash(&brain.session, &content_hash)
+    })
+}
+
 /// Concepts and their temperatures, for drawing the map.
 ///
 /// # Safety
@@ -1834,6 +1852,7 @@ mod tests {
         unsafe {
             assert!(brain_today(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_inbox(std::ptr::null_mut()).is_null());
+            assert!(brain_duplicates_of_hash(std::ptr::null_mut(), c("h").as_ptr()).is_null());
             assert!(brain_map_nodes(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_map_edges(std::ptr::null_mut()).is_null());
             assert!(brain_notes(std::ptr::null_mut()).is_null());
@@ -2085,6 +2104,13 @@ mod tests {
 
             same("today", wasm.today(now).expect("t"), take(brain_today(ffi, now)));
             same("the inbox", wasm.inbox().expect("i"), take(brain_inbox(ffi)));
+            let dupes = wasm.duplicates_of_hash("hash-2").expect("d");
+            assert!(dupes.contains("cap-2"), "two empty lists agree about everything: {dupes}");
+            same(
+                "what is already saved, so one device would make a duplicate the other refuses",
+                dupes,
+                take(brain_duplicates_of_hash(ffi, c("hash-2").as_ptr())),
+            );
             same("the map", wasm.map_nodes(now).expect("m"), take(brain_map_nodes(ffi, now)));
             same(
                 "the review queue, so two devices would disagree about what is due",

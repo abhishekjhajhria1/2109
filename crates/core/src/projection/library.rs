@@ -234,6 +234,21 @@ impl Library {
         self.highlights.values().filter(|highlight| highlight.colour == colour).collect()
     }
 
+    /// Everything already saved carrying exactly this content.
+    ///
+    /// **Asked before a save rather than after one.** [`Self::duplicates_of`]
+    /// needs a capture that already exists, which is one capture too late for
+    /// the only caller that matters: the extension, deciding whether to write a
+    /// second `CaptureSaved` for an article the reader already has. Until this
+    /// existed there was no way to ask, so re-saving an article from a
+    /// newsletter and again from a search result made two of it, forever.
+    pub fn with_content_hash(&self, hash: &str) -> Vec<&Item> {
+        self.by_content
+            .get(hash)
+            .map(|group| group.iter().filter_map(|id| self.items.get(id)).collect())
+            .unwrap_or_default()
+    }
+
     /// Captures sharing content with something already saved.
     ///
     /// Matched on content hash rather than URL, so the same article saved from a
@@ -446,6 +461,35 @@ mod tests {
 
         assert_eq!(library.highlights_coloured(HighlightColour::Confusing).len(), 2);
         assert_eq!(library.highlights_coloured(HighlightColour::Known).len(), 0);
+    }
+
+    #[test]
+    fn what_is_already_saved_can_be_asked_before_anything_is_saved() {
+        // **The question the extension actually has**, and could not ask until
+        // 12 Sep 2026: not "what else shares this capture's content" - that
+        // needs the capture, which is one capture too late - but "do I already
+        // hold this", answered before a second `CaptureSaved` is written.
+        let same_content = |n: u64, url: &str| OpKind::CaptureSaved {
+            capture: CaptureId::new(format!("cap-{n}")),
+            url: url.into(),
+            title: "Ratio shortcuts".into(),
+            kind: CaptureKind::Article,
+            content_hash: "shared-hash".into(),
+            words: 800,
+        };
+        let library = Ops::default()
+            .push(0, same_content(1, "https://a.test/x?utm=news"))
+            .push(1, saved(2, 400))
+            .library();
+
+        let held = library.with_content_hash("shared-hash");
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].capture, CaptureId::new("cap-1"));
+        assert_eq!(held[0].url, "https://a.test/x?utm=news", "so a caller can say which");
+
+        // The absence is the half that matters: a hash nobody holds must answer
+        // nothing, or every first save of an article would look like a repeat.
+        assert!(library.with_content_hash("never-seen").is_empty());
     }
 
     #[test]

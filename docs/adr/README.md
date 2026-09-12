@@ -92,3 +92,4 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0058](0058-the-sky-is-the-path.md) | The sky is the path, the headline is the finding, and choices are words — the design review's findings, built | Accepted |
 | [0059](0059-a-sheet-is-a-route-said-by-hand.md) | A sheet is a route, said by hand: what a shell with no Navigator has to declare for itself | Accepted |
 | [0060](0060-the-camera-had-never-seen-day-one.md) | The camera had never seen day one: a generator for the fixture, the picker off the bundles, and a headline that says which concept it names | Accepted |
+| [0061](0061-a-duplicate-is-refused-before-it-is-written.md) | A duplicate is refused before it is written, because an append-only log has nowhere to put a regret | Accepted |

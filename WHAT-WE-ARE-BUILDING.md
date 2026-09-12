@@ -320,7 +320,7 @@ on the far side of a seam holds a decision.
 |---|---|---|---|
 | Phone / desktop → core | `crates/ffi` | plain `extern "C"`, hand-written `include/brain.h` | 43 functions |
 | Browser → core | `crates/wasm` | wasm-bindgen, called from a worker | — |
-| Both bridges → answers | `crates/wire` | one DTO set shared by every surface (I-9) | 51 functions |
+| Both bridges → answers | `crates/wire` | one DTO set shared by every surface (I-9) | 80 public functions |
 | Answers → decisions | `Session` | the bridge asks; it never decides | — |
 | Decisions → disk | `crates/store` | one op per line, JSON, appended | 35 op kinds |
 | Device ↔ server | HTTP | pull after a cursor, push an outbox | 11 routes |
@@ -1659,8 +1659,8 @@ surface exists again.
 | ~~Two of the Map's three lenses do not draw~~ | **Done 5 Sep 2026** — the Atlas draws Terrain and Helix, both from a constructed layout over the whole content graph (ADR-0036). Verified on the emulator, both lenses, tap-to-trace and pan included. |
 | ~~The map parses `edges` on the surface~~ | **Paid 6 Sep 2026** — `brain_map_edges` exists on wire and FFI, and `Territory` reads it (ADR-0038). |
 | ~~Nothing surfaces the diagnosis~~ | **Fixed 6 Sep 2026, and it was the worst hole in the project.** `Session::diagnose` computes the sentence this product exists to say, was exported to WASM only, and **had no FFI export at all** — so the phone could not ask. It is now on Today, above Review, and verified on a device from a seeded log (ADR-0038). |
-| **No goal date** | `GoalSet` is in the schema with a wire builder and nothing asks for it, so the companion's exam-pace notice can never fire. |
-| **Duplicate detection unreachable** | The library projection matches on content hash; the WASM boundary has no `duplicatesOfHash` query, so re-saving an article creates a second capture. |
+| ~~No goal date~~ | **Stale when read on 12 Sep 2026.** `GoalSet` is asked for by `app/lib/sheets/exam_day.dart`, minted through `brain_goal_set_op`, and read by You and by the fade line; `brain_outlook` answers `has_date: true` once it is set. Nothing about this row was true any more. |
+| ~~Duplicate detection unreachable~~ | **Reachable 12 Sep 2026 (ADR-0061).** `duplicates_of_hash` is on both boundaries and the extension asks before it writes, so a re-save is a sentence rather than a second row. `duplicates_of` could never have fixed it: it takes a capture that already exists, which is one capture too late. |
 | **Nothing stores the content it hashes** | `CaptureSaved.content_hash` has a store to point at; the extension still throws the extracted text away after hashing it. |
 | **Content extraction is a density heuristic, not Readability.js** | Worse on SPAs and heavy comment sections. Readability is Apache-2.0 and safe to vendor when quality starts to matter. |
 | **Accessibility: one thing left, and it needs hardware** | `Semantics` exists on the pips, census and map (I-35). Sheets are route scopes with both exclusions and two spoken ways out (I-48, ADR-0059). **This row was wrong for weeks in two directions**: it claimed the popup had no keyboard path, when all three of its overlays take `keydown`, move focus on open, and the markup carries 23 `aria-*` attributes and nine roles; and it claimed the sky ignored Reduce Motion, which `sky.dart` has honoured since it was written. What is genuinely left is the one thing no test here can do: **a real screen reader on a real device.** |

@@ -132,6 +132,12 @@ char *brain_phase(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes
 
 char *brain_inbox(BrainHandle *handle);
 
+/* Everything already saved carrying this exact content, in the same shape
+ * brain_inbox() answers. Ask before writing a CaptureSaved: the library has
+ * matched on content hash since it was written, and until this existed nothing
+ * could reach that, so the same article saved twice became two of it. */
+char *brain_duplicates_of_hash(BrainHandle *handle, const char *content_hash);
+
 /* Concepts and their temperatures, for drawing the map. Only concepts the user
  * has touched - the untouched remainder of a syllabus is yours to draw from
  * your own copy. */

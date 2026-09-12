@@ -178,6 +178,13 @@ impl Brain {
         brain_wire::inbox(&self.session)
     }
 
+    /// Everything already saved carrying this exact content.
+    ///
+    /// See `brain_wire::duplicates_of_hash`.
+    pub fn duplicates_of_hash(&self, content_hash: &str) -> Result<String, String> {
+        brain_wire::duplicates_of_hash(&self.session, content_hash)
+    }
+
     /// Concepts and their temperatures, for drawing the map.
     ///
     /// See `brain_wire::map_nodes`.

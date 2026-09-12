@@ -833,6 +833,33 @@ pub fn phase(
 }
 
 /// The inbox, newest first.
+/// Everything already saved carrying this exact content, newest first.
+///
+/// **The question a capture asks before it exists.** The library has matched on
+/// content hash since it was written and no boundary could reach it, so a reader
+/// who saved the same article twice got two of it and the second was
+/// indistinguishable from a deliberate re-save. Answers the same rows `inbox`
+/// does, so a caller can say *what* it already holds and not merely that it
+/// holds something.
+pub fn duplicates_of_hash(session: &Session, content_hash: &str) -> Result<String, String> {
+    let items: Vec<ItemDto> = session
+        .library()
+        .with_content_hash(content_hash)
+        .into_iter()
+        .map(|item| ItemDto {
+            id: item.capture.as_str().to_owned(),
+            title: item.title.clone(),
+            url: item.url.clone(),
+            kind: format!("{:?}", item.kind).to_lowercase(),
+            minutes: item.minutes(),
+            highlights: item.highlights.len(),
+            saved_at: item.saved_at.as_millis(),
+            state: temperature_name(item.temperature()).to_owned(),
+        })
+        .collect();
+    encode(&items)
+}
+
 pub fn inbox(session: &Session) -> Result<String, String> {
     let items: Vec<ItemDto> = session
         .library()

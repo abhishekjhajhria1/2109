@@ -464,3 +464,47 @@ fn every_feature_name_survives_the_round_trip() {
             .unwrap_or_else(|why| panic!("{name} is named but cannot be enabled: {why}"));
     }
 }
+
+/// The query the extension asks before it writes anything.
+///
+/// The library has matched on content hash since it was written and **no
+/// boundary could reach that**, so the extension carried a comment saying a
+/// re-save makes a second capture and there was nothing it could do about it.
+/// A capture cannot be taken back out of an append-only log, so the refusal has
+/// to happen before the op exists — which means the question has to be askable
+/// from a hash alone, with no capture to hang it on.
+#[test]
+fn what_is_already_saved_is_askable_from_a_hash_alone() {
+    let mut session = Session::new();
+    record(
+        &mut session,
+        &brain_wire::capture_saved_op(
+            "op-1",
+            AT,
+            "cap-1",
+            "https://a.test/x?utm=news",
+            "Ratio shortcuts",
+            "article",
+            "shared-hash",
+            800,
+        )
+        .expect("op"),
+    );
+
+    let held =
+        json(&brain_wire::duplicates_of_hash(&session, "shared-hash").expect("answered"));
+    let rows = held.as_array().expect("an array");
+    assert_eq!(rows.len(), 1);
+
+    // **The field names, pinned.** The extension reads `id` to name the capture
+    // it already holds and `title` to say which one. A rename here is a toast
+    // that says "undefined" and a test that never noticed.
+    assert_eq!(rows[0]["id"], "cap-1");
+    assert_eq!(rows[0]["title"], "Ratio shortcuts");
+    assert_eq!(rows[0]["url"], "https://a.test/x?utm=news");
+
+    // And the half that decides whether anything is ever saved again: a hash
+    // nobody holds answers nothing.
+    let none = json(&brain_wire::duplicates_of_hash(&session, "never-seen").expect("answered"));
+    assert!(none.as_array().expect("an array").is_empty());
+}

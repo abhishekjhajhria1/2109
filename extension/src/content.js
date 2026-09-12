@@ -215,6 +215,18 @@ async function capturePage() {
     const result = await ask({ cmd: "save", extracted });
     if (result?.error) throw new Error(result.error);
 
+    // **No undo on this one.** `undoing` archives the capture it is handed, and
+    // the capture here is the one the reader saved deliberately some other day.
+    // Offering to undo a save that did not happen would throw away the original.
+    if (result.already) {
+      toast({
+        title: "Already in your brain",
+        detail: `Kept as “${result.already.title}” - nothing new was written`,
+        glyph: "saved",
+      });
+      return;
+    }
+
     const minutes = Math.max(1, Math.ceil(extracted.words / 220));
     toast({
       title: extracted.title || "Saved to your brain",
@@ -243,6 +255,16 @@ async function captureSelection() {
 
     const result = await ask({ cmd: "save", extracted });
     if (result?.error) throw new Error(result.error);
+
+    // The same passage, kept once. See the note in `capturePage`.
+    if (result.already) {
+      toast({
+        title: "Already saved",
+        detail: "This exact passage is in your brain already",
+        glyph: "saved",
+      });
+      return;
+    }
 
     toast({
       title: "Passage saved",

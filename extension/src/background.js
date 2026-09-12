@@ -112,12 +112,19 @@ async function record(brain, pendingJson) {
 async function save(extracted) {
   const brain = await wake();
   const now = Date.now();
-  const captureId = id("cap", now);
 
-  // Duplicate detection is by content hash inside the library projection, but
-  // reaching it needs a `duplicatesOfHash` query on the WASM boundary that does
-  // not exist yet. Until it does, a re-save of the same article creates a second
-  // capture. Tracked in DECISIONS.md.
+  // **Asked before the op is built, because a log is append-only.** The library
+  // has matched on content hash since it was written and nothing here could
+  // reach it, so the same article saved from a newsletter and again from a
+  // search result became two of it - and the second was indistinguishable from
+  // a deliberate re-save. A capture cannot be taken back out once written, so
+  // the only place to refuse one is before it exists.
+  const held = JSON.parse(brain.duplicatesOfHash(extracted.contentHash));
+  if (held.length > 0) {
+    return { ok: true, already: held[0], capture: held[0].id, words: extracted.words };
+  }
+
+  const captureId = id("cap", now);
   const pending = captureSavedOp(
     id("op", now),
     now,
