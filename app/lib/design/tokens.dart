@@ -77,55 +77,65 @@ class Palette {
     required this.isDark,
   });
 
-  /// Ink on paper. Neutrals carry a slight blue bias so the ground reads as
-  /// paper under a night sky rather than as unconsidered grey.
+  /// Graphite on paper (ADR-0054).
+  ///
+  /// **Neutrals with almost no hue.** The previous neutrals leaned blue so the
+  /// ground read as "paper under a night sky"; the reader asked for slate grey
+  /// and black instead, and it is the better answer for this rule in
+  /// particular — the less colour the ground carries, the more unmistakably the
+  /// five temperatures are the only colour on the screen.
   static const Palette light = Palette(
-    ground: Color(0xFFF1F3F7),
+    ground: Color(0xFFF0F1F2),
     surface: Color(0xFFFFFFFF),
-    surfaceSunk: Color(0xFFE8EBF1),
-    surfaceHover: Color(0xFFF6F8FB),
-    rule: Color(0xFFDBDFE8),
-    ruleSoft: Color(0xFFE9ECF2),
-    ink: Color(0xFF171A22),
-    inkSoft: Color(0xFF5B6274),
-    inkFaint: Color(0xFF8B91A2),
-    unlit: Color(0xFFC8CCD8),
-    seen: Color(0xFFA85436),
-    encoded: Color(0xFF9D711F),
-    mastered: Color(0xFF157F6B),
-    cooling: Color(0xFF8A4A63),
-    link: Color(0x21171A22),
-    land: Color(0xFFE4E8F0),
+    surfaceSunk: Color(0xFFE6E7E9),
+    surfaceHover: Color(0xFFF5F6F7),
+    rule: Color(0xFFD9DADD),
+    ruleSoft: Color(0xFFE8E9EB),
+    ink: Color(0xFF111214),
+    inkSoft: Color(0xFF54565C),
+    inkFaint: Color(0xFF85878E),
+    unlit: Color(0xFFB9BBC1),
+    // A step deeper than before, so each reads as ink on paper against a
+    // ground that no longer tints them.
+    seen: Color(0xFFA8502F),
+    encoded: Color(0xFF946A17),
+    mastered: Color(0xFF0F7A66),
+    cooling: Color(0xFF874566),
+    link: Color(0x21111214),
+    land: Color(0xFFE4E5E8),
     landRise: Color(0xFFFFFFFF),
-    glass: Color(0xC7FFFFFF),
-    glassEdge: Color(0x17171A22),
+    glass: Color(0xCCFFFFFF),
+    glassEdge: Color(0x17111214),
     glow: 0,
     isDark: false,
   );
 
-  /// Deep space rather than dark grey. The ground went down and the panel went
-  /// up: at `#0b0d14` against `#14161f` a surface separated on nine points of
-  /// luminance and read as a faint box drawn on a flat page.
+  /// Graphite on black (ADR-0054).
+  ///
+  /// Near-black ground and graphite panels rather than blue space. The panel
+  /// still separates from the ground by value — `#141518` against `#050506` is
+  /// the same gap the old deep-space pair was widened to — and the temperatures
+  /// are a step brighter, so on a black ground they read as emitted light.
   static const Palette dark = Palette(
-    ground: Color(0xFF06070E),
-    surface: Color(0xFF10131E),
-    surfaceSunk: Color(0xFF0A0C15),
-    surfaceHover: Color(0xFF161A27),
-    rule: Color(0xFF232838),
-    ruleSoft: Color(0xFF1A1E2B),
-    ink: Color(0xFFE9EAF3),
-    inkSoft: Color(0xFF8E94A9),
-    inkFaint: Color(0xFF666C84),
-    unlit: Color(0xFF2A2E3B),
-    seen: Color(0xFFBF6D4F),
-    encoded: Color(0xFFDDA45C),
-    mastered: Color(0xFF6FE0C8),
-    cooling: Color(0xFF9A5C78),
-    link: Color(0x1CE9EAF3),
-    land: Color(0xFF0E1119),
-    landRise: Color(0xFF1B1F2C),
-    glass: Color(0xB8161923),
-    glassEdge: Color(0x17FFFFFF),
+    ground: Color(0xFF050506),
+    surface: Color(0xFF141518),
+    surfaceSunk: Color(0xFF0B0B0D),
+    surfaceHover: Color(0xFF1B1C20),
+    rule: Color(0xFF26282C),
+    ruleSoft: Color(0xFF1A1B1E),
+    ink: Color(0xFFECEDEF),
+    inkSoft: Color(0xFF9B9DA4),
+    inkFaint: Color(0xFF6C6E76),
+    unlit: Color(0xFF3A3C42),
+    seen: Color(0xFFD27A57),
+    encoded: Color(0xFFE6B566),
+    mastered: Color(0xFF7EE8D2),
+    cooling: Color(0xFFB27394),
+    link: Color(0x1CECEDEF),
+    land: Color(0xFF0E0F11),
+    landRise: Color(0xFF1B1C20),
+    glass: Color(0xBD16171A),
+    glassEdge: Color(0x14FFFFFF),
     glow: 1,
     isDark: true,
   );

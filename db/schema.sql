@@ -242,6 +242,64 @@ select
     octet_length(convert_to(body::text, 'UTF8'))          as bytes
 from bundle_json;
 
+-- ------------------------------------ what a path needs, and the catalogue --
+
+-- Which bundles each bundle leans on.
+--
+-- A bundle whose edges or overlays name a concept that lives in another bundle
+-- needs that bundle loaded too, or the core would be handed half a graph and
+-- the concept would arrive with no title and no prerequisites. ADR-0055.
+create or replace view bundle_needs
+    with (security_invoker = true)
+as
+select distinct e.bundle as bundle, c.bundle as needs
+from edge e
+join concept c on c.id in (e.from_id, e.to_id)
+where c.bundle <> e.bundle
+union
+select distinct x.bundle, c.bundle
+from exam_concept ec
+join exam x on x.id = ec.exam
+join concept c on c.id = ec.concept
+where c.bundle <> x.bundle;
+
+-- Every bundle a path needs, its own first, with the version the phone
+-- compares against what it holds.
+--
+-- **Fetch by bundle, choose by path.** The unit a phone downloads is always a
+-- whole bundle, because the core validates a bundle as a graph and a partial
+-- one is a graph it has only seen half of. `union` rather than `union all`, so
+-- two bundles that lean on each other end the walk instead of looping it.
+create or replace view path_bundles
+    with (security_invoker = true)
+as
+with recursive walk(exam, bundle) as (
+    select id, bundle from exam
+    union
+    select w.exam, n.needs from walk w join bundle_needs n on n.bundle = w.bundle
+)
+select w.exam, w.bundle, i.version, i.bytes
+from walk w
+join bundle_index i on i.name = w.bundle;
+
+-- The catalogue: every roadmap there is, with what a picker needs to draw its
+-- row and what a phone needs to decide whether it already holds it. ADR-0055.
+--
+-- `bytes` is what following it from nothing would download. Most of it is
+-- usually shared and already on the phone, which subtracts what it holds.
+create or replace view roadmap_catalog
+    with (security_invoker = true)
+as
+select
+    x.id,
+    x.name,
+    x.blurb,
+    x."group",
+    x.bundle,
+    (select count(*) from exam_concept ec where ec.exam = x.id) as concepts,
+    (select coalesce(sum(p.bytes), 0) from path_bundles p where p.exam = x.id) as bytes
+from exam x;
+
 -- ------------------------------------------------------ who may read what --
 
 alter table bundle       enable row level security;
@@ -267,6 +325,7 @@ end $$;
 
 grant usage on schema public to anon, authenticated;
 grant select on bundle, concept, edge, card, exam, exam_concept to anon, authenticated;
-grant select on bundle_json, bundle_index to anon, authenticated;
+grant select on bundle_json, bundle_index, bundle_needs, path_bundles, roadmap_catalog
+    to anon, authenticated;
 
 commit;

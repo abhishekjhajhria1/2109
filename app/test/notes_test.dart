@@ -18,6 +18,7 @@ import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/today.dart';
+import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/notes.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/target.dart';
@@ -90,7 +91,11 @@ void main() {
 
   test('the structure a heading gives a note survives being stored', () {
     final NotePage page = NotePage.parse(_page)!;
-    expect(page.blocks.first.parent, isNull, reason: 'the heading is top level');
+    expect(
+      page.blocks.first.parent,
+      isNull,
+      reason: 'the heading is top level',
+    );
     expect(
       page.blocks[1].parent,
       page.blocks.first.id,
@@ -115,7 +120,10 @@ void main() {
         '"links":[],"tags":[],"backlinks":[{"note":"n1","title":null,'
         '"opening":"Conditional probability, but backwards."}]}';
     final NotePage page = NotePage.parse(pointed)!;
-    expect(page.backlinks.single.name, 'Conditional probability, but backwards.');
+    expect(
+      page.backlinks.single.name,
+      'Conditional probability, but backwards.',
+    );
   });
 
   test('a note that does not exist is an absence, not a failure', () {
@@ -182,27 +190,46 @@ void main() {
     expect(find.text('Not written yet'), findsNothing);
   });
 
-  testWidgets('Today offers a page to write on and never a chore', (
+  testWidgets('You offers a page to write on and never a chore', (
     WidgetTester tester,
   ) async {
-    await _pump(tester, _TodayUnder(view: _view(notes: const <NoteRow>[])));
+    await _pump(tester, You(view: _view(notes: const <NoteRow>[])));
 
     // With nothing written it is one row, and it is a verb.
     expect(find.text('Write something'), findsOneWidget);
     expect(find.text('A blank page'), findsOneWidget);
     // **Nothing counts up and nothing is due.** No streak, no "you have not
     // written in N days", no number that grows while the reader does nothing.
-    expect(find.textContaining('days'), findsNothing);
+    // Scoped to the writing block, because You also holds the routine, whose
+    // own sentence is rightly about days.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('what-you-write')),
+        matching: find.textContaining('days'),
+      ),
+      findsNothing,
+    );
   });
 
-  testWidgets('Today shows the writing itself once there is some', (
+  testWidgets('You shows the writing itself once there is some', (
     WidgetTester tester,
   ) async {
-    await _pump(tester, _TodayUnder(view: _view()));
+    await _pump(tester, You(view: _view()));
 
     expect(find.text('Bayes'), findsOneWidget);
     expect(find.text('All notes'), findsOneWidget);
     expect(find.text('2 notes · 1 linked to, not written'), findsOneWidget);
+  });
+
+  testWidgets('Today no longer carries the writing', (
+    WidgetTester tester,
+  ) async {
+    // The instrument pass (ADR-0054) gave Today one object and moved writing to
+    // You. Asserted, because a block that quietly came back would put two
+    // doors to one place on the screen with the least room.
+    await _pump(tester, _TodayUnder(view: _view()));
+    expect(find.text('All notes'), findsNothing);
+    expect(find.text('Say it instead'), findsNothing);
   });
 }
 

@@ -94,8 +94,9 @@ class Squircle extends StatelessWidget {
 /// - **Dividers start where the text starts.** A rule running into the corner
 ///   radius makes the corner look broken, and a rule under the tile column makes
 ///   the tiles look like a table.
-/// - **Colour lives in the tile, not in the row.** The row stays neutral, so
-///   five differently-coloured rows still read as one list.
+/// - **No row carries colour that is not a temperature.** Tiles are neutral and
+///   the temperature is a pip on the subline, so a panel of five rows reads as
+///   one list with five states rather than as five coloured buttons. See [Tile].
 class Panel extends StatelessWidget {
   const Panel({super.key, required this.children});
 
@@ -186,21 +187,31 @@ class Pip extends StatelessWidget {
   }
 }
 
-/// A tile at the leading edge of a row: a saturated square holding a glyph.
+/// A tile at the leading edge of a row: a sunk square holding a glyph.
 ///
-/// Colour lives here rather than in the row, which is what lets five
-/// differently-coloured rows still read as one list.
+/// **The tile carries no colour, and that is the whole point of it.**
+///
+/// It used to be a saturated square filled with a temperature, which broke the
+/// one rule the palette has in two directions at once. Rows that had no
+/// temperature were given one anyway — *Review* drew in amber, the same amber
+/// that means `encoded` on the row above it — so the screen made a claim about
+/// a queue that the log could not source. And rows that genuinely had one spent
+/// it on a 32pt block of fill, so five rows of five temperatures read as five
+/// buttons rather than as five states, and the eye had nowhere quiet to land.
+///
+/// A temperature now travels as a [Pip] beside its word on the row's subline,
+/// where the colour and the word arrive together (I-35) and where a saturated
+/// 8pt dot against neutral ink is *more* legible than a 32pt square competing
+/// with four others. See [AppRow.temperature].
 class Tile extends StatelessWidget {
-  const Tile({super.key, required this.spec, required this.color});
+  const Tile({super.key, required this.spec});
 
   /// The mark.
   final GlyphSpec spec;
 
-  /// The tile's fill. A temperature, or ink where the row is not about one.
-  final Color color;
-
   @override
   Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
     final double k = drawScale(context);
     final double side = M.tile * k;
     return Squircle(
@@ -210,9 +221,11 @@ class Tile extends StatelessWidget {
       child: Container(
         width: side,
         height: side,
-        color: color,
+        // Sunk, not raised: the tile is a recess in the row rather than an
+        // object sitting on it, which is what keeps a column of them quiet.
+        color: p.surfaceSunk,
         alignment: Alignment.center,
-        child: Glyph(spec, size: M.glyph * k, color: const Color(0xFFFFFFFF)),
+        child: Glyph(spec, size: M.glyph * k, color: p.inkSoft),
       ),
     );
   }
@@ -228,6 +241,7 @@ class AppRow extends StatefulWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.temperature,
     this.leading,
     this.trailing,
     this.onTap,
@@ -235,7 +249,28 @@ class AppRow extends StatefulWidget {
     this.fill,
     this.fillDown,
     this.subtitleLines = 1,
+    this.flat = false,
   });
+
+  /// A row on the ground, inside a `Ledger`, rather than in a [Panel]
+  /// (ADR-0054).
+  ///
+  /// No fill, no side padding — the ledger's hairlines are the only edge, and
+  /// the words line up with the screen margin like every other block of type.
+  /// It ends in an arrow rather than a chevron, because a chevron is a panel's
+  /// affordance and there is no panel.
+  final bool flat;
+
+  /// What this row's concept is holding, when the row is about a concept.
+  ///
+  /// **Null on every row that is not.** A verb — *Review*, *Say it instead*,
+  /// *All notes* — has no temperature, and giving one to a row so it looks
+  /// furnished is how colour stopped meaning anything on Today the first time.
+  ///
+  /// Where it is set, [subtitle] must open with that temperature's own word:
+  /// the pip is drawn immediately before the subline and the two are read as
+  /// one phrase, which is what keeps colour from ever travelling alone (I-35).
+  final Temperature? temperature;
 
   /// One line, then ellipsis. Already worded by the core.
   final String title;
@@ -291,6 +326,7 @@ class _AppRowState extends State<AppRow> {
     final Palette p = Skin.of(context);
     final double k = drawScale(context);
     final bool tappable = widget.onTap != null;
+    final bool flat = widget.flat;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -305,11 +341,11 @@ class _AppRowState extends State<AppRow> {
         curve: ease,
         color: _down
             ? (widget.fillDown ?? p.surfaceHover)
-            : (widget.fill ?? p.surface),
-        constraints: BoxConstraints(minHeight: M.rowMin * k),
+            : (widget.fill ?? (flat ? const Color(0x00000000) : p.surface)),
+        constraints: BoxConstraints(minHeight: (flat ? 52 : M.rowMin) * k),
         padding: EdgeInsets.symmetric(
-          horizontal: RowRule.padH,
-          vertical: 10 * k,
+          horizontal: flat ? 0 : RowRule.padH,
+          vertical: (flat ? 11 : 10) * k,
         ),
         child: Row(
           children: [
@@ -330,12 +366,11 @@ class _AppRowState extends State<AppRow> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (widget.subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      widget.subtitle!,
-                      style: Typo.sub.copyWith(color: p.inkSoft),
-                      maxLines: widget.subtitleLines,
-                      overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: 3),
+                    _Subline(
+                      text: widget.subtitle!,
+                      temperature: widget.temperature,
+                      lines: widget.subtitleLines,
                     ),
                   ],
                 ],
@@ -345,7 +380,10 @@ class _AppRowState extends State<AppRow> {
               const SizedBox(width: 10),
               widget.trailing!,
             ],
-            if (tappable && widget.chevron) ...[
+            if (tappable && widget.chevron && flat) ...[
+              const SizedBox(width: 10),
+              Glyph(Glyphs.arrow, size: 15 * k, color: p.inkFaint),
+            ] else if (tappable && widget.chevron) ...[
               const SizedBox(width: 8),
               // Scaled by HEIGHT, not width. The chevron's box is 8x13, and
               // scaling a non-square glyph by width makes it 23% too big and
@@ -356,6 +394,75 @@ class _AppRowState extends State<AppRow> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The line under a row title, with its temperature pip where it has one.
+///
+/// **The pip is inside the text's own line box, not beside the column**, which
+/// is what keeps it attached to the word it qualifies when the subline wraps or
+/// the reader is at 200%. A `Row` of pip-then-text would have centred the dot
+/// on a two-line block and left it floating in the gutter.
+///
+/// It is optically centred on the subline's cap height rather than on its line
+/// box — a dot centred on the box sits visibly high next to a lowercase word,
+/// and the error grows with the type size rather than staying put.
+class _Subline extends StatelessWidget {
+  const _Subline({
+    required this.text,
+    required this.temperature,
+    required this.lines,
+  });
+
+  final String text;
+  final Temperature? temperature;
+  final int lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final Temperature? t = temperature;
+    final TextStyle style = Typo.sub.copyWith(color: p.inkSoft);
+
+    if (t == null) {
+      return Text(
+        text,
+        style: style,
+        maxLines: lines,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+
+    // Grows with the reader's text, like everything else drawn beside a word.
+    final double k = drawScale(context);
+    final double d = M.pip * k;
+
+    return Text.rich(
+      // **The announcement is the words alone.** A `WidgetSpan` puts an object
+      // replacement character (U+FFFC) into the span's plain text, so without
+      // this a screen reader is handed "\uFFFCEncoded · show on the map" and
+      // the pip — which is decoration standing in for a word that is already
+      // there — gets a moment of nothing said about it.
+      semanticsLabel: text,
+      TextSpan(
+        children: <InlineSpan>[
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            // Half the gap between the subline's cap height and its line box,
+            // which is where the middle of a lowercase word actually sits.
+            baseline: TextBaseline.alphabetic,
+            child: Padding(
+              padding: EdgeInsets.only(right: 6 * k, bottom: 1 * k),
+              child: Pip(t, size: d),
+            ),
+          ),
+          TextSpan(text: text),
+        ],
+      ),
+      style: style,
+      maxLines: lines,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }
@@ -473,9 +580,9 @@ class _WritingState extends State<Writing> {
             // target smaller than a fingertip at the smallest type size.
             constraints: BoxConstraints(
               minHeight: multi
-                  ? MediaQuery.textScalerOf(context).scale(
-                          style.fontSize ?? 16,
-                        ) *
+                  ? MediaQuery.textScalerOf(
+                          context,
+                        ).scale(style.fontSize ?? 16) *
                         (style.height ?? 1.4) *
                         widget.rows
                   : M.touch,
@@ -573,6 +680,12 @@ class Figure extends StatelessWidget {
 }
 
 /// A block heading above a [Panel].
+///
+/// **A signpost, not a voice.** This used to be set in Fraunces at 22, which
+/// made every `Next` and `Notes` on a screen a second and third headline
+/// arguing with the first. It is now a small wide sans in soft ink: it names
+/// the block for somebody scanning and gets out of the way of the one sentence
+/// the screen exists to say. See [Typo.section].
 class Heading extends StatelessWidget {
   const Heading(this.text, {super.key});
 
@@ -583,8 +696,22 @@ class Heading extends StatelessWidget {
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(text, style: Typo.title(context).copyWith(color: p.ink)),
+      // Aligned to the panel's own text inset rather than to an arbitrary 4, so
+      // the label sits over the column of row titles below it.
+      padding: const EdgeInsets.only(left: 2, bottom: 10),
+      child: Semantics(
+        header: true,
+        // **The real words, not the drawn ones.** TalkBack and VoiceOver spell
+        // out short runs of capitals letter by letter, so a heading drawn as
+        // NOTES is announced as N-O-T-E-S. The capitals are a typographic
+        // choice about the drawing and must not reach the announcement.
+        label: text,
+        excludeSemantics: true,
+        child: Text(
+          text.toUpperCase(),
+          style: Typo.section.copyWith(color: p.inkFaint),
+        ),
+      ),
     );
   }
 }

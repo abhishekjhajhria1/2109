@@ -216,7 +216,25 @@ class CoreView {
     this.diagnoses = const <Diagnosis>[],
     this.notes = const <NoteRow>[],
     this.wanted = const <String>[],
+    this.usage = UsageView.none,
+    this.catalog = const <CatalogEntry>[],
+    this.waiting = const <String>{},
   });
+
+  /// Roadmaps the database lists that this phone does not hold (ADR-0055) —
+  /// offered in the picker beside the ones that shipped, and fetched the moment
+  /// one is followed. Empty for a build with no server, which is the default.
+  final List<CatalogEntry> catalog;
+
+  /// Paths the reader follows whose content has not arrived yet — followed
+  /// offline, fetched later. **A state to say, not an error**: the row says it
+  /// downloads when the phone is online, and everything already held works.
+  final Set<String> waiting;
+
+  /// What the app has noticed and the two switches over it (ADR-0056/0057).
+  /// Defaulted to a reader who was never asked, so a screen can be tested or
+  /// photographed without a core.
+  final UsageView usage;
 
   /// Today's answer.
   final TodayView today;
@@ -295,6 +313,32 @@ class CoreView {
   /// to stand up a content bundle. An empty world draws as an empty world,
   /// which is exactly what day one is.
   final Territory territory;
+
+  /// The reader's sky: **every concept on the paths they follow**, touched ones
+  /// at the temperature the core reports and the rest unlit (ADR-0058).
+  ///
+  /// `nodes` answers only what the reader has touched — the core says so, and
+  /// says the untouched remainder of a syllabus is the caller's to draw from its
+  /// own copy, which is what the Atlas has always done. A sky of touched nodes
+  /// alone was one star in a field of dust for a reader's whole first week, on
+  /// the screen with the most expensive space in the product. With the path
+  /// drawn in as rings, day one shows the territory about to be walked, and
+  /// every ring that fills is a review that happened.
+  ///
+  /// Touched concepts come first, so a painter that caps how many it draws can
+  /// never drop one the reader has actually been to.
+  List<MapNode> get sky {
+    final List<MapNode> out = <MapNode>[...nodes];
+    final Set<String> held = <String>{for (final MapNode n in nodes) n.id};
+    for (final String exam in today.exams) {
+      for (final String id in territory.syllabi[exam] ?? const <String>[]) {
+        if (held.add(id)) {
+          out.add(MapNode(id: id, heat: Heat.unlit, recall: 0));
+        }
+      }
+    }
+    return out;
+  }
 
   /// What an exam is called.
   ///
@@ -396,6 +440,12 @@ class CoreHostState extends State<CoreHost> {
   Map<String, String> _examBlurbs = const <String, String>{};
   Territory _territory = Territory.empty;
 
+  /// The content cache, held so a followed path can be fetched into it.
+  ContentCache? _cache;
+
+  /// The last catalogue fetched, read from disk at launch.
+  List<CatalogEntry> _catalog = const <CatalogEntry>[];
+
   @override
   void initState() {
     super.initState();
@@ -429,6 +479,8 @@ class CoreHostState extends State<CoreHost> {
       final ContentCache cache = ContentCache(
         Directory('${dir.path}${Platform.pathSeparator}content'),
       );
+      _cache = cache;
+      _catalog = cache.catalog();
       _Bundles bundles = await _bundledContent(cache);
       try {
         brain.loadContent(bundles.json);
@@ -468,12 +520,73 @@ class CoreHostState extends State<CoreHost> {
       // disk and read on the next launch: a syllabus that reshuffled itself
       // mid-session would be worse than a stale one, and a reader part-way
       // through a review would watch their queue change underneath them.
-      // Unawaited on purpose, and it cannot throw — see `fetchContent`.
-      unawaited(fetchContent(cache));
+      // Unawaited on purpose, and it cannot throw — see `updates.dart`.
+      unawaited(_refresh(cache));
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _failure = '$e');
     }
+  }
+
+  /// Everything the network does, after the first frame, in order.
+  ///
+  /// Corrections for bundles already held wait for the next launch. The
+  /// catalogue is applied at once, because it only adds rows to a picker. And a
+  /// path followed on a day the phone was offline is fetched now — the reader
+  /// asked for it then, and has been told on its row that it was coming.
+  Future<void> _refresh(ContentCache cache) async {
+    await fetchContent(cache);
+    if (await fetchCatalog(cache) > 0 && mounted) {
+      _catalog = cache.catalog();
+      _reread();
+    }
+    for (final String exam in _view?.waiting ?? const <String>{}) {
+      if (!mounted) return;
+      await follow(exam);
+    }
+  }
+
+  /// Brings a followed path's content onto the phone and loads it **at once**
+  /// (ADR-0055) — the one time content changes mid-session, because the reader
+  /// just asked for it.
+  ///
+  /// Does nothing for a path already here, or with no server. Offline, nothing
+  /// changes and the path's row keeps saying it is waiting; the next launch
+  /// tries again. Never throws.
+  Future<void> follow(String exam) async {
+    final ContentCache? cache = _cache;
+    final CoreView? view = _view;
+    if (cache == null || view == null) return;
+    if (view.exams.any((ExamStanding e) => e.id == exam)) return;
+    if (await fetchPath(cache, exam) == 0 || !mounted) return;
+    await _reload(cache);
+  }
+
+  /// Hands the core every bundle again — shipped and cached — and re-derives
+  /// the names and the map from them.
+  ///
+  /// **A reload that fails keeps what was running.** The core validates before
+  /// it replaces, so content it refuses leaves the current graph in place; the
+  /// followed path stays waiting, and the launch-time safety net deals with a
+  /// cache that will not load.
+  Future<void> _reload(ContentCache cache) async {
+    final Brain? brain = _brain;
+    if (brain == null) return;
+    try {
+      final _Bundles bundles = await _bundledContent(cache);
+      brain.loadContent(bundles.json);
+      _examNames = bundles.examNames;
+      _examGroups = bundles.examGroups;
+      _examBlurbs = bundles.examBlurbs;
+      _territory = Territory.from(
+        concepts: bundles.concepts,
+        edges: (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[],
+        exams: bundles.exams,
+      );
+    } on Object {
+      return;
+    }
+    if (mounted) _reread();
   }
 
   /// Runs an op and refreshes everything.
@@ -496,9 +609,23 @@ class CoreHostState extends State<CoreHost> {
     // sized by it. Two calls would be two reads of the same log for the same
     // answer, and a snapshot whose two halves could disagree.
     final RoutineView routine = RoutineView.parse(brain.routine());
+    final TodayView today = TodayView.parse(brain.today(now));
+    final List<ExamStanding> exams = ExamStanding.parseAll(brain.exams());
+    bool held(String id) => exams.any((ExamStanding e) => e.id == id);
     final CoreView next = CoreView(
-      today: TodayView.parse(brain.today(now)),
-      exams: ExamStanding.parseAll(brain.exams()),
+      today: today,
+      exams: exams,
+      // What the database lists that is not on the phone, and what is followed
+      // and not on the phone — both answered against the core's own list of
+      // loaded syllabi, so they cannot disagree with it.
+      catalog: <CatalogEntry>[
+        for (final CatalogEntry c in _catalog)
+          if (!held(c.id)) c,
+      ],
+      waiting: <String>{
+        for (final String id in today.exams)
+          if (!held(id)) id,
+      },
       nodes: MapNode.parseAll(brain.mapNodes(now)),
       roadmap: RoadmapView.parse(brain.roadmap(now)),
       ladder: LadderRung.parseAll(brain.ladder(now)),
@@ -515,9 +642,23 @@ class CoreHostState extends State<CoreHost> {
       diagnoses: Diagnosis.parseAll(brain.diagnose(now)),
       notes: NoteRow.parseAll(brain.notes()),
       wanted: parseWanted(brain.wantedNotes()),
-      examNames: _examNames,
-      examGroups: _examGroups,
-      examBlurbs: _examBlurbs,
+      usage: UsageView.parse(brain.usage()),
+      // A roadmap only the catalogue knows is still named, shelved and
+      // described — by the catalogue, until its own bundle arrives and wins.
+      examNames: <String, String>{
+        for (final CatalogEntry c in _catalog) c.id: c.name,
+        ..._examNames,
+      },
+      examGroups: <String, String>{
+        for (final CatalogEntry c in _catalog)
+          if (c.group.isNotEmpty) c.id: c.group,
+        ..._examGroups,
+      },
+      examBlurbs: <String, String>{
+        for (final CatalogEntry c in _catalog)
+          if (c.blurb.isNotEmpty) c.id: c.blurb,
+        ..._examBlurbs,
+      },
       // The same instance every reread, deliberately: the Atlas rebuilds its
       // layout when this changes identity, and that is a 277-place packing it
       // must not redo after every review.

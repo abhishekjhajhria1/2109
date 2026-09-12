@@ -83,10 +83,8 @@ class Settings {
   final ThemeChoice theme;
   final SkyStyle skyStyle;
 
-  Settings copyWith({ThemeChoice? theme, SkyStyle? skyStyle}) => Settings(
-    theme: theme ?? this.theme,
-    skyStyle: skyStyle ?? this.skyStyle,
-  );
+  Settings copyWith({ThemeChoice? theme, SkyStyle? skyStyle}) =>
+      Settings(theme: theme ?? this.theme, skyStyle: skyStyle ?? this.skyStyle);
 
   String toJson() => jsonEncode(<String, String>{
     'theme': theme.wire,
@@ -236,12 +234,15 @@ class _SettingsScope extends InheritedWidget {
   bool updateShouldNotify(_SettingsScope old) => old.settings != settings;
 }
 
-/// A row of mutually exclusive choices.
+/// A row of mutually exclusive choices, **set as words** (ADR-0058).
 ///
-/// **Solid, never glass.** The sky picker sits on the sky with the whole picture
-/// behind it, and a blur over content that is already the content is the muddy
-/// rectangle the glass rules forbid — the rail is solid for exactly the same
-/// reason.
+/// It was a white pill with a shadow holding a sunk pill for the choice, and
+/// six of them stacked made You the heaviest screen in the app — on the page
+/// that was meant to be about the person, and against the rule that a screen
+/// has one filled object. Now it is type on the ground: the chosen word in ink
+/// with a rule under it, the others in soft ink, and one hairline under the row
+/// so the words read as one control rather than as a sentence. Weight, ink and
+/// the rule carry the state together, so it survives greyscale (I-35).
 class Segmented<T> extends StatelessWidget {
   const Segmented({
     super.key,
@@ -259,19 +260,11 @@ class Segmented<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    return Container(
-      padding: const EdgeInsets.all(3),
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(R.chip),
-        border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
-        boxShadow: [
-          BoxShadow(
-            color: p.isDark ? const Color(0x66000000) : const Color(0x14171A22),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: Border(
+          bottom: BorderSide(color: p.rule, width: M.hair * 2),
+        ),
       ),
       child: Row(
         children: [
@@ -337,28 +330,38 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final Color tint = selected ? p.ink : p.inkSoft;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: travel(context, D.destination),
-        curve: ease,
-        alignment: Alignment.center,
-        constraints: const BoxConstraints(minHeight: M.touch - 6),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? (p.isDark ? p.surfaceHover : p.surfaceSunk)
-              : const Color(0x00000000),
-          borderRadius: BorderRadius.circular(R.chip),
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: Typo.label.copyWith(color: tint),
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: travel(context, D.destination),
+          curve: ease,
+          alignment: Alignment.center,
+          constraints: const BoxConstraints(minHeight: M.touch),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          // The rule sits on the row's hairline, a step heavier, so the chosen
+          // word reads as underlined and the rest as resting on one line.
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? p.ink : const Color(0x00000000),
+                width: 2,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: weighted(
+              Typo.label,
+              selected ? 600 : 500,
+            ).copyWith(color: selected ? p.ink : p.inkSoft),
+          ),
         ),
       ),
     );

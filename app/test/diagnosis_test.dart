@@ -81,6 +81,50 @@ void main() {
     expect(find.text('Conditional probability'), findsOneWidget);
   });
 
+  testWidgets('the diagnosis takes the display voice, and takes it alone', (
+    WidgetTester tester,
+  ) async {
+    // **One serif voice per screen.** Today used to set the queue length as the
+    // hero and the diagnosis two hundred points below it in the same face at a
+    // smaller size, so the screen opened with a card count — which every
+    // flashcard app has shown since 2006 — and buried the one sentence nothing
+    // else on the market can say.
+    //
+    // Asserting on the *face* rather than on a size, because a size is a number
+    // somebody will nudge and a second Fraunces block is the actual defect.
+    await _pump(tester, _view(_missingFoundation));
+
+    final Iterable<Text> serif = tester
+        .widgetList<Text>(find.byType(Text))
+        .where((Text t) => t.style?.fontFamily == 'Fraunces');
+
+    expect(
+      serif.map((Text t) => t.data).toList(),
+      <String>['You keep missing Bayes theorem.'],
+      reason: 'the finding is the only thing on Today set in the display face',
+    );
+    // And the count it displaced is still said exactly once, on the capsule
+    // that acts on it, rather than being dropped along with the headline.
+    expect(find.textContaining('10 CARDS'), findsOneWidget);
+  });
+
+  testWidgets('with nothing to diagnose, the voice returns to the core', (
+    WidgetTester tester,
+  ) async {
+    // The other half of the same rule: on a day the core has no finding, the
+    // hero is the core's own headline, still exactly one serif block, and
+    // nothing on the screen has composed a sentence of its own.
+    await _pump(tester, _view(_needsRepetition));
+
+    final Iterable<Text> serif = tester
+        .widgetList<Text>(find.byType(Text))
+        .where((Text t) => t.style?.fontFamily == 'Fraunces');
+
+    expect(serif.map((Text t) => t.data).toList(), <String>['10 cards due.']);
+    // The capsule does not repeat what the headline just said.
+    expect(find.textContaining('10 CARDS'), findsNothing);
+  });
+
   testWidgets('a reader who is not struggling is told nothing', (
     WidgetTester tester,
   ) async {
@@ -104,11 +148,17 @@ void main() {
     // One screen said "Factors and multiples" twice and "Integers" twice, in
     // adjacent blocks. It reads as a bug, and it spends the most valuable space
     // on the screen repeating what the reader was just told.
-    await _pump(tester, _view(_missingFoundation, next: <String>[
-      'quant/stats/bayes',
-      'quant/stats/conditional',
-      'quant/arithmetic/primes',
-    ]));
+    await _pump(
+      tester,
+      _view(
+        _missingFoundation,
+        next: <String>[
+          'quant/stats/bayes',
+          'quant/stats/conditional',
+          'quant/arithmetic/primes',
+        ],
+      ),
+    );
 
     // The foundation is a row in the diagnosis. Without the filter it is also a
     // row in Next, and **findsOneWidget is the whole assertion** — the failure
@@ -116,10 +166,7 @@ void main() {
     expect(find.text('Conditional probability'), findsOneWidget);
     // The concept being failed is named in the headline sentence, so it must
     // not also appear as a row of its own.
-    expect(
-      find.text('You keep missing Bayes theorem.'),
-      findsOneWidget,
-    );
+    expect(find.text('You keep missing Bayes theorem.'), findsOneWidget);
     expect(find.text('Bayes theorem'), findsNothing, reason: 'not a row too');
     // What the diagnosis did not mention survives.
     expect(find.text('Prime numbers'), findsOneWidget);
@@ -128,10 +175,13 @@ void main() {
   testWidgets('with no diagnosis, Next is whatever the core said', (
     WidgetTester tester,
   ) async {
-    await _pump(tester, _view('[]', next: <String>[
-      'quant/stats/bayes',
-      'quant/arithmetic/primes',
-    ]));
+    await _pump(
+      tester,
+      _view(
+        '[]',
+        next: <String>['quant/stats/bayes', 'quant/arithmetic/primes'],
+      ),
+    );
     // Nothing to reconcile, so the list is the core's, untouched.
     expect(find.text('Bayes theorem'), findsOneWidget);
     expect(find.text('Prime numbers'), findsOneWidget);
@@ -169,7 +219,12 @@ void main() {
     // it cannot make — "nothing is drawn locked" applies to affordances too.
     await _pump(tester, _view(_missingFoundation), onOpenMap: null);
     expect(find.textContaining('show on the map'), findsNothing);
-    expect(find.text('Unlit'), findsWidgets);
+    // `textContaining`, not `text`: the temperature word now shares its line
+    // with the pip that colours it, and a `WidgetSpan` puts an object
+    // replacement character in front of the string an exact finder compares
+    // against. The assertion that matters is unchanged — the word is drawn,
+    // because colour never travels alone (I-35).
+    expect(find.textContaining('Unlit'), findsWidgets);
   });
 }
 
@@ -184,8 +239,7 @@ Future<void> _pump(
     ..devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  final ValueNotifier<String?> channel =
-      target ?? ValueNotifier<String?>(null);
+  final ValueNotifier<String?> channel = target ?? ValueNotifier<String?>(null);
   if (target == null) addTearDown(channel.dispose);
 
   await tester.pumpWidget(
@@ -198,11 +252,7 @@ Future<void> _pump(
             target: channel,
             child: KeyedSubtree(
               key: UniqueKey(),
-              child: Today(
-                view: view,
-                onOpenMap: onOpenMap,
-                onReview: _noop,
-              ),
+              child: Today(view: view, onOpenMap: onOpenMap, onReview: _noop),
             ),
           ),
         ),
@@ -218,8 +268,10 @@ void _noop() {}
 ///
 /// The titles are the lexicon's, so the screen is asserted against the words a
 /// reader actually sees rather than against ids.
-CoreView _view(String diagnoses, {List<String> next = const <String>[]}) =>
-    CoreView(
+CoreView _view(
+  String diagnoses, {
+  List<String> next = const <String>[],
+}) => CoreView(
   // The census is an object keyed by temperature, not an array — the shape the
   // core actually sends, read off `TodayView.parse` rather than guessed.
   today: TodayView.parse(

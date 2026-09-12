@@ -79,11 +79,7 @@ class Link {
 /// One concept, as a place on the map.
 @immutable
 class Place {
-  const Place({
-    required this.id,
-    required this.district,
-    required this.depth,
-  });
+  const Place({required this.id, required this.district, required this.depth});
 
   /// The concept id. The join to everything the core says about it.
   final String id;
@@ -167,6 +163,7 @@ class Territory {
     required this.regions,
     required this.indexOf,
     required this.maxDepth,
+    this.syllabi = const <String, List<String>>{},
   });
 
   /// A world with nothing in it. Day one, before the bundle has parsed, and the
@@ -199,8 +196,31 @@ class Territory {
   /// pass over the graph.
   final int maxDepth;
 
+  /// Each roadmap's own concepts, by exam id, sorted — what a sigil is drawn
+  /// from (ADR-0054).
+  ///
+  /// **Read from the overlay, never inferred from ids**, for the reason
+  /// districts are named from exams: which concepts a roadmap teaches is what
+  /// its curator wrote, and a concept from another bundle it leans on is on it
+  /// as much as one of its own.
+  final Map<String, List<String>> syllabi;
+
   /// Whether there is anything to draw.
   bool get isEmpty => places.isEmpty;
+
+  /// What [concept] stands on: the foundations of its `requires` links, by id,
+  /// sorted so the answer is the same on every device.
+  ///
+  /// The same edges the Atlas traces, which is the point — the neighbourhood
+  /// drawn above a review question must be the one the map would draw.
+  List<String> standsOn(String concept) {
+    final int? at = indexOf[concept];
+    if (at == null) return const <String>[];
+    return <String>[
+      for (final Link l in links)
+        if (l.kind == LinkKind.requires && l.to == at) places[l.from].id,
+    ]..sort();
+  }
 
   /// Builds the territory from the parsed halves of a content bundle.
   ///
@@ -218,13 +238,10 @@ class Territory {
     // sequence must still produce the same map — otherwise a reader who gets a
     // corrected bundle from the server wakes up to a world that has moved, and
     // the spatial memory the map exists to build is gone.
-    final List<String> ids =
-        <String>{
-            for (final Object? c in concepts)
-              if (c is Map<String, dynamic> && c['id'] is String)
-                c['id'] as String,
-          }.toList()
-          ..sort();
+    final List<String> ids = <String>{
+      for (final Object? c in concepts)
+        if (c is Map<String, dynamic> && c['id'] is String) c['id'] as String,
+    }.toList()..sort();
     if (ids.isEmpty) return empty;
 
     final Map<String, int> indexOf = <String, int>{
@@ -301,8 +318,8 @@ class Territory {
       for (int i = 0; i < ids.length; i++)
         Place(
           id: ids[i],
-          district: districtOf[
-              ids[i].split('/').length >= 2
+          district:
+              districtOf[ids[i].split('/').length >= 2
                   ? '${ids[i].split('/')[0]}/${ids[i].split('/')[1]}'
                   : ids[i].split('/').first]!,
           depth: depth[i],
@@ -325,6 +342,16 @@ class Territory {
       ],
       indexOf: indexOf,
       maxDepth: depth.isEmpty ? 0 : depth.reduce((a, b) => a > b ? a : b),
+      syllabi: <String, List<String>>{
+        for (final Object? e in exams)
+          if (e is Map<String, dynamic> && e['id'] is String)
+            e['id'] as String: <String>{
+              for (final Object? row in (e['concepts'] as List?) ?? const [])
+                if (row is Map<String, dynamic> &&
+                    indexOf.containsKey(row['concept']))
+                  row['concept'] as String,
+            }.toList()..sort(),
+      },
     );
   }
 
@@ -387,13 +414,16 @@ class Territory {
     final Map<String, ({String name, int covered})> best =
         <String, ({String name, int covered})>{};
 
-    final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[
-      for (final Object? e in exams)
-        if (e is Map<String, dynamic>) e,
-    ]..sort(
-      (Map<String, dynamic> a, Map<String, dynamic> b) =>
-          ((a['id'] as String?) ?? '').compareTo((b['id'] as String?) ?? ''),
-    );
+    final List<Map<String, dynamic>> rows =
+        <Map<String, dynamic>>[
+          for (final Object? e in exams)
+            if (e is Map<String, dynamic>) e,
+        ]..sort(
+          (Map<String, dynamic> a, Map<String, dynamic> b) =>
+              ((a['id'] as String?) ?? '').compareTo(
+                (b['id'] as String?) ?? '',
+              ),
+        );
 
     for (final Map<String, dynamic> exam in rows) {
       final String name = (exam['name'] as String?) ?? '';
@@ -416,7 +446,10 @@ class Territory {
       String? home;
       int most = 0;
       for (final MapEntry<String, int> hit in hits.entries) {
-        if (hit.value > most || (hit.value == most && home != null && hit.key.compareTo(home) < 0)) {
+        if (hit.value > most ||
+            (hit.value == most &&
+                home != null &&
+                hit.key.compareTo(home) < 0)) {
           most = hit.value;
           home = hit.key;
         }

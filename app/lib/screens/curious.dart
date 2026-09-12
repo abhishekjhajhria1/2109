@@ -24,7 +24,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
@@ -57,8 +57,7 @@ abstract final class CuriousDest {
 
 class _CuriousSheet extends StatelessWidget {
   @override
-  Widget build(BuildContext context) =>
-      Curious(view: CoreHost.of(context));
+  Widget build(BuildContext context) => Curious(view: CoreHost.of(context));
 }
 
 /// Everything in the graph that no syllabus claims.
@@ -138,17 +137,14 @@ class _Area extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Heading(title),
-          Panel(
+          Ledger(
             children: [
-              for (int i = 0; i < topics.length; i++) ...[
-                if (i > 0)
-                  RowRule(inset: RowRule.forRow(context, hasTile: true)),
+              for (final MapEntry<String, String> topic in topics)
                 _TopicRow(
-                  concept: topics[i].key,
-                  title: topics[i].value,
-                  heat: _heatOf(topics[i].key),
+                  concept: topic.key,
+                  title: topic.value,
+                  heat: _heatOf(topic.key),
                 ),
-              ],
             ],
           ),
         ],
@@ -179,14 +175,14 @@ class _TopicRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final Temperature token = heatToken(heat);
     return AppRow(
+      flat: true,
       title: title,
       // Once read, say so. Before that say nothing rather than "unread", which
       // would turn a library into a list of things you have not done.
       subtitle: heat == Heat.unlit ? null : token.word,
-      leading: Tile(spec: Glyphs.map, color: p.of(token)),
+      temperature: heat == Heat.unlit ? null : token,
       onTap: () => showCurious(context, concept, title),
     );
   }
@@ -244,10 +240,7 @@ class _CuriousSheetState extends State<CuriousSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          widget.title,
-          style: Typo.title(context).copyWith(color: p.ink),
-        ),
+        Text(widget.title, style: Typo.title(context).copyWith(color: p.ink)),
         const SizedBox(height: 16),
         Text(
           _page ?? 'There is no explanation for this one yet.',

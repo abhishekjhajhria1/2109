@@ -207,8 +207,7 @@ class Starfield {
   final double halfDepth;
 
   /// Where one place sits, as three numbers.
-  (double, double, double) at(int place) =>
-      (x[place], y[place], z[place]);
+  (double, double, double) at(int place) => (x[place], y[place], z[place]);
 }
 
 /// Builds both layouts. Pure, and slow enough that a caller must cache it.
@@ -262,9 +261,9 @@ abstract final class Cartography {
       final List<int> order = t.regions[r].districts.toList()
         ..sort((int a, int b) {
           final int bySize = districtRadius[b].compareTo(districtRadius[a]);
-          return bySize != 0 ? bySize : t.districts[a].key.compareTo(
-            t.districts[b].key,
-          );
+          return bySize != 0
+              ? bySize
+              : t.districts[a].key.compareTo(t.districts[b].key);
         });
       final List<Offset> placed = <Offset>[];
       final List<double> radii = <double>[];
@@ -285,12 +284,14 @@ abstract final class Cartography {
     }
 
     // 3. Regions on the plane, same packing.
-    final List<int> regionOrder = <int>[
-      for (int r = 0; r < t.regions.length; r++) r,
-    ]..sort((int a, int b) {
-      final int bySize = regionRadius[b].compareTo(regionRadius[a]);
-      return bySize != 0 ? bySize : t.regions[a].key.compareTo(t.regions[b].key);
-    });
+    final List<int> regionOrder =
+        <int>[for (int r = 0; r < t.regions.length; r++) r]
+          ..sort((int a, int b) {
+            final int bySize = regionRadius[b].compareTo(regionRadius[a]);
+            return bySize != 0
+                ? bySize
+                : t.regions[a].key.compareTo(t.regions[b].key);
+          });
     final List<Offset> placedRegions = <Offset>[];
     final List<double> regionRadii = <double>[];
     for (final int r in regionOrder) {
@@ -303,7 +304,12 @@ abstract final class Cartography {
       //
       // It is a constant, not the device's aspect: the world must be the same
       // world on every screen or the map stops being memorable.
-      final Offset at = _pack(regionRadius[r], placedRegions, regionRadii, 0.85);
+      final Offset at = _pack(
+        regionRadius[r],
+        placedRegions,
+        regionRadii,
+        0.85,
+      );
       regionAt[r] = at;
       placedRegions.add(at);
       regionRadii.add(regionRadius[r]);
@@ -444,7 +450,14 @@ abstract final class Cartography {
 
     // Where along an edge the crossing sits, so a contour is a smooth curve
     // rather than a staircase on the grid.
-    Offset lerp(double ax, double ay, double av, double bx, double by, double bv) {
+    Offset lerp(
+      double ax,
+      double ay,
+      double av,
+      double bx,
+      double by,
+      double bv,
+    ) {
       final double t = (level - av) / (bv - av);
       final double k = t.isFinite ? t.clamp(0.0, 1.0) : 0.5;
       return Offset(ax + (bx - ax) * k, ay + (by - ay) * k);

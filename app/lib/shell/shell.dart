@@ -6,11 +6,15 @@
 ///
 /// - Nothing gets a route transition for free. Every one is written.
 /// - **System back must close the top sheet, not the app.** That is Android-only,
-///   which means the same code is correct on iOS and hostile on Android unless
-///   `PopScope` is wired here and `enableOnBackInvokedCallback` is set in the
-///   manifest.
+///   which means the same code is correct on iOS and hostile on Android. It is
+///   answered by this widget as a [WidgetsBindingObserver]. **A `PopScope` here
+///   did nothing** — it hangs off a route, and with no Navigator there is none —
+///   so back from the middle of a review quit the app on a real phone while
+///   every test passed. `shell_test.dart` now presses back the way the platform
+///   does.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
@@ -34,6 +38,8 @@ class ShellScope extends InheritedWidget {
     required this.go,
     required this.pushSheet,
     required this.dismissTop,
+    required this.claimBack,
+    required this.releaseBack,
     required super.child,
   });
 
@@ -45,6 +51,15 @@ class ShellScope extends InheritedWidget {
 
   /// Close the top sheet. Returns false when there was nothing to close.
   final bool Function() dismissTop;
+
+  /// Hear system back before the shell does, for as long as the caller's sheet
+  /// is the top one. A mode with its own way out claims it — Review's ✕ records
+  /// where a run was put down, and back has to be that same act, not a quieter
+  /// second exit. The handler returns true when it dealt with back.
+  final void Function(bool Function() handler) claimBack;
+
+  /// Stop hearing back. Called from `dispose`.
+  final void Function(bool Function() handler) releaseBack;
 
   /// The shell in scope.
   static ShellScope of(BuildContext context) {
@@ -60,11 +75,20 @@ class ShellScope extends InheritedWidget {
 
 /// The four peers and the layer above them.
 class Shell extends StatefulWidget {
-  const Shell({super.key, required this.destinations, required this.build});
+  const Shell({
+    super.key,
+    required this.destinations,
+    required this.build,
+    this.onGo,
+  });
 
   /// Which peers exist yet. Nothing is ever drawn locked, so a destination that
   /// has not arrived is simply absent from this list.
   final List<Dest> destinations;
+
+  /// A peer was switched to — once per switch, never on a rebuild. The app
+  /// records the visit here when the reader allowed observing (ADR-0057).
+  final ValueChanged<Dest>? onGo;
 
   /// Builds one peer's screen.
   final Widget Function(BuildContext, Dest) build;
@@ -73,7 +97,7 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
   late Dest _current = widget.destinations.first;
 
   /// Peers that have been opened at least once.
@@ -91,6 +115,7 @@ class _ShellState extends State<Shell> {
       _current = d;
       _visited.add(d);
     });
+    widget.onGo?.call(d);
   }
 
   void _push(WidgetBuilder builder) => setState(() => _sheets.add(builder));
@@ -99,6 +124,65 @@ class _ShellState extends State<Shell> {
     if (_sheets.isEmpty) return false;
     setState(_sheets.removeLast);
     return true;
+  }
+
+  /// Claims on back, each with the depth of the sheet that made it.
+  ///
+  /// **The depth is the point.** A sheet opened over a review must close before
+  /// the review hears anything, so a claim only answers while its own sheet is
+  /// the top one.
+  final List<(int, bool Function())> _claims = [];
+
+  void _claim(bool Function() handler) {
+    _claims
+      ..removeWhere((c) => c.$2 == handler)
+      ..add((_sheets.length, handler));
+  }
+
+  void _release(bool Function() handler) =>
+      _claims.removeWhere((c) => c.$2 == handler);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// System back, in the order a reader expects it: the mode on top, else the
+  /// top sheet, else home to the first peer — and only from there, the app.
+  @override
+  Future<bool> didPopRoute() async {
+    for (final (int depth, bool Function() handler) in _claims.reversed) {
+      if (depth == _sheets.length && handler()) return true;
+    }
+    if (_dismissTop()) return true;
+    if (_current != widget.destinations.first) {
+      _go(widget.destinations.first);
+      return true;
+    }
+    return false;
+  }
+
+  /// Whether back is ours to answer, as last told to the platform.
+  bool? _toldPlatform;
+
+  /// **Tell Android whether back is ours.** With predictive back, the platform
+  /// only offers back to Flutter when told the framework wants it; a Navigator
+  /// says so on every push, and there is no Navigator. Telling it *false* at
+  /// home is as important as *true* elsewhere: it lets the system run its own
+  /// leave-the-app gesture instead of a Flutter one that goes nowhere.
+  void _tellPlatform() {
+    final bool ours =
+        _sheets.isNotEmpty || _current != widget.destinations.first;
+    if (ours == _toldPlatform) return;
+    _toldPlatform = ours;
+    SystemNavigator.setFrameworkHandlesBack(ours);
   }
 
   @override
@@ -175,54 +259,90 @@ class _ShellState extends State<Shell> {
       child: peers,
     );
 
+    // A platform message, not a rebuild, and sent only when the answer changes.
+    _tellPlatform();
+
     return ShellScope(
       go: _go,
       pushSheet: _push,
       dismissTop: _dismissTop,
-      child: PopScope(
-        // Back closes the top sheet. It closes the app only when there is no
-        // sheet, which is the behaviour an Android reader expects and the one
-        // that has to be written by hand in an app with no Navigator.
-        canPop: _sheets.isEmpty,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _dismissTop();
-        },
-        child: ColoredBox(
-          color: p.ground,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: zone.railed
-                    ? Row(
-                        children: [
-                          _Rail(
-                            current: _current,
-                            onChanged: _go,
-                            destinations: dests,
-                          ),
-                          Expanded(child: inset),
+      claimBack: _claim,
+      releaseBack: _release,
+      child: ColoredBox(
+        color: p.ground,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: zone.railed
+                  ? Row(
+                      children: [
+                        _Rail(
+                          current: _current,
+                          onChanged: _go,
+                          destinations: dests,
+                        ),
+                        Expanded(child: inset),
+                      ],
+                    )
+                  : inset,
+            ),
+            // **The status bar gets ground to stand on.** Every destination
+            // scrolls under it, and with nothing there the clock and the
+            // battery sat on whatever row was passing — icons and words
+            // became one illegible line (found on the emulator, 12 Sep 2026;
+            // the camera shoots screens unscrolled and never saw it). A fade
+            // in the ground's own colour, not a bar: a scroll-edge effect
+            // rather than a header that is not there.
+            //
+            // **Solid for the bar's own height, then a short fade.** The first
+            // version faded from the top edge, and on the device a scrolled
+            // control still showed through behind the clock at 90%: a
+            // translucent ground under system icons is still two things
+            // drawn in one place.
+            if (mq.padding.top > 0)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: mq.padding.top + 20,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: <double>[
+                          0,
+                          mq.padding.top / (mq.padding.top + 20),
+                          1,
                         ],
-                      )
-                    : inset,
-              ),
-              // The bar floats OVER the content and outside every scroll view.
-              // A BackdropFilter inside a list re-renders on every frame of
-              // every scroll.
-              if (barred)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: GlassNav(
-                    current: _current,
-                    onChanged: _go,
-                    destinations: dests,
+                        colors: <Color>[
+                          p.ground,
+                          p.ground,
+                          p.ground.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              for (final WidgetBuilder sheet in _sheets)
-                Positioned.fill(child: Builder(builder: sheet)),
-            ],
-          ),
+              ),
+            // The bar floats OVER the content and outside every scroll view.
+            // A BackdropFilter inside a list re-renders on every frame of
+            // every scroll.
+            if (barred)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: GlassNav(
+                  current: _current,
+                  onChanged: _go,
+                  destinations: dests,
+                ),
+              ),
+            for (final WidgetBuilder sheet in _sheets)
+              Positioned.fill(child: Builder(builder: sheet)),
+          ],
         ),
       ),
     );

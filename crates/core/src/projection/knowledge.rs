@@ -363,7 +363,7 @@ impl Projection for Knowledge {
                 );
             }
 
-            OpKind::CardReviewed { card, grade, took_ms } => {
+            OpKind::CardReviewed { card, grade, took_ms, .. } => {
                 let Some(state) = self.cards.get_mut(card) else {
                     // A review for a card we have never seen created. Possible
                     // during a partial sync; ignoring it is correct, because the
@@ -1076,7 +1076,13 @@ mod tests {
     }
 
     fn reviewed(grade: Grade) -> OpKind {
-        OpKind::CardReviewed { card: CardId::new("card-1"), grade, took_ms: 4_000 }
+        OpKind::CardReviewed {
+            card: CardId::new("card-1"),
+            grade,
+            took_ms: 4_000,
+            revealed_ms: None,
+            via: None,
+        }
     }
 
     #[test]
@@ -1575,6 +1581,8 @@ mod tests {
                     card: CardId::new("card-2"),
                     grade: Grade::Hard,
                     took_ms: 4200,
+                    revealed_ms: None,
+                    via: None,
                 },
             )
             .build();
@@ -1621,6 +1629,8 @@ mod tests {
                         card: id.clone(),
                         grade: Grade::Good,
                         took_ms: 2_000,
+                        revealed_ms: None,
+                        via: None,
                     },
                 );
             }

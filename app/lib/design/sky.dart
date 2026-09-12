@@ -253,6 +253,25 @@ class _SkyPainter extends CustomPainter {
     ..strokeWidth = 1;
   final Paint _dust = Paint()..isAntiAlias = true;
 
+  /// An unlit concept is drawn as an outline rather than a disc.
+  ///
+  /// **The one distinction on this map that is not a colour.** Every other
+  /// difference between two stars is hue, and hue alone fails three ways at
+  /// once: in light, where `unlit` at `#C8CCD8` sits six points of luminance
+  /// off the ground it is painted on and simply disappears; in greyscale, where
+  /// the whole sequence collapses into one value; and for the eight percent of
+  /// men who cannot separate the teal from the amber four points across on a
+  /// phone in daylight.
+  ///
+  /// Filled versus hollow survives all three, because it is a difference of
+  /// *shape*. It is also the honest drawing: something not yet learned is an
+  /// outline of a thing rather than a dimmer copy of it, and a sky where the
+  /// lit stars are the only solid marks is a sky whose subject is what the
+  /// reader knows.
+  final Paint _ring = Paint()
+    ..isAntiAlias = true
+    ..style = PaintingStyle.stroke;
+
   /// The cap the extension uses. Past a couple of hundred stars the picture
   /// stops gaining information and starts costing frames.
   static const int _cap = 220;
@@ -322,6 +341,21 @@ class _SkyPainter extends CustomPainter {
 
     for (final PlacedStar star in placed) {
       final Color fill = palette.of(_heatToken(star.node.heat));
+
+      // Unlit is a ring, and every temperature above it is a disc. See [_ring].
+      if (star.node.heat == Heat.unlit) {
+        _ring
+          ..color = fill
+          // Scaled with the star so the outline stays an outline rather than
+          // becoming a filled dot at the map's zoom and a hairline at the
+          // band's.
+          ..strokeWidth = (star.radius * 0.52).clamp(0.7, 1.6);
+        // Inset by half the stroke, so a ring and a disc of the same radius
+        // occupy the same circle rather than the ring sitting outside it.
+        canvas.drawCircle(star.at, star.radius - _ring.strokeWidth / 2, _ring);
+        continue;
+      }
+
       _star.color = fill;
       // **Stars glow in the sky and do not glow on paper** — a glow on paper is
       // a smudge. `palette.glow` is 1 in dark and 0 in light, so this is one
@@ -367,10 +401,7 @@ class _SkyPainter extends CustomPainter {
     // One `drawRect` per paint makes the sky self-contained wherever it is
     // drawn, which it always was in intent — every caller already sits on the
     // ground.
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = palette.ground,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.ground);
     _dust
       ..color = palette.unlit.withValues(alpha: 0.55)
       ..maskFilter = null;

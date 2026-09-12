@@ -366,6 +366,33 @@ char *brain_sharing_allowed_op(BrainHandle *handle, const char *op_id,
  * *should* be. Check it before reading any activity signal. */
 bool brain_may_watch(BrainHandle *handle);
 
+/* Whether the reader allowed the app to notice how they study (ADR-0057).
+ * False until an op says otherwise, and false for a NULL handle. */
+bool brain_may_observe(BrainHandle *handle);
+
+/* What the app has noticed, as JSON: {observing, adapting, noticed, sitting}. */
+char *brain_usage(BrainHandle *handle);
+
+/* Builds the AdaptingAllowed op (ADR-0056): false returns the plain plan -
+ * no lead path, no pacing of new concepts, no sized runs. On with no op. */
+char *brain_adapting_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                                bool granted);
+
+/* Builds the ObservingAllowed op: the first-start answer, or a later change
+ * of mind. Withdrawing makes the core forget what it had concluded. */
+char *brain_observing_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                                 bool granted);
+
+/* Builds a PlaceVisited op. Refused unless observing is allowed. `place` is
+ * today, path, map, you, review, library, notes, roadmaps, concept or note. */
+char *brain_place_visited_op(BrainHandle *handle, const char *op_id, double at_ms,
+                             const char *place);
+
+/* Builds a ReviewLeft op. Refused unless observing is allowed, and refused
+ * when `left` is zero - a finished review was not left. */
+char *brain_review_left_op(BrainHandle *handle, const char *op_id, double at_ms,
+                           uint32_t answered, uint32_t left);
+
 /* How many ops are held, or -1 for a NULL handle. */
 int64_t brain_op_count(BrainHandle *handle);
 
@@ -431,6 +458,15 @@ char *brain_roadmap(BrainHandle *handle, double now_ms);
  * recorded. NULL if the card is neither in the log nor in the deck. */
 char *brain_review(BrainHandle *handle, const char *op_id, double at_ms,
                    const char *card_id, uint8_t grade, uint32_t took_ms);
+
+/* brain_review, with what the reader allowed to be noticed (ADR-0057).
+ *
+ * `revealed_ms` below zero means not measured; `via` NULL or empty means not
+ * known, otherwise "tap" or "voice". The core drops both for a reader who has
+ * not allowed observing, so this is safe to call unconditionally. */
+char *brain_review_observed(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *card_id, uint8_t grade, uint32_t took_ms,
+                            int64_t revealed_ms, const char *via);
 
 /* Builds a CardCreated op, for the caller to pass to brain_append().
  *

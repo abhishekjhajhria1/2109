@@ -33,7 +33,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
@@ -99,22 +99,18 @@ class NotesSheet extends StatelessWidget {
           style: Typo.body.copyWith(color: p.inkSoft),
         ),
         const SizedBox(height: 16),
-        Panel(
+        Ledger(
           children: <Widget>[
             AppRow(
+              flat: true,
               title: 'Write something',
               subtitle: 'A blank page',
-              leading: Tile(
-                spec: Glyphs.note,
-                color: p.of(Temperature.encoded),
-              ),
               onTap: () => writeNote(context),
             ),
-            RowRule(inset: RowRule.forRow(context, hasTile: true)),
             AppRow(
+              flat: true,
               title: 'Say it instead',
               subtitle: 'Hold, talk, read it back',
-              leading: Tile(spec: Glyphs.voice, color: p.of(Temperature.seen)),
               onTap: () => showSpeak(context),
             ),
           ],
@@ -122,17 +118,15 @@ class NotesSheet extends StatelessWidget {
         if (notes.isNotEmpty) ...<Widget>[
           const SizedBox(height: 26),
           Heading('Written · ${notes.length}'),
-          Panel(
+          Ledger(
             children: <Widget>[
-              for (int i = 0; i < notes.length; i++) ...<Widget>[
-                if (i > 0)
-                  RowRule(inset: RowRule.forRow(context, hasTile: false)),
+              for (final NoteRow note in notes)
                 AppRow(
-                  title: notes[i].name,
-                  subtitle: _about(notes[i]),
-                  onTap: () => showNote(context, notes[i].id),
+                  flat: true,
+                  title: note.name,
+                  subtitle: _about(note),
+                  onTap: () => showNote(context, note.id),
                 ),
-              ],
             ],
           ),
         ],
@@ -145,13 +139,10 @@ class NotesSheet extends StatelessWidget {
             style: Typo.caption.copyWith(color: p.inkFaint),
           ),
           const SizedBox(height: 10),
-          Panel(
+          Ledger(
             children: <Widget>[
-              for (int i = 0; i < view.wanted.length; i++) ...<Widget>[
-                if (i > 0)
-                  RowRule(inset: RowRule.forRow(context, hasTile: true)),
-                _WantedRow(title: view.wanted[i], view: view),
-              ],
+              for (final String wanted in view.wanted)
+                _WantedRow(title: wanted, view: view),
             ],
           ),
         ],
@@ -196,18 +187,14 @@ class _WantedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final String? concept = conceptNamed(view, title);
 
     return AppRow(
+      flat: true,
       title: title,
       subtitle: concept == null
           ? 'Not written yet'
           : 'Also a concept on your map',
-      leading: Tile(
-        spec: concept == null ? Glyphs.note : Glyphs.map,
-        color: p.of(Temperature.unlit),
-      ),
       onTap: () => concept == null
           ? writeNote(context, titled: title)
           : showConcept(context, concept),

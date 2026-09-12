@@ -44,6 +44,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
@@ -53,17 +54,45 @@ import '../design/zone.dart';
 import '../sheets/concept.dart';
 
 /// The second destination. Arrives once an exam is chosen.
-class PathScreen extends StatelessWidget {
+class PathScreen extends StatefulWidget {
   const PathScreen({super.key, required this.view});
 
   /// Everything the core currently says.
   final CoreView view;
 
   @override
+  State<PathScreen> createState() => _PathScreenState();
+}
+
+class _PathScreenState extends State<PathScreen> {
+  /// The one followed path the route is narrowed to, or null for all of them.
+  ///
+  /// **A view, not a decision.** It narrows which of the core's steps are drawn
+  /// and never reorders them, and it is not remembered: the next visit shows
+  /// the whole plan, which is the one the queue is actually built from.
+  String? _only;
+
+  CoreView get view => widget.view;
+
+  @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     final RoadmapView roadmap = view.roadmap;
-    final List<_Row> rows = _rows(roadmap, view);
+    final List<PathStanding> paths = roadmap.paths;
+    // **One track per path, and chips to narrow, only for somebody following
+    // more than one** (ADR-0055). On one path a track would repeat the readout
+    // and a chip would narrow to everything.
+    final bool several = paths.length >= 2;
+    // A chip for a path no longer followed narrows to nothing, so it lapses.
+    final String? only = paths.any((PathStanding s) => s.exam == _only)
+        ? _only
+        : null;
+    final List<_Row> rows = _rows(
+      roadmap,
+      view,
+      only: only,
+      tag: several && only == null,
+    );
 
     return CustomScrollView(
       slivers: [
@@ -82,15 +111,42 @@ class PathScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'Path',
-                          style: Typo.hero(context).copyWith(color: p.ink),
+                        // The title and the held count on one line where they
+                        // fit, and the count under the title where they do
+                        // not — at 200% on the narrow phone they do not.
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.end,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              'Path',
+                              style: Typo.hero(context).copyWith(color: p.ink),
+                            ),
+                            if (roadmap.total > 0) _Held(roadmap: roadmap),
+                          ],
                         ),
                         const SizedBox(height: 6),
                         Text(
                           _toward(roadmap),
                           style: Typo.body.copyWith(color: p.inkSoft),
                         ),
+                        if (several) ...[
+                          const SizedBox(height: 18),
+                          for (final PathStanding standing in paths)
+                            _Track(
+                              standing: standing,
+                              name: view.examName(standing.exam),
+                            ),
+                          const SizedBox(height: 8),
+                          _Chips(
+                            paths: paths,
+                            view: view,
+                            only: only,
+                            onPick: (String? exam) =>
+                                setState(() => _only = exam),
+                          ),
+                        ],
                         if (rows.isEmpty) ...[
                           const SizedBox(height: 28),
                           Text(
@@ -111,17 +167,11 @@ class PathScreen extends StatelessWidget {
     );
   }
 
-  /// Which syllabus this route is of, and how long it is.
+  /// Which syllabus this route is of.
   ///
-  /// **Counts, never a percentage.** `mastery` is a fraction and it would set
-  /// beautifully as "23%" — which is a score, and this product refuses scores
-  /// for the same reason it refuses streaks and ranks: the moment a number can
-  /// be compared it becomes a thing to protect rather than a thing to read.
-  /// "3 of 44 held" is the same fact and cannot be a leaderboard entry.
-  ///
-  /// The scale matters on this screen specifically: a route with no length is a
-  /// list, and a reader eleven stops down a route has no idea whether that is
-  /// most of it or none of it.
+  /// How long it is moved into [_Held], the readout beside the title
+  /// (ADR-0054): the one figure on the screen, set where a figure is read at a
+  /// glance rather than at the end of a sentence.
   String _toward(RoadmapView roadmap) {
     final List<String> names = roadmap.exams
         .map(view.examName)
@@ -137,12 +187,182 @@ class PathScreen extends StatelessWidget {
     // string that was assembled rather than written.
     final bool acronym =
         names.length == 1 && names.first == names.first.toUpperCase();
-    final String toward = acronym ? 'Toward the $list' : 'Toward $list';
+    return acronym ? 'Toward the $list' : 'Toward $list';
+  }
+}
 
+/// One followed path's standing, as a ruler (ADR-0055).
+///
+/// One tick per concept it tests: held ones in the held temperature, the rest
+/// of what has been touched in plain ink — touched is not one temperature — and
+/// the untouched as the ruler's own marks. Two tracks under one readout say at
+/// a glance which path is further along without ranking the reader against
+/// anything but their own two plans.
+class _Track extends StatelessWidget {
+  const _Track({required this.standing, required this.name});
+
+  final PathStanding standing;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final int held = standing.held.clamp(0, standing.total);
+    final int touched = standing.lit.clamp(held, standing.total);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    name.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Typo.instrument.copyWith(color: p.inkSoft),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  '${padded(held)}/${padded(standing.total)}',
+                  style: Typo.instrument.copyWith(color: p.ink),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Ticks(
+            lit: <Temperature?>[
+              for (int i = 0; i < held; i++) Temperature.mastered,
+              for (int i = held; i < touched; i++) null,
+            ],
+            total: standing.total,
+            height: 10,
+            label: '$name: $held of ${standing.total} held, $touched touched',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Chips that narrow the route to one followed path, or show all of them.
+class _Chips extends StatelessWidget {
+  const _Chips({
+    required this.paths,
+    required this.view,
+    required this.only,
+    required this.onPick,
+  });
+
+  final List<PathStanding> paths;
+  final CoreView view;
+  final String? only;
+  final ValueChanged<String?> onPick;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 2,
+    children: [
+      _Chip(
+        label: paths.length == 2 ? 'Both' : 'All',
+        on: only == null,
+        onTap: () => onPick(null),
+      ),
+      for (final PathStanding s in paths)
+        _Chip(
+          label: view.examName(s.exam),
+          on: only == s.exam,
+          onTap: () => onPick(s.exam),
+        ),
+    ],
+  );
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({required this.label, required this.on, required this.onTap});
+
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        // The drawn chip is 32pt; the padding makes the target 44.
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              // Chosen is ink, and the only filled mark on Path. Unchosen is an
+              // outline, so the difference survives greyscale (I-35).
+              color: on ? p.ink : null,
+              borderRadius: BorderRadius.circular(R.chip),
+              border: on ? null : Border.all(color: p.rule),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: Typo.label.copyWith(color: on ? p.ground : p.inkSoft),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How much of the route is held, as a readout.
+///
+/// **Counts, never a percentage.** `mastery` is a fraction and it would set
+/// beautifully as "23%" — which is a score, and this product refuses scores for
+/// the same reason it refuses streaks and ranks: the moment a number can be
+/// compared it becomes a thing to protect rather than a thing to read. "03 / 44
+/// held" is the same fact and cannot be a leaderboard entry.
+///
+/// The scale matters on this screen specifically: a route with no length is a
+/// list, and a reader eleven stops down a route has no idea whether that is
+/// most of it or none of it. Monospaced, so the figure never makes the line
+/// beside it jump as it changes.
+class _Held extends StatelessWidget {
+  const _Held({required this.roadmap});
+
+  final RoadmapView roadmap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
     final int total = roadmap.total;
-    if (total <= 0) return toward;
     final int held = (roadmap.mastery * total).round().clamp(0, total);
-    return '$toward · $held of $total held';
+    return Semantics(
+      label: '$held of $total held',
+      excludeSemantics: true,
+      child: Text.rich(
+        TextSpan(
+          children: <InlineSpan>[
+            TextSpan(
+              text: padded(held),
+              style: Typo.readout.copyWith(color: p.ink),
+            ),
+            TextSpan(
+              text: ' / $total HELD',
+              style: Typo.instrument.copyWith(color: p.inkFaint),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -207,19 +427,30 @@ class _Stop extends _Row {
 /// should not be told there is a slipping section with nothing in it — that is a
 /// hole advertised, and the heading would be the only thing on the screen
 /// implying they ought to have some.
-List<_Row> _rows(RoadmapView roadmap, CoreView view) {
+List<_Row> _rows(
+  RoadmapView roadmap,
+  CoreView view, {
+  String? only,
+  bool tag = false,
+}) {
   final List<_Row> rows = <_Row>[];
 
   void band(String title, List<RoadmapEntry> entries, {required bool waiting}) {
-    if (entries.isEmpty) return;
-    rows.add(_Band(title: title, count: entries.length, first: rows.isEmpty));
-    for (final RoadmapEntry e in entries) {
+    // Narrowed to one path, the steps it does not need are left out — never
+    // moved: the core's order is kept inside what remains.
+    final List<RoadmapEntry> shown = <RoadmapEntry>[
+      for (final RoadmapEntry e in entries)
+        if (only == null || e.paths.contains(only)) e,
+    ];
+    if (shown.isEmpty) return;
+    rows.add(_Band(title: title, count: shown.length, first: rows.isEmpty));
+    for (final RoadmapEntry e in shown) {
       rows.add(
         _Stop(
           entry: e,
           title: view.nameOf(e.concept),
           waiting: waiting,
-          subtitleFor: _subtitle(e, waiting: waiting, view: view),
+          subtitleFor: _subtitle(e, waiting: waiting, view: view, tag: tag),
         ),
       );
     }
@@ -251,7 +482,12 @@ class _Layout {
     required this.width,
     required this.height,
     required this.labelLeft,
+    required this.numbers,
   });
+
+  /// The width of the order-number column at the margin (ADR-0054). The spine
+  /// sits just past it.
+  final double numbers;
 
   /// One top edge per row.
   final List<double> tops;
@@ -295,7 +531,10 @@ class _Layout {
     required TextStyle caption,
   }) {
     final double radius = 5.5 * scale;
-    final double spine = M.margin + radius + 2 * scale;
+    // Each stop is numbered in a column of its own at the margin, so a reader
+    // can say "I am on 12" and the spine moves right by exactly that column.
+    final double numbers = 24 * scale;
+    final double spine = M.margin + numbers + radius + 2 * scale;
     final double labelLeft = spine + radius + 16 * scale;
     final double column = math.max(80, width - M.margin - labelLeft);
 
@@ -353,6 +592,7 @@ class _Layout {
       width: width,
       height: y,
       labelLeft: labelLeft,
+      numbers: numbers,
     );
   }
 
@@ -361,8 +601,12 @@ class _Layout {
 
   /// The box a row's words get. **The same column for every row**, so the titles
   /// and the headings stack in one straight edge.
-  Rect box(int i) =>
-      Rect.fromLTWH(labelLeft, tops[i], width - M.margin - labelLeft, heights[i]);
+  Rect box(int i) => Rect.fromLTWH(
+    labelLeft,
+    tops[i],
+    width - M.margin - labelLeft,
+    heights[i],
+  );
 }
 
 /// The line, the marks on it, and the words beside them.
@@ -387,8 +631,13 @@ class _Route extends StatelessWidget {
           // drawing cannot disagree.
           textScaler: MediaQuery.textScalerOf(context),
           title: Typo.row.copyWith(color: p.ink),
-          caption: Typo.caption.copyWith(color: p.inkFaint),
+          caption: Typo.instrument.copyWith(color: p.inkFaint),
         );
+        // Stops numbered in route order, headings skipped.
+        final List<(int, int)> numbered = <(int, int)>[];
+        for (int i = 0, n = 0; i < rows.length; i++) {
+          if (rows[i] is _Stop) numbered.add((i, ++n));
+        }
         return SizedBox(
           height: layout.height,
           child: Stack(
@@ -408,13 +657,33 @@ class _Route extends StatelessWidget {
                   ),
                 ),
               ),
+              for (final (int i, int n) in numbered)
+                Positioned(
+                  left: M.margin,
+                  top: layout.tops[i],
+                  width: layout.numbers,
+                  height: layout.heights[i],
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    // The row's own label already says where it is in words;
+                    // the number is for the eye.
+                    child: ExcludeSemantics(
+                      child: Text(
+                        padded(n),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: Typo.instrument.copyWith(color: p.inkFaint),
+                      ),
+                    ),
+                  ),
+                ),
               for (int i = 0; i < rows.length; i++)
                 switch (rows[i]) {
-                  _Band(:final String title, :final int count) => Positioned
-                      .fromRect(
-                        rect: layout.box(i),
-                        child: _BandLabel(title: title, count: count),
-                      ),
+                  _Band(:final String title, :final int count) =>
+                    Positioned.fromRect(
+                      rect: layout.box(i),
+                      child: _BandLabel(title: title, count: count),
+                    ),
                   final _Stop stop => Positioned.fromRect(
                     rect: layout.box(i),
                     child: _StopLabel(stop: stop, view: view),
@@ -477,9 +746,7 @@ class _RoutePainter extends CustomPainter {
     final double top = layout.centre(stops.first).dy;
     final double bottom = layout.centre(stops.last).dy;
     final double x = layout.spine;
-    final double edge = horizon == null
-        ? bottom
-        : layout.tops[horizon] - 2;
+    final double edge = horizon == null ? bottom : layout.tops[horizon] - 2;
 
     // **Solid to the horizon, dotted past it.** The solid length is the route
     // that can be walked today, and it is the one thing on this screen a reader
@@ -595,7 +862,7 @@ class _BandLabel extends StatelessWidget {
           '${title.toUpperCase()} · $count',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 1.2),
+          style: Typo.section.copyWith(color: p.inkFaint),
         ),
       ),
     );
@@ -641,11 +908,13 @@ class _StopLabel extends StatelessWidget {
               ),
               if (subtitle.isNotEmpty) ...[
                 const SizedBox(height: 1),
+                // In the instrument voice, like every other label on a
+                // readout (ADR-0054). Drawn in capitals, announced as words.
                 Text(
-                  subtitle,
+                  subtitle.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Typo.caption.copyWith(color: p.inkFaint),
+                  style: Typo.instrument.copyWith(color: p.inkFaint),
                 ),
               ],
             ],
@@ -654,7 +923,6 @@ class _StopLabel extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// The one thing worth saying about a stop that its mark does not say.
@@ -668,6 +936,29 @@ class _StopLabel extends StatelessWidget {
 /// Top-level rather than a method, because the *layout* needs to know whether a
 /// row has a second line before any widget for that row exists.
 String _subtitle(
+  RoadmapEntry entry, {
+  required bool waiting,
+  required CoreView view,
+  bool tag = false,
+}) {
+  final String need = _need(entry, waiting: waiting, view: view);
+  if (!tag) return need;
+  // **Which followed paths want this step** (ADR-0055) — "both" where they
+  // all do, and the names where not. It changes what a step says, never where
+  // it sits.
+  final int followed = view.roadmap.paths.length;
+  final List<String> wanting = entry.paths;
+  final String which = wanting.isEmpty
+      ? ''
+      : wanting.length >= followed
+      ? (followed == 2 ? 'Both' : 'All')
+      : wanting.map(view.examName).join(' + ');
+  if (which.isEmpty) return need;
+  return need.isEmpty ? which : '$need · $which';
+}
+
+/// What a stop needs, or opens, in a phrase — or nothing.
+String _need(
   RoadmapEntry entry, {
   required bool waiting,
   required CoreView view,

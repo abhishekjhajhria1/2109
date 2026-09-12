@@ -37,7 +37,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
@@ -243,9 +243,10 @@ class _NoteSheetState extends State<NoteSheet> {
           style: Typo.caption.copyWith(color: p.inkFaint),
         ),
         const SizedBox(height: 16),
-        Panel(
+        Ledger(
           children: <Widget>[
             AppRow(
+              flat: true,
               title: dirty ? 'Save and close' : 'Close',
               subtitle: 'Saved on the phone, in your own log',
               onTap: _done,
@@ -262,17 +263,10 @@ class _NoteSheetState extends State<NoteSheet> {
           if (page.links.isNotEmpty) ...<Widget>[
             const SizedBox(height: 26),
             const Heading('Links out'),
-            Panel(
+            Ledger(
               children: <Widget>[
-                for (int i = 0; i < page.links.length; i++) ...<Widget>[
-                  if (i > 0)
-                    RowRule(inset: RowRule.forRow(context, hasTile: true)),
-                  _LinkRow(
-                    title: page.links[i],
-                    view: view,
-                    onGo: _follow,
-                  ),
-                ],
+                for (final String link in page.links)
+                  _LinkRow(title: link, view: view, onGo: _follow),
               ],
             ),
           ],
@@ -285,22 +279,14 @@ class _NoteSheetState extends State<NoteSheet> {
               style: Typo.caption.copyWith(color: p.inkFaint),
             ),
             const SizedBox(height: 10),
-            Panel(
+            Ledger(
               children: <Widget>[
-                for (int i = 0; i < page.backlinks.length; i++) ...<Widget>[
-                  if (i > 0)
-                    RowRule(inset: RowRule.forRow(context, hasTile: true)),
+                for (final NoteRef back in page.backlinks)
                   AppRow(
-                    title: page.backlinks[i].name,
-                    leading: Tile(
-                      spec: Glyphs.thread,
-                      color: p.of(Temperature.seen),
-                    ),
-                    onTap: () => _follow(
-                      () => showNote(context, page.backlinks[i].id),
-                    ),
+                    flat: true,
+                    title: back.name,
+                    onTap: () => _follow(() => showNote(context, back.id)),
                   ),
-                ],
               ],
             ),
           ],
@@ -328,11 +314,7 @@ class _NoteSheetState extends State<NoteSheet> {
 /// tapped: a note that exists, a concept the lexicon knows by that name, or a
 /// name nobody has written — which becomes a new note already called that.
 class _LinkRow extends StatelessWidget {
-  const _LinkRow({
-    required this.title,
-    required this.view,
-    required this.onGo,
-  });
+  const _LinkRow({required this.title, required this.view, required this.onGo});
 
   final String title;
   final CoreView view;
@@ -342,25 +324,22 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final NoteRow? note = _noteTitled(view, title);
     final String? concept = note == null ? conceptNamed(view, title) : null;
 
     return AppRow(
+      flat: true,
       title: title,
       subtitle: switch ((note, concept)) {
         // A note that exists but holds nothing says so. "0 words" reads as a
         // failure to write; "Empty" is a page waiting, which is what it is.
-        (final NoteRow found, _) => found.isBlank
-            ? 'Empty'
-            : '${found.words} ${found.words == 1 ? "word" : "words"}',
+        (final NoteRow found, _) =>
+          found.isBlank
+              ? 'Empty'
+              : '${found.words} ${found.words == 1 ? "word" : "words"}',
         (_, final String _) => 'A concept on your map',
         _ => 'Not written yet · tap to start it',
       },
-      leading: Tile(
-        spec: concept == null ? Glyphs.note : Glyphs.map,
-        color: p.of(note == null ? Temperature.unlit : Temperature.seen),
-      ),
       onTap: () => onGo(() {
         if (note != null) {
           showNote(context, note.id);

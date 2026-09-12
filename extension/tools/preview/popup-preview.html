@@ -171,33 +171,35 @@ h1 {
    ═══════════════════════════════════════════════════════════════════════ */
 
 .frame[data-sky="light"], :root[data-sky="light"] {
-  /* Neutrals carry a slight blue bias, so the ground reads as paper under a
-     night sky rather than as unconsidered grey. */
-  --ground: #f1f3f7;
+  /* Graphite on paper (ADR-0054). Neutrals with almost no hue, so the five
+     temperatures are unmistakably the only colour on the page. The same
+     values as the phone's `Palette.light` — the browser and the phone draw one
+     learner in one set of colours. */
+  --ground: #f0f1f2;
   --surface: #ffffff;
-  --surface-sunk: #e8ebf1;
-  --surface-hover: #f6f8fb;
-  --rule: #dbdfe8;
-  --rule-soft: #e9ecf2;
-  --ink: #171a22;
-  --ink-soft: #5b6274;
-  --ink-faint: #8b91a2;
+  --surface-sunk: #e6e7e9;
+  --surface-hover: #f5f6f7;
+  --rule: #d9dadd;
+  --rule-soft: #e8e9eb;
+  --ink: #111214;
+  --ink-soft: #54565c;
+  --ink-faint: #85878e;
 
-  /* The stellar sequence, as ink on paper. Muted a step from full chroma so
-     five of them can sit together without any one shouting. */
-  --t-unlit: #c8ccd8;
-  --t-seen: #a85436;
-  --t-encoded: #9d711f;
-  --t-mastered: #157f6b;
-  --t-cooling: #8a4a63;
+  /* The stellar sequence, as ink on paper — a step deeper than before, so each
+     reads as ink against a ground that no longer tints it. */
+  --t-unlit: #b9bbc1;
+  --t-seen: #a8502f;
+  --t-encoded: #946a17;
+  --t-mastered: #0f7a66;
+  --t-cooling: #874566;
 
   /* Links on the map, which must recede behind the stars. */
-  --d-link: rgba(23, 26, 34, 0.13);
+  --d-link: rgba(17, 18, 20, 0.13);
 
-  --glass: rgba(255, 255, 255, 0.78);
-  --glass-edge: rgba(23, 26, 34, 0.09);
-  --lift: 0 10px 30px rgba(23, 26, 34, 0.14), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
-  --panel: 0 1px 2px rgba(23, 26, 34, 0.05);
+  --glass: rgba(255, 255, 255, 0.8);
+  --glass-edge: rgba(17, 18, 20, 0.09);
+  --lift: 0 10px 30px rgba(17, 18, 20, 0.14), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
+  --panel: 0 1px 2px rgba(17, 18, 20, 0.05);
 
   /* Stars glow in the sky and do not glow on paper. Read by popup.js. */
   --glow: 0;
@@ -207,27 +209,31 @@ h1 {
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
 }
 .frame[data-sky="dark"], :root[data-sky="dark"] {
-    --ground: #06070e;
-    --surface: #10131e;
-    --surface-sunk: #0a0c15;
-    --surface-hover: #161a27;
-    --rule: #232838;
-    --rule-soft: #1a1e2b;
-    --ink: #e9eaf3;
-    --ink-soft: #8e94a9;
-    --ink-faint: #666c84;
+    /* Graphite on black (ADR-0054), the phone's `Palette.dark`. The panel
+       still separates from the ground by value — #141518 on #050506 is the
+       same gap the old deep-space pair was widened to, after a surface at nine
+       points of luminance read as a faint box drawn on a flat page. */
+    --ground: #050506;
+    --surface: #141518;
+    --surface-sunk: #0b0b0d;
+    --surface-hover: #1b1c20;
+    --rule: #26282c;
+    --rule-soft: #1a1b1e;
+    --ink: #ecedef;
+    --ink-soft: #9b9da4;
+    --ink-faint: #6c6e76;
 
-    /* The same sequence, as emitted light. Softened from full brightness so
-       the amber does not glare against a near-black ground. */
-    --t-unlit: #2a2e3b;
-    --t-seen: #bf6d4f;
-    --t-encoded: #dda45c;
-    --t-mastered: #6fe0c8;
-    --t-cooling: #9a5c78;
+    /* The same sequence, as emitted light — a step brighter than on paper, so
+       on a black ground each reads as light rather than as paint. */
+    --t-unlit: #3a3c42;
+    --t-seen: #d27a57;
+    --t-encoded: #e6b566;
+    --t-mastered: #7ee8d2;
+    --t-cooling: #b27394;
 
-    --d-link: rgba(233, 234, 243, 0.11);
+    --d-link: rgba(236, 237, 239, 0.11);
 
-    --glass: rgba(18, 21, 34, 0.72);
+    --glass: rgba(22, 23, 26, 0.74);
     --glass-edge: rgba(255, 255, 255, 0.09);
     --lift: 0 10px 34px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.055) inset;
     --panel: 0 0 0 1px rgba(255, 255, 255, 0.045);
@@ -1389,6 +1395,16 @@ h1 {
         </div>
 
         <div class="setup-body">
+          <section class="part">
+            <span class="label">What are you preparing for?</span>
+            <div class="choices" id="exam-choices" aria-label="Exams"></div>
+            <p class="sub">
+              Every concept the exam covers becomes a star — unlit until you
+              touch it, so you can see the whole of it from day one. The choice
+              is part of your log, so it is already true on your other devices.
+            </p>
+          </section>
+
           <section class="part">
             <span class="label">How should it talk to you?</span>
             <div class="choices" id="tone-choices" role="radiogroup"
@@ -2801,9 +2817,38 @@ function choice(group, value, label, detail, selected, onPick) {
 }
 
 /** The live state of the setup screen, so a save sends one whole routine. */
-const setup = { tone: "plain", days: [], hour: 19, minutes: 25, watching: false };
+const setup = {
+  tone: "plain",
+  days: [],
+  hour: 19,
+  minutes: 25,
+  watching: false,
+  exams: [],
+  chosen: [],
+};
 
 function renderSetup() {
+  // What you are preparing for, first, because everything below it is about
+  // how the companion behaves and this is about what the product is for. A
+  // reader with no exam has an empty roadmap and a census measured against
+  // the whole graph rather than their syllabus.
+  const exams = $("exam-choices");
+  exams.replaceChildren();
+  for (const exam of setup.exams) {
+    const on = setup.chosen.includes(exam.id);
+    const detail = exam.shares > 0
+      ? `${exam.concepts} concepts · shares ${exam.shares} with what you picked`
+      : `${exam.concepts} concepts`;
+    const button = choice(exams, exam.id, examName(exam.id), detail, on, async (picked) => {
+      setup.chosen = setup.chosen.includes(picked)
+        ? setup.chosen.filter((one) => one !== picked)
+        : [...setup.chosen, picked];
+      renderSetup();
+      await saveExams();
+    });
+    button.role = "switch";
+  }
+
   const tones = $("tone-choices");
   tones.replaceChildren();
   for (const [value, label, detail] of TONES) {
@@ -2849,6 +2894,28 @@ const TONE_SAMPLES = {
   warm: "“14 things are still waiting, one of them 31 days. No rush — but archiving what you will never read is allowed too.”",
   roast: "“14 unopened, oldest 31 days. At this point it is not a reading list, it is a museum.”",
 };
+
+/**
+ * The exam id, made readable.
+ *
+ * The core carries ids and nothing else - it renders nothing - and this popup
+ * does not read the content bundle, so upper-casing the id is the whole of
+ * what it honestly knows. The phone reads the bundle and shows "CAT Quant".
+ */
+function examName(id) {
+  return id.toUpperCase();
+}
+
+async function saveExams() {
+  const result = await ask("chooseExams", { wanted: setup.chosen });
+  if (result?.error) {
+    fault(`Could not save that: ${result.error}`);
+    return;
+  }
+  setup.exams = (await ask("exams")) ?? [];
+  renderSetup();
+  await refresh();
+}
 
 async function saveRoutine() {
   // Days off entirely is a legal answer and means "never speak first", but the
@@ -2979,6 +3046,10 @@ async function openSetup() {
   setup.minutes = routine.minutes ?? 25;
   setup.tone = routine.tone ?? "plain";
   setup.watching = Boolean(routine.watching);
+
+  const exams = await ask("exams");
+  setup.exams = Array.isArray(exams) ? exams : [];
+  setup.chosen = setup.exams.filter((exam) => exam.chosen).map((exam) => exam.id);
 
   $("routine-hour").value = String(setup.hour);
   $("routine-minutes").value = String(setup.minutes);

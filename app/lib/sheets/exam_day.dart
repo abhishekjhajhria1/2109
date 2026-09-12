@@ -167,7 +167,15 @@ class _ExamDaySheetState extends State<ExamDaySheet> {
         const SizedBox(height: 14),
         Row(
           children: [
-            for (final String letter in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+            for (final String letter in const [
+              'M',
+              'T',
+              'W',
+              'T',
+              'F',
+              'S',
+              'S',
+            ])
               Expanded(
                 child: Text(
                   letter,
@@ -204,7 +212,8 @@ class _ExamDaySheetState extends State<ExamDaySheet> {
                           // Comparing the whole date rather than the day
                           // number: the sheet can be paged, and October 12
                           // must not light up in November.
-                          chosen: chosen != null &&
+                          chosen:
+                              chosen != null &&
                               chosen.year == day.year &&
                               chosen.month == day.month &&
                               chosen.day == day.day,

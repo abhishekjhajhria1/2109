@@ -1,0 +1,67 @@
+# Every change, checked by a machine rather than by somebody remembering to.
+#
+# The carry-over doc's single biggest process gap was that four commands had to
+# pass before a change landed and nothing enforced it (WHAT-WE-ARE-BUILDING.md,
+# Part 14). This runs them on every push and pull request. ADR-0058.
+#
+# Not here, deliberately: the camera's golden comparison. Goldens are rendered
+# on Windows, and font rasterisation differs across platforms, so comparing
+# them on Linux would fail on anti-aliasing rather than on a real regression.
+
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    name: Rust core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Reads rust-toolchain.toml, so CI and a laptop build with one compiler.
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          components: rustfmt, clippy
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
+
+  app:
+    name: Flutter app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.6
+          channel: stable
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      # Collects every *_test.dart. The camera (test/shots/shots.dart) is named
+      # so that it is never collected — see the note at the top of this file.
+      - name: Test
+        run: flutter test
+
+  extension:
+    name: Extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Neither needs a build: the manifest against the code, and the palette
+      # held to the app's own tokens.
+      - name: Wiring
+        run: node extension/test/wiring.cjs
+      - name: Palette
+        run: node extension/test/palette.cjs

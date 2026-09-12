@@ -63,6 +63,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
@@ -71,11 +72,12 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/exam_day.dart';
+import '../sheets/note.dart';
 import '../sheets/notes.dart';
 import '../sheets/roadmaps.dart';
 import '../sheets/share.dart';
+import '../sheets/speak.dart';
 import '../shell/prefs.dart';
-import 'today.dart' show Census;
 
 /// The fourth destination. Present from day one, once an exam is chosen.
 class You extends StatelessWidget {
@@ -121,7 +123,8 @@ class You extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   SkyView(
-                    nodes: view.nodes,
+                    // The whole path, lit where the reader has been.
+                    nodes: view.sky,
                     tuning: SkyTuning.portrait,
                     style: SettingsHost.skyOf(context),
                     fadeBottom: true,
@@ -180,8 +183,25 @@ class You extends StatelessWidget {
                   // composed — and it sits directly under the picture it is
                   // counting, which is the only place it reads as a caption
                   // rather than as a scoreboard.
-                  Census(census: today.census),
-                  const SizedBox(height: 10),
+                  // The sky counted, as the same ruler Today stands on its
+                  // horizon (ADR-0054) — one tick per concept, so the two
+                  // screens state one quantity in one drawing.
+                  CensusTicks(census: today.census),
+                  const SizedBox(height: 9),
+                  LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints box) =>
+                        CensusLegend(
+                          census: today.census,
+                          per: Ticks.per(
+                            box.maxWidth,
+                            today.census.values.fold<int>(
+                              0,
+                              (int a, int b) => a + b,
+                            ),
+                          ),
+                        ),
+                  ),
+                  const SizedBox(height: 12),
                   Text(
                     _held(view.roadmap),
                     style: Typo.body.copyWith(color: p.inkSoft),
@@ -193,9 +213,10 @@ class You extends StatelessWidget {
                   // not earning it. This is what the space is for: the map as
                   // something that can leave the app, which is the only organic
                   // reach a product refusing streaks and badges is allowed.
-                  Panel(
+                  Ledger(
                     children: <Widget>[
                       AppRow(
+                        flat: true,
                         title: 'Share your map',
                         subtitle: 'Drawn on the phone · nothing uploaded',
                         onTap: () => showShareCard(context, view),
@@ -203,21 +224,15 @@ class You extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 34),
-                  // The permanent address for the writing half. Today carries
-                  // it too, under the queue, but Today is about a day and this
-                  // is where somebody looks for a thing they know they have.
+                  // **The address for the writing half.** It lived on Today
+                  // as well, under the queue, until the instrument pass
+                  // (ADR-0054) gave Today one object and moved everything that
+                  // is not about the day here — which is where somebody looks
+                  // for a thing they know they have.
                   const Heading('What you write'),
-                  Panel(
-                    children: <Widget>[
-                      AppRow(
-                        title: 'Notes',
-                        subtitle: view.notes.isEmpty
-                            ? 'Nothing written yet'
-                            : '${view.notes.length} '
-                                  '${view.notes.length == 1 ? "note" : "notes"}',
-                        onTap: () => showNotes(context),
-                      ),
-                    ],
+                  _Writing(
+                    key: const ValueKey<String>('what-you-write'),
+                    view: view,
                   ),
                   const SizedBox(height: 34),
                   // Everything the reader has told the app about their own life,
@@ -262,6 +277,13 @@ class You extends StatelessWidget {
                     child: _ToneChoice(tone: view.checkIn?.tone ?? 'plain'),
                   ),
                   const SizedBox(height: 34),
+                  // **What the app has noticed, beside the switches that stop
+                  // it** (ADR-0057): somebody who allowed watching is owed
+                  // what the watching found, on the same screen as the way to
+                  // turn it off.
+                  const Heading('How it learns'),
+                  _Learning(usage: view.usage),
+                  const SizedBox(height: 34),
                   const Heading('Your data'),
                   _Backup(opCount: view.opCount),
                   const SizedBox(height: 30),
@@ -299,6 +321,146 @@ class You extends StatelessWidget {
   }
 }
 
+/// Your own writing, and the way into it.
+///
+/// Draws even with nothing written, as one row that is a verb. **That is not a
+/// nag** — it is a place, stated once. Nothing counts up, nothing is due, and it
+/// says the same thing on the day after a long silence as it does on the day
+/// after an evening of writing.
+class _Writing extends StatelessWidget {
+  const _Writing({super.key, required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final List<NoteRow> recent = view.notes.take(2).toList(growable: false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (recent.isEmpty) ...[
+          Text(
+            'Anything you write stays on the phone, in your own log.',
+            style: Typo.caption.copyWith(color: p.inkFaint),
+          ),
+          const SizedBox(height: 10),
+        ],
+        Ledger(
+          children: [
+            for (final NoteRow note in recent)
+              AppRow(
+                flat: true,
+                title: note.name,
+                subtitle: note.isBlank
+                    ? 'Empty'
+                    : '${note.words} ${note.words == 1 ? "word" : "words"}',
+                onTap: () => showNote(context, note.id),
+              ),
+            AppRow(
+              flat: true,
+              title: view.notes.isEmpty ? 'Write something' : 'All notes',
+              subtitle: _about(view),
+              onTap: () => showNotes(context),
+            ),
+            // **The one thing a phone can do that a browser cannot.** Typing on
+            // a phone is bad enough to lose a thought on the way to the
+            // keyboard, and a thought spoken lands in the syllabus before the
+            // sentence is finished. See `sheets/speak.dart`.
+            AppRow(
+              flat: true,
+              title: 'Say it instead',
+              subtitle: 'Held on the phone · nothing kept until you say so',
+              onTap: () => showSpeak(context),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Counts, never a percentage — and the unwritten names are named as an
+  /// opportunity rather than as a debt: they are notes the reader already
+  /// decided should exist, by linking to them.
+  static String _about(CoreView view) {
+    if (view.notes.isEmpty) return 'A blank page';
+    final int written = view.notes.length;
+    final String kept = '$written ${written == 1 ? "note" : "notes"}';
+    if (view.wanted.isEmpty) return kept;
+    return '$kept · ${view.wanted.length} linked to, not written';
+  }
+}
+
+/// The two switches over how the app learns, and what it has concluded.
+///
+/// - **Noticing** is a consent (ADR-0057): off until the reader said yes, and
+///   switching it off makes the core forget what it had concluded.
+/// - **Adapting** is a preference (ADR-0056): on until switched off, and off
+///   returns the plain plan — the one anybody starting today would get.
+///
+/// The receipt is the core's sentences, drawn as they arrive. Absent for
+/// somebody who said no; one plain line for somebody who said yes and for whom
+/// nothing has its evidence yet.
+class _Learning extends StatelessWidget {
+  const _Learning({required this.usage});
+
+  final UsageView usage;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Field(
+          label: 'Notice how I study',
+          note:
+              'The pause before you check an answer, where you stop, what you '
+              'open. Kept on this phone.',
+          child: Segmented<bool>(
+            options: const <bool>[true, false],
+            selected: usage.observing,
+            label: (bool on) => on ? 'On' : 'Off',
+            onChanged: (bool on) => CoreHost.actOn(
+              context,
+            ).act((brain) => brain.allowObserving(on, DateTime.now())),
+          ),
+        ),
+        if (usage.observing) ...[
+          const SizedBox(height: 12),
+          if (usage.noticed.isEmpty)
+            Text(
+              'Nothing concluded yet.',
+              style: Typo.sub.copyWith(color: p.inkSoft),
+            )
+          else
+            for (final String line in usage.noticed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(line, style: Typo.sub.copyWith(color: p.ink)),
+              ),
+        ],
+        const SizedBox(height: 16),
+        _Field(
+          label: 'Adapt to how I study',
+          note:
+              'Off gives the plain plan — the same one anybody starting today '
+              'would get.',
+          child: Segmented<bool>(
+            options: const <bool>[true, false],
+            selected: usage.adapting,
+            label: (bool on) => on ? 'On' : 'Off',
+            onChanged: (bool on) => CoreHost.actOn(
+              context,
+            ).act((brain) => brain.allowAdapting(on, DateTime.now())),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// One labelled control.
 ///
 /// **A segmented picker with no caption is a puzzle**, and this screen had six
@@ -333,7 +495,7 @@ class _Field extends StatelessWidget {
           padding: EdgeInsets.only(left: 4, bottom: 7 * k),
           child: Text(
             label.toUpperCase(),
-            style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 1.2),
+            style: Typo.section.copyWith(color: p.inkFaint),
           ),
         ),
         child,
@@ -534,9 +696,10 @@ class _ExamDay extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Panel(
+        Ledger(
           children: [
             AppRow(
+              flat: true,
               title: 'Exam day',
               subtitle: day == null
                   ? 'Not set'
@@ -634,17 +797,24 @@ class _DayChip extends StatelessWidget {
           constraints: BoxConstraints(
             minHeight: (M.touch - 6) * drawScale(context),
           ),
+          // **A ring, never a fill** (ADR-0058). Chosen is an ink ring and an
+          // ink letter; not chosen is a hairline and a faint one. Shape and
+          // weight carry the state, so it survives greyscale (I-35), and a row
+          // of seven filled pills is no longer the heaviest thing on the page.
           decoration: BoxDecoration(
-            color: on ? p.surfaceSunk : p.surface,
             borderRadius: BorderRadius.circular(R.chip),
-            border: on
-                ? Border.all(color: p.inkFaint, width: M.hair * 2)
-                : (p.isDark ? Border.all(color: p.rule, width: M.hair) : null),
+            border: Border.all(
+              color: on ? p.ink : p.rule,
+              width: on ? 1.5 : M.hair * 2,
+            ),
           ),
           child: Text(
             letter,
             maxLines: 1,
-            style: Typo.label.copyWith(color: on ? p.ink : p.inkFaint),
+            style: weighted(
+              Typo.label,
+              on ? 600 : 500,
+            ).copyWith(color: on ? p.ink : p.inkFaint),
           ),
         ),
       ),
@@ -721,9 +891,10 @@ class _BackupState extends State<_Backup> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Panel(
+        Ledger(
           children: [
             AppRow(
+              flat: true,
               title: _busy ? 'Saving…' : 'Save a backup',
               // The op count is the honest measure of what a backup contains:
               // the log *is* the history, so this is the whole of it.
@@ -785,29 +956,25 @@ class _Arrived extends StatelessWidget {
             style: Typo.body.copyWith(color: Skin.of(context).inkSoft),
           )
         else
-          Panel(
+          Ledger(
             children: [
-              for (int i = 0; i < arrived.length; i++) ...[
-                if (i > 0)
-                  RowRule(inset: RowRule.forRow(context, hasTile: false)),
+              for (final LadderRung rung in arrived)
                 AppRow(
-                  title: _featureName(arrived[i].feature),
-                  subtitle: _receipt(arrived[i]),
-                  // A receipt is read, not followed. No chevron, no tap — the
+                  flat: true,
+                  title: _featureName(rung.feature),
+                  subtitle: _receipt(rung),
+                  // A receipt is read, not followed. No arrow, no tap — the
                   // feature already lives wherever it lives.
                   chevron: false,
                 ),
-              ],
-              if (anyWaiting) ...[
-                if (arrived.isNotEmpty)
-                  RowRule(inset: RowRule.forRow(context, hasTile: false)),
+              if (anyWaiting)
                 AppRow(
+                  flat: true,
                   title: 'Turn everything on',
                   subtitle: 'Reveal every feature now, without waiting for it.',
                   chevron: false,
                   onTap: () => _enableAll(context),
                 ),
-              ],
             ],
           ),
       ],
@@ -901,9 +1068,10 @@ class _Roadmaps extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const Heading('Roadmaps'),
-        Panel(
+        Ledger(
           children: <Widget>[
             AppRow(
+              flat: true,
               title: names.isEmpty ? 'Nothing chosen' : names.join(' · '),
               // The count is the *other* roadmaps, not all of them: the row
               // above already names what is chosen, and "37 more" is the number
@@ -1023,6 +1191,7 @@ class _Kept extends StatelessWidget {
             // single line at 200% type - the row is where a long sentence gets
             // silently eaten.
             AppRow(
+              flat: true,
               title: 'Drop ${_named[day] ?? day}',
               subtitle: 'Never once managed, in four weeks',
               onTap: () => _drop(context, day),

@@ -38,6 +38,7 @@ import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/note.dart';
 import 'package:constellation/sheets/notes.dart';
+import 'package:constellation/sheets/roadmaps.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/shell.dart';
@@ -107,6 +108,9 @@ void main() {
                 // would be a photograph of a different screen — and their
                 // lengths are exactly what decides whether the row wraps.
                 blurbs: (String id) => _shippedBlurbs()[id] ?? '',
+                // Each sigil from the roadmap's real concepts, off disk.
+                concepts: (String id) =>
+                    _shippedWorld().syllabi[id] ?? const <String>[],
                 onChoose: (_) {},
               ),
             ),
@@ -148,7 +152,10 @@ void main() {
       outlook: Outlook.parse(
         '{"has_date":true,"day_ms":1793491200000,"days_left":38.0,'
         '"holding":14,"at_risk":12,"cold":6,"untouched":17,"covered":0.42,'
-        '"at_risk_weight":0.19}',
+        '"at_risk_weight":0.19,"curve":[{"days":0.0,"holding":26},'
+        '{"days":6.3,"holding":24},{"days":12.7,"holding":21},'
+        '{"days":19.0,"holding":19},{"days":25.3,"holding":17},'
+        '{"days":31.7,"holding":15},{"days":38.0,"holding":14}]}',
       ),
       // **The sentence this product exists to say**, in the shape
       // `brain_diagnose` answers. Photographed because it is the highest-stakes
@@ -164,6 +171,9 @@ void main() {
       library: LibraryView.parse('{}'),
       examNames: _examNames,
       examGroups: _examGroups,
+      // The shipped content, so the hero draws the reader's whole path as it
+      // does on a phone (ADR-0058) rather than only the three stars touched.
+      territory: _shippedWorld(),
     );
 
     for (final Phone phone in phones) {
@@ -177,8 +187,14 @@ void main() {
             name: 'today',
             child: Shell(
               destinations: const [Dest.today, Dest.path, Dest.you],
-              build: (BuildContext context, Dest dest) =>
-                  Today(view: view, onOpenMap: () {}, onReview: () {}),
+              build: (BuildContext context, Dest dest) => Today(
+                view: view,
+                onOpenMap: () {},
+                onReview: () {},
+                // Fixed, or the eyebrow's date makes a golden that fails
+                // every morning.
+                now: DateTime(2026, 9, 10),
+              ),
             ),
           );
         }
@@ -232,7 +248,8 @@ void main() {
         name: 'stars',
         child: SettingsHost(child: Atlas(view: view)),
         drive: (WidgetTester t) async {
-          await t.tap(find.text('Stars'));
+          // The switch names both lenses now (ADR-0058); tap the one behind.
+          await t.tap(find.textContaining('STARS'));
           await t.pump(const Duration(milliseconds: 120));
         },
       );
@@ -293,7 +310,10 @@ void main() {
       // mirror is a screen and a half below the fold. A golden of the part of
       // the page that was already fine proves nothing.
       drive: (WidgetTester t) async {
-        await t.scrollUntilVisible(find.text('kept, over the last four weeks'), 300);
+        await t.scrollUntilVisible(
+          find.text('kept, over the last four weeks'),
+          300,
+        );
       },
     );
   });
@@ -413,7 +433,10 @@ void main() {
         name: 'path-horizon',
         child: PathScreen(view: view),
         drive: (WidgetTester t) async {
-          await t.scrollUntilVisible(find.text('WAITING ON SOMETHING · 26'), 300);
+          await t.scrollUntilVisible(
+            find.text('WAITING ON SOMETHING · 26'),
+            300,
+          );
         },
       );
     }
@@ -437,8 +460,15 @@ void main() {
     );
     final List<MapNode> sky = _fullSky(_weekView(weekIn));
 
-    Widget session(List<DueCard> cards) =>
-        Review(previewCards: cards, previewTitles: titles, previewNodes: sky);
+    final Territory world = _shippedWorld();
+    Widget session(List<DueCard> cards) => Review(
+      previewCards: cards,
+      previewTitles: titles,
+      previewNodes: sky,
+      // The shipped graph, so the neighbourhood above each question is the
+      // one the map would draw for it.
+      previewWorld: world,
+    );
 
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
@@ -498,6 +528,263 @@ void main() {
       );
     }
   });
+
+  testWidgets('following, adapting and observing', (WidgetTester tester) async {
+    // **The states ADR-0055 to 0057 added, which nothing photographed.** Each is
+    // reached the way a reader reaches it — the ask by pressing Start, the run
+    // pause by grading, You's receipt by scrolling — never constructed in the
+    // state it would be in afterwards.
+    final Territory world = _shippedWorld();
+    final CoreView base = _weekView(weekIn, territory: world);
+    final CoreView two = _twoPaths(base, world, weekIn);
+
+    // The first-start question: one path followed, Start pressed.
+    final List<ExamStanding> chosen = <ExamStanding>[
+      for (final ExamStanding e in ExamStanding.parseAll(
+        jsonEncode(dayOne['exams']),
+      ))
+        ExamStanding(
+          id: e.id,
+          concepts: e.concepts,
+          chosen: e.id == 'gmat',
+          shares: e.shares,
+        ),
+    ];
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, true, 2.0),
+        ]) {
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'ask',
+        child: Shell(
+          destinations: const [Dest.today],
+          build: (BuildContext context, Dest dest) => Arrival(
+            exams: chosen,
+            names: (String id) => _examNames[id] ?? id,
+            groups: (String id) => _examGroups[id] ?? 'More',
+            blurbs: (String id) => _shippedBlurbs()[id] ?? '',
+            concepts: (String id) => world.syllabi[id] ?? const <String>[],
+            inScope: 41,
+            onChoose: (_) {},
+            onStart: (_) {},
+          ),
+        ),
+        drive: (WidgetTester t) => t.tap(find.text('Start with 1 path')),
+      );
+    }
+
+    for (final bool dark in [false, true]) {
+      // Path for somebody on two paths: a track each, chips, a tag per step.
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'path-two',
+        child: PathScreen(view: two),
+      );
+      // Today for the same reader: the lead path in the core's sentence, the
+      // tag on each Next row, and a review offered as a run.
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'today-two',
+        child: Shell(
+          destinations: const [Dest.today, Dest.path, Dest.you],
+          build: (BuildContext context, Dest dest) => Today(
+            view: two,
+            onOpenMap: () {},
+            onReview: () {},
+            now: DateTime(2026, 9, 10),
+          ),
+        ),
+        drive: (WidgetTester t) async {
+          await t.scrollUntilVisible(find.text('NEXT'), 300);
+        },
+      );
+      // The pause at the end of a run of three, reached by grading three.
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'review-run',
+        child: Review(
+          previewCards: DueCard.parseAll(jsonEncode(weekIn['dueCards'])),
+          previewTitles: parseTitles(jsonEncode(weekIn['titles'])),
+          previewNodes: _fullSky(base),
+          previewWorld: world,
+          run: 3,
+        ),
+        drive: (WidgetTester t) async {
+          for (int i = 0; i < 3; i++) {
+            await t.tap(find.text('Show answer'));
+            await t.pumpAndSettle();
+            await t.tap(find.text('Good'));
+            await t.pumpAndSettle();
+          }
+        },
+      );
+      // You, scrolled to the switches and the receipt beside them.
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'you-learning',
+        child: SettingsHost(
+          child: You(
+            view: _weekView(
+              weekIn,
+              territory: world,
+              usage: const UsageView(
+                observing: true,
+                adapting: true,
+                // In the core's own wording (`Session::noticed`), stood in
+                // because the fixture log was written before observing
+                // existed.
+                noticed: <String>[
+                  'You usually put a review down after about 14 cards, so '
+                      'reviews are offered in runs that size.',
+                  'You pause about 9 seconds before checking Factors and '
+                      'multiples, longer than on anything else.',
+                ],
+                sitting: 14,
+              ),
+            ),
+          ),
+        ),
+        drive: (WidgetTester t) async {
+          await t.scrollUntilVisible(find.text('HOW IT LEARNS'), 300);
+          await t.drag(find.byType(CustomScrollView), const Offset(0, -260));
+        },
+      );
+      // The roadmap sheet: sigils lit where the reader already holds concepts,
+      // a ring on the one followed, overlaps as readouts.
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'roadmaps',
+        child: SettingsHost(
+          child: Padding(
+            padding: EdgeInsets.only(top: phones.first.top + 20),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: RoadmapsSheet(
+                view: _weekView(
+                  weekIn,
+                  territory: world,
+                  nodes: _fullSky(base),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+  });
+}
+
+/// The week-in reader, following GRE Quant as well as GMAT Focus.
+///
+/// **Stood in on this side, and said so**: the fixture log follows one path. The
+/// steps are the core's own roadmap for it; which path wants each step is
+/// membership in each syllabus as the shipped content authors it; each path's
+/// standing is counted over the same steps at the core's temperatures. What the
+/// camera checks here is the layout of a second path, not the numbers.
+CoreView _twoPaths(
+  CoreView base,
+  Territory world,
+  Map<String, dynamic> weekIn,
+) {
+  final Set<String> gmat = (world.syllabi['gmat'] ?? const <String>[]).toSet();
+  final Set<String> gre = (world.syllabi['gre'] ?? const <String>[]).toSet();
+  List<RoadmapEntry> tag(List<RoadmapEntry> steps) => <RoadmapEntry>[
+    for (final RoadmapEntry e in steps)
+      RoadmapEntry(
+        concept: e.concept,
+        heat: e.heat,
+        unlocks: e.unlocks,
+        blockedBy: e.blockedBy,
+        weight: e.weight,
+        paths: <String>[
+          if (gmat.contains(e.concept)) 'gmat',
+          if (gre.contains(e.concept)) 'gre',
+        ],
+      ),
+  ];
+  final RoadmapView r = base.roadmap;
+  final List<RoadmapEntry> all = <RoadmapEntry>[
+    ...r.slipping,
+    ...r.ready,
+    ...r.blocked,
+  ];
+  PathStanding standing(String exam, Set<String> syllabus, int? goalDays) {
+    final Iterable<RoadmapEntry> mine = all.where(
+      (RoadmapEntry e) => syllabus.contains(e.concept),
+    );
+    return PathStanding(
+      exam: exam,
+      total: syllabus.length,
+      lit: mine.where((RoadmapEntry e) => e.heat != Heat.unlit).length,
+      held: mine.where((RoadmapEntry e) => e.heat == Heat.mastered).length,
+      due: 0,
+      daysIdle: null,
+      goal: goalDays == null
+          ? null
+          : DateTime(2026, 9, 10).add(Duration(days: goalDays)),
+    );
+  }
+
+  final Map<String, dynamic> today = <String, dynamic>{
+    ...(weekIn['today'] as Map<String, dynamic>),
+    'exams': <String>['gmat', 'gre'],
+    'mix': <String, String>{
+      'lead': 'gre',
+      'said':
+          'Mostly GRE Quant today: its exam is 38 days out, and GMAT Focus '
+          'has no date.',
+    },
+    'sitting': 14,
+  };
+  return CoreView(
+    today: TodayView.parse(jsonEncode(today)),
+    exams: base.exams,
+    nodes: _fullSky(base),
+    roadmap: RoadmapView(
+      slipping: tag(r.slipping),
+      ready: tag(r.ready),
+      blocked: tag(r.blocked),
+      mastery: r.mastery,
+      total: gmat.union(gre).length,
+      exams: const <String>['gmat', 'gre'],
+      paths: <PathStanding>[
+        standing('gmat', gmat, null),
+        standing('gre', gre, 38),
+      ],
+    ),
+    ladder: base.ladder,
+    titles: base.titles,
+    routine: base.routine,
+    kept: base.kept,
+    checkIn: null,
+    outlook: null,
+    opCount: base.opCount,
+    library: base.library,
+    examNames: _examNames,
+    examGroups: _examGroups,
+    territory: world,
+  );
 }
 
 /// What the shipped bundles call each exam, for a camera that cannot read them.
@@ -584,18 +871,15 @@ Map<String, String> _shippedBlurbs() => _shipped().blurbs;
 /// the core answers every one of them; here the bundle is the same source.
 Map<String, String> _shippedTitles() => _shipped().titles;
 
-({
-  Territory world,
-  Map<String, String> titles,
-  Map<String, String> blurbs,
-})
+({Territory world, Map<String, String> titles, Map<String, String> blurbs})
 _shipped() {
   final List<Object?> concepts = <Object?>[];
   final List<Object?> edges = <Object?>[];
   final List<Object?> exams = <Object?>[];
-  for (final FileSystemEntity file in Directory('content').listSync()..sort(
-    (FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path),
-  )) {
+  for (final FileSystemEntity file
+      in Directory('content').listSync()..sort(
+        (FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path),
+      )) {
     if (file is! File || !file.path.endsWith('.json')) continue;
     final Object? parsed = jsonDecode(file.readAsStringSync());
     if (parsed is! Map<String, dynamic>) continue;
@@ -644,40 +928,41 @@ CoreView _weekView(
   Territory territory = Territory.empty,
   List<NoteRow> notes = const <NoteRow>[],
   List<String> wanted = const <String>[],
-}) =>
-    CoreView(
-      today: TodayView.parse(jsonEncode(weekIn['today'])),
-      exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
-      nodes: nodes ?? MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),
-      roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
-      ladder: LadderRung.parseAll(jsonEncode(weekIn['ladder'])),
-      titles: <String, String>{
-        ..._shippedTitles(),
-        ...parseTitles(jsonEncode(weekIn['titles'])),
-      },
-      // **A promise with four weeks behind it**, one weekday of which has
-      // never once been managed. This is what the You camera shoots, and it is
-      // the state worth photographing: the only place in the app that measures
-      // the reader, and the only place where wording it wrong turns a mirror
-      // into a scold. The unpromised state is shot by `today` above.
-      routine: RoutineView.parse(
-        '{"days":["mon","wed"],"hour":19,"minutes":20,"set":true}',
-      ),
-      kept: KeptView.parse(
-        '{"asked":8,"kept":4,"never":["wed"],'
-        '"by_day":[{"day":"mon","asked":4,"kept":4},'
-        '{"day":"wed","asked":4,"kept":0}]}',
-      ),
-      checkIn: null,
-      outlook: null,
-      opCount: 12,
-      library: LibraryView.parse('{}'),
-      examNames: _examNames,
-      examGroups: _examGroups,
-      territory: territory,
-      notes: notes,
-      wanted: wanted,
-    );
+  UsageView usage = UsageView.none,
+}) => CoreView(
+  usage: usage,
+  today: TodayView.parse(jsonEncode(weekIn['today'])),
+  exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
+  nodes: nodes ?? MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),
+  roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
+  ladder: LadderRung.parseAll(jsonEncode(weekIn['ladder'])),
+  titles: <String, String>{
+    ..._shippedTitles(),
+    ...parseTitles(jsonEncode(weekIn['titles'])),
+  },
+  // **A promise with four weeks behind it**, one weekday of which has
+  // never once been managed. This is what the You camera shoots, and it is
+  // the state worth photographing: the only place in the app that measures
+  // the reader, and the only place where wording it wrong turns a mirror
+  // into a scold. The unpromised state is shot by `today` above.
+  routine: RoutineView.parse(
+    '{"days":["mon","wed"],"hour":19,"minutes":20,"set":true}',
+  ),
+  kept: KeptView.parse(
+    '{"asked":8,"kept":4,"never":["wed"],'
+    '"by_day":[{"day":"mon","asked":4,"kept":4},'
+    '{"day":"wed","asked":4,"kept":0}]}',
+  ),
+  checkIn: null,
+  outlook: null,
+  opCount: 12,
+  library: LibraryView.parse('{}'),
+  examNames: _examNames,
+  examGroups: _examGroups,
+  territory: territory,
+  notes: notes,
+  wanted: wanted,
+);
 
 /// Every concept in scope as a star, at the temperature the core reports for it,
 /// so the Map preview shows the true early-game shape — a field of unlit stars

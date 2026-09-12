@@ -215,6 +215,21 @@ pub enum OpKind {
         grade: Grade,
         /// How long the answer took, for later difficulty analysis.
         took_ms: u32,
+        /// How long the question was on screen before the answer was revealed.
+        ///
+        /// Hesitation: the pause before somebody checks. A fast *Good* and a
+        /// slow *Good* are different evidence about the same card. Recorded
+        /// only once the reader allowed observing ([`OpKind::ObservingAllowed`]),
+        /// so `None` for every review before that and for every reader who said
+        /// no - and absent from the stored JSON rather than `null`, so an op
+        /// written before this field existed is byte-identical to one written
+        /// after it without the observation. ADR-0057.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        revealed_ms: Option<u32>,
+        /// Whether the answer was said aloud or tapped. Same consent, same
+        /// absence. ADR-0057.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        via: Option<AnswerVia>,
     },
     /// A card was taken out of rotation without being deleted.
     CardSuspended {
@@ -304,6 +319,34 @@ pub enum OpKind {
         /// Whether the companion may use them.
         granted: bool,
     },
+    /// The user allowed, or withdrew, the app noticing how they study.
+    ///
+    /// **Separate from [`OpKind::WatchingAllowed`] on purpose.** That grant is
+    /// about signals from outside the app - screen time, other apps - which
+    /// also need a system permission. This one is about the app's own screens:
+    /// the pause before a reveal, where a review was put down, which places are
+    /// opened, whether answers are said aloud. Asked on first start, off until
+    /// then, and withdrawing it makes the core forget what it concluded.
+    /// Folding one grant into the other would mean that saying yes to the
+    /// modest question also said yes to the invasive one. ADR-0057.
+    ObservingAllowed {
+        /// Whether the app may notice.
+        granted: bool,
+    },
+    /// The user switched the app's adaptations to how they study on or off.
+    ///
+    /// **A preference, not a consent**, and so it defaults the other way from
+    /// [`OpKind::ObservingAllowed`]: with no op the adaptations are on, because
+    /// each is a fold over the log the reader already has, is silent until it
+    /// has evidence, and says why in a sentence (ADR-0056). `false` returns the
+    /// plain plan - no lead path, no pacing of new concepts, no sized runs -
+    /// and changes nothing that is true, only what is offered first. In the log
+    /// rather than on one phone, so the extension and a second phone offer the
+    /// same plan.
+    AdaptingAllowed {
+        /// Whether the plan may adapt.
+        granted: bool,
+    },
     /// The user took the companion up on something it offered.
     ///
     /// The only feedback signal in the system, and it is deliberately not a
@@ -368,6 +411,24 @@ pub enum OpKind {
     SessionStarted,
     /// The user put it down.
     SessionEnded,
+    /// A place in the app was opened. Recorded only while observing is
+    /// allowed, and refused at the boundary otherwise. ADR-0057.
+    PlaceVisited {
+        /// Which place.
+        place: Place,
+    },
+    /// A review was put down before its queue ran out.
+    ///
+    /// Where somebody stops is the most honest measure of how long a session
+    /// should be - better than any number the app could choose. Recorded only
+    /// while observing is allowed. A review that ran to the end is not one of
+    /// these. ADR-0057.
+    ReviewLeft {
+        /// Cards answered before putting it down.
+        answered: u32,
+        /// Cards still in the queue. Never zero.
+        left: u32,
+    },
 
     // ---- Metering ----
     /// An AI call was made on this user's behalf.
@@ -452,7 +513,9 @@ impl OpKind {
             | OpKind::GoalSet { .. }
             | OpKind::RoutineSet { .. }
             | OpKind::ToneChosen { .. }
-            | OpKind::WatchingAllowed { .. } => Category::Intent,
+            | OpKind::WatchingAllowed { .. }
+            | OpKind::ObservingAllowed { .. }
+            | OpKind::AdaptingAllowed { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
@@ -464,7 +527,10 @@ impl OpKind {
             | OpKind::PartnerReleased { .. }
             | OpKind::SharingAllowed { .. } => Category::Company,
 
-            OpKind::SessionStarted | OpKind::SessionEnded => Category::Activity,
+            OpKind::SessionStarted
+            | OpKind::SessionEnded
+            | OpKind::PlaceVisited { .. }
+            | OpKind::ReviewLeft { .. } => Category::Activity,
 
             OpKind::AiCallMade { .. } => Category::Metering,
         }
@@ -650,6 +716,45 @@ pub enum Feature {
     FreeRecall,
     /// What a second exam shares with the first.
     OverlapView,
+}
+
+/// A place in the app, as far as observing is concerned. ADR-0057.
+///
+/// Coarse on purpose. "Which sheet, scrolled how far" is a record of somebody's
+/// evening; "they open the map most days" is a fact the app can act on.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Place {
+    /// What to do right now.
+    Today,
+    /// The syllabus as a spine.
+    Path,
+    /// The sky.
+    Map,
+    /// The person and the switches.
+    You,
+    /// A review session.
+    Review,
+    /// Everything saved.
+    Library,
+    /// The list of notes.
+    Notes,
+    /// The list of roadmaps.
+    Roadmaps,
+    /// One concept's page.
+    Concept,
+    /// One note, open.
+    Note,
+}
+
+/// How an answer was given. ADR-0057.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AnswerVia {
+    /// Revealed and graded by touch.
+    Tap,
+    /// Said aloud first, then graded.
+    Voice,
 }
 
 /// A day of the week, in the user's own life.

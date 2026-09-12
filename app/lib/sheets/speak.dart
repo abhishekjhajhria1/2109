@@ -35,7 +35,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/speech.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
@@ -214,20 +214,17 @@ class _SpeakSheetState extends State<SpeakSheet> {
             capitalization: TextCapitalization.sentences,
           ),
           const SizedBox(height: 14),
-          Panel(
+          Ledger(
             children: <Widget>[
               AppRow(
+                flat: true,
                 title: 'Keep it',
                 subtitle: 'Saved as a note you can link to',
-                leading: Tile(
-                  spec: Glyphs.note,
-                  color: p.of(Temperature.encoded),
-                ),
                 onTap: _keep,
                 chevron: false,
               ),
-              RowRule(inset: RowRule.forRow(context, hasTile: true)),
               AppRow(
+                flat: true,
                 title: 'Throw it away',
                 onTap: () {
                   _readBack = false;
@@ -248,20 +245,14 @@ class _SpeakSheetState extends State<SpeakSheet> {
         if (_named.isNotEmpty) ...<Widget>[
           const SizedBox(height: 26),
           const Heading('You mentioned'),
-          Panel(
+          Ledger(
             children: <Widget>[
-              for (int i = 0; i < _named.length; i++) ...<Widget>[
-                if (i > 0)
-                  RowRule(inset: RowRule.forRow(context, hasTile: true)),
+              for (final Touched named in _named)
                 AppRow(
-                  title: _named[i].title,
-                  leading: Tile(
-                    spec: Glyphs.map,
-                    color: p.of(Temperature.seen),
-                  ),
-                  onTap: () => showConcept(context, _named[i].concept),
+                  flat: true,
+                  title: named.title,
+                  onTap: () => showConcept(context, named.concept),
                 ),
-              ],
             ],
           ),
         ],

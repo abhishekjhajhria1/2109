@@ -132,6 +132,54 @@ void main() {
     expect(chose, 'dsa', reason: 'the op carries the id the content authored');
   });
 
+  testWidgets('following a path offers to start, and starting asks once', (
+    WidgetTester tester,
+  ) async {
+    // ADR-0055 and ADR-0057 on one screen: a followed row says so, the capsule
+    // says how much has been taken on, and pressing it asks the first-start
+    // question — recording nothing until the reader answers.
+    bool? answered;
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Chrome(
+          palette: Palette.dark,
+          child: Arrival(
+            exams: ExamStanding.parseAll(
+              _examsJson().replaceFirst(
+                '"id":"gmat","concepts":41,"chosen":false',
+                '"id":"gmat","concepts":41,"chosen":true',
+              ),
+            ),
+            names: (String id) => _names[id] ?? id,
+            groups: (String id) => _groups[id] ?? 'More',
+            blurbs: (String id) => _blurbs[id] ?? '',
+            onChoose: (_) {},
+            inScope: 41,
+            onStart: (bool yes) => answered = yes,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('FOLLOWING'), findsOneWidget);
+    expect(find.text('FOLLOWING 1 · 41 CONCEPTS'), findsOneWidget);
+
+    await tester.tap(find.text('Start with 1 path'));
+    await tester.pump();
+    expect(find.text('Let it learn from how you study?'), findsOneWidget);
+    expect(answered, isNull, reason: 'nothing is recorded before an answer');
+
+    await tester.tap(find.text('Not now'));
+    await tester.pump();
+    expect(answered, isFalse, reason: 'a "not now" is recorded as a decision');
+  });
+
   testWidgets('the blurbs survive 200% type on the narrow phone', (
     WidgetTester tester,
   ) async {

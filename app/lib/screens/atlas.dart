@@ -299,8 +299,11 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
       seen = seen == null ? dot : seen.expandToInclude(dot);
     }
     // One lit place is a point, not a neighbourhood, and framing to it would
-    // zoom to the maximum on a single dot.
-    if (seen == null || count < 2) return null;
+    // zoom to the maximum on a single dot. Too early for a neighbourhood, the
+    // map opens on the reader's **path** instead (ADR-0058) — the whole world
+    // at arrival zoom was an unlabelled grey shape with one dot in it, which is
+    // the first impression of this screen for everybody in their first week.
+    if (seen == null || count < 2) return _path();
     // Room around it, and a generous floor on that room. A reader with three
     // lit places has a neighbourhood the size of a full stop, and framing to it
     // would open the map at maximum magnification on three dots with nothing
@@ -308,6 +311,25 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
     // the names, far enough that what is *next* is already on screen, which is
     // the whole reason to open here rather than on the whole world.
     return seen.inflate(math.max(250, math.max(seen.width, seen.height) * 0.6));
+  }
+
+  /// Where the roadmaps the reader follows lie, or null with none followed —
+  /// and then the whole world is the honest opening.
+  Rect? _path() {
+    final Territory t = _territory;
+    final Chart chart = _chartFor;
+    Rect? path;
+    for (final String exam in widget.view.today.exams) {
+      for (final String id in t.syllabi[exam] ?? const <String>[]) {
+        final int? at = t.indexOf[id];
+        if (at == null) continue;
+        final Rect dot = Rect.fromCircle(center: chart.at(at), radius: 1);
+        path = path == null ? dot : path.expandToInclude(dot);
+      }
+    }
+    // A little room past the outermost place, so the coastline is on screen
+    // and the path reads as a region rather than as a crop.
+    return path?.inflate(math.max(80, path.shortestSide * 0.12));
   }
 
   /// How much of the top and the bottom the chrome covers.
@@ -865,8 +887,8 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
                     style: Typo.hero(context).copyWith(color: p.ink),
                   ),
                 ),
-                _Chip(
-                  label: _lens.other.label,
+                _LensSwitch(
+                  current: _lens,
                   onTap: () => setState(() {
                     _lens = _lens.other;
                     _spin = 0;
@@ -1172,36 +1194,57 @@ class _Glass extends StatelessWidget {
   }
 }
 
-/// A small opaque button on the title strip.
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.onTap});
+/// The two lenses, as a readout on the title strip (ADR-0058).
+///
+/// It was a white filled pill naming the *other* lens — the one filled object on
+/// a screen whose filled objects should be the lit places, and a label that
+/// said where you could go without saying where you were. Now both are named in
+/// the instrument voice, the one in front in ink and the other faint, and the
+/// whole readout is the target: one tap swaps them.
+class _LensSwitch extends StatelessWidget {
+  const _LensSwitch({required this.current, required this.onTap});
 
-  final String label;
+  final Lens current;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     final double k = drawScale(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        constraints: BoxConstraints(
-          minHeight: M.touch * k,
-          minWidth: M.touch * k,
-        ),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(R.chip),
-          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          style: Typo.label.copyWith(color: p.ink),
+    return Semantics(
+      button: true,
+      label:
+          'Showing ${current.label.toLowerCase()}. '
+          'Switch to ${current.other.label.toLowerCase()}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: M.touch * k),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          alignment: Alignment.center,
+          child: Text.rich(
+            TextSpan(
+              children: <InlineSpan>[
+                for (final Lens lens in Lens.values) ...<InlineSpan>[
+                  if (lens != Lens.values.first)
+                    TextSpan(
+                      text: '  ·  ',
+                      style: TextStyle(color: p.inkFaint),
+                    ),
+                  TextSpan(
+                    text: lens.label.toUpperCase(),
+                    style: TextStyle(
+                      color: lens == current ? p.ink : p.inkFaint,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            maxLines: 1,
+            style: Typo.section,
+          ),
         ),
       ),
     );
@@ -1227,16 +1270,21 @@ class _Ways extends StatelessWidget {
     final Palette p = Skin.of(context);
     return _Glass(
       children: <Widget>[
-        AppRow(
-          title: saved == 0 ? 'Nothing saved yet' : 'Saved',
-          subtitle: saved == 0
-              ? 'Things you save while reading arrive here'
-              : '$saved in the library',
-          fill: const Color(0x00000000),
-          fillDown: p.surfaceHover.withValues(alpha: 0.55),
-          onTap: () => showLibrary(context),
-        ),
-        RowRule(inset: RowRule.forRow(context, hasTile: false)),
+        // **Absent until something is saved.** "Nothing saved yet" was a row
+        // of glass floating over the reader's own map to announce a hole — the
+        // map is the thing on this screen, and a door to an empty room is not
+        // worth the ground it covers. Saving happens in the browser, and the
+        // library sheet says so the first time there is a reason to open it.
+        if (saved > 0) ...<Widget>[
+          AppRow(
+            title: 'Saved',
+            subtitle: '$saved in the library',
+            fill: const Color(0x00000000),
+            fillDown: p.surfaceHover.withValues(alpha: 0.55),
+            onTap: () => showLibrary(context),
+          ),
+          RowRule(inset: RowRule.forRow(context, hasTile: false)),
+        ],
         AppRow(
           title: 'Curious',
           subtitle: 'Everything the graph knows that no syllabus claims',
@@ -1453,7 +1501,7 @@ class _List extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(RowRule.padH, 12 * k, RowRule.padH, 2),
           child: Text(
             heading.toUpperCase(),
-            style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 1.2),
+            style: Typo.section.copyWith(color: p.inkFaint),
           ),
         ),
         for (int i = 0; i < shown; i++)

@@ -333,6 +333,18 @@ impl Calibration {
         self.reviews
     }
 
+    /// New concepts taken in over the seven days ending today.
+    ///
+    /// The other half of [`Calibration::weekly_intake`]: that says where this
+    /// person's recall starts paying for new material, and this says how much
+    /// has arrived lately, so the two can be compared. A Query rather than part
+    /// of the fold, because "this week" needs the clock and `apply` may not
+    /// have one (I-4).
+    pub fn intake_this_week(&self, now: crate::time::Now) -> u32 {
+        let today = now.instant().as_millis().div_euclid(DAY_MS);
+        self.intake.range(today - INTAKE_WINDOW_DAYS + 1..=today).map(|(_, count)| *count).sum()
+    }
+
     /// Whether there is enough history for any of this to be offered.
     fn ready(&self) -> Option<()> {
         (self.reviews >= MIN_REVIEWS).then_some(())
@@ -398,6 +410,8 @@ mod tests {
                 card: CardId::new(id.to_string()),
                 grade,
                 took_ms: 4_000,
+                revealed_ms: None,
+                via: None,
             })
         }
 

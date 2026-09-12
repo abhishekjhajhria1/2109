@@ -46,9 +46,9 @@ use brain_core::ingest::{Line, Scan, Shot};
 use brain_core::log::OpLog;
 use brain_core::markdown;
 use brain_core::op::{
-    CaptureKind, EdgeKind, Feature, HighlightColour, NoticeKind, Op, OpKind, PendingOp,
-    ShareGrain, SuggestionKind, TextAnchor, Tone, TouchDepth, TouchSource, TriageState,
-    Weekday,
+    AnswerVia, CaptureKind, EdgeKind, Feature, HighlightColour, NoticeKind, Op, OpKind,
+    PendingOp, Place, ShareGrain, SuggestionKind, TextAnchor, Tone, TouchDepth, TouchSource,
+    TriageState, Weekday,
 };
 use brain_core::projection::{
     Archetype, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
@@ -123,12 +123,11 @@ struct ContentDto {
 #[derive(serde::Deserialize)]
 struct ExamDto {
     id: String,
-    /// Ignored here, like a concept's title and for the same reason: the core
-    /// renders nothing, and a display name it only carried around would be a
-    /// second source of truth about what an exam is called. The surface reads
-    /// names out of this same file.
+    /// What a reader calls it. Read by the core since ADR-0056, for the reason
+    /// concept titles are (ADR-0026): the core now writes a sentence that names
+    /// a path, and the surface reads the same field from the same file for its
+    /// lists, so both come from one string.
     #[serde(default)]
-    #[allow(dead_code)]
     name: Option<String>,
     #[serde(default)]
     #[allow(dead_code)]
@@ -264,6 +263,27 @@ struct RoadmapDto {
     total: usize,
     /// The exams this plan is for. What the header names and the chips filter.
     exams: Vec<String>,
+    /// Where the reader stands on each followed path - one track each on the
+    /// Path screen. ADR-0055.
+    paths: Vec<PathDto>,
+}
+
+/// One followed path's standing.
+#[derive(Serialize)]
+struct PathDto {
+    exam: String,
+    /// How many concepts it tests.
+    total: usize,
+    /// How many of those have been touched at all.
+    lit: usize,
+    /// How many are mastered: "3 of 41 held".
+    held: usize,
+    /// Cards due now in concepts it tests.
+    due: usize,
+    /// Whole days since anything in it was reviewed. Null when nothing has.
+    days_idle: Option<i64>,
+    /// The exam date named for this path, as an instant. Null when none.
+    goal_ms: Option<f64>,
 }
 
 /// Everything saved, in the three states a capture can be in.
@@ -381,6 +401,8 @@ struct StepDto {
     blocked_by: Vec<String>,
     /// How heavily the exam tests it: rare, occasional, common or core.
     weight: String,
+    /// Which followed paths need it, as exam ids. ADR-0055.
+    paths: Vec<String>,
 }
 
 /// A page of the log, for pushing.
@@ -523,7 +545,8 @@ pub fn load_content(session: &mut Session, content_json: &str) -> Result<String,
         if exam.id.is_empty() {
             return Err("an exam has no id; the id is what an ExamChosen op names".to_owned());
         }
-        let mut syllabus = brain_core::syllabus::Syllabus::new(ExamId::new(&exam.id));
+        let mut syllabus = brain_core::syllabus::Syllabus::new(ExamId::new(&exam.id))
+            .named(exam.name.as_deref().unwrap_or_default());
         for entry in exam.concepts {
             let weight = weight_from(&entry.weight, &exam.id, &entry.concept)?;
             let mut node =
@@ -739,9 +762,11 @@ pub fn today(session: &Session, now_ms: f64) -> Result<String, String> {
     let now = at(now_ms);
     let agenda = session.agenda(now);
     let progress = session.progress(now);
+    let lead = session.lead(now);
 
     encode(&TodayDto {
-        headline: session.headline(now),
+        headline: lead.said,
+        headline_kind: lead.kind.word(),
         due_cards: agenda.due.len(),
         due_minutes: agenda.review_minutes,
         inbox_count: agenda.inbox,
@@ -754,6 +779,12 @@ pub fn today(session: &Session, now_ms: f64) -> Result<String, String> {
         concepts_known: progress.touched,
         mastered: progress.mastered,
         rest: agenda.is_at_rest(),
+        mix: agenda
+            .mix
+            .as_ref()
+            .map(|mix| MixDto { lead: mix.lead.as_str().to_owned(), said: mix.said.clone() }),
+        pacing: agenda.pacing.as_ref().map(|pacing| pacing.said.clone()),
+        sitting: agenda.sitting,
     })
 }
 
@@ -1119,6 +1150,7 @@ pub fn roadmap(session: &Session, now_ms: f64) -> Result<String, String> {
                 // would have to know the scale to say "core", and inventing that
                 // mapping in four places is how two of them end up wrong.
                 weight: weight_name(step.weight).to_owned(),
+                paths: step.paths.iter().map(|exam| exam.as_str().to_owned()).collect(),
             })
             .collect()
     };
@@ -1130,6 +1162,21 @@ pub fn roadmap(session: &Session, now_ms: f64) -> Result<String, String> {
         mastery: roadmap.mastery_fraction(),
         total: roadmap.len(),
         exams: session.exams().iter().map(|exam| exam.as_str().to_owned()).collect(),
+        paths: session
+            .paths(now)
+            .into_iter()
+            .map(|path| PathDto {
+                exam: path.exam.as_str().to_owned(),
+                total: path.total,
+                lit: path.lit,
+                held: path.held,
+                due: path.due,
+                days_idle: path
+                    .last_touched
+                    .map(|last| last.days_until(now.instant()).floor() as i64),
+                goal_ms: path.goal.map(|goal| goal.as_millis() as f64),
+            })
+            .collect(),
     })
 }
 
@@ -1858,6 +1905,22 @@ pub fn card_reviewed_op(
     grade: u8,
     took_ms: u32,
 ) -> Result<String, String> {
+    reviewed_op(op_id, at_ms, card_id, grade, took_ms, None, None)
+}
+
+/// The one place a `CardReviewed` is built, with or without observations.
+///
+/// Private, so the only way to attach `revealed_ms` or `via` is through
+/// [`review_ops_observed`], which checks the reader allowed it first.
+fn reviewed_op(
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    grade: u8,
+    took_ms: u32,
+    revealed_ms: Option<u32>,
+    via: Option<AnswerVia>,
+) -> Result<String, String> {
     let grade = match grade {
         1 => Grade::Again,
         2 => Grade::Hard,
@@ -1869,7 +1932,7 @@ pub fn card_reviewed_op(
     let op = PendingOp::new(
         OpId::new(op_id),
         Timestamp::from_millis(at_ms as i64),
-        OpKind::CardReviewed { card: CardId::new(card_id), grade, took_ms },
+        OpKind::CardReviewed { card: CardId::new(card_id), grade, took_ms, revealed_ms, via },
     );
 
     serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
@@ -2219,6 +2282,30 @@ pub fn review_ops(
     grade: u8,
     took_ms: u32,
 ) -> Result<String, String> {
+    review_ops_observed(session, op_id, at_ms, card_id, grade, took_ms, None, None)
+}
+
+/// [`review_ops`], with what the reader allowed to be noticed about the answer.
+///
+/// `revealed_ms` is how long the question was on screen before the answer was
+/// shown; `via` is `tap` or `voice`. **Consent is checked here rather than
+/// trusted from the caller** (ADR-0057): for a reader who has not allowed
+/// observing, both are dropped before the op is built, so a surface that
+/// forgot to ask cannot write them into a log that keeps everything forever.
+#[allow(clippy::too_many_arguments)]
+pub fn review_ops_observed(
+    session: &Session,
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    grade: u8,
+    took_ms: u32,
+    revealed_ms: Option<u32>,
+    via: Option<&str>,
+) -> Result<String, String> {
+    let via = via.map(answer_via_from).transpose()?;
+    let (revealed_ms, via) =
+        if session.usage().may_observe() { (revealed_ms, via) } else { (None, None) };
     let card = CardId::new(card_id);
     let mut ops: Vec<serde_json::Value> = Vec::with_capacity(2);
 
@@ -2241,7 +2328,7 @@ pub fn review_ops(
         ops.push(decode(&created)?);
     }
 
-    let reviewed = card_reviewed_op(op_id, at_ms, card_id, grade, took_ms)?;
+    let reviewed = reviewed_op(op_id, at_ms, card_id, grade, took_ms, revealed_ms, via)?;
     ops.push(decode(&reviewed)?);
 
     encode(&ops)
@@ -2383,6 +2470,137 @@ pub fn routine_set_op(
 /// blob. See ADR-0015 and rule 4 of `AGENTS.md`.
 pub fn watching_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
     build(op_id, at_ms, OpKind::WatchingAllowed { granted })
+}
+
+/// Builds the op that allows, or withdraws, observing - ADR-0057.
+///
+/// The first-start question. `true` lets the surface record how the reader
+/// studies - the pause before a reveal, where a review is put down, which
+/// places they open, whether they answer aloud; `false` stops it and makes the
+/// core forget what it had concluded. Either can be written at any time, and
+/// every change of mind stays in the log where it can be audited.
+pub fn observing_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    build(op_id, at_ms, OpKind::ObservingAllowed { granted })
+}
+
+/// Builds the op that switches the plan's adaptations on or off - ADR-0056.
+///
+/// `false` returns the plain plan: no lead path among several, no pacing of new
+/// concepts, no runs sized to the reader. Nothing that is true changes, only
+/// what is offered first. With no such op the adaptations are on.
+pub fn adapting_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    build(op_id, at_ms, OpKind::AdaptingAllowed { granted })
+}
+
+/// Builds the op recording that a place in the app was opened.
+///
+/// **Refused unless the reader allowed observing.** An op cannot be taken back
+/// out of an append-only log, so the check that matters is this one, before
+/// the op exists - not the fold's, after it.
+pub fn place_visited_op(
+    session: &Session,
+    op_id: &str,
+    at_ms: f64,
+    place: &str,
+) -> Result<String, String> {
+    refuse_unless_observing(session, "place_visited_op")?;
+    build(op_id, at_ms, OpKind::PlaceVisited { place: place_from(place)? })
+}
+
+/// Builds the op recording that a review was put down with cards still left.
+///
+/// Refused unless observing is allowed, and refused when nothing was left: a
+/// review that ran to the end was finished, not left.
+pub fn review_left_op(
+    session: &Session,
+    op_id: &str,
+    at_ms: f64,
+    answered: u32,
+    left: u32,
+) -> Result<String, String> {
+    refuse_unless_observing(session, "review_left_op")?;
+    if left == 0 {
+        return Err("a review with nothing left was finished, not left; there is \
+                    nothing to record"
+            .to_owned());
+    }
+    build(op_id, at_ms, OpKind::ReviewLeft { answered, left })
+}
+
+/// Whether the reader allowed the app to notice how they study. ADR-0057.
+pub fn may_observe(session: &Session) -> bool {
+    session.usage().may_observe()
+}
+
+/// What the app has noticed, whether it is allowed to, and the run length it
+/// sizes reviews by.
+///
+/// The receipt that sits beside the switch on You. `noticed` arrives already
+/// worded, and is empty for everybody who said no.
+pub fn usage(session: &Session) -> Result<String, String> {
+    encode(&UsageDto {
+        observing: session.usage().may_observe(),
+        adapting: session.may_adapt(),
+        noticed: session.noticed(),
+        sitting: session.sitting(),
+    })
+}
+
+/// What [`usage`] answers.
+#[derive(Serialize)]
+struct UsageDto {
+    observing: bool,
+    /// Whether the plan adapts to how the reader studies (ADR-0056). True
+    /// until they switch it off.
+    adapting: bool,
+    noticed: Vec<String>,
+    sitting: Option<u32>,
+}
+
+fn refuse_unless_observing(session: &Session, call: &str) -> Result<(), String> {
+    if session.usage().may_observe() {
+        Ok(())
+    } else {
+        Err(format!(
+            "{call}: the reader has not allowed observing; ask first and record \
+             ObservingAllowed (ADR-0057)"
+        ))
+    }
+}
+
+/// A place name from a surface.
+///
+/// Refused rather than defaulted, like every enum word that crosses this
+/// boundary: a typo silently landing on `today` would put a false fact in a
+/// log that keeps everything.
+fn place_from(word: &str) -> Result<Place, String> {
+    Ok(match word {
+        "today" => Place::Today,
+        "path" => Place::Path,
+        "map" => Place::Map,
+        "you" => Place::You,
+        "review" => Place::Review,
+        "library" => Place::Library,
+        "notes" => Place::Notes,
+        "roadmaps" => Place::Roadmaps,
+        "concept" => Place::Concept,
+        "note" => Place::Note,
+        other => {
+            return Err(format!(
+                "unknown place {other:?}; expected today, path, map, you, review, library, \
+                 notes, roadmaps, concept or note"
+            ))
+        }
+    })
+}
+
+/// An answer mode from a surface.
+fn answer_via_from(word: &str) -> Result<AnswerVia, String> {
+    match word {
+        "tap" => Ok(AnswerVia::Tap),
+        "voice" => Ok(AnswerVia::Voice),
+        other => Err(format!("unknown answer mode {other:?}; expected tap or voice")),
+    }
 }
 
 /// Builds the op naming when the exam is.
@@ -2535,6 +2753,10 @@ struct TodayDto {
     /// The sentence the screen leads with. Written by the core so that all
     /// four surfaces describe one morning the same way.
     headline: String,
+    /// Which kind of sentence it is: `empty`, `rest`, `slipping`, `next`,
+    /// `queue` or `inbox` (ADR-0058). So a surface can state the queue's size
+    /// once — on the headline or on its button, never both — without parsing.
+    headline_kind: &'static str,
     due_cards: usize,
     due_minutes: u32,
     inbox_count: usize,
@@ -2556,6 +2778,21 @@ struct TodayDto {
     /// having more to learn is not a reason to deny somebody the day they
     /// earned. See `Agenda::is_at_rest`.
     rest: bool,
+    /// Which followed path leads today and why, in the core's words. Null for
+    /// one path, or when no reason is clear-cut. ADR-0056.
+    mix: Option<MixDto>,
+    /// Why no new concepts arrive today, when that is the case. ADR-0056.
+    pacing: Option<String>,
+    /// How many cards into a sitting this reader stays sharp. Null until the
+    /// calibration has its evidence (I-29).
+    sitting: Option<u32>,
+}
+
+/// The lead path, and the sentence that explains it.
+#[derive(Serialize)]
+struct MixDto {
+    lead: String,
+    said: String,
 }
 
 /// Where the reader stands, and how long they have stood there.
@@ -2894,6 +3131,18 @@ struct OutlookDto {
     /// Weighted fraction of the exam still held on the day, 0 to 1.
     covered: f64,
     at_risk_weight: f64,
+    /// The fade line, from everything held now to what is left on the day.
+    /// Empty without a date ahead.
+    curve: Vec<CurvePointDto>,
+}
+
+/// One point on the fade line.
+#[derive(Serialize)]
+struct CurvePointDto {
+    /// Days from now.
+    days: f64,
+    /// Concepts held now that would still be held then, with no more study.
+    holding: usize,
 }
 
 /// The exam outlook.
@@ -2909,6 +3158,11 @@ pub fn outlook(session: &Session, now_ms: f64) -> Result<String, String> {
         untouched: outlook.untouched,
         covered: outlook.covered(),
         at_risk_weight: outlook.at_risk_weight,
+        curve: outlook
+            .curve
+            .iter()
+            .map(|(days, holding)| CurvePointDto { days: *days, holding: *holding })
+            .collect(),
     })
 }
 

@@ -322,7 +322,7 @@ on the far side of a seam holds a decision.
 | Browser → core | `crates/wasm` | wasm-bindgen, called from a worker | — |
 | Both bridges → answers | `crates/wire` | one DTO set shared by every surface (I-9) | 51 functions |
 | Answers → decisions | `Session` | the bridge asks; it never decides | — |
-| Decisions → disk | `crates/store` | one op per line, JSON, appended | 31 op kinds |
+| Decisions → disk | `crates/store` | one op per line, JSON, appended | 35 op kinds |
 | Device ↔ server | HTTP | pull after a cursor, push an outbox | 11 routes |
 | Device ↔ device | LAN | unsequenced `PendingOp`s only, never a `Seq` | ADR-0012, not built |
 
@@ -421,7 +421,7 @@ is why "fast graph sync" is not a hard problem for us.
 
 ### The op schema
 
-A closed, typed `OpKind` enum. **31 variants** at schema v7. The hardest thing
+A closed, typed `OpKind` enum. **35 variants** at schema v8. The hardest thing
 in the project to change later — every projection, the sync protocol and the
 on-disk format depend on it.
 
@@ -433,9 +433,9 @@ on-disk format depend on it.
 | Review | `CardCreated`, `CardReviewed`, `CardSuspended` |
 | Goals | `ExamChosen`, `ExamDropped`, `GoalSet` |
 | Disclosure | `FeatureOffered`, `FeatureDismissed`, `FeatureEnabled` |
-| Companion | `RoutineSet`, `ToneChosen`, `WatchingAllowed`, `SuggestionFollowed`, `NoticeShown` |
+| Companion | `RoutineSet`, `ToneChosen`, `WatchingAllowed`, `ObservingAllowed`, `AdaptingAllowed`, `SuggestionFollowed`, `NoticeShown` |
 | Party | `PartnerPinned`, `PartnerReleased`, `SharingAllowed` |
-| Sessions | `SessionStarted`, `SessionEnded` |
+| Sessions | `SessionStarted`, `SessionEnded`, `PlaceVisited`, `ReviewLeft` |
 | Metering | `AiCallMade` |
 
 Rules the enum enforces structurally:
@@ -805,6 +805,10 @@ star that cannot be relied on. 18pt amplitude, 90s seamless loop, 30fps, stops
 entirely off-screen, and renders as static Constellation under Reduce Motion or
 Low Power.
 
+> **Update, 11 Sep 2026 (ADR-0054).** Today's sky is now the top of the screen,
+> 188pt, with the census standing on its horizon as ticks. It is still one
+> gesture, a tap, for the reason below: it is a picture of the map, not the map.
+
 **The band on Today** is 84pt — ten percent of an 844pt frame — full-bleed,
 fading into the ground over its last quarter. At that size it cannot be the
 interactive map, and the size decides the interaction: **one gesture, a tap,
@@ -828,6 +832,45 @@ and *Integers* twice, which reads as a bug and spends the best space repeating
 what the reader was just told. Today now drops from `Next` anything the
 diagnosis already named — reconciled on the surface, because the core cannot
 know what else a given screen is drawing.
+
+### Several paths, a plan that adapts, and the one question (ADR-0055, 0056, 0057)
+
+Built 11 Sep 2026, core and screens.
+
+**A reader may follow one path or several.** The core always merged several
+exams into one plan; now every screen says so. Every row in the picker toggles —
+`ExamDropped` existed since ADR-0023 and no screen had offered it — and each tap
+is its op. Path draws **one track per followed path**, chips to narrow the route
+to one, and every step says which paths want it: *both*, or a name. One queue
+still, because the forgetting curve does not know about exams.
+
+**The plan adapts, from the log and nowhere else**, three ways, each silent
+until it has evidence and each carrying its own sentence: which path **leads**
+today (a near date, a path left waiting, clearly more due), whether **new
+concepts wait** because this week's intake reached the reader's own measured
+limit, and how long a **run** of reviews is. Two calibrations that had been
+computed since ADR-0029 and read by nothing are finally consumed. None of it
+touches a schedule. **"Adapt to how I study"** in You switches all three off and
+returns the plain plan; it is an op, `AdaptingAllowed`, and it defaults on
+because it is a preference over the reader's own log, not consent to a new
+signal.
+
+**Observing is asked once, at first start**, after the picker's *Start*: the
+pause before a reveal, where a review is put down, which places are opened, and
+whether answers are said aloud — listed exactly, kept on the phone, and off
+until the answer is yes. `ObservingAllowed` is separate from `WatchingAllowed`
+so the modest question never answers the invasive one. The boundary refuses an
+observing op for anybody who said no (I-47), and **withdrawing makes the core
+forget** what it had concluded. You shows what was noticed, in the core's
+sentences, beside the switch that stops it.
+
+**Paths from the server** (ADR-0055 §4, built 12 Sep 2026). The picker lists
+roadmaps only the database has, beside the ones that shipped; following one
+fetches the bundles it and its prerequisites live in and loads them **at once**
+— the one time content changes mid-session, because the reader asked. Offline,
+the follow is recorded and the row says *when online*; the next launch fetches
+it. Tested against a real HTTP server on the loopback address. **Not yet run
+against the real database** — no Supabase project is configured in this build.
 
 ### Review (ADR-0042)
 
@@ -1173,23 +1216,74 @@ without any one shouting:
 
 | Token | Light | Meaning |
 |---|---|---|
-| `--t-unlit` | `#c8ccd8` | never touched |
-| `--t-seen` | `#a85436` | exposure without effort |
-| `--t-encoded` | `#9d711f` | learned |
-| `--t-mastered` | `#157f6b` | held (teal — ADR-0025) |
-| `--t-cooling` | `#8a4a63` | forgetting |
+| `--t-unlit` | `#b9bbc1` | never touched |
+| `--t-seen` | `#a8502f` | exposure without effort |
+| `--t-encoded` | `#946a17` | learned |
+| `--t-mastered` | `#0f7a66` | held (teal — ADR-0025) |
+| `--t-cooling` | `#874566` | forgetting |
 
-Neutrals carry a slight blue bias so the ground reads as paper under a night
-sky rather than unconsidered grey: `--ground #f1f3f7`, `--surface #ffffff`,
-`--ink #171a22`. Dark is deep space, not dark grey: `--ground #06070e`,
-`--surface #10131e`.
+**Graphite, not blue space** (ADR-0054). Neutrals carry almost no hue, so the
+five temperatures are unmistakably the only colour on the screen: `--ground
+#f0f1f2`, `--surface #ffffff`, `--ink #111214`. Dark is graphite on black —
+`--ground #050506`, `--surface #141518` — with the temperatures a step brighter
+so they read as light. Until 11 Sep 2026 the neutrals leaned blue, "paper under
+a night sky", and the temperatures were a step lighter.
 
 **Colour is never the only thing carrying a meaning** (I-35). The word travels
 with the colour, from the one place that draws each. Eight percent of men have a
 colour vision deficiency; teal and amber four points across on a phone in
 daylight may be the same dot twice.
 
+**Nothing that is not a temperature is drawn in colour** (ADR-0053). A row's
+leading tile is a sunk neutral square with an inked glyph, and the temperature
+travels as an 8pt pip immediately before its own word on the subline. Tiles used
+to carry the fill, which put `encoded` amber on a *Review* row that has no
+temperature at all, and spent a real one on a block of colour large enough that
+five rows read as five buttons rather than five states.
+
+**On the map, unlit is a ring and everything above it is a disc.** The one
+distinction that is not a hue — a difference of shape survives light mode,
+greyscale and a colour vision deficiency, which are the three checks hue alone
+fails. It is also the truer drawing: something not yet learned is an outline of
+a thing rather than a dimmer copy of one.
+
 Stars glow in the sky and do not glow on paper — **a glow on paper is a smudge.**
+
+### The sky is the path (ADR-0058)
+
+Built 12 Sep 2026 from a design review of the app running on an emulator, which
+found what no test and no golden had: for a reader's first week the sky was one
+star in dust. **The sky now draws every concept on the followed paths**, lit
+where the reader has been and a ring everywhere else. **The headline is the most
+specific true thing** — something slipping, by name; else the next gateway,
+*"Integers next: 38 concepts stand on it"*; else the queue — and the core says
+which kind it chose so the capsule states the count exactly once. Choices are
+words, the Atlas opens on the path, and every review card starts on the same
+line.
+
+**System back works now, and it never had.** The shell guarded it with a
+`PopScope`, which only hangs off a Navigator route — and this app has no
+Navigator — so back from any sheet, a review included, quit the app while every
+test was green. The shell now answers back as a binding observer: the mode on
+top (Review takes it as its ✕), else the top sheet, else home to Today, and only
+from there the app. `shell_test.dart` presses back the way the platform does.
+
+### The instrument pass (ADR-0054)
+
+**Every new mark is a picture of a number the core already has.** The census is
+a ruler of ticks, one per concept, standing on the horizon of the reader's own
+sky — which is now the top of Today rather than an 84pt band. The outlook is the
+**fade line**: what would still be held on each day to the exam with no more
+study, from `Outlook::curve`. A review queue is counted ticks. Every roadmap has
+a **sigil** drawn from its own concepts, and every review question sits under
+its **neighbourhood** — the concept as a ring, over what it stands on at the
+reader's temperatures.
+
+**One filled object per screen**: the ink capsule, at thumb height — *Begin
+review*, *Show answer*, *Close*. Everything else is a ledger, rows as type
+between hairlines on the ground, with no tiles and no chevrons. Labels and
+readouts share one instrument voice, IBM Plex Mono capitals. Writing moved from
+Today to You.
 
 ### Type
 
@@ -1200,6 +1294,18 @@ and Georgia on Windows — both real display faces, both already present.
 
 The app ships **Fraunces / IBM Plex Sans / IBM Plex Mono**, with
 `fontVariations`.
+
+**One display voice per screen, and it goes to the finding** (ADR-0053). Exactly
+one block of Fraunces may appear on a screen, and which sentence receives it is
+decided in one widget rather than by convention — on Today, the missing
+foundation where the core found one, and the core's own headline where it did
+not. Today previously set the queue length as the hero and the diagnosis at 22pt
+two hundred points below it, so the screen opened with a card count and buried
+the sentence it exists to say.
+
+Section labels are therefore **not serif**: a small sans in capitals, tracked
+1.2, in faint ink. The capitals are drawn and never announced — a screen reader
+spells out short runs of them — so `Semantics` carries the real words.
 
 **Every screen must survive 85% and 200% text scaling.** Never a fixed height
 around text — `minHeight`, never `height`. Row titles and sublines: one line,
@@ -1250,8 +1356,10 @@ finds the answer rather than the silence.
 ### Numbers
 
 Base unit 4pt, preferring 8. Frame 390×844 logical. Screen margin 20pt. Block
-gap 18pt. Bottom reserve 96pt with a navbar, 28–30 without. **Read the safe-area
-inset; never hardcode 34.**
+gap 18pt, **section gap 36** — a labelled block is separated from the one above
+it by space rather than by another edge, because a screen that fences every
+group in its own card reads as a stack of competing objects. Bottom reserve 96pt
+with a navbar, 28–30 without. **Read the safe-area inset; never hardcode 34.**
 
 **Concentric radii: inner = outer − padding**, binding at insets of 8pt or less.
 Navbar 24 / pill 19. Panel rows 16. Review card 22. Sheet 26 top only. Tile 9 at
@@ -1540,7 +1648,7 @@ surface exists again.
 
 | | |
 |---|---|
-| **No version control, no CI** | Four commands must pass before a change lands and nothing enforces it but a person remembering. This is the single biggest process gap. |
+| ~~No version control, no CI~~ | **Paid 12 Sep 2026 (ADR-0058).** `.github/workflows/check.yml` runs the Rust tests, clippy, rustfmt, the Flutter analyzer and tests, and the extension's wiring and palette checks on every push and pull request. Two things it still cannot enforce: the camera's goldens, which are rendered on Windows and would fail on Linux font rasterisation rather than on a regression, and the device run, which catches what no test does. |
 | **No LICENSE** | Decides whether the syllabus DAG — the stated moat — is copyable. Needs an owner decision before anything is published. |
 | **No crash reporting, no logging** | The first real user is also the first monitoring. |
 | **No billing** | A tier is granted by an operator by hand. When there is a processor, its webhook calls `set_tier` and nothing else moves — the point of building the mechanism first. |

@@ -80,6 +80,40 @@ impl Brain {
         brain_wire::may_watch(&self.session)
     }
 
+    /// Whether the reader allowed the app to notice how they study. ADR-0057.
+    #[wasm_bindgen(js_name = mayObserve)]
+    pub fn may_observe(&self) -> bool {
+        brain_wire::may_observe(&self.session)
+    }
+
+    /// What the app has noticed. See `brain_wire::usage`.
+    pub fn usage(&self) -> Result<String, String> {
+        brain_wire::usage(&self.session)
+    }
+
+    /// See `brain_wire::place_visited_op`. Refused unless observing is allowed.
+    #[wasm_bindgen(js_name = placeVisitedOp)]
+    pub fn place_visited_op(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        place: &str,
+    ) -> Result<String, String> {
+        brain_wire::place_visited_op(&self.session, op_id, at_ms, place)
+    }
+
+    /// See `brain_wire::review_left_op`. Refused unless observing is allowed.
+    #[wasm_bindgen(js_name = reviewLeftOp)]
+    pub fn review_left_op(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        answered: u32,
+        left: u32,
+    ) -> Result<String, String> {
+        brain_wire::review_left_op(&self.session, op_id, at_ms, answered, left)
+    }
+
     /// Chance of recalling a concept on a given date.
     #[wasm_bindgen(js_name = recallOn)]
     pub fn recall_on(&self, concept: &str, when_ms: f64) -> f64 {
@@ -280,6 +314,33 @@ impl Brain {
         brain_wire::review_ops(&self.session, op_id, at_ms, card_id, grade, took_ms)
     }
 
+    /// `reviewOps`, with what the reader allowed to be noticed. See
+    /// `brain_wire::review_ops_observed`; the core drops both for a reader who
+    /// has not allowed observing.
+    #[wasm_bindgen(js_name = reviewOpsObserved)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn review_ops_observed(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        card_id: &str,
+        grade: u8,
+        took_ms: u32,
+        revealed_ms: Option<u32>,
+        via: Option<String>,
+    ) -> Result<String, String> {
+        brain_wire::review_ops_observed(
+            &self.session,
+            op_id,
+            at_ms,
+            card_id,
+            grade,
+            took_ms,
+            revealed_ms,
+            via.as_deref(),
+        )
+    }
+
     /// How many review outcomes are available to fit against, and how many are needed.
     ///
     /// See `brain_wire::fit_progress`.
@@ -397,6 +458,18 @@ pub fn routine_set_op(
 #[wasm_bindgen(js_name = watchingAllowedOp)]
 pub fn watching_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
     brain_wire::watching_allowed_op(op_id, at_ms, granted)
+}
+
+/// Builds the op of the same name. See `brain_wire::observing_allowed_op`.
+#[wasm_bindgen(js_name = observingAllowedOp)]
+pub fn observing_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    brain_wire::observing_allowed_op(op_id, at_ms, granted)
+}
+
+/// Builds the op of the same name. See `brain_wire::adapting_allowed_op`.
+#[wasm_bindgen(js_name = adaptingAllowedOp)]
+pub fn adapting_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    brain_wire::adapting_allowed_op(op_id, at_ms, granted)
 }
 
 /// Builds the op of the same name. See `brain_wire::feature_enabled_op`.

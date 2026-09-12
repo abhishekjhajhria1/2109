@@ -859,12 +859,22 @@ pub struct Companion {
     routine: Option<Routine>,
     tone: Tone,
     watching: bool,
+    /// Whether the reader asked for the plain plan (ADR-0056). Stored as the
+    /// refusal rather than the grant so the derived default - false - is the
+    /// adaptations being on, which is what no op means.
+    plain_plan: bool,
     shown: BTreeSet<NoticeKind>,
     saves: u32,
     reviews: u32,
     last_op_at: Option<Timestamp>,
     recent_touches: Vec<ConceptId>,
     goal: Option<Timestamp>,
+    /// The date named for each exam, latest naming winning.
+    ///
+    /// `goal` is the most recent date named for anything, which is all a reader
+    /// with one path needs. Somebody following two needs to know *which* of
+    /// them has a date before anything can say "its exam is 38 days out".
+    goals: BTreeMap<crate::ids::ExamId, Timestamp>,
     /// Every day this person did anything, as a day number. The raw material
     /// for both rapport and rhythm.
     active_days: BTreeSet<i64>,
@@ -945,9 +955,14 @@ impl Projection for Companion {
             // ever read it. Pacing is the first thing that needs it, and it
             // lands here rather than in a projection of its own because the
             // companion is the only thing that acts on a deadline.
-            OpKind::GoalSet { target, .. } => self.goal = Some(*target),
+            OpKind::GoalSet { exam, target } => {
+                self.goal = Some(*target);
+                self.goals.insert(exam.clone(), *target);
+            }
 
             OpKind::WatchingAllowed { granted } => self.watching = *granted,
+
+            OpKind::AdaptingAllowed { granted } => self.plain_plan = !granted,
 
             OpKind::NoticeShown { notice } => {
                 self.shown.insert(*notice);
@@ -1076,6 +1091,15 @@ impl Companion {
         self.goal
     }
 
+    /// When one particular exam is, if the reader named a date for it.
+    ///
+    /// [`Companion::exam_date`] is the most recent date named for anything,
+    /// which is right for a reader with one path. Somebody following two needs
+    /// to know which of them has a date - see `Session::mix`.
+    pub fn goal_for(&self, exam: &crate::ids::ExamId) -> Option<Timestamp> {
+        self.goals.get(exam).copied()
+    }
+
     /// Whether the user allowed activity signals to be used.
     ///
     /// **Defaults to false and is never inferred.** Nothing in the core reads
@@ -1083,6 +1107,15 @@ impl Companion {
     /// collects one anyway is breaking rule 4 of `AGENTS.md`, not this type.
     pub fn may_watch(&self) -> bool {
         self.watching
+    }
+
+    /// Whether the plan may adapt to how the reader studies (ADR-0056).
+    ///
+    /// **True with no op**, the opposite default from [`Companion::may_watch`]:
+    /// this is a preference over the reader's own log, not consent to read a
+    /// new signal, and every adaptation is silent until it has evidence anyway.
+    pub fn may_adapt(&self) -> bool {
+        !self.plain_plan
     }
 
     /// Whether a notice has already been made.
@@ -1677,7 +1710,16 @@ mod tests {
         }
 
         fn reviewed(self, day: i64, id: &str, grade: Grade, took_ms: u32) -> Self {
-            self.push(day, OpKind::CardReviewed { card: CardId::new(id), grade, took_ms })
+            self.push(
+                day,
+                OpKind::CardReviewed {
+                    card: CardId::new(id),
+                    grade,
+                    took_ms,
+                    revealed_ms: None,
+                    via: None,
+                },
+            )
         }
 
         fn companion(&self) -> Companion {
@@ -1724,6 +1766,23 @@ mod tests {
             .push(1, OpKind::WatchingAllowed { granted: false })
             .companion();
         assert!(!withdrawn.may_watch(), "consent must be withdrawable");
+    }
+
+    #[test]
+    fn adapting_is_on_until_the_reader_asks_for_the_plain_plan() {
+        // A preference, not a consent, so it defaults the other way from the
+        // grant above - and switching it off must be as reversible as on.
+        assert!(Ops::default().companion().may_adapt());
+
+        let plain =
+            Ops::default().push(0, OpKind::AdaptingAllowed { granted: false }).companion();
+        assert!(!plain.may_adapt());
+
+        let back = Ops::default()
+            .push(0, OpKind::AdaptingAllowed { granted: false })
+            .push(1, OpKind::AdaptingAllowed { granted: true })
+            .companion();
+        assert!(back.may_adapt());
     }
 
     #[test]
@@ -2458,6 +2517,8 @@ mod tests {
                     card: CardId::new("card-1"),
                     grade: Grade::Good,
                     took_ms: 4_000,
+                    revealed_ms: None,
+                    via: None,
                 },
             );
             ops.ops.last_mut().unwrap().at = Timestamp::from_millis(day * DAY + 2 * 3_600_000);
@@ -2469,6 +2530,8 @@ mod tests {
                     card: CardId::new("card-1"),
                     grade: Grade::Again,
                     took_ms: 9_000,
+                    revealed_ms: None,
+                    via: None,
                 },
             );
             ops.ops.last_mut().unwrap().at = Timestamp::from_millis(day * DAY + 16 * 3_600_000);
@@ -2504,6 +2567,8 @@ mod tests {
                         card: CardId::new("card-1"),
                         grade: Grade::Good,
                         took_ms: 4_000,
+                        revealed_ms: None,
+                        via: None,
                     },
                 );
                 ops.ops.last_mut().unwrap().at =

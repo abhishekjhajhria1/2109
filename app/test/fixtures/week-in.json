@@ -2,7 +2,8 @@
   "about": "GMAT chosen, seven cards reviewed. Written by the real core, not by hand.",
   "now": 1788341715000,
   "today": {
-    "headline": "10 cards due.",
+    "headline": "Integers next: 38 concepts stand on it.",
+    "headline_kind": "next",
     "due_cards": 10,
     "due_minutes": 5,
     "inbox_count": 0,
@@ -11,7 +12,7 @@
     "next_to_learn": [
       "quant/arithmetic/integers",
       "quant/arithmetic/factors-multiples",
-      "quant/arithmetic/fractions"
+      "quant/algebra/variables"
     ],
     "census": {
       "encoded": 2,

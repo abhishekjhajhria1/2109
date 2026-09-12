@@ -18,7 +18,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
@@ -144,17 +144,14 @@ class _ConceptSheetState extends State<ConceptSheet> {
         if (v.builtOn.isNotEmpty) ...[
           const SizedBox(height: 26),
           const _Label('Built on'),
-          Panel(
+          Ledger(
             children: [
-              for (int i = 0; i < v.builtOn.length; i++) ...[
-                if (i > 0)
-                  RowRule(inset: RowRule.forRow(context, hasTile: true)),
+              for (final BuiltOn under in v.builtOn)
                 _PrereqRow(
-                  prereq: v.builtOn[i],
-                  name: core.nameOf(v.builtOn[i].concept),
-                  missing: v.missing.contains(v.builtOn[i].concept),
+                  prereq: under,
+                  name: core.nameOf(under.concept),
+                  missing: v.missing.contains(under.concept),
                 ),
-              ],
             ],
           ),
         ],
@@ -255,14 +252,17 @@ class _PrereqRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final Temperature token = heatToken(prereq.heat);
     return AppRow(
+      flat: true,
       title: name,
       // A missing prerequisite is not cold by accident; naming it as not-ready
       // is what makes the "built on" list also the "go here first" list.
       subtitle: missing ? 'Not ready yet' : token.word,
-      leading: Tile(spec: Glyphs.map, color: p.of(token)),
+      // No pip on a prerequisite that is not ready: the subline there is a
+      // readiness, not a temperature, and a dot beside it would be colour
+      // qualifying a word it does not belong to.
+      temperature: missing ? null : token,
       onTap: () => showConcept(context, prereq.concept),
     );
   }
@@ -283,27 +283,22 @@ class _Related extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final CoreView core = CoreHost.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 26),
         _Label(title),
-        Panel(
+        Ledger(
           children: [
-            for (int i = 0; i < lit.length; i++) ...[
-              if (i > 0) RowRule(inset: RowRule.forRow(context, hasTile: true)),
+            for (final Lit one in lit)
               AppRow(
-                title: core.nameOf(lit[i].concept),
-                subtitle: heatToken(lit[i].heat).word,
-                leading: Tile(
-                  spec: Glyphs.map,
-                  color: p.of(heatToken(lit[i].heat)),
-                ),
-                onTap: () => showConcept(context, lit[i].concept),
+                flat: true,
+                title: core.nameOf(one.concept),
+                subtitle: heatToken(one.heat).word,
+                temperature: heatToken(one.heat),
+                onTap: () => showConcept(context, one.concept),
               ),
-            ],
           ],
         ),
       ],

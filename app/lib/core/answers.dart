@@ -88,6 +88,10 @@ class TodayView {
     required this.offer,
     required this.conceptsKnown,
     required this.mastered,
+    this.mix,
+    this.pacing,
+    this.sitting,
+    this.headlineKind = 'queue',
   });
 
   factory TodayView.parse(String json) {
@@ -110,8 +114,38 @@ class TodayView {
       offer: m['offer'] as String?,
       conceptsKnown: _int(m, 'concepts_known'),
       mastered: _real(m, 'mastered'),
+      mix: switch (m['mix']) {
+        final Map<String, dynamic> mix => Mix(
+          lead: _str(mix, 'lead'),
+          said: _str(mix, 'said'),
+        ),
+        _ => null,
+      },
+      pacing: m['pacing'] as String?,
+      sitting: (m['sitting'] as num?)?.toInt(),
+      // `queue` when absent: an older core only ever led with the queue, and
+      // reading it as anything else would drop the count from both places.
+      headlineKind: (m['headline_kind'] as String?) ?? 'queue',
     );
   }
+
+  /// Which kind of sentence [headline] is: `empty`, `rest`, `slipping`,
+  /// `next`, `queue` or `inbox` (ADR-0058). Read only to decide whether the
+  /// review button still needs to say how many cards are due.
+  final String headlineKind;
+
+  /// Which followed path leads today, and the core's sentence saying why.
+  ///
+  /// **Null for one path, and null whenever no reason is clear-cut** — which is
+  /// most days (ADR-0056). A surface draws the absence, never a guess.
+  final Mix? mix;
+
+  /// Why no new concepts arrive today, already worded, or null when they do.
+  final String? pacing;
+
+  /// How many cards into a sitting this reader stays sharp, once the core has
+  /// the evidence; null until then, and null with adapting switched off.
+  final int? sitting;
 
   /// The one sentence at the top. Never composed on the surface.
   final String headline;
@@ -156,6 +190,63 @@ class TodayView {
 
   /// Whether this reader has told the app what they are preparing for.
   bool get hasChosenExam => exams.isNotEmpty;
+}
+
+/// The lead path among several, and why (ADR-0056).
+class Mix {
+  const Mix({required this.lead, required this.said});
+
+  /// The exam id that leads.
+  final String lead;
+
+  /// The core's sentence: *"Mostly GRE Quant today: its exam is 38 days out,
+  /// and GMAT Focus has no date."*
+  final String said;
+}
+
+/// What the app has noticed about how this reader studies, and the two
+/// switches that govern it (ADR-0056, ADR-0057).
+class UsageView {
+  const UsageView({
+    required this.observing,
+    required this.adapting,
+    required this.noticed,
+    required this.sitting,
+  });
+
+  /// A reader who was never asked: not observed, plan adapting, nothing noticed.
+  static const UsageView none = UsageView(
+    observing: false,
+    adapting: true,
+    noticed: <String>[],
+    sitting: null,
+  );
+
+  static UsageView parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return UsageView(
+      observing: m['observing'] == true,
+      // **On unless the core says otherwise.** A preference, not a consent —
+      // and a missing key from an older core must not read as the reader
+      // having switched it off.
+      adapting: m['adapting'] != false,
+      noticed: _strings(m, 'noticed'),
+      sitting: (m['sitting'] as num?)?.toInt(),
+    );
+  }
+
+  /// Whether the reader allowed the app to notice how they study.
+  final bool observing;
+
+  /// Whether the plan adapts to how they study.
+  final bool adapting;
+
+  /// What was concluded, in the core's sentences. Empty for anybody who said
+  /// no, and for anybody the evidence has not yet arrived for.
+  final List<String> noticed;
+
+  /// The run length reviews are offered in, or null.
+  final int? sitting;
 }
 
 /// One star.
@@ -507,7 +598,12 @@ class RoadmapEntry {
     required this.unlocks,
     required this.blockedBy,
     required this.weight,
+    this.paths = const <String>[],
   });
+
+  /// Which followed paths need this step, as exam ids (ADR-0055). Changes what
+  /// a step says, never where it sits.
+  final List<String> paths;
 
   /// The concept id.
   final String concept;
@@ -535,6 +631,7 @@ class RoadmapView {
     required this.mastery,
     required this.total,
     required this.exams,
+    this.paths = const <PathStanding>[],
   });
 
   factory RoadmapView.parse(String json) {
@@ -548,6 +645,7 @@ class RoadmapView {
             unlocks: _int(row, 'unlocks'),
             blockedBy: _strings(row, 'blocked_by'),
             weight: _str(row, 'weight'),
+            paths: _strings(row, 'paths'),
           ),
     ];
     return RoadmapView(
@@ -557,8 +655,28 @@ class RoadmapView {
       mastery: _real(m, 'mastery'),
       total: _int(m, 'total'),
       exams: _strings(m, 'exams'),
+      paths: <PathStanding>[
+        for (final Object? row in (m['paths'] as List?) ?? const [])
+          if (row is Map<String, dynamic>)
+            PathStanding(
+              exam: _str(row, 'exam'),
+              total: _int(row, 'total'),
+              lit: _int(row, 'lit'),
+              held: _int(row, 'held'),
+              due: _int(row, 'due'),
+              daysIdle: (row['days_idle'] as num?)?.toInt(),
+              goal: switch (row['goal_ms']) {
+                final num ms => DateTime.fromMillisecondsSinceEpoch(ms.toInt()),
+                _ => null,
+              },
+            ),
+      ],
     );
   }
+
+  /// Where the reader stands on each followed path — one track each on Path
+  /// (ADR-0055). A path whose content has not arrived has no row.
+  final List<PathStanding> paths;
 
   /// Known once, and going. Comes first because **the product leads with what
   /// is about to be lost**, never with a countdown.
@@ -578,6 +696,40 @@ class RoadmapView {
 
   /// Which exams this is for.
   final List<String> exams;
+}
+
+/// One followed path's standing (ADR-0055).
+class PathStanding {
+  const PathStanding({
+    required this.exam,
+    required this.total,
+    required this.lit,
+    required this.held,
+    required this.due,
+    required this.daysIdle,
+    required this.goal,
+  });
+
+  /// The exam id.
+  final String exam;
+
+  /// How many concepts it tests.
+  final int total;
+
+  /// How many of those have been touched at all.
+  final int lit;
+
+  /// How many are held.
+  final int held;
+
+  /// Cards due now in concepts it tests.
+  final int due;
+
+  /// Whole days since anything in it was reviewed; null when nothing has been.
+  final int? daysIdle;
+
+  /// The exam date named for this path, or null.
+  final DateTime? goal;
 }
 
 /// One rung of the disclosure ladder, as the core holds it.
@@ -848,8 +1000,7 @@ class LibraryView {
   final int laterCount;
   final int archivedCount;
 
-  bool get isEmpty =>
-      inboxCount == 0 && laterCount == 0 && archivedCount == 0;
+  bool get isEmpty => inboxCount == 0 && laterCount == 0 && archivedCount == 0;
 }
 
 /// A concept the core recognised, with the name it goes by.
@@ -1164,6 +1315,7 @@ class Outlook {
     required this.cold,
     required this.untouched,
     required this.covered,
+    this.curve = const <CurvePoint>[],
   });
 
   static Outlook? parse(String json) {
@@ -1181,6 +1333,14 @@ class Outlook {
       cold: _int(decoded, 'cold'),
       untouched: _int(decoded, 'untouched'),
       covered: (decoded['covered'] as num?)?.toDouble() ?? 0,
+      curve: <CurvePoint>[
+        for (final Object? point in (decoded['curve'] as List?) ?? const [])
+          if (point is Map<String, dynamic>)
+            CurvePoint(
+              days: (point['days'] as num?)?.toDouble() ?? 0,
+              holding: _int(point, 'holding'),
+            ),
+      ],
     );
   }
 
@@ -1214,6 +1374,26 @@ class Outlook {
 
   /// Weighted fraction of the exam still held on the day, 0 to 1.
   final double covered;
+
+  /// The fade line: what would still be held at evenly spaced days between
+  /// now and the exam, with no more study (ADR-0054).
+  ///
+  /// **The core's, point for point.** The first point is everything held now
+  /// and the last is [holding]; a surface that interpolated between those two
+  /// would be drawing a curve the forgetting model never produced. Empty with
+  /// no date ahead, and then nothing draws.
+  final List<CurvePoint> curve;
+}
+
+/// One point on the fade line.
+class CurvePoint {
+  const CurvePoint({required this.days, required this.holding});
+
+  /// Days from now.
+  final double days;
+
+  /// Concepts held now that would still be held then.
+  final int holding;
 }
 
 // ---- notes: the second brain ----

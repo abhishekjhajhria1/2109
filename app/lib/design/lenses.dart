@@ -384,7 +384,13 @@ class TerrainPainter extends CustomPainter {
   /// Rising, so the eye reads height without a legend, and the last one is the
   /// **index contour** — the heavier line a printed topographic map draws every
   /// fifth interval, which is what gives a ridge its edge.
-  static const List<double> _contourInk = <double>[0.14, 0.21, 0.30, 0.42, 0.66];
+  static const List<double> _contourInk = <double>[
+    0.14,
+    0.21,
+    0.30,
+    0.42,
+    0.66,
+  ];
 
   /// The ground: a graticule, and the land as contour lines.
   ///
@@ -476,9 +482,7 @@ class TerrainPainter extends CustomPainter {
       final Offset b = Offset(chart.x[l.to], chart.y[l.to]);
       if (!view.overlaps(Rect.fromPoints(a, b).inflate(1))) continue;
       final bool lit =
-          tracing &&
-          data.tie[l.from] != Tie.none &&
-          data.tie[l.to] != Tie.none;
+          tracing && data.tie[l.from] != Tie.none && data.tie[l.to] != Tie.none;
       final Offset sa = to(a.dx, a.dy);
       final Offset sb = to(b.dx, b.dy);
       (lit ? traced : plain)
@@ -658,25 +662,24 @@ class TerrainPainter extends CustomPainter {
     // Priority: what is selected, then the chain around it, then places the
     // reader has actually been, then where a beginner could start, then the
     // rest. The eye gets the important names and the map keeps its air.
-    final List<({int place, Offset at, double r})> byWorth =
-        placed.toList()
-          ..sort((
-            ({int place, Offset at, double r}) a,
-            ({int place, Offset at, double r}) b,
-          ) {
-            int rank(int i) {
-              if (data.tie[i] == Tie.self) return 0;
-              if (data.tie[i] != Tie.none) return 1;
-              if (data.heat[i] != Temperature.unlit.index) return 2;
-              if (t.places[i].depth == 0) return 3;
-              return 4;
-            }
+    final List<({int place, Offset at, double r})> byWorth = placed.toList()
+      ..sort((
+        ({int place, Offset at, double r}) a,
+        ({int place, Offset at, double r}) b,
+      ) {
+        int rank(int i) {
+          if (data.tie[i] == Tie.self) return 0;
+          if (data.tie[i] != Tie.none) return 1;
+          if (data.heat[i] != Temperature.unlit.index) return 2;
+          if (t.places[i].depth == 0) return 3;
+          return 4;
+        }
 
-            final int byRank = rank(a.place).compareTo(rank(b.place));
-            return byRank != 0
-                ? byRank
-                : t.places[a.place].id.compareTo(t.places[b.place].id);
-          });
+        final int byRank = rank(a.place).compareTo(rank(b.place));
+        return byRank != 0
+            ? byRank
+            : t.places[a.place].id.compareTo(t.places[b.place].id);
+      });
 
     for (final ({int place, Offset at, double r}) spot in byWorth) {
       final int i = spot.place;
@@ -847,7 +850,8 @@ class StarPainter extends CustomPainter {
     }
 
     final double span = far - near < 1 ? 1 : far - near;
-    double nearness(double depth) => (1 - (depth - near) / span).clamp(0.0, 1.0);
+    double nearness(double depth) =>
+        (1 - (depth - near) / span).clamp(0.0, 1.0);
 
     _paintThreads(canvas, nearness);
     _paintStars(canvas, size, nearness, cam.zoom);
@@ -883,16 +887,16 @@ class StarPainter extends CustomPainter {
       if (l.kind != LinkKind.requires) continue;
       if (_sx[l.from].isNaN || _sx[l.to].isNaN) continue;
       final bool lit =
-          tracing &&
-          data.tie[l.from] != Tie.none &&
-          data.tie[l.to] != Tie.none;
+          tracing && data.tie[l.from] != Tie.none && data.tie[l.to] != Tie.none;
       (lit ? traced : plain)
         ..moveTo(_sx[l.from], _sy[l.from])
         ..lineTo(_sx[l.to], _sy[l.to]);
     }
 
     _stroke
-      ..color = p.ink.withValues(alpha: tracing ? 0.05 : (p.isDark ? 0.10 : 0.13))
+      ..color = p.ink.withValues(
+        alpha: tracing ? 0.05 : (p.isDark ? 0.10 : 0.13),
+      )
       ..strokeWidth = 1;
     canvas.drawPath(plain, _stroke);
 
@@ -921,7 +925,10 @@ class StarPainter extends CustomPainter {
       if (_sx[i].isNaN) continue;
       final double sx = _sx[i];
       final double sy = _sy[i];
-      if (sx < -40 || sy < -40 || sx > size.width + 40 || sy > size.height + 40) {
+      if (sx < -40 ||
+          sy < -40 ||
+          sx > size.width + 40 ||
+          sy > size.height + 40) {
         continue;
       }
 
@@ -935,7 +942,9 @@ class StarPainter extends CustomPainter {
       // the same radius the terrain and the sky use, so a concept is the same
       // size everywhere in the app.
       final double r =
-          placeRadius(data.heat[i], data.recall[i]) * (0.7 + 0.9 * front) * zoom;
+          placeRadius(data.heat[i], data.recall[i]) *
+          (0.7 + 0.9 * front) *
+          zoom;
       placed.add((place: i, at: Offset(sx, sy), r: r));
 
       final int tie = data.tie[i];
@@ -1045,7 +1054,6 @@ extension on Canvas {
   }
 }
 
-
 /// The map at card size, for an image that leaves the app.
 ///
 /// **A separate painter rather than `TerrainPainter` with the labels turned
@@ -1092,7 +1100,8 @@ class MiniaturePainter extends CustomPainter {
     );
     final Offset centre = Offset(size.width / 2, size.height / 2);
     Offset to(double wx, double wy) =>
-        centre + Offset((wx - bounds.center.dx) * zoom, (wy - bounds.center.dy) * zoom);
+        centre +
+        Offset((wx - bounds.center.dx) * zoom, (wy - bounds.center.dy) * zoom);
 
     canvas.save();
     canvas.translate(centre.dx, centre.dy);
@@ -1100,13 +1109,9 @@ class MiniaturePainter extends CustomPainter {
     canvas.translate(-bounds.center.dx, -bounds.center.dy);
     for (int i = 0; i < chart.contours.length; i++) {
       _line
-        ..color = palette.ink.withValues(alpha: <double>[
-          0.10,
-          0.15,
-          0.22,
-          0.30,
-          0.44,
-        ][i.clamp(0, 4)])
+        ..color = palette.ink.withValues(
+          alpha: <double>[0.10, 0.15, 0.22, 0.30, 0.44][i.clamp(0, 4)],
+        )
         ..strokeWidth = (i == chart.contours.length - 1 ? 1.2 : 0.9) / zoom;
       canvas.drawPath(chart.contours[i], _line);
     }

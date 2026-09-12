@@ -374,6 +374,11 @@ impl Session {
         &self.projections.companion
     }
 
+    /// What the reader allowed the app to notice about how they study.
+    pub fn usage(&self) -> &crate::projection::Usage {
+        &self.projections.usage
+    }
+
     /// The concept graph.
     pub fn graph(&self) -> &ConceptGraph {
         &self.graph
@@ -512,15 +517,19 @@ impl Session {
             .cloned()
             .collect();
 
-        let scope = self.scope();
-        let next_to_learn = if scope.is_empty() {
+        let mix = self.mix(now);
+        let next_to_learn = if self.scope().is_empty() {
             Vec::new()
         } else {
-            Roadmap::build(&self.graph, &scope, knowledge, now)
-                .next(3)
-                .into_iter()
-                .map(|step| step.concept.clone())
-                .collect()
+            let roadmap = self.roadmap(now);
+            let mut unlearned = roadmap.next(usize::MAX);
+            // The lead path's concepts first, and the plan's own order inside
+            // each half: `sort_by_key` is stable, so the mix moves whole groups
+            // and never reshuffles what the roadmap ranked.
+            if let Some(mix) = &mix {
+                unlearned.sort_by_key(|step| !step.paths.contains(&mix.lead));
+            }
+            unlearned.into_iter().take(3).map(|step| step.concept.clone()).collect()
         };
 
         Agenda {
@@ -531,6 +540,9 @@ impl Session {
             inbox: self.library().inbox().len(),
             inbox_minutes: self.library().minutes_in(TriageState::Inbox),
             offer: self.readiness().next_offer(knowledge, now),
+            mix,
+            pacing: self.pacing(now),
+            sitting: self.sitting(),
         }
     }
 
@@ -557,51 +569,102 @@ impl Session {
     /// is the sentence somebody needs in order to close the app without
     /// feeling they got away with something.
     pub fn headline(&self, now: Now) -> String {
+        self.lead(now).said
+    }
+
+    /// The headline, and which kind of sentence it is (ADR-0058).
+    ///
+    /// # The most specific true thing, in order
+    ///
+    /// The headline used to be the queue whenever anything was due — "10 cards
+    /// due." in the display face, directly above a button already carrying the
+    /// same number. It is now the most specific true sentence the core has:
+    ///
+    /// 1. **Something slipping, by name.** What is about to be lost, first,
+    ///    always — the product's rule, and the one fact a reader could not have
+    ///    guessed. The most faded of them is the one named.
+    /// 2. **The gateway.** The next concept on the plan, when at least
+    ///    [`GATEWAY_OPENS`] others stand on it: *"Integers next: 38 concepts
+    ///    stand on it."* This is the sentence only a prerequisite graph can
+    ///    say, and on most early days it is the most useful thing on the screen.
+    /// 3. **The queue, or what is waiting unread** — as it always was.
+    ///
+    /// `kind` travels with the sentence so a surface can state the queue's size
+    /// exactly once — on the headline or on its own button, never both — without
+    /// ever parsing the words.
+    pub fn lead(&self, now: Now) -> Headline {
         let agenda = self.agenda(now);
         let due = agenda.due.len();
-        let slipping = agenda.slipping.len();
         let unread = agenda.inbox;
+        let knowledge = self.knowledge();
 
         // Nothing at all. The rarest branch and the most carefully worded: a
         // reader who has done nothing yet must not be told they are finished.
-        if due == 0 && slipping == 0 && unread == 0 {
-            return if self.knowledge().concepts().next().is_none() {
-                "Nothing here yet. Everything starts with one thing you read.".to_owned()
+        if due == 0 && agenda.slipping.is_empty() && unread == 0 {
+            return if knowledge.concepts().next().is_none() {
+                Headline {
+                    kind: HeadlineKind::Empty,
+                    said: "Nothing here yet. Everything starts with one thing you read."
+                        .to_owned(),
+                }
             } else {
-                "Nothing is due. Everything you have learned is holding.".to_owned()
+                Headline {
+                    kind: HeadlineKind::Rest,
+                    said: "Nothing is due. Everything you have learned is holding.".to_owned(),
+                }
             };
         }
 
-        let mut said = match due {
-            0 => String::new(),
-            1 => "1 card due".to_owned(),
-            many => format!("{many} cards due"),
+        // -- 1. what is about to be lost, named --------------------------------
+        if let Some(first) = agenda.slipping.iter().min_by(|a, b| {
+            knowledge.recall(a, now).total_cmp(&knowledge.recall(b, now)).then_with(|| a.cmp(b))
+        }) {
+            let name = self.lexicon.title(first);
+            let said = match agenda.slipping.len() {
+                1 => format!("{name} is starting to fade."),
+                2 => format!("{name} and one other thing you knew are starting to fade."),
+                many => {
+                    format!(
+                        "{name} and {} other things you knew are starting to fade.",
+                        many - 1
+                    )
+                }
+            };
+            return Headline { kind: HeadlineKind::Slipping, said };
+        }
+
+        // -- 2. the gateway ------------------------------------------------------
+        if let Some(next) = agenda.next_to_learn.first() {
+            let opens = self
+                .roadmap(now)
+                .next(usize::MAX)
+                .into_iter()
+                .find(|step| &step.concept == next)
+                .map_or(0, |step| step.unlocks);
+            if opens >= GATEWAY_OPENS {
+                return Headline {
+                    kind: HeadlineKind::Next,
+                    said: format!(
+                        "{} next: {opens} concepts stand on it.",
+                        self.lexicon.title(next)
+                    ),
+                };
+            }
+        }
+
+        // -- 3. the queue, or what is waiting unread -----------------------------
+        if due == 0 {
+            let said = match unread {
+                1 => "One thing waiting, unread.".to_owned(),
+                many => format!("{many} things waiting, unread."),
+            };
+            return Headline { kind: HeadlineKind::Inbox, said };
+        }
+        let said = match due {
+            1 => "1 card due.".to_owned(),
+            many => format!("{many} cards due."),
         };
-
-        // Slipping is the half worth saying second, because it is the half
-        // somebody would not have guessed. A due count they can see on a row.
-        if slipping > 0 {
-            let fading = match slipping {
-                1 => "one thing you knew is starting to fade".to_owned(),
-                2 => "two things you knew are starting to fade".to_owned(),
-                many => format!("{many} things you knew are starting to fade"),
-            };
-            said = if said.is_empty() {
-                let mut first = fading;
-                first[..1].make_ascii_uppercase();
-                first
-            } else {
-                format!("{said}, and {fading}")
-            };
-        } else if said.is_empty() {
-            said = match unread {
-                1 => "One thing waiting, unread".to_owned(),
-                many => format!("{many} things waiting, unread"),
-            };
-        }
-
-        said.push('.');
-        said
+        Headline { kind: HeadlineKind::Queue, said }
     }
 
     /// Fits the forgetting curve to this user and rebuilds against it.
@@ -840,6 +903,14 @@ impl Session {
     /// dropped. A deck may be published ahead of the syllabus that will hold
     /// it, and silently refusing those questions would hide the authoring
     /// mistake instead of showing it.
+    ///
+    /// # When new concepts wait
+    ///
+    /// Once this week's intake has reached the reader's own `weekly_intake`
+    /// (see [`Session::pacing`]), questions about concepts they have never met
+    /// wait. Questions about concepts already met still arrive - those are
+    /// closer to review than to intake, and holding them back would slow the
+    /// very consolidation the pause exists to make room for. ADR-0056.
     fn fresh(&self, waiting: usize, now: Now) -> Vec<(CardId, DeckCard)> {
         let room = NEW_CARD_CEILING.saturating_sub(waiting).min(NEW_CARDS_AT_ONCE);
         if room == 0 || self.deck.is_empty() {
@@ -849,6 +920,7 @@ impl Session {
         let knowledge = self.knowledge();
         let order = self.learning_rank();
         let unplaced = order.len();
+        let paced = self.pacing(now).is_some();
 
         let mut candidates: Vec<(bool, usize, &CardId, &DeckCard)> = self
             .deck
@@ -859,6 +931,7 @@ impl Session {
                 let rank = order.get(&entry.concept).copied().unwrap_or(unplaced);
                 (!met, rank, card, entry)
             })
+            .filter(|(unmet, ..)| !(paced && *unmet))
             .collect();
 
         // Met-first, then learning order, then id. Every key is total, so the
@@ -896,8 +969,285 @@ impl Session {
     }
 
     /// The plan through everything the user is preparing for.
+    ///
+    /// One order across every followed path, with each step saying which of
+    /// them need it (ADR-0055).
     pub fn roadmap(&self, now: Now) -> Roadmap {
         Roadmap::build(&self.graph, &self.scope(), self.knowledge(), now)
+            .for_paths(&self.syllabus, &self.exams())
+    }
+
+    /// Where the reader stands on each path they follow, one row per path.
+    ///
+    /// The merged plan answers "what next"; this answers "how far along each
+    /// one am I", which a single spine cannot show. A followed path whose
+    /// syllabus has not arrived yet - chosen offline, fetched later - has no
+    /// row rather than an empty one: it tests nothing until it is here.
+    pub fn paths(&self, now: Now) -> Vec<PathStanding> {
+        let knowledge = self.knowledge();
+        let due = knowledge.due(now);
+
+        self.exams()
+            .into_iter()
+            .filter_map(|exam| {
+                let syllabus = self.syllabus.get(&exam)?;
+                let mut standing = PathStanding {
+                    name: syllabus.name().to_owned(),
+                    goal: self.projections.companion.goal_for(&exam),
+                    exam,
+                    total: syllabus.len(),
+                    lit: 0,
+                    held: 0,
+                    due: 0,
+                    last_touched: None,
+                };
+
+                for concept in syllabus.concepts() {
+                    match knowledge.temperature(concept, now) {
+                        Temperature::Unlit => {}
+                        Temperature::Mastered => {
+                            standing.lit += 1;
+                            standing.held += 1;
+                        }
+                        _ => standing.lit += 1,
+                    }
+                    let last = knowledge
+                        .cards_for(concept)
+                        .iter()
+                        .filter_map(|card| {
+                            knowledge.card(card).and_then(|state| state.last_review)
+                        })
+                        .max();
+                    standing.last_touched = standing.last_touched.max(last);
+                }
+
+                standing.due = due
+                    .iter()
+                    .filter(|card| {
+                        knowledge
+                            .card(card)
+                            .is_some_and(|state| syllabus.covers(&state.concept))
+                    })
+                    .count();
+
+                Some(standing)
+            })
+            .collect()
+    }
+
+    /// Which path leads today, for somebody following more than one - and why.
+    ///
+    /// # Silent unless there is a reason
+    ///
+    /// Three reasons, tried in order, and **each must be clear-cut** or it says
+    /// nothing. A mix that flips between two paths on a one-card difference is
+    /// noise with a sentence attached, and a reader who is told something
+    /// different every morning stops reading it.
+    ///
+    /// 1. **A date.** A path whose exam is within [`LEAD_HORIZON_DAYS`] and at
+    ///    least [`CLEARLY_NEARER_DAYS`] nearer than any other dated one.
+    /// 2. **Waiting.** A path untouched for [`WAITING_DAYS`] while another was
+    ///    worked in the last [`RECENT_DAYS`] - the neglect somebody following
+    ///    two paths does not notice, because every session felt like study.
+    /// 3. **More due.** At least [`MORE_DUE`] more cards due than the next.
+    ///
+    /// # What it changes, and what it never does
+    ///
+    /// It reorders *Next* so the lead path's concepts come first, and it says
+    /// why in one sentence. It never touches a schedule: what is due is due
+    /// whichever path leads, because the forgetting curve does not know about
+    /// exams (ADR-0056).
+    pub fn mix(&self, now: Now) -> Option<Mix> {
+        if !self.projections.companion.may_adapt() {
+            return None;
+        }
+        let paths = self.paths(now);
+        if paths.len() < 2 {
+            return None;
+        }
+        let today = now.instant();
+        let days_to = |at: crate::time::Timestamp| today.days_until(at).ceil() as i64;
+
+        // -- 1. a date, clearly the nearest -------------------------------------
+        let mut dated: Vec<(i64, &PathStanding)> = paths
+            .iter()
+            .filter_map(|path| {
+                let days = days_to(path.goal?);
+                (days > 0 && days <= LEAD_HORIZON_DAYS).then_some((days, path))
+            })
+            .collect();
+        dated.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.exam.cmp(&b.1.exam)));
+
+        if let Some(&(days, lead)) = dated.first() {
+            let runner_up = dated.get(1).map(|(days, _)| *days);
+            if runner_up.map_or(true, |next| next - days >= CLEARLY_NEARER_DAYS) {
+                let others: Vec<&PathStanding> =
+                    paths.iter().filter(|path| path.exam != lead.exam).collect();
+                let tail = match others.as_slice() {
+                    [other] => match other.goal.map(days_to) {
+                        None => format!(", and {} has no date", other.name),
+                        Some(left) if left > 0 => {
+                            format!(", and {}'s is {left} days out", other.name)
+                        }
+                        Some(_) => format!(", and {}'s has passed", other.name),
+                    },
+                    _ if others.iter().all(|other| other.goal.is_none()) => {
+                        ", and nothing else has a date".to_owned()
+                    }
+                    _ => ", the nearest of your dates".to_owned(),
+                };
+                return Some(Mix {
+                    lead: lead.exam.clone(),
+                    reason: MixReason::Dated { days },
+                    said: format!(
+                        "Mostly {} today: its exam is {days} days out{tail}.",
+                        lead.name
+                    ),
+                });
+            }
+        }
+
+        // -- 2. a path left waiting while another was worked --------------------
+        let idle = |path: &PathStanding| {
+            path.last_touched.map(|last| last.days_until(today).floor() as i64)
+        };
+        let worked: Vec<&PathStanding> = paths
+            .iter()
+            .filter(|path| idle(path).is_some_and(|days| days <= RECENT_DAYS))
+            .collect();
+        if !worked.is_empty() {
+            let waiting = paths
+                .iter()
+                .filter_map(|path| {
+                    idle(path).filter(|days| *days >= WAITING_DAYS).map(|d| (d, path))
+                })
+                .max_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.exam.cmp(&a.1.exam)));
+            if let Some((days, lead)) = waiting {
+                let on = match worked.as_slice() {
+                    [one] => one.name.clone(),
+                    _ => "the others".to_owned(),
+                };
+                return Some(Mix {
+                    lead: lead.exam.clone(),
+                    reason: MixReason::Waiting { days },
+                    said: format!(
+                        "Mostly {} today: it has waited {days} days while you worked on {on}.",
+                        lead.name
+                    ),
+                });
+            }
+        }
+
+        // -- 3. clearly more due -----------------------------------------------
+        let mut by_due: Vec<&PathStanding> = paths.iter().collect();
+        by_due.sort_by(|a, b| b.due.cmp(&a.due).then_with(|| a.exam.cmp(&b.exam)));
+        let (lead, next) = (by_due[0], by_due[1]);
+        (lead.due >= next.due + MORE_DUE).then(|| Mix {
+            lead: lead.exam.clone(),
+            reason: MixReason::MoreDue { due: lead.due },
+            said: format!("Mostly {} today: {} of its cards are due.", lead.name, lead.due),
+        })
+    }
+
+    /// Whether new concepts should wait today, and the sentence that says so.
+    ///
+    /// ADR-0029's `weekly_intake` has been computed since it was written and
+    /// read by nothing. It is the number of new concepts a week past which
+    /// *this person's* recall starts paying for the intake - so once this week
+    /// has reached it, the next new concept costs something already learned.
+    ///
+    /// `None` until the calibration has its evidence (I-29), and `None` for a
+    /// reader whose pace is simply not the limit. Only new *concepts* wait:
+    /// reviews never do, and a first question about something already met is
+    /// still asked. ADR-0056.
+    pub fn pacing(&self, now: Now) -> Option<Pacing> {
+        if !self.projections.companion.may_adapt() {
+            return None;
+        }
+        let calibration = self.calibration();
+        let limit = calibration.weekly_intake()?;
+        let took_in = calibration.intake_this_week(now);
+        (took_in >= limit).then(|| Pacing {
+            took_in,
+            limit,
+            said: format!(
+                "No new concepts today. You took in {took_in} this week, and past about {limit} \
+                 your recall starts to pay for it."
+            ),
+        })
+    }
+
+    /// How many cards into a sitting this reader stays sharp, once known.
+    ///
+    /// ADR-0029's `session_length`, which was computed and read by nothing. A
+    /// surface sizes the review it offers by this and still lets the reader
+    /// keep going - it is where their accuracy falls off, not a wall.
+    pub fn sitting(&self) -> Option<u32> {
+        // The plain plan has no sized runs: a reader who switched adapting off
+        // gets the whole queue, as before ADR-0056.
+        if !self.projections.companion.may_adapt() {
+            return None;
+        }
+        // Where accuracy falls off, and - once the reader allowed it to be
+        // noticed - where they actually put a review down (ADR-0057). The
+        // smaller of the two when both are known: a run that outlasts either
+        // one is a run that ends badly.
+        match (self.calibration().session_length(), self.usage().typical_stop()) {
+            (Some(sharp), Some(stop)) => Some(sharp.min(stop)),
+            (sharp, stop) => sharp.or(stop),
+        }
+    }
+
+    /// Whether the plan may adapt to how this reader studies (ADR-0056).
+    ///
+    /// True until they switch it off. When false, [`Session::mix`],
+    /// [`Session::pacing`] and [`Session::sitting`] are all `None` and the plan
+    /// is exactly the one a reader with no history would get.
+    pub fn may_adapt(&self) -> bool {
+        self.projections.companion.may_adapt()
+    }
+
+    /// What the app has noticed about how this reader studies, in sentences.
+    ///
+    /// The receipt for observing (ADR-0057): somebody who allowed the app to
+    /// watch is owed what it concluded, in words, on the same screen as the
+    /// switch that stops it. Empty until something has its evidence, and empty
+    /// for everybody who said no.
+    pub fn noticed(&self) -> Vec<String> {
+        let usage = self.usage();
+        let mut said = Vec::new();
+
+        if let Some(stop) = usage.typical_stop() {
+            // The consequence is said only while it is true: with adapting
+            // switched off, runs are not sized, and the receipt must not claim
+            // they are.
+            said.push(if self.projections.companion.may_adapt() {
+                format!(
+                    "You usually put a review down after about {stop} cards, so reviews \
+                     are offered in runs that size."
+                )
+            } else {
+                format!("You usually put a review down after about {stop} cards.")
+            });
+        }
+        if let Some((concept, pause)) = usage.hesitant().first() {
+            let seconds = (f64::from(*pause) / 1000.0).round() as u32;
+            said.push(format!(
+                "You pause about {seconds} seconds before checking {}, longer than on \
+                 anything else.",
+                self.lexicon.title(concept)
+            ));
+        }
+        if let Some(share) = usage.voice_share() {
+            said.push(format!(
+                "You answer aloud {}% of the time.",
+                (share * 100.0).round() as u32
+            ));
+        }
+        if let Some((place, _)) = usage.favourite() {
+            said.push(format!("You open {} more than anything else.", place_word(place)));
+        }
+        said
     }
 
     /// Why the repeatedly-failed cards are being failed.
@@ -1241,6 +1591,21 @@ impl Session {
         let mut outlook =
             Outlook { day: Some(sits_on), days_left: days.max(0.0), ..Outlook::default() };
 
+        // The fade line: the same floor asked at evenly spaced dates between now
+        // and the day, rather than at the two ends only. Empty once the exam has
+        // passed - a line towards a date behind you is not a line.
+        let instants: Vec<(f64, Now)> = if days > 0.0 {
+            (0..=CURVE_STEPS)
+                .map(|step| {
+                    let ahead = days * f64::from(step) / f64::from(CURVE_STEPS);
+                    (ahead, Now::at(now.instant().plus_days(ahead)))
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let mut still_held = vec![0_usize; instants.len()];
+
         for (concept, weight) in &scope {
             let factor = weight.factor();
             outlook.weight_total += factor;
@@ -1258,6 +1623,14 @@ impl Session {
             let held_then = knowledge.recall(concept, then);
             outlook.weight_holding += factor * held_then;
 
+            if held_now >= HOLDING {
+                for ((_, when), count) in instants.iter().zip(still_held.iter_mut()) {
+                    if knowledge.recall(concept, *when) >= HOLDING {
+                        *count += 1;
+                    }
+                }
+            }
+
             let warm_now = held_now >= HOLDING;
             let warm_then = held_then >= HOLDING;
             match (warm_now, warm_then) {
@@ -1273,6 +1646,7 @@ impl Session {
             }
         }
 
+        outlook.curve = instants.iter().map(|(ahead, _)| *ahead).zip(still_held).collect();
         outlook
     }
 
@@ -1772,6 +2146,14 @@ pub struct Outlook {
     pub weight_holding: f64,
     /// What that is out of.
     pub weight_total: f64,
+    /// The fade line: what would still be held at evenly spaced dates from now
+    /// to the day, as `(days from now, concepts held)`.
+    ///
+    /// The first point is everything held now and the last is
+    /// [`Outlook::holding`], so the line says in one picture what the two
+    /// numbers say apart. Never rises - there is no study in it to make it
+    /// rise. Empty without a date ahead.
+    pub curve: Vec<(f64, usize)>,
 }
 
 impl Outlook {
@@ -1853,6 +2235,12 @@ pub struct Agenda {
     pub inbox_minutes: u32,
     /// The one feature worth volunteering, if any.
     pub offer: Option<Feature>,
+    /// Which followed path leads today, and why. See [`Session::mix`].
+    pub mix: Option<Mix>,
+    /// Why new concepts wait today, if they do. See [`Session::pacing`].
+    pub pacing: Option<Pacing>,
+    /// How many cards into a sitting this reader stays sharp, once known.
+    pub sitting: Option<u32>,
 }
 
 impl Agenda {
@@ -1879,6 +2267,172 @@ impl Agenda {
     pub fn is_at_rest(&self) -> bool {
         self.due.is_empty() && self.slipping.is_empty() && self.inbox == 0
     }
+}
+
+/// A place, as a sentence says it.
+fn place_word(place: crate::op::Place) -> &'static str {
+    use crate::op::Place;
+    match place {
+        Place::Today => "Today",
+        Place::Path => "the Path",
+        Place::Map => "the Map",
+        Place::You => "your settings",
+        Place::Review => "reviews",
+        Place::Library => "the Library",
+        Place::Notes => "your notes",
+        Place::Roadmaps => "the roadmap list",
+        Place::Concept => "concept pages",
+        Place::Note => "notes",
+    }
+}
+
+/// How near an exam must be before its date decides which path leads.
+///
+/// Four months. Further out than that a date is a plan rather than a pressure,
+/// and letting it lead would hand the whole mix to whichever exam somebody
+/// happened to date first.
+const LEAD_HORIZON_DAYS: i64 = 120;
+
+/// How much nearer one date must be than the next before it leads alone.
+///
+/// Two weeks. Two exams a few days apart are one crunch, not a ranking, and a
+/// mix that picked between them on a three-day difference would be claiming
+/// precision the reader's own plans do not have.
+const CLEARLY_NEARER_DAYS: i64 = 14;
+
+/// Days untouched before a followed path counts as waiting.
+///
+/// Four. Long enough that an ordinary weekend is not neglect; short enough
+/// that a path somebody has quietly stopped opening is named inside a week.
+const WAITING_DAYS: i64 = 4;
+
+/// How recently another path must have been worked for the waiting one to be
+/// named. Without it, a reader away from the app entirely would be told one
+/// path waited - which is the companion's absence notice, not a mix.
+const RECENT_DAYS: i64 = 2;
+
+/// How many concepts must stand on the next one before the headline leads with
+/// it (ADR-0058).
+///
+/// Five — the same threshold every surface uses before it says "opens N" on a
+/// row, so the headline and the rows below it never disagree about what counts
+/// as a gateway. Below it, most concepts in a syllabus open two or three
+/// things, and a headline that named one of those would be a list item in the
+/// display face.
+pub const GATEWAY_OPENS: usize = 5;
+
+/// What a home screen leads with. See [`Session::lead`].
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Headline {
+    /// Which of the sentences it is.
+    pub kind: HeadlineKind,
+    /// The sentence, already worded.
+    pub said: String,
+}
+
+/// Which kind of sentence [`Session::lead`] chose.
+///
+/// **Only so a surface can say the queue's size exactly once** — on the
+/// headline when the headline is the queue, on the review button otherwise —
+/// without learning which by parsing the words.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum HeadlineKind {
+    /// Nothing has happened yet.
+    Empty,
+    /// Nothing is due, nothing is slipping, nothing is waiting.
+    Rest,
+    /// Something known is starting to fade, named.
+    Slipping,
+    /// The next concept, which many others stand on.
+    Next,
+    /// How many cards are due.
+    Queue,
+    /// Nothing due; something saved and unread.
+    Inbox,
+}
+
+impl HeadlineKind {
+    /// The word a surface reads.
+    pub fn word(self) -> &'static str {
+        match self {
+            HeadlineKind::Empty => "empty",
+            HeadlineKind::Rest => "rest",
+            HeadlineKind::Slipping => "slipping",
+            HeadlineKind::Next => "next",
+            HeadlineKind::Queue => "queue",
+            HeadlineKind::Inbox => "inbox",
+        }
+    }
+}
+
+/// How many more cards due before one path leads on the queue alone.
+const MORE_DUE: usize = 5;
+
+/// Segments in the fade line. Eight is smooth at the size it is drawn and
+/// costs eight extra recall calls per held concept.
+const CURVE_STEPS: u32 = 8;
+
+/// Where the reader stands on one followed path.
+#[derive(Clone, PartialEq, Debug)]
+pub struct PathStanding {
+    /// Which path.
+    pub exam: ExamId,
+    /// What a reader calls it.
+    pub name: String,
+    /// How many concepts it tests.
+    pub total: usize,
+    /// How many of those have been touched at all.
+    pub lit: usize,
+    /// How many are mastered.
+    pub held: usize,
+    /// Cards due now in concepts it tests.
+    pub due: usize,
+    /// When anything in it was last reviewed.
+    pub last_touched: Option<crate::time::Timestamp>,
+    /// The exam date named for it, if any.
+    pub goal: Option<crate::time::Timestamp>,
+}
+
+/// Which followed path leads today, and the sentence that says why.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Mix {
+    /// The path whose concepts come first today.
+    pub lead: ExamId,
+    /// Why, as data - for a test or a surface that wants more than the words.
+    pub reason: MixReason,
+    /// Why, in words. Written here so every surface says it the same way (I-9).
+    pub said: String,
+}
+
+/// The three reasons a path may lead.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MixReason {
+    /// Its exam is this many days away, clearly nearer than any other.
+    Dated {
+        /// Days until it.
+        days: i64,
+    },
+    /// Untouched this many days while another path was worked.
+    Waiting {
+        /// Days since anything in it was reviewed.
+        days: i64,
+    },
+    /// Clearly more of it due.
+    MoreDue {
+        /// Cards due in it.
+        due: usize,
+    },
+}
+
+/// Why new concepts wait today.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Pacing {
+    /// New concepts taken in over the last seven days.
+    pub took_in: u32,
+    /// This reader's own weekly intake, past which recall pays for it.
+    pub limit: u32,
+    /// The sentence a surface shows.
+    pub said: String,
 }
 
 /// Why a card keeps being failed.
@@ -2064,7 +2618,293 @@ mod tests {
     }
 
     fn review(id: &str, grade: Grade) -> OpKind {
-        OpKind::CardReviewed { card: CardId::new(id), grade, took_ms: 5_000 }
+        OpKind::CardReviewed {
+            card: CardId::new(id),
+            grade,
+            took_ms: 5_000,
+            revealed_ms: None,
+            via: None,
+        }
+    }
+
+    // ---- Several paths (ADR-0055) and the mix (ADR-0056) -------------------
+
+    fn two_paths() -> Fixture {
+        Fixture {
+            session: Session::new()
+                .with_graph(graph())
+                .with_syllabus(
+                    SyllabusSet::new()
+                        .with(
+                            Syllabus::new(ExamId::new("gmat"))
+                                .named("GMAT Focus")
+                                .with(SyllabusNode::new(c("fractions"), Weight::Core))
+                                .with(SyllabusNode::new(c("ratio"), Weight::Core))
+                                .with(SyllabusNode::new(c("speed"), Weight::Common)),
+                        )
+                        .with(
+                            Syllabus::new(ExamId::new("gre"))
+                                .named("GRE Quant")
+                                .with(SyllabusNode::new(c("percentages"), Weight::Common)),
+                        ),
+                )
+                .studying(vec![ExamId::new("gmat"), ExamId::new("gre")]),
+            next: 0,
+        }
+    }
+
+    fn goal(exam: &str, day: i64) -> OpKind {
+        OpKind::GoalSet { exam: ExamId::new(exam), target: Timestamp::from_millis(day * DAY) }
+    }
+
+    #[test]
+    fn one_path_has_no_mix_because_there_is_nothing_to_choose_between() {
+        let session = Fixture::new().on(0, goal("gmat", 30)).session;
+        assert_eq!(session.mix(now(0)), None);
+    }
+
+    #[test]
+    fn the_path_with_the_near_exam_leads_and_says_why_in_its_own_name() {
+        let session = two_paths().on(0, goal("gre", 38)).session;
+        let mix = session.mix(now(0)).expect("a clear-cut date");
+
+        assert_eq!(mix.lead, ExamId::new("gre"));
+        assert_eq!(mix.reason, MixReason::Dated { days: 38 });
+        assert_eq!(
+            mix.said,
+            "Mostly GRE Quant today: its exam is 38 days out, and GMAT Focus has no date."
+        );
+    }
+
+    #[test]
+    fn two_dates_close_together_decide_nothing() {
+        // Thirty and thirty-five days are one crunch, not a ranking - and with
+        // nothing waiting and nothing due either, the honest answer is silence.
+        let session = two_paths().on(0, goal("gmat", 30)).on(0, goal("gre", 35)).session;
+        assert_eq!(session.mix(now(0)), None);
+    }
+
+    #[test]
+    fn a_date_months_away_is_a_plan_and_does_not_lead() {
+        let session = two_paths().on(0, goal("gre", 300)).session;
+        assert_eq!(session.mix(now(0)), None);
+    }
+
+    #[test]
+    fn a_path_left_waiting_leads_once_another_was_worked() {
+        let session = two_paths()
+            .on(0, card("g1", "fractions"))
+            .on(0, card("r1", "percentages"))
+            .on(3, review("r1", Grade::Good))
+            .on(10, review("g1", Grade::Good))
+            .session;
+        let mix = session.mix(now(10)).expect("GRE waited a week");
+
+        assert_eq!(mix.lead, ExamId::new("gre"));
+        assert_eq!(mix.reason, MixReason::Waiting { days: 7 });
+        assert_eq!(
+            mix.said,
+            "Mostly GRE Quant today: it has waited 7 days while you worked on GMAT Focus."
+        );
+    }
+
+    #[test]
+    fn the_plain_plan_has_no_lead_path_and_switching_back_restores_it() {
+        // The same clear-cut date as above, which leads when adapting is on.
+        assert!(two_paths().session.may_adapt(), "on until the reader says otherwise");
+
+        let plain = two_paths()
+            .on(0, goal("gre", 38))
+            .on(0, OpKind::AdaptingAllowed { granted: false })
+            .session;
+        assert!(!plain.may_adapt());
+        assert_eq!(plain.mix(now(0)), None, "the plain plan names no lead path");
+        assert_eq!(plain.agenda(now(0)).mix, None);
+        assert_eq!(plain.sitting(), None, "and sizes no runs");
+
+        let back = two_paths()
+            .on(0, goal("gre", 38))
+            .on(0, OpKind::AdaptingAllowed { granted: false })
+            .on(0, OpKind::AdaptingAllowed { granted: true })
+            .session;
+        assert_eq!(back.mix(now(0)).map(|mix| mix.lead), Some(ExamId::new("gre")));
+    }
+
+    #[test]
+    fn a_reader_away_from_everything_is_not_told_one_path_waited() {
+        // Both untouched for a week: that is an absence, and the companion has
+        // its own notice for it. The mix only names neglect *relative* to work.
+        let session = two_paths()
+            .on(0, card("g1", "fractions"))
+            .on(0, card("r1", "percentages"))
+            .on(1, review("r1", Grade::Good))
+            .on(1, review("g1", Grade::Good))
+            .session;
+        assert_eq!(session.mix(now(9)), None);
+    }
+
+    #[test]
+    fn next_puts_the_lead_paths_concepts_first_without_reshuffling_the_rest() {
+        let plain = two_paths().session;
+        let led = two_paths().on(0, goal("gre", 38)).session;
+
+        // Without a lead, the roadmap's own order: Core fractions first.
+        assert_eq!(plain.agenda(now(0)).next_to_learn.first(), Some(&c("fractions")));
+        // With GRE leading, its concept comes first and fractions still follows.
+        let next = led.agenda(now(0)).next_to_learn;
+        assert_eq!(next, vec![c("percentages"), c("fractions")]);
+    }
+
+    #[test]
+    fn each_followed_path_reports_its_own_standing() {
+        let session = two_paths()
+            .on(0, card("g1", "fractions"))
+            .on(1, review("g1", Grade::Good))
+            .on(1, goal("gre", 40))
+            .session;
+        let paths = session.paths(now(2));
+
+        assert_eq!(paths.len(), 2);
+        let gmat = &paths[0];
+        assert_eq!((gmat.exam.as_str(), gmat.name.as_str()), ("gmat", "GMAT Focus"));
+        assert_eq!((gmat.total, gmat.lit), (3, 1));
+        assert_eq!(gmat.last_touched, Some(Timestamp::from_millis(DAY)));
+        assert_eq!(gmat.goal, None);
+
+        let gre = &paths[1];
+        assert_eq!((gre.total, gre.lit, gre.held), (1, 0, 0));
+        assert_eq!(gre.last_touched, None);
+        assert_eq!(gre.goal, Some(Timestamp::from_millis(40 * DAY)));
+    }
+
+    #[test]
+    fn a_followed_path_whose_content_has_not_arrived_has_no_row() {
+        let session =
+            Fixture::new().session.studying(vec![ExamId::new("gmat"), ExamId::new("rust")]);
+        let paths = session.paths(now(0));
+        assert_eq!(paths.iter().map(|p| p.exam.as_str()).collect::<Vec<_>>(), vec!["gmat"]);
+    }
+
+    #[test]
+    fn pacing_and_sitting_are_silent_until_the_calibration_has_evidence() {
+        let session = Fixture::new()
+            .on(0, card("f1", "fractions"))
+            .on(0, review("f1", Grade::Good))
+            .session;
+        assert_eq!(session.pacing(now(1)), None);
+        assert_eq!(session.sitting(), None);
+        assert_eq!(session.agenda(now(1)).pacing, None);
+    }
+
+    #[test]
+    fn the_fade_line_runs_from_everything_held_now_to_what_is_left_on_the_day() {
+        let session = Fixture::new()
+            .on(0, goal("gmat", 60))
+            .on(0, card("f1", "fractions"))
+            .on(0, card("r1", "ratio"))
+            .on(0, review("f1", Grade::Good))
+            .on(1, review("f1", Grade::Easy))
+            .on(1, review("r1", Grade::Good))
+            .session;
+        let outlook = session.outlook(now(2));
+        let curve = &outlook.curve;
+
+        assert_eq!(curve.len(), CURVE_STEPS as usize + 1);
+        assert_eq!(curve[0], (0.0, outlook.holding + outlook.at_risk));
+        assert_eq!(curve.last().map(|p| p.1), Some(outlook.holding));
+        assert!((curve.last().expect("points").0 - outlook.days_left).abs() < 1e-9);
+        assert!(
+            curve.windows(2).all(|pair| pair[1].1 <= pair[0].1),
+            "with no study in it, the line can only fall: {curve:?}"
+        );
+    }
+
+    #[test]
+    fn there_is_no_fade_line_without_a_date_ahead() {
+        let none = Fixture::new().session.outlook(now(0));
+        assert!(none.curve.is_empty());
+        let passed = Fixture::new().on(0, goal("gmat", 5)).session.outlook(now(9));
+        assert!(passed.curve.is_empty(), "a line towards a date behind you is not a line");
+    }
+
+    // ---- What Today leads with (ADR-0058) ---------------------------------
+
+    /// One concept five others stand on, all of them in scope.
+    fn gateway() -> Fixture {
+        let leaves = ["a", "b", "c", "d", "e"];
+        let mut builder = ConceptGraph::builder();
+        for leaf in leaves {
+            builder.edge(c("base"), EdgeKind::Requires, c(leaf));
+        }
+        let mut exam =
+            Syllabus::new(ExamId::new("gmat")).with(SyllabusNode::new(c("base"), Weight::Core));
+        for leaf in leaves {
+            exam = exam.with(SyllabusNode::new(c(leaf), Weight::Core));
+        }
+        Fixture {
+            session: Session::new()
+                .with_graph(builder.build().expect("acyclic"))
+                .with_syllabus(SyllabusSet::new().with(exam))
+                .studying(vec![ExamId::new("gmat")]),
+            next: 0,
+        }
+    }
+
+    #[test]
+    fn a_concept_many_others_stand_on_leads_when_nothing_is_slipping() {
+        // A first question on the base is due and nothing has been answered,
+        // so nothing can be fading — see the queue test below for why a
+        // missed card would not do.
+        use crate::deck::{CardDeck, DeckCard};
+        let mut deck = CardDeck::new();
+        deck.insert(
+            CardId::new("k-base"),
+            DeckCard { concept: c("base"), prompt: "q".into(), answer: "a".into() },
+        );
+        let session = gateway().session.with_deck(deck);
+        assert!(!session.agenda(now(0)).due.is_empty(), "a first question is due");
+        let lead = session.lead(now(0));
+        assert_eq!(lead.kind, HeadlineKind::Next, "{}", lead.said);
+        assert!(lead.said.ends_with(" next: 5 concepts stand on it."), "{}", lead.said);
+    }
+
+    #[test]
+    fn with_no_gateway_and_nothing_slipping_the_lead_is_the_queue() {
+        // **Only new questions can be due without something fading.** A card
+        // that has been answered is due precisely because its recall has
+        // fallen, so the slipping headline outranks it — which is the rule
+        // working, not a gap. The plain queue is what a reader sees when the
+        // bundled deck offers first questions, nothing is known yet, and the
+        // next concept opens too little to lead with: Fractions opens two.
+        use crate::deck::{CardDeck, DeckCard};
+        let mut deck = CardDeck::new();
+        deck.insert(
+            CardId::new("k-fractions"),
+            DeckCard { concept: c("fractions"), prompt: "q".into(), answer: "a".into() },
+        );
+        let session = Session::new()
+            .with_graph(graph())
+            .with_syllabus(syllabus())
+            .studying(vec![ExamId::new("gmat")])
+            .with_deck(deck);
+        assert!(!session.agenda(now(0)).due.is_empty(), "a first question is due");
+        let lead = session.lead(now(0));
+        assert_eq!(lead.kind, HeadlineKind::Queue, "{}", lead.said);
+        assert_eq!(lead.said, "1 card due.");
+    }
+
+    #[test]
+    fn something_slipping_is_named_and_leads_over_everything_else() {
+        let session = Fixture::new()
+            .on(0, card("f1", "fractions"))
+            .on(0, review("f1", Grade::Good))
+            .on(1, review("f1", Grade::Good))
+            .session;
+        let later = now(400);
+        assert!(!session.agenda(later).slipping.is_empty(), "fractions has had time to fade");
+        let lead = session.lead(later);
+        assert_eq!(lead.kind, HeadlineKind::Slipping, "{}", lead.said);
+        assert!(lead.said.ends_with(" is starting to fade."), "{}", lead.said);
     }
 
     // ---- Reading a screenshot --------------------------------------------

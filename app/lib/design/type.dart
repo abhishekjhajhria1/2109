@@ -102,6 +102,58 @@ abstract final class Typo {
     fontVariations: [FontVariation('wght', 500), FontVariation('wdth', 100)],
   );
 
+  /// The label above a block of rows. Never a sentence, never a serif.
+  ///
+  /// **One serif voice per screen**, and it belongs to the finding — the
+  /// sentence the reader is meant to stop and consider. A section label is a
+  /// signpost, not a statement, and setting it in Fraunces put three display
+  /// faces in one viewport on Today: the headline, then *Next*, then *Notes*,
+  /// each competing to be the thing you read first. Small, wide and quiet is
+  /// what makes the one loud thing on the screen legible as the loud thing.
+  ///
+  /// **Set in capitals and tracked wide**, which is the form the Path, You and
+  /// Atlas screens had already arrived at independently — three hand-rolled
+  /// copies of one style, which is how a design system stops being one. This is
+  /// now the only definition; those call sites read it.
+  ///
+  /// Capitals earn their place here and nowhere else in the app: a label at
+  /// this size has no descenders to hang a shape on, and tracked capitals read
+  /// as a signpost at a glance rather than as a sentence that got small. The
+  /// tracking is not decoration — capitals set at normal tracking are a solid
+  /// block, and 1.2 is what separates them back into words.
+  ///
+  /// **Monospaced since ADR-0054.** The instrument pass sets every label on a
+  /// readout in one voice — Plex Mono capitals — so a section label, the unit
+  /// under a figure and the words beside a tick ruler read as the same
+  /// instrument rather than three styles that happen to be small.
+  static const TextStyle section = TextStyle(
+    fontFamily: 'IBMPlexMono',
+    fontSize: 11,
+    height: 1.3,
+    letterSpacing: 1.3,
+    fontWeight: FontWeight.w500,
+  );
+
+  /// A readout's own label or unit: the same voice as [section], one step
+  /// quieter in weight, for text that sits *inside* a figure or a capsule.
+  static const TextStyle instrument = TextStyle(
+    fontFamily: 'IBMPlexMono',
+    fontSize: 11,
+    height: 1.3,
+    letterSpacing: 1.0,
+    fontWeight: FontWeight.w500,
+  );
+
+  /// A figure read at a glance — "03" over "of 52 held". Mono, so a count that
+  /// changes never makes the line beside it jump (ADR-0054).
+  static const TextStyle readout = TextStyle(
+    fontFamily: 'IBMPlexMono',
+    fontSize: 30,
+    height: 1.05,
+    letterSpacing: -1.2,
+    fontWeight: FontWeight.w400,
+  );
+
   /// A unit, a timestamp, a count's caption. Never a sentence.
   static const TextStyle caption = TextStyle(
     fontFamily: 'IBMPlexSans',

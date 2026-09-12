@@ -23,9 +23,11 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/territory.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
 import '../design/glyph.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
@@ -51,7 +53,20 @@ class Review extends StatefulWidget {
     this.previewCards,
     this.previewTitles,
     this.previewNodes,
+    this.previewWorld,
+    this.run,
   });
+
+  /// How many cards to offer before pausing to ask whether to go on, or null
+  /// for the whole queue (ADR-0056). **A size, not a wall.** It is where this
+  /// reader's accuracy falls away, or where they usually put a review down,
+  /// and the pause's primary action is to keep going.
+  final int? run;
+
+  /// The content's graph, injected for the camera so the neighbourhood above a
+  /// question can be drawn with no core behind it. Null in the app, where it is
+  /// the host's territory.
+  final Territory? previewWorld;
 
   /// An injected queue for the camera, which runs on a host with no live core to
   /// ask. Null in the app, where the cards come from `brain_due_cards` and every
@@ -82,6 +97,17 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
   int _index = 0;
   bool _revealed = false;
   bool _done = false;
+
+  /// How long the current question was up before the answer was shown. Sent
+  /// with every grade; **kept by the core only if the reader allowed
+  /// observing** (ADR-0057), so this side never has to know.
+  Duration? _revealedAfter;
+
+  /// The card index the session pauses at, or null for no pause.
+  int? _pauseAt;
+
+  /// Whether the session is paused at the end of a run.
+  bool _paused = false;
 
   /// Time on the current card, for the model's own timing signal.
   final Stopwatch _watch = Stopwatch();
@@ -114,9 +140,18 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
     _advance = AnimationController(vsync: this, duration: D.grade);
   }
 
+  /// The shell this session claimed back from, kept for [dispose] — where an
+  /// inherited lookup is no longer allowed. Null when mounted without a shell,
+  /// as the camera and `review_test.dart` mount it.
+  ShellScope? _shell;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_shell == null) {
+      _shell = context.getInheritedWidgetOfExactType<ShellScope>();
+      _shell?.claimBack(_back);
+    }
     if (_fetched) return;
     _fetched = true;
     final List<DueCard>? injected = widget.previewCards;
@@ -139,18 +174,43 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
       _done = true;
     } else {
       _watch.start();
+      _pauseAt = widget.run;
+      if (!_injected) {
+        // **After the frame**, because recording re-reads the host, and doing
+        // that while this sheet is still being built is a setState-during-build.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final CoreHostState host = CoreHost.actOn(context);
+          if (host.brain?.mayObserve ?? false) {
+            host.act((brain) => brain.placeVisited('review', DateTime.now()));
+          }
+        });
+      }
     }
   }
 
   @override
   void dispose() {
+    _shell?.releaseBack(_back);
     _reveal.dispose();
     _advance.dispose();
     super.dispose();
   }
 
+  /// System back, taken as the ✕ on whatever is showing — so leaving part-way
+  /// through a run is recorded the same way whichever exit the thumb found.
+  bool _back() {
+    if (_done || _paused) {
+      _close();
+    } else {
+      _putDown();
+    }
+    return true;
+  }
+
   void _showAnswer() {
     if (_revealed) return;
+    _revealedAfter = _watch.elapsed;
     setState(() => _revealed = true);
     if (reduced(context)) {
       _reveal.value = 1;
@@ -178,6 +238,11 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
           grade: grade,
           took: _watch.elapsed,
           at: DateTime.now(),
+          revealedAfter: _revealedAfter,
+          // Graded by touch. There is no spoken answer in a review yet, and
+          // saying "voice" for a tap would be a false fact in a log that
+          // keeps everything.
+          spoken: false,
         ),
       );
     }
@@ -195,11 +260,15 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
         _watch
           ..reset()
           ..start();
+        _revealedAfter = null;
         if (_index >= _cards.length) {
           _done = true;
           _watch.stop();
           // The one heavier note in the app, and it is earned.
           Feel.queueDone();
+        } else if (_pauseAt case final int at when _index >= at) {
+          _paused = true;
+          _watch.stop();
         }
       });
     }
@@ -213,6 +282,32 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
 
   void _close() => ShellScope.of(context).dismissTop();
 
+  /// Put down part-way through a run.
+  ///
+  /// Recorded — when the reader allowed it — as where they stopped (ADR-0057),
+  /// which is the evidence a run length is sized from. **Not at a run's pause**:
+  /// there the app suggested the stop, and recording it would feed the app's
+  /// own suggestion back to itself as if it were the reader's habit.
+  void _putDown() {
+    final int left = _cards.length - _index;
+    if (!_injected && _index > 0 && left > 0) {
+      CoreHost.actOn(context).act(
+        (brain) =>
+            brain.reviewLeft(answered: _index, left: left, at: DateTime.now()),
+      );
+    }
+    _close();
+  }
+
+  /// Another run, from the pause.
+  void _keepGoing() => setState(() {
+    _paused = false;
+    _pauseAt = _index + (widget.run ?? _cards.length);
+    _watch
+      ..reset()
+      ..start();
+  });
+
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
@@ -225,12 +320,27 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
               nodes: _sky(context),
               onClose: _close,
             )
+          : _paused
+          ? _RunBreak(
+              answered: _index,
+              left: _cards.length - _index,
+              next: (widget.run ?? 0).clamp(1, _cards.length - _index),
+              onMore: _keepGoing,
+              onClose: _close,
+            )
           : SafeArea(
               child: Column(
+                // **Stretched**, so every card starts at the margin. Centred —
+                // the default — let a short question shrink the card area to
+                // its own width and float it in from the edge, while a long one
+                // started at the margin: the eye had to find each new card
+                // sideways as well as down.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _TopBar(
-                    progress: _cards.isEmpty ? 0 : _index / _cards.length,
-                    onClose: _close,
+                    index: _index,
+                    total: _cards.length,
+                    onClose: _putDown,
                   ),
                   Expanded(child: _cardArea(context)),
                   _BottomBar(
@@ -274,6 +384,7 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
                 card: current,
                 answer: _reveal,
                 concept: _conceptName(current),
+                standsOn: _standsOn(current),
               );
             }
             final DueCard? incoming = _index + 1 < _cards.length
@@ -288,6 +399,7 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
                     card: out,
                     answer: kAlwaysCompleteAnimation,
                     concept: _conceptName(out),
+                    standsOn: _standsOn(out),
                   ),
                 ),
                 if (incoming != null)
@@ -298,6 +410,7 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
                       card: incoming,
                       answer: kAlwaysDismissedAnimation,
                       concept: _conceptName(incoming),
+                      standsOn: _standsOn(incoming),
                     ),
                   ),
               ],
@@ -324,6 +437,25 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
     return CoreHost.of(context).nameOf(card.concept);
   }
 
+  /// What the card's concept stands on, each with the reader's temperature for
+  /// it — the neighbourhood drawn above the question (ADR-0054).
+  ///
+  /// **The map's own edges**, from the territory, so the picture above a card
+  /// is the one the Atlas would trace for it. Empty under a camera given no
+  /// world, and then nothing is drawn rather than a guess.
+  List<(String, Heat)> _standsOn(DueCard card) {
+    final Territory? injected = widget.previewWorld;
+    if (_injected && injected == null) return const <(String, Heat)>[];
+    final Territory world = injected ?? CoreHost.of(context).territory;
+    final Map<String, Heat> heat = <String, Heat>{
+      for (final MapNode n in _sky(context)) n.id: n.heat,
+    };
+    return <(String, Heat)>[
+      for (final String id in world.standsOn(card.concept))
+        (id, heat[id] ?? Heat.unlit),
+    ];
+  }
+
   /// The stars the close screen rises: every concept this reader has touched, as
   /// the core sees them **after** this session's grades.
   ///
@@ -332,21 +464,35 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
   /// holding its own opinion, and wrong in exactly the quiet way that is hard
   /// to notice.
   List<MapNode> _sky(BuildContext context) =>
-      widget.previewNodes ?? CoreHost.of(context).nodes;
+      widget.previewNodes ?? CoreHost.of(context).sky;
 }
 
-/// A close button and a thin line of progress. The line is orientation, not a
-/// countdown — it says where you are in a queue you chose to open, and there is
-/// no number screaming how many are left.
+/// A close button, one tick per card, and where you are in them.
+///
+/// **Counted, not a bar** (ADR-0054). A grey line said how far along a queue
+/// was as a proportion; ticks say it as cards, which is what the reader is
+/// actually getting through, and the current one stands taller. It is still
+/// orientation and not a countdown — it describes a queue the reader chose to
+/// open, and nothing about it grows more urgent by itself.
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.progress, required this.onClose});
+  const _TopBar({
+    required this.index,
+    required this.total,
+    required this.onClose,
+  });
 
-  final double progress;
+  /// The card being asked, from zero.
+  final int index;
+
+  /// How many the session opened with.
+  final int total;
+
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
+    final int shown = total == 0 ? 0 : (index + 1).clamp(1, total);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 6, M.margin, 2),
       child: Row(
@@ -360,39 +506,88 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(2),
+            child: Semantics(
+              label: 'Card $shown of $total',
+              excludeSemantics: true,
               child: SizedBox(
-                height: 3,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: ColoredBox(color: p.surfaceSunk)),
-                    // **`Positioned.fill`, not a bare child.** A non-positioned
-                    // child of a `Stack` is laid out against *loose*
-                    // constraints, and `FractionallySizedBox` passes an axis
-                    // with no factor straight through - so the fill was 89pt
-                    // wide and **zero pt tall**, and this line never drew at
-                    // any progress at all. `ColoredBox` has no child to hold it
-                    // open, nothing overflows, and the bar looks like a bar
-                    // that is simply still at the start.
-                    Positioned.fill(
-                      child: FractionallySizedBox(
-                        widthFactor: progress.clamp(0.0, 1.0),
-                        alignment: Alignment.centerLeft,
-                        // Ink, not a temperature: progress through a queue is
-                        // not a claim about what is known.
-                        child: ColoredBox(color: p.inkFaint),
-                      ),
-                    ),
-                  ],
+                height: 12,
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: _QueueTicks(index: index, total: total, palette: p),
                 ),
               ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          ExcludeSemantics(
+            child: Text(
+              '${padded(shown)}/${padded(total)}',
+              style: Typo.instrument.copyWith(color: p.inkFaint),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// The ticks: answered in soft ink, the current one taller in ink, the rest in
+/// the rule colour. Ink throughout, because progress through a queue is not a
+/// claim about what is known.
+class _QueueTicks extends CustomPainter {
+  _QueueTicks({
+    required this.index,
+    required this.total,
+    required this.palette,
+  });
+
+  final int index;
+  final int total;
+  final Palette palette;
+
+  late final Paint _done = Paint()
+    ..color = palette.inkSoft
+    ..strokeWidth = 2;
+  late final Paint _now = Paint()
+    ..color = palette.ink
+    ..strokeWidth = 2;
+  late final Paint _ahead = Paint()
+    ..color = palette.rule
+    ..strokeWidth = 1;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (total <= 0 || size.width <= 0) return;
+    final double step = size.width / total;
+    final double mid = size.height / 2;
+
+    // Past the pitch at which two ticks blur into one, a long queue is a line
+    // lit as far as it has been answered, with the current card still marked.
+    if (step < Ticks.pitch) {
+      canvas.drawLine(Offset(0, mid), Offset(size.width, mid), _ahead);
+      canvas.drawLine(Offset(0, mid), Offset(step * index, mid), _done);
+      final double x = step * (index + 0.5);
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), _now);
+      return;
+    }
+
+    for (int i = 0; i < total; i++) {
+      final double x = step * (i + 0.5);
+      if (i == index) {
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), _now);
+      } else {
+        canvas.drawLine(
+          Offset(x, mid - 3),
+          Offset(x, mid + 3),
+          i < index ? _done : _ahead,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_QueueTicks old) =>
+      old.index != index || old.total != total || old.palette != palette;
 }
 
 /// One card's face: the topic, the question in the voice, and the answer once
@@ -403,6 +598,7 @@ class _Card extends StatelessWidget {
     required this.card,
     required this.answer,
     required this.concept,
+    required this.standsOn,
   });
 
   final DueCard card;
@@ -413,6 +609,9 @@ class _Card extends StatelessWidget {
 
   final String concept;
 
+  /// What the concept stands on, with the reader's temperature for each.
+  final List<(String, Heat)> standsOn;
+
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
@@ -421,14 +620,15 @@ class _Card extends StatelessWidget {
       parent: answer,
       curve: const Interval(0, 0.82, curve: ease),
     );
-    // **Centred in what is left, not pinned to the top.**
+    // **Anchored to one line, not centred** (ADR-0058, after ADR-0042).
     //
-    // A card is usually one line of question and two of answer, and the screen
-    // it sits on is a phone with the grades at the far bottom. Pinned to the
-    // top, better than half the screen was empty between the answer and the
-    // buttons — on the screen a reader spends more minutes in than any other.
-    // Centred, the same content reads as composed, and a long card still
-    // scrolls from the top because the column simply outgrows the minimum.
+    // Pinned to the very top, better than half the screen was empty between a
+    // short card and the grades. Centred fixed that and cost something subtler:
+    // every card started at a different height, so the eye hunted for each new
+    // question. Now every card begins at the same line, a sixth of the way
+    // down, and the answer grows into the space below it — the rhythm of a
+    // deck of cards rather than of a slideshow. A long card still scrolls from
+    // the top because the column simply outgrows the minimum.
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints room) => SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -438,15 +638,29 @@ class _Card extends StatelessWidget {
           // exactly that much and every card scrolls by 36pt for no reason.
           constraints: BoxConstraints(minHeight: room.maxHeight - 36),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                concept,
-                style: Typo.caption.copyWith(
-                  color: p.inkFaint,
-                  letterSpacing: 0.5,
-                ),
+              SizedBox(height: room.maxHeight / 6),
+              // **Where this card sits in what the reader knows** (ADR-0054):
+              // its own concept as a ring — until it is answered its
+              // temperature is the question — and what it stands on at theirs.
+              // A cold foundation under the card is visible before anything
+              // says a word, which is the diagnosis drawn rather than written.
+              if (standsOn.isNotEmpty) ...[
+                Neighbourhood(standsOn: standsOn),
+                const SizedBox(height: 14),
+              ],
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(concept, style: Typo.caption.copyWith(color: p.inkSoft)),
+                  if (standsOn.isNotEmpty)
+                    Text(
+                      '· STANDS ON ${standsOn.length}',
+                      style: Typo.instrument.copyWith(color: p.inkFaint),
+                    ),
+                ],
               ),
               const SizedBox(height: 16),
               Text(
@@ -532,24 +746,11 @@ class _ShowAnswer extends StatelessWidget {
 
   final VoidCallback onTap;
 
+  /// **The one filled object on the screen** (ADR-0054): the most-pressed
+  /// control in the product, in ink, at the bottom edge where the thumb is.
   @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return _Pressable(
-      onTap: onTap,
-      child: Container(
-        alignment: Alignment.center,
-        constraints: BoxConstraints(minHeight: M.touch * drawScale(context)),
-        padding: const EdgeInsets.symmetric(vertical: 15),
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(R.button),
-          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
-        ),
-        child: Text('Show answer', style: Typo.row.copyWith(color: p.ink)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Capsule(label: 'Show answer', onTap: onTap);
 }
 
 /// The grades. Four across when there is room; **2×2 once the type is large**,
@@ -640,10 +841,12 @@ class _GradeButton extends StatelessWidget {
         alignment: Alignment.center,
         constraints: BoxConstraints(minHeight: M.touch * drawScale(context)),
         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+        // Outlined, not filled. The capsule that revealed the answer was the
+        // one filled object on this screen, and four filled grades would be
+        // four objects competing to be pressed where the choice is the point.
         decoration: BoxDecoration(
-          color: p.surface,
           borderRadius: BorderRadius.circular(R.button),
-          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
+          border: Border.all(color: p.rule),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -798,23 +1001,95 @@ class _CloseScreenState extends State<_CloseScreen>
               right: M.margin,
               bottom: bottomRoom(context),
             ),
-            child: _Pressable(
-              onTap: widget.onClose,
-              child: Container(
-                alignment: Alignment.center,
-                constraints: BoxConstraints(
-                  minHeight: M.touch * drawScale(context),
+            child: Capsule(label: 'Close', onTap: widget.onClose),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The end of a run, not of the queue (ADR-0056).
+///
+/// **A size, not a wall.** Keeping going is the capsule and costs one tap;
+/// closing is beside it and costs one tap too. Nothing is said about the cards
+/// left except how many there are — the run is a fact about the reader, and
+/// the queue behind it is not a debt.
+class _RunBreak extends StatelessWidget {
+  const _RunBreak({
+    required this.answered,
+    required this.left,
+    required this.next,
+    required this.onMore,
+    required this.onClose,
+  });
+
+  final int answered;
+  final int left;
+
+  /// How many the next run would be.
+  final int next;
+
+  final VoidCallback onMore;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(M.margin),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'That is a run.',
+                      textAlign: TextAlign.center,
+                      style: Typo.hero(context).copyWith(color: p.ink),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '$answered answered. $left more '
+                      '${left == 1 ? "is" : "are"} due, whenever you want '
+                      '${left == 1 ? "it" : "them"}.',
+                      textAlign: TextAlign.center,
+                      style: Typo.body.copyWith(color: p.inkSoft),
+                    ),
+                  ],
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: BorderRadius.circular(R.button),
-                  border: p.isDark
-                      ? Border.all(color: p.rule, width: M.hair)
-                      : null,
-                ),
-                child: Text('Close', style: Typo.row.copyWith(color: p.ink)),
               ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.only(
+              left: M.margin,
+              right: M.margin,
+              bottom: bottomRoom(context),
+            ),
+            child: Column(
+              children: [
+                Capsule(
+                  label: 'Keep going',
+                  detail: 'ANOTHER $next',
+                  onTap: onMore,
+                ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClose,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: M.touch),
+                    alignment: Alignment.center,
+                    child: Text(
+                      'Close for now',
+                      style: Typo.row.copyWith(color: p.inkSoft),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

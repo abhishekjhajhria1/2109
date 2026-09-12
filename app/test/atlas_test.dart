@@ -43,7 +43,8 @@ import 'fonts.dart';
 /// Read from `content/`, which `pubspec.yaml` names as an asset directory — so
 /// this reads the same bytes the phone does rather than a fixture that can
 /// drift away from them.
-({List<Object?> concepts, List<Object?> edges, List<Object?> exams}) _shipped() {
+({List<Object?> concepts, List<Object?> edges, List<Object?> exams})
+_shipped() {
   final List<Object?> concepts = <Object?>[];
   final List<Object?> edges = <Object?>[];
   final List<Object?> exams = <Object?>[];
@@ -54,9 +55,10 @@ import 'fonts.dart';
       'ones pubspec.yaml declares',
     );
   }
-  for (final FileSystemEntity file in dir.listSync()..sort(
-    (FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path),
-  )) {
+  for (final FileSystemEntity file
+      in dir.listSync()..sort(
+        (FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path),
+      )) {
     if (file is! File || !file.path.endsWith('.json')) continue;
     final Object? parsed = jsonDecode(file.readAsStringSync());
     if (parsed is! Map<String, dynamic>) continue;
@@ -171,8 +173,8 @@ void main() {
     final Chart chart = Cartography.chart(t);
     for (int i = 0; i < t.districts.length; i++) {
       for (int j = i + 1; j < t.districts.length; j++) {
-        final double apart = (chart.districtAt[i] - chart.districtAt[j])
-            .distance;
+        final double apart =
+            (chart.districtAt[i] - chart.districtAt[j]).distance;
         final double need = chart.districtRadius[i] + chart.districtRadius[j];
         expect(
           apart,
@@ -212,8 +214,10 @@ void main() {
       int inner = 0;
       int outer = 0;
       for (final int i in d.places) {
-        final double r = (chart.at(i) - chart.districtAt[d.region == -1 ? 0 : t.places[i].district])
-            .distance;
+        final double r =
+            (chart.at(i) -
+                    chart.districtAt[d.region == -1 ? 0 : t.places[i].district])
+                .distance;
         if (r < chart.districtRadius[t.places[i].district] * 0.5) {
           innerDepth += t.places[i].depth;
           inner++;
@@ -247,9 +251,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 40));
 
     expect(find.text('Atlas'), findsOneWidget);
-    // The switch names the lens you are *not* looking through.
-    expect(find.text('Stars'), findsOneWidget);
-    expect(find.text('Terrain'), findsNothing);
+    // The switch names both lenses, the one in front in ink (ADR-0058), and
+    // says in words which one is showing.
+    expect(find.textContaining('TERRAIN'), findsOneWidget);
+    expect(find.textContaining('STARS'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Showing terrain. Switch to stars'),
+      findsOneWidget,
+    );
 
     // Resting state: the two doors out of the map.
     expect(find.text('Curious'), findsOneWidget);
@@ -294,7 +303,11 @@ void main() {
     }
     expect(found, isTrue, reason: 'no star anywhere on the map was tappable');
 
-    expect(find.text('Back'), findsNothing, reason: 'nowhere to go back to yet');
+    expect(
+      find.text('Back'),
+      findsNothing,
+      reason: 'nowhere to go back to yet',
+    );
 
     // Step into a neighbour. Whichever list it comes from, the callout has to
     // change to that concept and a way back has to appear.
@@ -366,13 +379,19 @@ void main() {
       ..devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(_mount(Palette.dark, Atlas(view: _view(_territory()))));
+    await tester.pumpWidget(
+      _mount(Palette.dark, Atlas(view: _view(_territory()))),
+    );
     await tester.pump();
-    await tester.tap(find.text('Stars'));
+    await tester.tap(find.textContaining('STARS'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
 
-    expect(find.text('Terrain'), findsOneWidget, reason: 'the switch flipped');
+    expect(
+      find.bySemanticsLabel('Showing stars. Switch to terrain'),
+      findsOneWidget,
+      reason: 'the switch flipped',
+    );
     expect(tester.takeException(), isNull);
 
     // A drag turns it, and the turn must not throw or leave the ticker stuck.
@@ -386,7 +405,10 @@ void main() {
 /// would have supplied and a bare `pumpWidget` does not.
 Widget _mount(Palette palette, Widget screen) => Directionality(
   textDirection: TextDirection.ltr,
-  child: Chrome(palette: palette, child: SettingsHost(child: screen)),
+  child: Chrome(
+    palette: palette,
+    child: SettingsHost(child: screen),
+  ),
 );
 
 /// A view with a real world in it and a handful of lit places.
@@ -419,7 +441,9 @@ CoreView _view(Territory t) {
     nodes: MapNode.parseAll(nodes),
     roadmap: RoadmapView.parse('{}'),
     ladder: const <LadderRung>[],
-    titles: <String, String>{for (final Place p in t.places) p.id: _title(p.id)},
+    titles: <String, String>{
+      for (final Place p in t.places) p.id: _title(p.id),
+    },
     routine: RoutineView.parse('{}'),
     kept: null,
     checkIn: null,

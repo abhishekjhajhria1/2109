@@ -30,8 +30,11 @@ import 'package:flutter/widgets.dart';
 
 /// Carries a pending map target down the tree.
 class MapTarget extends InheritedNotifier<ValueNotifier<String?>> {
-  const MapTarget({super.key, required ValueNotifier<String?> target, required super.child})
-    : super(notifier: target);
+  const MapTarget({
+    super.key,
+    required ValueNotifier<String?> target,
+    required super.child,
+  }) : super(notifier: target);
 
   /// The channel in scope, or null where there is none.
   ///

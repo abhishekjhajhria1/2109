@@ -38,6 +38,15 @@ abstract final class M {
   /// The gap between two blocks on a screen.
   static const double blockGap = 18;
 
+  /// The gap between two *sections* — a labelled block and the one before it.
+  ///
+  /// **Space is the separator, not another edge.** A screen that fences every
+  /// group in its own filled card reads as a stack of competing objects, and
+  /// the fix is not a quieter card: it is enough empty ground that no fence is
+  /// needed. Twice the block gap is the smallest distance at which two panels
+  /// stop being read as one list with a seam in it.
+  static const double sectionGap = 36;
+
   /// Clear space under a scroll view that sits behind the navbar.
   ///
   /// **Never used alone.** The padding is this plus
@@ -152,6 +161,16 @@ class SkyTuning {
     height: 84,
     scale: 0.95,
     density: 900,
+  );
+
+  /// Today's opening since ADR-0054: the reader's own sky as the top of the
+  /// screen, with the census standing on its horizon. Tall enough to be a
+  /// picture rather than a strip, short enough that the finding under it is in
+  /// the first viewport on the smallest phone.
+  static const SkyTuning todayHero = SkyTuning(
+    height: 188,
+    scale: 1.0,
+    density: 1600,
   );
 
   /// The Map tab, where the sky fills what the navbar leaves.

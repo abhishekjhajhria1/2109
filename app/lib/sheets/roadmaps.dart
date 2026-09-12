@@ -20,7 +20,9 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/brain.dart';
+import '../core/updates.dart' show CatalogEntry;
 import '../core/view.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
@@ -45,13 +47,26 @@ class RoadmapsSheet extends StatelessWidget {
     // Chosen first, because those are the ones somebody came to check. Then the
     // rest on their own shelves, in the order the picker uses — a reader who
     // learnt where Rust was on day one should find it in the same place here.
+    // What shipped, then what only the database lists (ADR-0055), so a roadmap
+    // written this morning is on its shelf today.
+    final List<ExamStanding> all = <ExamStanding>[
+      ...view.exams,
+      for (final CatalogEntry c in view.catalog)
+        ExamStanding(
+          id: c.id,
+          concepts: c.concepts,
+          chosen: view.today.exams.contains(c.id),
+          shares: 0,
+        ),
+    ];
     final List<ExamStanding> chosen = <ExamStanding>[
-      for (final ExamStanding e in view.exams)
+      for (final ExamStanding e in all)
         if (e.chosen) e,
     ]..sort(_byName);
 
-    final Map<String, List<ExamStanding>> shelves = <String, List<ExamStanding>>{};
-    for (final ExamStanding e in view.exams) {
+    final Map<String, List<ExamStanding>> shelves =
+        <String, List<ExamStanding>>{};
+    for (final ExamStanding e in all) {
       if (e.chosen) continue;
       shelves.putIfAbsent(view.examGroup(e.id), () => <ExamStanding>[]).add(e);
     }
@@ -85,10 +100,10 @@ class RoadmapsSheet extends StatelessWidget {
     );
   }
 
-  int _byName(ExamStanding a, ExamStanding b) =>
-      view.examName(a.id).toLowerCase().compareTo(
-        view.examName(b.id).toLowerCase(),
-      );
+  int _byName(ExamStanding a, ExamStanding b) => view
+      .examName(a.id)
+      .toLowerCase()
+      .compareTo(view.examName(b.id).toLowerCase());
 }
 
 class _Shelf extends StatelessWidget {
@@ -98,51 +113,74 @@ class _Shelf extends StatelessWidget {
   final CoreView view;
 
   @override
-  Widget build(BuildContext context) => Panel(
-    children: <Widget>[
-      for (int i = 0; i < exams.length; i++) ...<Widget>[
-        if (i > 0) RowRule(inset: RowRule.forRow(context, hasTile: false)),
-        _Row(exam: exams[i], view: view),
+  Widget build(BuildContext context) {
+    // What the reader holds, so each sigil lights what they already know and
+    // the one they would be a third of the way through shows it before a tap.
+    final Map<String, Heat> heat = <String, Heat>{
+      for (final MapNode n in view.nodes) n.id: n.heat,
+    };
+    return Ledger(
+      children: <Widget>[
+        for (final ExamStanding exam in exams)
+          _Row(exam: exam, view: view, heat: heat),
       ],
-    ],
-  );
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.exam, required this.view});
+  const _Row({required this.exam, required this.view, required this.heat});
 
   final ExamStanding exam;
   final CoreView view;
+  final Map<String, Heat> heat;
 
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
+    final List<String> concepts =
+        view.territory.syllabi[exam.id] ?? const <String>[];
+    final String trailing = view.waiting.contains(exam.id)
+        ? 'WHEN ONLINE'
+        : exam.chosen
+        ? 'FOLLOWING'
+        : exam.shares > 0
+        ? '${exam.shares} SHARED'
+        : '${exam.concepts}';
     return AppRow(
+      flat: true,
+      leading: concepts.isEmpty
+          ? null
+          : Sigil(concepts: concepts, heat: heat, following: exam.chosen),
       title: view.examName(exam.id),
-      // **The overlap where there is one**, because it is the only line here
-      // about this reader rather than about the roadmap — and it is the number
-      // that makes "an overlay, not a restart" true rather than a promise.
-      // Otherwise the curator's sentence, exactly as the picker draws it.
-      subtitle: !exam.chosen && exam.shares > 0
-          ? '${exam.shares} shared with your syllabus'
-          : view.examBlurb(exam.id),
+      // The curator's sentence, exactly as the picker draws it. The overlap —
+      // the one fact here about this reader rather than the roadmap — moved to
+      // the trailing readout, where it is scanned down the column.
+      subtitle: view.examBlurb(exam.id),
       subtitleLines: 2,
       trailing: Text(
-        exam.chosen ? 'Chosen' : '${exam.concepts}',
+        trailing,
         maxLines: 1,
-        style: exam.chosen
-            ? Typo.caption.copyWith(color: p.inkFaint)
-            : Typo.numeral.copyWith(color: p.inkFaint),
+        style: Typo.instrument.copyWith(
+          // Following is the state, in ink; a count is a readout, quieter.
+          color: exam.chosen ? p.ink : p.inkFaint,
+        ),
       ),
       chevron: false,
-      // A chosen roadmap has nothing to do; the rest are one tap to add. There
-      // is no "remove", and that is not an oversight — the log is append-only
-      // and un-choosing an exam is a real op nobody has designed yet.
-      onTap: exam.chosen
-          ? null
-          : () => CoreHost.actOn(
-              context,
-            ).act((Brain brain) => brain.chooseExam(exam.id, DateTime.now())),
+      // **Every row toggles** (ADR-0055). `ExamDropped` has been in the schema
+      // since ADR-0023 and no screen offered it; the second tap on the same
+      // row is where it lives. Nothing learned is lost either way — only the
+      // scope narrows, and tapping again brings it back.
+      onTap: () {
+        final CoreHostState host = CoreHost.actOn(context);
+        host.act(
+          (Brain brain) => exam.chosen
+              ? brain.dropExam(exam.id, DateTime.now())
+              : brain.chooseExam(exam.id, DateTime.now()),
+        );
+        // Followed and not on the phone: fetch it now (ADR-0055).
+        if (!exam.chosen) host.follow(exam.id);
+      },
     );
   }
 }

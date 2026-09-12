@@ -67,14 +67,22 @@ void main() {
   final List<DueCard> queue = DueCard.parseAll(jsonEncode(weekIn['dueCards']));
   final Map<String, String> titles = parseTitles(jsonEncode(weekIn['titles']));
 
-  test('the fixture is a real queue, so the rest of this file means something', () {
-    expect(queue, isNotEmpty);
-    expect(queue.first.prompt, isNotEmpty);
-    expect(queue.first.answer, isNotEmpty);
-    // Four grades, four answers from the model. A card carrying fewer would
-    // draw a grade with no interval under it and nothing would fail.
-    expect(queue.first.schedule.map((GradeOutcome o) => o.grade), [1, 2, 3, 4]);
-  });
+  test(
+    'the fixture is a real queue, so the rest of this file means something',
+    () {
+      expect(queue, isNotEmpty);
+      expect(queue.first.prompt, isNotEmpty);
+      expect(queue.first.answer, isNotEmpty);
+      // Four grades, four answers from the model. A card carrying fewer would
+      // draw a grade with no interval under it and nothing would fail.
+      expect(queue.first.schedule.map((GradeOutcome o) => o.grade), [
+        1,
+        2,
+        3,
+        4,
+      ]);
+    },
+  );
 
   testWidgets('no word in a review session is ever truncated', (
     WidgetTester tester,
@@ -173,41 +181,72 @@ void main() {
     // legitimate value: an unnamed concept draws its own id and nothing fails.
     await _open(tester, scale: 1.0, queue: queue, titles: titles);
     final String id = queue.first.concept;
-    expect(find.text(id), findsNothing, reason: 'a raw concept id is on screen');
+    expect(
+      find.text(id),
+      findsNothing,
+      reason: 'a raw concept id is on screen',
+    );
     expect(find.text(titles[id]!), findsOneWidget);
   });
 
-  testWidgets('the progress line has height, and widens as cards are graded', (
+  testWidgets('the ticks count cards, and move on as cards are graded', (
     WidgetTester tester,
   ) async {
-    // It drew nothing at all until 3 Sep 2026: a `FractionallySizedBox` with no
-    // `heightFactor`, laid out against a `Stack`'s loose constraints, gave its
-    // childless `ColoredBox` **zero height**. Nothing overflowed, nothing threw,
-    // and the bar looked exactly like a queue nobody had started yet — which is
-    // what it looks like when it is working, at the first card.
-    //
-    // So height is the assertion. Width is 0 at the start and that is correct.
+    // The grey line this replaced drew nothing at all until 3 Sep 2026 — a
+    // childless box laid out at zero height, which looked exactly like a queue
+    // nobody had started. So the assertion is on something that cannot be
+    // present and invisible: the counted position, in words, and a ruler that
+    // has height (ADR-0054).
     await _open(tester, scale: 1.0, queue: queue, titles: titles);
 
-    final Finder fill = find.descendant(
-      of: find.byType(FractionallySizedBox),
-      matching: find.byType(ColoredBox),
-    );
-    expect(fill, findsOneWidget);
+    final String total = queue.length.toString().padLeft(2, '0');
+    expect(find.text('01/$total'), findsOneWidget);
+    expect(find.bySemanticsLabel('Card 1 of ${queue.length}'), findsOneWidget);
     expect(
-      tester.getSize(fill).height,
+      tester.getSize(find.bySemanticsLabel('Card 1 of ${queue.length}')).height,
       greaterThan(0),
-      reason: 'the progress line is invisible at any progress',
+      reason: 'the ruler is invisible at any position',
     );
-    final double atStart = tester.getSize(fill).width;
 
     await tester.tap(find.text('Show answer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Good'));
     await tester.pumpAndSettle();
 
-    expect(tester.getSize(fill).width, greaterThan(atStart));
-    expect(tester.getSize(fill).height, greaterThan(0));
+    expect(find.text('02/$total'), findsOneWidget);
+  });
+
+  testWidgets('a run pauses the session, and keeping going carries on', (
+    WidgetTester tester,
+  ) async {
+    // ADR-0056: a run is a size, not a wall. After it the session stops to
+    // ask, keeping going is one tap, and the queue picks up where it paused.
+    expect(
+      queue.length,
+      greaterThan(2),
+      reason: 'a run shorter than the queue',
+    );
+    await _open(tester, scale: 1.0, queue: queue, titles: titles, run: 2);
+
+    for (int i = 0; i < 2; i++) {
+      await tester.tap(find.text('Show answer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Good'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('That is a run.'), findsOneWidget);
+    expect(
+      find.text('Show answer'),
+      findsNothing,
+      reason: 'paused, not asking',
+    );
+
+    await tester.tap(find.text('Keep going'));
+    await tester.pumpAndSettle();
+
+    final String total = queue.length.toString().padLeft(2, '0');
+    expect(find.text('Show answer'), findsOneWidget);
+    expect(find.text('03/$total'), findsOneWidget);
   });
 
   testWidgets('a session with nothing due says so and unmounts clean', (
@@ -235,6 +274,7 @@ Future<void> _open(
   required double scale,
   required List<DueCard> queue,
   required Map<String, String> titles,
+  int? run,
 }) async {
   await tester.binding.setSurfaceSize(narrowest);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -257,6 +297,7 @@ Future<void> _open(
               previewCards: queue,
               previewTitles: titles,
               previewNodes: const [],
+              run: run,
             ),
           ),
         ),

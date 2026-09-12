@@ -108,6 +108,123 @@ void main() {
     expect(find.text('Path'), findsNothing);
     expect(find.text('You'), findsNothing);
   });
+
+  testWidgets('back closes the sheet, then comes home, then lets go', (
+    WidgetTester tester,
+  ) async {
+    // **Pressed the way the platform presses it.** The shell has no Navigator,
+    // so a `PopScope` cannot hear back — it hangs off a route and there is
+    // none. Review is a sheet, and back from the middle of one quit the app on
+    // the emulator while every test in this suite was green.
+    late BuildContext inner;
+    final List<Dest> went = <Dest>[];
+    await _shell(
+      tester,
+      onGo: went.add,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    await tester.tap(find.text('Path'));
+    await tester.pumpAndSettle();
+    ShellScope.of(inner).pushSheet(
+      (BuildContext _) =>
+          const Text('a sheet', textDirection: TextDirection.ltr),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('a sheet'), findsOneWidget);
+
+    final WidgetsBindingObserver shell =
+        tester.state(find.byType(Shell)) as WidgetsBindingObserver;
+    expect(await shell.didPopRoute(), isTrue, reason: 'the sheet takes back');
+    await tester.pumpAndSettle();
+    expect(find.text('a sheet'), findsNothing);
+
+    expect(await shell.didPopRoute(), isTrue, reason: 'a peer comes home');
+    await tester.pumpAndSettle();
+    expect(went.last, Dest.today);
+
+    expect(
+      await shell.didPopRoute(),
+      isFalse,
+      reason: 'from home, back belongs to the system and leaves the app',
+    );
+  });
+
+  testWidgets('a mode hears back first, but only while it is on top', (
+    WidgetTester tester,
+  ) async {
+    late BuildContext inner;
+    final List<String> heard = <String>[];
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    ShellScope.of(inner).pushSheet((BuildContext _) => _Claimer(heard: heard));
+    await tester.pumpAndSettle();
+    ShellScope.of(inner).pushSheet(
+      (BuildContext _) =>
+          const Text('over it', textDirection: TextDirection.ltr),
+    );
+    await tester.pumpAndSettle();
+
+    final WidgetsBindingObserver shell =
+        tester.state(find.byType(Shell)) as WidgetsBindingObserver;
+    expect(await shell.didPopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(heard, isEmpty, reason: 'a sheet over the mode closes first');
+    expect(find.text('over it'), findsNothing);
+
+    expect(await shell.didPopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(heard, <String>['back'], reason: 'then the mode takes it as its ✕');
+    expect(
+      find.text('a mode'),
+      findsOneWidget,
+      reason: 'and whether to close is the mode\'s decision, not the shell\'s',
+    );
+  });
+}
+
+/// A mode that claims back, as Review does.
+class _Claimer extends StatefulWidget {
+  const _Claimer({required this.heard});
+
+  final List<String> heard;
+
+  @override
+  State<_Claimer> createState() => _ClaimerState();
+}
+
+class _ClaimerState extends State<_Claimer> {
+  ShellScope? _shell;
+
+  bool _back() {
+    widget.heard.add('back');
+    return true;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_shell != null) return;
+    _shell = context.getInheritedWidgetOfExactType<ShellScope>();
+    _shell?.claimBack(_back);
+  }
+
+  @override
+  void dispose() {
+    _shell?.releaseBack(_back);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const Text('a mode', textDirection: TextDirection.ltr);
 }
 
 /// How many peers are actually being painted.
@@ -127,6 +244,7 @@ Future<void> _shell(
   WidgetTester tester, {
   List<Dest> destinations = const [Dest.today, Dest.path, Dest.you],
   Widget Function(BuildContext, Dest)? build,
+  ValueChanged<Dest>? onGo,
 }) async {
   await tester.binding.setSurfaceSize(phone);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -146,6 +264,7 @@ Future<void> _shell(
             key: UniqueKey(),
             child: Shell(
               destinations: destinations,
+              onGo: onGo,
               build:
                   build ??
                   (BuildContext context, Dest dest) => _Marker(dest: dest),

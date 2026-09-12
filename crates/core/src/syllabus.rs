@@ -117,13 +117,39 @@ impl SyllabusNode {
 #[derive(Clone, PartialEq, Debug)]
 pub struct Syllabus {
     exam: ExamId,
+    /// What a reader calls it: "GRE Quant", not `gre-quant`.
+    ///
+    /// Carried for the reason concept titles are (ADR-0026): the core now
+    /// writes a sentence that names a path - "mostly GRE Quant today" - and a
+    /// sentence with an id in it is a sentence nobody can read. The surface
+    /// still reads the same field from the same file for its lists, so both
+    /// answers come from one string. `None` for a bundle that never named it,
+    /// and the id stands in.
+    name: Option<String>,
     nodes: BTreeMap<ConceptId, SyllabusNode>,
 }
 
 impl Syllabus {
     /// An empty syllabus for an exam.
     pub fn new(exam: ExamId) -> Self {
-        Self { exam, nodes: BTreeMap::new() }
+        Self { exam, name: None, nodes: BTreeMap::new() }
+    }
+
+    /// Gives the exam the name a reader knows it by.
+    ///
+    /// A blank name is ignored rather than stored, so that [`Syllabus::name`]
+    /// falling back to the id means exactly one thing: nobody named it.
+    pub fn named(mut self, name: &str) -> Self {
+        let name = name.trim();
+        if !name.is_empty() {
+            self.name = Some(name.to_owned());
+        }
+        self
+    }
+
+    /// What to call it in a sentence: its name, or its id when it has none.
+    pub fn name(&self) -> &str {
+        self.name.as_deref().unwrap_or(self.exam.as_str())
     }
 
     /// Which exam this describes.
@@ -258,11 +284,54 @@ impl SyllabusSet {
         }
         merged
     }
+
+    /// Which of `exams` test this concept, in the order given.
+    ///
+    /// What lets one step on a merged plan say *both*, or *GRE only*. An exam
+    /// with no syllabus here is skipped rather than reported, for the reason
+    /// [`SyllabusSet::merged_scope`] skips it: a followed path whose content has
+    /// not arrived yet tests nothing until it does.
+    pub fn covering(&self, exams: &[ExamId], concept: &ConceptId) -> Vec<ExamId> {
+        let mut out: Vec<ExamId> = Vec::new();
+        for exam in exams {
+            if out.contains(exam) {
+                continue;
+            }
+            if self.syllabi.get(exam).is_some_and(|syllabus| syllabus.covers(concept)) {
+                out.push(exam.clone());
+            }
+        }
+        out
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_concept_knows_which_followed_exams_test_it() {
+        let set = both();
+        let followed = [ExamId::new("gmat"), ExamId::new("cat")];
+
+        assert_eq!(set.covering(&followed, &c("ratio")), followed.to_vec());
+        assert_eq!(
+            set.covering(&followed, &c("data-interpretation")),
+            vec![ExamId::new("cat")]
+        );
+        // Only among the exams asked about: GMAT tests sentence correction, but
+        // somebody following CAT alone is not told so.
+        assert!(set.covering(&[ExamId::new("cat")], &c("sentence-correction")).is_empty());
+        // An exam with no syllabus loaded tests nothing yet.
+        assert!(set.covering(&[ExamId::new("gre")], &c("ratio")).is_empty());
+    }
+
+    #[test]
+    fn a_syllabus_is_called_by_its_name_and_falls_back_to_its_id() {
+        assert_eq!(gmat().named("GMAT Focus").name(), "GMAT Focus");
+        assert_eq!(gmat().name(), "gmat");
+        assert_eq!(gmat().named("   ").name(), "gmat", "a blank name is no name");
+    }
 
     fn c(name: &str) -> ConceptId {
         ConceptId::new(name)

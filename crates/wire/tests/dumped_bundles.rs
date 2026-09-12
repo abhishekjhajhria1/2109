@@ -218,9 +218,11 @@ fn the_fields_the_core_drops_survive_the_database_anyway() {
         let Some(got) = db.get(id) else {
             panic!("the database has no roadmap called {id}");
         };
-        for (field, want, got) in
-            [("name", &want[0], &got[0]), ("blurb", &want[1], &got[1]), ("group", &want[2], &got[2])]
-        {
+        for (field, want, got) in [
+            ("name", &want[0], &got[0]),
+            ("blurb", &want[1], &got[1]),
+            ("group", &want[2], &got[2]),
+        ] {
             assert_eq!(
                 want, got,
                 "roadmap {id}: the database and the files disagree about `{field}`\n  \

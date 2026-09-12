@@ -19,12 +19,15 @@
 ///    a tablet.
 library;
 
+import 'dart:async' show unawaited;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'core/answers.dart' show ExamStanding;
 import 'core/shot.dart' as edge;
+import 'core/updates.dart' show CatalogEntry;
 import 'core/view.dart';
 import 'design/chrome.dart';
 import 'design/metrics.dart';
@@ -146,6 +149,16 @@ class _ThemedState extends State<_Themed> {
   /// silently never delivers.
   final ValueNotifier<String?> _mapTarget = ValueNotifier<String?>(null);
 
+  /// Whether the reader is still on the first screen, choosing.
+  ///
+  /// **Following is several taps now** (ADR-0055), each writing its op at once,
+  /// so "an exam is chosen" can no longer be what ends day one — the first tap
+  /// would whisk the picker away before a second path could be added. The
+  /// picker stays until the reader presses Start and answers the one question
+  /// asked at first start (ADR-0057). Held here rather than in the log because
+  /// it is where the reader is looking, not a fact about them.
+  bool _arriving = false;
+
   @override
   void dispose() {
     _mapTarget.dispose();
@@ -181,24 +194,39 @@ class _ThemedState extends State<_Themed> {
       child: MapTarget(
         target: _mapTarget,
         child: CoreHost(
-        loading: ColoredBox(color: palette.ground),
-        failed: (BuildContext context, String reason) => _Failed(reason),
-        child: (BuildContext context, CoreView view) => Shell(
-          // Nothing is ever drawn locked. Map is absent from the bar until the
-          // core says it has arrived, and on day one there is **no bar at all**:
-          // one decision, nowhere else to go, so navigation would be three tabs
-          // pointing at screens with nothing on them yet. The shell draws no bar
-          // for a single destination, so this list is the whole rule.
-          destinations: [
-            Dest.today,
-            if (view.today.hasChosenExam) ...[
-              Dest.path,
-              if (view.mapArrived) Dest.atlas,
-              Dest.you,
+          loading: ColoredBox(color: palette.ground),
+          failed: (BuildContext context, String reason) => _Failed(reason),
+          child: (BuildContext context, CoreView view) => Shell(
+            // Nothing is ever drawn locked. Map is absent from the bar until the
+            // core says it has arrived, and on day one there is **no bar at all**:
+            // one decision, nowhere else to go, so navigation would be three tabs
+            // pointing at screens with nothing on them yet. The shell draws no bar
+            // for a single destination, so this list is the whole rule.
+            destinations: [
+              Dest.today,
+              if (view.today.hasChosenExam && !_arriving) ...[
+                Dest.path,
+                if (view.mapArrived) Dest.atlas,
+                Dest.you,
+              ],
             ],
-          ],
-          build: (BuildContext context, Dest dest) =>
-              _Shared(child: _screen(context, dest, view)),
+            onGo: (Dest dest) => _visit(context, switch (dest) {
+              Dest.today => 'today',
+              Dest.path => 'path',
+              Dest.atlas => 'map',
+              Dest.you => 'you',
+            }),
+            build: (BuildContext context, Dest dest) => _Shared(
+              child: _screen(
+                context,
+                dest,
+                view,
+                arriving: _arriving,
+                arrive: (bool still) {
+                  if (still != _arriving) setState(() => _arriving = still);
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -298,21 +326,71 @@ class _Failed extends StatelessWidget {
   }
 }
 
+/// Records that a place was opened — **only if the reader allowed it**.
+///
+/// Asked before acting, not merely left to the core to refuse: an `act` re-reads
+/// every projection, and doing that on every tab switch for somebody who said no
+/// would be work spent on a question they already answered.
+void _visit(BuildContext context, String place) {
+  final CoreHostState? host = CoreHost.maybeActOn(context);
+  if (host == null || !(host.brain?.mayObserve ?? false)) return;
+  host.act((brain) => brain.placeVisited(place, DateTime.now()));
+}
+
 Widget _screen(
   BuildContext context,
   Dest dest,
-  CoreView view,
-) => switch (dest) {
-  // Day one is the exam picker, and `exams.isEmpty` is the only reliable signal
-  // for it — a fresh core still reports ten cards due from the bundled deck.
-  Dest.today when !view.today.hasChosenExam => Arrival(
-    exams: view.exams,
+  CoreView view, {
+  required bool arriving,
+  required ValueChanged<bool> arrive,
+}) => switch (dest) {
+  // Day one is the picker, and `exams.isEmpty` is the only reliable signal for
+  // it — a fresh core still reports ten cards due from the bundled deck. It
+  // stays up while the reader is choosing, which is now several taps.
+  Dest.today when !view.today.hasChosenExam || arriving => Arrival(
+    // What shipped, then what only the database has (ADR-0055), on the same
+    // shelves: a roadmap written this morning is followable today.
+    exams: <ExamStanding>[
+      ...view.exams,
+      for (final CatalogEntry c in view.catalog)
+        ExamStanding(
+          id: c.id,
+          concepts: c.concepts,
+          chosen: view.today.exams.contains(c.id),
+          shares: 0,
+        ),
+    ],
+    waiting: view.waiting,
     names: view.examName,
     groups: view.examGroup,
     blurbs: view.examBlurb,
-    onChoose: (String exam) => CoreHost.actOn(
-      context,
-    ).act((brain) => brain.chooseExam(exam, DateTime.now())),
+    concepts: (String exam) => view.territory.syllabi[exam] ?? const <String>[],
+    inScope: view.roadmap.total,
+    // **Every row toggles, and each tap is its op** (ADR-0055) — nothing is
+    // held on the screen to be lost, and a second tap undoes the first.
+    onChoose: (String exam) {
+      arrive(true);
+      // The core's own list of what is followed — which includes a path whose
+      // content has not arrived, where `view.exams` would not.
+      final bool following = view.today.exams.contains(exam);
+      final CoreHostState host = CoreHost.actOn(context);
+      host.act(
+        (brain) => following
+            ? brain.dropExam(exam, DateTime.now())
+            : brain.chooseExam(exam, DateTime.now()),
+      );
+      // Followed and not on the phone: fetch it now. Offline this does
+      // nothing, and the row says it is coming.
+      if (!following) unawaited(host.follow(exam));
+    },
+    // The first-start answer, either way, is an op: a "not now" is as much a
+    // decision as a yes, and the log is where a decision can be audited.
+    onStart: (bool observe) {
+      CoreHost.actOn(
+        context,
+      ).act((brain) => brain.allowObserving(observe, DateTime.now()));
+      arrive(false);
+    },
   ),
   Dest.today => Today(
     view: view,
@@ -324,8 +402,12 @@ Widget _screen(
         : null,
     // Review is a mode, not a destination: pushed over everything, full-bleed,
     // with no navbar to slip out through mid-answer.
-    onReview: () =>
-        ShellScope.of(context).pushSheet((BuildContext _) => const Review()),
+    //
+    // Offered in a run this reader can hold, once the core knows it (ADR-0056)
+    // — a size, not a wall; the session offers to keep going.
+    onReview: () => ShellScope.of(
+      context,
+    ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
   ),
   Dest.path => PathScreen(view: view),
   Dest.atlas => Atlas(view: view),

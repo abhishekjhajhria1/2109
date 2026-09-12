@@ -187,7 +187,8 @@ class Dictation extends ChangeNotifier {
         failure = 'the microphone was not allowed';
         _move(Dictating.failed);
       case 'failed':
-        final String why = (call.arguments as String?) ?? 'the recogniser stopped';
+        final String why =
+            (call.arguments as String?) ?? 'the recogniser stopped';
         // "Nothing was said" after words have arrived is a timeout on the tail
         // of a real sentence, not a failure — keep what was heard.
         if (said.isNotEmpty && why == 'nothing was said') {

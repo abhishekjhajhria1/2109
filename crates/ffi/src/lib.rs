@@ -355,22 +355,51 @@ pub unsafe extern "C" fn brain_review(
     grade: u8,
     took_ms: u32,
 ) -> *mut c_char {
+    brain_review_observed(handle, op_id, at_ms, card_id, grade, took_ms, -1, std::ptr::null())
+}
+
+/// [`brain_review`], with what the reader allowed to be noticed - ADR-0057.
+///
+/// `revealed_ms` below zero means not measured; `via` null or empty means not
+/// known, otherwise `tap` or `voice`. **Both are dropped by the core for a
+/// reader who has not allowed observing**, so a surface may call this
+/// unconditionally and the log still holds nothing it was not given leave to.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[allow(clippy::too_many_arguments)]
+#[no_mangle]
+pub unsafe extern "C" fn brain_review_observed(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    card_id: *const c_char,
+    grade: u8,
+    took_ms: u32,
+    revealed_ms: i64,
+    via: *const c_char,
+) -> *mut c_char {
     let op_id = borrow(op_id).map(str::to_owned);
     let card_id = borrow(card_id).map(str::to_owned);
+    let via = borrow(via).filter(|word| !word.is_empty()).map(str::to_owned);
+    let revealed_ms = u32::try_from(revealed_ms).ok();
 
     answering(handle, "review", move |brain| {
         let op_id = op_id.ok_or("op_id was null or not valid UTF-8")?;
         let card_id = card_id.ok_or("card_id was null or not valid UTF-8")?;
 
-        let pending: Vec<serde_json::Value> = serde_json::from_str(&brain_wire::review_ops(
-            &brain.session,
-            &op_id,
-            at_ms,
-            &card_id,
-            grade,
-            took_ms,
-        )?)
-        .map_err(|e| format!("the core returned ops that will not decode: {e}"))?;
+        let pending: Vec<serde_json::Value> =
+            serde_json::from_str(&brain_wire::review_ops_observed(
+                &brain.session,
+                &op_id,
+                at_ms,
+                &card_id,
+                grade,
+                took_ms,
+                revealed_ms,
+                via.as_deref(),
+            )?)
+            .map_err(|e| format!("the core returned ops that will not decode: {e}"))?;
 
         // Recorded in the order given - creation before review, never the
         // other way round - then written through together. One user action,
@@ -1523,6 +1552,127 @@ pub unsafe extern "C" fn brain_may_watch(handle: *mut Brain) -> bool {
     }
 }
 
+/// Whether the reader allowed the app to notice how they study - ADR-0057.
+///
+/// False until an op says otherwise, and false for a null handle. Check it
+/// before recording any observation; the observing op builders refuse without
+/// it anyway.
+///
+/// # Safety
+/// `handle` must be null or live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_may_observe(handle: *mut Brain) -> bool {
+    match handle.as_ref() {
+        Some(brain) => brain_wire::may_observe(&brain.session),
+        None => false,
+    }
+}
+
+/// What the app has noticed about how this reader studies. See `brain_wire::usage`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_usage(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "usage", |brain| brain_wire::usage(&brain.session))
+}
+
+/// Builds the op that switches the plan's adaptations on or off. See
+/// `brain_wire::adapting_allowed_op`.
+///
+/// # Safety
+/// `handle` must be live; `op_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_adapting_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    granted: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+
+    answering(handle, "adapting_allowed_op", move |_| {
+        brain_wire::adapting_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            granted,
+        )
+    })
+}
+
+/// Builds the op that allows, or withdraws, observing.
+///
+/// # Safety
+/// `handle` must be live; `op_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_observing_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    granted: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+
+    answering(handle, "observing_allowed_op", move |_| {
+        brain_wire::observing_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            granted,
+        )
+    })
+}
+
+/// Builds the op recording that a place was opened. Refused unless observing
+/// is allowed.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_place_visited_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    place: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let place = borrow(place).map(str::to_owned);
+
+    answering(handle, "place_visited_op", move |brain| {
+        brain_wire::place_visited_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &place.ok_or("place was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds the op recording that a review was put down with cards left.
+/// Refused unless observing is allowed.
+///
+/// # Safety
+/// `handle` must be live; `op_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_review_left_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    answered: u32,
+    left: u32,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+
+    answering(handle, "review_left_op", move |brain| {
+        brain_wire::review_left_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            answered,
+            left,
+        )
+    })
+}
+
 /// How many ops are held, or -1 for a null handle.
 ///
 /// # Safety
@@ -1948,6 +2098,7 @@ mod tests {
             );
             same("the routine", wasm.routine().expect("r"), take(brain_routine(ffi)));
             same("the party", wasm.party().expect("p"), take(brain_party(ffi)));
+            same("what it has noticed", wasm.usage().expect("u"), take(brain_usage(ffi)));
             same(
                 "the archive, so a backup from one device would not restore on the other",
                 wasm.export(now).expect("e"),

@@ -199,6 +199,16 @@ pub const STEPS: &[Step] = &[
         apply: nothing,
         reason: "the party arrived: PartnerPinned, PartnerReleased and SharingAllowed - the                  first ops about somebody other than the log's author (ADR-0033)",
     },
+    Step {
+        from: 7,
+        to: 8,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "observing, behind a first-start ask: ObservingAllowed, PlaceVisited, \
+                 ReviewLeft, and CardReviewed gained optional revealed_ms and via \
+                 (ADR-0057); and AdaptingAllowed, the switch for the plan's \
+                 adaptations (ADR-0056)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

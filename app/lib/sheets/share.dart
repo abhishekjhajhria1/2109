@@ -41,6 +41,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/view.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/lenses.dart';
 import '../design/metrics.dart';
@@ -96,9 +97,10 @@ class _ShareSheetState extends State<ShareSheet> {
           ),
         ),
         const SizedBox(height: 20),
-        Panel(
+        Ledger(
           children: <Widget>[
             AppRow(
+              flat: true,
               title: 'Save the image',
               subtitle: _said ?? 'A PNG you can send anywhere',
               onTap: _save,

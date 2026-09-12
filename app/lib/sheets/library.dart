@@ -16,7 +16,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
@@ -81,11 +81,7 @@ class LibrarySheet extends StatelessWidget {
 /// A heading with no rows under it is a promise the screen did not keep, so an
 /// empty shelf is absent rather than shown empty.
 class _Shelf extends StatelessWidget {
-  const _Shelf({
-    required this.title,
-    required this.count,
-    required this.items,
-  });
+  const _Shelf({required this.title, required this.count, required this.items});
 
   final String title;
   final int count;
@@ -102,13 +98,9 @@ class _Shelf extends StatelessWidget {
           // **The count is the core's**, never `items.length` — the list may be
           // capped and the number never is.
           Heading('$title · $count'),
-          Panel(
+          Ledger(
             children: <Widget>[
-              for (int i = 0; i < items.length; i++) ...<Widget>[
-                if (i > 0)
-                  RowRule(inset: RowRule.forRow(context, hasTile: true)),
-                _ItemRow(item: items[i]),
-              ],
+              for (final Item item in items) _ItemRow(item: item),
             ],
           ),
         ],
@@ -124,11 +116,16 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    // The subline is a temperature only when there is nothing more specific to
+    // say about the capture, so the pip appears exactly when the word it
+    // qualifies is there to be qualified.
+    final String sub = _subtitle();
+    final Temperature t = heatToken(item.heat);
     return AppRow(
+      flat: true,
       title: item.title.isEmpty ? item.url : item.title,
-      subtitle: _subtitle(),
-      leading: Tile(spec: Glyphs.inbox, color: p.of(heatToken(item.heat))),
+      subtitle: sub,
+      temperature: sub == t.word ? t : null,
       chevron: false,
     );
   }

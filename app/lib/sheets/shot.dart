@@ -20,6 +20,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/shot.dart' as edge;
 import '../core/view.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
@@ -131,16 +132,14 @@ class _ShotSheetState extends State<ShotSheet> {
           style: Typo.title(context).copyWith(color: p.ink),
         ),
         const SizedBox(height: 6),
-        Text(
-          _shape(r),
-          style: Typo.caption.copyWith(color: p.inkFaint),
-        ),
+        Text(_shape(r), style: Typo.caption.copyWith(color: p.inkFaint)),
         if (r.about != null) ...[
           const SizedBox(height: 22),
           const _Label('About'),
-          Panel(
+          Ledger(
             children: [
               AppRow(
+                flat: true,
                 title: r.about!.title,
                 subtitle: _standing(r),
                 chevron: false,
@@ -225,10 +224,7 @@ class _Names extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    return Text(
-      names.join(' · '),
-      style: Typo.body.copyWith(color: p.inkSoft),
-    );
+    return Text(names.join(' · '), style: Typo.body.copyWith(color: p.inkSoft));
   }
 }
 

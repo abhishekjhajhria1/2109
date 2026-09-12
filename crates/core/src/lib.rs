@@ -56,7 +56,7 @@
 //! log.append(PendingOp::new(
 //!     OpId::new("op-2"),
 //!     Timestamp::from_millis(0),
-//!     OpKind::CardReviewed { card: CardId::new("card-1"), grade: Grade::Good, took_ms: 3_000 },
+//!     OpKind::CardReviewed { card: CardId::new("card-1"), grade: Grade::Good, took_ms: 3_000, revealed_ms: None, via: None },
 //! ))
 //! .unwrap();
 //!
@@ -112,4 +112,4 @@ pub use time::{Now, Timestamp};
 /// makes a stale client fail loudly instead of silently dropping ops it cannot
 /// parse. A widening bump carries no migration work - see
 /// [`migrate::Change::Widens`] and ADR-0014.
-pub const SCHEMA_VERSION: u32 = 7;
+pub const SCHEMA_VERSION: u32 = 8;

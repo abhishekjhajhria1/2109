@@ -37,26 +37,28 @@ const DARK = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
 function skin() {
   return DARK()
     ? {
-        glass: "rgba(22,25,35,0.86)",
+        // Graphite on black (ADR-0054), repeating popup.css by hand.
+        glass: "rgba(22,23,26,0.86)",
         edge: "rgba(255,255,255,0.10)",
-        ink: "#e9eaf3",
-        soft: "#8e94a9",
-        faint: "#666c84",
+        ink: "#ecedef",
+        soft: "#9b9da4",
+        faint: "#6c6e76",
         lift: "0 10px 34px rgba(0,0,0,0.62)",
-        seen: "#bf6d4f",
-        cooling: "#9a5c78",
-        ground: "#0b0d14",
+        seen: "#d27a57",
+        cooling: "#b27394",
+        ground: "#050506",
       }
     : {
+        // Graphite on paper.
         glass: "rgba(255,255,255,0.88)",
-        edge: "rgba(23,26,34,0.10)",
-        ink: "#171a22",
-        soft: "#5b6274",
-        faint: "#8b91a2",
-        lift: "0 10px 30px rgba(23,26,34,0.18)",
-        seen: "#a85436",
-        cooling: "#8a4a63",
-        ground: "#f1f3f7",
+        edge: "rgba(17,18,20,0.10)",
+        ink: "#111214",
+        soft: "#54565c",
+        faint: "#85878e",
+        lift: "0 10px 30px rgba(17,18,20,0.18)",
+        seen: "#a8502f",
+        cooling: "#874566",
+        ground: "#f0f1f2",
       };
 }
 

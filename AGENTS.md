@@ -49,7 +49,7 @@ rebuilding any surface, so a rebuild does not start by re-deriving decisions
 that were already made.
 
 **Verifying app work:** `flutter analyze`, then `flutter test` (assertions), then
-`flutter test test/shots/shots.dart` (the camera - 58 golden screenshots at two
+`flutter test test/shots/shots.dart` (the camera - 113 golden screenshots at two
 device widths, both themes, three type sizes). The camera is deliberately not
 collected by `flutter test`; a camera has no business failing the suite. **None
 of the three catches a dead tap** - see the `ShellScope` entry in
@@ -68,7 +68,7 @@ of the three catches a dead tap** - see the `ShellScope` entry in
 
 ## The skills, and which one you want
 
-`.claude/skills/` holds nine. They are the accumulated *how*, and they name the
+`.claude/skills/` holds eleven. They are the accumulated *how*, and they name the
 traps this repo has actually fallen into. Load the relevant one before you start,
 not after something breaks.
 
@@ -86,6 +86,8 @@ three ABIs.
 | You are about to | Load |
 |---|---|
 | Judge whether a design is good, or make something "cooler" / "cleaner" | `taste` |
+| Design a screen or flow — navigation, empty states, choosing paths, anything curated | `mobile-ux` |
+| Touch networking, content delivery, startup, release, or the Android/iOS projects | `mobile-engineering` |
 | Make it feel native — gestures, springs, interruptibility | `apple-feel` |
 | Animate, transition, drag, stagger | `motion` |
 | Add a blur, a shadow, a sheet, a floating panel | `glass-and-depth` |

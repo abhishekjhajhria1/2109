@@ -157,6 +157,18 @@ abstract final class Glyphs {
       ..cubicTo(7.1, 19.9, 9.5, 19.9, 11, 18.4),
   );
 
+  /// The arrow that ends a row on the ground rather than in a panel
+  /// (ADR-0054). Square, and drawn rather than typed: a `→` from a font is a
+  /// character a fallback font may replace with a coloured one.
+  static final GlyphSpec arrow = GlyphSpec(
+    build: () => Path()
+      ..moveTo(5, 12)
+      ..lineTo(19, 12)
+      ..moveTo(13.5, 6.5)
+      ..lineTo(19, 12)
+      ..lineTo(13.5, 17.5),
+  );
+
   /// The chevron that ends a row. **Not square** — an 8x13 box.
   static final GlyphSpec chevron = GlyphSpec(
     build: () => Path()

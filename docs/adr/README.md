@@ -84,3 +84,9 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0050](0050-a-note-is-stored-as-what-was-typed.md) | A note is stored as what was typed, and the editor is the thing that found out it was not | Accepted |
 | [0051](0051-speech-is-the-platforms-and-everything-after-the-words-is-ours.md) | Speech is the platform's, and everything after the words is ours | Accepted — Android built, iOS owed |
 | [0052](0052-the-syllabus-leaves-software.md) | The syllabus leaves software: ten electrical engineering roadmaps and three for what is never assigned | Accepted |
+| [0053](0053-one-voice-per-screen-and-colour-that-only-means-heat.md) | One voice per screen, and colour that only ever means heat: the display face goes to the finding, tiles lose their fill, unlit becomes a ring | Accepted |
+| [0054](0054-the-instrument-pass.md) | The instrument pass: graphite neutrals, the reader's own sky on Today, every number drawn, one filled object per screen | Accepted |
+| [0055](0055-following-several-paths-and-paths-from-the-server.md) | Following several paths, and paths from the server: one plan, a track per path, the database as the catalogue | Accepted — built; the per-path fetch is tested locally, not yet against the real database |
+| [0056](0056-curated-from-the-log.md) | Curated from the log: which path leads, how much is new, how long a sitting is — and one switch for all three | Accepted — built |
+| [0057](0057-observing-behind-a-first-start-ask.md) | Observing, behind a first-start ask — and forgetting when told to stop. Schema 7 → 8 | Accepted — built |
+| [0058](0058-the-sky-is-the-path.md) | The sky is the path, the headline is the finding, and choices are words — the design review's findings, built | Accepted |

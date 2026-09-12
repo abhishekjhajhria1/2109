@@ -13,13 +13,28 @@
 /// all arrive already worded and already sorted from the core. A screen that
 /// divides words by 200 has made a second source of truth, and the extension
 /// will disagree with it within a week.
+///
+/// ## The instrument pass (ADR-0054)
+///
+/// The screen opens on **the reader's own sky**, the top of the frame rather
+/// than an 84pt strip, and the census stands on its horizon as a ruler — one
+/// tick per concept, lit ones in their temperature. After a review the new
+/// ticks rise out of that horizon, which is the only animation here and the
+/// only one that means anything.
+///
+/// Under it, rows are type between hairlines rather than filled panels of tiles
+/// and chevrons, and **exactly one thing on the screen is filled**: the ink
+/// capsule at thumb height, which is whatever the reader came to do. The
+/// separate "N things will have faded" row became the fade line, which says the
+/// same fact as a picture of it. Writing moved to You, where somebody looks for
+/// a thing they know they have.
 library;
 
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
+import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
@@ -28,9 +43,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
-import '../sheets/note.dart';
-import '../sheets/notes.dart';
-import '../sheets/speak.dart';
+import '../sheets/library.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
@@ -42,134 +55,181 @@ class Today extends StatelessWidget {
     required this.view,
     required this.onOpenMap,
     required this.onReview,
+    this.now,
   });
 
   /// Everything the core currently says.
   final CoreView view;
 
-  /// The band was tapped.
+  /// The sky was tapped.
   final VoidCallback? onOpenMap;
 
-  /// The review row was tapped.
+  /// The capsule was pressed.
   final VoidCallback onReview;
+
+  /// The day the eyebrow names. Null in the app, where it is today; the camera
+  /// fixes it, because a photograph that changes every morning is a golden that
+  /// fails every morning.
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final TodayView today = view.today;
+    final List<String> next = _next(view);
+    final bool due = today.dueCards > 0;
 
-    return CustomScrollView(
-      slivers: [
-        // The band is full-bleed and sits *above* the safe area, because a sky
-        // that stops at the status bar is a picture in a box. Radius zero: it is
-        // never a card.
-        SliverToBoxAdapter(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onOpenMap,
-            child: SizedBox(
-              // 84pt is a tenth of an 844pt frame, and the size decides the
-              // interaction: at this height it cannot be the map, so it gets
-              // **one gesture, a tap**. That deletes the focus state, the
-              // hairline, the gesture capture, the scroll lock and every
-              // tap-to-explore hint in one decision.
-              height:
-                  SkyTuning.todayBand.height +
-                  MediaQuery.paddingOf(context).top,
-              child: SkyView(
-                nodes: view.nodes,
-                tuning: SkyTuning.todayBand,
-                fadeBottom: true,
+    // The capsule floats over the foot of the list, so the list has to scroll
+    // far enough for its last row to come clear of it.
+    final double foot = due ? 52 * drawScale(context) + 40 : 0;
+
+    return Stack(
+      children: [
+        CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: _Hero(
+                view: view,
+                day: now ?? DateTime.now(),
+                onOpenMap: onOpenMap,
               ),
             ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Measured(
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: M.margin,
-                right: M.margin,
-                top: 10,
-                bottom: bottomRoom(context),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    // Already worded by the core. Never composed here.
-                    today.headline,
-                    style: Typo.hero(context).copyWith(color: p.ink),
+            SliverToBoxAdapter(
+              child: Measured(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: M.margin,
+                    right: M.margin,
+                    top: 10,
+                    bottom: bottomRoom(context) + foot,
                   ),
-                  const SizedBox(height: M.blockGap),
-                  Census(census: today.census),
-                  // **What the core noticed**, above the actions, because a
-                  // suggestion means something different once you know why it
-                  // is being made. Draws nothing when there is nothing true to
-                  // say, which is most days.
-                  _Noticed(view: view),
-                  // **Why a card keeps being failed**, above the actions and
-                  // for the same reason the notice is: *Review* means something
-                  // different once you know that more repetitions are not the
-                  // problem. This is the one thing this product can say that
-                  // nothing else on the market can, and until 6 Sep 2026 the
-                  // phone could not even ask for it.
-                  _Diagnoses(view: view, onOpenMap: onOpenMap),
-                  const SizedBox(height: M.blockGap),
-                  _Actions(today: today, onReview: onReview),
-                  // What is about to be lost, when an exam date exists to lose
-                  // it by. Below the work, because it is a reason to do the
-                  // work rather than a replacement for it.
-                  _AtRisk(view: view),
-                  if (_next(view).isNotEmpty) ...[
-                    const SizedBox(height: M.blockGap + 6),
-                    const Heading('Next'),
-                    Panel(
-                      children: [
-                        for (int i = 0; i < _next(view).length; i++) ...[
-                          if (i > 0)
-                            RowRule(
-                              inset: RowRule.forRow(context, hasTile: true),
-                            ),
-                          _NextRow(
-                            concept: _next(view)[i],
-                            name: view.nameOf(_next(view)[i]),
-                            heat: _heatOf(view, _next(view)[i]),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Legend(census: today.census),
+                      const SizedBox(height: 22),
+                      // **The one display voice on the screen.** Which sentence
+                      // gets it is decided in one place, because two things set
+                      // in Fraunces thirty points apart is a screen with two
+                      // headlines, and the reader picks the wrong one.
+                      _Lead(view: view, today: today),
+                      // **What the core noticed**, under the finding, because a
+                      // suggestion means something different once you know why
+                      // it is being made. Draws nothing when there is nothing
+                      // true to say, which is most days.
+                      _Noticed(view: view),
+                      // The foundations under the sentence the lead just said.
+                      // Absent when the lead was not a diagnosis, because then
+                      // there is nothing for these rows to be the evidence for.
+                      _MissingRows(view: view, onOpenMap: onOpenMap),
+                      // What is about to be lost, when an exam date exists to
+                      // lose it by — drawn, rather than counted in a sentence.
+                      _Fade(view: view),
+                      _Waiting(today: today),
+                      if (next.isNotEmpty || today.pacing != null) ...[
+                        const SizedBox(height: M.sectionGap),
+                        const SectionLabel('Next'),
+                        // **Why this order, and why no new concepts**, in the
+                        // core's own sentences (ADR-0056). Each is absent on
+                        // most days — absent when it has no clear-cut reason,
+                        // and absent with adapting switched off.
+                        _Adapted(today: today),
+                        if (next.isNotEmpty)
+                          Ledger(
+                            children: [
+                              for (final String concept in next)
+                                _NextRow(
+                                  concept: concept,
+                                  name: view.nameOf(concept),
+                                  heat: _heatOf(view, concept),
+                                  opens: _entry(view, concept)?.unlocks ?? 0,
+                                  which: _which(view, concept),
+                                ),
+                            ],
                           ),
-                        ],
                       ],
-                    ),
-                  ],
-                  // **Underneath the work, not instead of it.** Curiosity sits
-                  // below whatever is due, so a reader who came to study reaches
-                  // it by scrolling past their own queue — and a reader who has
-                  // cleared the queue finds it is what is left on the screen.
-                  //
-                  // It grows as the day empties without anything being animated
-                  // or announced, because the rest of the screen shrinking is
-                  // the whole mechanism.
-                  // **Where writing lives.** The second-brain half of this
-                  // product was unreachable until 6 Sep 2026 - the projection
-                  // was folded on every op and nothing could ask for it. It
-                  // sits under the queue rather than above it for the same
-                  // reason curiosity does: somebody who came to study should
-                  // reach their own writing by scrolling past their work, not
-                  // instead of it.
-                  const SizedBox(height: M.blockGap + 10),
-                  _Desk(view: view),
-                  const SizedBox(height: M.blockGap + 10),
-                  _Curiosity(view: view),
-                ],
+                      // **Underneath the work, not instead of it.** A reader
+                      // who came to study reaches this by scrolling past their
+                      // own queue — and a reader who has cleared the queue
+                      // finds it is what is left on the screen.
+                      const SizedBox(height: M.sectionGap),
+                      _Curiosity(view: view),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
+        if (due)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: CapsuleFoot(child: _begin(today)),
+          ),
       ],
     );
   }
 
-  /// A concept's temperature, if the reader has touched it.
+  /// The one filled object on the screen: begin what is due.
   ///
+  /// **The count is stated exactly once, and which block says it depends on
+  /// what the lead was.** When the lead is the core's *queue* headline it has
+  /// already said how many are due, so the capsule says only how long. When the
+  /// lead is a diagnosis, something slipping or the next gateway (ADR-0058),
+  /// nothing above has mentioned the queue — so the capsule carries the count,
+  /// because a reader deciding whether to start needs to know how much there
+  /// is. Which it was comes from the core's `headline_kind`, never from
+  /// reading the sentence.
+  Widget _begin(TodayView today) {
+    final bool sayCount = _worst(view) != null || today.headlineKind != 'queue';
+    final int cards = today.dueCards;
+    final int minutes = today.dueMinutes;
+    final String card = cards == 1 ? 'card' : 'cards';
+
+    // **A run, not the whole queue**, once the core knows how long this
+    // reader holds (ADR-0056). A size and not a wall: the session offers to
+    // keep going. Minutes are left out here, because the core's minutes are
+    // for the whole queue and a run's would be a figure worked out on this
+    // side.
+    final int? run = today.sitting;
+    if (run != null && run < cards) {
+      return Capsule(
+        label: 'Begin review',
+        detail: sayCount ? '$run OF $cards CARDS' : 'A RUN OF $run',
+        spoken: 'Begin review. A run of $run of $cards $card.',
+        onTap: onReview,
+      );
+    }
+
+    return Capsule(
+      label: 'Begin review',
+      detail: sayCount
+          ? '$cards ${card.toUpperCase()} · $minutes MIN'
+          : 'ABOUT $minutes MIN',
+      spoken: sayCount
+          ? 'Begin review. $cards $card, about $minutes minutes.'
+          : 'Begin review. About $minutes minutes.',
+      onTap: onReview,
+    );
+  }
+
+  /// The finding that outranks everything else the screen could say.
+  ///
+  /// **Only [Diagnosis.isMissingFoundation] qualifies**, for the reason the
+  /// rows below give: the other two verdicts are either what the queue is
+  /// already for, or a remark about the person with no action attached.
+  ///
+  /// The core orders these, so this takes the first rather than choosing.
+  /// Somebody failing four cards for four reasons does not need a report, they
+  /// need somewhere to start.
+  static Diagnosis? _worst(CoreView view) {
+    for (final Diagnosis d in view.diagnoses) {
+      if (d.isMissingFoundation && d.missing.isNotEmpty) return d;
+    }
+    return null;
+  }
+
   /// What to learn next, **minus anything the block above already named**.
   ///
   /// The diagnosis names a concept and the foundation under it. Both were then
@@ -200,6 +260,8 @@ class Today extends StatelessWidget {
     ];
   }
 
+  /// A concept's temperature, if the reader has touched it.
+  ///
   /// Absent from `nodes` means untouched, which is [Heat.unlit] — the same
   /// answer the census gives, from the same source, rather than a second guess.
   static Heat _heatOf(CoreView view, String concept) {
@@ -208,91 +270,294 @@ class Today extends StatelessWidget {
     }
     return Heat.unlit;
   }
+
+  /// The roadmap's step for a concept, or null when the plan does not carry it.
+  static RoadmapEntry? _entry(CoreView view, String concept) {
+    final RoadmapView r = view.roadmap;
+    for (final RoadmapEntry e in <RoadmapEntry>[
+      ...r.slipping,
+      ...r.ready,
+      ...r.blocked,
+    ]) {
+      if (e.concept == concept) return e;
+    }
+    return null;
+  }
+
+  /// Which followed paths want this concept, in words — for somebody following
+  /// more than one (ADR-0055). Null for a reader on one path, where every step
+  /// is that path's and saying so on each row is noise.
+  static String? _which(CoreView view, String concept) {
+    final int followed = view.roadmap.paths.length;
+    if (followed < 2) return null;
+    final List<String> wanting = _entry(view, concept)?.paths ?? const [];
+    if (wanting.isEmpty) return null;
+    if (wanting.length >= followed) {
+      return followed == 2 ? 'both paths' : 'every path';
+    }
+    return wanting.map(view.examName).join(' + ');
+  }
+}
+
+/// The reader's own sky, with the census standing on its horizon.
+///
+/// Full-bleed and above the safe area, because a sky that stops at the status
+/// bar is a picture in a box. **One gesture, a tap**, which opens the map —
+/// it is a picture of the map, not the map, so it takes no pan and no pinch.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.view, required this.day, required this.onOpenMap});
+
+  final CoreView view;
+  final DateTime day;
+  final VoidCallback? onOpenMap;
+
+  /// How far below the status bar the stars may begin: the eyebrow's inset
+  /// and its line, and a little air, so no star is ever placed under a word.
+  static const double _eyebrowRoom = 40;
+
+  static const List<String> _days = <String>[
+    'MON',
+    'TUE',
+    'WED',
+    'THU',
+    'FRI',
+    'SAT',
+    'SUN',
+  ];
+
+  static const List<String> _months = <String>[
+    'JAN',
+    'FEB',
+    'MAR',
+    'APR',
+    'MAY',
+    'JUN',
+    'JUL',
+    'AUG',
+    'SEP',
+    'OCT',
+    'NOV',
+    'DEC',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double top = MediaQuery.paddingOf(context).top;
+    final TextStyle eyebrow = Typo.section.copyWith(color: p.inkFaint);
+    final List<String> following = view.today.exams
+        .map((String exam) => view.examName(exam).toUpperCase())
+        .toList(growable: false);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onOpenMap,
+      child: SizedBox(
+        // **Never scaled by the reader's type size.** The sky is a picture, and
+        // two people at different text sizes must see the same one.
+        height: SkyTuning.todayHero.height + top,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // **The sky starts below the date, rather than behind it.** A lit
+            // star landed on "SEP"; a vignette dimmed it to a smudge on the
+            // letters, and then solid ground hid it — and on a first week that
+            // was the reader's only star, which is the one thing this picture
+            // exists to show. Stars are placed by a hash, so the only fix that
+            // holds for everybody is a box the eyebrow is not in.
+            Positioned(
+              top: top + _eyebrowRoom,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SkyView(
+                // The path, not only what has been touched (ADR-0058).
+                nodes: view.sky,
+                tuning: SkyTuning.todayHero,
+                fadeBottom: true,
+              ),
+            ),
+            // Ground behind the eyebrow, for what drifts: a thread, or a star
+            // swaying up by its few points of breath.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: top + _eyebrowRoom + 12,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: <double>[
+                        0,
+                        (top + _eyebrowRoom) / (top + _eyebrowRoom + 12),
+                        1,
+                      ],
+                      colors: <Color>[
+                        Skin.of(context).ground,
+                        Skin.of(context).ground,
+                        Skin.of(context).ground.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: top + 14,
+              left: 0,
+              right: 0,
+              child: Measured(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: M.margin),
+                  child: Row(
+                    children: [
+                      Text(
+                        '${_days[day.weekday - 1]} ${day.day} '
+                        '${_months[day.month - 1]}',
+                        style: eyebrow,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          // What this sky is being measured against. Past two
+                          // it is a count, because five names in capitals is a
+                          // line nobody reads.
+                          following.length > 2
+                              ? '${following.length} PATHS'
+                              : following.join(' + '),
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: eyebrow,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Measured(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: M.margin),
+                  child: CensusTicks(census: view.today.census),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The words under the horizon: each temperature present, counted, with its
+/// pip — **the word travels with the colour** (I-35).
+class _Legend extends StatelessWidget {
+  const _Legend({required this.census});
+
+  final Map<Heat, int> census;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints box) => CensusLegend(
+      census: census,
+      // Measured at the same width the ruler above was, so when one tick
+      // stands for several the legend says how many.
+      per: Ticks.per(
+        box.maxWidth,
+        census.values.fold<int>(0, (int a, int b) => a + b),
+      ),
+    ),
+  );
+}
+
+/// What would still be held on each day to the exam, if the reader stopped.
+///
+/// **A floor, not a threat** (I-30): it only falls, and the only thing that
+/// lifts it is studying. Absent with no exam date — a horizon nobody named is
+/// not a horizon — and absent when nothing is held yet, because there is
+/// nothing for it to be a floor under.
+class _Fade extends StatelessWidget {
+  const _Fade({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final Outlook? o = view.outlook;
+    if (o == null ||
+        !o.hasDate ||
+        o.curve.length < 2 ||
+        o.curve.first.holding <= 0) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      // **Opened by its label, like every other section, and not framed.**
+      // It was boxed in two hairlines, and under a ledger that already ends in
+      // one the screen drew two rules with nothing between them — an empty
+      // band that read as a missing row. The curve's own axis is the rule.
+      padding: const EdgeInsets.only(top: M.sectionGap),
+      child: FadeLine(curve: o.curve, daysLeft: o.daysLeft),
+    );
+  }
+}
+
+/// What is waiting that is not a card: the inbox, or the plain statement that
+/// nothing is.
+///
+/// **The library is a row on Today when the inbox has contents, and lives in
+/// You when it does not.** An inbox tab with a zero on it is a chore you were
+/// given rather than a place you wanted to go.
+class _Waiting extends StatelessWidget {
+  const _Waiting({required this.today});
+
+  final TodayView today;
+
+  @override
+  Widget build(BuildContext context) {
+    if (today.inboxCount > 0) {
+      return Padding(
+        padding: const EdgeInsets.only(top: M.blockGap),
+        child: Ledger(
+          children: [
+            AppRow(
+              flat: true,
+              title: '${today.inboxCount} to read',
+              subtitle: 'about ${today.inboxMinutes} minutes',
+              onTap: () => showLibrary(context),
+            ),
+          ],
+        ),
+      );
+    }
+    if (today.dueCards > 0) return const SizedBox.shrink();
+
+    // A finished sentence, not a hedge, and deliberately terminal: there is no
+    // action under it and none is invented. Filling an empty queue with busywork
+    // is what spends the credibility every honest sentence depends on.
+    return Padding(
+      padding: const EdgeInsets.only(top: M.blockGap),
+      child: Text(
+        'Nothing is due, and nothing is slipping.',
+        style: Typo.body.copyWith(color: Skin.of(context).inkSoft),
+      ),
+    );
+  }
 }
 
 /// The way out of the day's work, and into anything at all.
 ///
 /// Three things a reader has not met, drawn from the part of the graph no
 /// syllabus claims. **Not a recommendation and not a nudge**: they are simply
-/// what is there, and the row above them says so. Nothing here is scheduled,
+/// what is there, and the line above them says so. Nothing here is scheduled,
 /// counted, or held against anybody.
-/// Your own writing, and the way into it.
-///
-/// Draws even with nothing written, as one row that is a verb. **That is not a
-/// nag** — it is a place, stated once, in a section somebody has to scroll to.
-/// Nothing counts up, nothing is due, and it says the same thing on the day
-/// after a long silence as it does on the day after an evening of writing.
-class _Desk extends StatelessWidget {
-  const _Desk({required this.view});
-
-  final CoreView view;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final List<NoteRow> recent = view.notes.take(2).toList(growable: false);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Heading('Notes'),
-        if (recent.isEmpty) ...[
-          Text(
-            'Anything you write stays on the phone, in your own log.',
-            style: Typo.caption.copyWith(color: p.inkFaint),
-          ),
-          const SizedBox(height: 10),
-        ],
-        Panel(
-          children: [
-            for (final NoteRow note in recent) ...[
-              AppRow(
-                title: note.name,
-                subtitle: note.isBlank
-                    ? 'Empty'
-                    : '${note.words} ${note.words == 1 ? "word" : "words"}',
-                leading: Tile(spec: Glyphs.note, color: p.of(Temperature.seen)),
-                onTap: () => showNote(context, note.id),
-              ),
-              RowRule(inset: RowRule.forRow(context, hasTile: true)),
-            ],
-            AppRow(
-              title: view.notes.isEmpty ? 'Write something' : 'All notes',
-              subtitle: _about(view),
-              leading: recent.isEmpty
-                  ? Tile(spec: Glyphs.note, color: p.of(Temperature.encoded))
-                  : null,
-              onTap: () => showNotes(context),
-            ),
-            RowRule(inset: RowRule.forRow(context, hasTile: true)),
-            // **The one thing a phone can do that a browser cannot.** Typing on
-            // a phone is bad enough to lose a thought on the way to the
-            // keyboard, and a thought spoken lands in the syllabus before the
-            // sentence is finished. See `sheets/speak.dart`.
-            AppRow(
-              title: 'Say it instead',
-              subtitle: 'Held on the phone · nothing kept until you say so',
-              leading: Tile(spec: Glyphs.voice, color: p.of(Temperature.seen)),
-              onTap: () => showSpeak(context),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Counts, never a percentage — and the unwritten names are named as an
-  /// opportunity rather than as a debt: they are notes the reader already
-  /// decided should exist, by linking to them.
-  static String _about(CoreView view) {
-    if (view.notes.isEmpty) return 'A blank page';
-    final int written = view.notes.length;
-    final String kept = '$written ${written == 1 ? "note" : "notes"}';
-    if (view.wanted.isEmpty) return kept;
-    return '$kept · ${view.wanted.length} linked to, not written';
-  }
-}
-
 class _Curiosity extends StatelessWidget {
   const _Curiosity({required this.view});
 
@@ -321,27 +586,49 @@ class _Curiosity extends StatelessWidget {
 
     final List<MapEntry<String, String>> few = unmet.take(3).toList();
 
+    // **On a working day, one quiet door** (ADR-0058). Three topics from
+    // physics under a GMAT queue diluted a screen whose one question is what to
+    // do now. When the queue is clear, wandering *is* the point, and the three
+    // come back.
+    if (view.today.dueCards > 0) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionLabel('While you are here'),
+          Ledger(
+            children: [
+              AppRow(
+                flat: true,
+                title: 'How things work',
+                subtitle: '${unmet.length} things no syllabus claims',
+                onTap: () =>
+                    ShellScope.of(context).pushSheet(CuriousDest.builder),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Heading('While you are here'),
+        const SectionLabel('While you are here'),
         Text(
           'Nothing below is on your path.',
           style: Typo.caption.copyWith(color: p.inkFaint),
         ),
-        const SizedBox(height: 10),
-        Panel(
+        const SizedBox(height: 8),
+        Ledger(
           children: [
-            for (int i = 0; i < few.length; i++) ...[
-              if (i > 0) RowRule(inset: RowRule.forRow(context, hasTile: true)),
+            for (final MapEntry<String, String> e in few)
               AppRow(
-                title: few[i].value,
-                leading: Tile(spec: Glyphs.map, color: p.of(Temperature.unlit)),
-                onTap: () => showCurious(context, few[i].key, few[i].value),
+                flat: true,
+                title: e.value,
+                onTap: () => showCurious(context, e.key, e.value),
               ),
-            ],
-            RowRule(inset: RowRule.forRow(context, hasTile: false)),
             AppRow(
+              flat: true,
               title: 'How things work',
               subtitle: unmet.length == 1 ? '1 more' : '${unmet.length} more',
               onTap: () =>
@@ -354,152 +641,34 @@ class _Curiosity extends StatelessWidget {
   }
 }
 
-/// The whole sky, counted.
-///
-/// A single bar segmented by temperature, with the words underneath. **The words
-/// are not optional** (I-35): teal and amber four points across on a phone in
-/// daylight may be the same dot twice, and eight percent of men would then be
-/// reading a bar with no key.
-///
-/// The bar re-flexes when the counts change; it never counts up. A number that
-/// is a claim about a person may cross-fade, but a rolling odometer turns a fact
-/// into a slot machine.
-class Census extends StatelessWidget {
-  const Census({super.key, required this.census});
-
-  /// Temperature to how many concepts sit at it.
-  final Map<Heat, int> census;
-
-  /// The order the sequence runs in, which is not the enum's order: unlit is the
-  /// ground everything starts from, and cooling is the one that has fallen back.
-  static const List<Heat> order = [
-    Heat.mastered,
-    Heat.encoded,
-    Heat.seen,
-    Heat.cooling,
-    Heat.unlit,
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final List<Heat> present = order
-        .where((Heat h) => (census[h] ?? 0) > 0)
-        .toList(growable: false);
-    if (present.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(M.censusBar / 2),
-          child: SizedBox(
-            height: M.censusBar,
-            child: Row(
-              children: [
-                for (final Heat h in present)
-                  Expanded(
-                    flex: census[h] ?? 0,
-                    child: ColoredBox(color: p.of(_token(h))),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 14,
-          runSpacing: 6,
-          children: [
-            for (final Heat h in present)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Optically centred on the label's cap height rather than on
-                  // its line box, which is what stops the pip from floating
-                  // above the word at 200%.
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 1),
-                    child: Pip(_token(h)),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${census[h]} ${_token(h).word.toLowerCase()}',
-                    style: Typo.caption.copyWith(color: p.inkSoft),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  static Temperature _token(Heat h) => switch (h) {
-    Heat.unlit => Temperature.unlit,
-    Heat.seen => Temperature.seen,
-    Heat.encoded => Temperature.encoded,
-    Heat.mastered => Temperature.mastered,
-    Heat.cooling => Temperature.cooling,
-  };
-}
-
-class _Actions extends StatelessWidget {
-  const _Actions({required this.today, required this.onReview});
+/// The core's sentences about how today's plan was shaped — which path leads,
+/// and whether new concepts are waiting. Nothing when there is neither.
+class _Adapted extends StatelessWidget {
+  const _Adapted({required this.today});
 
   final TodayView today;
-  final VoidCallback onReview;
 
   @override
   Widget build(BuildContext context) {
+    final List<String> said = <String>[
+      if (today.mix case final Mix mix) mix.said,
+      if (today.pacing case final String pacing) pacing,
+    ];
+    if (said.isEmpty) return const SizedBox.shrink();
     final Palette p = Skin.of(context);
-
-    final List<Widget> rows = [];
-
-    if (today.dueCards > 0) {
-      rows.add(
-        AppRow(
-          // "Review", not the count again. The headline above already says how
-          // many are due, in the core's own words, and a row repeating it makes
-          // the screen look like it is padding.  A row is a verb; the headline
-          // is the finding.
-          title: 'Review',
-          subtitle:
-              'about ${today.dueMinutes} ${today.dueMinutes == 1 ? "minute" : "minutes"}',
-          leading: Tile(spec: Glyphs.review, color: p.of(Temperature.encoded)),
-          onTap: onReview,
-        ),
-      );
-    }
-
-    // **The library is a row on Today when the inbox has contents, and lives in
-    // You when it does not.** An inbox tab with a zero on it is a chore you were
-    // given rather than a place you wanted to go.
-    if (today.inboxCount > 0) {
-      if (rows.isNotEmpty) {
-        rows.add(RowRule(inset: RowRule.forRow(context, hasTile: true)));
-      }
-      rows.add(
-        AppRow(
-          title: '${today.inboxCount} to read',
-          subtitle: 'about ${today.inboxMinutes} minutes',
-          leading: Tile(spec: Glyphs.inbox, color: p.of(Temperature.seen)),
-          onTap: () {},
-        ),
-      );
-    }
-
-    // A finished sentence, not a hedge, and deliberately terminal: there is no
-    // action under it and none is invented. Filling an empty queue with busywork
-    // is what spends the credibility every honest sentence depends on.
-    if (rows.isEmpty) {
-      return Text(
-        'Nothing is due, and nothing is slipping.',
-        style: Typo.body.copyWith(color: p.inkSoft),
-      );
-    }
-
-    return Panel(children: rows);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final String line in said)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(line, style: Typo.sub.copyWith(color: p.inkSoft)),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -508,22 +677,42 @@ class _NextRow extends StatelessWidget {
     required this.concept,
     required this.name,
     required this.heat,
+    required this.opens,
+    this.which,
   });
 
   final String concept;
   final String name;
   final Heat heat;
 
+  /// How many concepts it opens up.
+  final int opens;
+
+  /// Which followed paths want it, in words, or null on one path.
+  final String? which;
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final Temperature token = Census._token(heat);
+    final Temperature token = heatToken(heat);
+    // **Unlit is the default here, so it goes unsaid.** Nearly everything a
+    // reader has not learned yet is unlit, and the word and its grey pip on
+    // every row of *Next* was the same fact three times — texture, not
+    // information (found on the emulator). A temperature that is not the
+    // default still travels with its word (I-35); Path already worked this way.
+    final bool quiet = heat == Heat.unlit;
+    final String line = <String>[
+      if (!quiet) token.word,
+      // Leverage only where it is worth crossing the screen for — the same
+      // five Path uses, so the two screens never disagree about a gateway.
+      if (opens >= 5) 'opens $opens',
+      ?which,
+    ].join(' · ');
     return AppRow(
+      flat: true,
       // From the core's lexicon. Never derived from the id (ADR-0026).
       title: name,
-      // The word travels with the colour, from the one place that draws each.
-      subtitle: token.word,
-      leading: Tile(spec: Glyphs.map, color: p.of(token)),
+      subtitle: line.isEmpty ? null : line,
+      temperature: quiet ? null : token,
       onTap: () => showConcept(context, concept),
     );
   }
@@ -627,67 +816,90 @@ class _NoticedState extends State<_Noticed> {
   }
 }
 
-/// What is already held and about to be lost.
+/// The one sentence on this screen set in the display face.
 ///
-/// **The honest form of urgency, and the reason there is no countdown on this
-/// screen.** The number is hours already paid for, it falls when the reader
-/// studies, and it says nothing at all when no exam date has been set — a
-/// horizon nobody named is not a horizon.
+/// ## Why this exists as its own widget
 ///
-/// A countdown, by contrast, grows more frightening every morning whether or
-/// not anything about the reader changed, which is a streak wearing a different
-/// hat. The days remaining are here as a quiet label and never as the headline.
-class _AtRisk extends StatelessWidget {
-  const _AtRisk({required this.view});
-
-  final CoreView view;
-
-  @override
-  Widget build(BuildContext context) {
-    final Outlook? o = view.outlook;
-    if (o == null || !o.hasDate || o.atRisk <= 0) {
-      return const SizedBox.shrink();
-    }
-    final Palette p = Skin.of(context);
-    final int days = o.daysLeft.round();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: M.blockGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${o.atRisk} things you know will have faded',
-            style: Typo.body.copyWith(color: p.ink),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            // The date, quietly, as context for the number above rather than as
-            // a number of its own.
-            days > 0 ? 'by the exam, $days days out' : 'by exam day',
-            style: Typo.caption.copyWith(color: p.inkFaint),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The core's explanation for what keeps going wrong.
+/// Today had two headlines. `10 cards due.` was set as the hero at 30pt, and
+/// two hundred points below it `You keep missing Factors and multiples.` was
+/// set at 22 in the same face — so the screen opened with a queue length, which
+/// every flashcard app since 2006 has shown, and buried the sentence that is
+/// the entire reason this product exists underneath it. Both were serif, both
+/// were large, and the eye read the wrong one first.
 ///
-/// ## What it may say
+/// So the display voice is **allocated here, once**, and it goes to the most
+/// specific true thing the core can say:
+///
+/// - A **missing foundation**, when there is one. It names a concept, explains
+///   why the reader keeps failing it, and has rows underneath pointing at what
+///   to do about it. Nothing else on this screen is that specific.
+/// - Otherwise the core's own **headline** — the queue, in the core's words,
+///   unchanged and uncomposed.
+///
+/// Exactly one of the two draws, ever. That is what makes the rule checkable
+/// rather than a convention that decays the next time a block is added.
+///
+/// ## What it may say about a failure
 ///
 /// Only [Diagnosis.isMissingFoundation]. The other two verdicts are real and
-/// are deliberately silent here: *needs repetition* is what the review queue is
+/// are deliberately silent: *needs repetition* is what the review queue is
 /// already for, and saying it out loud is the app telling somebody they are bad
 /// at something it has no plan to help with. A missing foundation is different
 /// in kind — it names a specific thing to go and learn, and there is a screen
 /// to send them to.
+class _Lead extends StatelessWidget {
+  const _Lead({required this.view, required this.today});
+
+  final CoreView view;
+  final TodayView today;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final Diagnosis? worst = Today._worst(view);
+
+    if (worst == null) {
+      return Text(
+        // Already worded by the core. Never composed here.
+        today.headline,
+        style: Typo.hero(context).copyWith(color: p.ink),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // The finding, stated. Composed here only because the companion has no
+        // notice for it yet — every *name* in it is the core's, and the shape
+        // is fixed so it cannot drift into a judgement about the person. When
+        // `Companion` grows a notice for this, it moves there and this reads
+        // `said` like everything else.
+        Text(
+          'You keep missing ${view.nameOf(worst.concept)}.',
+          style: Typo.hero(context).copyWith(color: p.ink),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          worst.missing.length == 1
+              ? 'It stands on something you have not learned yet.'
+              : 'It stands on ${worst.missing.length} things you have not '
+                    'learned yet.',
+          style: Typo.body.copyWith(color: p.inkSoft),
+        ),
+      ],
+    );
+  }
+}
+
+/// The foundations the lead just named, as somewhere to go.
 ///
 /// **Absent, not empty.** Most days nothing is being failed enough times to
-/// explain, and a heading with nothing under it is a hole advertised.
-class _Diagnoses extends StatelessWidget {
-  const _Diagnoses({required this.view, required this.onOpenMap});
+/// explain, and a block with nothing under it is a hole advertised. It draws
+/// only when [_Lead] led with the diagnosis these rows are the evidence for —
+/// the two read the same answer, so they cannot disagree about whether there
+/// is one.
+class _MissingRows extends StatelessWidget {
+  const _MissingRows({required this.view, required this.onOpenMap});
 
   final CoreView view;
 
@@ -698,55 +910,20 @@ class _Diagnoses extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<Diagnosis> found = <Diagnosis>[
-      for (final Diagnosis d in view.diagnoses)
-        if (d.isMissingFoundation && d.missing.isNotEmpty) d,
-    ];
-    if (found.isEmpty) return const SizedBox.shrink();
-
-    final Palette p = Skin.of(context);
-    // **One at a time.** Somebody failing four cards for four different reasons
-    // does not need a report, they need somewhere to start. The core orders
-    // these, so this takes the first rather than choosing for itself.
-    final Diagnosis worst = found.first;
+    final Diagnosis? worst = Today._worst(view);
+    if (worst == null) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(top: M.blockGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Ledger(
         children: <Widget>[
-          // The finding, stated. Composed here only because the companion has
-          // no notice for it yet — every *name* in it is the core's, and the
-          // shape is fixed so it cannot drift into a judgement about the
-          // person. When `Companion` grows a notice for this, it moves there
-          // and this reads `said` like everything else.
-          Text(
-            'You keep missing ${view.nameOf(worst.concept)}.',
-            style: Typo.title(context).copyWith(color: p.ink),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            worst.missing.length == 1
-                ? 'It stands on something you have not learned yet.'
-                : 'It stands on ${worst.missing.length} things you have not '
-                      'learned yet.',
-            style: Typo.body.copyWith(color: p.inkSoft),
-          ),
-          const SizedBox(height: 10),
-          Panel(
-            children: <Widget>[
-              for (int i = 0; i < worst.missing.length; i++) ...<Widget>[
-                if (i > 0)
-                  RowRule(inset: RowRule.forRow(context, hasTile: true)),
-                _MissingRow(
-                  concept: worst.missing[i],
-                  name: view.nameOf(worst.missing[i]),
-                  heat: Today._heatOf(view, worst.missing[i]),
-                  onOpenMap: onOpenMap,
-                ),
-              ],
-            ],
-          ),
+          for (final String missing in worst.missing)
+            _MissingRow(
+              concept: missing,
+              name: view.nameOf(missing),
+              heat: Today._heatOf(view, missing),
+              onOpenMap: onOpenMap,
+            ),
         ],
       ),
     );
@@ -774,13 +951,13 @@ class _MissingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final Temperature t = heatToken(heat);
     final VoidCallback? go = onOpenMap;
     return AppRow(
+      flat: true,
       title: name,
       subtitle: go == null ? t.word : '${t.word} · show on the map',
-      leading: Tile(spec: Glyphs.path, color: p.of(t)),
+      temperature: t,
       onTap: () {
         if (go == null) {
           showConcept(context, concept);

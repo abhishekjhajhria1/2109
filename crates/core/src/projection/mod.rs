@@ -45,6 +45,7 @@ pub mod meter;
 pub mod notes;
 pub mod party;
 pub mod readiness;
+pub mod usage;
 
 /// Every projection, kept in step.
 ///
@@ -78,6 +79,8 @@ pub struct Projections {
     pub meter: meter::Meter,
     /// Who else is here, and what they may see.
     pub party: party::Party,
+    /// What the reader allowed the app to notice about how they study.
+    pub usage: usage::Usage,
 }
 
 impl Projection for Projections {
@@ -94,6 +97,7 @@ impl Projection for Projections {
         self.calibration.apply(op);
         self.meter.apply(op);
         self.party.apply(op);
+        self.usage.apply(op);
     }
 }
 
@@ -107,3 +111,4 @@ pub use meter::{Meter, Spend};
 pub use notes::{Held, Notes, Page};
 pub use party::{Partner, Party};
 pub use readiness::{Readiness, Rung, Trigger, LADDER};
+pub use usage::Usage;

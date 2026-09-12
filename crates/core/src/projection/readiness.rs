@@ -525,6 +525,8 @@ mod tests {
                     card: CardId::new("card-1"),
                     grade: Grade::Again,
                     took_ms: 9_000,
+                    revealed_ms: None,
+                    via: None,
                 },
             );
         }
@@ -549,6 +551,8 @@ mod tests {
                     card: CardId::new(format!("card-{n}")),
                     grade: Grade::Again,
                     took_ms: 5_000,
+                    revealed_ms: None,
+                    via: None,
                 },
             );
         }
@@ -598,6 +602,8 @@ mod tests {
                     card: CardId::new("card-1"),
                     grade: Grade::Good,
                     took_ms: 1_000,
+                    revealed_ms: None,
+                    via: None,
                 },
             );
 
@@ -681,6 +687,8 @@ mod tests {
                     card: CardId::new(format!("card-{n}")),
                     grade: Grade::Good,
                     took_ms: 1_000,
+                    revealed_ms: None,
+                    via: None,
                 },
             );
         }
@@ -696,6 +704,8 @@ mod tests {
                 card: CardId::new(format!("card-{}", want - 1)),
                 grade: Grade::Again,
                 took_ms: 1_000,
+                revealed_ms: None,
+                via: None,
             },
         );
         assert_eq!(
@@ -727,6 +737,8 @@ mod tests {
                         card: CardId::new(format!("card-{n}")),
                         grade: Grade::Good,
                         took_ms: 1_000,
+                        revealed_ms: None,
+                        via: None,
                     },
                 );
         }

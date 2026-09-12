@@ -423,9 +423,13 @@ impl Proposed {
                 Some(OpKind::CardCreated { card: card?, concept, source: None, prompt, answer })
             }
             Proposed::Link { from, to, kind } => Some(OpKind::EdgeAsserted { from, to, kind }),
-            Proposed::Mark { card, grade } => {
-                Some(OpKind::CardReviewed { card, grade, took_ms: 0 })
-            }
+            Proposed::Mark { card, grade } => Some(OpKind::CardReviewed {
+                card,
+                grade,
+                took_ms: 0,
+                revealed_ms: None,
+                via: None,
+            }),
             Proposed::Words { .. } => None,
         }
     }

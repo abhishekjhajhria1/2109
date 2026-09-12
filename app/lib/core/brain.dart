@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 7;
+const int expectedSchema = 8;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -177,7 +177,9 @@ typedef _SaveNoteD =
       Pointer<Utf8>,
     );
 
-typedef _ReviewC =
+/// `brain_review_observed`: the review, plus the pause before the reveal and
+/// whether it was said aloud. ADR-0057.
+typedef _ReviewObservedC =
     Pointer<Utf8> Function(
       Pointer<Void>,
       Pointer<Utf8>,
@@ -185,8 +187,10 @@ typedef _ReviewC =
       Pointer<Utf8>,
       Uint8,
       Uint32,
+      Int64,
+      Pointer<Utf8>,
     );
-typedef _ReviewD =
+typedef _ReviewObservedD =
     Pointer<Utf8> Function(
       Pointer<Void>,
       Pointer<Utf8>,
@@ -194,7 +198,31 @@ typedef _ReviewD =
       Pointer<Utf8>,
       int,
       int,
+      int,
+      Pointer<Utf8>,
     );
+
+/// `(handle, op_id, at_ms, granted)` — a consent op.
+typedef _GrantC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Bool);
+typedef _GrantD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, bool);
+
+/// `(handle, op_id, at_ms, answered, left)` — a review put down early.
+typedef _LeftC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Uint32,
+      Uint32,
+    );
+typedef _LeftD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, int, int);
+
+/// `(handle) -> bool` — a yes-or-no question about the reader.
+typedef _AskC = Bool Function(Pointer<Void>);
+typedef _AskD = bool Function(Pointer<Void>);
 
 /// Something the core refused to do, with the reason it gave.
 ///
@@ -491,11 +519,18 @@ class Brain {
   ///
   /// Returns the committed ops as a JSON array. Nothing further needs appending;
   /// both are already flushed.
+  ///
+  /// [revealedAfter] is how long the question was up before the answer was
+  /// shown and [spoken] is whether it was answered aloud. **Both are dropped by
+  /// the core unless the reader allowed observing** (ADR-0057), so a screen
+  /// passes them unconditionally and never has to know whether they were kept.
   String review({
     required String cardId,
     required int grade,
     required Duration took,
     required DateTime at,
+    Duration? revealedAfter,
+    bool? spoken,
   }) {
     assert(
       grade >= 1 && grade <= 4,
@@ -503,23 +538,122 @@ class Brain {
     );
     final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
     final Pointer<Utf8> card = cardId.toNativeUtf8();
+    final Pointer<Utf8> via = spoken == null
+        ? nullptr
+        : (spoken ? 'voice' : 'tap').toNativeUtf8();
     try {
       return _take(
-        'brain_review',
-        _lib.lookupFunction<_ReviewC, _ReviewD>('brain_review')(
+        'brain_review_observed',
+        _lib.lookupFunction<_ReviewObservedC, _ReviewObservedD>(
+          'brain_review_observed',
+        )(
           _handle,
           opId,
           at.millisecondsSinceEpoch.toDouble(),
           card,
           grade,
           took.inMilliseconds,
+          revealedAfter?.inMilliseconds ?? -1,
+          via,
         ),
       );
     } finally {
       calloc.free(opId);
       calloc.free(card);
+      if (via != nullptr) calloc.free(via);
     }
   }
+
+  /// Whether the reader allowed the app to notice how they study (ADR-0057).
+  ///
+  /// False until they said yes, on first start or later in You.
+  bool get mayObserve =>
+      _lib.lookupFunction<_AskC, _AskD>('brain_may_observe')(_handle);
+
+  /// Records the first-start answer, or a later change of mind in You.
+  ///
+  /// Withdrawing makes the core forget what it had concluded; the ops stay in
+  /// the reader's own log, where every change of mind can be audited.
+  void allowObserving(bool granted, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_observing_allowed_op',
+          _lib.lookupFunction<_GrantC, _GrantD>('brain_observing_allowed_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            granted,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+    }
+  }
+
+  /// Switches the plan's adaptations on or off (ADR-0056). Off returns the
+  /// plain plan; nothing that is true changes, only what is offered first.
+  void allowAdapting(bool granted, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_adapting_allowed_op',
+          _lib.lookupFunction<_GrantC, _GrantD>('brain_adapting_allowed_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            granted,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+    }
+  }
+
+  /// Records that a place was opened: `today`, `path`, `map`, `you`, `review`,
+  /// `library`, `notes`, `roadmaps`, `concept` or `note`.
+  ///
+  /// **Does nothing unless the reader allowed observing** — checked here so a
+  /// screen can call it on every visit, and checked again by the core, which
+  /// refuses the op outright.
+  void placeVisited(String place, DateTime at) {
+    if (!mayObserve) return;
+    append(_buildOp('brain_place_visited_op', place, at));
+  }
+
+  /// Records a review put down with [left] cards still queued. Does nothing
+  /// unless observing is allowed, or when nothing was left.
+  void reviewLeft({
+    required int answered,
+    required int left,
+    required DateTime at,
+  }) {
+    if (!mayObserve || left <= 0) return;
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_review_left_op',
+          _lib.lookupFunction<_LeftC, _LeftD>('brain_review_left_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            answered,
+            left,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+    }
+  }
+
+  /// What the app has noticed, as JSON: `{observing, noticed, sitting}`.
+  String usage() => _plain('brain_usage');
 
   /// Chooses an exam, and appends it.
   ///
@@ -618,9 +752,7 @@ class Brain {
       append(
         _take(
           'brain_routine_set_op',
-          _lib.lookupFunction<_RoutineOpC, _RoutineOpD>(
-            'brain_routine_set_op',
-          )(
+          _lib.lookupFunction<_RoutineOpC, _RoutineOpD>('brain_routine_set_op')(
             _handle,
             opId,
             at.millisecondsSinceEpoch.toDouble(),

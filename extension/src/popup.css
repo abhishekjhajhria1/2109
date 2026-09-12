@@ -64,33 +64,35 @@
  */
 
 :root {
-  /* Neutrals carry a slight blue bias, so the ground reads as paper under a
-     night sky rather than as unconsidered grey. */
-  --ground: #f1f3f7;
+  /* Graphite on paper (ADR-0054). Neutrals with almost no hue, so the five
+     temperatures are unmistakably the only colour on the page. The same
+     values as the phone's `Palette.light` — the browser and the phone draw one
+     learner in one set of colours. */
+  --ground: #f0f1f2;
   --surface: #ffffff;
-  --surface-sunk: #e8ebf1;
-  --surface-hover: #f6f8fb;
-  --rule: #dbdfe8;
-  --rule-soft: #e9ecf2;
-  --ink: #171a22;
-  --ink-soft: #5b6274;
-  --ink-faint: #8b91a2;
+  --surface-sunk: #e6e7e9;
+  --surface-hover: #f5f6f7;
+  --rule: #d9dadd;
+  --rule-soft: #e8e9eb;
+  --ink: #111214;
+  --ink-soft: #54565c;
+  --ink-faint: #85878e;
 
-  /* The stellar sequence, as ink on paper. Muted a step from full chroma so
-     five of them can sit together without any one shouting. */
-  --t-unlit: #c8ccd8;
-  --t-seen: #a85436;
-  --t-encoded: #9d711f;
-  --t-mastered: #157f6b;
-  --t-cooling: #8a4a63;
+  /* The stellar sequence, as ink on paper — a step deeper than before, so each
+     reads as ink against a ground that no longer tints it. */
+  --t-unlit: #b9bbc1;
+  --t-seen: #a8502f;
+  --t-encoded: #946a17;
+  --t-mastered: #0f7a66;
+  --t-cooling: #874566;
 
   /* Links on the map, which must recede behind the stars. */
-  --d-link: rgba(23, 26, 34, 0.13);
+  --d-link: rgba(17, 18, 20, 0.13);
 
-  --glass: rgba(255, 255, 255, 0.78);
-  --glass-edge: rgba(23, 26, 34, 0.09);
-  --lift: 0 10px 30px rgba(23, 26, 34, 0.14), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
-  --panel: 0 1px 2px rgba(23, 26, 34, 0.05);
+  --glass: rgba(255, 255, 255, 0.8);
+  --glass-edge: rgba(17, 18, 20, 0.09);
+  --lift: 0 10px 30px rgba(17, 18, 20, 0.14), 0 1px 0 rgba(255, 255, 255, 0.95) inset;
+  --panel: 0 1px 2px rgba(17, 18, 20, 0.05);
 
   /* Stars glow in the sky and do not glow on paper. Read by popup.js. */
   --glow: 0;
@@ -102,30 +104,31 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Deep space rather than a dark grey. The ground went down and the panel
-       went up, because at #0b0d14 against #14161f a surface separated on nine
-       points of luminance and read as a faint box drawn on a flat page. */
-    --ground: #06070e;
-    --surface: #10131e;
-    --surface-sunk: #0a0c15;
-    --surface-hover: #161a27;
-    --rule: #232838;
-    --rule-soft: #1a1e2b;
-    --ink: #e9eaf3;
-    --ink-soft: #8e94a9;
-    --ink-faint: #666c84;
+    /* Graphite on black (ADR-0054), the phone's `Palette.dark`. The panel
+       still separates from the ground by value — #141518 on #050506 is the
+       same gap the old deep-space pair was widened to, after a surface at nine
+       points of luminance read as a faint box drawn on a flat page. */
+    --ground: #050506;
+    --surface: #141518;
+    --surface-sunk: #0b0b0d;
+    --surface-hover: #1b1c20;
+    --rule: #26282c;
+    --rule-soft: #1a1b1e;
+    --ink: #ecedef;
+    --ink-soft: #9b9da4;
+    --ink-faint: #6c6e76;
 
-    /* The same sequence, as emitted light. Softened from full brightness so
-       the amber does not glare against a near-black ground. */
-    --t-unlit: #2a2e3b;
-    --t-seen: #bf6d4f;
-    --t-encoded: #dda45c;
-    --t-mastered: #6fe0c8;
-    --t-cooling: #9a5c78;
+    /* The same sequence, as emitted light — a step brighter than on paper, so
+       on a black ground each reads as light rather than as paint. */
+    --t-unlit: #3a3c42;
+    --t-seen: #d27a57;
+    --t-encoded: #e6b566;
+    --t-mastered: #7ee8d2;
+    --t-cooling: #b27394;
 
-    --d-link: rgba(233, 234, 243, 0.11);
+    --d-link: rgba(236, 237, 239, 0.11);
 
-    --glass: rgba(22, 25, 35, 0.72);
+    --glass: rgba(22, 23, 26, 0.74);
     --glass-edge: rgba(255, 255, 255, 0.09);
     --lift: 0 10px 34px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.055) inset;
     --panel: 0 0 0 1px rgba(255, 255, 255, 0.045);

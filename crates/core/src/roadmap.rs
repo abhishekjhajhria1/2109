@@ -61,6 +61,13 @@ pub struct Step {
     /// The ranking score. Exposed for debugging and for explaining order in the
     /// interface, not for callers to re-sort by.
     pub score: f64,
+    /// Which of the followed paths need it, in the order they were chosen.
+    ///
+    /// Empty until [`Roadmap::for_paths`] fills it. A plan over several paths
+    /// is merged into one order (ADR-0055), and this is what lets a step still
+    /// say *both* or *GRE only* without the surface re-reading every syllabus
+    /// to find out.
+    pub paths: Vec<crate::ids::ExamId>,
 }
 
 impl Step {
@@ -138,6 +145,7 @@ impl Roadmap {
                     unlocks,
                     blocked_by,
                     score,
+                    paths: Vec::new(),
                 }
             })
             .collect();
@@ -191,6 +199,23 @@ impl Roadmap {
             _ => 1.0,
         };
         weight.factor() * leverage * progress
+    }
+
+    /// Tells every step which of `exams` need it.
+    ///
+    /// A separate step rather than an argument to [`Roadmap::build`], because
+    /// the order does not depend on it: which paths want a concept changes what
+    /// a step *says*, never where it sits. Keeping it out of `build` keeps that
+    /// true by construction, and the test below holds it there.
+    pub fn for_paths(
+        mut self,
+        syllabi: &crate::syllabus::SyllabusSet,
+        exams: &[crate::ids::ExamId],
+    ) -> Self {
+        for step in &mut self.steps {
+            step.paths = syllabi.covering(exams, &step.concept);
+        }
+        self
     }
 
     /// Every step, in order.
@@ -317,7 +342,53 @@ mod tests {
     }
 
     fn review(id: &str, grade: Grade) -> OpKind {
-        OpKind::CardReviewed { card: CardId::new(id), grade, took_ms: 1_000 }
+        OpKind::CardReviewed {
+            card: CardId::new(id),
+            grade,
+            took_ms: 1_000,
+            revealed_ms: None,
+            via: None,
+        }
+    }
+
+    #[test]
+    fn every_step_says_which_followed_paths_need_it_and_the_order_does_not_move() {
+        use crate::ids::ExamId;
+        use crate::syllabus::{Syllabus, SyllabusNode, SyllabusSet};
+
+        let syllabi = SyllabusSet::new()
+            .with(
+                Syllabus::new(ExamId::new("gmat"))
+                    .with(SyllabusNode::new(c("fractions"), Weight::Core))
+                    .with(SyllabusNode::new(c("ratio"), Weight::Core)),
+            )
+            .with(
+                Syllabus::new(ExamId::new("gre"))
+                    .with(SyllabusNode::new(c("fractions"), Weight::Core))
+                    .with(SyllabusNode::new(c("percentages"), Weight::Rare)),
+            );
+        let exams = [ExamId::new("gmat"), ExamId::new("gre")];
+
+        let plain = Roadmap::build(&graph(), &scope(), &Knowledge::default(), now(0));
+        let annotated = plain.clone().for_paths(&syllabi, &exams);
+
+        let order = |roadmap: &Roadmap| {
+            roadmap.steps().iter().map(|s| s.concept.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(order(&plain), order(&annotated), "which paths want a step never moves it");
+
+        let paths = |name: &str| {
+            annotated
+                .steps()
+                .iter()
+                .find(|s| s.concept == c(name))
+                .expect("present")
+                .paths
+                .clone()
+        };
+        assert_eq!(paths("fractions"), exams.to_vec());
+        assert_eq!(paths("percentages"), vec![ExamId::new("gre")]);
+        assert!(paths("speed").is_empty(), "in scope, and tested by neither followed path");
     }
 
     #[test]

@@ -34,7 +34,9 @@ Future<void> _load(String family, List<String> paths) async {
         'font paths are the ones pubspec.yaml declares',
       );
     }
-    loader.addFont(Future<ByteData>.value(ByteData.sublistView(file.readAsBytesSync())));
+    loader.addFont(
+      Future<ByteData>.value(ByteData.sublistView(file.readAsBytesSync())),
+    );
   }
   await loader.load();
 }

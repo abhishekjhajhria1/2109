@@ -197,4 +197,9 @@ your instinct:
 - `extension/src/popup.css` — the palette as it actually ships, and the one
   meaning colour carries
 - `docs/invariants.md` — I-35 (colour is never alone), I-38–40 (the party's rules)
-- The `motion` and `apple-feel` skills were deleted with the app; they are in the zip
+- `docs/prototypes/design-book.html` — survived the deletion after all, and is
+  still the canonical picture of every screen
+- `motion`, `apple-feel`, `glass-and-depth` and `flutter-craft` were rewritten on
+  2 Sep 2026; `mobile-ux` (flows, empty states, choosing paths, curation) and
+  `mobile-engineering` (offline, content delivery, release, the platform floor)
+  were added on 10 Sep 2026
