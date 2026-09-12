@@ -91,7 +91,13 @@ impl Page {
                 .parent
                 .as_ref()
                 .filter(|parent| self.blocks.contains_key(*parent))
-                .map(|parent| self.blocks.get_key_value(parent).expect("just checked").0);
+                // Guarded by the `contains_key` immediately above; this reads
+                // back the key that check just found, to borrow it rather than
+                // clone it.
+                .map(|parent| {
+                    #[allow(clippy::expect_used)]
+                    self.blocks.get_key_value(parent).expect("just checked").0
+                });
             children.entry(parent).or_default().push(held);
         }
         for kin in children.values_mut() {

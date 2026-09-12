@@ -50,6 +50,21 @@
 //! will interleave and corrupt it. The server holds one handle per user behind
 //! a mutex; a phone app is one process. Anything else needs a design first.
 
+// The phone's log lives here, reached through `crates/ffi`, so the rule that
+// governs the core governs this too: `panic = "abort"` in release means a panic
+// on a malformed line takes the app down instead of refusing the line. See the
+// note at the top of `brain_core`.
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented
+    )
+)]
+
 use brain_core::ids::{OpId, Seq};
 use brain_core::log::{Appended, LogError, MemoryLog, OpLog};
 use brain_core::op::{Op, PendingOp};

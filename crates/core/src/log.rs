@@ -197,6 +197,12 @@ impl OpLog for MemoryLog {
 /// projection rebuilt from another. Sharing the tests is the only way that
 /// stays true as implementations diverge.
 pub mod conformance {
+    // Assertions for other crates to run against their own `OpLog`. It is test
+    // code that happens not to live behind `cfg(test)`, because the crate under
+    // test is a different one - so panicking is how it reports, exactly as in
+    // any other test.
+    #![allow(clippy::expect_used)]
+
     use super::*;
     use crate::op::OpKind;
     use crate::time::Timestamp;

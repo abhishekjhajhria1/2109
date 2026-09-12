@@ -418,6 +418,10 @@ fn rows(lines: &[Line], unit: f32) -> Vec<Vec<usize>> {
             .is_some_and(|&first| lines[index].top - lines[first].top <= unit * SAME_ROW);
 
         if joins {
+            // The `if` above joined `index` to the row this reads back, so the
+            // vector cannot be empty here. Structural, not an assumption about
+            // input: no document produces one and not the other.
+            #[allow(clippy::expect_used)]
             out.last_mut().expect("a row exists if one joined it").push(index);
         } else {
             out.push(vec![index]);

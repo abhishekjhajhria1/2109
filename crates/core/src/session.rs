@@ -147,6 +147,10 @@ impl Session {
         Self {
             log: MemoryLog::new(),
             projections: Projections::default(),
+            // `build` fails on exactly one condition, a cycle, and a graph with
+            // no edges has none. Nothing about this depends on input: it is the
+            // empty graph, constructed here.
+            #[allow(clippy::expect_used)]
             graph: ConceptGraph::builder().build().expect("an empty graph is acyclic"),
             deck: CardDeck::new(),
             syllabus: SyllabusSet::new(),

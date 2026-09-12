@@ -28,6 +28,26 @@
 //! turns into a thrown JavaScript *string* rather than an `Error`. Callers wrap
 //! it at the call site; see the note in `extension/src/background.js`.
 
+// **Nothing below may panic on data.** The release profile sets
+// `panic = "abort"` to keep the WASM bundle small, so `catch_unwind` in
+// `crates/ffi` holds in debug and test and nowhere else: a panic reachable from
+// a boundary takes the host application down with it, with no crash reporter to
+// say why. Part 14 of the carry-over doc called for an audit of every `expect`
+// and `unwrap` reachable from the boundary; this is that audit, kept.
+//
+// Denied only outside `cfg(test)`, where a panic is how a test fails. Each
+// remaining call sits under its own `#[allow]` and says why it cannot fire.
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented
+    )
+)]
+
 use brain_core::session::Session;
 use wasm_bindgen::prelude::*;
 
