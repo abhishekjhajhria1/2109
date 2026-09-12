@@ -92,6 +92,7 @@ class TodayView {
     this.pacing,
     this.sitting,
     this.headlineKind = 'queue',
+    this.headlineConcept,
   });
 
   factory TodayView.parse(String json) {
@@ -126,6 +127,7 @@ class TodayView {
       // `queue` when absent: an older core only ever led with the queue, and
       // reading it as anything else would drop the count from both places.
       headlineKind: (m['headline_kind'] as String?) ?? 'queue',
+      headlineConcept: m['headline_concept'] as String?,
     );
   }
 
@@ -133,6 +135,12 @@ class TodayView {
   /// `next`, `queue` or `inbox` (ADR-0058). Read only to decide whether the
   /// review button still needs to say how many cards are due.
   final String headlineKind;
+
+  /// The concept the headline names, when it names one.
+  ///
+  /// Said by the core so a screen drawing the headline and a list under it can
+  /// avoid saying one concept twice without reading the sentence (ADR-0060).
+  final String? headlineConcept;
 
   /// Which followed path leads today, and the core's sentence saying why.
   ///

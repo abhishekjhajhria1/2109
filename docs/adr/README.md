@@ -91,3 +91,4 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0057](0057-observing-behind-a-first-start-ask.md) | Observing, behind a first-start ask — and forgetting when told to stop. Schema 7 → 8 | Accepted — built |
 | [0058](0058-the-sky-is-the-path.md) | The sky is the path, the headline is the finding, and choices are words — the design review's findings, built | Accepted |
 | [0059](0059-a-sheet-is-a-route-said-by-hand.md) | A sheet is a route, said by hand: what a shell with no Navigator has to declare for itself | Accepted |
+| [0060](0060-the-camera-had-never-seen-day-one.md) | The camera had never seen day one: a generator for the fixture, the picker off the bundles, and a headline that says which concept it names | Accepted |

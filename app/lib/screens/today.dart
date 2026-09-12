@@ -252,6 +252,13 @@ class Today extends StatelessWidget {
           d.concept,
           ...d.missing,
         ],
+      // **And whatever the headline itself named** (ADR-0060). On a reader's
+      // first morning the gateway sentence says "Integers next: 38 concepts
+      // stand on it" and the first row under it said "Integers - opens 38":
+      // the same fact, in the two most expensive places on the screen. The
+      // core says which concept its own sentence is about, so this is a lookup
+      // and not a reading of the words.
+      ?view.today.headlineConcept,
     };
     if (alreadySaid.isEmpty) return view.today.nextToLearn;
     return <String>[

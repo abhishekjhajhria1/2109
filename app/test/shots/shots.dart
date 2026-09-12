@@ -81,9 +81,7 @@ void main() {
   final Map<String, dynamic> weekIn = _fixture('week-in.json');
 
   testWidgets('arrival', (WidgetTester tester) async {
-    final List<ExamStanding> exams = ExamStanding.parseAll(
-      jsonEncode(dayOne['exams']),
-    );
+    final List<ExamStanding> exams = _shippedStandings();
 
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
@@ -199,6 +197,92 @@ void main() {
           );
         }
       }
+    }
+  });
+
+  testWidgets('day one', (WidgetTester tester) async {
+    // **The reader nothing in this file had ever photographed.** Every other
+    // shot here is a reader a week in, with three concepts lit and a fixture
+    // written when the content held 29 roadmaps. Day one is the state one tap
+    // after the picker: content loaded, one path followed, nothing done - and
+    // it is the state every single reader passes through.
+    //
+    // ADR-0058 built the gateway headline for exactly this morning and the
+    // camera could not see it. The core's own answer here is *"Integers next:
+    // 38 concepts stand on it."*
+    final Territory world = _shippedWorld();
+    final CoreView view = CoreView(
+      today: TodayView.parse(jsonEncode(dayOne['today'])),
+      // The shipped rows, with the one the reader followed marked.
+      exams: <ExamStanding>[
+        for (final ExamStanding e in _shippedStandings())
+          ExamStanding(
+            id: e.id,
+            concepts: e.concepts,
+            chosen: e.id == 'gmat',
+            shares: e.shares,
+          ),
+      ],
+      // Empty, and correct: `map_nodes` answers what has been touched, and
+      // nothing has. The sky on these screens is drawn entirely from the path
+      // (ADR-0058), which is the whole point of photographing this state.
+      nodes: MapNode.parseAll(jsonEncode(dayOne['mapNodes'])),
+      roadmap: RoadmapView.parse(jsonEncode(dayOne['roadmap'])),
+      ladder: const <LadderRung>[],
+      titles: _shippedTitles(),
+      routine: RoutineView.parse('{}'),
+      kept: null,
+      // **Null rather than invented.** A check-in, an outlook and a diagnosis
+      // all need a log to be computed from, and day one has one op in it. What
+      // the screen does with none of the three is the thing being photographed.
+      checkIn: null,
+      outlook: null,
+      diagnoses: const <Diagnosis>[],
+      opCount: 1,
+      library: LibraryView.parse(jsonEncode(dayOne['library'])),
+      examNames: _examNames,
+      examGroups: _examGroups,
+      territory: world,
+    );
+
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, true, 2.0),
+        ]) {
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'today-day-one',
+        child: Shell(
+          destinations: const [Dest.today, Dest.path, Dest.you],
+          build: (BuildContext context, Dest dest) => Today(
+            view: view,
+            onOpenMap: () {},
+            onReview: () {},
+            now: DateTime(2026, 9, 10),
+          ),
+        ),
+      );
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'path-day-one',
+        child: PathScreen(view: view),
+      );
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'you-day-one',
+        child: SettingsHost(child: You(view: view)),
+      );
     }
   });
 
@@ -540,9 +624,7 @@ void main() {
 
     // The first-start question: one path followed, Start pressed.
     final List<ExamStanding> chosen = <ExamStanding>[
-      for (final ExamStanding e in ExamStanding.parseAll(
-        jsonEncode(dayOne['exams']),
-      ))
+      for (final ExamStanding e in _shippedStandings())
         ExamStanding(
           id: e.id,
           concepts: e.concepts,
@@ -864,6 +946,17 @@ Territory _shippedWorld() => _shipped().world;
 /// Exam id to the curator's one line about it, from the shipped bundles.
 Map<String, String> _shippedBlurbs() => _shipped().blurbs;
 
+/// Every roadmap the app ships, as the picker's own rows, none of them chosen.
+///
+/// **Off disk for the same reason the world is.** This was read from
+/// `day-one.json` until 12 Sep 2026, and the fixture had been written when the
+/// content held 29 roadmaps. The app ships 51. So the one screen every reader
+/// sees first was photographed with twenty-two of its rows missing, and no test
+/// could see it: the fixture is valid, the screen is correct, and the camera was
+/// simply pointed at a syllabus nobody has. Nothing here can drift again, because
+/// there is no second copy to drift from.
+List<ExamStanding> _shippedStandings() => _shipped().standings;
+
 /// Concept id to title, from the same files the core builds its lexicon from.
 ///
 /// The fixture's `titles` covers the quant syllabus and nothing else, so a map
@@ -871,7 +964,12 @@ Map<String, String> _shippedBlurbs() => _shipped().blurbs;
 /// the core answers every one of them; here the bundle is the same source.
 Map<String, String> _shippedTitles() => _shipped().titles;
 
-({Territory world, Map<String, String> titles, Map<String, String> blurbs})
+({
+  Territory world,
+  Map<String, String> titles,
+  Map<String, String> blurbs,
+  List<ExamStanding> standings,
+})
 _shipped() {
   final List<Object?> concepts = <Object?>[];
   final List<Object?> edges = <Object?>[];
@@ -889,6 +987,17 @@ _shipped() {
   }
   return (
     world: Territory.from(concepts: concepts, edges: edges, exams: exams),
+    // Nothing is chosen and nothing is shared, which is what day one is.
+    standings: <ExamStanding>[
+      for (final Object? e in exams)
+        if (e is Map<String, dynamic> && e['id'] is String)
+          ExamStanding(
+            id: e['id'] as String,
+            concepts: ((e['concepts'] as List?) ?? const <Object?>[]).length,
+            chosen: false,
+            shares: 0,
+          ),
+    ],
     blurbs: <String, String>{
       for (final Object? e in exams)
         if (e is Map<String, dynamic> &&

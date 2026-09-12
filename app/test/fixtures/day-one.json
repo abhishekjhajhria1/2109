@@ -1,261 +1,555 @@
 {
- "about": "A real core, content loaded, an empty log. What every reader sees first.",
- "today": {
-  "headline": "10 cards due.",
-  "due_cards": 10,
-  "due_minutes": 5,
-  "inbox_count": 0,
-  "inbox_minutes": 0,
-  "slipping": 0,
-  "next_to_learn": [],
-  "census": {
-   "unlit": 49
+  "about": "The real core, every shipped bundle loaded, GMAT Focus followed and nothing done. What a reader sees on their first morning. Written by `cargo run -p brain-wire --example day_one`, never by hand - and the picker's own rows are not here, because the camera reads those off the bundles so they cannot drift again.",
+  "library": {
+    "archived": [],
+    "archived_count": 0,
+    "inbox": [],
+    "inbox_count": 0,
+    "later": [],
+    "later_count": 0
   },
-  "exams": [],
-  "offer": null,
-  "concepts_known": 0,
-  "mastered": 0
- },
- "exams": [
-  {
-   "id": "android",
-   "concepts": 8,
-   "chosen": false,
-   "shares": 0
+  "mapNodes": [],
+  "roadmap": {
+    "blocked": [
+      {
+        "blocked_by": [
+          "quant/arithmetic/integers"
+        ],
+        "concept": "quant/arithmetic/factors-multiples",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 20,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/factors-multiples"
+        ],
+        "concept": "quant/arithmetic/fractions",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 14,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/integers"
+        ],
+        "concept": "quant/algebra/variables",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 8,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/fractions"
+        ],
+        "concept": "quant/arithmetic/ratio-proportion",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 6,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/algebra/variables"
+        ],
+        "concept": "quant/algebra/linear-equations",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 5,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/fractions"
+        ],
+        "concept": "quant/arithmetic/averages",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 3,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/integers"
+        ],
+        "concept": "quant/arithmetic/exponents",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 3,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/decimals"
+        ],
+        "concept": "quant/arithmetic/percentages",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 2,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/factors-multiples"
+        ],
+        "concept": "quant/arithmetic/primes",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 2,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/ratio-proportion"
+        ],
+        "concept": "quant/arithmetic/rates",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 2,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/averages"
+        ],
+        "concept": "quant/stats/mean-median-mode",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 1,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/integers"
+        ],
+        "concept": "quant/stats/sets",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 4,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/fractions"
+        ],
+        "concept": "quant/arithmetic/decimals",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 3,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/stats/sets"
+        ],
+        "concept": "quant/stats/counting",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 3,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/algebra/linear-equations",
+          "quant/arithmetic/absolute-value"
+        ],
+        "concept": "quant/algebra/inequalities",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/algebra/linear-equations"
+        ],
+        "concept": "quant/algebra/simultaneous-equations",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/algebra/linear-equations",
+          "quant/arithmetic/ratio-proportion"
+        ],
+        "concept": "quant/algebra/word-problems",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/percentages"
+        ],
+        "concept": "quant/arithmetic/percent-change",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/rates"
+        ],
+        "concept": "quant/arithmetic/speed-distance-time",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [
+          "quant/algebra/variables",
+          "quant/arithmetic/exponents"
+        ],
+        "concept": "quant/algebra/factoring",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 1,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/number-line"
+        ],
+        "concept": "quant/arithmetic/absolute-value",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 1,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/factors-multiples"
+        ],
+        "concept": "quant/arithmetic/divisibility-rules",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 1,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/primes"
+        ],
+        "concept": "quant/arithmetic/prime-factorisation",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 1,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/integers"
+        ],
+        "concept": "quant/arithmetic/number-line",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 2,
+        "weight": "occasional"
+      },
+      {
+        "blocked_by": [
+          "quant/stats/counting"
+        ],
+        "concept": "quant/stats/permutations",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 2,
+        "weight": "occasional"
+      },
+      {
+        "blocked_by": [
+          "quant/algebra/factoring"
+        ],
+        "concept": "quant/algebra/quadratics",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/prime-factorisation"
+        ],
+        "concept": "quant/arithmetic/gcd-lcm",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/integers"
+        ],
+        "concept": "quant/arithmetic/odd-even",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/divisibility-rules"
+        ],
+        "concept": "quant/arithmetic/remainders",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/exponents"
+        ],
+        "concept": "quant/arithmetic/roots",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/averages",
+          "quant/arithmetic/ratio-proportion"
+        ],
+        "concept": "quant/arithmetic/weighted-average",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/rates"
+        ],
+        "concept": "quant/arithmetic/work-rate",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/fractions",
+          "quant/stats/combinations"
+        ],
+        "concept": "quant/stats/probability",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/stats/mean-median-mode"
+        ],
+        "concept": "quant/stats/range-deviation",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      },
+      {
+        "blocked_by": [
+          "quant/algebra/linear-equations"
+        ],
+        "concept": "quant/algebra/functions",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 1,
+        "weight": "occasional"
+      },
+      {
+        "blocked_by": [
+          "quant/stats/permutations"
+        ],
+        "concept": "quant/stats/combinations",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 1,
+        "weight": "occasional"
+      },
+      {
+        "blocked_by": [
+          "quant/algebra/functions"
+        ],
+        "concept": "quant/algebra/sequences",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "occasional"
+      },
+      {
+        "blocked_by": [
+          "quant/arithmetic/percentages",
+          "quant/arithmetic/ratio-proportion"
+        ],
+        "concept": "quant/arithmetic/mixtures",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "occasional"
+      }
+    ],
+    "exams": [
+      "gmat"
+    ],
+    "mastery": 0.0,
+    "paths": [
+      {
+        "days_idle": null,
+        "due": 0,
+        "exam": "gmat",
+        "goal_ms": null,
+        "held": 0,
+        "lit": 0,
+        "total": 41
+      }
+    ],
+    "ready": [
+      {
+        "blocked_by": [],
+        "concept": "quant/arithmetic/integers",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 38,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [],
+        "concept": "quant/reasoning/data-sufficiency",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "core"
+      },
+      {
+        "blocked_by": [],
+        "concept": "quant/reasoning/estimation",
+        "paths": [
+          "gmat"
+        ],
+        "state": "unlit",
+        "unlocks": 0,
+        "weight": "common"
+      }
+    ],
+    "slipping": [],
+    "total": 41
   },
-  {
-   "id": "backend",
-   "concepts": 7,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "cat",
-   "concepts": 48,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "cloud",
-   "concepts": 7,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "cs",
-   "concepts": 5,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "data",
-   "concepts": 5,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "data-eng",
-   "concepts": 7,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "databases",
-   "concepts": 5,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "devops",
-   "concepts": 6,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "dsa",
-   "concepts": 18,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "frontend",
-   "concepts": 9,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "git",
-   "concepts": 4,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "gmat",
-   "concepts": 41,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "gre",
-   "concepts": 48,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "gtm",
-   "concepts": 8,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "hld",
-   "concepts": 19,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "ios",
-   "concepts": 7,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "js-ts",
-   "concepts": 7,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "lld",
-   "concepts": 14,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "llm",
-   "concepts": 8,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "ml",
-   "concepts": 5,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "money",
-   "concepts": 8,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "pm",
-   "concepts": 5,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "python",
-   "concepts": 8,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "security",
-   "concepts": 5,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "statistics",
-   "concepts": 8,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "testing",
-   "concepts": 7,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "ux",
-   "concepts": 7,
-   "chosen": false,
-   "shares": 0
-  },
-  {
-   "id": "writing",
-   "concepts": 7,
-   "chosen": false,
-   "shares": 0
+  "today": {
+    "census": {
+      "unlit": 41
+    },
+    "concepts_known": 0,
+    "due_cards": 10,
+    "due_minutes": 5,
+    "exams": [
+      "gmat"
+    ],
+    "headline": "Integers next: 38 concepts stand on it.",
+    "headline_concept": "quant/arithmetic/integers",
+    "headline_kind": "next",
+    "inbox_count": 0,
+    "inbox_minutes": 0,
+    "mastered": 0.0,
+    "mix": null,
+    "next_to_learn": [
+      "quant/arithmetic/integers",
+      "quant/reasoning/data-sufficiency",
+      "quant/reasoning/estimation"
+    ],
+    "offer": "map",
+    "pacing": null,
+    "rest": false,
+    "sitting": null,
+    "slipping": 0
   }
- ],
- "mapNodes": [],
- "roadmap": {
-  "slipping": [],
-  "ready": [],
-  "blocked": [],
-  "mastery": 0,
-  "total": 0,
-  "exams": []
- },
- "library": {
-  "inbox": [],
-  "later": [],
-  "archived": []
- },
- "titles": {
-  "quant/arithmetic/integers": "Integers",
-  "quant/arithmetic/factors-multiples": "Factors and multiples",
-  "quant/arithmetic/primes": "Prime numbers",
-  "quant/arithmetic/prime-factorisation": "Prime factorisation",
-  "quant/arithmetic/gcd-lcm": "GCD and LCM",
-  "quant/arithmetic/divisibility-rules": "Divisibility rules",
-  "quant/arithmetic/remainders": "Remainders",
-  "quant/arithmetic/odd-even": "Odd and even",
-  "quant/arithmetic/fractions": "Fractions",
-  "quant/arithmetic/decimals": "Decimals",
-  "quant/arithmetic/percentages": "Percentages",
-  "quant/arithmetic/percent-change": "Percent change",
-  "quant/arithmetic/ratio-proportion": "Ratio and proportion",
-  "quant/arithmetic/rates": "Rates",
-  "quant/arithmetic/speed-distance-time": "Speed, distance and time",
-  "quant/arithmetic/work-rate": "Work and rate",
-  "quant/arithmetic/mixtures": "Mixtures",
-  "quant/arithmetic/averages": "Averages",
-  "quant/arithmetic/weighted-average": "Weighted averages",
-  "quant/arithmetic/exponents": "Exponents",
-  "quant/arithmetic/roots": "Roots and radicals",
-  "quant/arithmetic/number-line": "The number line",
-  "quant/arithmetic/absolute-value": "Absolute value",
-  "quant/algebra/variables": "Variables and expressions",
-  "quant/algebra/linear-equations": "Linear equations",
-  "quant/algebra/simultaneous-equations": "Simultaneous equations",
-  "quant/algebra/inequalities": "Inequalities",
-  "quant/algebra/factoring": "Factoring",
-  "quant/algebra/quadratics": "Quadratic equations",
-  "quant/algebra/functions": "Functions",
-  "quant/algebra/sequences": "Sequences",
-  "quant/algebra/word-problems": "Translating word problems",
-  "quant/stats/mean-median-mode": "Mean, median and mode",
-  "quant/stats/range-deviation": "Range and standard deviation",
-  "quant/stats/sets": "Sets and overlapping groups",
-  "quant/stats/counting": "Counting principles",
-  "quant/stats/permutations": "Permutations",
-  "quant/stats/combinations": "Combinations",
-  "quant/stats/probability": "Probability",
-  "quant/geometry/lines-angles": "Lines and angles",
-  "quant/geometry/triangles": "Triangles",
-  "quant/geometry/right-triangles": "Right triangles",
-  "quant/geometry/pythagoras": "The Pythagorean theorem",
-  "quant/geometry/quadrilaterals": "Quadrilaterals",
-  "quant/geometry/circles": "Circles",
-  "quant/geometry/coordinate-plane": "The coordinate plane",
-  "quant/geometry/slope": "Slope",
-  "quant/reasoning/data-sufficiency": "Data sufficiency",
-  "quant/reasoning/estimation": "Estimation"
- },
- "titles_note": "Stands in for brain_titles, which is FFI-only and not on the WASM boundary the rest of these fixtures were generated through. Same id-to-title pairs the lexicon loads from the content bundle. The app itself always calls brain_titles - ADR-0026 - and never this."
 }

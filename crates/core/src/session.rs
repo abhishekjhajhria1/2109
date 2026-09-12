@@ -606,11 +606,13 @@ impl Session {
                     kind: HeadlineKind::Empty,
                     said: "Nothing here yet. Everything starts with one thing you read."
                         .to_owned(),
+                    about: None,
                 }
             } else {
                 Headline {
                     kind: HeadlineKind::Rest,
                     said: "Nothing is due. Everything you have learned is holding.".to_owned(),
+                    about: None,
                 }
             };
         }
@@ -630,7 +632,7 @@ impl Session {
                     )
                 }
             };
-            return Headline { kind: HeadlineKind::Slipping, said };
+            return Headline { kind: HeadlineKind::Slipping, said, about: Some(first.clone()) };
         }
 
         // -- 2. the gateway ------------------------------------------------------
@@ -648,6 +650,7 @@ impl Session {
                         "{} next: {opens} concepts stand on it.",
                         self.lexicon.title(next)
                     ),
+                    about: Some(next.clone()),
                 };
             }
         }
@@ -658,13 +661,13 @@ impl Session {
                 1 => "One thing waiting, unread.".to_owned(),
                 many => format!("{many} things waiting, unread."),
             };
-            return Headline { kind: HeadlineKind::Inbox, said };
+            return Headline { kind: HeadlineKind::Inbox, said, about: None };
         }
         let said = match due {
             1 => "1 card due.".to_owned(),
             many => format!("{many} cards due."),
         };
-        Headline { kind: HeadlineKind::Queue, said }
+        Headline { kind: HeadlineKind::Queue, said, about: None }
     }
 
     /// Fits the forgetting curve to this user and rebuilds against it.
@@ -2328,6 +2331,16 @@ pub struct Headline {
     pub kind: HeadlineKind,
     /// The sentence, already worded.
     pub said: String,
+    /// The concept the sentence names, when it names one.
+    ///
+    /// **So a surface can avoid saying it twice without reading the words.**
+    /// Today draws the headline and a list of what to learn next, and on a
+    /// reader's first morning both led with the same concept: the gateway
+    /// sentence said *"Integers next: 38 concepts stand on it"* and the first
+    /// row under it said *"Integers - opens 38"*. Which concept a sentence is
+    /// about is the core's to say, for the same reason [`HeadlineKind`] is: the
+    /// alternative is a screen parsing prose it did not write.
+    pub about: Option<ConceptId>,
 }
 
 /// Which kind of sentence [`Session::lead`] chose.
@@ -2866,6 +2879,37 @@ mod tests {
         let lead = session.lead(now(0));
         assert_eq!(lead.kind, HeadlineKind::Next, "{}", lead.said);
         assert!(lead.said.ends_with(" next: 5 concepts stand on it."), "{}", lead.said);
+    }
+
+    #[test]
+    fn a_headline_that_names_a_concept_says_which_one() {
+        // **So the screen under it does not say the same thing twice.** Today
+        // draws the headline and then what to learn next, and on a reader's
+        // first morning both led with the gateway concept - "Integers next: 38
+        // concepts stand on it" with "Integers, opens 38" directly beneath.
+        // The surface cannot drop the duplicate without knowing which concept
+        // the sentence is about, and reading the words is not knowing.
+        use crate::deck::{CardDeck, DeckCard};
+        let mut deck = CardDeck::new();
+        deck.insert(
+            CardId::new("k-base"),
+            DeckCard { concept: c("base"), prompt: "q".into(), answer: "a".into() },
+        );
+        let session = gateway().session.with_deck(deck);
+        let lead = session.lead(now(0));
+        assert_eq!(lead.kind, HeadlineKind::Next);
+        assert_eq!(lead.about, Some(c("base")), "the gateway names its concept");
+        assert!(lead.said.starts_with(&session.lexicon.title(&c("base"))), "{}", lead.said);
+    }
+
+    #[test]
+    fn a_headline_that_names_nothing_says_so() {
+        // The other half, and the one that rots quietly: a queue headline that
+        // claimed a concept would delete a real row from `Next` on every
+        // ordinary day of the product's life.
+        let session = Session::new();
+        let lead = session.lead(now(0));
+        assert_eq!(lead.about, None, "{}", lead.said);
     }
 
     #[test]

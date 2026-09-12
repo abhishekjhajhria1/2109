@@ -49,7 +49,7 @@ rebuilding any surface, so a rebuild does not start by re-deriving decisions
 that were already made.
 
 **Verifying app work:** `flutter analyze`, then `flutter test` (assertions), then
-`flutter test test/shots/shots.dart` (the camera - 113 golden screenshots at two
+`flutter test test/shots/shots.dart` (the camera - 122 golden screenshots at two
 device widths, both themes, three type sizes). The camera is deliberately not
 collected by `flutter test`; a camera has no business failing the suite. **None
 of the three catches a dead tap** - see the `ShellScope` entry in

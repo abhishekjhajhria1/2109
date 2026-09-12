@@ -172,6 +172,51 @@ void main() {
     expect(find.text('Prime numbers'), findsOneWidget);
   });
 
+  testWidgets('Next does not repeat what the headline just named', (
+    WidgetTester tester,
+  ) async {
+    // **The first morning, and no camera had ever seen it.** Day one has no
+    // diagnosis to lead with, so Today leads with the gateway - "Integers next:
+    // 38 concepts stand on it" - and the first row of `Next` was "Integers,
+    // opens 38". The same fact, in the two most expensive places on the screen,
+    // for every reader on the day they arrive.
+    await _pump(
+      tester,
+      _view(
+        '[]',
+        headlineConcept: 'quant/stats/bayes',
+        next: <String>['quant/stats/bayes', 'quant/arithmetic/primes'],
+      ),
+    );
+
+    expect(
+      find.text('Bayes theorem next: 38 concepts stand on it.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Bayes theorem'),
+      findsNothing,
+      reason: 'the headline already named it',
+    );
+    expect(find.text('Prime numbers'), findsOneWidget, reason: 'untouched');
+  });
+
+  testWidgets('a headline that names nothing takes no row away', (
+    WidgetTester tester,
+  ) async {
+    // The half that rots quietly: a filter keyed on a field the core leaves
+    // null on most days would delete a real row on most days.
+    await _pump(
+      tester,
+      _view(
+        '[]',
+        next: <String>['quant/stats/bayes', 'quant/arithmetic/primes'],
+      ),
+    );
+    expect(find.text('Bayes theorem'), findsOneWidget);
+    expect(find.text('Prime numbers'), findsOneWidget);
+  });
+
   testWidgets('with no diagnosis, Next is whatever the core said', (
     WidgetTester tester,
   ) async {
@@ -271,13 +316,22 @@ void _noop() {}
 CoreView _view(
   String diagnoses, {
   List<String> next = const <String>[],
+  String? headlineConcept,
 }) => CoreView(
   // The census is an object keyed by temperature, not an array — the shape the
   // core actually sends, read off `TodayView.parse` rather than guessed.
   today: TodayView.parse(
-    '{"headline":"10 cards due.","due_cards":10,'
-    '"census":{"cooling":1,"unlit":40},'
-    '"next_to_learn":${jsonEncode(next)}}',
+    headlineConcept == null
+        ? '{"headline":"10 cards due.","due_cards":10,'
+              '"census":{"cooling":1,"unlit":40},'
+              '"next_to_learn":${jsonEncode(next)}}'
+        // The gateway headline, in the shape the core sends it: the sentence,
+        // its kind, and the concept it is about.
+        : '{"headline":"Bayes theorem next: 38 concepts stand on it.",'
+              '"headline_kind":"next",'
+              '"headline_concept":${jsonEncode(headlineConcept)},'
+              '"due_cards":10,"census":{"cooling":1,"unlit":40},'
+              '"next_to_learn":${jsonEncode(next)}}',
   ),
   exams: const <ExamStanding>[],
   nodes: MapNode.parseAll(

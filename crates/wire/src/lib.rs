@@ -767,6 +767,7 @@ pub fn today(session: &Session, now_ms: f64) -> Result<String, String> {
     encode(&TodayDto {
         headline: lead.said,
         headline_kind: lead.kind.word(),
+        headline_concept: lead.about.as_ref().map(id_of),
         due_cards: agenda.due.len(),
         due_minutes: agenda.review_minutes,
         inbox_count: agenda.inbox,
@@ -2757,6 +2758,14 @@ struct TodayDto {
     /// `queue` or `inbox` (ADR-0058). So a surface can state the queue's size
     /// once — on the headline or on its button, never both — without parsing.
     headline_kind: &'static str,
+    /// The concept the headline names, when it names one.
+    ///
+    /// Today draws the headline and, below it, what to learn next. On a
+    /// reader's first morning both led with the same concept. Which one a
+    /// sentence is about is the core's to say, for the same reason
+    /// `headline_kind` is — the alternative is a screen reading prose it did
+    /// not write.
+    headline_concept: Option<String>,
     due_cards: usize,
     due_minutes: u32,
     inbox_count: usize,
