@@ -23,6 +23,9 @@
 //   - the whole `serde_json::Value` tree a load built before decoding a single
 //     op. Gone on the common path: 100k ops went 1103ms -> 675ms, and the
 //     decode inside that 543ms -> 149ms. ADR-0063.
+//   - `Index::erase` walking the whole vocabulary to find one document, so every
+//     re-save of a block paid for the entire library. 100 edits against 20k
+//     documents went 418ms -> 0.5ms, and stopped growing. ADR-0064.
 //
 // **The note that used to sit here was wrong**, and it is worth saying how. It
 // blamed WASM linear-memory growth - the tree and the decoded ops alive at once,

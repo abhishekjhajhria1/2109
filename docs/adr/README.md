@@ -95,3 +95,4 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0061](0061-a-duplicate-is-refused-before-it-is-written.md) | A duplicate is refused before it is written, because an append-only log has nowhere to put a regret | Accepted |
 | [0062](0062-nothing-reachable-from-a-boundary-may-panic.md) | Nothing reachable from a boundary may panic on data, kept by a lint rather than by a memory | Accepted |
 | [0063](0063-the-tree-was-half-the-replay-and-the-index-is-the-rest.md) | The tree was half the replay, and the search index is most of the rest | Accepted |
+| [0064](0064-a-note-save-paid-for-the-whole-library.md) | A note save paid for the whole library: the search index gets a forward map | Accepted |
