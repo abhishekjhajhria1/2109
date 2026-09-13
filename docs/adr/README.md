@@ -96,3 +96,4 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0062](0062-nothing-reachable-from-a-boundary-may-panic.md) | Nothing reachable from a boundary may panic on data, kept by a lint rather than by a memory | Accepted |
 | [0063](0063-the-tree-was-half-the-replay-and-the-index-is-the-rest.md) | The tree was half the replay, and the search index is most of the rest | Accepted |
 | [0064](0064-a-note-save-paid-for-the-whole-library.md) | A note save paid for the whole library: the search index gets a forward map | Accepted |
+| [0065](0065-a-removal-op-carries-only-half-the-address.md) | A removal op carries only half the address, so the index remembers the other half | Accepted |

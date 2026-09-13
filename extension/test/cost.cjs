@@ -26,6 +26,9 @@
 //   - `Index::erase` walking the whole vocabulary to find one document, so every
 //     re-save of a block paid for the entire library. 100 edits against 20k
 //     documents went 418ms -> 0.5ms, and stopped growing. ADR-0064.
+//   - the same again on the removal path: `BlockRemoved` names the block and not
+//     its note, so the index scanned every document to find one. Deleting a
+//     200-block note against 50k documents went 127ms -> 0.7ms. ADR-0065.
 //
 // **The note that used to sit here was wrong**, and it is worth saying how. It
 // blamed WASM linear-memory growth - the tree and the decoded ops alive at once,

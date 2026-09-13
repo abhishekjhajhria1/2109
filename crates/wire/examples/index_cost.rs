@@ -81,6 +81,41 @@ fn edits() -> Vec<brain_core::op::Op> {
         .expect("decodes")
 }
 
+/// Two hundred blocks written, then every one of them removed.
+///
+/// Deleting a note is not a rare event dressed up as one: it removes every
+/// block it holds, at once, and each removal is its own op.
+fn write_then_remove() -> (Vec<brain_core::op::Op>, Vec<brain_core::op::Op>) {
+    let mut session = Session::new();
+    let mut wrote = Vec::new();
+    for k in 0..200u32 {
+        let op = brain_wire::block_upserted_op(
+            &format!("op-w{k}"),
+            AT,
+            "note-9",
+            &format!("blk-{k}"),
+            None,
+            k,
+            "ratio and proportion between two quantities",
+        )
+        .expect("op");
+        wrote.push(op.clone());
+        brain_wire::append(&mut session, &op).expect("appends");
+    }
+    for k in 0..200u32 {
+        let op = brain_wire::block_removed_op(&format!("op-r{k}"), AT, &format!("blk-{k}"))
+            .expect("op");
+        brain_wire::append(&mut session, &op).expect("appends");
+    }
+    let archive: serde_json::Value =
+        serde_json::from_str(&brain_wire::export(&session, AT).expect("export")).expect("json");
+    let all =
+        brain_core::migrate::decode(brain_core::SCHEMA_VERSION, &archive["ops"].to_string())
+            .expect("decodes");
+    let (written, removed) = all.split_at(wrote.len());
+    (written.to_vec(), removed.to_vec())
+}
+
 fn best(runs: usize, mut work: impl FnMut() -> f64) -> f64 {
     (0..runs).map(|_| work()).fold(f64::MAX, f64::min)
 }
@@ -116,5 +151,27 @@ fn main() {
         println!(
             "{label:<18}  build 50k: {build:>7.1} ms   100 edits after: {rewrite:>7.1} ms"
         );
+    }
+    // Removals, against a corpus that grows. Same shape as the rewrite above:
+    // the index finds the document to erase by scanning every document it has.
+    println!();
+    let (written, removed) = write_then_remove();
+    for corpus in [5_000usize, 50_000] {
+        let ops = ops_for(corpus, false);
+        let took = best(3, || {
+            let mut index = Index::default();
+            for op in &ops {
+                index.apply(op);
+            }
+            for op in &written {
+                index.apply(op);
+            }
+            let started = Instant::now();
+            for op in &removed {
+                index.apply(op);
+            }
+            started.elapsed().as_secs_f64() * 1000.0
+        });
+        println!("removing 200 blocks, corpus of {corpus:>6}: {took:>8.1} ms");
     }
 }
