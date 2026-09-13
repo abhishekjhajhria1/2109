@@ -110,12 +110,14 @@ Two reductions were considered and **not** taken:
 
 ## iOS
 
-**Nothing here has ever been built for iOS**, and it cannot be from this machine
-— iOS requires macOS and Xcode. `cargo check -p brain-ffi --target
-aarch64-apple-ios` type-checks, which proves only that the crate has no host
-dependency. There is no `.a`, no framework, no Xcode project and no signing
-identity, and the last of those needs the owner personally (see the known risks
-in `DECISIONS.md`).
+**First built 13 Sep 2026** (macOS 26.6 / Xcode 26.6 / Flutter 3.47.4) — the
+full recipe is in [`run-on-ios.md`](run-on-ios.md). The core links as two
+static archives (`aarch64-apple-ios-sim`, `aarch64-apple-ios`) force-loaded via
+the two Flutter xcconfigs; the one non-obvious trap is that the workspace's
+`lto = true` must be overridden with `CARGO_PROFILE_RELEASE_LTO=false` or the
+`.a` ships LLVM bitcode the Xcode linker cannot read. Runs on the Simulator with
+no signing; a physical device still needs a signing identity, which needs the
+owner personally (see the known risks in `DECISIONS.md`).
 
 ## If it goes wrong
 

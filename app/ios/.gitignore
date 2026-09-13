@@ -27,6 +27,12 @@ Flutter/flutter_export_environment.sh
 ServiceDefinitions.json
 Runner/GeneratedPluginRegistrant.*
 
+# The Rust core, compiled for iOS. Reproducible build artefacts from crates/ffi
+# (~24 MB each), not sources — rebuild with docs/runbooks/run-on-ios.md rather
+# than committing them. Unlike the Android jniLibs .so (a small stripped final
+# library), these are unstripped static archives dead-stripped at app link time.
+rust/**/*.a
+
 # Exceptions to above rules.
 !default.mode1v3
 !default.mode2v3

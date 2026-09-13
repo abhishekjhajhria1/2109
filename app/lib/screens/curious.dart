@@ -230,7 +230,15 @@ class _CuriousSheetState extends State<CuriousSheet> {
     // because both would be guesses dressed as measurements, and `Seen` is the
     // shallowest depth there is — it claims only that the idea was in front of
     // you.
-    host?.act((brain) => brain.readConcept(widget.concept, now));
+    //
+    // Deferred to after this frame: `act` re-reads every projection and calls
+    // setState on the CoreHost, and doing that while this sheet is still
+    // mounting is a setState-during-build error that breaks the frame and
+    // repeats every frame into a hang. `now` is captured here on purpose — it
+    // is the moment the sheet opened, not the moment the callback runs.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) host?.act((brain) => brain.readConcept(widget.concept, now));
+    });
   }
 
   @override

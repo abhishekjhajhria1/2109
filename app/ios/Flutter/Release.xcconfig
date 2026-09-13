@@ -1,1 +1,6 @@
 #include "Generated.xcconfig"
+
+// See Debug.xcconfig — the Rust core, force-loaded so DynamicLibrary.process()
+// can find its symbols at runtime. Chosen by SDK: simulator vs device slice.
+OTHER_LDFLAGS[sdk=iphonesimulator*] = $(inherited) -force_load $(SRCROOT)/rust/sim/libbrain.a
+OTHER_LDFLAGS[sdk=iphoneos*] = $(inherited) -force_load $(SRCROOT)/rust/device/libbrain.a

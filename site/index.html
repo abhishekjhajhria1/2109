@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Constellation — a second brain that models you</title>
+<meta name="description" content="A second brain and learning roadmap that models you, not just your notes. Built for GMAT, GRE and CAT. Offline-first, no streaks, no nagging." />
+
+<!-- Open Graph -->
+<meta property="og:title" content="Constellation — a second brain that models you" />
+<meta property="og:description" content="Not another notes app. It knows that you are not failing Bayes — you never learned conditional probability." />
+<meta property="og:type" content="website" />
+
+<!-- The app's two typefaces. Fraunces for display, IBM Plex for text and numerals. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<style>
+  /* ---- Tokens, from the app's design system (WHAT-WE-ARE-BUILDING Part 10) ---- */
+  /* Colour means a learning temperature and nothing else. There is no brand
+     accent anywhere — the page chrome is graphite, and the five temperatures
+     appear only where they illustrate learning state, always beside a word. */
+  :root {
+    --ground: #f0f1f2;
+    --surface: #ffffff;
+    --ink: #111214;
+    --ink-soft: #4a4d54;
+    --ink-faint: #8b8f97;
+    --hairline: #e2e4e7;
+
+    --t-unlit: #b9bbc1;
+    --t-seen: #a8502f;
+    --t-encoded: #946a17;
+    --t-mastered: #0f7a66;
+    --t-cooling: #874566;
+
+    --display: "Fraunces", Georgia, "Times New Roman", serif;
+    --text: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+    --measure: 46rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #050506;
+      --surface: #141518;
+      --ink: #f2f3f4;
+      --ink-soft: #b3b6bd;
+      --ink-faint: #7d818a;
+      --hairline: #24262b;
+      /* A step brighter in the dark, so they read as light. */
+      --t-unlit: #6d707a;
+      --t-seen: #d0714a;
+      --t-encoded: #cf9a2c;
+      --t-mastered: #2fae95;
+      --t-cooling: #b9678f;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--text);
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .wrap { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
+
+  /* ---- Type ---- */
+  h1, h2, h3 { font-family: var(--display); font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); margin: 0 0 1.25rem; }
+  h2 { font-size: clamp(1.7rem, 3.6vw, 2.6rem); margin: 0 0 1rem; }
+  h3 { font-size: 1.25rem; margin: 0 0 0.4rem; }
+  p { margin: 0 0 1rem; color: var(--ink-soft); }
+  .lead { font-size: clamp(1.1rem, 2vw, 1.35rem); color: var(--ink-soft); max-width: 34rem; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 1.25rem;
+  }
+
+  /* ---- Nav ---- */
+  header.nav {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--ground) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { font-family: var(--display); font-weight: 600; font-size: 1.15rem; letter-spacing: -0.01em; display: flex; align-items: center; gap: 0.6rem; }
+  .brand .mark { width: 14px; height: 14px; position: relative; }
+  .brand .mark::before, .brand .mark::after { content: ""; position: absolute; border-radius: 50%; }
+  .brand .mark::before { width: 6px; height: 6px; background: var(--t-mastered); top: 0; left: 0; }
+  .brand .mark::after { width: 5px; height: 5px; border: 1.5px solid var(--t-unlit); border-radius: 50%; bottom: 0; right: 0; }
+  .nav a.cta { font-size: 0.9rem; }
+
+  /* ---- Buttons ---- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-family: var(--text); font-weight: 500; font-size: 1rem;
+    padding: 0.8rem 1.4rem; border-radius: 999px;
+    text-decoration: none; cursor: pointer; border: 1px solid transparent;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--ink); color: var(--ground); }
+  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--hairline); }
+  @media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
+
+  /* ---- Sections ---- */
+  section { padding: clamp(3.5rem, 9vw, 7rem) 0; }
+  .hero { padding-top: clamp(3rem, 8vw, 6rem); }
+  .divider { border: 0; border-top: 1px solid var(--hairline); margin: 0; }
+
+  .hero-cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+  .hero-note { font-family: var(--mono); font-size: 0.78rem; color: var(--ink-faint); margin-top: 1.25rem; letter-spacing: 0.03em; }
+
+  /* ---- Temperature legend / demo ---- */
+  .temps { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; gap: 0.9rem; }
+  .temp { display: flex; align-items: baseline; gap: 0.7rem; font-family: var(--mono); font-size: 0.9rem; }
+  .pip { width: 9px; height: 9px; border-radius: 50%; flex: none; transform: translateY(1px); }
+  .pip.ring { background: transparent; border: 1.5px solid var(--t-unlit); }
+  .temp .word { color: var(--ink); font-weight: 500; min-width: 5.5rem; display: inline-block; }
+  .temp .gloss { color: var(--ink-faint); }
+
+  /* ---- Cards ---- */
+  .grid { display: grid; gap: 1px; background: var(--hairline); border: 1px solid var(--hairline); border-radius: 16px; overflow: hidden; }
+  .grid.two { grid-template-columns: 1fr 1fr; }
+  .grid.three { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 720px) { .grid.two, .grid.three { grid-template-columns: 1fr; } }
+  .cell { background: var(--surface); padding: 1.6rem; }
+  .cell p:last-child { margin-bottom: 0; }
+  .cell .num { font-family: var(--mono); font-size: 0.8rem; color: var(--ink-faint); letter-spacing: 0.1em; }
+
+  /* ---- Refusals list ---- */
+  .refuse { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 2rem; }
+  @media (max-width: 620px) { .refuse { grid-template-columns: 1fr; } }
+  .refuse li { display: flex; gap: 0.7rem; align-items: baseline; color: var(--ink-soft); }
+  .refuse .x { font-family: var(--mono); color: var(--ink-faint); flex: none; }
+  .refuse strong { color: var(--ink); font-weight: 600; }
+
+  /* ---- Wedge comparison ---- */
+  .wedge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: 2rem; }
+  @media (max-width: 720px) { .wedge { grid-template-columns: 1fr; } }
+  .wedge .col { padding: 1.4rem; border: 1px solid var(--hairline); border-radius: 14px; background: var(--surface); }
+  .wedge .col.us { border-color: var(--ink); }
+  .wedge .name { font-family: var(--display); font-weight: 600; font-size: 1.1rem; margin-bottom: 0.35rem; }
+
+  /* ---- CTA band ---- */
+  .band { background: var(--ink); color: var(--ground); border-radius: 20px; padding: clamp(2rem, 5vw, 3.5rem); text-align: center; margin: 0 auto; }
+  .band h2 { color: var(--ground); }
+  .band p { color: color-mix(in srgb, var(--ground) 75%, var(--ink)); max-width: 32rem; margin-left: auto; margin-right: auto; }
+  .band .btn-primary { background: var(--ground); color: var(--ink); }
+  form.waitlist { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 1.75rem; }
+  form.waitlist input {
+    font-family: var(--text); font-size: 1rem; padding: 0.8rem 1.1rem; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--ground) 40%, transparent);
+    background: color-mix(in srgb, var(--ground) 10%, transparent); color: var(--ground);
+    min-width: 16rem;
+  }
+  form.waitlist input::placeholder { color: color-mix(in srgb, var(--ground) 55%, var(--ink)); }
+
+  footer { padding: 3rem 0; border-top: 1px solid var(--hairline); color: var(--ink-faint); font-size: 0.85rem; }
+  footer a { color: var(--ink-soft); text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+  .foot-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+
+  /* ---- Reveal on scroll ---- */
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <div class="brand"><span class="mark"></span> Constellation</div>
+    <a class="btn btn-ghost cta" href="#waitlist">Get early access</a>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow reveal">Second brain · Learning roadmap · GMAT / GRE / CAT</p>
+      <h1 class="reveal">You are not failing Bayes&#8217; Theorem.<br />You never learned conditional probability.</h1>
+      <p class="lead reveal">Constellation is a second brain that models <em>you</em>, not just your notes. It knows what you hold, what is fading, and the one prerequisite quietly making everything downstream feel impossible.</p>
+      <div class="hero-cta reveal">
+        <a class="btn btn-primary" href="#waitlist">Get early access</a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <p class="hero-note reveal">Offline-first. No account needed to start. Your data is a plain text file you own.</p>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- WEDGE -->
+  <section id="why">
+    <div class="wrap">
+      <p class="eyebrow reveal">Why it&#8217;s different</p>
+      <h2 class="reveal">Everything else stores knowledge. Nothing models the learner.</h2>
+      <p class="lead reveal">That gap is the whole product — and it&#8217;s computable, from a prerequisite map plus your per-concept memory.</p>
+      <div class="wedge">
+        <div class="col reveal">
+          <div class="name">Obsidian</div>
+          <p>Stores knowledge beautifully. Has no idea what you actually know.</p>
+        </div>
+        <div class="col reveal">
+          <div class="name">Anki</div>
+          <p>Models memory, one card at a time. Has no model of a syllabus.</p>
+        </div>
+        <div class="col us reveal">
+          <div class="name">Constellation</div>
+          <p>Knows the map <em>and</em> your memory of every point on it — so it can name the missing foundation, not just the failed card.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- HOW IT WORKS -->
+  <section id="how">
+    <div class="wrap">
+      <p class="eyebrow reveal">How it works</p>
+      <h2 class="reveal">Your knowledge is a sky. Each idea is a star at its own temperature.</h2>
+      <p class="lead reveal">Colour means one thing only — how well you hold an idea. Every star travels with its word, so the meaning never rests on colour alone.</p>
+
+      <ul class="temps reveal">
+        <li class="temp"><span class="pip ring"></span><span class="word">Unlit</span><span class="gloss">never touched</span></li>
+        <li class="temp"><span class="pip" style="background:var(--t-seen)"></span><span class="word">Seen</span><span class="gloss">exposure without effort</span></li>
+        <li class="temp"><span class="pip" style="background:var(--t-encoded)"></span><span class="word">Encoded</span><span class="gloss">learned</span></li>
+        <li class="temp"><span class="pip" style="background:var(--t-mastered)"></span><span class="word">Mastered</span><span class="gloss">held</span></li>
+        <li class="temp"><span class="pip" style="background:var(--t-cooling)"></span><span class="word">Cooling</span><span class="gloss">starting to forget</span></li>
+      </ul>
+
+      <div class="grid three" style="margin-top:2.5rem">
+        <div class="cell reveal"><p class="num">01</p><h3>A guide to your exam</h3><p>Open it on day one and get a straight answer about what to study next — and why it&#8217;s next.</p></div>
+        <div class="cell reveal"><p class="num">02</p><h3>A second brain</h3><p>Capture what you read. The map assembles itself, and it&#8217;s worth opening on a day nothing is due.</p></div>
+        <div class="cell reveal"><p class="num">03</p><h3>Something in your life</h3><p>It keeps its value after the exam — the map you built, and what can be said across it.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- THE HONEST EXAM VIEW -->
+  <section>
+    <div class="wrap">
+      <p class="eyebrow reveal">The honest part</p>
+      <h2 class="reveal">A floor, never a countdown.</h2>
+      <p class="lead reveal">The exam view shows what you hold now, and what you&#8217;d still hold on the day with no further study. It moves only when <em>you</em> do — never a scary number that grows on its own to make you anxious.</p>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- REFUSALS -->
+  <section id="principles">
+    <div class="wrap">
+      <p class="eyebrow reveal">What it refuses, permanently</p>
+      <h2 class="reveal">No dark patterns. Enforced in code, not promised in a blog post.</h2>
+      <ul class="refuse reveal">
+        <li><span class="x">—</span><span><strong>No streaks.</strong> Nothing that breaks, nothing that punishes a day off.</span></li>
+        <li><span class="x">—</span><span><strong>No badges or leaderboards.</strong> The moment two scores sit together, one is losing.</span></li>
+        <li><span class="x">—</span><span><strong>No countdown.</strong> Urgency that only moves when you do.</span></li>
+        <li><span class="x">—</span><span><strong>No daily nag.</strong> At most one message a day, only with something worth saying.</span></li>
+        <li><span class="x">—</span><span><strong>No ambient capture.</strong> Nothing is recorded without you choosing to.</span></li>
+        <li><span class="x">—</span><span><strong>Nothing you can&#8217;t have.</strong> No locked features dangled to upsell you.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- CTA -->
+  <section id="waitlist">
+    <div class="wrap">
+      <div class="band reveal">
+        <h2>Study the way you actually learn.</h2>
+        <p>Constellation is in early access for GMAT, GRE and CAT students. Leave your email and we&#8217;ll send you the app the day it&#8217;s ready.</p>
+        <!-- Wire the action to your list provider (Buttondown, ConvertKit, or the
+             Rust server's future /v1/waitlist). Right now it just prevents submit. -->
+        <form class="waitlist" onsubmit="event.preventDefault(); this.querySelector('input').value=''; this.querySelector('input').placeholder='Thanks — you&#39;re on the list.';">
+          <input type="email" required placeholder="you@example.com" aria-label="Email address" />
+          <button class="btn btn-primary" type="submit">Join the waitlist</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <div>© <span id="yr"></span> Constellation. Built offline-first.</div>
+    <div>
+      <a href="#why">Why</a> &nbsp;·&nbsp;
+      <a href="#how">How</a> &nbsp;·&nbsp;
+      <a href="#principles">Principles</a> &nbsp;·&nbsp;
+      <a href="#waitlist">Early access</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  // Reveal on scroll — respects reduced-motion via the CSS above.
+  const els = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }, { threshold: 0.12 });
+    els.forEach((el) => io.observe(el));
+  } else {
+    els.forEach((el) => el.classList.add('in'));
+  }
+</script>
+</body>
+</html>
