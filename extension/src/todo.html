@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>What is waiting on you</title>
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="fading.css" />
+    <link rel="stylesheet" href="todo.css" />
+  </head>
+  <body class="page">
+    <main id="app">
+      <!-- Written by the page once the list is known, like fading.html: the
+           headline says whether there is anything at all, and that is the
+           first thing a reader needs from it. -->
+      <h1 id="headline" class="fading-head">&nbsp;</h1>
+      <p id="standfirst" class="fading-sub">&nbsp;</p>
+
+      <ul id="rows" class="fading-rows" aria-live="polite"></ul>
+
+      <p id="empty" class="fading-empty" hidden>
+        Nothing is slipping, nothing is due, and nothing you asked to come back
+        to is waiting. Close this and go and do something else.
+      </p>
+
+      <p id="fault" class="fading-fault" hidden></p>
+    </main>
+    <script src="todo.js" type="module"></script>
+  </body>
+</html>

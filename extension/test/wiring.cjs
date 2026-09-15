@@ -171,6 +171,7 @@ check("unlimitedStorage held for the op log", granted.has("unlimitedStorage"),
 const pages = [
   { name: "popup", html: manifest.action.default_popup, js: "src/popup.js" },
   { name: "fading", html: "src/fading.html", js: "src/fading.js" },
+  { name: "todo", html: "src/todo.html", js: "src/todo.js" },
 ];
 
 const sent = new Set();

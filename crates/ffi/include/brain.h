@@ -342,6 +342,15 @@ char *brain_routine(BrainHandle *handle);
  * today is never counted as missed because today is not over. */
 char *brain_kept(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
 
+/* What is waiting on the reader today, in list order: fading, asked, review,
+ * waiting (ADR-0068).
+ *
+ * Returns {"said": str|null, "more_waiting": N, "items": [...]}, each item
+ * {kind, title, said, capture, url, concept, minutes, since, count}. `said` is
+ * the whole list in one sentence and is null when there is nothing on it: say
+ * nothing then, rather than announcing an empty list. */
+char *brain_to_do(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
+
 /* Who is in the party, alphabetically, and how much of the graph they may see.
  *
  * Carries no liveness. Whether somebody showed up today is a day-resolution
@@ -566,6 +575,22 @@ char *brain_exam_dropped_op(BrainHandle *handle, const char *op_id, double at_ms
  * travel, an exam sitting is a moment and does not move when the reader does. */
 char *brain_goal_set_op(BrainHandle *handle, const char *op_id, double at_ms,
                         const char *exam, double sitting_on_ms);
+
+/* A ReminderSet op: bring `capture` back at `remind_at_ms`, an instant. One per
+ * capture - setting it again moves it (ADR-0066). */
+char *brain_reminder_set_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *capture, double remind_at_ms);
+
+/* A ReminderCleared op: stop asking about `capture`. The asking stays in the
+ * log; only the reminder goes. */
+char *brain_reminder_cleared_op(BrainHandle *handle, const char *op_id, double at_ms,
+                                const char *capture);
+
+/* A CaptureTriaged op. `state` is "inbox", "later" or "archived"; anything else
+ * is refused by name rather than defaulted, because a default would quietly
+ * archive something. */
+char *brain_capture_triaged_op(BrainHandle *handle, const char *op_id, double at_ms,
+                               const char *capture, const char *state);
 
 /* Builds a ConceptTouched op for something just read about.
  *

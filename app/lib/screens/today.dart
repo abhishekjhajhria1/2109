@@ -44,6 +44,7 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
 import '../sheets/library.dart';
+import '../sheets/remind.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
@@ -124,6 +125,7 @@ class Today extends StatelessWidget {
                       // What is about to be lost, when an exam date exists to
                       // lose it by — drawn, rather than counted in a sentence.
                       _Fade(view: view),
+                      _Asked(view: view),
                       _Waiting(today: today),
                       if (next.isNotEmpty || today.pacing != null) ...[
                         const SizedBox(height: M.sectionGap),
@@ -555,6 +557,57 @@ class _Waiting extends StatelessWidget {
         'Nothing is due, and nothing is slipping.',
         style: Typo.body.copyWith(color: Skin.of(context).inkSoft),
       ),
+    );
+  }
+}
+
+/// What the reader asked to come back to, by name (ADR-0068).
+///
+/// **Only these, of the four kinds of thing on the list.** What is fading is
+/// the fade line, what is due is the capsule, and what has waited is the row
+/// below — each already on this screen in its own form, and a second copy of
+/// any of them would be the screen saying one thing twice. A reminder is the
+/// one thing the reader asked for by name that Today did not name.
+class _Asked extends StatelessWidget {
+  const _Asked({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<ToDoRow> asked = view.toDo.asked;
+    if (asked.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: M.blockGap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const SectionLabel('You asked for these'),
+          Ledger(
+            children: <Widget>[
+              for (final ToDoRow row in asked)
+                AppRow(
+                  flat: true,
+                  title: row.title,
+                  subtitle: row.said,
+                  onTap: _open(context, row),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Opens the choice of what happens to it, when the row is about a capture.
+  static VoidCallback? _open(BuildContext context, ToDoRow row) {
+    final String? capture = row.capture;
+    if (capture == null) return null;
+    return () => showRemind(
+      context,
+      capture: capture,
+      title: row.title,
+      current: row.since,
     );
   }
 }

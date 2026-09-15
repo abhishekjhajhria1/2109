@@ -2384,13 +2384,6 @@ fn decode(op_json: &str) -> Result<serde_json::Value, String> {
     serde_json::from_str(op_json).map_err(|e| format!("could not re-read an op: {e}"))
 }
 
-/// Builds the `ConceptTouched` op a workings page writes when it is opened.
-///
-/// Narrow on purpose. `TouchSource` is a tagged enum and `TouchDepth` is an
-/// ordered one, and both are the kind of shape a caller hand-writing JSON gets
-/// wrong in a way nothing catches until a temperature is quietly wrong months
-/// later. A page can only ever record *read it, here*, so neither is a
-/// parameter - see ADR-0013.
 /// Builds the op recording that the reader wants this capture back at a time.
 ///
 /// One per capture: calling it again for the same capture moves the reminder,
@@ -2433,6 +2426,45 @@ pub fn reminder_cleared_op(
     serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
 }
 
+/// Builds the op moving a capture through the queue: `inbox`, `later` or
+/// `archived`.
+///
+/// The extension wrote this one by hand as a tagged object until the phone
+/// needed it too - exactly the JSON this crate exists so that no surface writes.
+/// A place the queue does not have is refused by name rather than defaulted,
+/// because a default here would quietly archive something.
+pub fn capture_triaged_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+    state: &str,
+) -> Result<String, String> {
+    let state = match state {
+        "inbox" => TriageState::Inbox,
+        "later" => TriageState::Later,
+        "archived" => TriageState::Archived,
+        other => {
+            return Err(format!(
+                "{other:?} is not a place in the queue: it is inbox, later or archived"
+            ))
+        }
+    };
+    let op = PendingOp::new(
+        OpId::new(op_id),
+        Timestamp::from_millis(at_ms as i64),
+        OpKind::CaptureTriaged { capture: CaptureId::new(capture_id), state },
+    );
+
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
+/// Builds the `ConceptTouched` op a workings page writes when it is opened.
+///
+/// Narrow on purpose. `TouchSource` is a tagged enum and `TouchDepth` is an
+/// ordered one, and both are the kind of shape a caller hand-writing JSON gets
+/// wrong in a way nothing catches until a temperature is quietly wrong months
+/// later. A page can only ever record *read it, here*, so neither is a
+/// parameter - see ADR-0013.
 pub fn concept_read_op(op_id: &str, at_ms: f64, concept: &str) -> Result<String, String> {
     let op = PendingOp::new(
         OpId::new(op_id),
@@ -3066,6 +3098,40 @@ fn lit_dto(lit: &Lit) -> LitDto {
     LitDto { concept: id_of(&lit.concept), state: temperature_name(lit.temperature).to_owned() }
 }
 
+/// What is waiting on the reader today.
+#[derive(Serialize)]
+struct ToDoDto {
+    /// The whole list in one sentence, or `None` when nothing is on it.
+    said: Option<String>,
+    /// Saves that have waited a while beyond the ones named.
+    more_waiting: usize,
+    /// Rows, in list order.
+    items: Vec<ToDoItemDto>,
+}
+
+/// One row of it.
+#[derive(Serialize)]
+struct ToDoItemDto {
+    /// One of `fading`, `asked`, `review`, `waiting`.
+    kind: &'static str,
+    /// The first line: a capture's title, or a count said as a sentence.
+    title: String,
+    /// The second line: why it is on the list.
+    said: String,
+    /// The capture, for `asked` and `waiting`.
+    capture: Option<String>,
+    /// Where that capture lives.
+    url: Option<String>,
+    /// The concept closest to gone, for `fading`.
+    concept: Option<String>,
+    /// Roughly how long, when known.
+    minutes: Option<u32>,
+    /// Epoch milliseconds: the reminder for `asked`, the save for `waiting`.
+    since: Option<i64>,
+    /// How many things the row stands for.
+    count: usize,
+}
+
 /// The companion's whole answer.
 #[derive(Serialize)]
 struct CheckInDto {
@@ -3261,6 +3327,52 @@ pub fn outlook(session: &Session, now_ms: f64) -> Result<String, String> {
             .curve
             .iter()
             .map(|(days, holding)| CurvePointDto { days: *days, holding: *holding })
+            .collect(),
+    })
+}
+
+/// What is waiting on the reader today, in list order (ADR-0068).
+///
+/// `said` is the whole list in one sentence, for a notification, and `null`
+/// when the list is empty - a day with nothing on it is said by saying nothing.
+/// Each row's `url` is resolved here, as the plan's is, so no surface joins a
+/// capture id against its own copy of the library.
+pub fn to_do(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    use brain_core::todo::ToDoKind;
+
+    let found = session.to_do(at(now_ms), utc_offset_minutes);
+    let library = session.library();
+
+    encode(&ToDoDto {
+        said: found.said(),
+        more_waiting: found.more_waiting,
+        items: found
+            .items
+            .iter()
+            .map(|item| ToDoItemDto {
+                kind: match item.kind {
+                    ToDoKind::Fading => "fading",
+                    ToDoKind::Asked => "asked",
+                    ToDoKind::Review => "review",
+                    ToDoKind::Waiting => "waiting",
+                },
+                title: item.title.clone(),
+                said: item.said.clone(),
+                capture: item.capture.as_ref().map(|id| id.as_str().to_owned()),
+                url: item
+                    .capture
+                    .as_ref()
+                    .and_then(|id| library.item(id))
+                    .map(|saved| saved.url.clone()),
+                concept: item.concept.as_ref().map(id_of),
+                minutes: item.minutes,
+                since: item.since.map(|at| at.as_millis()),
+                count: item.count,
+            })
             .collect(),
     })
 }

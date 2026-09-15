@@ -613,8 +613,7 @@ impl Session {
     /// pieces fit.
     pub fn agenda(&self, now: Now) -> Agenda {
         let knowledge = self.knowledge();
-        let mut due = knowledge.due(now);
-        due.extend(self.fresh(due.len(), now).into_iter().map(|(card, _)| card));
+        let due = self.due_now(now);
 
         let slipping: Vec<ConceptId> = knowledge
             .concepts()
@@ -1552,6 +1551,32 @@ impl Session {
 
         cooling.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
         cooling
+    }
+
+    /// What is waiting on the reader today: fading, asked for, due, left a while.
+    ///
+    /// See [`crate::todo`] and ADR-0068. The review row counts exactly what
+    /// [`Session::agenda`] counts, so Today and this list can never disagree
+    /// about how much is due - they share [`Session::due_now`].
+    pub fn to_do(&self, now: Now, utc_offset_minutes: i16) -> crate::todo::ToDo {
+        let due = self.due_now(now).len();
+        let fading = self.forgetting(now);
+        let owed = crate::todo::Owed {
+            library: self.library(),
+            due_cards: due,
+            review_minutes: minutes_for_cards(due),
+            fading: &fading,
+        };
+        crate::todo::to_do(&owed, now, utc_offset_minutes)
+    }
+
+    /// Every card due now: what is scheduled, then the fresh ones the deck offers.
+    ///
+    /// One definition for every answer that counts the queue.
+    fn due_now(&self, now: Now) -> Vec<CardId> {
+        let mut due = self.knowledge().due(now);
+        due.extend(self.fresh(due.len(), now).into_iter().map(|(card, _)| card));
+        due
     }
 
     /// How far through the chosen exams the user is.
@@ -3987,6 +4012,33 @@ mod tests {
         assert!(left.is_some(), "the history is long enough to fit");
         assert_eq!(left, right);
         assert_eq!(fingerprint(&in_order), fingerprint(&newer_first));
+    }
+
+    #[test]
+    fn the_list_of_what_is_waiting_counts_the_queue_exactly_as_today_does() {
+        // ADR-0068. Two numbers for "how much is due" would be the most visible
+        // disagreement the app could have.
+        let session = Fixture::new()
+            .on(0, card("card-1", "fractions"))
+            .on(0, card("card-2", "ratios"))
+            .on(1, review("card-1", Grade::Again))
+            .on(1, saved(1))
+            .session;
+
+        let list = session.to_do(now(30), 0);
+        let agenda = session.agenda(now(30));
+
+        let review = list
+            .items
+            .iter()
+            .find(|item| item.kind == crate::todo::ToDoKind::Review)
+            .expect("cards are due a month on");
+        assert_eq!(review.count, agenda.due.len());
+        assert_eq!(review.minutes, Some(agenda.review_minutes));
+        assert!(
+            list.items.iter().any(|item| item.kind == crate::todo::ToDoKind::Waiting),
+            "a save left since day one has waited a while"
+        );
     }
 
     #[test]

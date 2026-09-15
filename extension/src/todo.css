@@ -1,0 +1,68 @@
+/* What is waiting on you — the page the companion's daily word opens.
+ *
+ * Built on `fading.css`, which brings the page body, the headline and the rows.
+ * This adds the one thing that page does not have: answers (ADR-0068).
+ *
+ * ── Colour ──────────────────────────────────────────────────────────────────
+ *
+ * The one rule in `popup.css` holds here too: colour means learning state and
+ * nothing else. Only the fading row carries a hue, because only that row is
+ * about a temperature. The answers are ink, and all four look the same — none
+ * of "Open", "Tomorrow", "Done" and "Not today" is the one the page wants.
+ */
+
+.todo-row {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.5rem;
+}
+
+/* Rows that are not about a temperature keep the pip's width, so every title
+   starts on the same line and the one coloured mark reads as a mark rather
+   than as an indent. */
+.fading-pip.quiet {
+  background: transparent;
+}
+
+.todo-acts {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-left: calc(7px + 1rem);
+}
+
+.todo-act {
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  min-height: 1.9rem;
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.todo-act:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+
+.todo-act:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.todo-act:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todo-act {
+    transition: none;
+  }
+}

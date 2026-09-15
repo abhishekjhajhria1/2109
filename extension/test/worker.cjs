@@ -504,8 +504,8 @@ async function main() {
   clicked("companion-1");
   check("clicking the companion opens the page", chrome.log.tabs.length === 1,
     chrome.log.tabs.join(", "));
-  check("and it is the fading page",
-    String(chrome.log.tabs[0]).endsWith("src/fading.html"),
+  check("and it is the list of what is waiting, which leads with what is fading",
+    String(chrome.log.tabs[0]).endsWith("src/todo.html"),
     String(chrome.log.tabs[0]));
 
   clicked("something-else");
@@ -564,6 +564,44 @@ async function main() {
   const history = await send(chrome, { cmd: "diagnostics" });
   check("and none of it was erased from the log", history.opsStored >= 8,
     `${history.opsStored} ops`);
+
+  // ---- what is waiting on you ----
+  //
+  // The same list the phone shows, asked of the same core (ADR-0068). A
+  // reminder a second in the past has come due, so it is on today's list.
+
+  const nothingYet = await send(chrome, { cmd: "toDo" });
+  check("the worker answers what is waiting", Array.isArray(nothingYet.items),
+    JSON.stringify(nothingYet));
+  check("and nothing asked for is on it before anything was asked for",
+    !nothingYet.items.some((item) => item.kind === "asked"), JSON.stringify(nothingYet.items));
+
+  await send(chrome, { cmd: "setReminder", capture: target.id, atMs: Date.now() - 1_000 });
+
+  const listed = await send(chrome, { cmd: "toDo" });
+  const row = listed.items.find((item) => item.capture === target.id);
+  check("a reminder that has come due is on the list", row?.kind === "asked",
+    JSON.stringify(listed.items));
+  check("in the core's own words", row?.said === "You asked to come back to this today",
+    String(row?.said));
+  check("with where to open it", row?.url === target.url, `${row?.url} vs ${target.url}`);
+  check("and a key the page hands back", typeof row?.key === "string", String(row?.key));
+
+  const beforeAside = (await send(chrome, { cmd: "diagnostics" })).opsStored;
+  await send(chrome, { cmd: "notToday", key: row.key });
+  const aside = await send(chrome, { cmd: "toDo" });
+  check("setting it aside takes it off today's list",
+    !aside.items.some((item) => item.capture === target.id) && aside.hidden === 1,
+    JSON.stringify(aside));
+  check("and writes nothing to the log, because it decides nothing",
+    (await send(chrome, { cmd: "diagnostics" })).opsStored === beforeAside);
+
+  const tabsBefore = chrome.log.tabs.length;
+  clicked(`reminder-${target.id}`);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  check("clicking a reminder opens the thing it was about",
+    chrome.log.tabs.length === tabsBefore + 1 && chrome.log.tabs.at(-1) === target.url,
+    chrome.log.tabs.join(", "));
 
   // ---- what you are preparing for ----
   //

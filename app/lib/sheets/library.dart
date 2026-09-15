@@ -15,6 +15,7 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/when.dart';
 import '../core/view.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
@@ -22,6 +23,7 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
+import 'remind.dart';
 
 /// Opens the library.
 void showLibrary(BuildContext context) {
@@ -121,12 +123,20 @@ class _ItemRow extends StatelessWidget {
     // qualifies is there to be qualified.
     final String sub = _subtitle();
     final Temperature t = heatToken(item.heat);
+    final String title = item.title.isEmpty ? item.url : item.title;
     return AppRow(
       flat: true,
-      title: item.title.isEmpty ? item.url : item.title,
+      title: title,
       subtitle: sub,
       temperature: sub == t.word ? t : null,
       chevron: false,
+      // What happens to it next: back later, or done with.
+      onTap: () => showRemind(
+        context,
+        capture: item.id,
+        title: title,
+        current: item.remindAt,
+      ),
     );
   }
 
@@ -137,6 +147,9 @@ class _ItemRow extends StatelessWidget {
   /// than guessing a couple of minutes.
   String _subtitle() {
     final List<String> parts = <String>[];
+    // First, because it is the one thing on the row the reader chose.
+    final DateTime? back = item.remindAt;
+    if (back != null) parts.add(backWhen(back, DateTime.now()));
     final int? minutes = item.minutes;
     if (minutes != null && minutes > 0) parts.add('$minutes min');
     if (item.highlights > 0) {

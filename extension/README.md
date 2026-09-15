@@ -29,10 +29,11 @@ is waiting.
 | `src/background.js` | The service worker. The only context that talks to the core. |
 | `src/content.js` | Runs in the page: extraction, the selection button, the toast. |
 | `src/popup.html/css/js` | Today, Map and Library, plus the glass navbar, and the two modes that cover them: Review and Workings. |
+| `src/todo.html/css/js` | What is waiting on you (ADR-0068): fading, asked for, due, left a while. Opened by clicking a companion notification; every row offers Open, Tomorrow, Done and Not today, and none is louder. |
 | `src/fading.html/css/js` | What is fading, opened by clicking a companion notification. Reuses `popup.css` for tokens and type; adds only the blocks a full tab needs. |
 | `src/lib/db.js` | IndexedDB. A filing cabinet with no opinions. |
 | `src/lib/extract.js` | Readable-content heuristic and hashing. |
-| `src/lib/ulid.js` | Id minting. Happens here because it needs randomness. |
+| `src/lib/ulid.js` | Id minting. Happens here because it needs randomness, and counts upward within a millisecond so one device's ops fold in the order they were made. |
 | `src/lib/when.js` | When "tonight" and the rest are. Pure, and `now` is an argument, so the awkward hours are testable. |
 | `icons/` | Generated. Run `node tools/make-icons.cjs`; do not hand-edit. |
 | `tools/make-icons.cjs` | Draws the icons. `chrome.notifications` needs one or the companion is mute. |
@@ -44,6 +45,7 @@ is waiting.
 | `test/worker.cjs` | Runs `background.js` for real, against a fake `chrome` and a fake IndexedDB. |
 | `test/page.cjs` | Runs `content.js` for real against a fake DOM: the toast, the selection button, Reduce Motion and focus rings. |
 | `test/duration.cjs` | How long a video runs, read off a page. The number that becomes the inbox's waiting total. |
+| `test/ulid.cjs` | Ids minted in one millisecond rise in minting order, which is what same-millisecond ops fold by. Needs no build. |
 | `test/when.cjs` | When tonight, tomorrow and the weekend are, at every hour of a week. |
 | `test/vendor.cjs` | Holds your built `vendor/` bundle to the core's public API. Nothing rebuilds it for you; this says when it has drifted. Skips if it is absent. |
 

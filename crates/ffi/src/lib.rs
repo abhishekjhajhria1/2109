@@ -654,6 +654,84 @@ pub unsafe extern "C" fn brain_goal_set_op(
     })
 }
 
+/// Builds a `ReminderSet` op: bring this capture back at `remind_at_ms`.
+///
+/// One per capture; setting it again moves it (ADR-0066). An instant rather
+/// than a local time, because "tomorrow at nine" is a question only the surface
+/// holding the reader's clock can answer.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_reminder_set_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    capture: *const c_char,
+    remind_at_ms: f64,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let capture = borrow(capture).map(str::to_owned);
+
+    answering(handle, "reminder_set_op", move |_| {
+        brain_wire::reminder_set_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &capture.ok_or("capture was null or not valid UTF-8")?,
+            remind_at_ms,
+        )
+    })
+}
+
+/// Builds a `ReminderCleared` op: stop asking about this capture.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_reminder_cleared_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    capture: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let capture = borrow(capture).map(str::to_owned);
+
+    answering(handle, "reminder_cleared_op", move |_| {
+        brain_wire::reminder_cleared_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &capture.ok_or("capture was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `CaptureTriaged` op: `state` is `inbox`, `later` or `archived`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_capture_triaged_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    capture: *const c_char,
+    state: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let capture = borrow(capture).map(str::to_owned);
+    let state = borrow(state).map(str::to_owned);
+
+    answering(handle, "capture_triaged_op", move |_| {
+        brain_wire::capture_triaged_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &capture.ok_or("capture was null or not valid UTF-8")?,
+            &state.ok_or("state was null or not valid UTF-8")?,
+        )
+    })
+}
+
 // ---- the party ----
 
 /// Who is in the party, in the order they must be drawn, and what they see.
@@ -1487,6 +1565,21 @@ pub unsafe extern "C" fn brain_routine(handle: *mut Brain) -> *mut c_char {
     answering(handle, "routine", |brain| brain_wire::routine(&brain.session))
 }
 
+/// What is waiting on the reader today, in list order (ADR-0068).
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_to_do(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "to_do", |brain| {
+        brain_wire::to_do(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
 /// What that routine came to: the promise joined to the record.
 ///
 /// Separate from `brain_routine` because this one needs a clock and that one
@@ -2143,6 +2236,43 @@ mod tests {
                 take(brain_check_in(ffi, now, 30, 0)),
             );
             same("the routine", wasm.routine().expect("r"), take(brain_routine(ffi)));
+            same(
+                "a triage, so a capture archived on the phone is archived in the browser",
+                brain_wasm::capture_triaged_op("op-t", now, "cap-1", "archived").expect("t"),
+                take(brain_capture_triaged_op(
+                    ffi,
+                    c("op-t").as_ptr(),
+                    now,
+                    c("cap-1").as_ptr(),
+                    c("archived").as_ptr(),
+                )),
+            );
+            same(
+                "what is waiting, so the phone and the browser would hand one reader two lists",
+                wasm.to_do(now, 330).expect("w"),
+                take(brain_to_do(ffi, now, 330)),
+            );
+            same(
+                "a reminder, so one set on the phone would not be the one the browser rings",
+                brain_wasm::reminder_set_op("op-r", now, "cap-1", now + 60_000.0).expect("r"),
+                take(brain_reminder_set_op(
+                    ffi,
+                    c("op-r").as_ptr(),
+                    now,
+                    c("cap-1").as_ptr(),
+                    now + 60_000.0,
+                )),
+            );
+            same(
+                "a cleared reminder",
+                brain_wasm::reminder_cleared_op("op-c", now, "cap-1").expect("c"),
+                take(brain_reminder_cleared_op(
+                    ffi,
+                    c("op-c").as_ptr(),
+                    now,
+                    c("cap-1").as_ptr(),
+                )),
+            );
             same("the party", wasm.party().expect("p"), take(brain_party(ffi)));
             same("what it has noticed", wasm.usage().expect("u"), take(brain_usage(ffi)));
             same(

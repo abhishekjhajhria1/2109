@@ -219,6 +219,7 @@ class CoreView {
     this.usage = UsageView.none,
     this.catalog = const <CatalogEntry>[],
     this.waiting = const <String>{},
+    this.toDo = ToDoView.none,
   });
 
   /// Roadmaps the database lists that this phone does not hold (ADR-0055) —
@@ -230,6 +231,10 @@ class CoreView {
   /// offline, fetched later. **A state to say, not an error**: the row says it
   /// downloads when the phone is online, and everything already held works.
   final Set<String> waiting;
+
+  /// What is waiting on the reader today (ADR-0068). Defaulted to nothing, so
+  /// a screen can be tested or photographed without a core.
+  final ToDoView toDo;
 
   /// What the app has noticed and the two switches over it (ADR-0056/0057).
   /// Defaulted to a reader who was never asked, so a screen can be tested or
@@ -639,6 +644,7 @@ class CoreHostState extends State<CoreHost> {
       outlook: Outlook.parse(brain.outlook(now)),
       opCount: brain.opCount,
       library: LibraryView.parse(brain.library()),
+      toDo: ToDoView.parse(brain.toDo(now)),
       diagnoses: Diagnosis.parseAll(brain.diagnose(now)),
       notes: NoteRow.parseAll(brain.notes()),
       wanted: parseWanted(brain.wantedNotes()),

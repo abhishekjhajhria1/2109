@@ -106,6 +106,7 @@ pub mod session;
 pub mod syllabus;
 pub mod sync;
 pub mod time;
+pub mod todo;
 pub mod voice;
 
 pub use archive::{ArchiveError, Manifest};

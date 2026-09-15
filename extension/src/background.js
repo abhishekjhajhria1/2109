@@ -24,6 +24,7 @@ import init, {
   examDroppedOp,
   reminderSetOp,
   reminderClearedOp,
+  captureTriagedOp,
 } from "../vendor/brain/brain.js";
 import { allOps, putOp, getMeta, setMeta, wipeOps, countOps } from "./lib/db.js";
 import { id } from "./lib/ulid.js";
@@ -240,7 +241,15 @@ async function considerSpeaking() {
   if (await alreadySpokeToday(today)) return;
 
   const check = JSON.parse(brain.checkIn(when.getTime(), routine.minutes, localOffset()));
-  const line = check.said ?? check.plan[0]?.said;
+
+  // A Notice first: an observation with evidence outranks a list. Then the
+  // day's list, which shares this one word rather than buying a second
+  // (ADR-0068) - and only whole, because the core's sentence counts every row
+  // and a reader who set some aside today should not hear them counted. Then
+  // the plan's first step, as it always was.
+  const list = check.said ? null : await waitingOnYou(brain, when.getTime());
+  const whole = list && list.hidden === 0 ? list.said : null;
+  const line = check.said ?? whole ?? check.plan[0]?.said;
   if (!line) return;
 
   await setMeta("lastNudgeDay", today);
@@ -325,7 +334,9 @@ async function deliverReminder(capture) {
 
   await setMeta("remindersShown", { ...seen, [capture]: item.remind_at });
 
-  await chrome.notifications.create(`reminder-${Date.now()}`, {
+  // Named for the capture, so a click knows what to open - and so a second
+  // delivery of the same reminder replaces the first rather than stacking.
+  await chrome.notifications.create(alarmFor(capture), {
     type: "basic",
     iconUrl: chrome.runtime.getURL("icons/128.png"),
     title: "You asked to come back to this",
@@ -351,7 +362,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 // A notification is a sentence, and a sentence is all it has room for. Clicking
-// it opens the list the sentence was summarising.
+// the companion's opens the list the sentence was summarising - what is waiting
+// on the reader today, fading included (ADR-0068). Clicking a reminder opens the
+// thing the reader asked to come back to.
 //
 // A tab, and only on a click. Nothing here opens one by itself: a notification
 // can be swiped away and ignored, and a tab that appears while somebody is in
@@ -361,10 +374,54 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 //
 // `chrome.tabs.create` needs no `tabs` permission - see known-traps.
 chrome.notifications.onClicked.addListener((notificationId) => {
-  if (!notificationId.startsWith("companion-")) return;
-  chrome.notifications.clear(notificationId);
-  chrome.tabs.create({ url: chrome.runtime.getURL("src/fading.html") });
+  if (notificationId.startsWith("companion-")) {
+    chrome.notifications.clear(notificationId);
+    chrome.tabs.create({ url: chrome.runtime.getURL("src/todo.html") });
+    return;
+  }
+  if (notificationId.startsWith(REMINDER_PREFIX)) {
+    chrome.notifications.clear(notificationId);
+    openCapture(captureOf(notificationId)).catch((error) =>
+      console.error("[constellation] reminder click", error),
+    );
+  }
 });
+
+/** Opens a saved thing where it lives. Nothing, if it has no address. */
+async function openCapture(capture) {
+  const brain = await wake();
+  const items = JSON.parse(brain.library());
+  const item = [...items.inbox, ...items.later, ...items.archived].find((row) => row.id === capture);
+  if (item?.url) await chrome.tabs.create({ url: item.url });
+}
+
+// ---- what is waiting on you (ADR-0068) ----
+//
+// The list is the core's: what is on it, its order and its words. The one
+// thing kept here is not a decision about anything - which rows the reader set
+// aside for today, on this device - and it lives beside `lastNudgeDay` for the
+// reason written there.
+
+/** A row's identity for "not today". One per capture, one for each count row. */
+function rowKey(item) {
+  return item.capture ? `${item.kind}:${item.capture}` : item.kind;
+}
+
+/** What was set aside today. Empty once the day has turned, with nothing to clean up. */
+async function setAside(today = new Date().toDateString()) {
+  const kept = await getMeta("notToday");
+  return new Set(kept?.day === today ? kept.keys : []);
+}
+
+/** The core's list, with each row's key and without what was set aside today. */
+async function waitingOnYou(brain, nowMs) {
+  const list = JSON.parse(brain.toDo(nowMs, localOffset()));
+  const aside = await setAside();
+  const items = list.items
+    .map((item) => ({ ...item, key: rowKey(item) }))
+    .filter((item) => !aside.has(item.key));
+  return { ...list, items, hidden: list.items.length - items.length };
+}
 
 // The consented activity signal, and the only one this extension has: Chrome
 // telling us the machine went from idle to active. Not what you are running,
@@ -411,6 +468,32 @@ const handlers = {
   async fading() {
     const brain = await wake();
     return JSON.parse(brain.forgetting(Date.now()));
+  },
+
+  /**
+   * What is waiting on the reader today: fading, asked for, due, left a while.
+   *
+   * The same list the phone shows, because it is the same core asked about the
+   * same ops - nothing here was sent from the phone but ops (ADR-0068).
+   */
+  async toDo() {
+    const brain = await wake();
+    return waitingOnYou(brain, Date.now());
+  },
+
+  /**
+   * Leaves one row for today, on this device.
+   *
+   * Not an op. Tomorrow and Done are decisions about a capture and are written
+   * down; waving something away this afternoon is not, and a log that recorded
+   * it would stop being worth reading.
+   */
+  async notToday({ key }) {
+    const today = new Date().toDateString();
+    const aside = await setAside(today);
+    aside.add(String(key));
+    await setMeta("notToday", { day: today, keys: [...aside] });
+    return { ok: true };
   },
 
   /**
@@ -496,12 +579,9 @@ const handlers = {
   async triage({ capture, state }) {
     const brain = await wake();
     const now = Date.now();
-    const pending = JSON.stringify({
-      id: id("op", now),
-      at: now,
-      kind: { op: "capture_triaged", capture, state },
-    });
-    await record(brain, pending);
+    // Built by the core, like every other op. This was the one the worker wrote
+    // by hand, and a misspelt state would have been a silent no-op forever.
+    await record(brain, captureTriagedOp(id("op", now), now, capture, state));
     await badge(brain);
     return { ok: true };
   },

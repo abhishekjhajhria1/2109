@@ -21,6 +21,10 @@ int _int(Map<String, dynamic> m, String key) => (m[key] as num?)?.toInt() ?? 0;
 double _real(Map<String, dynamic> m, String key) =>
     (m[key] as num?)?.toDouble() ?? 0;
 
+/// Epoch milliseconds as a local instant, or null when the core sent none.
+DateTime? _instant(Object? millis) =>
+    millis is num ? DateTime.fromMillisecondsSinceEpoch(millis.toInt()) : null;
+
 String _str(Map<String, dynamic> m, String key) => (m[key] as String?) ?? '';
 
 List<String> _strings(Map<String, dynamic> m, String key) =>
@@ -948,6 +952,7 @@ class Item {
     required this.minutes,
     required this.highlights,
     required this.heat,
+    this.remindAt,
   });
 
   static List<Item> parseAll(Object? rows) => [
@@ -963,6 +968,7 @@ class Item {
           minutes: (row['minutes'] as num?)?.toInt(),
           highlights: _int(row, 'highlights'),
           heat: Heat.parse(row['state'] as String?),
+          remindAt: _instant(row['remind_at']),
         ),
   ];
 
@@ -973,6 +979,107 @@ class Item {
   final int? minutes;
   final int highlights;
   final Heat heat;
+
+  /// When the reader asked to have this back, if they did (ADR-0066).
+  final DateTime? remindAt;
+}
+
+/// What is waiting on the reader today, in the core's order (ADR-0068).
+class ToDoView {
+  const ToDoView({
+    required this.said,
+    required this.moreWaiting,
+    required this.rows,
+  });
+
+  /// Nothing on the list, and nothing to say about that.
+  static const ToDoView none = ToDoView(
+    said: null,
+    moreWaiting: 0,
+    rows: <ToDoRow>[],
+  );
+
+  factory ToDoView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return ToDoView(
+      said: m['said'] as String?,
+      moreWaiting: _int(m, 'more_waiting'),
+      rows: <ToDoRow>[
+        for (final Object? row in (m['items'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>) ToDoRow.from(row),
+      ],
+    );
+  }
+
+  /// The whole list in one sentence. **Null when the list is empty**, and a
+  /// surface then says nothing rather than announcing that there is nothing.
+  final String? said;
+
+  /// Saves that have waited a while beyond the ones named.
+  final int moreWaiting;
+
+  /// Every row, in the order the core put them.
+  final List<ToDoRow> rows;
+
+  /// The rows the reader asked to come back to, which Today names one by one.
+  List<ToDoRow> get asked => <ToDoRow>[
+    for (final ToDoRow row in rows)
+      if (row.kind == 'asked') row,
+  ];
+}
+
+/// One row of what is waiting.
+class ToDoRow {
+  const ToDoRow({
+    required this.kind,
+    required this.title,
+    required this.said,
+    required this.count,
+    this.capture,
+    this.url,
+    this.concept,
+    this.minutes,
+    this.since,
+  });
+
+  factory ToDoRow.from(Map<String, dynamic> row) => ToDoRow(
+    kind: _str(row, 'kind'),
+    title: _str(row, 'title'),
+    said: _str(row, 'said'),
+    count: _int(row, 'count'),
+    capture: row['capture'] as String?,
+    url: row['url'] as String?,
+    concept: row['concept'] as String?,
+    minutes: (row['minutes'] as num?)?.toInt(),
+    since: _instant(row['since']),
+  );
+
+  /// `fading`, `asked`, `review` or `waiting`.
+  final String kind;
+
+  /// The first line, already worded.
+  final String title;
+
+  /// Why it is on the list, already worded.
+  final String said;
+
+  /// How many things the row stands for.
+  final int count;
+
+  /// The capture, for `asked` and `waiting`.
+  final String? capture;
+
+  /// Where that capture lives.
+  final String? url;
+
+  /// The concept closest to gone, for `fading`.
+  final String? concept;
+
+  /// Roughly how long, when known.
+  final int? minutes;
+
+  /// The reminder for `asked`, the save for `waiting`.
+  final DateTime? since;
 }
 
 /// Everything saved, by where it sits in the queue.

@@ -1922,3 +1922,19 @@ within a millisecond, which also repairs every log already stored that way.
 they are what caught it. In use, the reader's first answer to every curated card
 disappears on the first merge or cold load, and the card comes back as new.
 **See:** `OpKind::fold_rank`, ADR-0067.
+
+### Op ids minted in one millisecond count upward instead of being random
+**Looks like:** a ULID is a timestamp and sixteen random characters, and making
+the random part add one looks like throwing randomness away.
+**Actually:** ops that share a millisecond and a fold rank fold by id
+(ADR-0067). With a fresh random tail on every id, a reminder the worker set and
+then cleared in one millisecond folded in whichever order the characters fell,
+so clearing sometimes did nothing. The ULID spec's monotonic mode fixes exactly
+that: within a millisecond the next id is the previous tail plus one, so one
+device's ids keep the order they were minted in. The ids are still unguessable
+across devices, which is all their randomness was ever for.
+**If you change it:** `worker.cjs` fails "clearing it takes it off the item" on
+some runs and not others, which is how it was found - and on a device, the
+second of two ops made in one millisecond can lose to the first.
+**See:** `extension/src/lib/ulid.js`, `OpIdMint` in `app/lib/core/brain.dart`,
+`extension/test/ulid.cjs`, `app/test/mint_test.dart`.

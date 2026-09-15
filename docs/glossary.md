@@ -186,6 +186,14 @@ The Companion's answer to "what should I do with the next N minutes": at most
 four Suggestions, best first, nothing that does not fit, at most one of each
 kind. A list of everything that fits is not a Plan.
 
+**Waiting on you**
+What is on the reader today, as one list both devices compute from the same ops
+(ADR-0068): what is fading, what they asked to come back to, what is due, and
+saves left a week or more. **Not a Plan.** A Plan fits the minutes somebody has
+and leaves out what does not fit; this fits nothing and leaves nothing out, and
+what happens to each row is the reader's to say. In code it is `ToDo`, because
+the type name had to be short - the product never says "to-do".
+
 ## The party
 
 **Party**

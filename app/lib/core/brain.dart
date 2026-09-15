@@ -132,6 +132,25 @@ typedef _TwoTextD =
 typedef _TextAtC = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double);
 typedef _TextAtD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double);
 
+/// `(handle, op_id, at_ms, text, instant_ms)` — an op about one thing and a
+/// moment: a reminder names a capture and when to bring it back.
+typedef _InstantOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Double,
+    );
+typedef _InstantOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      double,
+    );
+
 typedef _OpC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Pointer<Utf8>);
 typedef _OpD =
@@ -734,6 +753,51 @@ class Brain {
     }
   }
 
+  /// What is waiting on the reader today: fading, asked for, due, left a
+  /// while (ADR-0068).
+  ///
+  /// **The browser asks its own core the same question of the same ops**, which
+  /// is why the two lists agree without either one sending the other a list.
+  String toDo(DateTime now) => _atLocal('brain_to_do', now);
+
+  /// Asks to have a capture brought back at [when] (`ReminderSet`, ADR-0066).
+  ///
+  /// One per capture: setting it again moves it. [when] is an instant this side
+  /// worked out — see `core/when.dart` — because the core holds no clock.
+  void remind(String capture, {required DateTime when, required DateTime at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> cCapture = capture.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_reminder_set_op',
+          _lib.lookupFunction<_InstantOpC, _InstantOpD>(
+            'brain_reminder_set_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            cCapture,
+            when.millisecondsSinceEpoch.toDouble(),
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(cCapture);
+    }
+  }
+
+  /// Stops asking about a capture (`ReminderCleared`). The asking stays in the
+  /// log; only the reminder goes.
+  void clearReminder(String capture, DateTime at) =>
+      append(_buildOp('brain_reminder_cleared_op', capture, at));
+
+  /// Moves a capture through the queue: [state] is `inbox`, `later` or
+  /// `archived`, and the core refuses anything else by name.
+  void triage(String capture, String state, DateTime at) =>
+      append(_twoTextOp('brain_capture_triaged_op', capture, state, at));
+
   /// Records when the reader means to work.
   ///
   /// **The honest form of a habit feature.** It says when somebody is willing to
@@ -999,17 +1063,56 @@ class Brain {
 ///
 /// Lexicographically sortable by time, like the ULIDs the extension mints, so
 /// two surfaces' ids interleave in the order things actually happened.
-String mintOpId() {
-  const String alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  final int now = DateTime.now().millisecondsSinceEpoch;
-  final StringBuffer out = StringBuffer();
-  for (int i = 9; i >= 0; i--) {
-    out.write(alphabet[(now >> (i * 5)) & 31]);
+String mintOpId() => _mint.next(DateTime.now().millisecondsSinceEpoch);
+
+final OpIdMint _mint = OpIdMint(_random);
+
+/// Op ids that rise within a millisecond, as ULID's monotonic mode describes.
+///
+/// Ops sharing a millisecond fold by id (ADR-0067). With sixteen fresh random
+/// characters per id, two ops made in one millisecond folded in whichever order
+/// those characters fell. Within a millisecond the next id is the previous
+/// one's random tail plus one, so one phone's ids keep the order they were
+/// minted in. Public so `test/mint_test.dart` can drive the clock.
+class OpIdMint {
+  OpIdMint(this._random);
+
+  static const String _alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+  final Random _random;
+  int _lastMs = -1;
+  final List<int> _tail = List<int>.filled(16, 0);
+
+  /// The next id for the millisecond [nowMs].
+  String next(int nowMs) {
+    if (nowMs != _lastMs || !_increment()) {
+      _lastMs = nowMs;
+      for (int i = 0; i < _tail.length; i++) {
+        _tail[i] = _random.nextInt(32);
+      }
+    }
+    final StringBuffer out = StringBuffer();
+    for (int i = 9; i >= 0; i--) {
+      out.write(_alphabet[(nowMs >> (i * 5)) & 31]);
+    }
+    for (final int digit in _tail) {
+      out.write(_alphabet[digit]);
+    }
+    return out.toString();
   }
-  for (int i = 0; i < 16; i++) {
-    out.write(alphabet[_random.nextInt(32)]);
+
+  /// Adds one to the tail, carrying. False only when all eighty bits were
+  /// already at their maximum, and then the tail starts fresh.
+  bool _increment() {
+    for (int i = _tail.length - 1; i >= 0; i--) {
+      if (_tail[i] < 31) {
+        _tail[i]++;
+        return true;
+      }
+      _tail[i] = 0;
+    }
+    return false;
   }
-  return out.toString();
 }
 
 final Random _random = Random.secure();

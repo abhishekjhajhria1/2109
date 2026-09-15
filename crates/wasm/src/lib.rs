@@ -228,6 +228,15 @@ impl Brain {
         brain_wire::forgetting(&self.session, now_ms)
     }
 
+    /// What is waiting on the reader today: fading, asked for, due, left a while.
+    ///
+    /// See `brain_wire::to_do`. The browser asks this of its own log rather than
+    /// being sent a list by the phone (ADR-0068).
+    #[wasm_bindgen(js_name = toDo)]
+    pub fn to_do(&self, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
+        brain_wire::to_do(&self.session, now_ms, utc_offset_minutes)
+    }
+
     /// The review queue, each card ready to be asked.
     ///
     /// See `brain_wire::due_cards`.
@@ -424,6 +433,17 @@ pub fn reminder_cleared_op(
     capture_id: &str,
 ) -> Result<String, String> {
     brain_wire::reminder_cleared_op(op_id, at_ms, capture_id)
+}
+
+/// Builds the op of the same name. See `brain_wire::capture_triaged_op`.
+#[wasm_bindgen(js_name = captureTriagedOp)]
+pub fn capture_triaged_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+    state: &str,
+) -> Result<String, String> {
+    brain_wire::capture_triaged_op(op_id, at_ms, capture_id, state)
 }
 
 /// Builds the op of the same name. See `brain_wire::card_reviewed_op`.
