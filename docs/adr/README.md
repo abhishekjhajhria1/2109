@@ -97,3 +97,5 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0063](0063-the-tree-was-half-the-replay-and-the-index-is-the-rest.md) | The tree was half the replay, and the search index is most of the rest | Accepted |
 | [0064](0064-a-note-save-paid-for-the-whole-library.md) | A note save paid for the whole library: the search index gets a forward map | Accepted |
 | [0065](0065-a-removal-op-carries-only-half-the-address.md) | A removal op carries only half the address, so the index remembers the other half | Accepted |
+| [0066](0066-a-video-carries-its-length-and-a-capture-can-ask-for-you-later.md) | A video carries its own length, and a capture can ask for you later | Accepted |
+| [0067](0067-projections-fold-in-the-order-things-happened.md) | Projections fold in the order things happened, not the order they arrived | Accepted |

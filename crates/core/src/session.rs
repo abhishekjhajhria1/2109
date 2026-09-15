@@ -127,6 +127,12 @@ pub struct Imported {
 pub struct Session {
     log: MemoryLog,
     projections: Projections,
+    /// The newest op the projections have folded, by [`Op::fold_key`].
+    ///
+    /// An op sorting after it folds on its own. One sorting before it means the
+    /// projections would have seen history out of order, so they are rebuilt.
+    /// `None` until anything has been folded. See ADR-0067.
+    folded_through: Option<(crate::time::Timestamp, u8, crate::ids::OpId)>,
     graph: ConceptGraph,
     deck: CardDeck,
     syllabus: SyllabusSet,
@@ -147,6 +153,7 @@ impl Session {
         Self {
             log: MemoryLog::new(),
             projections: Projections::default(),
+            folded_through: None,
             // `build` fails on exactly one condition, a cycle, and a graph with
             // no edges has none. Nothing about this depends on input: it is the
             // empty graph, constructed here.
@@ -224,34 +231,18 @@ impl Session {
     pub fn record(&mut self, pending: PendingOp) -> Result<Op, LogError> {
         let appended = self.log.append(pending)?;
 
-        let mut just_written = Vec::new();
-        self.log.read_after(before(appended.seq()), &mut just_written)?;
-        let op = just_written
-            .into_iter()
-            .next()
-            .ok_or_else(|| LogError::Storage("op vanished after append".into()))?;
-
         // Only a genuinely new op moves the projections. A replayed one is
         // already folded in, and applying it twice would double a review.
-        if matches!(appended, Appended::Committed(_)) {
-            self.projections.apply(&op);
+        if appended.is_new() {
+            self.fold(&[appended.seq()]);
         }
 
-        Ok(op)
+        self.log
+            .get(appended.seq())
+            .cloned()
+            .ok_or_else(|| LogError::Storage("op vanished after append".into()))
     }
 
-    /// Replays a stored log, migrating it forward first.
-    ///
-    /// The single entry point for loading persisted data - it ties migration to
-    /// replay so no caller can accidentally skip the migration and silently get
-    /// a half-decoded log.
-    ///
-    /// Stored ops go back into the log at the positions they already hold, not
-    /// just into the projections. That distinction was a live data-loss bug: a
-    /// session that replayed only into projections had an empty log, so the
-    /// next [`Session::record`] handed out sequence 1 again, and a store keyed
-    /// by sequence overwrote its own oldest op. See I-3 and the test named for
-    /// it below.
     /// Replays a stored log, migrating it forward first.
     ///
     /// The single entry point for loading persisted data - it ties migration to
@@ -291,14 +282,7 @@ impl Session {
 
     /// Puts already-decoded stored ops back into the log and the projections.
     fn replay_stored(&mut self, ops: Vec<Op>) -> Result<usize, LoadError> {
-        let mut replayed = 0;
-        for op in ops {
-            if let Some(stored) = self.log.reinstate(op)? {
-                self.projections.apply(stored);
-                replayed += 1;
-            }
-        }
-        Ok(replayed)
+        Ok(self.absorb(ops)?)
     }
 
     /// Replays already-typed ops. Used by sync, which has decoded them already.
@@ -306,15 +290,113 @@ impl Session {
     /// Ops keep the positions the server gave them, and one already held is
     /// skipped rather than folded in twice - so an overlapping pull is free
     /// rather than a corrupted projection.
+    ///
+    /// The whole batch enters the log before anything folds, so a cold load of
+    /// a hundred thousand ops is one fold rather than a refold per late op.
     pub fn absorb(&mut self, ops: Vec<Op>) -> Result<usize, LogError> {
-        let mut absorbed = 0;
+        let mut fresh = Vec::new();
+        let mut refused = None;
         for op in ops {
-            if let Some(stored) = self.log.reinstate(op)? {
-                self.projections.apply(stored);
-                absorbed += 1;
+            match self.log.reinstate(op) {
+                Ok(Some(stored)) => fresh.push(stored.seq),
+                Ok(None) => {}
+                Err(error) => {
+                    refused = Some(error);
+                    break;
+                }
             }
         }
-        Ok(absorbed)
+
+        // Folded even when the batch was refused part-way. What entered the log
+        // is in it for good, and a log holding ops its projections never saw is
+        // the shape of the worst bug this crate has had.
+        self.fold(&fresh);
+        match refused {
+            Some(error) => Err(error),
+            None => Ok(fresh.len()),
+        }
+    }
+
+    /// Takes another device's ops, keeping the ones this log does not hold.
+    ///
+    /// Each new op is committed at a fresh local position - its id is its
+    /// identity and its position is this device's bookkeeping (ADR-0018) - and
+    /// an op already held is left exactly as it is. The batch folds once, in
+    /// the order things happened, so two devices that take each other's ops in
+    /// either order give the same answers afterwards (I-50).
+    ///
+    /// Returns the ops it took, committed, because a surface persisting the log
+    /// must write exactly those and nothing else.
+    pub fn merge(&mut self, ops: Vec<Op>) -> Result<Vec<Op>, LogError> {
+        let mut fresh = Vec::new();
+        let mut refused = None;
+        for op in ops {
+            match self.log.append(PendingOp::new(op.id, op.at, op.kind)) {
+                Ok(Appended::Committed(seq)) => fresh.push(seq),
+                Ok(Appended::AlreadyPresent(_)) => {}
+                Err(error) => {
+                    refused = Some(error);
+                    break;
+                }
+            }
+        }
+
+        self.fold(&fresh);
+        if let Some(error) = refused {
+            return Err(error);
+        }
+        Ok(fresh.iter().filter_map(|seq| self.log.get(*seq).cloned()).collect())
+    }
+
+    // ---- folding: the order things happened (ADR-0067) ----
+
+    /// Folds ops that have just entered the log into every projection.
+    ///
+    /// When they all sort after everything already folded - every op a device
+    /// records for itself - they fold one at a time and nothing is rebuilt.
+    /// Anything sorting earlier would show the projections history out of
+    /// order, so they are rebuilt from the whole log instead.
+    fn fold(&mut self, fresh: &[Seq]) {
+        let mut arriving: Vec<&Op> =
+            fresh.iter().filter_map(|seq| self.log.get(*seq)).collect();
+        arriving.sort_unstable_by(|a, b| a.fold_key().cmp(&b.fold_key()));
+
+        let in_order = match (arriving.first(), &self.folded_through) {
+            (Some(first), Some((at, rank, id))) => first.fold_key() > (*at, *rank, id),
+            _ => true,
+        };
+        if !in_order {
+            self.refold();
+            return;
+        }
+
+        for op in &arriving {
+            self.projections.apply(op);
+        }
+        if let Some(last) = arriving.last() {
+            self.folded_through = Some((last.at, last.kind.fold_rank(), last.id.clone()));
+        }
+    }
+
+    /// Rebuilds every projection from the whole log, in fold order.
+    ///
+    /// **Keeps the fitted forgetting curve.** [`Session::refit`] chose it and no
+    /// op records it, so a rebuild starting from `Default` would quietly hand
+    /// every reader the population's curve back on their first merge - and
+    /// nothing would fail.
+    fn refold(&mut self) {
+        let params = self.projections.knowledge.params();
+        let mut rebuilt =
+            Projections { knowledge: Knowledge::with_params(params), ..Projections::default() };
+
+        let ordered = in_fold_order(&self.log);
+        for op in &ordered {
+            rebuilt.apply(op);
+        }
+        let through = ordered.last().map(|op| (op.at, op.kind.fold_rank(), op.id.clone()));
+
+        self.projections = rebuilt;
+        self.folded_through = through;
     }
 
     // ---- getting the log out and back in ----
@@ -340,24 +422,10 @@ impl Session {
     pub fn import(&mut self, payload: &serde_json::Value) -> Result<Imported, ArchiveError> {
         let (manifest, ops) = archive::read(payload)?;
 
-        let mut added = Vec::new();
-        let mut already_had = 0;
-        for op in ops {
-            let pending = PendingOp::new(op.id, op.at, op.kind);
-
-            // `record` returns the *existing* op when the id is already held, so
-            // the return value cannot say whether anything happened. The log
-            // growing is what says so.
-            let before = self.log.len();
-            let committed =
-                self.record(pending).map_err(|e| ArchiveError::Malformed(e.to_string()))?;
-
-            if self.log.len() > before {
-                added.push(committed);
-            } else {
-                already_had += 1;
-            }
-        }
+        // An import is a merge from a device that happens to be a file.
+        let offered = ops.len();
+        let added = self.merge(ops).map_err(|e| ArchiveError::Malformed(e.to_string()))?;
+        let already_had = offered.saturating_sub(added.len());
 
         Ok(Imported { manifest, added, already_had })
     }
@@ -745,8 +813,10 @@ impl Session {
         }
 
         let params = self.projections.knowledge.params().with_shape(fitted);
+        // In fold order, or the first refit after a merge would bring back the
+        // bug ADR-0067 exists to fix.
         let mut rebuilt = Knowledge::with_params(params);
-        for op in self.log.iter() {
+        for op in in_fold_order(&self.log) {
             rebuilt.apply(op);
         }
         self.projections.knowledge = rebuilt;
@@ -783,8 +853,10 @@ impl Session {
         }
 
         let params = self.projections.knowledge.params().with_weights(fitted);
+        // In fold order, or the first refit after a merge would bring back the
+        // bug ADR-0067 exists to fix.
         let mut rebuilt = Knowledge::with_params(params);
-        for op in self.log.iter() {
+        for op in in_fold_order(&self.log) {
             rebuilt.apply(op);
         }
         self.projections.knowledge = rebuilt;
@@ -2584,9 +2656,15 @@ fn minutes_for_cards(count: usize) -> u32 {
     (count as u32 * SECONDS_PER_CARD).div_ceil(60).max(1)
 }
 
-/// The position immediately before `seq`, so a read-after returns `seq` itself.
-fn before(seq: Seq) -> Seq {
-    Seq::new(seq.get().saturating_sub(1))
+/// Every op in the log, in the order projections fold them (ADR-0067).
+///
+/// Position order is arrival order. A log recorded on one device with a clock
+/// that never went backwards is already sorted, and sorting it costs a single
+/// pass.
+fn in_fold_order(log: &MemoryLog) -> Vec<&Op> {
+    let mut ops: Vec<&Op> = log.iter().collect();
+    ops.sort_unstable_by(|a, b| a.fold_key().cmp(&b.fold_key()));
+    ops
 }
 
 #[cfg(test)]
@@ -3645,6 +3723,270 @@ mod tests {
 
         let error = session.load_stored(crate::SCHEMA_VERSION, &corrupt).expect_err("refuses");
         assert!(error.to_string().contains("position 1"), "got {error}");
+    }
+
+    // ---- the order things happened (ADR-0067, I-50) -----------------------
+
+    const HOUR: i64 = 3_600_000;
+
+    /// Every projection, as text.
+    ///
+    /// No projection holds a log position, so two sessions holding the same
+    /// ops have no honest reason to print differently - which makes this the
+    /// literal form of I-50 rather than a sample of a few answers.
+    fn fingerprint(session: &Session) -> String {
+        format!("{:?}", session.projections)
+    }
+
+    /// One device's own log: its own ids, recorded at its own times.
+    fn device(name: &str, ops: Vec<(i64, OpKind)>) -> Session {
+        let mut session = Session::new();
+        for (n, (hour, kind)) in ops.into_iter().enumerate() {
+            session
+                .record(PendingOp::new(
+                    OpId::new(format!("{name}-{n}")),
+                    Timestamp::from_millis(hour * HOUR),
+                    kind,
+                ))
+                .expect("records");
+        }
+        session
+    }
+
+    fn ops_of(session: &Session) -> Vec<Op> {
+        session.log().iter().cloned().collect()
+    }
+
+    /// Three devices that each touched the same card, capture and consent.
+    ///
+    /// Every "latest one wins" fold is in here - consent, triage, a reminder
+    /// set, moved and cleared - and so is the review chain, where order changes
+    /// the arithmetic rather than just the winner.
+    fn three_devices() -> [Vec<Op>; 3] {
+        let day = 24;
+        let cap = || CaptureId::new("cap-1");
+        let at = |hour: i64| Timestamp::from_millis(hour * HOUR);
+
+        let laptop = device(
+            "laptop",
+            vec![
+                (0, card("card-1", "ratio")),
+                (day, review("card-1", Grade::Good)),
+                (30, saved(1)),
+                (31, OpKind::ReminderSet { capture: cap(), at: at(60) }),
+                (40, OpKind::WatchingAllowed { granted: true }),
+                (9 * day, review("card-1", Grade::Good)),
+            ],
+        );
+        let phone = device(
+            "phone",
+            vec![
+                (
+                    35,
+                    OpKind::CaptureTriaged {
+                        capture: cap(),
+                        state: crate::op::TriageState::Later,
+                    },
+                ),
+                (45, OpKind::WatchingAllowed { granted: false }),
+                (50, OpKind::ReminderSet { capture: cap(), at: at(80) }),
+                (4 * day, review("card-1", Grade::Again)),
+            ],
+        );
+        let tablet = device(
+            "tablet",
+            vec![
+                (55, OpKind::ReminderCleared { capture: cap() }),
+                (
+                    70,
+                    OpKind::CaptureTriaged {
+                        capture: cap(),
+                        state: crate::op::TriageState::Archived,
+                    },
+                ),
+                (6 * day, review("card-1", Grade::Hard)),
+            ],
+        );
+
+        [ops_of(&laptop), ops_of(&phone), ops_of(&tablet)]
+    }
+
+    #[test]
+    fn a_late_grant_does_not_overturn_a_newer_revocation_on_either_device() {
+        // The case ADR-0067 was written from. Each device takes the other's
+        // log. Before the fix the phone ended up allowing what the reader had
+        // just withdrawn, and the extension did not.
+        let mut extension =
+            device("ext", vec![(13, OpKind::WatchingAllowed { granted: true })]);
+        let mut phone = device("phone", vec![(15, OpKind::WatchingAllowed { granted: false })]);
+
+        let from_extension = ops_of(&extension);
+        let from_phone = ops_of(&phone);
+        phone.merge(from_extension).expect("merges");
+        extension.merge(from_phone).expect("merges");
+
+        assert!(!phone.companion().may_watch(), "the 3pm revocation stands on the phone");
+        assert!(!extension.companion().may_watch(), "and on the extension");
+        assert_eq!(fingerprint(&phone), fingerprint(&extension));
+    }
+
+    #[test]
+    fn sessions_holding_the_same_ops_agree_whatever_order_they_arrived_in() {
+        // I-50. Every order of merging three devices, and one session fed a
+        // single op at a time newest first, which is the worst order there is.
+        let logs = three_devices();
+        let orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+
+        let mut prints = Vec::new();
+        for order in orders {
+            let mut session = Session::new();
+            for index in order {
+                session.merge(logs[index].clone()).expect("merges");
+            }
+            prints.push(fingerprint(&session));
+        }
+
+        let mut newest_first: Vec<Op> = logs.iter().flatten().cloned().collect();
+        newest_first.sort_by(|a, b| b.fold_key().cmp(&a.fold_key()));
+        let mut trickle = Session::new();
+        for op in newest_first {
+            trickle.merge(vec![op]).expect("merges");
+        }
+        prints.push(fingerprint(&trickle));
+
+        assert!(
+            prints.windows(2).all(|pair| pair[0] == pair[1]),
+            "every arrival order must reach the same projections"
+        );
+        assert_eq!(trickle.op_count(), 13);
+        assert!(!trickle.companion().may_watch(), "the newest word on consent was no");
+    }
+
+    #[test]
+    fn the_orders_in_that_test_really_do_arrive_out_of_order() {
+        // A convergence test whose fixture happened to arrive in time order
+        // would pass with the bug still in. Folding one of its sessions the old
+        // way, by position, has to give a different answer.
+        let logs = three_devices();
+        let mut session = Session::new();
+        for index in [2, 1, 0] {
+            session.merge(logs[index].clone()).expect("merges");
+        }
+
+        let by_position = Projections::rebuild(session.log().iter());
+        assert_ne!(format!("{by_position:?}"), fingerprint(&session));
+    }
+
+    #[test]
+    fn a_log_recorded_in_time_order_folds_exactly_as_it_did_before() {
+        // ADR-0067's promise to every log that exists today: a log whose clock
+        // never went backwards folds by time exactly as it folded by position.
+        let mut in_time: Vec<Op> = three_devices().into_iter().flatten().collect();
+        in_time.sort_by(|a, b| a.fold_key().cmp(&b.fold_key()));
+
+        let mut session = Session::new();
+        for op in in_time {
+            session.record(PendingOp::new(op.id, op.at, op.kind)).expect("records");
+        }
+
+        let by_position = Projections::rebuild(session.log().iter());
+        assert_eq!(format!("{by_position:?}"), fingerprint(&session));
+    }
+
+    #[test]
+    fn a_session_reloaded_after_an_out_of_order_merge_gives_the_same_answers() {
+        // The store keeps positions, which are arrival order. A worker woken the
+        // next morning has to fold that store the way the merge did.
+        let logs = three_devices();
+        let mut phone = Session::new();
+        for index in [2, 1, 0] {
+            phone.merge(logs[index].clone()).expect("merges");
+        }
+
+        let stored =
+            serde_json::to_value(phone.log().iter().collect::<Vec<_>>()).expect("encodes");
+        let mut woken = Session::new();
+        woken.load_stored(crate::SCHEMA_VERSION, &stored).expect("loads");
+
+        assert_eq!(fingerprint(&woken), fingerprint(&phone));
+        assert_eq!(woken.head(), phone.head(), "and it keeps counting where the store stopped");
+    }
+
+    #[test]
+    fn a_card_created_and_answered_in_one_instant_keeps_its_answer_through_a_refold() {
+        // What `review_ops` writes for a curated card: its creation and its first
+        // review at one instant, as `x~new` and `x`. Ordered by id alone the
+        // review folded first, for a card that did not exist yet, and the
+        // reader's answer was dropped on the first refold or cold load.
+        let mut session = Session::new();
+        let at = Timestamp::from_millis(10 * DAY);
+        session
+            .record(PendingOp::new(OpId::new("op-1~new"), at, card("card-1", "ratio")))
+            .expect("records");
+        session
+            .record(PendingOp::new(OpId::new("op-1"), at, review("card-1", Grade::Good)))
+            .expect("records");
+
+        // Something older from another device, so everything refolds.
+        let late = device("phone", vec![(24, saved(1))]);
+        session.merge(ops_of(&late)).expect("merges");
+
+        let held = session.knowledge().card(&CardId::new("card-1")).expect("the card exists");
+        assert_eq!(held.reps, 1, "the first answer survived the refold");
+    }
+
+    /// A reader who forgets faster than the population, with enough history
+    /// for a fit to find it.
+    fn a_fast_forgetter() -> Fixture {
+        let mut ops = Fixture::new().on(0, card("card-1", "ratio"));
+        let mut day = 0;
+        for n in 0..260 {
+            day += 14;
+            let grade = if n % 3 == 0 { Grade::Good } else { Grade::Again };
+            ops = ops.on(day, review("card-1", grade));
+        }
+        ops
+    }
+
+    #[test]
+    fn a_merge_that_refolds_keeps_the_readers_fitted_curve() {
+        // The curve is chosen by refit and recorded by no op. A refold starting
+        // from the default would give it back to the population on the first
+        // late op, and nothing anywhere would fail.
+        let mut session = a_fast_forgetter().session;
+        session.refit(Budget::default()).expect("enough history to fit");
+        let fitted = session.scheduling();
+        assert_ne!(fitted.w, Params::default().w, "the fixture really was fitted");
+
+        // Saved on another device on day one, long before most of that history,
+        // so taking it rebuilds everything.
+        let late = device("phone", vec![(24, saved(1))]);
+        session.merge(ops_of(&late)).expect("merges");
+
+        assert_eq!(session.library().inbox().len(), 1);
+        assert_eq!(session.scheduling().w, fitted.w, "the fitted curve survived the refold");
+    }
+
+    #[test]
+    fn a_refit_after_an_out_of_order_merge_lands_where_one_in_order_does() {
+        // refit rebuilds knowledge by itself. Left folding by position, it would
+        // bring the arrival-order bug back the first time it ran after a merge.
+        let history = ops_of(&a_fast_forgetter().session);
+        let (older, newer) = history.split_at(history.len() / 2);
+
+        let mut in_order = Session::new();
+        in_order.merge(history.clone()).expect("merges");
+
+        let mut newer_first = Session::new();
+        newer_first.merge(newer.to_vec()).expect("merges");
+        newer_first.merge(older.to_vec()).expect("merges");
+
+        let left = in_order.refit(Budget { steps: 96 });
+        let right = newer_first.refit(Budget { steps: 96 });
+
+        assert!(left.is_some(), "the history is long enough to fit");
+        assert_eq!(left, right);
+        assert_eq!(fingerprint(&in_order), fingerprint(&newer_first));
     }
 
     #[test]

@@ -1880,3 +1880,45 @@ deduplication work landed — on a harness that was not in CI. Both are in CI no
 and `test/vendor.cjs` holds the locally built bundle in `extension/vendor/`
 - which nothing rebuilds when the core changes - to the core's public API.
 **See:** `extension/test/vendor.cjs`, `.github/workflows/check.yml`.
+
+### A refold starts from the fitted curve, not from `Projections::default()`
+**Looks like:** a needless special case. `Session::refold` builds
+`Knowledge::with_params(...)` by hand, when `Projections::default()` would
+rebuild every projection in one line, exactly as `Projection::rebuild` does.
+**Actually:** the forgetting curve `refit` chose is not in any op. Everything
+else a projection holds is a fold of the log; the fitted parameters are the one
+thing that is not. A refold from `Default` produces a correct-looking session on
+the population's curve.
+**If you change it:** the first merge that brings in an op older than what is
+already folded - every merge from a device that was offline - silently resets
+the reader's personal curve, and every schedule after it is the average
+person's. Nothing fails. `a_merge_that_refolds_keeps_the_readers_fitted_curve`
+is the only thing that notices, and it was checked to.
+**See:** `crates/core/src/session.rs` (`refold`), ADR-0067.
+
+### Projections fold by time; `MemoryLog::iter` is by arrival
+**Looks like:** `log.iter()` is the log in order, so folding it is replaying it.
+**Actually:** positions are arrival order on this device (ADR-0018). After a
+merge, another device's older op sits after newer ones of ours. Anything that
+rebuilds a projection sorts by `Op::fold_key` first - `in_fold_order` in
+`session.rs` - and `refit` and `refit_all` do too.
+**If you change it:** a 1pm consent grant merged late overturns a 3pm revocation
+on one device and not on the other, and a card's last review moves backwards in
+time. `sessions_holding_the_same_ops_agree_whatever_order_they_arrived_in` goes
+red. `Projections::rebuild(log.iter())` in a test is exactly the old
+arrival-order fold, which is why the test proving that fixture really arrives
+out of order uses it.
+**See:** ADR-0067, I-50.
+
+### Ops in one millisecond fold creations first, not by id
+**Looks like:** noise. `(at, id)` is already a total order, so `OpKind::fold_rank`
+in the middle of `Op::fold_key` seems to add nothing.
+**Actually:** `review_ops` writes a curated card's creation and its first review
+at the same instant, as `x~new` and `x`, and `"x"` sorts before `"x~new"`.
+`Knowledge` drops a review of a card it has not seen. The rank puts
+`CardCreated`, `CaptureSaved` and `NoteCreated` ahead of whatever acts on them
+within a millisecond, which also repairs every log already stored that way.
+**If you change it:** four tests in `crates/wire/tests/review_loop.rs` go red -
+they are what caught it. In use, the reader's first answer to every curated card
+disappears on the first merge or cold load, and the card comes back as new.
+**See:** `OpKind::fold_rank`, ADR-0067.

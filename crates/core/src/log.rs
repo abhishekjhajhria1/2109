@@ -115,9 +115,21 @@ impl MemoryLog {
         Self::default()
     }
 
-    /// Every op in order. Convenience for rebuilding a projection from scratch.
+    /// Every op, in position order.
+    ///
+    /// Position order is **arrival** order on this device, which after a merge
+    /// is not the order things happened. Anything folding a projection wants
+    /// [`Op::fold_key`] order instead - see ADR-0067.
     pub fn iter(&self) -> impl Iterator<Item = &Op> {
         self.ops.values()
+    }
+
+    /// The op at a position, if the log holds one.
+    ///
+    /// Read-only, so it cannot weaken I-1. It exists so a batch that has just
+    /// entered the log can be folded once by position, without cloning it.
+    pub fn get(&self, seq: Seq) -> Option<&Op> {
+        self.ops.get(&seq)
     }
 
     /// Puts a committed op back at the position it already holds.

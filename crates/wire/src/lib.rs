@@ -684,21 +684,10 @@ pub fn merge(session: &mut Session, ops_json: &str) -> Result<String, String> {
     let ops: Vec<brain_core::Op> = serde_json::from_str(ops_json)
         .map_err(|error| format!("these are not ops: {error}"))?;
 
-    let mut taken = Vec::new();
-    for op in ops {
-        // The count is what says whether the log had it already. `record`
-        // answers with the committed op either way - by design, so a replay
-        // is not an error - and a caller that persisted its answer
-        // unconditionally would write a duplicate line on every pull.
-        let before = session.op_count();
-        let committed = session
-            .record(PendingOp::new(op.id, op.at, op.kind))
-            .map_err(|error| format!("could not merge: {error}"))?;
-
-        if session.op_count() > before {
-            taken.push(committed);
-        }
-    }
+    // Only the ops the log did not already hold come back, so a caller that
+    // persists the answer unconditionally never writes a duplicate line. The
+    // batch folds once, in the order things happened (ADR-0067).
+    let taken = session.merge(ops).map_err(|error| format!("could not merge: {error}"))?;
 
     encode(&MergedDto { merged: taken.len(), head: session.head().get(), ops: taken })
 }

@@ -57,11 +57,32 @@ pub struct Op {
     /// Idempotency key.
     pub id: OpId,
     /// Position in this user's log. Strictly monotonic, no gaps (I-3).
+    ///
+    /// Arrival order on this device - not the order projections fold in, which
+    /// is [`Op::fold_key`]. See ADR-0067.
     pub seq: Seq,
     /// When the surface says this happened.
     pub at: Timestamp,
     /// What happened.
     pub kind: OpKind,
+}
+
+impl Op {
+    /// Where this op sits in the order projections fold in.
+    ///
+    /// **When it happened, not when it arrived.** `seq` is arrival order, and
+    /// after a merge another device's older op can sit after a newer one of
+    /// ours. Folding in that order let a 1pm consent grant, merged late,
+    /// overturn a 3pm revocation - on one device and not the other (ADR-0067).
+    ///
+    /// Ops sharing a millisecond fold by [`OpKind::fold_rank`] next, because a
+    /// surface records a thing coming into being and something done to it in
+    /// one gesture, and the thing has to exist first. Then the id, so any tie
+    /// left folds the same way on every device. Ids are minted at the edge and
+    /// never collide across devices, so the order is total.
+    pub fn fold_key(&self) -> (Timestamp, u8, &OpId) {
+        (self.at, self.kind.fold_rank(), &self.id)
+    }
 }
 
 /// Everything that can happen.
@@ -588,6 +609,62 @@ impl OpKind {
         }
     }
 
+    /// Where this kind sits among ops that share a millisecond (ADR-0067).
+    ///
+    /// `0` brings something into being; `1` is everything else. `review_ops`
+    /// writes a curated card's creation and its first review at one instant, as
+    /// `x~new` and `x`, and ids alone sort `x` first. `Knowledge` drops a review
+    /// of a card it has not seen, so ordered by id the reader's first answer to
+    /// every curated card vanished on the first refold.
+    ///
+    /// **No wildcard arm**, for the reason [`OpKind::category`] has none: a new
+    /// kind that brings something into being has to say so.
+    pub fn fold_rank(&self) -> u8 {
+        match self {
+            OpKind::CaptureSaved { .. }
+            | OpKind::NoteCreated { .. }
+            | OpKind::CardCreated { .. } => 0,
+
+            // A highlight is created, but always inside a capture, so it ranks
+            // with what acts on one. Adding and removing the same highlight in
+            // one millisecond is not something a person does.
+            OpKind::CaptureTriaged { .. }
+            | OpKind::ReminderSet { .. }
+            | OpKind::ReminderCleared { .. }
+            | OpKind::HighlightAdded { .. }
+            | OpKind::HighlightRemoved { .. }
+            | OpKind::NoteTitled { .. }
+            | OpKind::BlockUpserted { .. }
+            | OpKind::BlockRemoved { .. }
+            | OpKind::ConceptTouched { .. }
+            | OpKind::EdgeAsserted { .. }
+            | OpKind::EdgeRetracted { .. }
+            | OpKind::CardReviewed { .. }
+            | OpKind::CardSuspended { .. }
+            | OpKind::ExamChosen { .. }
+            | OpKind::ExamDropped { .. }
+            | OpKind::GoalSet { .. }
+            | OpKind::RoutineSet { .. }
+            | OpKind::ToneChosen { .. }
+            | OpKind::WatchingAllowed { .. }
+            | OpKind::ObservingAllowed { .. }
+            | OpKind::AdaptingAllowed { .. }
+            | OpKind::FeatureOffered { .. }
+            | OpKind::FeatureDismissed { .. }
+            | OpKind::FeatureEnabled { .. }
+            | OpKind::NoticeShown { .. }
+            | OpKind::SuggestionFollowed { .. }
+            | OpKind::PartnerPinned { .. }
+            | OpKind::PartnerReleased { .. }
+            | OpKind::SharingAllowed { .. }
+            | OpKind::SessionStarted
+            | OpKind::SessionEnded
+            | OpKind::PlaceVisited { .. }
+            | OpKind::ReviewLeft { .. }
+            | OpKind::AiCallMade { .. } => 1,
+        }
+    }
+
     /// Whether this op supersedes an earlier one rather than adding something.
     ///
     /// Nothing is ever deleted (invariant I-1), so "undo" means "find the op
@@ -981,6 +1058,36 @@ mod tests {
             depth: TouchDepth::Seen,
             via: TouchSource::Capture { capture: CaptureId::new("cap-1") },
         }
+    }
+
+    #[test]
+    fn a_thing_folds_before_what_is_done_to_it_when_both_share_a_millisecond() {
+        // ADR-0067. Ids alone put `op-1` before `op-1~new`, which folded a
+        // curated card's first review before the card existed.
+        let at = Timestamp::from_millis(5);
+        let created = PendingOp::new(
+            OpId::new("op-1~new"),
+            at,
+            OpKind::CardCreated {
+                card: crate::ids::CardId::new("k"),
+                concept: crate::ids::ConceptId::new("c"),
+                source: None,
+                prompt: "q".into(),
+                answer: "a".into(),
+            },
+        )
+        .commit(Seq::new(1));
+        let reviewed =
+            PendingOp::new(OpId::new("op-1"), at, OpKind::SessionStarted).commit(Seq::new(2));
+        let earlier = PendingOp::new(
+            OpId::new("op-2"),
+            Timestamp::from_millis(4),
+            OpKind::SessionStarted,
+        )
+        .commit(Seq::new(3));
+
+        assert!(created.fold_key() < reviewed.fold_key(), "the card exists before its review");
+        assert!(earlier.fold_key() < created.fold_key(), "and time still comes first");
     }
 
     #[test]
