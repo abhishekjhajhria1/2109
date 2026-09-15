@@ -187,7 +187,7 @@ function makeChrome() {
     },
   });
 
-  const log = { alarms: [], notifications: [], badges: [], menus: [], messages: [] };
+  const log = { alarms: [], notifications: [], badges: [], menus: [], messages: [], tabs: [] };
 
   return {
     listeners,
@@ -221,6 +221,7 @@ function makeChrome() {
       tabs: {
         query: async () => [{ id: 1, url: "https://example.test/a", title: "A" }],
         sendMessage: async (id, message) => log.messages.push({ id, message }),
+        create: ({ url }) => log.tabs.push(url),
       },
       storage: { local: { get: async () => ({}), set: async () => {} } },
     },
@@ -466,6 +467,37 @@ async function main() {
   check("no routine means no unprompted notification",
     chrome.log.notifications.length === 0,
     `${chrome.log.notifications.length} sent`);
+
+  // ---- what is fading, and the page that shows it ----
+  //
+  // The notification carries one sentence. Clicking it is the only thing that
+  // opens the list, and nothing here opens a tab on its own - a notification
+  // can be ignored and a tab arriving mid-task cannot (ADR-0035).
+
+  const fading = await send(chrome, { cmd: "fading" });
+  check("the worker answers what is fading", Array.isArray(fading),
+    JSON.stringify(fading));
+  check("and nothing is, on a log with no reviews in it", fading.length === 0,
+    `${fading.length} slipping`);
+
+  check("no tab was opened by anything so far", chrome.log.tabs.length === 0,
+    chrome.log.tabs.join(", "));
+
+  const [clicked] = chrome.listeners.notification ?? [];
+  check("a notification click listener registered at the top level",
+    typeof clicked === "function");
+
+  clicked("companion-1");
+  check("clicking the companion opens the page", chrome.log.tabs.length === 1,
+    chrome.log.tabs.join(", "));
+  check("and it is the fading page",
+    String(chrome.log.tabs[0]).endsWith("src/fading.html"),
+    String(chrome.log.tabs[0]));
+
+  clicked("something-else");
+  check("a notification that is not ours opens nothing",
+    chrome.log.tabs.length === 1,
+    chrome.log.tabs.join(", "));
 
   // ---- what you are preparing for ----
   //

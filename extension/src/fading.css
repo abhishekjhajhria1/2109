@@ -1,0 +1,125 @@
+/* What is fading — a full tab, not a popup.
+ *
+ * `popup.css` loads first and brings the tokens, the type stacks and the
+ * reduced-motion rule with it. This file changes two things and nothing else:
+ * the body, which `popup.css` pins to the popup's 372×560, and the handful of
+ * blocks that exist only here.
+ *
+ * ── Colour ──────────────────────────────────────────────────────────────────
+ *
+ * One hue, and it means one thing. Everything on this page is cooling by
+ * definition — that is the entire selection criterion — so `--t-cooling` marks
+ * the rows and nothing else on the page is coloured at all. A second hue would
+ * have to mean something, and there is no second thing to mean (ADR-0053).
+ *
+ * The recall figure is deliberately *not* tinted by band. `forgetting` answers
+ * a concept and a number; which band that number falls in is a judgement, and
+ * judgements are the core's. A surface inventing one would be the same mistake
+ * as a surface parsing the content bundle for itself.
+ *
+ * ── Size ────────────────────────────────────────────────────────────────────
+ *
+ * `min-height`, never `height`, and the headline wraps freely while row titles
+ * clip to one line — the design book's rule, so the page survives 85% and 200%
+ * text scale. A tab has no fixed size to design against and pretending it does
+ * is how a page breaks on the first machine that is not this one.
+ */
+
+body.page {
+  width: auto;
+  height: auto;
+  min-height: 100vh;
+  padding: 0;
+}
+
+body.page #app {
+  max-width: 41rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 6vw, 4.5rem) clamp(1.1rem, 4vw, 2rem) 4rem;
+}
+
+.fading-head {
+  font-family: var(--serif);
+  font-size: clamp(1.7rem, 4.6vw, 2.55rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.012em;
+  margin: 0 0 0.7rem;
+  max-width: 20ch;
+}
+
+.fading-sub {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0 0 2.4rem;
+  max-width: 48ch;
+}
+
+.fading-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule-soft);
+}
+
+.fading-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  min-height: 3.4rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+/* The one mark of colour, and it says "cooling" and nothing else. */
+.fading-pip {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t-cooling);
+  transform: translateY(-2px);
+}
+
+.fading-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.fading-title {
+  font-weight: 500;
+  font-size: 0.875rem;
+  /* One line. A row title that wraps turns a scannable list into a paragraph. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fading-note {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  margin-top: 1px;
+}
+
+/* Tabular, because these are numbers a reader compares down the column. */
+.fading-recall {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.fading-empty,
+.fading-fault {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  max-width: 48ch;
+  margin: 0;
+}
+
+.fading-fault {
+  color: var(--t-seen);
+}

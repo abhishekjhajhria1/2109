@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>What is fading</title>
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="fading.css" />
+  </head>
+  <body class="page">
+    <main id="app">
+      <!-- The headline is written by the page once the count is known, because
+           the count is the sentence. It is not a placeholder to be styled
+           around: an empty h1 that later fills would reflow the whole page. -->
+      <h1 id="headline" class="fading-head">&nbsp;</h1>
+      <p id="standfirst" class="fading-sub">&nbsp;</p>
+
+      <ul id="rows" class="fading-rows" aria-live="polite"></ul>
+
+      <p id="empty" class="fading-empty" hidden>
+        Nothing is slipping today. This page will have something to say when
+        something does.
+      </p>
+
+      <p id="fault" class="fading-fault" hidden></p>
+    </main>
+    <script src="fading.js" type="module"></script>
+  </body>
+</html>

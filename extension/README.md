@@ -29,6 +29,7 @@ is waiting.
 | `src/background.js` | The service worker. The only context that talks to the core. |
 | `src/content.js` | Runs in the page: extraction, the selection button, the toast. |
 | `src/popup.html/css/js` | Today, Map and Library, plus the glass navbar, and the two modes that cover them: Review and Workings. |
+| `src/fading.html/css/js` | What is fading, opened by clicking a companion notification. Reuses `popup.css` for tokens and type; adds only the blocks a full tab needs. |
 | `src/lib/db.js` | IndexedDB. A filing cabinet with no opinions. |
 | `src/lib/extract.js` | Readable-content heuristic and hashing. |
 | `src/lib/ulid.js` | Id minting. Happens here because it needs randomness. |

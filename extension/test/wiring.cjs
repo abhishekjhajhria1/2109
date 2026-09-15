@@ -157,48 +157,82 @@ check("storage permission held", granted.has("storage"));
 check("unlimitedStorage held for the op log", granted.has("unlimitedStorage"),
   "the log is append-only and never trimmed, so the default quota is a deadline");
 
-// --- every id the popup reaches for exists in the popup ---
+// --- every page's ids, controls and commands line up ---
 //
 // `document.getElementById` returns null for a typo, and null does not throw
 // until something touches it - usually three calls later, inside a handler,
 // with a message naming neither the id nor the file. This is the cheapest check
 // in the suite and it catches the most annoying class of bug in the popup.
+//
+// Every extension page, not only the popup. These were written against
+// `popup.*` by name, so the moment a second page existed it could reach a
+// missing id or send a command nobody handles and the suite would stay green.
 
-const popupHtml = fs.readFileSync(path.join(ROOT, manifest.action.default_popup), "utf8");
-const popupJs = files.find((f) => f.rel === "src/popup.js");
-const declaredIds = new Set([...popupHtml.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
-const askedIds = new Set([...popupJs.code.matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]));
-const missingIds = [...askedIds].filter((id) => !declaredIds.has(id));
+const pages = [
+  { name: "popup", html: manifest.action.default_popup, js: "src/popup.js" },
+  { name: "fading", html: "src/fading.html", js: "src/fading.js" },
+];
 
-check(`popup.js reaches ${askedIds.size} ids, all of which exist`, missingIds.length === 0,
-  missingIds.length ? `missing from popup.html: ${missingIds.join(", ")}` : "");
+const sent = new Set();
 
-// --- every command the popup sends has a handler ---
+for (const page of pages) {
+  const present = exists(page.html) && exists(page.js);
+  check(`${page.name}: page and script both exist`, present);
+  if (!present) continue;
+
+  const html = fs.readFileSync(path.join(ROOT, page.html), "utf8");
+  const js = files.find((f) => f.rel === page.js);
+
+  // A stylesheet or script the page names and nobody wrote. The browser
+  // resolves these relative to the page and fails silently on both.
+  const dir = path.posix.dirname(page.html);
+  for (const [, href] of html.matchAll(/<link\b[^>]*href="([^"]+)"/g)) {
+    check(`${page.name}: stylesheet exists: ${href}`, exists(path.posix.join(dir, href)));
+  }
+  for (const [, src] of html.matchAll(/<script\b[^>]*src="([^"]+)"/g)) {
+    check(`${page.name}: script exists: ${src}`, exists(path.posix.join(dir, src)));
+  }
+
+  const declaredIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  const askedIds = new Set([...js.code.matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]));
+  const missingIds = [...askedIds].filter((id) => !declaredIds.has(id));
+
+  check(`${page.name}.js reaches ${askedIds.size} ids, all of which exist`,
+    missingIds.length === 0,
+    missingIds.length ? `missing from ${page.html}: ${missingIds.join(", ")}` : "");
+
+  // --- every button with an id does something ---
+  //
+  // A control the markup declares and the code never reaches is not a bug the
+  // browser reports: it renders perfectly and does nothing when pressed. Three
+  // of them shipped that way once - the review overlay's Esc, its Done, and the
+  // card you tap to reveal - and all three passed the id check above, because
+  // the ids existed. Existing is not the same as being wired.
+
+  const buttonIds = [...html.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+  const inert = buttonIds.filter((id) => !js.code.includes(`"${id}"`));
+
+  check(`${page.name}: ${buttonIds.length} buttons with ids, all reached from ${page.js}`,
+    inert.length === 0,
+    inert.length ? `declared but never referenced: ${inert.join(", ")}` : "");
+
+  for (const [, cmd] of js.code.matchAll(/\bask\("([^"]+)"/g)) sent.add(cmd);
+}
+
+// --- every command any page sends has a handler ---
 //
 // An unknown command does not throw either: the worker replies with an error
 // object the caller has to remember to inspect. Better to fail here.
 
 const handlerBlock = worker.code.slice(worker.code.indexOf("const handlers = {"));
 const handled = new Set([...handlerBlock.matchAll(/^\s{2}async (\w+)\(/gm)].map((m) => m[1]));
-const sent = new Set([...popupJs.code.matchAll(/\bask\("([^"]+)"/g)].map((m) => m[1]));
 const unhandled = [...sent].filter((cmd) => !handled.has(cmd));
 
-check(`popup sends ${sent.size} commands, all of which are handled`, unhandled.length === 0,
+check(`the pages send ${sent.size} commands, all of which are handled`,
+  unhandled.length === 0,
   unhandled.length ? `no handler in the worker for: ${unhandled.join(", ")}` : "");
 
-// --- every button with an id does something ---
-//
-// A control the markup declares and the code never reaches is not a bug the
-// browser reports: it renders perfectly and does nothing when pressed. Three of
-// them shipped that way once - the review overlay's Esc, its Done, and the card
-// you tap to reveal - and all three passed the id check above, because the ids
-// existed. Existing is not the same as being wired.
-
-const buttonIds = [...popupHtml.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
-const inert = buttonIds.filter((id) => !popupJs.code.includes(`"${id}"`));
-
-check(`${buttonIds.length} buttons with ids, all reached from popup.js`, inert.length === 0,
-  inert.length ? `declared but never referenced: ${inert.join(", ")}` : "");
+const popupHtml = fs.readFileSync(path.join(ROOT, manifest.action.default_popup), "utf8");
 
 // --- anything that sets `display` also says how to hide itself ---
 //

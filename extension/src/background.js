@@ -265,9 +265,20 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   considerSpeaking().catch((error) => console.error("[constellation] nudge", error));
 });
 
+// A notification is a sentence, and a sentence is all it has room for. Clicking
+// it opens the list the sentence was summarising.
+//
+// A tab, and only on a click. Nothing here opens one by itself: a notification
+// can be swiped away and ignored, and a tab that appears while somebody is in
+// the middle of something cannot. ADR-0035 is explicit that the reliable end of
+// unasked-for pressure is notifications being turned off, after which none of
+// this works at all.
+//
+// `chrome.tabs.create` needs no `tabs` permission - see known-traps.
 chrome.notifications.onClicked.addListener((notificationId) => {
   if (!notificationId.startsWith("companion-")) return;
   chrome.notifications.clear(notificationId);
+  chrome.tabs.create({ url: chrome.runtime.getURL("src/fading.html") });
 });
 
 // The consented activity signal, and the only one this extension has: Chrome
@@ -301,6 +312,20 @@ const handlers = {
   async mapNodes() {
     const brain = await wake();
     return JSON.parse(brain.mapNodes(Date.now()));
+  },
+
+  /**
+   * What is slipping, worst first.
+   *
+   * The core has answered this since `forgetting` reached the boundary and no
+   * surface ever asked. It is the honest version of a nudge: not a streak that
+   * grows more frightening on a morning when nothing changed, but a list of
+   * things the reader actually knew and is actually losing, each with the
+   * recall the curve gives it. ADR-0035 - escalation is of specificity.
+   */
+  async fading() {
+    const brain = await wake();
+    return JSON.parse(brain.forgetting(Date.now()));
   },
 
   /**
