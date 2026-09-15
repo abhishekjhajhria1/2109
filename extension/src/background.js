@@ -133,7 +133,11 @@ async function save(extracted) {
     extracted.title,
     extracted.kind,
     extracted.contentHash,
-    extracted.words
+    extracted.words,
+    // Absent for anything that is not a video, and for a video whose page did
+    // not say. `undefined` reaches the core as `None`, which is the same op it
+    // would have written before this field existed. ADR-0066.
+    extracted.seconds ?? undefined
   );
 
   await record(brain, pending);

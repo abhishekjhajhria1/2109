@@ -1692,6 +1692,7 @@ mod tests {
                     content_hash: format!("hash-{n}"),
                     // 440 words is two minutes at the reading constant.
                     words: 440,
+                    seconds: None,
                 },
             )
         }
@@ -2242,6 +2243,7 @@ mod tests {
                 content_hash: "hash-long".into(),
                 // 8800 words is forty minutes.
                 words: 8_800,
+                seconds: None,
             },
         );
 
@@ -2326,6 +2328,7 @@ mod tests {
                 kind: CaptureKind::Video,
                 content_hash: "hash-v".into(),
                 words: 0,
+                seconds: None,
             },
         );
 

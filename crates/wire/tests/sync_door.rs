@@ -31,6 +31,7 @@ fn capture(n: u32) -> String {
         "article",
         &format!("hash-{n}"),
         600,
+        None,
     )
     .expect("a capture op builds")
 }

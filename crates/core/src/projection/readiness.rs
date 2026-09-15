@@ -382,6 +382,7 @@ mod tests {
             kind,
             content_hash: format!("hash-{n}"),
             words: 500,
+            seconds: None,
         }
     }
 

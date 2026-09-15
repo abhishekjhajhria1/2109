@@ -91,6 +91,21 @@ pub enum OpKind {
         /// time is derived from this rather than stored, so the words-per-minute
         /// constant stays tunable. See ADR-0006.
         words: u32,
+        /// How long the thing actually runs, in seconds.
+        ///
+        /// Present for a video and absent for everything else, because a video
+        /// is the one kind whose true length is on the page and was never
+        /// carried. `words` on a lecture is its description and channel name,
+        /// so deriving a reading time from it files forty-five minutes as six -
+        /// and the inbox's waiting total is wrong by hours without anything
+        /// failing.
+        ///
+        /// Seconds rather than minutes: a ninety second video is a real thing,
+        /// and rounding at capture time would throw away a fact to save four
+        /// bits. Absent rather than `null`, so an article saved after this field
+        /// existed is byte-identical to one saved before it. ADR-0066.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        seconds: Option<u32>,
     },
     /// A capture moved through the queue.
     CaptureTriaged {
@@ -98,6 +113,36 @@ pub enum OpKind {
         capture: CaptureId,
         /// Where it moved to.
         state: TriageState,
+    },
+    /// The reader asked to be brought back to this capture at a given time.
+    ///
+    /// One per capture. Setting it again moves it, because the log is ordered
+    /// and the last one wins - so there is no state to reconcile and no
+    /// reminder id to invent.
+    ///
+    /// **It names a capture, never a bare url.** Reminding somebody about a page
+    /// they never saved would put that page's address and title into the log
+    /// through a second door, and the capture flow is deliberately the only one.
+    ///
+    /// **Firing is not an op.** That a reminder came due is delivery, and lives
+    /// in the surface's own storage beside the "already spoke today" flag, for
+    /// the reason written next to that one: a log that fills with scheduling
+    /// exhaust stops being a log anybody reads. What belongs here is the intent,
+    /// which is a fact about the reader. ADR-0066.
+    ReminderSet {
+        /// What to come back to.
+        capture: CaptureId,
+        /// When the reader asked to be brought back.
+        at: Timestamp,
+    },
+    /// The reader no longer wants to be brought back to this capture.
+    ///
+    /// A later fact rather than an erasure, because nothing is ever removed
+    /// from the log (ADR-0001). Clearing a capture that has no reminder is not
+    /// an error - it is a statement that ends up true either way.
+    ReminderCleared {
+        /// What to stop asking about.
+        capture: CaptureId,
     },
     /// A range inside a capture was marked.
     HighlightAdded {
@@ -489,7 +534,14 @@ impl OpKind {
     /// and decide which projections should care. See ADR-0007.
     pub fn category(&self) -> Category {
         match self {
-            OpKind::CaptureSaved { .. } | OpKind::CaptureTriaged { .. } => Category::Capture,
+            // A reminder is about one saved thing and means nothing without it,
+            // so it files with captures rather than with `Intent` - which is
+            // what the reader is preparing for, at the scale of an exam, and
+            // not which page they want back on Thursday.
+            OpKind::CaptureSaved { .. }
+            | OpKind::CaptureTriaged { .. }
+            | OpKind::ReminderSet { .. }
+            | OpKind::ReminderCleared { .. } => Category::Capture,
 
             OpKind::HighlightAdded { .. } | OpKind::HighlightRemoved { .. } => {
                 Category::Annotation

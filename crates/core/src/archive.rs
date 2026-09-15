@@ -227,6 +227,7 @@ mod tests {
                 kind: CaptureKind::Article,
                 content_hash: format!("hash-{n}"),
                 words: 400,
+                seconds: None,
             },
         )
         .commit(Seq::new(n))

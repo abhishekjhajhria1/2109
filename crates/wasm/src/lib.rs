@@ -390,6 +390,7 @@ pub fn capture_saved_op(
     kind: &str,
     content_hash: &str,
     words: u32,
+    seconds: Option<u32>,
 ) -> Result<String, String> {
     brain_wire::capture_saved_op(
         op_id,
@@ -400,7 +401,29 @@ pub fn capture_saved_op(
         kind,
         content_hash,
         words,
+        seconds,
     )
+}
+
+/// Builds the op of the same name. See `brain_wire::reminder_set_op`.
+#[wasm_bindgen(js_name = reminderSetOp)]
+pub fn reminder_set_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+    remind_at_ms: f64,
+) -> Result<String, String> {
+    brain_wire::reminder_set_op(op_id, at_ms, capture_id, remind_at_ms)
+}
+
+/// Builds the op of the same name. See `brain_wire::reminder_cleared_op`.
+#[wasm_bindgen(js_name = reminderClearedOp)]
+pub fn reminder_cleared_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+) -> Result<String, String> {
+    brain_wire::reminder_cleared_op(op_id, at_ms, capture_id)
 }
 
 /// Builds the op of the same name. See `brain_wire::card_reviewed_op`.
@@ -557,6 +580,7 @@ mod tests {
             "article",
             &format!("hash-{n}"),
             440,
+            None,
         )
         .expect("builds")
     }
@@ -963,9 +987,18 @@ mod tests {
 
     #[test]
     fn an_unknown_capture_kind_is_named_in_the_error() {
-        let error =
-            capture_saved_op("op-1", 0.0, "cap-1", "https://x.test", "T", "podcast", "h", 100)
-                .expect_err("unknown kind");
+        let error = capture_saved_op(
+            "op-1",
+            0.0,
+            "cap-1",
+            "https://x.test",
+            "T",
+            "podcast",
+            "h",
+            100,
+            None,
+        )
+        .expect_err("unknown kind");
         assert!(error.contains("podcast"), "the error should name the bad value");
     }
 

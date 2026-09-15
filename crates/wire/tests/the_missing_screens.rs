@@ -286,6 +286,7 @@ fn the_library_answers_all_three_states() {
             "article",
             &format!("hash-{n}"),
             600,
+            None,
         )
         .expect("a capture op");
         record(&mut session, &op);
@@ -328,6 +329,7 @@ fn the_counts_and_the_lists_are_the_same_answer() {
             "article",
             &format!("hash-{n}"),
             600,
+            None,
         )
         .expect("a capture op");
         record(&mut session, &op);
@@ -487,6 +489,7 @@ fn what_is_already_saved_is_askable_from_a_hash_alone() {
             "article",
             "shared-hash",
             800,
+            None,
         )
         .expect("op"),
     );

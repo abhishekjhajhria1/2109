@@ -69,6 +69,10 @@ jobs:
       # it is a classic script, so nothing has to be compiled to execute it.
       - name: Page
         run: node extension/test/page.cjs
+      # Arithmetic a reader is shown: this number becomes the inbox's waiting
+      # total, so every branch of it is checked.
+      - name: Duration
+        run: node extension/test/duration.cjs
 
       # The two tests that actually run the extension need the core built, and
       # for want of that neither had ever run in CI. On 15 Sep 2026 that gap was

@@ -3327,6 +3327,7 @@ mod tests {
             kind: CaptureKind::Article,
             content_hash: format!("hash-{n}"),
             words: 440,
+            seconds: None,
         }
     }
 

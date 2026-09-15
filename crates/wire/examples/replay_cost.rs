@@ -77,6 +77,7 @@ fn stored_titled(n: usize, shared: bool) -> String {
             "article",
             &format!("hash-{i}"),
             440,
+            None,
         )
         .expect("op");
         brain_wire::append(&mut session, &op).expect("appends");

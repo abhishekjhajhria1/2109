@@ -50,6 +50,7 @@ fn ops_for(n: usize, shared: bool) -> Vec<brain_core::op::Op> {
             "article",
             &format!("hash-{i}"),
             440,
+            None,
         )
         .expect("op");
         brain_wire::append(&mut session, &op).expect("appends");

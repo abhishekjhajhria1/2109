@@ -41,8 +41,15 @@ pub struct Item {
     pub saved_at: Timestamp,
     /// Length of the extracted content, in words. Zero when unmeasured.
     pub words: u32,
+    /// How long it actually runs, in seconds. Present for a video (ADR-0066).
+    pub seconds: Option<u32>,
     /// Live highlights inside it.
     pub highlights: BTreeSet<HighlightId>,
+    /// When the reader asked to be brought back to this, if they ever did.
+    ///
+    /// One per item: setting it again moves it, and clearing puts it back to
+    /// `None`. The log is ordered, so the last op wins with nothing to merge.
+    pub remind_at: Option<Timestamp>,
 }
 
 impl Item {
@@ -54,6 +61,14 @@ impl Item {
     /// estimate is worse than an absent one, because it silently corrupts the
     /// queue total.
     pub fn minutes(&self) -> Option<u32> {
+        // A real running time beats a derived one. `words` on a video page is
+        // its description and channel name, so reading-time arithmetic files a
+        // forty-five minute lecture as six - and the backlog total, which
+        // exists because a count of unread items tells nobody anything, is then
+        // wrong by hours without anything failing. ADR-0066.
+        if let Some(seconds) = self.seconds {
+            return Some(seconds.div_ceil(60).max(1));
+        }
         (self.words > 0).then(|| self.words.div_ceil(WORDS_PER_MINUTE).max(1))
     }
 
@@ -110,7 +125,15 @@ pub struct Library {
 impl Projection for Library {
     fn apply(&mut self, op: &Op) {
         match &op.kind {
-            OpKind::CaptureSaved { capture, url, title, kind, content_hash, words } => {
+            OpKind::CaptureSaved {
+                capture,
+                url,
+                title,
+                kind,
+                content_hash,
+                words,
+                seconds,
+            } => {
                 // Captures are immutable, so a repeat save of the same id keeps
                 // the first. Re-saving is not editing.
                 if self.items.contains_key(capture) {
@@ -132,7 +155,9 @@ impl Projection for Library {
                         state: TriageState::Inbox,
                         saved_at: op.at,
                         words: *words,
+                        seconds: *seconds,
                         highlights: BTreeSet::new(),
+                        remind_at: None,
                     },
                 );
             }
@@ -140,6 +165,21 @@ impl Projection for Library {
             OpKind::CaptureTriaged { capture, state } => {
                 if let Some(item) = self.items.get_mut(capture) {
                     item.state = *state;
+                }
+            }
+
+            // Both are no-ops on a capture that does not exist. A reminder for
+            // something unsaved is not a thing this schema can express, and
+            // clearing one that was never set ends up true either way.
+            OpKind::ReminderSet { capture, at } => {
+                if let Some(item) = self.items.get_mut(capture) {
+                    item.remind_at = Some(*at);
+                }
+            }
+
+            OpKind::ReminderCleared { capture } => {
+                if let Some(item) = self.items.get_mut(capture) {
+                    item.remind_at = None;
                 }
             }
 
@@ -330,6 +370,7 @@ mod tests {
             kind: CaptureKind::Article,
             content_hash: format!("hash-{n}"),
             words,
+            seconds: None,
         }
     }
 
@@ -370,6 +411,107 @@ mod tests {
         assert_eq!(library.item(&CaptureId::new("cap-1")).unwrap().minutes(), Some(2));
         assert_eq!(library.item(&CaptureId::new("cap-2")).unwrap().minutes(), Some(3));
         assert_eq!(library.item(&CaptureId::new("cap-3")).unwrap().minutes(), Some(1));
+    }
+
+    #[test]
+    fn a_video_is_as_long_as_it_runs_not_as_long_as_its_description() {
+        // The failure this exists to stop: a lecture whose page carries 1,320
+        // words of description and comments is 45 minutes of watching and six
+        // minutes of reading, and before ADR-0066 the library said six.
+        let lecture = OpKind::CaptureSaved {
+            capture: CaptureId::new("cap-video"),
+            url: "https://example.test/watch".into(),
+            title: "A lecture".into(),
+            kind: CaptureKind::Video,
+            content_hash: "hash-video".into(),
+            words: 1_320,
+            seconds: Some(45 * 60),
+        };
+
+        let library = Ops::default().push(0, lecture).library();
+        assert_eq!(library.item(&CaptureId::new("cap-video")).unwrap().minutes(), Some(45));
+    }
+
+    #[test]
+    fn a_running_time_rounds_up_with_the_same_one_minute_floor() {
+        let clip = |n: u64, seconds: u32| OpKind::CaptureSaved {
+            capture: CaptureId::new(format!("cap-{n}")),
+            url: format!("https://example.test/{n}"),
+            title: format!("Clip {n}"),
+            kind: CaptureKind::Video,
+            content_hash: format!("hash-{n}"),
+            words: 0,
+            seconds: Some(seconds),
+        };
+
+        let library = Ops::default()
+            .push(0, clip(1, 120)) // exactly 2 minutes
+            .push(0, clip(2, 121)) // 3 minutes, rounded up
+            .push(0, clip(3, 4)) // floored at 1, because it is not nothing
+            .library();
+
+        assert_eq!(library.item(&CaptureId::new("cap-1")).unwrap().minutes(), Some(2));
+        assert_eq!(library.item(&CaptureId::new("cap-2")).unwrap().minutes(), Some(3));
+        assert_eq!(library.item(&CaptureId::new("cap-3")).unwrap().minutes(), Some(1));
+    }
+
+    #[test]
+    fn a_video_whose_page_did_not_say_falls_back_to_what_it_always_did() {
+        // An absent duration has to behave exactly as it did before the field
+        // existed, or every video saved by an older build changes length.
+        let library = Ops::default().push(0, saved(1, 440)).library();
+        assert_eq!(library.item(&CaptureId::new("cap-1")).unwrap().minutes(), Some(2));
+    }
+
+    #[test]
+    fn a_reminder_is_set_moved_and_cleared() {
+        let capture = CaptureId::new("cap-1");
+        let at = |ms: i64| Timestamp::from_millis(ms);
+
+        let library = Ops::default().push(0, saved(1, 440)).library();
+        assert_eq!(library.item(&capture).unwrap().remind_at, None, "none until asked for");
+
+        let library = Ops::default()
+            .push(0, saved(1, 440))
+            .push(1, OpKind::ReminderSet { capture: capture.clone(), at: at(9_000) })
+            .library();
+        assert_eq!(library.item(&capture).unwrap().remind_at, Some(at(9_000)));
+
+        // Setting it again moves it. The log is ordered, so the last one wins
+        // and there is nothing to reconcile - which is why there is no id.
+        let library = Ops::default()
+            .push(0, saved(1, 440))
+            .push(1, OpKind::ReminderSet { capture: capture.clone(), at: at(9_000) })
+            .push(2, OpKind::ReminderSet { capture: capture.clone(), at: at(20_000) })
+            .library();
+        assert_eq!(library.item(&capture).unwrap().remind_at, Some(at(20_000)));
+
+        let library = Ops::default()
+            .push(0, saved(1, 440))
+            .push(1, OpKind::ReminderSet { capture: capture.clone(), at: at(9_000) })
+            .push(2, OpKind::ReminderCleared { capture: capture.clone() })
+            .library();
+        assert_eq!(library.item(&capture).unwrap().remind_at, None, "clearing is a later fact");
+    }
+
+    #[test]
+    fn a_reminder_for_something_unsaved_changes_nothing() {
+        // Not an error, and not a stored orphan waiting for a capture that may
+        // never arrive. The schema cannot express a reminder without a capture.
+        let library = Ops::default()
+            .push(0, saved(1, 440))
+            .push(
+                1,
+                OpKind::ReminderSet {
+                    capture: CaptureId::new("cap-never"),
+                    at: Timestamp::from_millis(9_000),
+                },
+            )
+            .push(2, OpKind::ReminderCleared { capture: CaptureId::new("cap-never") })
+            .library();
+
+        assert_eq!(library.inbox().len(), 1);
+        assert_eq!(library.item(&CaptureId::new("cap-never")), None);
     }
 
     #[test]
@@ -476,6 +618,7 @@ mod tests {
             kind: CaptureKind::Article,
             content_hash: "shared-hash".into(),
             words: 800,
+            seconds: None,
         };
         let library = Ops::default()
             .push(0, same_content(1, "https://a.test/x?utm=news"))
@@ -502,6 +645,7 @@ mod tests {
             kind: CaptureKind::Article,
             content_hash: "shared-hash".into(),
             words: 800,
+            seconds: None,
         };
 
         let library = Ops::default()

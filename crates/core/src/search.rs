@@ -723,6 +723,7 @@ mod tests {
                 kind: CaptureKind::Article,
                 content_hash: id.into(),
                 words: 500,
+                seconds: None,
             })
         }
 

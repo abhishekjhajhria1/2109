@@ -108,12 +108,88 @@ export async function hash(text) {
 }
 
 /**
+ * An ISO 8601 duration, in seconds. `PT1H2M10S` is 3730.
+ *
+ * The form schema.org uses, which is what every video page publishes. Only the
+ * hour/minute/second part is read: a video measured in days is not a video, and
+ * a `P3D` reaching the log as 259200 would be a worse answer than none.
+ */
+export function isoSeconds(value) {
+  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(String(value).trim());
+  if (!m || (!m[1] && !m[2] && !m[3])) return null;
+  const total =
+    Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Math.round(Number(m[3] ?? 0));
+  return total > 0 ? total : null;
+}
+
+/**
+ * How long a video runs, in seconds, or `null` when the page does not say.
+ *
+ * Four places, in order of how much they can be trusted:
+ *
+ * 1. `<meta itemprop="duration">` and `og:video:duration` - what the publisher
+ *    declared, and the only one that is correct before the player has loaded.
+ * 2. JSON-LD `VideoObject.duration` - the same claim, in the other format
+ *    everybody uses.
+ * 3. A `<video>` element's own `duration` - true when present, but it is `NaN`
+ *    until metadata arrives and `Infinity` for a live stream, so both are
+ *    refused rather than rounded into a number.
+ *
+ * **`null` is a perfectly good answer.** The field is optional precisely so that
+ * a page which does not say produces exactly the behaviour it did before it
+ * existed, rather than a guess (ADR-0066).
+ *
+ * Exported, with `isoSeconds`, so `test/duration.cjs` can reach them. Faking a
+ * whole document well enough to drive `extract` would be testing the fake; these
+ * two are where the parsing actually lives and where it can actually be wrong.
+ */
+export function findSeconds(doc) {
+  for (const selector of [
+    'meta[itemprop="duration"]',
+    'meta[property="og:video:duration"]',
+    'meta[property="video:duration"]',
+  ]) {
+    const raw = doc.querySelector(selector)?.getAttribute("content");
+    if (!raw) continue;
+    // og:video:duration is plain seconds; itemprop is ISO 8601.
+    const seconds = /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : isoSeconds(raw);
+    if (seconds) return seconds;
+  }
+
+  for (const tag of doc.querySelectorAll('script[type="application/ld+json"]')) {
+    let data;
+    try {
+      data = JSON.parse(tag.textContent || "");
+    } catch {
+      // A page with malformed JSON-LD is not a page worth failing a save over.
+      continue;
+    }
+    for (const node of Array.isArray(data) ? data : [data]) {
+      const seconds = node?.duration ? isoSeconds(node.duration) : null;
+      if (seconds) return seconds;
+    }
+  }
+
+  const element = doc.querySelector("video");
+  const live = element?.duration;
+  if (typeof live === "number" && Number.isFinite(live) && live > 0) {
+    return Math.round(live);
+  }
+
+  return null;
+}
+
+/**
  * Extracts what is worth saving from a document.
  *
- * Returns `{ title, url, kind, text, words, contentHash }`. The hash is of the
- * extracted text rather than the raw HTML, so the same article reached through
- * a newsletter link, a share link and a search result hashes identically - which
- * is what makes duplicate detection work at all.
+ * Returns `{ title, url, kind, text, words, seconds, contentHash }`. The hash is
+ * of the extracted text rather than the raw HTML, so the same article reached
+ * through a newsletter link, a share link and a search result hashes identically
+ * - which is what makes duplicate detection work at all.
+ *
+ * `seconds` is present only for a video, and only when the page said. A reading
+ * time derived from a video page's words is a number about its description, not
+ * about the video - see ADR-0066.
  */
 export async function extract(doc = document, href = location.href) {
   const url = new URL(href);
@@ -128,6 +204,7 @@ export async function extract(doc = document, href = location.href) {
     kind,
     text,
     words: countWords(text),
+    seconds: kind === "video" ? findSeconds(doc) : null,
     contentHash: await hash(text || href),
   };
 }

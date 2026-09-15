@@ -209,6 +209,15 @@ pub const STEPS: &[Step] = &[
                  (ADR-0057); and AdaptingAllowed, the switch for the plan's \
                  adaptations (ADR-0056)",
     },
+    Step {
+        from: 8,
+        to: 9,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "CaptureSaved gained optional seconds, so a video carries its real length \
+                 instead of a reading time derived from its description; and ReminderSet \
+                 and ReminderCleared, one per capture (ADR-0066)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

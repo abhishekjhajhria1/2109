@@ -872,6 +872,7 @@ pub fn duplicates_of_hash(session: &Session, content_hash: &str) -> Result<Strin
             highlights: item.highlights.len(),
             saved_at: item.saved_at.as_millis(),
             state: temperature_name(item.temperature()).to_owned(),
+            remind_at: item.remind_at.map(|at| at.as_millis()),
         })
         .collect();
     encode(&items)
@@ -891,6 +892,7 @@ pub fn inbox(session: &Session) -> Result<String, String> {
             highlights: item.highlights.len(),
             saved_at: item.saved_at.as_millis(),
             state: temperature_name(item.temperature()).to_owned(),
+            remind_at: item.remind_at.map(|at| at.as_millis()),
         })
         .collect();
 
@@ -923,6 +925,7 @@ pub fn library(session: &Session) -> Result<String, String> {
                 highlights: item.highlights.len(),
                 saved_at: item.saved_at.as_millis(),
                 state: temperature_name(item.temperature()).to_owned(),
+                remind_at: item.remind_at.map(|at| at.as_millis()),
             })
             .collect()
     };
@@ -1908,6 +1911,10 @@ pub fn capture_saved_op(
     kind: &str,
     content_hash: &str,
     words: u32,
+    // How long it runs, for a video. `None` for everything else, and `None` for
+    // a video whose page did not say - in which case the behaviour is exactly
+    // what it was before the field existed. ADR-0066.
+    seconds: Option<u32>,
 ) -> Result<String, String> {
     let kind = match kind {
         "article" => CaptureKind::Article,
@@ -1932,6 +1939,7 @@ pub fn capture_saved_op(
             kind,
             content_hash: content_hash.to_owned(),
             words,
+            seconds,
         },
     );
 
@@ -2394,6 +2402,48 @@ fn decode(op_json: &str) -> Result<serde_json::Value, String> {
 /// wrong in a way nothing catches until a temperature is quietly wrong months
 /// later. A page can only ever record *read it, here*, so neither is a
 /// parameter - see ADR-0013.
+/// Builds the op recording that the reader wants this capture back at a time.
+///
+/// One per capture: calling it again for the same capture moves the reminder,
+/// because the log is ordered and the last op wins. `at_ms` is a wall-clock
+/// instant the surface computed, not an offset - the core holds no clock, and
+/// "in three hours" is a question only the surface can answer. ADR-0066.
+pub fn reminder_set_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+    remind_at_ms: f64,
+) -> Result<String, String> {
+    let op = PendingOp::new(
+        OpId::new(op_id),
+        Timestamp::from_millis(at_ms as i64),
+        OpKind::ReminderSet {
+            capture: CaptureId::new(capture_id),
+            at: Timestamp::from_millis(remind_at_ms as i64),
+        },
+    );
+
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
+/// Builds the op recording that the reader no longer wants this one back.
+///
+/// A later fact, never an erasure. Clearing a capture that has no reminder is
+/// not an error; it is a statement that ends up true either way. ADR-0066.
+pub fn reminder_cleared_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+) -> Result<String, String> {
+    let op = PendingOp::new(
+        OpId::new(op_id),
+        Timestamp::from_millis(at_ms as i64),
+        OpKind::ReminderCleared { capture: CaptureId::new(capture_id) },
+    );
+
+    serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
+}
+
 pub fn concept_read_op(op_id: &str, at_ms: f64, concept: &str) -> Result<String, String> {
     let op = PendingOp::new(
         OpId::new(op_id),
@@ -2876,6 +2926,13 @@ struct ItemDto {
     /// It travels here because three surfaces draw this row, and the one that
     /// invented the rule locally drew it a different colour from the other two.
     state: String,
+    /// When the reader asked to be brought back to this, in epoch milliseconds.
+    ///
+    /// Absent when they never did, which is almost every row - so it is omitted
+    /// rather than sent as null, and a surface written before reminders existed
+    /// sees exactly the object it saw before. ADR-0066.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    remind_at: Option<i64>,
 }
 
 /// One concept on the map.
