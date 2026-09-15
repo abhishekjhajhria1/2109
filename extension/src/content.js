@@ -34,6 +34,36 @@ function ask(message) {
 const DARK = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
 
 /** The token set, twice, because the page cannot give us custom properties. */
+/**
+ * Whether the reader has asked their system for less movement.
+ *
+ * Read at each use rather than once at load. A content script outlives the
+ * setting by hours, and somebody who turns Reduce Motion on should not have to
+ * reload every open tab before anything obeys them.
+ */
+function stillness() {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+}
+
+/**
+ * A focus ring for a button drawn with inline styles.
+ *
+ * Both buttons here are `border: 0; background: transparent`, so a keyboard
+ * user who tabs onto one has no idea where they are. A stylesheet would say
+ * `:focus-visible`; a content script cannot ship one into the page, so the
+ * pseudo-class is asked for directly. It is the pseudo-class rather than plain
+ * focus because a ring after a mouse click is noise - the same distinction
+ * popup.css makes with its fifteen `:focus-visible` rules.
+ */
+function ringed(button, colour) {
+  const ring = (on) => {
+    button.style.outline = on ? `2px solid ${colour}` : "none";
+    button.style.outlineOffset = on ? "2px" : "0";
+  };
+  button.addEventListener("focus", () => ring(button.matches(":focus-visible")));
+  button.addEventListener("blur", () => ring(false));
+}
+
 function skin() {
   return DARK()
     ? {
@@ -99,6 +129,7 @@ const GLYPH = {
 function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
   document.getElementById(TOAST_ID)?.remove();
   const s = skin();
+  const still = stillness();
 
   const el = document.createElement("div");
   el.id = TOAST_ID;
@@ -120,9 +151,15 @@ function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
     boxShadow: s.lift,
     backdropFilter: "blur(24px) saturate(180%)",
     WebkitBackdropFilter: "blur(24px) saturate(180%)",
-    opacity: "0",
-    transform: "translateY(10px)",
-    transition: "opacity 160ms cubic-bezier(.32,.72,0,1), transform 160ms cubic-bezier(.32,.72,0,1)",
+    // Reduced motion loses the travel and nothing else: the toast still
+    // appears, still says the same thing, and still holds for as long. Making
+    // it *faster* would be the wrong answer - there would be movement, just
+    // movement nobody asked for at a speed nobody can read.
+    opacity: still ? "1" : "0",
+    transform: still ? "none" : "translateY(10px)",
+    transition: still
+      ? "none"
+      : "opacity 160ms cubic-bezier(.32,.72,0,1), transform 160ms cubic-bezier(.32,.72,0,1)",
   });
 
   el.appendChild(tileEl(tone === "ok" ? s.seen : s.cooling, GLYPH[glyph] ?? GLYPH.saved, s.ground));
@@ -158,6 +195,7 @@ function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
       cursor: "pointer",
       padding: "4px 2px",
     });
+    ringed(button, s.seen);
     button.addEventListener("mouseenter", () => (button.style.color = s.ink));
     button.addEventListener("mouseleave", () => (button.style.color = s.soft));
     button.addEventListener("click", async () => {
@@ -172,15 +210,23 @@ function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
   }
 
   document.documentElement.appendChild(el);
-  requestAnimationFrame(() => {
-    el.style.opacity = "1";
-    el.style.transform = "translateY(0)";
-  });
+  if (!still) {
+    requestAnimationFrame(() => {
+      el.style.opacity = "1";
+      el.style.transform = "translateY(0)";
+    });
+  }
 
   setTimeout(() => {
     if (!el.isConnected) return;
+    if (still) {
+      el.remove();
+      return;
+    }
     el.style.opacity = "0";
     el.style.transform = "translateY(10px)";
+    // Matches the transition above with a frame to spare, so the node leaves
+    // after the fade rather than during it.
     setTimeout(() => el.remove(), 200);
   }, dismissAt);
 }
@@ -336,6 +382,7 @@ function showButton(rect) {
     `<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:currentColor;` +
     `stroke-width:2;stroke-linecap:round"><path d="M12 6v12"/><path d="M6 12h12"/></svg>`;
   send.appendChild(document.createTextNode("Send to brain"));
+  ringed(send, s.seen);
 
   // mousedown, not click: clicking would first collapse the selection we are
   // trying to save.

@@ -40,6 +40,7 @@ is waiting.
 | `test/preview.cjs` | Builds a design gallery from the real stylesheet, so it cannot drift. |
 | `test/cost.cjs` | What the core costs to run. Not in CI; run it when you change a fold. |
 | `test/worker.cjs` | Runs `background.js` for real, against a fake `chrome` and a fake IndexedDB. |
+| `test/page.cjs` | Runs `content.js` for real against a fake DOM: the toast, the selection button, Reduce Motion and focus rings. |
 | `test/vendor.cjs` | Holds your built `vendor/` bundle to the core's public API. Nothing rebuilds it for you; this says when it has drifted. Skips if it is absent. |
 
 ## Build and run

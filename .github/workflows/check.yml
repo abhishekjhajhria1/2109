@@ -65,6 +65,10 @@ jobs:
         run: node extension/test/wiring.cjs
       - name: Palette
         run: node extension/test/palette.cjs
+      # Runs content.js under `vm` against a hand-rolled DOM. No build either:
+      # it is a classic script, so nothing has to be compiled to execute it.
+      - name: Page
+        run: node extension/test/page.cjs
 
       # The two tests that actually run the extension need the core built, and
       # for want of that neither had ever run in CI. On 15 Sep 2026 that gap was
