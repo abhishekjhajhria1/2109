@@ -541,6 +541,35 @@ button.row:focus-visible {
   outline-offset: -2px;
 }
 
+/* One of the three times a reminder can be set for.
+ *
+ * Text rather than a glyph, because a picture cannot say "Tomorrow" and this
+ * control has to say exactly what it sets (ADR-0044). They replace the row's
+ * three buttons while the choice is open, so the width they take is the width
+ * those gave up - a 372px popup has nowhere to float a menu, and one covering
+ * the row it is about is one the reader cannot check themselves against.
+ */
+.when {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-sunk);
+  color: var(--ink-soft);
+  font: 500 11.5px var(--sans);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+.when:hover {
+  color: var(--ink);
+}
+.when:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
 .triage svg {
   width: 16px;
   height: 16px;

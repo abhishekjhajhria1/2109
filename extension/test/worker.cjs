@@ -196,11 +196,25 @@ function makeChrome() {
       runtime: {
         onMessage: on("message"),
         onInstalled: on("installed"),
+        // Fires when the browser starts with the extension already installed,
+        // which is the case where alarms exist but a reinstall has not happened.
+        onStartup: on("startup"),
         getURL: (rel) => `chrome-extension://fake/${rel}`,
         lastError: null,
       },
       alarms: {
-        create: (name, options) => log.alarms.push({ name, options }),
+        // Chrome replaces an alarm of the same name rather than adding a second,
+        // and the reminder code depends on that being true.
+        create: (name, options) => {
+          const at = log.alarms.findIndex((a) => a.name === name);
+          if (at >= 0) log.alarms.splice(at, 1);
+          log.alarms.push({ name, options });
+        },
+        clear: async (name) => {
+          const at = log.alarms.findIndex((a) => a.name === name);
+          if (at >= 0) log.alarms.splice(at, 1);
+          return at >= 0;
+        },
         onAlarm: on("alarm"),
       },
       idle: { onStateChanged: on("idle") },
@@ -498,6 +512,58 @@ async function main() {
   check("a notification that is not ours opens nothing",
     chrome.log.tabs.length === 1,
     chrome.log.tabs.join(", "));
+
+  // ---- asking to be brought back to something ----
+  //
+  // The intent is an op; the alarm is delivery. One alarm per reminder rather
+  // than a sweep, because a reminder for three o'clock that arrives at three
+  // twenty-nine is a reminder that was wrong. ADR-0066.
+
+  const target = (await send(chrome, { cmd: "inbox" }))[0];
+  check("there is something saved to be reminded about", typeof target?.id === "string",
+    JSON.stringify(target));
+  check("and nothing is asking for it yet", target.remind_at === undefined,
+    String(target.remind_at));
+
+  const soon = Date.now() + 3_600_000;
+  await send(chrome, { cmd: "setReminder", capture: target.id, atMs: soon });
+
+  const reminded = (await send(chrome, { cmd: "inbox" })).find((i) => i.id === target.id);
+  check("setting one reaches the library", reminded.remind_at === soon,
+    String(reminded.remind_at));
+
+  const armed = chrome.log.alarms.filter((a) => a.name.startsWith("reminder-"));
+  check("and arms exactly one alarm", armed.length === 1,
+    chrome.log.alarms.map((a) => a.name).join(", "));
+  check("for the moment it was asked for", armed[0].options.when === soon,
+    JSON.stringify(armed[0].options));
+
+  // Moving it must not leave the old one behind, or a reader who pushed
+  // something to Friday hears about it on Tuesday as well.
+  const later = soon + 86_400_000;
+  await send(chrome, { cmd: "setReminder", capture: target.id, atMs: later });
+
+  const moved = chrome.log.alarms.filter((a) => a.name.startsWith("reminder-"));
+  check("moving it leaves one alarm, not two", moved.length === 1,
+    moved.map((a) => JSON.stringify(a.options)).join(", "));
+  check("at the new time", moved[0].options.when === later, JSON.stringify(moved[0].options));
+
+  const afterMove = (await send(chrome, { cmd: "inbox" })).find((i) => i.id === target.id);
+  check("and the library agrees", afterMove.remind_at === later, String(afterMove.remind_at));
+
+  await send(chrome, { cmd: "clearReminder", capture: target.id });
+
+  const cleared = (await send(chrome, { cmd: "inbox" })).find((i) => i.id === target.id);
+  check("clearing it takes it off the item", cleared.remind_at === undefined,
+    String(cleared.remind_at));
+  check("and disarms the alarm",
+    chrome.log.alarms.filter((a) => a.name.startsWith("reminder-")).length === 0,
+    chrome.log.alarms.map((a) => a.name).join(", "));
+
+  // The whole point of an append-only log: clearing did not erase the asking.
+  const history = await send(chrome, { cmd: "diagnostics" });
+  check("and none of it was erased from the log", history.opsStored >= 8,
+    `${history.opsStored} ops`);
 
   // ---- what you are preparing for ----
   //

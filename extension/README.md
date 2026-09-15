@@ -33,6 +33,7 @@ is waiting.
 | `src/lib/db.js` | IndexedDB. A filing cabinet with no opinions. |
 | `src/lib/extract.js` | Readable-content heuristic and hashing. |
 | `src/lib/ulid.js` | Id minting. Happens here because it needs randomness. |
+| `src/lib/when.js` | When "tonight" and the rest are. Pure, and `now` is an argument, so the awkward hours are testable. |
 | `icons/` | Generated. Run `node tools/make-icons.cjs`; do not hand-edit. |
 | `tools/make-icons.cjs` | Draws the icons. `chrome.notifications` needs one or the companion is mute. |
 | `vendor/brain/` | Built WASM. Regenerate it; do not edit it. Built from `crates/wasm`, an adapter over `crates/wire`. |
@@ -43,6 +44,7 @@ is waiting.
 | `test/worker.cjs` | Runs `background.js` for real, against a fake `chrome` and a fake IndexedDB. |
 | `test/page.cjs` | Runs `content.js` for real against a fake DOM: the toast, the selection button, Reduce Motion and focus rings. |
 | `test/duration.cjs` | How long a video runs, read off a page. The number that becomes the inbox's waiting total. |
+| `test/when.cjs` | When tonight, tomorrow and the weekend are, at every hour of a week. |
 | `test/vendor.cjs` | Holds your built `vendor/` bundle to the core's public API. Nothing rebuilds it for you; this says when it has drifted. Skips if it is absent. |
 
 ## Build and run

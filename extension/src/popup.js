@@ -1,3 +1,4 @@
+import { whenChoices } from "./lib/when.js";
 // The popup. Renders what the service worker knows; decides nothing itself.
 //
 // Everything shown here comes from one `today` call, one `inbox` call and one
@@ -93,279 +94,18 @@ const GLYPHS = {
   arrow: [["path", { d: "M4 12h15" }], ["path", { d: "M14 7.5 18.5 12 14 16.5" }]],
   later: [["circle", { cx: 12, cy: 12, r: 7.2 }], ["path", { d: "M12 8v4.3l2.8 1.7" }]],
   done: [["path", { d: "M5.5 12.5 10 17l8.5-9" }]],
+  // A bell, not a second clock: `later` is already a clock and means "move this
+  // down the queue". Asking to be brought back is a different promise.
+  remind: [
+    ["path", { d: "M7 10.5a5 5 0 0 1 10 0c0 4 1.5 5.5 1.5 5.5h-13S7 14.5 7 10.5z" }],
+    ["path", { d: "M10.3 19a2 2 0 0 0 3.4 0" }],
+  ],
+  remindOff: [
+    ["path", { d: "M7 10.5a5 5 0 0 1 10 0c0 4 1.5 5.5 1.5 5.5h-13S7 14.5 7 10.5z" }],
+    ["path", { d: "M4.5 4.5 19.5 19.5" }],
+  ],
 };
 
-/** Builds an `<svg>` from a shape list. */
-function svgOf(shapes, viewBox = "0 0 24 24") {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", viewBox);
-  svg.setAttribute("aria-hidden", "true");
-  for (const [tag, attrs] of shapes) {
-    const shape = document.createElementNS(SVG_NS, tag);
-    for (const [name, value] of Object.entries(attrs)) shape.setAttribute(name, value);
-    svg.appendChild(shape);
-  }
-  return svg;
-}
-
-/** Which glyph a saved thing gets, by what kind of thing it is. */
-const KIND_GLYPHS = {
-  article: "article",
-  video: "video",
-  pdf: "pdf",
-  selection: "selection",
-  bookmark: "bookmark",
-};
-
-/**
- * The leading tile: a saturated rounded square carrying the temperature.
- *
- * The glyph is punched out in the ground colour, which is near-white on the
- * chart and near-black in the sky — so one rule keeps it legible in both
- * themes without a second set of tokens.
- */
-function tile(state, glyph) {
-  const el = document.createElement("span");
-  el.className = "tile";
-  if (state) el.dataset.state = state;
-  el.appendChild(svgOf(GLYPHS[glyph] ?? GLYPHS.concept));
-  return el;
-}
-
-/** The chevron that says a row goes somewhere. Actionable rows only. */
-function chevron() {
-  const el = document.createElement("span");
-  el.className = "chev";
-  el.appendChild(svgOf(GLYPHS.chevron, "0 0 8 14"));
-  return el;
-}
-
-function pip(state) {
-  const el = document.createElement("span");
-  el.className = "pip";
-  if (state) el.dataset.state = state;
-  return el;
-}
-
-function row({ state, glyph, title, sub, count, onClick }) {
-  const el = document.createElement(onClick ? "button" : "div");
-  el.className = "row";
-  if (onClick) {
-    el.type = "button";
-    el.addEventListener("click", onClick);
-  }
-
-  const main = document.createElement("div");
-  main.className = "row-main";
-
-  const heading = document.createElement("div");
-  heading.className = "row-t";
-  heading.textContent = title;
-  main.appendChild(heading);
-
-  if (sub) {
-    const detail = document.createElement("div");
-    detail.className = "row-s";
-    detail.textContent = sub;
-    main.appendChild(detail);
-  }
-
-  el.append(tile(state, glyph), main);
-
-  if (count !== undefined) {
-    const tally = document.createElement("span");
-    tally.className = "row-n";
-    tally.textContent = count;
-    el.appendChild(tally);
-  }
-
-  if (onClick) el.appendChild(chevron());
-
-  return el;
-}
-
-/** "4h 20m" reads better than "260 min" once a backlog gets real. */
-function formatMinutes(total) {
-  if (total < 60) return `${total}m`;
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
-}
-
-// ---- Today ----
-
-/**
- * One sentence naming the state of things.
- *
- * Ordered by what deserves attention, not by what is largest: work that is due
- * beats knowledge that is slipping, which beats reading that is waiting. Only
- * one of them is ever said, because a headline that lists everything is a list.
- */
-function headline(today) {
-  const el = $("headline");
-  el.replaceChildren();
-
-  const say = (strong, rest) => {
-    const em = document.createElement("em");
-    em.textContent = strong;
-    el.append(em, document.createTextNode(rest));
-  };
-
-  if (today.due_cards > 0) {
-    say(plural(today.due_cards, "card", "cards"), ` ready to review — about ${today.due_minutes} minutes.`);
-  } else if (today.slipping > 0) {
-    say(plural(today.slipping, "concept", "concepts"), " starting to slip.");
-  } else if (today.inbox_count > 0) {
-    const time = today.inbox_minutes > 0 ? ` — ${formatMinutes(today.inbox_minutes)} of reading.` : ".";
-    say(plural(today.inbox_count, "thing", "things"), ` waiting${time}`);
-  } else if (today.concepts_known > 0) {
-    say(plural(today.concepts_known, "concept", "concepts"), " holding steady. Nothing due.");
-  } else {
-    el.textContent = "Nothing here yet. Save something worth keeping.";
-  }
-}
-
-/**
- * The census bar: the whole syllabus as one line of temperature.
- *
- * Width is proportion and colour is state, so "how much do I know" is one
- * glance rather than a number to interpret. Unlit is included deliberately —
- * a bar that only showed progress would hide how far there is to go.
- */
-function census(counts) {
-  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
-  $("census-group").hidden = total === 0;
-  if (total === 0) return;
-
-  const bar = $("census-bar");
-  const legend = $("census-legend");
-  bar.replaceChildren();
-  legend.replaceChildren();
-
-  for (const state of TEMPERATURES) {
-    const n = counts[state] ?? 0;
-    if (n === 0) continue;
-
-    const segment = document.createElement("div");
-    segment.className = "census-seg";
-    segment.dataset.state = state;
-    segment.style.flexGrow = String(n);
-    segment.title = `${n} ${TEMPERATURE_WORDS[state]}`;
-    bar.appendChild(segment);
-
-    const item = document.createElement("li");
-    const value = document.createElement("b");
-    value.textContent = n;
-    item.append(pip(state), value, document.createTextNode(` ${TEMPERATURE_WORDS[state]}`));
-    legend.appendChild(item);
-  }
-}
-
-function renderToday(today) {
-  headline(today);
-  census(today.census ?? {});
-
-  const rows = $("today-rows");
-  rows.classList.remove("skeleton");
-  rows.replaceChildren();
-
-  if (today.due_cards > 0) {
-    rows.appendChild(row({
-      state: today.slipping > 0 ? "cooling" : "encoded",
-      glyph: "review",
-      title: "Due for review",
-      sub: `about ${today.due_minutes} min`,
-      count: today.due_cards,
-      onClick: startReview,
-    }));
-  }
-
-  if (today.slipping > 0) {
-    rows.appendChild(row({
-      state: "cooling",
-      glyph: "slipping",
-      title: "Slipping away",
-      sub: "recall below target",
-      count: today.slipping,
-    }));
-  }
-
-  if (today.inbox_count > 0) {
-    rows.appendChild(row({
-      state: "seen",
-      glyph: "saved",
-      title: "Saved, unread",
-      sub: today.inbox_minutes > 0 ? `${formatMinutes(today.inbox_minutes)} of reading` : "length unknown",
-      count: today.inbox_count,
-      onClick: () => selectPane("library"),
-    }));
-  }
-
-  if (rows.childElementCount === 0) {
-    rows.appendChild(row({
-      title: "Nothing waiting",
-      sub: "you are caught up",
-    }));
-  }
-
-  const next = today.next_to_learn ?? [];
-  $("next-group").hidden = next.length === 0;
-  if (next.length > 0) {
-    const list = $("next-rows");
-    list.replaceChildren();
-    for (const concept of next.slice(0, 3)) {
-      list.appendChild(row({
-        state: "unlit",
-        glyph: "concept",
-        title: conceptName(concept),
-        onClick: () => openWorkings(concept),
-      }));
-    }
-  }
-
-  const offer = $("offer");
-  const copy = today.offer && OFFERS[today.offer];
-  offer.hidden = !copy;
-  if (copy) {
-    offer.replaceChildren();
-    const title = document.createElement("strong");
-    title.textContent = copy[0];
-    offer.append(title, document.createTextNode(copy[1]));
-  }
-}
-
-/**
- * Concept ids are namespaced slugs (`quant/arithmetic/ratio-proportion`).
- * The last segment is the name; the rest is filing, and filing is not a label.
- */
-function conceptName(id) {
-  const leaf = id.split("/").pop() ?? id;
-  return leaf.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
-}
-
-// ---- Library ----
-
-/**
- * A trailing control on an inbox row.
- *
- * Always visible rather than revealed on hover: hover-only controls are
- * undiscoverable, and on a 372px surface there is no room to be coy about the
- * two things you actually do with an inbox.
- */
-function triageButton({ glyph, label, onClick }) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "triage";
-  button.title = label;
-  button.setAttribute("aria-label", label);
-  button.appendChild(svgOf(GLYPHS[glyph]));
-  button.addEventListener("click", (event) => {
-    // The row underneath opens the link; this must not do both.
-    event.stopPropagation();
-    onClick();
-  });
-  return button;
-}
 
 function renderInbox(items) {
   const rows = $("inbox-rows");
@@ -378,6 +118,9 @@ function renderInbox(items) {
     const parts = [item.kind];
     if (item.minutes !== null && item.minutes !== undefined) parts.push(`${item.minutes} min`);
     if (item.highlights > 0) parts.push(`${item.highlights} marked`);
+    // A reminder the reader set is the most important thing this row can say,
+    // so it goes last, where the eye lands after the rest.
+    if (item.remind_at !== undefined) parts.push(remindsAt(item.remind_at));
 
     const entry = row({
       state: "seen",
@@ -393,22 +136,96 @@ function renderInbox(items) {
 
     const actions = document.createElement("span");
     actions.className = "actions";
-    actions.append(
-      triageButton({
-        glyph: "later",
-        label: "Read later",
-        onClick: () => triage(item.id, "later"),
-      }),
-      triageButton({
-        glyph: "done",
-        label: "Archive",
-        onClick: () => triage(item.id, "archived"),
-      })
-    );
+
+    const normal = () => {
+      actions.replaceChildren(
+        item.remind_at === undefined
+          ? triageButton({
+              glyph: "remind",
+              label: "Remind me about this",
+              onClick: () => asking(),
+            })
+          : triageButton({
+              glyph: "remindOff",
+              label: `Stop reminding me — currently ${remindsAt(item.remind_at)}`,
+              onClick: () => setReminder(item.id, null),
+            }),
+        triageButton({
+          glyph: "later",
+          label: "Read later",
+          onClick: () => triage(item.id, "later"),
+        }),
+        triageButton({
+          glyph: "done",
+          label: "Archive",
+          onClick: () => triage(item.id, "archived"),
+        })
+      );
+    };
+
+    // The choices replace the row's controls rather than floating over them: a
+    // popup 372px wide has nowhere to put a popover, and a menu that covers the
+    // thing it is about is a menu you cannot check yourself against.
+    const asking = () => {
+      const choices = whenChoices().map((choice) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "when";
+        button.textContent = choice.label;
+        // The label is short enough to scan; the title and the screen reader
+        // both get the instant it actually sets. ADR-0044.
+        button.title = choice.says;
+        button.setAttribute("aria-label", `Remind me ${choice.says}`);
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          setReminder(item.id, choice.when.getTime());
+        });
+        return button;
+      });
+
+      const cancel = triageButton({
+        glyph: "remindOff",
+        label: "Not now",
+        onClick: () => normal(),
+      });
+
+      actions.replaceChildren(...choices, cancel);
+    };
+
+    normal();
     entry.appendChild(actions);
 
     rows.appendChild(entry);
   }
+}
+
+/** A reminder's instant, as something a person reads. */
+function remindsAt(ms) {
+  const when = new Date(ms);
+  const today = new Date();
+  const sameDay = when.toDateString() === today.toDateString();
+  const clock = when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+  if (when.getTime() < today.getTime()) return "was due";
+  if (sameDay) return `at ${clock}`;
+  return `${when.toLocaleDateString([], { weekday: "short" })} ${clock}`;
+}
+
+/**
+ * Sets a reminder, or clears it when `atMs` is null.
+ *
+ * Redraws from the core afterwards rather than editing the row in place: the
+ * library is the answer and a surface that patches its own copy is a surface
+ * that will eventually disagree with it.
+ */
+async function setReminder(capture, atMs) {
+  const result =
+    atMs === null
+      ? await ask("clearReminder", { capture })
+      : await ask("setReminder", { capture, atMs });
+
+  if (result?.error) return fault(result.error);
+  renderInbox(await ask("inbox"));
 }
 
 /**

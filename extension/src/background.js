@@ -22,6 +22,8 @@ import init, {
   goalSetOp,
   examChosenOp,
   examDroppedOp,
+  reminderSetOp,
+  reminderClearedOp,
 } from "../vendor/brain/brain.js";
 import { allOps, putOp, getMeta, setMeta, wipeOps, countOps } from "./lib/db.js";
 import { id } from "./lib/ulid.js";
@@ -261,12 +263,91 @@ async function considerSpeaking() {
   }
 }
 
+// ---- reminders ----
+//
+// A reminder is an intent in the log (`ReminderSet`, ADR-0066). Everything below
+// is delivery, and delivery is not learning: which reminders have already been
+// shown lives in storage beside `lastNudgeDay`, for the reason written there.
+//
+// One alarm per reminder rather than one sweep, because a reminder for three
+// o'clock that arrives at three twenty-nine is a reminder that was wrong. The
+// companion's half is the opposite case - a nudge is measured in hours - which
+// is why it keeps its single repeating alarm.
+
+const REMINDER_PREFIX = "reminder-";
+
+/** The alarm name for a capture, and the capture id back out of one. */
+const alarmFor = (capture) => `${REMINDER_PREFIX}${capture}`;
+const captureOf = (name) => name.slice(REMINDER_PREFIX.length);
+
+/**
+ * Arms every reminder still in the future.
+ *
+ * Alarms survive a worker being killed and a browser restart, but not a
+ * reinstall, and nothing guarantees one was ever created on the device where an
+ * op arrived - a reminder set on a phone reaches here by sync, with no alarm
+ * attached. The log is the truth, so this rebuilds from it.
+ *
+ * `alarms.create` replaces an alarm of the same name, so calling this twice is
+ * the same as calling it once.
+ */
+async function armReminders(brain) {
+  const now = Date.now();
+  const items = JSON.parse(brain.library());
+
+  for (const item of [...items.inbox, ...items.later]) {
+    // A reminder already in the past is not scheduled. It is *due*, which the
+    // library shows; an alarm for a time that has gone would fire immediately
+    // and turn every restart into a pile of notifications.
+    if (item.remind_at && item.remind_at > now) {
+      await chrome.alarms.create(alarmFor(item.id), { when: item.remind_at });
+    }
+  }
+}
+
+/**
+ * Says the one thing a reminder has to say, once.
+ *
+ * Guarded on the exact instant it was set for, so moving a reminder makes it
+ * sayable again and a browser restart does not repeat one already delivered.
+ */
+async function deliverReminder(capture) {
+  const brain = await wake();
+  const items = JSON.parse(brain.library());
+  const item = [...items.inbox, ...items.later].find((row) => row.id === capture);
+
+  // Cleared, archived, or never here. Nothing to say and nothing wrong.
+  if (!item?.remind_at) return;
+
+  const already = await getMeta("remindersShown");
+  const seen = already ?? {};
+  if (seen[capture] === item.remind_at) return;
+
+  await setMeta("remindersShown", { ...seen, [capture]: item.remind_at });
+
+  await chrome.notifications.create(`reminder-${Date.now()}`, {
+    type: "basic",
+    iconUrl: chrome.runtime.getURL("icons/128.png"),
+    title: "You asked to come back to this",
+    message: item.title,
+    silent: true,
+    requireInteraction: false,
+  });
+}
+
 // Registered at the top level, synchronously. This is the line that has to run
 // before any `await` on a cold start, or the alarm that woke the worker is
 // missed by the worker it woke.
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name !== NUDGE_ALARM) return;
-  considerSpeaking().catch((error) => console.error("[constellation] nudge", error));
+  if (alarm.name === NUDGE_ALARM) {
+    considerSpeaking().catch((error) => console.error("[constellation] nudge", error));
+    return;
+  }
+  if (alarm.name.startsWith(REMINDER_PREFIX)) {
+    deliverReminder(captureOf(alarm.name)).catch((error) =>
+      console.error("[constellation] reminder", error),
+    );
+  }
 });
 
 // A notification is a sentence, and a sentence is all it has room for. Clicking
@@ -330,6 +411,42 @@ const handlers = {
   async fading() {
     const brain = await wake();
     return JSON.parse(brain.forgetting(Date.now()));
+  },
+
+  /**
+   * Ask to be brought back to something at a given time.
+   *
+   * `atMs` is a wall-clock instant the caller computed. The core holds no clock
+   * (I-4), so "this evening" is a question only a surface can answer - and the
+   * surface is the only thing that knows the reader's timezone.
+   *
+   * One per capture: setting it again moves it, and the op log's order settles
+   * which one is current with nothing to reconcile. ADR-0066.
+   */
+  async setReminder({ capture, atMs }) {
+    const brain = await wake();
+    const now = Date.now();
+
+    await record(brain, reminderSetOp(id("op", now), now, capture, atMs));
+    await chrome.alarms.create(alarmFor(capture), { when: atMs });
+
+    return { ok: true, capture, at: atMs };
+  },
+
+  /**
+   * Stop asking about something.
+   *
+   * A later fact rather than an erasure - the log never forgets that it was
+   * once wanted. The alarm goes too, because an alarm is not a record.
+   */
+  async clearReminder({ capture }) {
+    const brain = await wake();
+    const now = Date.now();
+
+    await record(brain, reminderClearedOp(id("op", now), now, capture));
+    await chrome.alarms.clear(alarmFor(capture));
+
+    return { ok: true, capture };
   },
 
   /**
@@ -612,10 +729,23 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 // ---- entry points ----
 
+/** Both entry points want the same two things done. */
+function armEverything() {
+  armTheAlarm().catch((error) => console.error("[constellation] alarm", error));
+  wake()
+    .then((brain) => armReminders(brain))
+    .catch((error) => console.error("[constellation] reminders", error));
+}
+
+// Alarms survive a worker being killed and a browser restart, but not a
+// reinstall - and a reminder set on another device arrives here by sync with no
+// alarm attached to it. Rebuilding from the log covers both.
+chrome.runtime.onStartup.addListener(armEverything);
+
 chrome.runtime.onInstalled.addListener(() => {
   // Idempotent: `create` on an existing alarm replaces it, so a reinstall or an
   // update does not end up with two.
-  armTheAlarm().catch((error) => console.error("[constellation] alarm", error));
+  armEverything();
 
   chrome.contextMenus.create({
     id: "save-selection",

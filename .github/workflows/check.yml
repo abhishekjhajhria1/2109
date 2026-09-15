@@ -73,6 +73,10 @@ jobs:
       # total, so every branch of it is checked.
       - name: Duration
         run: node extension/test/duration.cjs
+      # The three instants a reminder can be set to, which the control shows
+      # before it sets one. Checked at every hour of a week.
+      - name: When
+        run: node extension/test/when.cjs
 
       # The two tests that actually run the extension need the core built, and
       # for want of that neither had ever run in CI. On 15 Sep 2026 that gap was
