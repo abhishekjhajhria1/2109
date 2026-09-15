@@ -13,8 +13,15 @@ rustup target add wasm32-unknown-unknown
 npm install -g wasm-pack
 ```
 
-`wasm-pack` from npm ships a prebuilt binary. `cargo install wasm-pack` also
-works and takes several minutes longer.
+`wasm-pack` from npm ships a prebuilt binary, which is why it is the one
+named here. **`cargo install wasm-pack` does not work on this repo's pinned
+toolchain** - it pulls in `windows-sys`, which the GNU host in
+`rust-toolchain.toml` cannot build, and that host was chosen deliberately so
+nobody needs Visual Studio Build Tools to run the tests. The same reason
+`crates/server` uses `tiny_http` rather than axum.
+
+If the npm shim will not launch under Git Bash, the binary itself is at
+`$(npm root -g)/wasm-pack/binary/wasm-pack.exe` and runs fine.
 
 ### 2. Build the core into the extension
 

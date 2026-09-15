@@ -65,3 +65,34 @@ jobs:
         run: node extension/test/wiring.cjs
       - name: Palette
         run: node extension/test/palette.cjs
+
+      # The two tests that actually run the extension need the core built, and
+      # for want of that neither had ever run in CI. On 15 Sep 2026 that gap was
+      # holding a broken save path: `background.js` called `duplicatesOfHash`,
+      # `crates/wasm` exported `duplicates_of_hash` because the one method there
+      # missing a `js_name` was that one, and every capture threw. Fifteen checks
+      # in `worker.cjs` had been failing since the dedup work landed, on a
+      # harness nothing ran.
+      #
+      # `--target nodejs` is the build both tests load. It is not the bundle the
+      # extension ships (`--target web`, in vendor/), and it is not committed.
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        run: curl -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+      - name: Build the core for the tests
+        working-directory: crates/wasm
+        run: |
+          wasm-pack build --target nodejs \
+            --out-dir ../../target/wasm-nodetest --out-name brain --release
+      - name: Smoke
+        run: node extension/test/smoke.cjs
+      - name: Worker
+        run: node extension/test/worker.cjs
+      # vendor/ is gitignored, so this skips here and there is nothing to check.
+      # It is kept in the run because the day that bundle is ever committed, this
+      # is what notices it going stale - and because a green step that says SKIP
+      # is how anyone learns the check exists.
+      - name: Vendor bundle
+        run: node extension/test/vendor.cjs

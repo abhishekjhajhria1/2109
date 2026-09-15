@@ -201,6 +201,7 @@ impl Brain {
     /// Everything already saved carrying this exact content.
     ///
     /// See `brain_wire::duplicates_of_hash`.
+    #[wasm_bindgen(js_name = duplicatesOfHash)]
     pub fn duplicates_of_hash(&self, content_hash: &str) -> Result<String, String> {
         brain_wire::duplicates_of_hash(&self.session, content_hash)
     }

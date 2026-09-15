@@ -1861,3 +1861,22 @@ that an ordering you liked survived.
 **If you change it:** dropping those edges makes each roadmap self-contained and
 makes the graph a worse map, which is the thing the product is for.
 **See:** `content/hard-won.json`, `crates/wire/tests/bundles.rs`, ADR-0052.
+
+### Every multi-word method on the WASM boundary repeats its name in a `js_name`
+**Looks like:** noisy duplication. `#[wasm_bindgen(js_name = checkIn)]` sitting
+above `pub fn check_in` says the same thing twice, and wasm-bindgen is widely
+assumed to camel-case exports on its own.
+**Actually:** it does not. Without the attribute the method is exported under
+its Rust name, so `brain.checkIn(...)` is `undefined` and the call throws at
+runtime — in a service worker, where nobody is watching the console. Rust
+cannot see the JavaScript that calls it and JavaScript cannot see the Rust, so
+neither compiler catches the mismatch; only a test that runs both does.
+**If you change it:** the method silently disappears from every surface that
+calls it. On 15 Sep 2026 `duplicates_of_hash` was the one method in
+`crates/wasm/src/lib.rs` missing the attribute, while `background.js` had called
+`duplicatesOfHash` since the initial commit. Every capture threw, the extension
+could not save at all, and fifteen checks in `worker.cjs` had been red since the
+deduplication work landed — on a harness that was not in CI. Both are in CI now,
+and `test/vendor.cjs` holds the locally built bundle in `extension/vendor/`
+- which nothing rebuilds when the core changes - to the core's public API.
+**See:** `extension/test/vendor.cjs`, `.github/workflows/check.yml`.
