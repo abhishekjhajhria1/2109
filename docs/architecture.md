@@ -7,7 +7,7 @@
 >
 > `crates/core`, `wire`, `link`, `store`, `wasm`, `ffi` and `server` are **built
 > and tested** — 820 tests, green on 17 Sep 2026, with clippy silent at
-> `-D warnings`. The extension is written, its nine harnesses run in CI, and it
+> `-D warnings`. The extension is written, its eleven harnesses run in CI, and it
 > has **never run in a real browser**. The Flutter app is in `app/`:
 > `flutter analyze` is clean and 98 tests pass. Earlier changes were seen
 > on an Android device against the real core; **this one was not** — the content
