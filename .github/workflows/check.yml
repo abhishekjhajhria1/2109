@@ -85,6 +85,10 @@ jobs:
       # the core's order and words, and what each answer on a row sends.
       - name: Waiting on you
         run: node extension/test/todo.cjs
+      # What is fading, drawn: the core's order and its floored numbers,
+      # and the empty case that says nothing is fading.
+      - name: What is fading
+        run: node extension/test/fading.cjs
 
       # The two tests that actually run the extension need the core built, and
       # for want of that neither had ever run in CI. On 15 Sep 2026 that gap was

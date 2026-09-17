@@ -1963,3 +1963,19 @@ dial. **The first real load is where that gets answered**, and if Chrome
 prompts, the prompt is the reader's to accept.
 **If you change it:** nothing in CI notices either way.
 **See:** ADR-0069 "What it costs", `extension/src/background.js` (`toPhone`).
+
+### A page module with no imports is evaluated once, whatever the query says
+**Looks like:** `await import(url + "?v=" + n)` re-runs a module per test, the
+way `worker.cjs` re-imports the worker between generations.
+**Actually:** Node re-evaluated `todo.js`, which has a static import, and did
+**not** re-evaluate `fading.js`, which has none - the second dynamic import
+resolved without running a line. It reads as a passing test, because the checks
+that survive an unrun page are exactly the ones asserting an absence: `hidden`
+starts false and `textContent` starts empty, so "draws no rows" and "nothing is
+shown" pass on a page nothing touched. Four checks in the first `fading.cjs`
+were green for that reason before they were red.
+**If you change it:** a page test goes green while testing nothing at all.
+`fading.cjs` runs the source under `vm` once per draw, as `page.cjs` does, and
+both page tests start every fake at a sentinel so a check can only pass if the
+page actually wrote.
+**See:** the header of `extension/test/fading.cjs`, `extension/test/page.cjs`.

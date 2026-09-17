@@ -114,8 +114,8 @@ is why "fast graph sync" is not a hard problem for us.
 | `core/voice` | Live matching on a partial transcript, transcript cleanup, free-recall marking. | **Done** — ADR-0027 |
 | `core/ingest` | OCR lines with boxes → paragraphs in reading order. | **Done** — ADR-0027 |
 | `core/blocks` | Which block is which after an edit. Closes I-7. | **Done** |
-| `core/search` | FTS + vector search over captures and notes. | TODO |
-| `core/markdown` | Parse markdown into a *tree* of blocks. Flat paragraphs already work — see `core/blocks`. | TODO |
+| `core/search` | Finding things again: BM25 over captures and notes, exact in the index and forgiving in the query. **Vector search is deliberately not here** - it needs a model call and a network, and belongs beside this rather than instead of it. | **Done** — ADR-0063, ADR-0064 |
+| `core/markdown` | Markdown into a tree of blocks: a heading owns its section, a list item is its own block, and inline formatting stays in the text. Depth is one number per line and the parent is the nearest earlier block with a smaller one. | **Done** — ADR-0050 |
 | `core/sync` | Delta protocol, client cursor, conflict policy. | **Done** |
 | `core/session` | Where features meet: agenda, diagnosis, forgetting, progress. | **Done** |
 | `core/todo` | What is waiting on the reader today: fading, asked for, due, left a week. Ordered and worded here, so both devices say the same thing. | **Done** — ADR-0068 |

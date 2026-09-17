@@ -48,7 +48,9 @@ class El {
     this.textContent = "";
     this.title = "";
     this.type = "";
-    this.hidden = false;
+    // A sentinel, not a default: starting it where a check wants it would let
+    // an unrun page pass. See the header of fading.cjs.
+    this.hidden = true;
     this.disabled = false;
     this.attributes = {};
   }
@@ -113,6 +115,7 @@ async function draw({ list, error, popup = true } = {}) {
   for (const id of ["headline", "standfirst", "rows", "empty", "fault"]) {
     const el = new El("div");
     el.id = id;
+    el.textContent = "(not drawn)";
     page[id] = el;
   }
 
