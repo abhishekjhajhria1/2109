@@ -45,6 +45,7 @@ is waiting.
 | `test/worker.cjs` | Runs `background.js` for real, against a fake `chrome` and a fake IndexedDB. |
 | `test/page.cjs` | Runs `content.js` for real against a fake DOM: the toast, the selection button, Reduce Motion and focus rings. |
 | `test/duration.cjs` | How long a video runs, read off a page. The number that becomes the inbox's waiting total. |
+| `test/todo.cjs` | What is waiting on you, drawn: the core's order and words, and what Open, Tomorrow, Done and Not today each send. Needs no build. |
 | `test/ulid.cjs` | Ids minted in one millisecond rise in minting order, which is what same-millisecond ops fold by. Needs no build. |
 | `test/when.cjs` | When tonight, tomorrow and the weekend are, at every hour of a week. |
 | `test/vendor.cjs` | Holds your built `vendor/` bundle to the core's public API. Nothing rebuilds it for you; this says when it has drifted. Skips if it is absent. |
