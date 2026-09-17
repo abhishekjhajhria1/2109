@@ -149,6 +149,11 @@ async function save(extracted) {
   await record(brain, pending);
   await badge(brain);
 
+  // Hand it to the phone while it is still open, if one is paired. Deliberately
+  // not awaited: the save is finished either way, and a phone that is asleep
+  // must never be able to slow down the button that saved the page.
+  reachPhone().catch((error) => console.error("[constellation] phone", error));
+
   return { ok: true, capture: captureId, words: extracted.words };
 }
 
