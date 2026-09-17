@@ -732,6 +732,136 @@ pub unsafe extern "C" fn brain_capture_triaged_op(
     })
 }
 
+// ---- the browser on the same network (ADR-0069) ----
+//
+// The phone is the listener, so these are its half: its key, its commitment,
+// the digits, the code it shows, and the answer to a paired browser's call.
+
+/// This device's public key, from the secret it keeps. `{"public": hex}`.
+///
+/// # Safety
+/// `handle` must be live; `secret_hex` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_public(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    answering(handle, "link_public", move |_| {
+        brain_wire::link::public_key(&secret.ok_or("secret_hex was null or not valid UTF-8")?)
+    })
+}
+
+/// The phone's commitment to its pairing nonce. `{"public": hex, "commit": hex}`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_commit(
+    handle: *mut Brain,
+    listener_secret_hex: *const c_char,
+    caller_public_hex: *const c_char,
+    listener_nonce_hex: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(listener_secret_hex).map(str::to_owned);
+    let caller = borrow(caller_public_hex).map(str::to_owned);
+    let nonce = borrow(listener_nonce_hex).map(str::to_owned);
+    answering(handle, "link_commit", move |_| {
+        brain_wire::link::commit(
+            &secret.ok_or("listener_secret_hex was null or not valid UTF-8")?,
+            &caller.ok_or("caller_public_hex was null or not valid UTF-8")?,
+            &nonce.ok_or("listener_nonce_hex was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The six digits both screens show. `{"digits": "042 917"}`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_digits(
+    handle: *mut Brain,
+    caller_public_hex: *const c_char,
+    listener_public_hex: *const c_char,
+    caller_nonce_hex: *const c_char,
+    listener_nonce_hex: *const c_char,
+) -> *mut c_char {
+    let caller = borrow(caller_public_hex).map(str::to_owned);
+    let listener = borrow(listener_public_hex).map(str::to_owned);
+    let caller_nonce = borrow(caller_nonce_hex).map(str::to_owned);
+    let listener_nonce = borrow(listener_nonce_hex).map(str::to_owned);
+    answering(handle, "link_digits", move |_| {
+        brain_wire::link::pairing_digits(
+            &caller.ok_or("caller_public_hex was null or not valid UTF-8")?,
+            &listener.ok_or("listener_public_hex was null or not valid UTF-8")?,
+            &caller_nonce.ok_or("caller_nonce_hex was null or not valid UTF-8")?,
+            &listener_nonce.ok_or("listener_nonce_hex was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The code the phone shows for where it is listening. `{"code": "ABCD-EFGH"}`.
+///
+/// # Safety
+/// `handle` must be live; `host` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_where(
+    handle: *mut Brain,
+    host: *const c_char,
+    slot: u8,
+) -> *mut c_char {
+    let host = borrow(host).map(str::to_owned);
+    answering(handle, "link_where", move |_| {
+        brain_wire::link::where_code(&host.ok_or("host was null or not valid UTF-8")?, slot)
+    })
+}
+
+/// Answers a paired browser's call, and writes what it merged through.
+///
+/// Persisted here for the reason `brain_merge` persists: an op merged and not
+/// written is one this phone forgets on the next cold start, while the browser
+/// has already moved its cursor past it and will never send it again.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_answer(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+    caller_public_hex: *const c_char,
+    nonce_hex: *const c_char,
+    body: *const c_char,
+    limit: u32,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    let caller = borrow(caller_public_hex).map(str::to_owned);
+    let nonce = borrow(nonce_hex).map(str::to_owned);
+    let body = borrow(body).map(str::to_owned);
+    answering(handle, "link_answer", move |brain| {
+        let reply = brain_wire::link::answer(
+            &mut brain.session,
+            &secret.ok_or("secret_hex was null or not valid UTF-8")?,
+            &caller.ok_or("caller_public_hex was null or not valid UTF-8")?,
+            &nonce.ok_or("nonce_hex was null or not valid UTF-8")?,
+            &body.ok_or("body was null or not valid UTF-8")?,
+            limit as usize,
+        )?;
+
+        let answered: Answered = serde_json::from_str(&reply)
+            .map_err(|e| format!("the core returned ops that will not decode: {e}"))?;
+        brain.persist(&answered.taken)?;
+
+        Ok(reply)
+    })
+}
+
+/// Just enough of a link answer to persist what it took.
+#[derive(serde::Deserialize)]
+struct Answered {
+    taken: Vec<brain_core::Op>,
+}
+
 // ---- the party ----
 
 /// Who is in the party, in the order they must be drawn, and what they see.
@@ -2236,6 +2366,45 @@ mod tests {
                 take(brain_check_in(ffi, now, 30, 0)),
             );
             same("the routine", wasm.routine().expect("r"), take(brain_routine(ffi)));
+
+            // The phone runs the C half of pairing and the browser the WASM half,
+            // so a digit that differs between them is two screens that never
+            // match for anybody.
+            let secret = "07".repeat(32);
+            let other = brain_wasm::link_public(&"2a".repeat(32)).expect("k");
+            let other = other.split('"').nth(3).expect("a public key").to_owned();
+            let (n1, n2) = ("01".repeat(32), "02".repeat(32));
+            same(
+                "a public key",
+                brain_wasm::link_public(&secret).expect("p"),
+                take(brain_link_public(ffi, c(&secret).as_ptr())),
+            );
+            same(
+                "a pairing commitment",
+                brain_wasm::link_commit(&secret, &other, &n2).expect("c"),
+                take(brain_link_commit(
+                    ffi,
+                    c(&secret).as_ptr(),
+                    c(&other).as_ptr(),
+                    c(&n2).as_ptr(),
+                )),
+            );
+            same(
+                "the six digits",
+                brain_wasm::link_digits(&other, &other, &n1, &n2).expect("d"),
+                take(brain_link_digits(
+                    ffi,
+                    c(&other).as_ptr(),
+                    c(&other).as_ptr(),
+                    c(&n1).as_ptr(),
+                    c(&n2).as_ptr(),
+                )),
+            );
+            same(
+                "the phone's code",
+                brain_wasm::link_where("192.168.1.20", 2).expect("w"),
+                take(brain_link_where(ffi, c("192.168.1.20").as_ptr(), 2)),
+            );
             same(
                 "a triage, so a capture archived on the phone is archived in the browser",
                 brain_wasm::capture_triaged_op("op-t", now, "cap-1", "archived").expect("t"),

@@ -1393,3 +1393,42 @@ kbd {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ── your phone ───────────────────────────────────────────────────────────
+ * The code is read off one screen and typed into another, and the digits are
+ * compared character by character - so both are mono, tracked wide, and the
+ * only two things in the setup sheet that are not body text. Neither is
+ * coloured: colour means a temperature here, and a code is not one (ADR-0069).
+ */
+
+.code-input {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  width: 9.5em;
+  padding: 7px 9px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+}
+
+.code-input::placeholder {
+  color: var(--ink-faint);
+  letter-spacing: 0.12em;
+}
+
+.code-input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.digits {
+  flex-basis: 100%;
+  font-family: var(--mono);
+  font-size: 22px;
+  letter-spacing: 0.18em;
+  color: var(--ink);
+  margin: 2px 0 6px;
+}

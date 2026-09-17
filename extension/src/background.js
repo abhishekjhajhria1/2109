@@ -25,6 +25,9 @@ import init, {
   reminderSetOp,
   reminderClearedOp,
   captureTriagedOp,
+  linkPublic,
+  linkFind,
+  linkCheckedDigits,
 } from "../vendor/brain/brain.js";
 import { allOps, putOp, getMeta, setMeta, wipeOps, countOps } from "./lib/db.js";
 import { id } from "./lib/ulid.js";
@@ -354,6 +357,10 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     considerSpeaking().catch((error) => console.error("[constellation] nudge", error));
     return;
   }
+  if (alarm.name === REACH_ALARM) {
+    reachPhone().catch((error) => console.error("[constellation] phone", error));
+    return;
+  }
   if (alarm.name.startsWith(REMINDER_PREFIX)) {
     deliverReminder(captureOf(alarm.name)).catch((error) =>
       console.error("[constellation] reminder", error),
@@ -437,6 +444,142 @@ chrome.idle.onStateChanged.addListener((state) => {
     })
     .catch((error) => console.error("[constellation] idle", error));
 });
+
+// ---- the phone on the same network (ADR-0069) ----
+//
+// The phone listens and this calls it. Everything that has to be right - the
+// code, the pairing arithmetic, the sealing, which ops to send and which to
+// leave out - is in the core. What lives here is a socket, two cursors and a
+// key.
+//
+// **A phone that is not open is not an error.** It is the ordinary case: the
+// app has to be in front of the reader for the phone to answer at all. Nothing
+// is lost by failing, because neither cursor moves until the phone has
+// answered.
+
+/** How many ops cross in one call. */
+const PAGE = 200;
+
+/** How often to try the phone while one is paired. */
+const REACH_EVERY_MINUTES = 15;
+const REACH_ALARM = "phone-reach";
+
+/** Fresh bytes as hex, from the browser's own CSPRNG - the core has none (ADR-0005). */
+function randomHex(bytes) {
+  const out = new Uint8Array(bytes);
+  crypto.getRandomValues(out);
+  return [...out].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** What this browser is called on the phone's screen. A name, never a fingerprint. */
+function browserName() {
+  const brands = navigator.userAgentData?.brands ?? [];
+  const brand = brands.find((entry) => !/not.a.brand/i.test(entry.brand))?.brand;
+  return brand ? `${brand} on this computer` : "A browser";
+}
+
+/**
+ * This browser's key, and the phone it has pinned.
+ *
+ * In storage beside `lastNudgeDay`, and never in the op log: the log is
+ * exported and merged onto other devices, and a secret in it would be a secret
+ * in every backup. The key is made once, here, and never leaves.
+ */
+async function linkState() {
+  const held = await getMeta("link");
+  if (held?.secret) return held;
+  const fresh = { secret: randomHex(32), phone: null };
+  await setMeta("link", fresh);
+  return fresh;
+}
+
+const saveLink = (state) => setMeta("link", state);
+
+/** One request to the phone. Throws when it is not open, which is not a failure. */
+async function toPhone(where, path, body, from) {
+  const response = await fetch(`http://${where.host}:${where.port}${path}`, {
+    method: "POST",
+    headers: { "content-type": "text/plain", "x-link-from": from },
+    body,
+  });
+  if (!response.ok) {
+    throw new Error(
+      response.status === 403
+        ? "the phone does not know this browser yet - confirm the code on it"
+        : `the phone answered ${response.status}`
+    );
+  }
+  return response.text();
+}
+
+async function armTheReach() {
+  await chrome.alarms.create(REACH_ALARM, {
+    periodInMinutes: REACH_EVERY_MINUTES,
+    delayInMinutes: 1,
+  });
+}
+
+/**
+ * Calls the paired phone until neither side has more to send.
+ *
+ * Both cursors move only on an answer, so an exchange cut off half way costs
+ * nothing but the round it was in - the next one resumes where it stopped.
+ */
+async function reachPhone() {
+  const state = await linkState();
+  if (!state.phone) return { paired: false };
+
+  const brain = await wake();
+  const mine = JSON.parse(linkPublic(state.secret)).public;
+  let phone = state.phone;
+  let sent = 0;
+  let took = 0;
+
+  try {
+    for (let round = 0; round < 25; round++) {
+      const call = JSON.parse(
+        brain.linkCall(
+          state.secret,
+          phone.public,
+          randomHex(24),
+          phone.mineAfter ?? 0,
+          phone.theirsAfter ?? 0,
+          PAGE
+        )
+      );
+      const body = await toPhone(phone, "/link/v1/exchange", call.body, mine);
+      const answer = JSON.parse(brain.linkTake(state.secret, phone.public, body, call.through, call.more));
+
+      // Persisted before the cursor moves. An op merged and not written is one
+      // this browser forgets on the next cold start and never asks for again.
+      for (const op of answer.taken) await putOp(op);
+      sent += call.sending;
+      took += answer.taken.length;
+
+      phone = {
+        ...phone,
+        mineAfter: answer.mine_after,
+        theirsAfter: answer.theirs_after,
+        reachedAt: Date.now(),
+        why: null,
+      };
+      await saveLink({ ...state, phone });
+      if (!answer.more) break;
+    }
+  } catch (error) {
+    const why = String(error?.message ?? error);
+    await saveLink({ ...state, phone: { ...phone, why } });
+    return { paired: true, reached: false, why, sent, took };
+  }
+
+  // A reminder set on the phone arrives here as an op with no alarm attached,
+  // and the badge counts what is waiting. Both are rebuilt from the log.
+  if (took > 0) {
+    await armReminders(brain);
+    await badge(brain);
+  }
+  return { paired: true, reached: true, sent, took, at: phone.reachedAt };
+}
 
 // ---- messages ----
 
@@ -768,6 +911,85 @@ const handlers = {
     };
   },
 
+  /** The phone this browser is paired with, if any. Never the key itself. */
+  async phone() {
+    const state = await linkState();
+    const phone = state.phone;
+    return {
+      paired: Boolean(phone),
+      name: phone?.name ?? null,
+      host: phone?.host ?? null,
+      port: phone?.port ?? null,
+      reachedAt: phone?.reachedAt ?? null,
+      why: phone?.why ?? null,
+      pending: Boolean(state.pending),
+    };
+  },
+
+  /**
+   * Starts pairing with the phone at a typed code (ADR-0069).
+   *
+   * Answers with six digits to compare. **Nothing is pinned here**: the phone
+   * is a stranger until the reader says the two screens match, which is what
+   * `confirmPhone` records.
+   */
+  async pairPhone({ code }) {
+    const brain = await wake();
+    const state = await linkState();
+
+    const where = JSON.parse(linkFind(code));
+    const mine = JSON.parse(linkPublic(state.secret)).public;
+    const myNonce = randomHex(32);
+
+    const hello = JSON.parse(
+      await toPhone(where, "/link/v1/hello", JSON.stringify({ public: mine, name: browserName() }), mine)
+    );
+    const revealed = JSON.parse(
+      await toPhone(where, "/link/v1/reveal", JSON.stringify({ public: mine, nonce: myNonce }), mine)
+    );
+
+    // Refuses outright when the phone revealed a nonce other than the one it
+    // committed to. That is not a typo; it is somebody in the middle.
+    const digits = JSON.parse(
+      linkCheckedDigits(hello.commit, mine, hello.public, myNonce, revealed.nonce)
+    ).digits;
+
+    await saveLink({
+      ...state,
+      pending: {
+        host: where.host,
+        port: where.port,
+        public: hello.public,
+        name: hello.name || "Your phone",
+      },
+    });
+    return { digits, name: hello.name || "Your phone" };
+  },
+
+  /** The reader says the digits match. Only now is the phone's key pinned. */
+  async confirmPhone() {
+    const state = await linkState();
+    if (!state.pending) return { error: "there is nothing waiting to be paired" };
+
+    const phone = { ...state.pending, mineAfter: 0, theirsAfter: 0, reachedAt: null, why: null };
+    await saveLink({ secret: state.secret, phone });
+    await armTheReach();
+    return { ok: true, name: phone.name };
+  },
+
+  /** Forgets the phone. Its ops stay; only the key and the address go. */
+  async forgetPhone() {
+    const state = await linkState();
+    await saveLink({ secret: state.secret, phone: null });
+    await chrome.alarms.clear(REACH_ALARM);
+    return { ok: true };
+  },
+
+  /** Calls the phone now, because the reader asked. */
+  async reachPhone() {
+    return reachPhone();
+  },
+
   async diagnostics() {
     const brain = await wake();
     return {
@@ -812,6 +1034,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 /** Both entry points want the same two things done. */
 function armEverything() {
   armTheAlarm().catch((error) => console.error("[constellation] alarm", error));
+  linkState()
+    .then((state) => (state.phone ? armTheReach() : undefined))
+    .catch((error) => console.error("[constellation] phone", error));
   wake()
     .then((brain) => armReminders(brain))
     .catch((error) => console.error("[constellation] reminders", error));

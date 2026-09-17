@@ -250,7 +250,98 @@ function makeChrome() {
 // useless here, because it would let this harness pass while the extension ran
 // on an empty graph. Serving the file from disk is what makes the assertion
 // below mean anything.
-global.fetch = async (url) => {
+// ---- the phone on the same network (ADR-0069) ----
+//
+// A second core stands in for the phone: the same WASM the phone runs through
+// C, answering the three paths its listener answers. So what is exercised here
+// is the real exchange - the worker's pairing, its two cursors, and sealed ops
+// crossing both ways - rather than a mock of it.
+
+function makePhone() {
+  const wasm = require(NODE_BUILD);
+  const brain = new wasm.Brain();
+  const secret = "2a".repeat(32);
+  const publicKey = JSON.parse(wasm.linkPublic(secret)).public;
+  const nonce = "0f".repeat(32);
+
+  // One thing saved on the phone, so ops have to cross in both directions.
+  brain.append(
+    wasm.captureSavedOp(
+      "op-phone-1",
+      1_790_000_000_000,
+      "cap-phone-1",
+      "https://example.test/from-the-phone",
+      "Saved on the phone",
+      "article",
+      "hash-phone-1",
+      400,
+      undefined
+    )
+  );
+
+  let pairing = true;
+  let asking = null;
+  let digits = null;
+  let pinned = null;
+
+  const ok = (text) => ({
+    ok: true,
+    status: 200,
+    text: async () => text,
+    json: async () => JSON.parse(text),
+  });
+  const no = (status, text) => ({ ok: false, status, text: async () => text });
+
+  return {
+    /// What the phone shows on its own screen, for the test to compare.
+    digits: () => digits,
+    /// The reader on the phone says the digits match.
+    pin: () => {
+      pinned = asking;
+      pairing = false;
+    },
+    opCount: () => brain.opCount(),
+    async answer(url, init) {
+      const path = new URL(url).pathname;
+      const body = init?.body ?? "";
+      const from = init?.headers?.["x-link-from"] ?? "";
+
+      if (path === "/link/v1/hello") {
+        if (!pairing) return no(423, "not pairing");
+        const said = JSON.parse(body);
+        asking = said.public;
+        const committed = JSON.parse(wasm.linkCommit(secret, said.public, nonce));
+        return ok(JSON.stringify({ ...committed, name: "Test phone" }));
+      }
+
+      if (path === "/link/v1/reveal") {
+        const said = JSON.parse(body);
+        if (said.public !== asking) return no(403, "say hello first");
+        digits = JSON.parse(
+          wasm.linkDigits(asking, publicKey, said.nonce, nonce)
+        ).digits;
+        return ok(JSON.stringify({ nonce }));
+      }
+
+      if (path === "/link/v1/exchange") {
+        if (!pinned || pinned !== from) return no(403, "this browser is not paired");
+        const answered = JSON.parse(
+          brain.linkAnswer(secret, from, "0e".repeat(24), body, 200)
+        );
+        return ok(answered.body);
+      }
+
+      return no(404, "no such path");
+    },
+  };
+}
+
+const phone = makePhone();
+
+global.fetch = async (url, init) => {
+  // A phone, when the worker dials one. Everything else is a bundled file.
+  if (String(url).startsWith("http://")) return phone.answer(String(url), init);
+
   const rel = String(url).replace("chrome-extension://fake/", "");
   const file = path.join(ROOT, rel);
   if (!fs.existsSync(file)) throw new Error(`no such extension file: ${rel}`);
@@ -630,6 +721,61 @@ async function main() {
   const dropped = await send(chrome, { cmd: "today" });
   check("and taking it back out narrows the scope again",
     (dropped.exams ?? []).length === 0, JSON.stringify(dropped.exams));
+
+  // ---- the phone on the same network ----
+  //
+  // Pairing is two round trips with a person in the middle: six digits on both
+  // screens, and nothing pinned until they say the two match (ADR-0069).
+
+  const noPhone = await send(chrome, { cmd: "reachPhone" });
+  check("with no phone paired, reaching one does nothing and says so",
+    noPhone.paired === false, JSON.stringify(noPhone));
+
+  const wasmBuild = require(NODE_BUILD);
+  const phoneCode = JSON.parse(wasmBuild.linkWhere("192.168.1.20", 2)).code;
+
+  const asked = await send(chrome, { cmd: "pairPhone", code: phoneCode });
+  check("pairing answers with six digits to compare",
+    /^\d{3} \d{3}$/.test(asked.digits ?? ""), JSON.stringify(asked));
+  check("and the phone worked out the same six",
+    asked.digits === phone.digits(), `${asked.digits} vs ${phone.digits()}`);
+  check("nothing is paired yet, because nobody has said they match",
+    (await send(chrome, { cmd: "phone" })).paired === false);
+
+  phone.pin();
+  await send(chrome, { cmd: "confirmPhone" });
+
+  const pinned = await send(chrome, { cmd: "phone" });
+  check("saying they match pins the phone", pinned.paired === true, JSON.stringify(pinned));
+  check("at the address the code carried",
+    pinned.host === "192.168.1.20" && pinned.port === 47312, JSON.stringify(pinned));
+
+  const heldBefore = await send(chrome, { cmd: "diagnostics" });
+  const met = await send(chrome, { cmd: "reachPhone" });
+  check("the exchange sends what this browser has", met.reached && met.sent > 0,
+    JSON.stringify(met));
+  check("and takes what the phone had", met.took === 1, JSON.stringify(met));
+
+  const inboxNow = await send(chrome, { cmd: "inbox" });
+  check("what the phone saved is in the library now",
+    inboxNow.some((item) => item.id === "cap-phone-1"), inboxNow.map((i) => i.id).join(", "));
+
+  const heldAfter = await send(chrome, { cmd: "diagnostics" });
+  check("the ops it took were persisted, not only merged",
+    heldAfter.opsStored === heldBefore.opsStored + 1 && heldAfter.opsStored === heldAfter.opsInMemory,
+    `${heldBefore.opsStored} -> ${heldAfter.opsStored}, ${heldAfter.opsInMemory} in memory`);
+  check("and the phone holds everything this browser had",
+    phone.opCount() === heldAfter.opsInMemory, `${phone.opCount()} vs ${heldAfter.opsInMemory}`);
+
+  const againNothing = await send(chrome, { cmd: "reachPhone" });
+  check("a second exchange carries nothing either way",
+    againNothing.reached && againNothing.sent === 0 && againNothing.took === 0, JSON.stringify(againNothing));
+
+  await send(chrome, { cmd: "forgetPhone" });
+  check("forgetting it leaves nothing paired",
+    (await send(chrome, { cmd: "phone" })).paired === false);
+  check("and the ops it brought stay",
+    (await send(chrome, { cmd: "diagnostics" })).opsStored === heldAfter.opsStored);
 
   fs.rmSync(scratch, { recursive: true, force: true });
 

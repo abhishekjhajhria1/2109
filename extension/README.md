@@ -31,7 +31,7 @@ is waiting.
 | `src/popup.html/css/js` | Today, Map and Library, plus the glass navbar, and the two modes that cover them: Review and Workings. |
 | `src/todo.html/css/js` | What is waiting on you (ADR-0068): fading, asked for, due, left a while. Opened by clicking a companion notification; every row offers Open, Tomorrow, Done and Not today, and none is louder. |
 | `src/fading.html/css/js` | What is fading, opened by clicking a companion notification. Reuses `popup.css` for tokens and type; adds only the blocks a full tab needs. |
-| `src/lib/db.js` | IndexedDB. A filing cabinet with no opinions. |
+| `src/lib/db.js` | IndexedDB. A filing cabinet with no opinions. The phone link keeps its key and its two cursors here as well, never in the op log: a log is exported and merged onto other devices, and a secret in it would be a secret in every backup (ADR-0069). |
 | `src/lib/extract.js` | Readable-content heuristic and hashing. |
 | `src/lib/ulid.js` | Id minting. Happens here because it needs randomness, and counts upward within a millisecond so one device's ops fold in the order they were made. |
 | `src/lib/when.js` | When "tonight" and the rest are. Pure, and `now` is an argument, so the awkward hours are testable. |

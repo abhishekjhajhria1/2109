@@ -132,6 +132,52 @@ typedef _TwoTextD =
 typedef _TextAtC = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double);
 typedef _TextAtD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double);
 
+/// `(handle, a, b, c)` and `(handle, a, b, c, d)` — the pairing arithmetic,
+/// which takes keys and nonces as hex and answers with JSON (ADR-0069).
+typedef _ThreeTextC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _ThreeTextD = _ThreeTextC;
+
+typedef _FourTextC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _FourTextD = _FourTextC;
+
+/// `(handle, host, slot)` — the code the phone shows.
+typedef _TextByteC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Uint8);
+typedef _TextByteD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, int);
+
+/// `(handle, secret, caller, nonce, body, limit)` — the answer to a call.
+typedef _AnswerC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Uint32,
+    );
+typedef _AnswerD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+    );
+
 /// `(handle, op_id, at_ms, text, instant_ms)` — an op about one thing and a
 /// moment: a reminder names a capture and when to bring it back.
 typedef _InstantOpC =
@@ -798,6 +844,90 @@ class Brain {
   void triage(String capture, String state, DateTime at) =>
       append(_twoTextOp('brain_capture_triaged_op', capture, state, at));
 
+  // ---- the browser on the same network (ADR-0069) ----
+  //
+  // The phone listens and the browser calls. Keys and nonces cross as hex and
+  // sealed bodies as base64, and every one of these answers is the core's.
+
+  /// This phone's public key, from the secret it keeps. `{"public": hex}`.
+  String linkPublic(String secretHex) => _withText('brain_link_public', secretHex);
+
+  /// This phone's commitment to a pairing nonce, made before it has seen the
+  /// browser's. `{"public": hex, "commit": hex}`.
+  String linkCommit(
+    String secretHex,
+    String callerPublicHex,
+    String nonceHex,
+  ) => _threeText('brain_link_commit', secretHex, callerPublicHex, nonceHex);
+
+  /// The six digits both screens show. `{"digits": "042 917"}`.
+  String linkDigits(
+    String callerPublicHex,
+    String listenerPublicHex,
+    String callerNonceHex,
+    String listenerNonceHex,
+  ) => _fourText(
+    'brain_link_digits',
+    callerPublicHex,
+    listenerPublicHex,
+    callerNonceHex,
+    listenerNonceHex,
+  );
+
+  /// The code to show for where this phone is listening. `{"code": "ABCD-EFGH"}`.
+  String linkWhere(String host, int slot) {
+    final Pointer<Utf8> cHost = host.toNativeUtf8();
+    try {
+      return _take(
+        'brain_link_where',
+        _lib.lookupFunction<_TextByteC, _TextByteD>('brain_link_where')(
+          _handle,
+          cHost,
+          slot,
+        ),
+      );
+    } finally {
+      calloc.free(cHost);
+    }
+  }
+
+  /// Answers a pinned browser's sealed call: merges its ops, writes them
+  /// through, and seals a page of this phone's own.
+  ///
+  /// Throws when the call does not open — a browser that is not paired, or a
+  /// message changed on the way. Refusing the whole call is the only safe
+  /// answer where an op log is concerned.
+  String linkAnswer(
+    String secretHex,
+    String callerPublicHex,
+    String nonceHex,
+    String body,
+    int limit,
+  ) {
+    final Pointer<Utf8> cSecret = secretHex.toNativeUtf8();
+    final Pointer<Utf8> cCaller = callerPublicHex.toNativeUtf8();
+    final Pointer<Utf8> cNonce = nonceHex.toNativeUtf8();
+    final Pointer<Utf8> cBody = body.toNativeUtf8();
+    try {
+      return _take(
+        'brain_link_answer',
+        _lib.lookupFunction<_AnswerC, _AnswerD>('brain_link_answer')(
+          _handle,
+          cSecret,
+          cCaller,
+          cNonce,
+          cBody,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(cSecret);
+      calloc.free(cCaller);
+      calloc.free(cNonce);
+      calloc.free(cBody);
+    }
+  }
+
   /// Records when the reader means to work.
   ///
   /// **The honest form of a habit feature.** It says when somebody is willing to
@@ -952,6 +1082,51 @@ class Brain {
       now.timeZoneOffset.inMinutes,
     ),
   );
+
+  String _threeText(String name, String a, String b, String c) {
+    final Pointer<Utf8> first = a.toNativeUtf8();
+    final Pointer<Utf8> second = b.toNativeUtf8();
+    final Pointer<Utf8> third = c.toNativeUtf8();
+    try {
+      return _take(
+        name,
+        _lib.lookupFunction<_ThreeTextC, _ThreeTextD>(name)(
+          _handle,
+          first,
+          second,
+          third,
+        ),
+      );
+    } finally {
+      calloc.free(first);
+      calloc.free(second);
+      calloc.free(third);
+    }
+  }
+
+  String _fourText(String name, String a, String b, String c, String d) {
+    final Pointer<Utf8> first = a.toNativeUtf8();
+    final Pointer<Utf8> second = b.toNativeUtf8();
+    final Pointer<Utf8> third = c.toNativeUtf8();
+    final Pointer<Utf8> fourth = d.toNativeUtf8();
+    try {
+      return _take(
+        name,
+        _lib.lookupFunction<_FourTextC, _FourTextD>(name)(
+          _handle,
+          first,
+          second,
+          third,
+          fourth,
+        ),
+      );
+    } finally {
+      calloc.free(first);
+      calloc.free(second);
+      calloc.free(third);
+      calloc.free(fourth);
+    }
+  }
 
   String _twoText(String name, String a, String b) {
     final Pointer<Utf8> first = a.toNativeUtf8();

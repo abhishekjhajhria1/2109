@@ -62,6 +62,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/answers.dart';
 import '../core/brain.dart';
+import '../core/link.dart';
 import '../core/view.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
@@ -75,6 +76,7 @@ import '../sheets/exam_day.dart';
 import '../sheets/note.dart';
 import '../sheets/notes.dart';
 import '../sheets/roadmaps.dart';
+import '../sheets/browser.dart';
 import '../sheets/share.dart';
 import '../sheets/speak.dart';
 import '../shell/prefs.dart';
@@ -283,6 +285,13 @@ class You extends StatelessWidget {
                   // turn it off.
                   const Heading('How it learns'),
                   _Learning(usage: view.usage),
+                  const SizedBox(height: 34),
+                  // **Where what you saved elsewhere comes in** (ADR-0069).
+                  // Above the backup rather than below it: one is how this
+                  // phone meets the browser every day, the other is what you do
+                  // once before changing phones.
+                  const Heading('Your browser'),
+                  const _Browser(),
                   const SizedBox(height: 34),
                   const Heading('Your data'),
                   _Backup(opCount: view.opCount),
@@ -922,6 +931,36 @@ class _BackupState extends State<_Backup> {
             style: Typo.caption.copyWith(color: p.inkSoft),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// The way to the browser on the same network.
+///
+/// One row, and it says which of the two states it is in: nothing paired, or
+/// how many browsers are. The work is in the sheet, because pairing is a thing
+/// a reader does once and then never thinks about again.
+class _Browser extends StatelessWidget {
+  const _Browser();
+
+  @override
+  Widget build(BuildContext context) {
+    final List<PairedBrowser> paired =
+        CoreHost.maybeActOn(context)?.link?.keeper.paired ??
+        const <PairedBrowser>[];
+    return Ledger(
+      children: <Widget>[
+        AppRow(
+          flat: true,
+          title: paired.isEmpty ? 'Pair a browser' : 'Your browser',
+          subtitle: switch (paired.length) {
+            0 => 'What you save while reading arrives here',
+            1 => paired.first.name,
+            _ => '${paired.length} browsers',
+          },
+          onTap: () => showBrowser(context),
+        ),
       ],
     );
   }

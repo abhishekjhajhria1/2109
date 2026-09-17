@@ -22,6 +22,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'answers.dart';
 import 'brain.dart';
+import 'link.dart';
 import 'territory.dart';
 import 'updates.dart';
 
@@ -436,7 +437,7 @@ class CoreHost extends StatefulWidget {
 }
 
 /// Public so a screen can call [act] without reaching through a private type.
-class CoreHostState extends State<CoreHost> {
+class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   Brain? _brain;
   CoreView? _view;
   String? _failure;
@@ -451,14 +452,48 @@ class CoreHostState extends State<CoreHost> {
   /// The last catalogue fetched, read from disk at launch.
   List<CatalogEntry> _catalog = const <CatalogEntry>[];
 
+  /// The browser on the same network, or null before the core is open
+  /// (ADR-0069).
+  LinkListener? _link;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _boot();
+  }
+
+  /// **The listener runs only while the app is in front of the reader.**
+  /// Android stops background servers and iOS will not accept connections for a
+  /// background app, so anything else would be a socket that looks open and is
+  /// not. It is also the only time somebody could compare the six digits.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final LinkListener? link = _link;
+    if (link == null) return;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(link.start());
+    } else {
+      unawaited(link.stop());
+    }
+  }
+
+  /// An exchange changed the log, or a browser is waiting to be compared.
+  ///
+  /// **After the frame.** This arrives from a socket, and can land while the
+  /// framework is taking the pairing sheet down; re-reading then would be a
+  /// setState during a build, which is an error rather than a subtle bug.
+  void _linkChanged() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reread();
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_link?.stop() ?? Future<void>.value());
     _brain?.close();
     super.dispose();
   }
@@ -519,7 +554,19 @@ class CoreHostState extends State<CoreHost> {
         return;
       }
       _brain = brain;
+
+      // The key and the pins live beside the log, in app-private storage, and
+      // never in the log itself (ADR-0069).
+      final LinkListener listener = LinkListener(
+        keeper: LinkKeeper(
+          File('${dir.path}${Platform.pathSeparator}link.json'),
+        )..load(),
+        brain: brain,
+        onChanged: _linkChanged,
+      );
+      _link = listener;
       _reread();
+      unawaited(listener.start());
 
       // **After the screen is up, never before it.** What arrives is written to
       // disk and read on the next launch: a syllabus that reshuffled itself
@@ -676,6 +723,9 @@ class CoreHostState extends State<CoreHost> {
   /// The open core, for the one screen that needs a call this class does not
   /// wrap — the review queue, which asks for cards as it goes.
   Brain? get brain => _brain;
+
+  /// The browser link, for the one sheet that pairs and unpairs.
+  LinkListener? get link => _link;
 
   @override
   Widget build(BuildContext context) {

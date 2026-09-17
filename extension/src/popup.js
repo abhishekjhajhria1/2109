@@ -1089,9 +1089,140 @@ async function openSetup() {
   $("routine-minutes").value = String(setup.minutes);
 
   renderSetup();
+  renderPhone().catch((error) => {
+    $("phone-note").textContent = `Could not read that: ${error.message}`;
+  });
   $("setup").hidden = false;
   document.addEventListener("keydown", onSetupKey);
   $("setup-close").focus();
+}
+
+// ---- your phone (ADR-0069) ----
+//
+// The phone listens and the browser calls it. This is the whole of that in the
+// popup: a code typed once per network, six digits compared by a person, and a
+// row that says when the two last met.
+//
+// **Nothing here decides anything.** The code, the digits, what crosses and in
+// which order are all the core's; this draws three states and passes what the
+// reader did back to the worker.
+
+const clockOf = (ms) =>
+  new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+/** A button in a `.choices` row. */
+function pill(label, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "choice";
+  button.textContent = label;
+  button.addEventListener("click", () => {
+    onClick(button).catch((error) => {
+      $("phone-note").textContent = String(error?.message ?? error);
+    });
+  });
+  return button;
+}
+
+/** What an exchange did, in the plainest words available. */
+function exchanged(done) {
+  if (!done.sent && !done.took) return "Reached your phone. Nothing new either way.";
+  const parts = [];
+  if (done.sent) parts.push(`sent ${plural(done.sent, "entry", "entries")}`);
+  if (done.took) parts.push(`took ${plural(done.took, "entry", "entries")}`);
+  return `Reached your phone: ${parts.join(", ")}.`;
+}
+
+async function renderPhone() {
+  const choices = $("phone-choices");
+  const note = $("phone-note");
+  choices.replaceChildren();
+
+  const phone = await ask("phone");
+  if (phone?.error) {
+    note.textContent = phone.error;
+    return;
+  }
+
+  if (phone.paired) {
+    choices.append(
+      pill("Send and receive now", async (button) => {
+        button.disabled = true;
+        note.textContent = "Reaching your phone…";
+        const done = await ask("reachPhone");
+        button.disabled = false;
+        note.textContent = done?.reached
+          ? exchanged(done)
+          : `Could not reach it. ${done?.why ?? "It may not be open."} Open Constellation on your phone, on this network.`;
+      }),
+      pill("Forget this phone", async () => {
+        await ask("forgetPhone");
+        await renderPhone();
+      })
+    );
+    const met = phone.reachedAt ? `last met at ${clockOf(phone.reachedAt)}` : "not met yet";
+    note.textContent =
+      `${phone.name} at ${phone.host}, ${met}. Everything you save crosses when both are on ` +
+      `the same network and the app is open on the phone.`;
+    return;
+  }
+
+  // Nothing paired: a code, typed once.
+  const code = document.createElement("input");
+  code.type = "text";
+  code.className = "code-input";
+  code.placeholder = "ABCD-EFGH";
+  code.setAttribute("aria-label", "The code your phone shows");
+  code.maxLength = 12;
+
+  choices.append(
+    code,
+    pill("Pair", async (button) => {
+      button.disabled = true;
+      note.textContent = "Asking your phone…";
+      const started = await ask("pairPhone", { code: code.value });
+      button.disabled = false;
+      if (started?.error) {
+        note.textContent = started.error;
+        return;
+      }
+      showDigits(started);
+    })
+  );
+  note.textContent =
+    "Open Constellation on your phone, on this network, and it shows a code. " +
+    "Nothing leaves this browser until the two of you have compared six digits.";
+}
+
+/** The one step a person has to do by eye. */
+function showDigits({ digits, name }) {
+  const choices = $("phone-choices");
+  choices.replaceChildren();
+
+  const shown = document.createElement("p");
+  shown.className = "digits";
+  shown.textContent = digits;
+  shown.setAttribute("aria-label", `The digits are ${digits.split("").join(" ")}`);
+
+  choices.append(
+    shown,
+    pill("They match", async () => {
+      await ask("confirmPhone");
+      await renderPhone();
+      $("phone-note").textContent =
+        `Paired with ${name}. It will be reached when it is open on this network.`;
+    }),
+    pill("They do not", async () => {
+      await ask("forgetPhone");
+      await renderPhone();
+      $("phone-note").textContent =
+        "Nothing was paired. Two different numbers mean something else answered - " +
+        "try again on a network you trust.";
+    })
+  );
+
+  $("phone-note").textContent =
+    `${name} is showing six digits. They have to be these, character for character.`;
 }
 
 function leaveSetup() {

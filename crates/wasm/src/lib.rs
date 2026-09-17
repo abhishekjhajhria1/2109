@@ -237,6 +237,75 @@ impl Brain {
         brain_wire::to_do(&self.session, now_ms, utc_offset_minutes)
     }
 
+    /// A sealed call to the paired phone. See `brain_wire::link::call`.
+    ///
+    /// Cursors cross as numbers rather than `u64`, which JavaScript would receive
+    /// as a `BigInt` and every caller would then have to remember to convert. A
+    /// log position will not reach 2^53.
+    #[wasm_bindgen(js_name = linkCall)]
+    pub fn link_call(
+        &self,
+        secret_hex: &str,
+        listener_public_hex: &str,
+        nonce_hex: &str,
+        mine_after: f64,
+        theirs_after: f64,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::link::call(
+            &self.session,
+            secret_hex,
+            listener_public_hex,
+            nonce_hex,
+            mine_after as u64,
+            theirs_after as u64,
+            limit as usize,
+        )
+    }
+
+    /// The phone's answer. See `brain_wire::link::answer`.
+    ///
+    /// Here for the browser's tests, which play the phone, and for any listener
+    /// that runs JavaScript. The caller persists `taken`.
+    #[wasm_bindgen(js_name = linkAnswer)]
+    pub fn link_answer(
+        &mut self,
+        secret_hex: &str,
+        caller_public_hex: &str,
+        nonce_hex: &str,
+        body: &str,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::link::answer(
+            &mut self.session,
+            secret_hex,
+            caller_public_hex,
+            nonce_hex,
+            body,
+            limit as usize,
+        )
+    }
+
+    /// Takes the phone's answer. See `brain_wire::link::take`.
+    #[wasm_bindgen(js_name = linkTake)]
+    pub fn link_take(
+        &mut self,
+        secret_hex: &str,
+        listener_public_hex: &str,
+        body: &str,
+        through: f64,
+        more: bool,
+    ) -> Result<String, String> {
+        brain_wire::link::take(
+            &mut self.session,
+            secret_hex,
+            listener_public_hex,
+            body,
+            through as u64,
+            more,
+        )
+    }
+
     /// The review queue, each card ready to be asked.
     ///
     /// See `brain_wire::due_cards`.
@@ -433,6 +502,74 @@ pub fn reminder_cleared_op(
     capture_id: &str,
 ) -> Result<String, String> {
     brain_wire::reminder_cleared_op(op_id, at_ms, capture_id)
+}
+
+// ---- the phone on the same network (ADR-0069) ----
+//
+// Free functions: none of these needs a log. Hex and base64 cross as strings,
+// so this boundary never passes bytes.
+
+/// This device's public key. See `brain_wire::link::public_key`.
+#[wasm_bindgen(js_name = linkPublic)]
+pub fn link_public(secret_hex: &str) -> Result<String, String> {
+    brain_wire::link::public_key(secret_hex)
+}
+
+/// The phone's commitment. See `brain_wire::link::commit`.
+#[wasm_bindgen(js_name = linkCommit)]
+pub fn link_commit(
+    listener_secret_hex: &str,
+    caller_public_hex: &str,
+    listener_nonce_hex: &str,
+) -> Result<String, String> {
+    brain_wire::link::commit(listener_secret_hex, caller_public_hex, listener_nonce_hex)
+}
+
+/// The six digits, unchecked. See `brain_wire::link::pairing_digits`.
+#[wasm_bindgen(js_name = linkDigits)]
+pub fn link_digits(
+    caller_public_hex: &str,
+    listener_public_hex: &str,
+    caller_nonce_hex: &str,
+    listener_nonce_hex: &str,
+) -> Result<String, String> {
+    brain_wire::link::pairing_digits(
+        caller_public_hex,
+        listener_public_hex,
+        caller_nonce_hex,
+        listener_nonce_hex,
+    )
+}
+
+/// The six digits, after checking the phone kept its promise. See
+/// `brain_wire::link::checked_digits`.
+#[wasm_bindgen(js_name = linkCheckedDigits)]
+pub fn link_checked_digits(
+    commit_hex: &str,
+    caller_public_hex: &str,
+    listener_public_hex: &str,
+    caller_nonce_hex: &str,
+    listener_nonce_hex: &str,
+) -> Result<String, String> {
+    brain_wire::link::checked_digits(
+        commit_hex,
+        caller_public_hex,
+        listener_public_hex,
+        caller_nonce_hex,
+        listener_nonce_hex,
+    )
+}
+
+/// The code for an address. See `brain_wire::link::where_code`.
+#[wasm_bindgen(js_name = linkWhere)]
+pub fn link_where(host: &str, slot: u8) -> Result<String, String> {
+    brain_wire::link::where_code(host, slot)
+}
+
+/// Where a typed code points. See `brain_wire::link::find`.
+#[wasm_bindgen(js_name = linkFind)]
+pub fn link_find(code: &str) -> Result<String, String> {
+    brain_wire::link::find(code)
 }
 
 /// Builds the op of the same name. See `brain_wire::capture_triaged_op`.

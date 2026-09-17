@@ -1,6 +1,11 @@
 # ADR-0012: Devices on the same network, and sending things to people
 
-**Status:** accepted, not built
+**Status:** accepted, not built. **Section 5's row for the browser extension is
+  superseded by [ADR-0069](0069-the-phone-is-the-hub-and-the-browser-calls-it-by-code.md)**,
+  which makes the phone the listener and the extension the caller. Sections
+  2, 3 and 4 stand as written; section 1's unsequenced-outbox exchange was
+  already superseded by [ADR-0018](0018-the-archive.md), where an op id is
+  its identity and a position is local bookkeeping.
 **Date:** 2026-08-29
 **Builds on:** [ADR-0001](0001-append-only-op-log.md),
 [ADR-0011](0011-the-server-and-what-we-keep.md)

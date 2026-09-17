@@ -1,0 +1,25 @@
+[package]
+name = "brain-link"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Two of one reader's devices on one network: where the phone is, who is calling, and sealed pages of ops. Pure: no clock, no randomness, no I/O."
+
+[dependencies]
+# Audited, pure-Rust primitives, and nothing hand-rolled on top of them that a
+# published construction does not already name: X25519 (RFC 7748), HKDF-SHA256
+# (RFC 5869), XChaCha20-Poly1305. `getrandom` is left off everywhere on purpose -
+# randomness arrives from the surface, like op ids (ADR-0005).
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+sha2 = { version = "0.10", default-features = false }
+hkdf = "0.12"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[lints.clippy]
+disallowed_types = "deny"
+disallowed_methods = "deny"

@@ -25,6 +25,18 @@
          than a promise. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
+    <!-- The browser on the same Wi-Fi, which is the only way a capture made on
+         a laptop reaches this phone (ADR-0069). Android 17 requires this for
+         apps that target it, and it covers *inbound* connections too - the
+         phone is the listener here, so without it nothing can reach it and
+         nothing says why. Harmless on older versions, which ignore a
+         permission they do not know.
+
+         Declaring it is not using it: the listener runs only while the app is
+         in front of the reader, and it answers only browsers they paired by
+         comparing six digits. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+
     <!-- Predictive back. Without this flag PopScope never sees the gesture, so
          the shell cannot close its top sheet and back closes the app instead —
          correct on iOS, hostile on Android, and identical code on both. This is

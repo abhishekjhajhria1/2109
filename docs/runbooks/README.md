@@ -36,6 +36,7 @@ The two or three common failures and their fixes.
 | [`build-for-mobile.md`](build-for-mobile.md) | Build `libbrain.so` for the three Android ABIs, and build an APK small enough to send somebody | **Written** |
 | [`see-a-state-that-takes-days.md`](see-a-state-that-takes-days.md) | Seed a real op log, for screens that only appear after a history and therefore cannot be reached by tapping | **Written** |
 | [`ship-it.md`](ship-it.md) | Get the app into somebody's hands, and eventually onto a store — including the one irreversible step | **Written** |
+| [`pair-the-phone-and-the-browser.md`](pair-the-phone-and-the-browser.md) | Pair the phone and the extension on one network, compare six digits, and trade ops with no server between them | **Written** |
 | `add-a-capture-source.md` | Support a new site or content type in the extension | TODO |
 | `add-a-syllabus.md` | Add a new exam overlay onto the Concept DAG | TODO |
 | `add-a-concept.md` | Add or correct a Concept and its edges | TODO |

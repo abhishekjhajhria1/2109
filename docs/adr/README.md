@@ -100,3 +100,4 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0066](0066-a-video-carries-its-length-and-a-capture-can-ask-for-you-later.md) | A video carries its own length, and a capture can ask for you later | Accepted |
 | [0067](0067-projections-fold-in-the-order-things-happened.md) | Projections fold in the order things happened, not the order they arrived | Accepted |
 | [0068](0068-what-is-waiting-on-you-is-one-list-both-devices-compute.md) | What is waiting on you is one list, and both devices compute it | Accepted |
+| [0069](0069-the-phone-is-the-hub-and-the-browser-calls-it-by-code.md) | The phone is the hub, and the browser calls it by code | Accepted |

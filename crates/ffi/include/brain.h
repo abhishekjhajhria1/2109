@@ -592,6 +592,38 @@ char *brain_reminder_cleared_op(BrainHandle *handle, const char *op_id, double a
 char *brain_capture_triaged_op(BrainHandle *handle, const char *op_id, double at_ms,
                                const char *capture, const char *state);
 
+/* ---- the browser on the same network (ADR-0069) ----
+ *
+ * The phone listens and the browser calls. Keys, nonces and commitments cross
+ * as lower-case hex; sealed bodies as base64. Secrets and nonces come from the
+ * caller's CSPRNG - the core has no randomness, by design. */
+
+/* This device's public key, from its 32-byte secret. {"public": hex}. */
+char *brain_link_public(BrainHandle *handle, const char *secret_hex);
+
+/* The phone's commitment to its 32-byte pairing nonce, made before it has seen
+ * the browser's. {"public": hex, "commit": hex}. */
+char *brain_link_commit(BrainHandle *handle, const char *listener_secret_hex,
+                        const char *caller_public_hex, const char *listener_nonce_hex);
+
+/* The six digits both screens show. {"digits": "042 917"}. Pin the other key
+ * only after the reader says they match. */
+char *brain_link_digits(BrainHandle *handle, const char *caller_public_hex,
+                        const char *listener_public_hex, const char *caller_nonce_hex,
+                        const char *listener_nonce_hex);
+
+/* The code to show for where the phone is listening: its IPv4 address and which
+ * of the eight ports from 47310 it bound. {"code": "ABCD-EFGH"}. */
+char *brain_link_where(BrainHandle *handle, const char *host, uint8_t slot);
+
+/* Answers a pinned browser's sealed call: merges its ops, writes them through,
+ * and seals a page of this phone's ops. `nonce_hex` is 24 fresh random bytes.
+ * {"body": base64, "merged": N, "taken": [...]}. Send `body` back. A call that
+ * does not open - an unpaired browser, a changed byte - is an error. */
+char *brain_link_answer(BrainHandle *handle, const char *secret_hex,
+                        const char *caller_public_hex, const char *nonce_hex,
+                        const char *body, uint32_t limit);
+
 /* Builds a ConceptTouched op for something just read about.
  *
  * How reading lights a star. Records the shallowest depth (Seen) by way of a

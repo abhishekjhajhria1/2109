@@ -1203,6 +1203,64 @@ computed on the device, which is the whole app.
 
 ---
 
+### The browser and the phone, on one network (ADR-0069)
+
+The extension shares with the phone, and only the phone talks to a server. The
+phone listens — an HTTP listener that runs while the app is in front of the
+reader, because Android stops background servers and iOS will not accept
+connections for a background app. The browser calls it at an eight-character
+code the phone shows: its IPv4 address, which of the eight ports from 47310 it
+bound, and a five-bit check that turns "it will not connect" into "that code has
+a typo in it".
+
+**Pairing is numeric comparison**, the construction Bluetooth pairs with. The
+phone commits to a nonce before it has seen the browser's; both screens then show
+six digits derived from both public keys and both nonces; each side pins the
+other only when a person says they match. Somebody in the middle has to fix both
+halves before learning the phone's nonce, so they get one chance in a million and
+every attempt shows a person two different numbers. After that every exchange is
+XChaCha20-Poly1305 with one key per direction, from X25519 and HKDF-SHA256.
+
+**The exchange is pages of ops both ways**, with a cursor into each log. The
+phone merges what the browser sent, leaves exactly those ops out of its reply so
+nothing is echoed, and answers with its own. An exchange cut off half way costs
+nothing: neither cursor moves until the other side has answered, and merging is
+idempotent by op id anyway. Ops fold in the order things happened (ADR-0067), so
+both devices end up giving the same answers rather than merely holding the same
+rows.
+
+`crates/link` is the pure half — no clock, no randomness, no I/O, secrets and
+nonces handed in from the surface. `brain_wire::link` is the half that holds a
+`Session`. JavaScript and Dart open sockets, keep two keys and two cursors, and
+draw three screens.
+
+What it costs, stated plainly: the phone has to be open, one code per network,
+IPv4 only, and **whether Chrome lets an extension dial a private address is not
+documented**. A second core in Node proves the protocol; the first real load
+answers the browser question, and
+`docs/runbooks/pair-the-phone-and-the-browser.md` says what to do either way.
+
+### What is waiting on you (ADR-0068)
+
+One list, computed on both devices from the same ops rather than sent from one to
+the other: what is fading, what the reader asked to come back to, what is due,
+and saves left a week or more — in that order, worded by the core, with one
+sentence for a notification and **none at all when the list is empty**. Today
+ends at the reader's own midnight, which is why the query takes their offset and
+not just the clock.
+
+The browser delivers it. Reminders speak at their minute; the day's list shares
+the companion's single unprompted word per day rather than buying a second
+interruption, and a Notice still outranks it. Clicking the notification opens a
+page where every row offers Open, Tomorrow, Done and Not today, none louder than
+the others. **Tomorrow and Done are ops**, because they are decisions about a
+capture; **Not today is delivery state in storage**, because a log that recorded
+what somebody waved away this afternoon would stop being worth reading.
+
+The phone shows the same list: Today names what the reader asked to come back to,
+and any library row opens the same three times the browser offers, plus done and
+no-reminder.
+
 ## Part 10 — The design system
 
 ### Colour

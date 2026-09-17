@@ -214,6 +214,13 @@ is a machine you sync with, and one of your own phones is a Peer while never
 being a Partner. Getting these two words the wrong way round produces code that
 authenticates a person and trusts a device, or the reverse.
 
+**Link**
+The sealed exchange between two of one reader's own devices on a network
+(ADR-0069): the phone listens, the browser calls, and each holds the other's
+pinned public key. **Not sync.** Sync is a server, a cursor and sequence numbers
+the server mints; a Link has no server, and each side keeps a cursor into the
+other's log. A device on a Link is a Peer.
+
 **Liveness**
 Whether a Partner showed up, to **day resolution and no finer** — "showed up
 today", "last here Tuesday", and nothing else expressible. It is a server answer

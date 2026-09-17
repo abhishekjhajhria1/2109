@@ -1938,3 +1938,28 @@ some runs and not others, which is how it was found - and on a device, the
 second of two ops made in one millisecond can lose to the first.
 **See:** `extension/src/lib/ulid.js`, `OpIdMint` in `app/lib/core/brain.dart`,
 `extension/test/ulid.cjs`, `app/test/mint_test.dart`.
+
+### The phone listens only while the app is in front of the reader
+**Looks like:** a socket that should obviously stay open, so a browser can reach
+the phone in somebody's pocket.
+**Actually:** Android stops background servers and iOS will not accept
+connections for a background app, so a listener that kept running would be one
+that looks open and is not - the browser would fail in a way nothing explains.
+`CoreHostState.didChangeAppLifecycleState` starts it on resume and stops it
+otherwise, and the pairing sheet is the only thing that makes it answer a hello
+at all. It is also the only time somebody could compare the six digits, which is
+the whole defence.
+**If you change it:** nothing fails in a test, and pairing becomes a thing that
+happens while the reader is not looking at the phone.
+**See:** `app/lib/core/link.dart`, ADR-0069.
+
+### An extension reaching a private address is not documented behaviour
+**Looks like:** the exchange works, so Chrome allows it.
+**Actually:** Local Network Access gates requests from *websites* to private
+addresses, and Chrome does not document what it does for an extension holding
+host permissions. Everything here was verified against a second core in Node
+(`worker.cjs`), which proves the protocol and cannot prove the browser will
+dial. **The first real load is where that gets answered**, and if Chrome
+prompts, the prompt is the reader's to accept.
+**If you change it:** nothing in CI notices either way.
+**See:** ADR-0069 "What it costs", `extension/src/background.js` (`toPhone`).

@@ -760,6 +760,8 @@ pub fn append(session: &mut Session, pending_json: &str) -> Result<String, Strin
     serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
 }
 
+pub mod link;
+
 /// Everything a home screen needs, in one call.
 ///
 /// One round trip rather than six, because each crossing of this boundary
