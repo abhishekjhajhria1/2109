@@ -849,3 +849,58 @@ mod tests {
         assert_eq!(lex.scan(text), lex.scan(text));
     }
 }
+
+#[cfg(test)]
+mod writing_systems {
+    //! What [`tokens`] does to writing systems that are not English.
+    //!
+    //! These assertions pin **current behaviour, including where it is wrong**,
+    //! because the wrongness is invisible: nothing errors, nothing is empty, and
+    //! a screen simply never lights a concept up.
+
+    /// A whole Japanese sentence comes back as **one token**, so nothing matches.
+    ///
+    /// `char::is_alphanumeric` is true for kana and kanji — they are Unicode
+    /// letters — and Japanese puts no spaces between words. So the separator
+    /// this tokeniser relies on never appears, and a sentence is a single word
+    /// that can only match a concept whose title is that entire sentence.
+    ///
+    /// **Concept matching and search are therefore non-functional in Japanese**,
+    /// not degraded. Fixing it needs a real segmenter (a dictionary-driven one
+    /// such as Lindera/MeCab), which is a decision with a size cost attached and
+    /// has not been taken. See ADR-0078 when it exists.
+    #[test]
+    fn japanese_has_no_spaces_so_a_sentence_is_one_word() {
+        let tokens = super::tokens("ベイズの定理を勉強する");
+        assert_eq!(tokens.len(), 1, "{tokens:?}");
+        assert_eq!(tokens[0].word, "ベイズの定理を勉強する");
+
+        // And so the concept hidden inside it cannot be found.
+        assert!(!tokens.iter().any(|t| t.word == "ベイズ"));
+    }
+
+    /// Korean splits, but every word arrives with its particle attached.
+    ///
+    /// Korean does use spaces, so the tokeniser produces words — but the
+    /// language is agglutinative, and `정리를` (*the theorem*, as an object) is
+    /// not the string `정리`. Matching is therefore **unreliable rather than
+    /// absent**, which is the harder failure to notice.
+    #[test]
+    fn korean_splits_but_carries_its_particles() {
+        let tokens: Vec<String> =
+            super::tokens("베이즈 정리를 공부한다").into_iter().map(|t| t.word).collect();
+        assert_eq!(tokens, vec!["베이즈", "정리를", "공부한다"]);
+        assert!(
+            !tokens.contains(&"정리".to_owned()),
+            "the bare stem never appears, so a concept named 정리 is missed"
+        );
+    }
+
+    /// The case this tokeniser was written for, unchanged.
+    #[test]
+    fn english_still_splits_the_way_it_always_did() {
+        let tokens: Vec<String> =
+            super::tokens("studying Bayes' theorem").into_iter().map(|t| t.word).collect();
+        assert_eq!(tokens, vec!["studying", "bayes", "theorem"]);
+    }
+}
