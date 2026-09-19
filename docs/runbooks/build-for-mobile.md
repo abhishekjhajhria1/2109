@@ -16,11 +16,17 @@ a new machine (step 1 says how).
 
 ## 1. The core, for the three Android ABIs
 
+> **Two ABIs now, not three (ADR-0075).** `armeabi-v7a` was dropped on
+> 18 Sep 2026: this app is built for phones launched from 2023, every one of
+> which is 64-bit, and the Whisper artifact it depends on ships `arm64-v8a`
+> alone — so a 32-bit device could install and then die inside
+> `Whisper.loadModel`. `jniLibs/armeabi-v7a/` is gone and a packaging exclusion
+> keeps it gone.
+
 ```bash
-rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+rustup target add aarch64-linux-android x86_64-linux-android
 
 cargo build -p brain-ffi --release --target aarch64-linux-android
-cargo build -p brain-ffi --release --target armv7-linux-androideabi
 cargo build -p brain-ffi --release --target x86_64-linux-android
 ```
 
@@ -31,12 +37,10 @@ is the whole trap:
 | Rust target | Goes to |
 |---|---|
 | `aarch64-linux-android` | `app/android/app/src/main/jniLibs/arm64-v8a/libbrain.so` |
-| `armv7-linux-androideabi` | `app/android/app/src/main/jniLibs/armeabi-v7a/libbrain.so` |
 | `x86_64-linux-android` | `app/android/app/src/main/jniLibs/x86_64/libbrain.so` |
 
 ```bash
 cp target/aarch64-linux-android/release/libbrain.so   app/android/app/src/main/jniLibs/arm64-v8a/
-cp target/armv7-linux-androideabi/release/libbrain.so app/android/app/src/main/jniLibs/armeabi-v7a/
 cp target/x86_64-linux-android/release/libbrain.so    app/android/app/src/main/jniLibs/x86_64/
 ```
 
@@ -48,27 +52,42 @@ app's `minSdk`.
 
 ## 2. The app, for a person
 
-**Always `--split-per-abi` for anything anybody downloads.** A plain
-`flutter build apk` produces one APK carrying the native libraries for all three
-architectures, of which any given phone uses one. Measured on 4 Sep 2026:
+Measured on 18 Sep 2026, after the 64-bit-only change:
 
 | Build | Size | For |
 |---|---|---|
-| `flutter build apk --release` | **75.7 MB** | Nobody. Two thirds of it is libraries the device cannot run |
-| `--split-per-abi` → `app-arm64-v8a-release.apk` | **28.9 MB** | Every phone sold since about 2016 |
-| `--split-per-abi` → `app-armeabi-v7a-release.apk` | **21.6 MB** | 32-bit ARM, old and cheap devices |
-| `--split-per-abi` → `app-x86_64-release.apk` | **31.1 MB** | Emulators only |
-| `flutter build appbundle --release` | **59.3 MB** upload | Play Store, which splits it per device itself |
+| `flutter build appbundle --release` | **46.3 MB** upload | **The Play Store.** Verified to carry `arm64-v8a` and `x86_64` and no 32-bit code at all |
+| `flutter build apk --release --target-platform android-arm64` | **49.6 MB** | Handing somebody an APK directly |
+| `--split-per-abi` → `app-arm64-v8a-release.apk` | **34.2 MB** | The smallest thing to sideload |
+| `--split-per-abi` → `app-armeabi-v7a-release.apk` | **4.1 MB** | ☠️ **Nobody. Never send this.** See below |
+| `--split-per-abi` → `app-x86_64-release.apk` | **33.8 MB** | Emulators only |
 
 ```bash
 cd app
-flutter build apk --split-per-abi --release   # three APKs in build/app/outputs/flutter-apk/
-flutter build appbundle --release             # one .aab for the Play Store
+flutter build appbundle --release                            # what Play takes
+flutter build apk --release --target-platform android-arm64  # what a person takes
 ```
 
-Send somebody `app-arm64-v8a-release.apk` unless you know their phone is 32-bit.
-If it will not install, the ARM one is the fallback; nothing but an emulator
-wants x86_64.
+### The 4 MB APK that is guaranteed to crash
+
+`--split-per-abi` **still emits `app-armeabi-v7a-release.apk`**, and since
+ADR-0075 that file has no native libraries in it whatsoever — not `libbrain.so`,
+not even `libflutter.so`. It will install on a 32-bit device and die on the
+first frame.
+
+It cannot be switched off from `build.gradle.kts`: the Flutter plugin configures
+`splits.abi` itself and overrides both `ndk.abiFilters` (which additionally
+*breaks* `--split-per-abi` with a conflicting-configuration error) and a
+hand-written `splits { abi { reset(); include(...) } }` block. Both were tried
+and measured on 18 Sep 2026.
+
+So: **use `--target-platform android-arm64` when you want an APK**, and if you
+do run `--split-per-abi`, delete the `armeabi-v7a` artifact before the folder
+gets shared. The size difference is 34 MB against 50 MB, which is the price of
+not having to remember.
+
+The Play path has none of this hazard — the bundle simply contains no 32-bit
+slice, so Play tells a 32-bit device the app is incompatible.
 
 ## Verify
 
@@ -76,9 +95,10 @@ wants x86_64.
 unzip -l build/app/outputs/flutter-apk/app-arm64-v8a-release.apk | grep '\.so$'
 ```
 
-Exactly five libraries, all under `lib/arm64-v8a/`, and `libbrain.so` among
-them. If you see two ABI directories the split did not happen; if `libbrain.so`
-is older than your last `cargo build`, step 1 did not.
+All of them under `lib/arm64-v8a/`, and `libbrain.so` among them. **If you see
+`armeabi-v7a` anywhere, stop** — the packaging exclusion in `build.gradle.kts`
+has been lost and the build is one a 32-bit phone can install and crash on. If
+`libbrain.so` is older than your last `cargo build`, step 1 did not happen.
 
 On the device, the surest check that the core is the one you just built is the
 schema guard: `app/lib/core/brain.dart` holds `expectedSchema` and the core

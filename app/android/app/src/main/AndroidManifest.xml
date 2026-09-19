@@ -25,6 +25,48 @@
          than a promise. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
+    <!-- Recording a room that outlives the screen (ADR-0074).
+
+         From Android 9 an app without a foreground service is handed *silence*
+         from the microphone the moment it stops being what is on screen - no
+         error and no stop, just a correctly-sized recording of nothing - and
+         from Android 14 the access is cut outright. Putting the phone down for
+         a lecture is the main way this feature gets used, so without these two
+         it is a feature that works only while you watch it.
+
+         The `MICROPHONE` type is asked for on its own, and nothing else: no
+         location, no camera, no data sync. The service holds the claim and
+         shows the notice; it records nothing itself, and it only ever starts
+         from a tap on `Start recording`. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+
+    <!-- So the recording notice can actually be seen (ADR-0075).
+
+         From Android 13 a foreground service still runs without this - its
+         notice is simply hidden - which would leave somebody recording with
+         nothing on screen saying so and no way back into the app. minSdk is 33,
+         so this is every reader.
+
+         Asked for **at the moment the first recording starts**, alongside the
+         microphone and never at launch, and a refusal is a worse recording
+         rather than no recording: the sheet says the notice will not appear and
+         the phone's own microphone indicator still does. This app posts
+         nothing else, ever - there are no reminders and no re-engagement. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <!-- Sleep, and only sleep (ADR-0073).
+
+         Read, never written, and never stored by us: nights are handed to the
+         core as an argument the way the clock is, used to answer one question -
+         did short nights cost this reader recall - and dropped. The op log is
+         permanent, exported and synced, so a copy of somebody's sleep history
+         must never reach it.
+
+         Asked for at the moment the reader turns the feature on, and revocable
+         in Health Connect itself, after which this app simply sees no nights. -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+
     <!-- The browser on the same Wi-Fi, which is the only way a capture made on
          a laptop reaches this phone (ADR-0069). Android 17 requires this for
          apps that target it, and it covers *inbound* connections too - the
@@ -67,6 +109,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- The three ways in, on a long press of the icon (ADR-0076).
+                 Say it, record the room, write it - the same three the capture
+                 sheet offers, in the same order and the same words. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts"/>
             <!-- The share sheet. A screenshot shared into this app arrives
                  here, and that press is the explicit user action rule 4 in
                  AGENTS.md requires: nothing reads the screen, nothing runs in
@@ -82,6 +130,50 @@
                 <data android:mimeType="image/*"/>
             </intent-filter>
         </activity>
+        <!-- Where Android sends somebody who asks *why* this app wants their
+             sleep. Required from Android 14: without it the health permission
+             cannot be granted at all, and the failure looks like a dialog that
+             refuses for no reason. It opens the app, which says so in words. -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Capture from the top of the screen (ADR-0076).
+
+             A Quick Settings tile is one swipe from anywhere on the phone,
+             including over the lock screen, which is exactly the moment this
+             product's capture story is about. It opens the same three-way sheet
+             the key inside the app opens and **never starts the microphone** -
+             a tile is the sort of thing that gets pressed in a pocket.
+
+             The permission is the system's own: only the platform may bind a
+             tile service, which is what stops anything else starting it. -->
+        <service
+            android:name=".Capturing"
+            android:exported="true"
+            android:icon="@drawable/ic_listening"
+            android:label="@string/tile_capture"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <!-- The claim on the microphone, and the notice that makes it visible.
+             Not exported: nothing outside this app may start it, and there is
+             no reason anything would want to. -->
+        <service
+            android:name=".Listening"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -106,5 +198,8 @@
         <intent>
             <action android:name="android.speech.RecognitionService"/>
         </intent>
+        <!-- Health Connect itself. Without this the SDK reports "absent" on a
+             phone that has it installed, and the screen offers nothing. -->
+        <package android:name="com.google.android.apps.healthdata"/>
     </queries>
 </manifest>

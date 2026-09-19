@@ -19,11 +19,69 @@ android {
         applicationId = "com.constellation.constellation"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // **33, not Flutter's default 24** (ADR-0075, and ADR-0073 before it).
+        //
+        // Android 13, which is what a phone launched in 2023 shipped with —
+        // the audience this product is built for. It was 26 for Health
+        // Connect, which will not run below Android 8.0 at all.
+        //
+        // **Not 34**, which is the tempting one: from Android 14 Health
+        // Connect is part of the platform rather than a separate app, and the
+        // `absent` and `needs-update` branches in `Rest.kt` could go. But a
+        // phone launched early in 2023 shipped with 13, and dropping it to
+        // delete two branches would be trading readers for tidiness.
+        minSdk = 33
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // **Sixty-four bit only** (ADR-0075).
+        //
+        // Three reasons, and the second one was a crash:
+        //
+        // 1. Every phone launched since 2019 is arm64, and this app is built
+        //    for phones launched from 2023.
+        // 2. **The Whisper artifact ships `arm64-v8a` and nothing else.** A
+        //    32-bit device could install the app, reach `Whisper.loadModel`,
+        //    and get an `UnsatisfiedLinkError` — which is an `Error`, not an
+        //    `Exception`, so the handler beside it did not catch it.
+        // 3. It is 931 KB of `libbrain.so` that nobody we ship to can run.
+        //
+        // `x86_64` stays for the emulator, which is where this is developed.
     }
+
+    // **Excluded at packaging, and deliberately not with `ndk.abiFilters`.**
+    //
+    // Both were tried. `abiFilters` is the obvious knob and it is the wrong
+    // one here, twice over:
+    //
+    // - It did not remove the ABI. The Flutter Gradle plugin packages the
+    //   engine's own `libflutter.so` for every platform it was asked to build,
+    //   and a plain `flutter build apk` asks for all three. The measured result
+    //   was an APK still carrying 38 MB of `armeabi-v7a` engine and ML Kit —
+    //   and **no `libbrain.so`**, because that one is ours and the filter did
+    //   apply to it. Strictly worse than shipping 32-bit properly: the app
+    //   would have installed on such a phone and died reaching for the core.
+    // - It breaks the build that actually ships. `flutter build apk
+    //   --split-per-abi` sets `splits.abi`, and AGP refuses the two together:
+    //   *"Conflicting configuration ... in ndk abiFilters cannot be present
+    //   when splits abi filters are set"*.
+    //
+    // A packaging exclusion has neither problem. A device with no other ABI is
+    // then refused the install by the platform, which is the correct outcome —
+    // rather than installing and crashing.
+    packaging {
+        jniLibs {
+            excludes += "**/armeabi-v7a/**"
+        }
+    }
+
+    // A `splits { abi { reset(); include(...) } }` block was tried here too and
+    // does **not** hold: the Flutter plugin configures `splits.abi` itself and
+    // wins, so `--split-per-abi` still emits a 32-bit APK. It has no native
+    // code in it thanks to the exclusion above, which makes it 4 MB of
+    // guaranteed crash — see `docs/runbooks/android-build.md` before handing
+    // anybody an APK by hand. The bundle, which is what Play takes, is clean.
 
     buildTypes {
         release {
@@ -55,4 +113,22 @@ dependencies {
     // This is the *edge* half of ADR-0027 — perception here, meaning in the
     // core. It produces lines and boxes and decides nothing about them.
     implementation("com.google.mlkit:text-recognition:16.0.1")
+
+    // **Whisper, on the device** (ADR-0072). The model is not in here: it is
+    // tens of megabytes, most readers never ask for it, and it is fetched once
+    // and verified by hash. This is the engine that reads it.
+    //
+    // Kept behind `Ears`, which is our own channel, so replacing this with a
+    // whisper.cpp build of our own is one file rather than a rewrite — worth
+    // saying out loud, because this artifact is somebody else's and its free
+    // tier is arm64 only.
+    implementation("dev.ffmpegkit-maintained:whisper-android:1.0.0")
+
+    // Required by it: both of its calls are suspending.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // **The phone's health store, read and never copied** (ADR-0073). One
+    // permission, sleep only, and what comes back is handed to the core as an
+    // argument rather than written anywhere.
+    implementation("androidx.health.connect:connect-client:1.1.0")
 }
