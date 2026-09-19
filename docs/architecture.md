@@ -6,7 +6,7 @@
 > app and the content.
 >
 > `crates/core`, `wire`, `link`, `store`, `wasm`, `ffi` and `server` are **built
-> and tested** — 820 tests, green on 17 Sep 2026, with clippy silent at
+> and tested** — 840 tests, green on 17 Sep 2026, with clippy silent at
 > `-D warnings`. The extension is written, its eleven harnesses run in CI, and it
 > has **never run in a real browser**. The Flutter app is in `app/`:
 > `flutter analyze` is clean and 98 tests pass. Earlier changes were seen
@@ -17,7 +17,7 @@
 > The diagram below may still describe the deleted state; it is corrected here
 > only as far as this sweep actually measured.
 >
-> `crates/ffi` exports 89 C functions, every one declared in `include/brain.h`
+> `crates/ffi` exports 95 C functions, every one declared in `include/brain.h`
 > and held to it by `crates/ffi/tests/header.rs`. **Its consumer is the Flutter
 > app.** Note the removed iOS export-retention test at the top of that file
 > before building any iOS surface.
@@ -60,9 +60,9 @@ nothing on the far side of a seam holds a decision.
 
 | Seam | Crate | Shape | Size |
 |---|---|---|---|
-| Phone / desktop → core | `crates/ffi` | plain `extern "C"`, hand-written `include/brain.h` | 89 functions |
+| Phone / desktop → core | `crates/ffi` | plain `extern "C"`, hand-written `include/brain.h` | 95 functions |
 | Browser → core | `crates/wasm` | wasm-bindgen, called from a worker | — |
-| Both bridges → answers | `crates/wire` | one DTO set, shared by every surface (I-9) | 93 functions |
+| Both bridges → answers | `crates/wire` | one DTO set, shared by every surface (I-9) | 100 functions |
 | Answers → decisions | `Session` | the bridge asks; it never decides | — |
 | Decisions → disk | `crates/store` | one op per line, JSON, appended | 37 op kinds, schema 9 |
 | Device ↔ server | HTTP | pull after a cursor, push an outbox | 11 routes |
@@ -118,11 +118,13 @@ is why "fast graph sync" is not a hard problem for us.
 | `core/markdown` | Markdown into a tree of blocks: a heading owns its section, a list item is its own block, and inline formatting stays in the text. Depth is one number per line and the parent is the nearest earlier block with a smaller one. | **Done** — ADR-0050 |
 | `core/sync` | Delta protocol, client cursor, conflict policy. | **Done** |
 | `core/session` | Where features meet: agenda, diagnosis, forgetting, progress. | **Done** |
+| `core/rest` | What a night did to the next day's recall. **Folds nothing**: nights are handed in like `Now` and never written, because sleep is refetchable and a log is forever. | **Done** — ADR-0073 |
 | `core/todo` | What is waiting on the reader today: fading, asked for, due, left a week. Ordered and worded here, so both devices say the same thing. | **Done** — ADR-0068 |
 | `core/migrate` | Version chain bringing stored ops forward. | **Done** |
 | `crates/wasm` | WASM boundary. Owns the wire format, holds no logic. | **Done** |
 | `crates/link` | Two of one reader's devices on one network: the typed code, pairing by numeric comparison, and the sealing. Pure — no clock, no randomness, no I/O. | **Done** — ADR-0069 |
 | `wire/link` | The exchange itself against a `Session`: pages of ops both ways, a cursor into each log, and no echo. | **Done** — ADR-0069 |
+| `wire/ai` | The reader's own key: a call built for Anthropic's shape or OpenAI's, the answer read and checked, and the one list of providers both surfaces offer. **Takes no key** — it names the header one goes in. | **Done** — ADR-0070 |
 | `extension/` | MV3 capture UI. No logic. | **Done** — unverified in a browser |
 | `app/` | Deleted 2 Sep 2026 and rebuilt from nothing over 2-3 Sep. Seven screens, the design system, the shell and the Dart side of the FFI boundary. Driven on an Android device against the real core. | **Done** — the old one is in the zip |
 | `content/` | The syllabus. Content, not user data. | **49 concepts, 92 cards, 3 exams** — the GMAT/GRE/CAT quant spine |

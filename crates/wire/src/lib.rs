@@ -73,12 +73,13 @@ use brain_core::op::{
 use brain_core::projection::{
     Archetype, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
 };
+use brain_core::rest::Night;
 use brain_core::roadmap::Priority;
 use brain_core::session::{Named, Session, Verdict};
 use brain_core::syllabus::{QuestionFormat, Weight};
 use brain_core::time::{Now, Timestamp};
 use brain_core::voice::{self, Recall, Utterance};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// The op schema this build speaks.
@@ -760,6 +761,7 @@ pub fn append(session: &mut Session, pending_json: &str) -> Result<String, Strin
     serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
 }
 
+pub mod ai;
 pub mod link;
 
 /// Everything a home screen needs, in one call.
@@ -3377,6 +3379,88 @@ pub fn to_do(
             })
             .collect(),
     })
+}
+
+/// What this reader's nights did to what they remembered (ADR-0073).
+///
+/// `nights_json` is `[{"woke_ms": ..., "minutes": ...}]` as the phone's health
+/// store reported it. **It is read and not kept** - no op is written, here or
+/// anywhere, because sleep is refetchable and the log is permanent.
+///
+/// Answers JSON `null` until there is enough of both kinds of night to compare,
+/// which for a reader who sleeps well is always. That is a successful answer.
+pub fn rested(
+    session: &Session,
+    nights_json: &str,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let nights: Vec<NightIn> = serde_json::from_str(nights_json)
+        .map_err(|error| format!("these are not nights: {error}"))?;
+    let nights: Vec<Night> = nights
+        .into_iter()
+        .map(|night| Night {
+            woke: Timestamp::from_millis(night.woke_ms as i64),
+            minutes: night.minutes,
+        })
+        .collect();
+
+    let Some(found) = session.rested(&nights, utc_offset_minutes) else {
+        return encode(&Option::<RestedDto>::None);
+    };
+
+    // Floored, like every figure this app gives about somebody's memory.
+    let short = (found.short_rate() * 100.0).floor();
+    let full = (found.full_rate() * 100.0).floor();
+    let nights_said = found.short_nights;
+    let said = if !found.worth_saying() {
+        None
+    } else if found.difference() > 0.0 {
+        Some(format!(
+            "After the {nights_said} nights you slept under six hours, {short}% of what came \
+             up came back - against {full}% after a full night."
+        ))
+    } else {
+        // The other direction is real and is not a failure to find something.
+        // Spaced items survive sleep loss far better than massed ones, so a
+        // reader whose short nights cost them nothing has been protected by the
+        // spacing, and telling them that is more use than a warning.
+        Some(format!(
+            "Your short nights have cost you nothing measurable: {short}% came back after \
+             them, against {full}% after a full night."
+        ))
+    };
+
+    encode(&Some(RestedDto {
+        nights: found.nights,
+        short_nights: found.short_nights,
+        after_short: found.after_short,
+        after_full: found.after_full,
+        short_recall: found.short_rate(),
+        full_recall: found.full_rate(),
+        said,
+    }))
+}
+
+/// One night, as a surface sends it.
+#[derive(Deserialize)]
+struct NightIn {
+    /// When the sleep ended, in epoch milliseconds.
+    woke_ms: f64,
+    /// How long it lasted.
+    minutes: u32,
+}
+
+/// What the nights did, and the one sentence about it.
+#[derive(Serialize)]
+struct RestedDto {
+    nights: usize,
+    short_nights: usize,
+    after_short: usize,
+    after_full: usize,
+    short_recall: f64,
+    full_recall: f64,
+    /// `None` when the gap is too small to be worth a sentence.
+    said: Option<String>,
 }
 
 /// The review queue, ordered by what each card is worth on exam day.

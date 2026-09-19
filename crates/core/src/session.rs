@@ -35,7 +35,7 @@ use crate::ingest::{Shot, Sort};
 use crate::lexicon::{Lexicon, Why};
 use crate::log::{Appended, LogError, MemoryLog, OpLog};
 use crate::migrate::{migrate, MigrationError};
-use crate::op::{AiPurpose, Feature, Op, PendingOp, Tone, TriageState};
+use crate::op::{AiPurpose, Feature, Op, OpKind, PendingOp, Tone, TriageState};
 use crate::projection::{
     Archetype, Calibration, Companion, DueCard, Facts, Knowledge, Library, Meter, Notes,
     Notice, Page, Party, Projection, Projections, Rapport, Readiness, Suggestion, Temperature,
@@ -1678,6 +1678,24 @@ impl Session {
         brief.can_lean_on = held;
 
         brief
+    }
+
+    /// What this reader's nights did to what they remembered.
+    ///
+    /// `nights` comes from the phone's health store and is **handed in, never
+    /// stored**: it is refetchable, and the op log is permanent, exported and
+    /// synced (see `rest.rs`). `None` until there is enough of both kinds of
+    /// night to compare, which for most readers is always.
+    pub fn rested(
+        &self,
+        nights: &[crate::rest::Night],
+        utc_offset_minutes: i16,
+    ) -> Option<crate::rest::Rested> {
+        let reviews = in_fold_order(self.log()).into_iter().filter_map(|op| match &op.kind {
+            OpKind::CardReviewed { grade, .. } => Some((op.at, *grade)),
+            _ => None,
+        });
+        crate::rest::rested(reviews, nights, utc_offset_minutes)
     }
 
     /// Whether another call of this purpose is inside the account's allowance.

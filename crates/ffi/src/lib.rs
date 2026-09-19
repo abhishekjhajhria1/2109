@@ -2043,6 +2043,158 @@ pub unsafe extern "C" fn brain_fit_progress(handle: *mut Brain) -> *mut c_char {
     answering(handle, "fit_progress", |brain| brain_wire::fit_progress(&brain.session))
 }
 
+/// What the reader's nights did to their recall. See `brain_wire::rested`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_rested(
+    handle: *mut Brain,
+    nights_json: *const c_char,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let nights = borrow(nights_json).map(str::to_owned);
+    answering(handle, "rested", move |brain| {
+        brain_wire::rested(
+            &brain.session,
+            &nights.ok_or("nights_json was null or not valid UTF-8")?,
+            utc_offset_minutes,
+        )
+    })
+}
+
+// ---- your own key (ADR-0070) ----
+//
+// None of these takes a key, and none ever will. A request comes back naming
+// the header a key goes in; the caller attaches it and makes the call.
+
+/// The providers a surface can offer. See `brain_wire::ai::providers`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_providers(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "ai_providers", |_| brain_wire::ai::providers())
+}
+
+/// Checks an endpoint before a key is kept for it. See `brain_wire::ai::check`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_check(
+    handle: *mut Brain,
+    endpoint_json: *const c_char,
+) -> *mut c_char {
+    let endpoint = borrow(endpoint_json).map(str::to_owned);
+    answering(handle, "ai_check", move |_| {
+        brain_wire::ai::check(&endpoint.ok_or("endpoint_json was null or not valid UTF-8")?)
+    })
+}
+
+/// A call that explains a concept. See `brain_wire::ai::explain`.
+///
+/// # Safety
+/// `handle` must be live, and every string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_explain(
+    handle: *mut Brain,
+    concept: *const c_char,
+    endpoint_json: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let concept = borrow(concept).map(str::to_owned);
+    let endpoint = borrow(endpoint_json).map(str::to_owned);
+
+    answering(handle, "ai_explain", move |brain| {
+        brain_wire::ai::explain(
+            &brain.session,
+            &concept.ok_or("concept was null or not valid UTF-8")?,
+            &endpoint.ok_or("endpoint_json was null or not valid UTF-8")?,
+            now_ms,
+        )
+    })
+}
+
+/// A call for a short note on a capture. See `brain_wire::ai::capture_note`.
+///
+/// # Safety
+/// `handle` must be live, and every string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_capture_note(
+    handle: *mut Brain,
+    capture: *const c_char,
+    endpoint_json: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let capture = borrow(capture).map(str::to_owned);
+    let endpoint = borrow(endpoint_json).map(str::to_owned);
+
+    answering(handle, "ai_capture_note", move |brain| {
+        brain_wire::ai::capture_note(
+            &brain.session,
+            &capture.ok_or("capture was null or not valid UTF-8")?,
+            &endpoint.ok_or("endpoint_json was null or not valid UTF-8")?,
+            now_ms,
+        )
+    })
+}
+
+/// Reads what a provider answered. See `brain_wire::ai::answer`.
+///
+/// # Safety
+/// `handle` must be live, and every string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_answer(
+    handle: *mut Brain,
+    purpose: *const c_char,
+    dialect: *const c_char,
+    status: u16,
+    body: *const c_char,
+) -> *mut c_char {
+    let purpose = borrow(purpose).map(str::to_owned);
+    let dialect = borrow(dialect).map(str::to_owned);
+    let body = borrow(body).map(str::to_owned);
+
+    answering(handle, "ai_answer", move |brain| {
+        brain_wire::ai::answer(
+            &brain.session,
+            &purpose.ok_or("purpose was null or not valid UTF-8")?,
+            &dialect.ok_or("dialect was null or not valid UTF-8")?,
+            status,
+            &body.ok_or("body was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The `AiCallMade` op for a call that was made. See
+/// `brain_wire::ai::call_made_op`.
+///
+/// # Safety
+/// `handle` must be live, and every string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_call_made_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    purpose: *const c_char,
+    tokens_in: u32,
+    tokens_out: u32,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let purpose = borrow(purpose).map(str::to_owned);
+
+    answering(handle, "ai_call_made_op", move |_| {
+        brain_wire::ai::call_made_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &purpose.ok_or("purpose was null or not valid UTF-8")?,
+            tokens_in,
+            tokens_out,
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2104,6 +2256,40 @@ mod tests {
             assert!(brain_due_cards(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_check_in(std::ptr::null_mut(), 0.0, 30, 0).is_null());
             assert!(brain_routine(std::ptr::null_mut()).is_null());
+            assert!(brain_ai_providers(std::ptr::null_mut()).is_null());
+            assert!(brain_rested(std::ptr::null_mut(), c("[]").as_ptr(), 0).is_null());
+            assert!(brain_ai_check(std::ptr::null_mut(), c("{}").as_ptr()).is_null());
+            assert!(brain_ai_explain(
+                std::ptr::null_mut(),
+                c("x").as_ptr(),
+                c("{}").as_ptr(),
+                0.0
+            )
+            .is_null());
+            assert!(brain_ai_capture_note(
+                std::ptr::null_mut(),
+                c("x").as_ptr(),
+                c("{}").as_ptr(),
+                0.0
+            )
+            .is_null());
+            assert!(brain_ai_answer(
+                std::ptr::null_mut(),
+                c("summarise").as_ptr(),
+                c("openai").as_ptr(),
+                200,
+                c("{}").as_ptr()
+            )
+            .is_null());
+            assert!(brain_ai_call_made_op(
+                std::ptr::null_mut(),
+                c("op").as_ptr(),
+                0.0,
+                c("summarise").as_ptr(),
+                1,
+                1
+            )
+            .is_null());
             assert!(brain_export(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_refit(std::ptr::null_mut(), 0).is_null());
             assert!(brain_fit_progress(std::ptr::null_mut()).is_null());
@@ -2420,6 +2606,52 @@ mod tests {
                 "what is waiting, so the phone and the browser would hand one reader two lists",
                 wasm.to_do(now, 330).expect("w"),
                 take(brain_to_do(ffi, now, 330)),
+            );
+            let nights = r#"[{"woke_ms":86400000,"minutes":300}]"#;
+            same(
+                "what the nights did, so one reader is not told two different things",
+                wasm.rested(nights, 0).expect("r"),
+                take(brain_rested(ffi, c(nights).as_ptr(), 0)),
+            );
+            same(
+                "the providers offered, so the phone and the browser offer one list",
+                brain_wasm::ai_providers().expect("p"),
+                take(brain_ai_providers(ffi)),
+            );
+            let gemini = r#"{"dialect":"openai","base_url":"https://generativelanguage.googleapis.com/v1beta/openai","model":"gemini-2.5-flash"}"#;
+            same(
+                "a checked endpoint, so one surface does not keep what the other refuses",
+                brain_wasm::ai_check(gemini).expect("c"),
+                take(brain_ai_check(ffi, c(gemini).as_ptr())),
+            );
+            same(
+                "a note on a capture, so both surfaces send a provider the same words",
+                wasm.ai_capture_note("cap-1", gemini, now).expect("n"),
+                take(brain_ai_capture_note(ffi, c("cap-1").as_ptr(), c(gemini).as_ptr(), now)),
+            );
+            let reply = r#"{"content":[{"type":"text","text":"A guide."}],"usage":{"input_tokens":9,"output_tokens":2}}"#;
+            same(
+                "an answer, so one reply is not read as two different notes",
+                wasm.ai_answer("summarise", "anthropic", 200, reply).expect("a"),
+                take(brain_ai_answer(
+                    ffi,
+                    c("summarise").as_ptr(),
+                    c("anthropic").as_ptr(),
+                    200,
+                    c(reply).as_ptr(),
+                )),
+            );
+            same(
+                "a metered call",
+                brain_wasm::ai_call_made_op("op-ai", now, "summarise", 9, 2).expect("m"),
+                take(brain_ai_call_made_op(
+                    ffi,
+                    c("op-ai").as_ptr(),
+                    now,
+                    c("summarise").as_ptr(),
+                    9,
+                    2,
+                )),
             );
             same(
                 "a reminder, so one set on the phone would not be the one the browser rings",

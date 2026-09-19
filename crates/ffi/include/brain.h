@@ -693,6 +693,55 @@ char *brain_refit(BrainHandle *handle, uint32_t steps);
  * with a number rather than a shrug. */
 char *brain_fit_progress(BrainHandle *handle);
 
+/* What the reader's nights did to their recall (ADR-0073). `nights_json` is
+ * [{"woke_ms": ..., "minutes": ...}] from the phone's health store; it is read
+ * and never written to the log, because sleep is refetchable and a log is
+ * forever. Returns {nights, short_nights, after_short, after_full, short_recall,
+ * full_recall, said} or the JSON `null` when there is not enough of both kinds
+ * of night to compare - which is a successful answer, not a failure. */
+char *brain_rested(BrainHandle *handle, const char *nights_json,
+                   int16_t utc_offset_minutes);
+
+/* ---- Your own key (ADR-0070) ----
+ *
+ * None of these takes a key, and none ever will. A call comes back naming the
+ * header a key goes in; the caller attaches the key and makes the request, so
+ * the core never holds one. */
+
+/* The providers to offer: [{id, name, dialect, base_url, model, key_at, note}].
+ * An empty model means the reader types one. */
+char *brain_ai_providers(BrainHandle *handle);
+
+/* Checks an endpoint before a key is kept for it: {dialect, base_url, model} in,
+ * the same back as the core will use it, or NULL with the reason. What a screen
+ * asks before saving, so an address a key must not cross is refused while the
+ * reader is still looking at it. */
+char *brain_ai_check(BrainHandle *handle, const char *endpoint_json);
+
+/* A call that explains `concept`. `endpoint_json` is {dialect, base_url, model}.
+ * Returns {purpose, request: {url, headers: [[name, value]], body, key: {header,
+ * prefix}}}: set header `key.header` to `key.prefix` followed by the key, POST
+ * `body`, and hand the status and body to brain_ai_answer. NULL when the
+ * endpoint is refused - no model, a password in the address, or plain http to a
+ * host that is not on this computer or this network. */
+char *brain_ai_explain(BrainHandle *handle, const char *concept, const char *endpoint_json,
+                       double now_ms);
+
+/* The same, for a note of a sentence or two on a saved capture. */
+char *brain_ai_capture_note(BrainHandle *handle, const char *capture,
+                            const char *endpoint_json, double now_ms);
+
+/* Reads a provider's answer. `purpose` is the call's own; `dialect` is
+ * "anthropic" or "openai". Returns {purpose, said, tokens_in, tokens_out}, or
+ * NULL with a sentence a person can act on. A refused key repeats nothing the
+ * provider said, because providers echo part of a rejected key back. */
+char *brain_ai_answer(BrainHandle *handle, const char *purpose, const char *dialect,
+                      uint16_t status, const char *body);
+
+/* The AiCallMade op for a call that reached a provider, answered or not. */
+char *brain_ai_call_made_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *purpose, uint32_t tokens_in, uint32_t tokens_out);
+
 #ifdef __cplusplus
 }
 #endif

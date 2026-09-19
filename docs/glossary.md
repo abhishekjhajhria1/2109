@@ -221,6 +221,17 @@ pinned public key. **Not sync.** Sync is a server, a cursor and sequence numbers
 the server mints; a Link has no server, and each side keeps a cursor into the
 other's log. A device on a Link is a Peer.
 
+**Endpoint**
+Where a model call goes: a dialect (`anthropic` or `openai`), an address and a
+model name (ADR-0070). Data rather than code, which is why one list of providers
+serves every surface and adding one is a row in a table.
+
+**Your own key**
+A provider key the reader brings, until this product has a model of its own
+(ADR-0070). **The core never holds it**: a call comes back naming the header the
+key goes in, and the surface puts it there. Never in the op log, which is
+exported and merged onto other devices.
+
 **Liveness**
 Whether a Partner showed up, to **day resolution and no finer** — "showed up
 today", "last here Tuesday", and nothing else expressible. It is a server answer

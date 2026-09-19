@@ -100,6 +100,7 @@ pub mod migrate;
 pub mod op;
 pub mod projection;
 pub mod prose;
+pub mod rest;
 pub mod roadmap;
 pub mod search;
 pub mod session;

@@ -1979,3 +1979,30 @@ were green for that reason before they were red.
 both page tests start every fake at a sentinel so a check can only pass if the
 page actually wrote.
 **See:** the header of `extension/test/fading.cjs`, `extension/test/page.cjs`.
+
+### A provider echoes a rejected key back at you
+**Looks like:** the helpful thing to do with a failed model call is to show what
+the provider said. It is a real sentence written for a developer, and it names
+the problem better than anything we could write.
+**Actually:** OpenAI answers a bad key with `Incorrect API key provided:
+sk-proj-abc***xyz`, and a surface that shows that sentence also logs it, keeps it
+in a crash report, and invites a person to paste it into a bug. So `ai::refusal`
+answers 401 and 403 with a sentence of **ours** and repeats nothing - while still
+passing a provider's own words through for the statuses where they help, like a
+model name that no longer exists.
+**If you change it:** a key fragment leaves the device by the one route I-52
+cannot close, because this one comes *back* rather than going out.
+**See:** `crates/wire/src/ai.rs`, `wire/tests/your_own_key.rs::a_refused_key_says_so_and_repeats_nothing_the_provider_said`.
+
+### `max_tokens` is not a thing every OpenAI-shaped provider accepts
+**Looks like:** a cost control every provider understands, and the obvious way to
+stop a wordy model spending somebody's free quota.
+**Actually:** OpenAI's newer models **refuse the request outright** if it carries
+`max_tokens`, asking for `max_completion_tokens` instead - and that name is not
+understood by every copy of the shape, which is the whole reason one shape was
+worth having. So the OpenAI dialect sends no cap at all and the length is held by
+the job's own word limit and by `Proposed::check`. The Anthropic dialect, which
+has exactly one spelling, does send `max_tokens`.
+**If you change it:** adding a cap "for safety" makes every call to those models
+fail with a 400 that reads like a key problem.
+**See:** the `Dialect::OpenAi` arm of `ai::request`, and ADR-0070's consequences.

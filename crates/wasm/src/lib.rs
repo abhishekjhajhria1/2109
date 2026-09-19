@@ -237,6 +237,47 @@ impl Brain {
         brain_wire::to_do(&self.session, now_ms, utc_offset_minutes)
     }
 
+    /// What the reader's nights did to their recall. See `brain_wire::rested`.
+    #[wasm_bindgen(js_name = rested)]
+    pub fn rested(&self, nights_json: &str, utc_offset_minutes: i16) -> Result<String, String> {
+        brain_wire::rested(&self.session, nights_json, utc_offset_minutes)
+    }
+
+    /// A call that explains a concept. See `brain_wire::ai::explain`. The key
+    /// is attached by the caller and never crosses this boundary.
+    #[wasm_bindgen(js_name = aiExplain)]
+    pub fn ai_explain(
+        &self,
+        concept: &str,
+        endpoint_json: &str,
+        now_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::ai::explain(&self.session, concept, endpoint_json, now_ms)
+    }
+
+    /// A call for a note on a capture. See `brain_wire::ai::capture_note`.
+    #[wasm_bindgen(js_name = aiCaptureNote)]
+    pub fn ai_capture_note(
+        &self,
+        capture: &str,
+        endpoint_json: &str,
+        now_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::ai::capture_note(&self.session, capture, endpoint_json, now_ms)
+    }
+
+    /// Reads a provider's answer. See `brain_wire::ai::answer`.
+    #[wasm_bindgen(js_name = aiAnswer)]
+    pub fn ai_answer(
+        &self,
+        purpose: &str,
+        dialect: &str,
+        status: u16,
+        body: &str,
+    ) -> Result<String, String> {
+        brain_wire::ai::answer(&self.session, purpose, dialect, status, body)
+    }
+
     /// A sealed call to the paired phone. See `brain_wire::link::call`.
     ///
     /// Cursors cross as numbers rather than `u64`, which JavaScript would receive
@@ -570,6 +611,30 @@ pub fn link_where(host: &str, slot: u8) -> Result<String, String> {
 #[wasm_bindgen(js_name = linkFind)]
 pub fn link_find(code: &str) -> Result<String, String> {
     brain_wire::link::find(code)
+}
+
+/// Checks an endpoint before a key is kept for it. See `brain_wire::ai::check`.
+#[wasm_bindgen(js_name = aiCheck)]
+pub fn ai_check(endpoint_json: &str) -> Result<String, String> {
+    brain_wire::ai::check(endpoint_json)
+}
+
+/// The providers a surface can offer. See `brain_wire::ai::providers`.
+#[wasm_bindgen(js_name = aiProviders)]
+pub fn ai_providers() -> Result<String, String> {
+    brain_wire::ai::providers()
+}
+
+/// The op for a call that reached a provider. See `brain_wire::ai::call_made_op`.
+#[wasm_bindgen(js_name = aiCallMadeOp)]
+pub fn ai_call_made_op(
+    op_id: &str,
+    at_ms: f64,
+    purpose: &str,
+    tokens_in: u32,
+    tokens_out: u32,
+) -> Result<String, String> {
+    brain_wire::ai::call_made_op(op_id, at_ms, purpose, tokens_in, tokens_out)
 }
 
 /// Builds the op of the same name. See `brain_wire::capture_triaged_op`.
