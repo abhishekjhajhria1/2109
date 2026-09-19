@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The only strings on this side of the channel, and they are here because the
+  launcher reads them before the app is running - every other word in this app
+  comes from the Rust core or from Dart.
+
+  Short labels are what fits under an icon; long labels are what a launcher
+  shows when it has room. Both say the same thing, because a shortcut whose two
+  names disagree reads as two features.
+-->
+<resources>
+    <string name="shortcut_say_short">Say it</string>
+    <string name="shortcut_say_long">Say something</string>
+
+    <string name="shortcut_room_short">Record</string>
+    <string name="shortcut_room_long">Record the room</string>
+
+    <string name="shortcut_write_short">Write</string>
+    <string name="shortcut_write_long">Write something</string>
+
+    <!-- What the Quick Settings tile is called, where a reader picks it out of
+         a list of every tile their phone has. -->
+    <string name="tile_capture">Capture</string>
+</resources>

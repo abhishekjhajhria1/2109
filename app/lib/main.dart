@@ -26,6 +26,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'core/answers.dart' show ExamStanding;
+import 'core/opening.dart';
 import 'core/shot.dart' as edge;
 import 'core/updates.dart' show CatalogEntry;
 import 'core/view.dart';
@@ -39,7 +40,11 @@ import 'screens/atlas.dart';
 import 'screens/path.dart';
 import 'screens/review.dart';
 import 'screens/today.dart';
+import 'sheets/capture.dart';
+import 'sheets/listen.dart';
+import 'sheets/notes.dart' show writeNote;
 import 'sheets/shot.dart';
+import 'sheets/speak.dart';
 import 'screens/you.dart';
 import 'shell/navbar.dart';
 import 'shell/prefs.dart';
@@ -197,19 +202,10 @@ class _ThemedState extends State<_Themed> {
           loading: ColoredBox(color: palette.ground),
           failed: (BuildContext context, String reason) => _Failed(reason),
           child: (BuildContext context, CoreView view) => Shell(
-            // Nothing is ever drawn locked. Map is absent from the bar until the
-            // core says it has arrived, and on day one there is **no bar at all**:
-            // one decision, nowhere else to go, so navigation would be three tabs
-            // pointing at screens with nothing on them yet. The shell draws no bar
-            // for a single destination, so this list is the whole rule.
-            destinations: [
-              Dest.today,
-              if (view.today.hasChosenExam && !_arriving) ...[
-                Dest.path,
-                if (view.mapArrived) Dest.atlas,
-                Dest.you,
-              ],
-            ],
+            destinations: barFor(
+              chosen: view.today.hasChosenExam,
+              arriving: _arriving,
+            ),
             onGo: (Dest dest) => _visit(context, switch (dest) {
               Dest.today => 'today',
               Dest.path => 'path',
@@ -217,14 +213,16 @@ class _ThemedState extends State<_Themed> {
               Dest.you => 'you',
             }),
             build: (BuildContext context, Dest dest) => _Shared(
-              child: _screen(
+              child: _Opened(
+                child: _screen(
                 context,
                 dest,
                 view,
                 arriving: _arriving,
                 arrive: (bool still) {
                   if (still != _arriving) setState(() => _arriving = still);
-                },
+                  },
+                ),
               ),
             ),
           ),
@@ -280,6 +278,71 @@ class _SharedState extends State<_Shared> {
     // pushing a sheet during a build is a setState-during-build error.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) showShot(context, uri);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Opens what a shortcut or the Quick Settings tile asked for (ADR-0076).
+///
+/// The sibling of [_Shared], and deliberately shaped like it — both answer an
+/// intent the app was started with, and both need the two paths: `pending` for
+/// one that *started* the app, and the handler for one arriving while it is
+/// already open. Handling only the second means the first shortcut of a cold
+/// start does nothing at all, which is the whole feature failing on the exact
+/// press that matters most.
+///
+/// It sits below the `ShellScope`, which is what lets it push a sheet.
+class _Opened extends StatefulWidget {
+  const _Opened({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Opened> createState() => _OpenedState();
+}
+
+class _OpenedState extends State<_Opened> {
+  bool _asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    onOpening(_open);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_asked) return;
+    _asked = true;
+    unawaited(_pending());
+  }
+
+  Future<void> _pending() async {
+    final Opening? what = await pendingOpening();
+    if (what != null && mounted) _open(what);
+  }
+
+  void _open(Opening what) {
+    if (!mounted) return;
+    // After the frame, for the same reason a share is: an intent can land while
+    // the tree is still building, and pushing a sheet during a build is a
+    // setState-during-build error rather than a subtle bug.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      switch (what) {
+        case Opening.say:
+          showSpeak(context);
+        case Opening.room:
+          showListen(context);
+        case Opening.write:
+          writeNote(context);
+        case Opening.capture:
+          showCapture(context);
+      }
     });
   }
 
@@ -394,12 +457,10 @@ Widget _screen(
   ),
   Dest.today => Today(
     view: view,
-    // Only tappable once the Map exists to open. A gesture that goes nowhere is
-    // worse than no gesture, and "nothing is drawn locked" applies to
-    // affordances as much as to rows.
-    onOpenMap: view.mapArrived
-        ? () => ShellScope.of(context).go(Dest.atlas)
-        : null,
+    // Always tappable. The sky on Today is a picture *of* the map, so a tap
+    // that went nowhere was the strangest of the gates: the thing was already
+    // on screen (ADR-0071).
+    onOpenMap: () => ShellScope.of(context).go(Dest.atlas),
     // Review is a mode, not a destination: pushed over everything, full-bleed,
     // with no navbar to slip out through mid-answer.
     //
@@ -414,10 +475,27 @@ Widget _screen(
   Dest.you => You(
     view: view,
     // The portrait is the reader's own sky, and the place to explore it is one
-    // tap away. Null until the map arrives, and then it is simply a picture —
-    // an affordance that goes nowhere is worse than none.
-    onOpenMap: view.mapArrived
-        ? () => ShellScope.of(context).go(Dest.atlas)
-        : null,
+    // tap away — from the first day, like everything else (ADR-0071).
+    onOpenMap: () => ShellScope.of(context).go(Dest.atlas),
   ),
 };
+
+/// What the navigation bar holds.
+///
+/// **Nothing in this app is gated** (ADR-0071). The ladder in the core
+/// volunteers a feature when it becomes worth using, and it has never been
+/// permission — `WHAT-WE-ARE-BUILDING.md` said so in writing — but the Map in
+/// this bar was the one place that treated it as though it were. A reader who
+/// had just chosen a syllabus was told there was no map of it, which is the
+/// opposite of what the map is for: since ADR-0036 it draws the *whole*
+/// syllabus, most of it unlit, so there is a world to look at from the first
+/// minute.
+///
+/// Day one still has **no bar at all**, and that is not a gate: there is one
+/// decision on screen and nowhere else to go, so a bar would be tabs pointing
+/// at screens with nothing on them yet. The shell draws no bar for a single
+/// destination, so this list is the whole rule.
+List<Dest> barFor({required bool chosen, required bool arriving}) => <Dest>[
+  Dest.today,
+  if (chosen && !arriving) ...<Dest>[Dest.path, Dest.atlas, Dest.you],
+];

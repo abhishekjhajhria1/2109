@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The three ways in, on a long press of the launcher icon (ADR-0076).
+
+  The same three the capture sheet offers, in the same order and with the same
+  words: speaking leads because it is fastest and because it is the thing a
+  phone can do that a browser cannot. A shortcut that said something different
+  from the sheet would be a second vocabulary for one feature.
+
+  **Distinct actions rather than one action with an extra.** Static shortcut
+  intents carry an action reliably; extras are the part that varies by launcher,
+  and a capture that silently became the wrong kind of capture is worse than no
+  shortcut at all.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="say"
+        android:enabled="true"
+        android:icon="@drawable/ic_listening"
+        android:shortcutShortLabel="@string/shortcut_say_short"
+        android:shortcutLongLabel="@string/shortcut_say_long">
+        <intent
+            android:action="com.constellation.constellation.SAY"
+            android:targetPackage="com.constellation.constellation"
+            android:targetClass="com.constellation.constellation.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="room"
+        android:enabled="true"
+        android:icon="@drawable/ic_room"
+        android:shortcutShortLabel="@string/shortcut_room_short"
+        android:shortcutLongLabel="@string/shortcut_room_long">
+        <intent
+            android:action="com.constellation.constellation.ROOM"
+            android:targetPackage="com.constellation.constellation"
+            android:targetClass="com.constellation.constellation.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="write"
+        android:enabled="true"
+        android:icon="@drawable/ic_write"
+        android:shortcutShortLabel="@string/shortcut_write_short"
+        android:shortcutLongLabel="@string/shortcut_write_long">
+        <intent
+            android:action="com.constellation.constellation.WRITE"
+            android:targetPackage="com.constellation.constellation"
+            android:targetClass="com.constellation.constellation.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -396,15 +396,25 @@ the audit found that the tests cannot.*
       showed up* and never how they are doing - is the strongest commitment
       device there is, and ADR-0035 names it as the answer if the mirror turns
       out not to be enough. The party is built in the core (`PartnerPinned`,
-      three sharing grains) and the server has the routes. **No client in this
-      project has ever made an HTTP request**, so this is blocked on that and
-      nothing else. I-40 constrains the shape: what a guardian sees must not be
-      comparable.
+      three sharing grains). **The server has no route about another person** -
+      its eleven are accounts, content, ops and blobs - and no client in this
+      project has ever made an HTTP request, so this wants a server half as well
+      as a client one. I-40 constrains the shape: what a guardian sees must not
+      be comparable.
+      **Decided 17 Sep 2026:** somebody the learner chooses and can remove, *and*
+      groups people can form; they see the **shape** grain (which concepts, how
+      they connect), not warmth; and they see it **in the app**, everyone
+      installing it - which makes accounts part of this feature rather than
+      optional. Proposed and unobjected: no invisible observer, the guardian told
+      when it ends, and no automatic alert about somebody's absence. Still open:
+      how people find each other, whether a group is mutual or one-way, and the
+      sign-in method.
 - [ ] **"Add anything you want to do, and we break it down" has no home.** The
       product models concepts and cards, not tasks. A user-stated goal
       decomposed into steps is a small DAG the reader owns, which this codebase
-      is built to hold - but the decomposition itself wants a model call, and
-      ADR-0030's rails have no transport. Two decisions before any code: whether
+      is built to hold - but the decomposition itself wants a model call.
+      ADR-0030's rails now have one (ADR-0070, the reader's own key), so what is
+      left is the two decisions: whether
       the product takes on arbitrary goals at all, and whether a model may
       *create* concepts rather than only choose from existing ones, which is a
       widening of `Proposed::check`.
