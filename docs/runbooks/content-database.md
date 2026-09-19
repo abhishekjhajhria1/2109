@@ -8,6 +8,10 @@ and you do not want a server to run.
 **You need:** a Supabase account. Steps 1, 2 and 6 are a person clicking things;
 the rest is one command each.
 
+**In a hurry?** [`free-stack.md`](free-stack.md) is the same thing in three
+steps, with `python db/setup.py` doing the pushing and the checking in one
+command. Come back here when something disagrees and you want to know why.
+
 ---
 
 ## Read this before you paste anything
