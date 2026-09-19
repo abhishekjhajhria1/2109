@@ -18,6 +18,7 @@ library;
 
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
@@ -32,6 +33,29 @@ const Size phone = Size(412, 915);
 
 void main() {
   setUpAll(loadShippedFonts);
+
+  // The one gate this app had, and no longer has (ADR-0071). It is here rather
+  // than in a widget test because it is a rule, not a rendering: the list is
+  // what the bar is handed, and the shell's own behaviour is tested below.
+  test('the bar hides nothing once there is somewhere to go', () {
+    expect(
+      barFor(chosen: false, arriving: false),
+      <Dest>[Dest.today],
+      reason: 'day one is one decision, and a bar of one draws no bar at all',
+    );
+    expect(
+      barFor(chosen: true, arriving: true),
+      <Dest>[Dest.today],
+      reason: 'not while the arrival screen is still up',
+    );
+    expect(
+      barFor(chosen: true, arriving: false),
+      <Dest>[Dest.today, Dest.path, Dest.atlas, Dest.you],
+      reason:
+          'the Map arrives with the syllabus it draws, never by being '
+          'earned: it used to wait for twenty lit concepts',
+    );
+  });
 
   testWidgets('only the current destination is visible after a switch', (
     WidgetTester tester,

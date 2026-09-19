@@ -17,6 +17,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import 'kit.dart';
+import 'glyph.dart';
 import 'metrics.dart';
 import 'motion.dart';
 import 'skin.dart';
@@ -835,6 +836,85 @@ class _CapsuleState extends State<Capsule> {
                 ],
               ),
             },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The way in for something the reader brought, at the trailing edge of the
+/// foot — **the same size, in the same place, on every kind of day** (ADR-0074).
+///
+/// ## Why it is a ring and never a fill
+///
+/// [Capsule] is the one filled object on a screen, and it is always the
+/// reader's own queue. This is not that: it is a door for something *they*
+/// arrived with, and the app is never asking for it. A control that grew louder
+/// on a day with nothing due would be the app inventing work, which is the one
+/// thing Today refuses — so this stays exactly as quiet when the queue is empty
+/// as when it is full.
+///
+/// ## Why it does not move
+///
+/// Capture is the only thing in this app somebody does *while thinking about
+/// something else*, often one-handed, often mid-sentence. That makes constant
+/// position worth more than any amount of prominence: a control in the same
+/// corner every time is found without looking, and one that migrates with the
+/// state of the queue has to be hunted for at the exact moment a thought is
+/// being lost.
+///
+/// The mark is the voice, because on a phone that is what this is mostly for —
+/// and it carries a spoken label, because a glyph alone is a puzzle.
+class CaptureKey extends StatefulWidget {
+  const CaptureKey({super.key, required this.onTap, this.spoken});
+
+  final VoidCallback onTap;
+
+  /// What a screen reader hears. The glyph says nothing on its own.
+  final String? spoken;
+
+  @override
+  State<CaptureKey> createState() => _CaptureKeyState();
+}
+
+class _CaptureKeyState extends State<CaptureKey> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    // Square, and the same height the capsule beside it stands at, so the two
+    // read as one object at the foot rather than as a control and an ornament.
+    final double side = 52 * k;
+
+    return Semantics(
+      button: true,
+      label: widget.spoken ?? 'Capture something',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedOpacity(
+          duration: _down ? D.pressIn : D.pressOut,
+          curve: ease,
+          opacity: _down ? 0.78 : 1,
+          child: Container(
+            width: side,
+            height: side,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              // The ground beneath it, so the list scrolling under the foot
+              // never shows through the mark.
+              color: p.ground,
+              borderRadius: BorderRadius.circular(R.chip),
+              border: Border.all(color: p.rule, width: M.hair * 2),
+            ),
+            child: Glyph(Glyphs.voice, size: 21 * k, color: p.ink),
           ),
         ),
       ),

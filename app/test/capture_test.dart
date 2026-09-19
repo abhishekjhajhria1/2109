@@ -1,0 +1,356 @@
+/// Where capture lives, and what it costs to reach (ADR-0074).
+///
+/// Until this pass, saying a sentence out loud on the one device where speaking
+/// beats typing took four taps and a scroll: open the app, cross to You, scroll
+/// past a sky portrait, a census, a held count and a share row, and find *Say it
+/// instead* fourth in a ledger. This file is the guard on that never coming
+/// back — a placement regression does not look like a bug, it looks like a
+/// feature nobody uses.
+///
+/// The other half is what the foot is *not* allowed to become. Today has
+/// exactly one filled object and it is the reader's own queue; a capture
+/// control that grew louder on a day with nothing due would be the app
+/// inventing work, which is the one thing Today refuses.
+library;
+
+import 'dart:async';
+
+import 'package:constellation/core/answers.dart';
+import 'package:constellation/core/ears.dart';
+import 'package:constellation/core/rest.dart';
+import 'package:constellation/core/view.dart';
+import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/tokens.dart';
+import 'package:constellation/screens/today.dart';
+import 'package:constellation/screens/you.dart';
+import 'package:constellation/sheets/capture.dart';
+import 'package:constellation/shell/navbar.dart';
+import 'package:constellation/shell/prefs.dart';
+import 'package:constellation/shell/shell.dart';
+import 'package:constellation/shell/target.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fonts.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  loadShippedFonts();
+
+  group('the foot', () {
+    testWidgets('capture is reachable on a day with nothing due', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, _TodayUnder(view: _view(due: 0)));
+
+      // The thing this whole change exists for: one tap from launch, on the
+      // screen the app opens on, on the day a reader is most likely to have
+      // something to put in and nothing to review.
+      expect(_key, findsOneWidget);
+      // And nothing has been invented for them to do.
+      expect(find.text('Begin review'), findsNothing);
+      expect(find.text('Nothing is due, and nothing is slipping.'), findsOneWidget);
+    });
+
+    testWidgets('capture is reachable on a day with a queue', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, _TodayUnder(view: _view(due: 10)));
+
+      expect(_key, findsOneWidget);
+      expect(find.text('Begin review'), findsOneWidget);
+    });
+
+    testWidgets('the key is the same size on both kinds of day', (
+      WidgetTester tester,
+    ) async {
+      // **Never the fill, and never resized to fit around one.** A control that
+      // changes shape with the state of the queue has to be found again each
+      // time, at exactly the moment a thought is being lost.
+      await _pump(tester, _TodayUnder(view: _view(due: 0)));
+      final Size quiet = tester.getSize(_key);
+
+      await _pump(tester, _TodayUnder(view: _view(due: 10)));
+      expect(tester.getSize(_key), quiet);
+
+      // Square, and standing the same height as the capsule beside it.
+      expect(quiet.width, quiet.height);
+      expect(quiet.height, 52);
+    });
+
+    testWidgets('the key stays clear of the capsule it sits beside', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, _TodayUnder(view: _view(due: 10)));
+
+      final Rect capsule = tester.getRect(find.text('Begin review'));
+      final Rect key = tester.getRect(_key);
+      expect(
+        key.left,
+        greaterThan(capsule.right),
+        reason: 'the queue leads and the door follows it, never over it',
+      );
+    });
+  });
+
+  group('the sheet', () {
+    testWidgets('three ways in, and speaking leads', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, const _SheetUnder(held: true));
+
+      final double saying = tester.getTopLeft(find.text('Say it')).dy;
+      final double room = tester.getTopLeft(find.text('Record the room')).dy;
+      final double writing = tester.getTopLeft(find.text('Write it')).dy;
+
+      // The order is the argument: fastest first, and the one every app already
+      // has last.
+      expect(saying, lessThan(room));
+      expect(room, lessThan(writing));
+    });
+
+    testWidgets('the recorder says a download is coming before it is tapped', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, const _SheetUnder(held: false));
+
+      // "One tap to start" followed by a 60 MB download is a surprise that
+      // costs a reader's trust once and permanently.
+      expect(
+        find.textContaining('needs a one-off download'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('and says nothing about it until it knows', (
+      WidgetTester tester,
+    ) async {
+      // The platform has been asked and has not answered. The row must not
+      // guess, in either direction, while it waits.
+      final Completer<void> waiting = Completer<void>();
+      addTearDown(() => waiting.complete());
+      await _pumpUnsettled(tester, _SheetUnder(held: true, until: waiting));
+
+      expect(find.textContaining('one-off download'), findsNothing);
+      expect(find.textContaining('read on this phone'), findsNothing);
+      expect(find.text('A lecture or a conversation'), findsOneWidget);
+    });
+  });
+
+  group('capture from outside the app', () {
+    const MethodChannel tiles = MethodChannel('constellation/opening');
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(tiles, null);
+    });
+
+    testWidgets('a phone that cannot hold a tile is offered none', (
+      WidgetTester tester,
+    ) async {
+      // **The platform answering "no", not the platform being absent.** An
+      // earlier version of this test set no handler at all, and the call never
+      // completed — so it asserted that the row had not been drawn *yet*, which
+      // a mutation check showed was no assertion at all. The absent-platform
+      // case is `a platform with no tiles offers none` in `opening_test.dart`.
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            tiles,
+            (MethodCall call) async =>
+                call.method == 'tileOfferable' ? false : null,
+          );
+
+      await _pump(tester, You(view: _view(due: 0)));
+
+      // A row that cannot work is a list of what you cannot have.
+      expect(find.text('Capture from anywhere'), findsNothing);
+    });
+
+    testWidgets('and one that can is asked once', (WidgetTester tester) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(tiles, (MethodCall call) async {
+            return switch (call.method) {
+              'tileOfferable' => true,
+              'offerTile' => true,
+              _ => null,
+            };
+          });
+
+      await _pump(tester, You(view: _view(due: 0)));
+      expect(find.text('Capture from anywhere'), findsOneWidget);
+
+      await tester.tap(find.text('Capture from anywhere'));
+      await tester.pumpAndSettle();
+
+      // Once it is there, the row stops being an offer — a settings row that
+      // keeps asking for something already done reads as broken.
+      expect(find.text('Capture from anywhere'), findsNothing);
+      expect(find.text('Capture is in your Quick Settings.'), findsOneWidget);
+    });
+  });
+
+  group('the health store', () {
+    late List<String> asked;
+
+    setUp(() {
+      asked = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('constellation/rest'), (
+            MethodCall call,
+          ) async {
+            asked.add(call.method);
+            return switch (call.method) {
+              'available' => 'available',
+              'granted' => true,
+              'nights' => <Object?>[],
+              _ => null,
+            };
+          });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('constellation/rest'),
+            null,
+          );
+    });
+
+    test('a log too short to hold a finding is known without asking', () {
+      // The core needs twenty reviews after short nights and twenty after full
+      // ones. A log with fewer ops of *any* kind cannot hold that many reviews,
+      // whatever the nights say — so there is nothing to ask the phone.
+      expect(Rest.couldSayAnything(0), isFalse);
+      expect(Rest.couldSayAnything(39), isFalse);
+      expect(Rest.couldSayAnything(40), isTrue);
+      expect(Rest.leastOps, 40);
+    });
+
+    testWidgets('a new reader never wakes Health Connect', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, You(view: _view(due: 0)));
+
+      // Three platform calls, sixty days of sleep sessions and a core call, on
+      // every cold start, to be told `null` — that is what a reader who cannot
+      // possibly have a finding was paying for, for their first several weeks.
+      expect(asked, isEmpty);
+    });
+
+    testWidgets('a log long enough to matter is looked at', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, You(view: _view(due: 0, ops: Rest.leastOps)));
+
+      // Asked, and asked in order: what is there, then whether it will answer.
+      expect(asked, contains('available'));
+      expect(asked, contains('granted'));
+    });
+  });
+}
+
+/// The capture key, found the way a screen reader finds it — a glyph on its own
+/// says nothing, so the label is the contract.
+final Finder _key = find.bySemanticsLabel('Capture something');
+
+CoreView _view({required int due, int ops = 0}) => CoreView(
+  today: TodayView.parse(
+    '{"headline":"${due == 0 ? "Nothing due." : "$due cards due."}",'
+    '"due_cards":$due,"due_minutes":${due * 2},'
+    '"inbox_count":0,"inbox_minutes":0,"slipping":0,"next_to_learn":[],'
+    '"census":{"unlit":4},"exams":[],"offer":null,"concepts_known":0,'
+    '"mastered":0}',
+  ),
+  exams: const <ExamStanding>[],
+  nodes: const <MapNode>[],
+  roadmap: RoadmapView.parse('{"slipping":[],"ready":[],"blocked":[]}'),
+  ladder: const <LadderRung>[],
+  titles: const <String, String>{},
+  routine: RoutineView.parse('{}'),
+  kept: null,
+  checkIn: null,
+  outlook: null,
+  opCount: ops,
+  library: LibraryView.parse('{}'),
+  examNames: const <String, String>{},
+  examGroups: const <String, String>{},
+  examBlurbs: const <String, String>{},
+  notes: const <NoteRow>[],
+  wanted: const <String>[],
+);
+
+/// Today, with the map-target channel it expects above it.
+class _TodayUnder extends StatelessWidget {
+  const _TodayUnder({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) => MapTarget(
+    target: ValueNotifier<String?>(null),
+    child: Today(view: view, onReview: () {}, onOpenMap: () {}),
+  );
+}
+
+/// The capture sheet, told what the phone holds rather than asking it.
+class _SheetUnder extends StatelessWidget {
+  const _SheetUnder({required this.held, this.until});
+
+  final bool held;
+
+  /// Held open, so a test can look at the row while the answer is in flight.
+  final Completer<void>? until;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.all(20),
+    child: CaptureSheet(ears: _StubEars(held: held, until: until)),
+  );
+}
+
+/// A recorder that answers about the model and touches no platform.
+class _StubEars extends Ears {
+  _StubEars({required this.held, this.until})
+    : super(channel: const MethodChannel('test/ears'));
+
+  final bool held;
+  final Completer<void>? until;
+
+  @override
+  Future<({bool present, int bytes})> model() async {
+    await until?.future;
+    return (present: held, bytes: held ? 59721011 : 0);
+  }
+}
+
+Future<void> _pump(WidgetTester tester, Widget child) async {
+  await _pumpUnsettled(tester, child);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpUnsettled(WidgetTester tester, Widget child) async {
+  tester.view
+    ..physicalSize = const Size(412, 915)
+    ..devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: SettingsHost(
+        child: Chrome(
+          palette: Palette.dark,
+          child: ShellScope(
+            go: (Dest _) {},
+            pushSheet: (WidgetBuilder _) {},
+            dismissTop: () => false,
+            claimBack: (bool Function() _) {},
+            releaseBack: (bool Function() _) {},
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}

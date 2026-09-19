@@ -55,11 +55,15 @@
 /// with a price under it; the earlier design that did that was deleted.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/ai.dart';
+import '../core/opening.dart';
+import '../core/rest.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/link.dart';
@@ -78,6 +82,8 @@ import '../sheets/notes.dart';
 import '../sheets/roadmaps.dart';
 import '../sheets/browser.dart';
 import '../sheets/share.dart';
+import '../sheets/assistant.dart';
+import '../sheets/listen.dart';
 import '../sheets/speak.dart';
 import '../shell/prefs.dart';
 
@@ -247,6 +253,12 @@ class You extends StatelessWidget {
                   // under the control it measures, because a mirror somewhere
                   // else on the screen is a scoreboard.
                   _Kept(kept: view.kept, routine: view.routine),
+                  // **The other mirror, beside the first** (ADR-0074). Sleep
+                  // is the same kind of fact as the rest of this group: a thing
+                  // about the reader's own life that the app then has to be
+                  // honest about. It sat under *Your browser* until this pass,
+                  // which is where nobody would ever have looked for it.
+                  _Sleep(opCount: view.opCount),
                   const SizedBox(height: 16),
                   // The horizon, and the only thing that gives the outlook on
                   // Today anything to measure against.
@@ -285,6 +297,14 @@ class You extends StatelessWidget {
                   // turn it off.
                   const Heading('How it learns'),
                   _Learning(usage: view.usage),
+                  const SizedBox(height: 34),
+                  // **Directly under what the app works out for itself**, and
+                  // the order is the argument again: that section is everything
+                  // the core concludes from the log alone, and this one is the
+                  // honest admission of where that stops. Until there is a
+                  // model of our own, it asks the reader's.
+                  const Heading('Your own AI'),
+                  const _Assistant(),
                   const SizedBox(height: 34),
                   // **Where what you saved elsewhere comes in** (ADR-0069).
                   // Above the backup rather than below it: one is how this
@@ -383,8 +403,22 @@ class _Writing extends StatelessWidget {
               subtitle: 'Held on the phone · nothing kept until you say so',
               onTap: () => showSpeak(context),
             ),
+            // The longer form of the same thing: a class, not a sentence.
+            // Read on the phone by a model the reader chose to download
+            // (ADR-0072).
+            AppRow(
+              flat: true,
+              title: 'Record the room',
+              subtitle: 'A lecture or a conversation · read on this phone',
+              onTap: () => showListen(context),
+            ),
           ],
         ),
+        // **The way in from outside the app** (ADR-0076). Drawn last because it
+        // is about reaching the three rows above rather than being a fourth —
+        // and absent on a phone that cannot be asked, rather than offered and
+        // then doing nothing.
+        const _QuickTile(),
       ],
     );
   }
@@ -398,6 +432,75 @@ class _Writing extends StatelessWidget {
     final String kept = '$written ${written == 1 ? "note" : "notes"}';
     if (view.wanted.isEmpty) return kept;
     return '$kept · ${view.wanted.length} linked to, not written';
+  }
+}
+
+/// Capture from the top of the screen, offered once (ADR-0076).
+///
+/// A Quick Settings tile is one swipe from anywhere on the phone, including
+/// over the lock screen — which is the moment this product's capture story is
+/// actually about. **The app cannot add it**; it can only ask the system to
+/// ask, which is exactly right for something that would otherwise be an app
+/// putting a button on somebody's phone uninvited.
+///
+/// Absent entirely where the platform has no such thing, rather than drawn as a
+/// row that cannot work. Android gives no way to ask whether the tile is
+/// already there, so the row stays — offering one that exists costs nothing and
+/// the system answers without a dialog.
+class _QuickTile extends StatefulWidget {
+  const _QuickTile();
+
+  @override
+  State<_QuickTile> createState() => _QuickTileState();
+}
+
+class _QuickTileState extends State<_QuickTile> {
+  /// Null until the platform has answered. Nothing is drawn in the meantime.
+  bool? _offerable;
+
+  /// Set once the reader has said yes, so the row can stop being an offer.
+  bool _added = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      canOfferTile().then((bool can) {
+        if (mounted) setState(() => _offerable = can);
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_offerable != true) return const SizedBox.shrink();
+    final Palette p = Skin.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: _added
+          ? Text(
+              'Capture is in your Quick Settings.',
+              style: Typo.caption.copyWith(color: p.inkFaint),
+            )
+          : Ledger(
+              children: <Widget>[
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'Capture from anywhere',
+                  subtitle:
+                      'Put it in Quick Settings · one swipe, even from the '
+                      'lock screen',
+                  subtitleLines: 2,
+                  onTap: () async {
+                    final bool yes = await offerTile();
+                    if (mounted && yes) setState(() => _added = true);
+                  },
+                ),
+              ],
+            ),
+    );
   }
 }
 
@@ -962,6 +1065,188 @@ class _Browser extends StatelessWidget {
           onTap: () => showBrowser(context),
         ),
       ],
+    );
+  }
+}
+
+/// Where the AI comes from, and whose key pays for it (ADR-0070).
+///
+/// Absent from nothing and loud in nothing: a row that says what it is, and
+/// says the honest thing about why it exists — this app has no model of its
+/// own yet, so it asks the reader's.
+class _Assistant extends StatelessWidget {
+  const _Assistant();
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final AiSetup? setup = CoreHost.maybeActOn(context)?.assistant?.setup;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Ledger(
+          children: <Widget>[
+            AppRow(
+              flat: true,
+              title: setup == null ? 'Bring your own AI' : 'Your own AI',
+              subtitle: setup == null
+                  ? 'Until this app has a model of its own, it asks yours'
+                  : '${setup.provider} · ${setup.model}',
+              onTap: () => showAssistant(context),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // **Where it actually appears**, which nothing else on the screen says.
+        // The assistant is deliberately not a chat box — it is offered on the
+        // two things it can be grounded in — and a feature with no front door
+        // needs its two doors naming, or a reader sets a key up and then never
+        // finds the thing they paid for.
+        Text(
+          setup == null
+              ? 'With a key, two things gain a line you can ask for: a concept '
+                    'you have open, and something you saved that has come back '
+                    'as a task. Nothing is ever asked without a tap.'
+              : 'Offered on a concept you have open, and on something you '
+                    'saved that has come back as a task. Nothing is asked '
+                    'without a tap, and an answer you paid for is kept.',
+          style: Typo.caption.copyWith(color: p.inkFaint),
+        ),
+      ],
+    );
+  }
+}
+
+/// What this reader's nights did to what they remembered (ADR-0073).
+///
+/// **Absent entirely on a phone with no health store**, rather than drawn as a
+/// row that cannot work — the same rule the rest of this screen follows. And
+/// silent until the core has enough of both kinds of night to compare, which
+/// for somebody who sleeps well is forever.
+///
+/// Nothing read here is stored. The nights are fetched, handed to the core to
+/// answer one question, and dropped.
+///
+/// **And on a log too short to hold a finding, the health store is never woken
+/// at all** (ADR-0074). Three platform calls, sixty days of sleep sessions and
+/// a core call, on every cold start, to be told `null` — that is what every new
+/// reader was paying for a row they cannot see yet.
+class _Sleep extends StatefulWidget {
+  const _Sleep({required this.opCount});
+
+  /// How much is in the log, from the same snapshot everything else reads.
+  final int opCount;
+
+  @override
+  State<_Sleep> createState() => _SleepState();
+}
+
+class _SleepState extends State<_Sleep> {
+  final Rest _rest = Rest();
+  RestFinding? _found;
+  bool _looked = false;
+
+  /// Whether the store has been asked, in flight or not — so the floor being
+  /// crossed mid-session cannot start a second look over the first.
+  bool _asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _rest.addListener(_changed);
+    _maybeLook();
+  }
+
+  @override
+  void didUpdateWidget(_Sleep old) {
+    super.didUpdateWidget(old);
+    // The log crossed the floor while this screen was open. Waiting for the
+    // next launch to notice would hold a row back for a day for no reason.
+    _maybeLook();
+  }
+
+  void _maybeLook() {
+    if (_asked || !Rest.couldSayAnything(widget.opCount)) return;
+    _asked = true;
+    unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    _rest.removeListener(_changed);
+    _rest.dispose();
+    super.dispose();
+  }
+
+  Future<void> _look() async {
+    await _rest.look();
+    if (!mounted) return;
+    setState(() => _looked = true);
+    if (_rest.allowed) await _read();
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    setState(() {});
+    if (_rest.allowed && _found == null) unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    final List<Night> nights = await _rest.nights();
+    if (!mounted) return;
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return;
+    final RestFinding? found = RestFinding.parse(
+      brain.rested(Rest.encode(nights), DateTime.now()),
+    );
+    if (!mounted) return;
+    setState(() => _found = found);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // A phone without Health Connect gets no row at all. A row that cannot
+    // work is a list of what you cannot have.
+    if (!_looked || _rest.store != HealthStore.available) {
+      return const SizedBox.shrink();
+    }
+
+    final Palette p = Skin.of(context);
+    final String? said = _found?.said;
+
+    // Sits in *Your rhythm* now, so it keeps the same air above it that the
+    // record of kept days does — the two are the same kind of statement and
+    // should read as a pair rather than as a row that wandered in.
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: switch ((_rest.allowed, said)) {
+        (false, _) => Ledger(
+          children: <Widget>[
+            AppRow(
+              flat: true,
+              title: 'What your nights cost you',
+              subtitle: 'Reads sleep only · nothing about it is kept',
+              onTap: () => unawaited(_rest.ask()),
+            ),
+          ],
+        ),
+        (true, null) => Text(
+          'Not enough nights yet to say anything about sleep.',
+          style: Typo.sub.copyWith(color: p.inkFaint),
+        ),
+        (true, final String line) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(line, style: Typo.body.copyWith(color: p.ink, height: 1.55)),
+            const SizedBox(height: 6),
+            Text(
+              'Your own reviews, against your own nights. Nothing is stored.',
+              style: Typo.caption.copyWith(color: p.inkFaint),
+            ),
+          ],
+        ),
+      },
     );
   }
 }

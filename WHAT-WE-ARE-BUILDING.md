@@ -47,6 +47,10 @@ Theorem — you never learned conditional probability. That sentence is the
 product. It is computable from a prerequisite DAG plus per-concept memory
 state, and nothing on the market computes it.
 
+**How it is described to the world: a second brain** (ADR-0071). Everything
+inside — roadmaps, review, the map, the diagnosis — is reached by using it, and
+none of it is hidden from a reader or advertised at them.
+
 ### Who it is for, first
 
 College students preparing for **GMAT / GRE / CAT**. Specifically people who
@@ -646,6 +650,31 @@ caching for syllabus context.
 The real defence is `Proposed::check`, not the fence. The fence lowers the odds;
 the closed set is what makes injection uninteresting.
 
+### The reader's own key (ADR-0070)
+
+ADR-0004 chose a hosted API and assumed *our* key — which brings a relay server,
+accounts, billing and enforcement with it, none of which exists. **So the first
+transport is the reader's own key**, and it needs none of that: a student can
+create a Gemini key with no card, or an OpenRouter key with free models.
+
+The core builds a complete request — address, headers, body — **except the key**,
+and names the header the key goes in. The surface sets that one header and opens
+the socket. **No function on any boundary takes a key** (I-52), so one cannot
+reach the log, an archive or an error message through the core. A key is refused
+before a request exists if it would cross plain http to anywhere but this machine
+or this network (I-53).
+
+Two dialects cover almost everyone: Anthropic's Messages API and OpenAI's chat
+completions, which OpenAI, OpenRouter, Groq, a local Ollama and Gemini all speak.
+A provider is therefore a row in a table, and **our own model, when it exists, is
+one more row.**
+
+The first two calls: **explain a concept**, leaning only on what the reader
+already holds and naming the prerequisite to learn first; and **a note on
+something saved**, for when it comes up as a task — grounded by the lexicon
+reading the capture's title against the syllabus, and told plainly that only the
+title and address exist, because the text was never kept.
+
 ### Metering
 
 `projection::meter::Meter` folds `AiCallMade` into calls and tokens, per
@@ -715,7 +744,7 @@ Only `lib/core/brain.dart` touches `dart:ffi`.
 |---|---|---|---|
 | 1 | **Today** | What to do right now | day one |
 | 2 | **Path** | The syllabus as an ordered spine | act two |
-| 3 | **Map** | What you know, as a sky | rung 4 |
+| 3 | **Map** | What you know, as a sky | day one (ADR-0071) |
 | 4 | **You** | The person: standing, what arrived, who is with you, switches | day one |
 
 Review is a **mode, not a destination** — full-bleed, no navbar. Library appears
@@ -742,8 +771,11 @@ it. It was deleted (ADR-0028) and replaced by three rules:
    live. Never in a modal, a tour, or a screen of its own.
 2. **It is said once.** One line, naming what arrived and why it arrived now.
    `FeatureOffered` is written the moment it is shown.
-3. **Nothing is ever drawn locked.** A feature that has not arrived is not in
-   the widget tree.
+3. **Nothing is ever drawn locked, and since ADR-0071 nothing is withheld
+   either.** Every feature is reachable from day one; the ladder only decides
+   what to *volunteer*. The navbar was the one place that gated anything — the
+   Map waited for a rung — and it no longer does. `barFor` in `app/lib/main.dart`
+   is the whole rule, and it has a test.
 
 What discharges the obligation — that a system deciding what you see owes you
 the list — is **a receipt plus a switch**, in You.
@@ -1118,10 +1150,42 @@ The **library** — everything saved — moved from the body of the screen into 
 sheet reached from the toolbar. Still the same destination and for the same
 reason: a capture is saved *about* concepts and a concept is lit *by* captures.
 
-### Voice (built on Android, ADR-0051)
+### Voice (built on Android, ADR-0051; the engine is replaceable, ADR-0072)
+
+> **Update, 18 Sep 2026 (ADR-0072).** The recogniser is an implementation
+> detail behind `Dictation`, and the reader's own syllabus now travels with
+> every dictation as words to expect — a hundred concept titles, which is what
+> makes *Thevenin* come back as itself on Android 13 and later.
+>
+> **Whisper is built on Android**: *Record the room* records at 16 kHz,
+> transcribes on the device, deletes the audio as soon as the words exist, and
+> hands the transcript to the same `polish` and note-writing path dictation
+> uses. Since ADR-0074 it holds a **foreground service of type `microphone`**
+> for as long as it runs — without one, Android hands an app that is no longer
+> on screen *silence*, and a lecture recorded with the phone face down is a
+> correctly-sized file of nothing. The model is 32, 60 or 190 MB, downloaded on request and **refused
+> unless it matches a known SHA-256**, never in the APK. It has compiled and is
+> tested to the edge of the channel; **it has never run with a real
+> microphone.** Not call recording, which neither store permits. On iOS the
+> platform's own `SpeechAnalyzer` replaces all of it at no size cost.
+
 
 The extension captures what you are **reading**. The phone captures what you are
 **thinking**.
+
+> **Where capture lives, 18–19 Sep 2026 (ADR-0074, ADR-0076).** A ring at the
+> trailing edge of Today's foot, **the same size in the same corner on every
+> kind of day**, opening one sheet with the three ways in: say it, record the
+> room, write it. It is never the filled object — that is always the reader's
+> own queue — because an app that grew louder about capture on a day with
+> nothing due would be inventing work. It was four taps and a scroll deep in
+> You until this pass.
+>
+> The same door exists **outside the app**: three launcher shortcuts on a long
+> press of the icon, and a Quick Settings tile one swipe from anywhere,
+> including the lock screen. The tile opens the sheet and **never the
+> microphone** — a tile gets pressed in pockets. So the fastest capture in the
+> product is now: long-press the icon, speak, with the app not running.
 
 Hold to talk → release to read it back → tap to commit. Three states, one hand,
 no keyboard.

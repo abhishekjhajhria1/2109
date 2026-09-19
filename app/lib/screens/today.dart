@@ -42,6 +42,7 @@ import '../design/sky.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
+import '../sheets/capture.dart';
 import '../sheets/concept.dart';
 import '../sheets/library.dart';
 import '../sheets/remind.dart';
@@ -79,9 +80,10 @@ class Today extends StatelessWidget {
     final List<String> next = _next(view);
     final bool due = today.dueCards > 0;
 
-    // The capsule floats over the foot of the list, so the list has to scroll
-    // far enough for its last row to come clear of it.
-    final double foot = due ? 52 * drawScale(context) + 40 : 0;
+    // The foot floats over the end of the list, so the list has to scroll far
+    // enough for its last row to come clear of it. **Always**, now: the capture
+    // key is there on every kind of day, including one with nothing due.
+    final double foot = 52 * drawScale(context) + 40;
 
     return Stack(
       children: [
@@ -162,13 +164,30 @@ class Today extends StatelessWidget {
             ),
           ],
         ),
-        if (due)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: CapsuleFoot(child: _begin(today)),
+        // **The foot holds at most one fill, and always one door** (ADR-0074).
+        //
+        // The ink capsule is the reader's own queue and draws only when there
+        // is one. The capture key beside it is the way in for something they
+        // arrived with, and it is the same size in the same corner whether the
+        // queue is full or empty — because the app is never the one asking for
+        // it, and because a control hunted for is a thought lost.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: CapsuleFoot(
+            child: Row(
+              children: <Widget>[
+                if (due) ...<Widget>[
+                  Expanded(child: _begin(today)),
+                  const SizedBox(width: 10),
+                ] else
+                  const Spacer(),
+                CaptureKey(onTap: () => showCapture(context)),
+              ],
+            ),
           ),
+        ),
       ],
     );
   }
