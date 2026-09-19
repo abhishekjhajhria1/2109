@@ -76,6 +76,7 @@ function skin() {
         lift: "0 10px 34px rgba(0,0,0,0.62)",
         seen: "#d27a57",
         cooling: "#b27394",
+        mastered: "#7ee8d2",
         ground: "#050506",
       }
     : {
@@ -88,6 +89,7 @@ function skin() {
         lift: "0 10px 30px rgba(17,18,20,0.18)",
         seen: "#a8502f",
         cooling: "#874566",
+        mastered: "#0f7a66",
         ground: "#f0f1f2",
       };
 }
@@ -324,18 +326,218 @@ async function captureSelection() {
   }
 }
 
+// ---- marking a passage (ADR-0007) ----
+//
+// A highlight is a passage plus **how to find it again**, because a character
+// offset stops being true the moment a page re-renders (I-7). The anchor is the
+// W3C annotation model's: the exact text, a little of what came before and
+// after to tell repeats apart, and the offset as a starting guess rather than
+// as the answer.
+
+/** How much context to keep on each side. Enough to disambiguate, not a copy. */
+const PAD = 40;
+
+/** Every text node in document order, which is the order a reader reads in. */
+function textNodes() {
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      // Script and style text is not on the page, and a highlight anchored in
+      // it could never be found by somebody reading.
+      const tag = node.parentElement?.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT") {
+        return NodeFilter.FILTER_REJECT;
+      }
+      return node.nodeValue?.length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  const nodes = [];
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) nodes.push(node);
+  return nodes;
+}
+
+/** The whole page as one string, and where each node starts in it. */
+function pageText() {
+  const nodes = textNodes();
+  let text = "";
+  const starts = [];
+  for (const node of nodes) {
+    starts.push(text.length);
+    text += node.nodeValue;
+  }
+  return { nodes, starts, text };
+}
+
+/**
+ * Turns a live selection into an anchor, or null when there is nothing to mark.
+ *
+ * The offset is computed over the page's own text nodes rather than over
+ * `innerText`, because `innerText` inserts whitespace that exists in the
+ * rendering and not in the DOM — so an offset taken from it points a little
+ * further along every time, and the error grows down the page.
+ */
+function anchorOf(range) {
+  const exact = String(range).trim();
+  if (!exact) return null;
+
+  const { nodes, starts, text } = pageText();
+  const where = nodes.indexOf(range.startContainer);
+  // A selection starting in an element rather than a text node: fall back to
+  // the first occurrence, which the prefix and suffix still disambiguate.
+  const start =
+    where >= 0 ? starts[where] + range.startOffset : Math.max(0, text.indexOf(exact));
+
+  return {
+    exact,
+    prefix: text.slice(Math.max(0, start - PAD), start),
+    suffix: text.slice(start + exact.length, start + exact.length + PAD),
+    startHint: start,
+  };
+}
+
+/**
+ * Finds an anchored passage again, or null.
+ *
+ * Three attempts, weakest last: where it was, then next to the context it
+ * remembers, then anywhere at all. A page that added a paragraph moves every
+ * later offset, which is exactly what the prefix and suffix are for.
+ */
+function findAnchor(text, anchor) {
+  const { exact, prefix = "", suffix = "", startHint = 0 } = anchor;
+  if (!exact) return -1;
+
+  if (text.startsWith(exact, startHint)) return startHint;
+
+  if (prefix) {
+    const near = text.indexOf(prefix + exact);
+    if (near >= 0) return near + prefix.length;
+  }
+  if (suffix) {
+    const near = text.indexOf(exact + suffix);
+    if (near >= 0) return near;
+  }
+  return text.indexOf(exact);
+}
+
+/** Marks the selection, saving the page first if it was never saved. */
+async function markSelection(means) {
+  const selection = window.getSelection();
+  const range = selection && !selection.isCollapsed ? selection.getRangeAt(0) : null;
+  const anchor = range ? anchorOf(range) : null;
+  if (!anchor) {
+    toast({ title: "Nothing selected", detail: "Select a passage first", glyph: "warn", tone: "error" });
+    return;
+  }
+
+  try {
+    const { extract } = await extractor();
+    const extracted = await extract(document, location.href);
+    const result = await ask({ cmd: "mark", extracted, ...anchor, means });
+    if (result?.error) throw new Error(result.error);
+
+    paint(anchor, means);
+    toast({
+      title: MEANS[means].said,
+      detail: `Marked in “${extracted.title || "this page"}”`,
+      glyph: "selection",
+    });
+  } catch (error) {
+    console.error("[constellation]", error);
+    toast({ title: "Could not mark that", detail: error.message, glyph: "warn", tone: "error" });
+  }
+}
+
+/**
+ * The three meanings, and the words for them.
+ *
+ * **Meanings, not colours.** The core stores `important`, `confusing` or
+ * `known` precisely so this can drive scheduling later; a control that said
+ * "yellow" would have thrown that away at the only moment the reader knew what
+ * they meant.
+ */
+const MEANS = {
+  important: { label: "Important", said: "Marked as important", tint: "seen" },
+  confusing: { label: "Confusing", said: "Marked as not understood yet", tint: "cooling" },
+  known: { label: "Known", said: "Marked as already known", tint: "mastered" },
+};
+
+/** Draws a mark over a passage that is on the page right now. */
+function paint(anchor, means) {
+  const { nodes, starts, text } = pageText();
+  const at = findAnchor(text, anchor);
+  if (at < 0) return false;
+
+  const end = at + anchor.exact.length;
+  const s = skin();
+  const tint = s[MEANS[means]?.tint ?? "seen"] ?? s.seen;
+
+  // Node by node, because a passage crosses element boundaries as often as not
+  // and one range wrapping several parents cannot be surrounded in one go.
+  for (let i = 0; i < nodes.length; i++) {
+    const from = starts[i];
+    const to = from + nodes[i].nodeValue.length;
+    if (to <= at || from >= end) continue;
+
+    const range = document.createRange();
+    range.setStart(nodes[i], Math.max(0, at - from));
+    range.setEnd(nodes[i], Math.min(nodes[i].nodeValue.length, end - from));
+
+    const mark = document.createElement("mark");
+    mark.dataset.constellation = means;
+    Object.assign(mark.style, {
+      background: "transparent",
+      color: "inherit",
+      // **Underlined, never filled.** A block of colour over somebody else's
+      // page is vandalism, and it destroys the contrast the page was designed
+      // with. A line under it says the same thing and changes nothing else.
+      borderBottom: `2px solid ${tint}`,
+      borderRadius: "0",
+    });
+    try {
+      range.surroundContents(mark);
+    } catch {
+      // A range that partially selects a non-text node cannot be surrounded.
+      // Skipping it leaves the rest of the passage marked, which is better
+      // than throwing away the whole mark.
+    }
+  }
+  return true;
+}
+
+/**
+ * Draws back what was marked here before — **and only on a page already saved.**
+ *
+ * The worker answers from the library it already holds, so a page the reader is
+ * merely looking at is never read, hashed or extracted to find out whether it
+ * is interesting. On every other page this costs one message and does nothing.
+ */
+async function paintSaved() {
+  try {
+    const { capture } = await ask({ cmd: "savedHere", url: location.href });
+    if (!capture) return;
+    const marks = await ask({ cmd: "highlights", capture });
+    if (!Array.isArray(marks)) return;
+    for (const mark of marks) paint(mark, mark.means);
+  } catch {
+    // Never let this break a page. Nothing the reader asked for is happening.
+  }
+}
+
 // ---- the selection bubble ----
 //
 // Appears under a selection so saving a passage costs one click rather than a
 // right-click and a menu. It is the highest-frequency action in the product, so
 // it gets the shortest path.
 //
-// The design has three emphasis colours here - important, confusing, already
-// known - and they are deliberately not built yet. Recording one means writing
-// a `HighlightAdded` op, which needs a `TextAnchor` that can find the passage
-// again after the page re-renders, and how anchors are made is still an open
-// decision (invariant I-7). A control that saved an emphasis nobody could
-// locate later would be worse than no control.
+// The three emphasis meanings - important, confusing, already known - were
+// unbuilt until 20 Sep 2026, because recording one means writing a
+// `HighlightAdded` op with a `TextAnchor` that can find the passage again
+// after the page re-renders (I-7), and a control that saved an emphasis nobody
+// could locate later would be worse than no control.
+//
+// `anchorOf` above is that decision: the W3C annotation model's exact text plus
+// a little context either side, with the offset as a guess rather than as the
+// answer. `findAnchor` is the other half, and it is the one that has to survive
+// a page that changed underneath it.
 
 function hideButton() {
   document.getElementById(BUTTON_ID)?.remove();
@@ -403,7 +605,49 @@ function showButton(rect) {
   });
   hint.textContent = "Alt+S saves the page";
 
-  bubble.append(send, hint);
+  // **The three meanings, beside the save rather than behind it.** Marking why
+  // a passage matters is the thing this product can do that a bookmark cannot,
+  // and it was a control that did not exist. Each one saves the page too, so a
+  // reader who never pressed Save still ends up with the passage in context.
+  const marks = document.createElement("span");
+  Object.assign(marks.style, { display: "flex", alignItems: "center", gap: "2px" });
+
+  for (const [means, spec] of Object.entries(MEANS)) {
+    const mark = document.createElement("button");
+    mark.type = "button";
+    mark.title = `${spec.label} — saves the page and marks this passage`;
+    Object.assign(mark.style, {
+      border: "0",
+      background: "transparent",
+      color: s.soft,
+      font: `500 12px ${SANS}`,
+      padding: "7px 9px",
+      borderRadius: "11px",
+      cursor: "pointer",
+      // The meaning's own colour, under the word, exactly as it will appear on
+      // the page once it is marked. The control looks like its result.
+      borderBottom: `2px solid ${s[spec.tint] ?? s.seen}`,
+    });
+    mark.textContent = spec.label;
+    ringed(mark, s[spec.tint] ?? s.seen);
+    mark.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      markSelection(means);
+      hideButton();
+    });
+    marks.appendChild(mark);
+  }
+
+  const rule = document.createElement("span");
+  Object.assign(rule.style, {
+    width: "1px",
+    height: "18px",
+    margin: "0 3px",
+    background: s.edge,
+  });
+
+  bubble.append(send, rule, marks, hint);
   document.body.appendChild(bubble);
 }
 
@@ -439,3 +683,11 @@ chrome.runtime.onMessage.addListener((message) => {
   // No async reply, so no need to hold the channel open.
   return false;
 });
+
+// ---- and what was marked here before ----
+//
+// Last, and deliberately not awaited by anything: a page the reader saved
+// should show its marks, and a page they did not should be untouched and
+// unexamined. `paintSaved` asks the worker one question and stops there when
+// the answer is no.
+paintSaved();

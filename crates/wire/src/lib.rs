@@ -2177,6 +2177,51 @@ pub fn block_removed_op(op_id: &str, at_ms: f64, block_id: &str) -> Result<Strin
     encode_op(op_id, at_ms, OpKind::BlockRemoved { block: BlockId::new(block_id) })
 }
 
+/// Every highlight in one saved thing, oldest first (ADR-0007).
+///
+/// `library` carries only a **count** of these, which is the right thing on a
+/// list and useless on the page that opens one. The passages themselves are the
+/// reason somebody saved it.
+///
+/// Oldest first, deliberately: highlights are marks made while reading
+/// something top to bottom, so the order they were made in is the order they
+/// appear on the page. Sorting by anything else would scramble a passage.
+///
+/// The anchor's `prefix` and `suffix` are **not** sent. They exist to find the
+/// text again in a page, which is the content script's job, and a list that
+/// carried them would be three times the size for a surface that cannot use
+/// them. `exact` is what a reader reads.
+pub fn highlights(session: &Session, capture: &str) -> Result<String, String> {
+    if capture.trim().is_empty() {
+        return Err("a highlight belongs to something saved".to_owned());
+    }
+
+    let id = CaptureId::new(capture);
+    let mut marks = session.library().highlights_in(&id);
+    marks.sort_by_key(|mark| (mark.made_at, mark.highlight.as_str().to_owned()));
+
+    encode(
+        &marks
+            .into_iter()
+            .map(|mark| HighlightDto {
+                highlight: mark.highlight.as_str().to_owned(),
+                exact: mark.anchor.exact.clone(),
+                means: colour_name(mark.colour).to_owned(),
+                note: mark.note.clone(),
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// What a highlight's colour means, as a word rather than an ordinal.
+fn colour_name(colour: HighlightColour) -> &'static str {
+    match colour {
+        HighlightColour::Important => "important",
+        HighlightColour::Confusing => "confusing",
+        HighlightColour::Known => "known",
+    }
+}
+
 /// Builds a `HighlightAdded` op.
 ///
 /// The anchor is the marked text plus a little either side, **not** an offset:
@@ -3285,6 +3330,21 @@ struct SharedConceptDto {
     /// the field is not in the bytes rather than being present and null.
     #[serde(skip_serializing_if = "Option::is_none")]
     state: Option<String>,
+}
+
+/// One passage somebody marked, and what marking it meant.
+#[derive(Serialize)]
+struct HighlightDto {
+    highlight: String,
+    /// The marked text. Never the surrounding context — that is for finding it
+    /// again, which is the content script's job and nobody else's.
+    exact: String,
+    /// `important`, `confusing` or `known`. **A meaning, not a colour**: the
+    /// vocabulary is what lets this drive scheduling later, and a surface that
+    /// drew it as decoration would be throwing that away.
+    means: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    note: Option<String>,
 }
 
 /// The party, and what it may see.

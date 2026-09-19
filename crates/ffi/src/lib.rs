@@ -876,6 +876,22 @@ pub unsafe extern "C" fn brain_party(handle: *mut Brain) -> *mut c_char {
     answering(handle, "party", |brain| brain_wire::party(&brain.session))
 }
 
+/// Every highlight in one saved thing, oldest first.
+///
+/// # Safety
+/// `handle` must be live and `capture` a NUL-terminated UTF-8 string.
+#[no_mangle]
+pub unsafe extern "C" fn brain_highlights(
+    handle: *mut Brain,
+    capture: *const c_char,
+) -> *mut c_char {
+    let capture = borrow(capture).map(str::to_owned);
+    answering(handle, "highlights", move |brain| {
+        let capture = capture.ok_or("capture was null or not valid UTF-8")?;
+        brain_wire::highlights(&brain.session, &capture)
+    })
+}
+
 /// What actually leaves the device for the party, or `null` (ADR-0077).
 ///
 /// # Safety
@@ -2684,6 +2700,11 @@ mod tests {
                 )),
             );
             same("the party", wasm.party().expect("p"), take(brain_party(ffi)));
+            same(
+                "the passages somebody marked in one saved thing",
+                wasm.highlights("cap-1").expect("h"),
+                take(brain_highlights(ffi, c("cap-1").as_ptr())),
+            );
             same(
                 "what leaves the device for the party",
                 wasm.shared(now).expect("s"),

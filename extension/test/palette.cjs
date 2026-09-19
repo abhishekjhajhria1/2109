@@ -62,6 +62,7 @@ const toCss = [
   ["encoded", "t-encoded"],
   ["mastered", "t-mastered"],
   ["cooling", "t-cooling"],
+  ["mastered", "t-mastered"],
 ];
 
 // Dart field -> content.js key.
@@ -72,6 +73,7 @@ const toJs = [
   ["inkFaint", "faint"],
   ["seen", "seen"],
   ["cooling", "cooling"],
+  ["mastered", "mastered"],
 ];
 
 const failures = [];

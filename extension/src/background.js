@@ -31,6 +31,7 @@ import init, {
   aiProviders,
   aiCheck,
   aiCallMadeOp,
+  highlightAddedOp,
 } from "../vendor/brain/brain.js";
 import { allOps, putOp, getMeta, setMeta, wipeOps, countOps } from "./lib/db.js";
 import * as ai from "./lib/ai.js";
@@ -997,6 +998,72 @@ const handlers = {
   /** Calls the phone now, because the reader asked. */
   async reachPhone() {
     return reachPhone();
+  },
+
+  // ---- marking a passage (ADR-0007) ----
+
+  /**
+   * Whether this url is already saved, and under which capture.
+   *
+   * Answered from the library the worker already holds, so a page the reader
+   * is merely *looking* at is never read, hashed or extracted to find out. The
+   * content script asks this on load; a `null` means it does nothing at all.
+   */
+  async savedHere({ url }) {
+    if (!url) return { capture: null };
+    const brain = await wake();
+    const library = JSON.parse(brain.library());
+    const all = [
+      ...(library.inbox ?? []),
+      ...(library.later ?? []),
+      ...(library.archived ?? []),
+    ];
+    const found = all.find((item) => item.url === url);
+    return { capture: found?.id ?? null };
+  },
+
+  /** Every passage marked in one saved thing, oldest first. */
+  async highlights({ capture }) {
+    if (!capture) return [];
+    const brain = await wake();
+    return JSON.parse(brain.highlights(capture));
+  },
+
+  /**
+   * Marks a passage, saving the page first if it was never saved.
+   *
+   * **The save is free when it has already happened**: the library matches on
+   * content hash, so a second save of the same page returns the capture that
+   * exists rather than writing another one. That is what lets marking a
+   * sentence be one press whether or not the reader saved the page first.
+   */
+  async mark({ extracted, exact, prefix, suffix, startHint, means, note }) {
+    const saved = await save(extracted);
+    const capture = saved?.capture;
+    if (!capture) return { error: "that page could not be saved" };
+
+    const brain = await wake();
+    const now = Date.now();
+    await record(
+      brain,
+      highlightAddedOp(
+        id("op", now),
+        now,
+        id("hl", now),
+        capture,
+        exact,
+        prefix ?? "",
+        suffix ?? "",
+        startHint ?? 0,
+        means,
+        note ?? undefined
+      )
+    );
+
+    // The same courtesy a save gets: hand it to the phone if one is paired,
+    // and never let a sleeping phone slow down the press that marked it.
+    reachPhone().catch((error) => console.error("[constellation] phone", error));
+    return { ok: true, capture };
   },
 
   // ---- the reader's own AI (ADR-0070) ----

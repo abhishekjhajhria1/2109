@@ -358,6 +358,9 @@ char *brain_to_do(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes
  * see ADR-0033. Draw the partners in the order given; do not re-sort. */
 char *brain_party(BrainHandle *handle);
 
+/* Every highlight in one saved thing, oldest first. */
+char *brain_highlights(BrainHandle *handle, const char *capture);
+
 /* What actually leaves the device for the party, or `null` (ADR-0077). */
 char *brain_shared(BrainHandle *handle, double now_ms);
 

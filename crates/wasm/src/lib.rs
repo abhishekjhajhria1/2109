@@ -399,6 +399,14 @@ impl Brain {
         brain_wire::party(&self.session)
     }
 
+    /// Every highlight in one saved thing, oldest first.
+    ///
+    /// `brain_wire::highlights`.
+    #[wasm_bindgen(js_name = highlights)]
+    pub fn highlights(&self, capture: &str) -> Result<String, String> {
+        brain_wire::highlights(&self.session, capture)
+    }
+
     /// What actually leaves the device for the party, or `null`.
     ///
     /// `brain_wire::shared` and ADR-0077.
@@ -643,6 +651,40 @@ pub fn ai_call_made_op(
     tokens_out: u32,
 ) -> Result<String, String> {
     brain_wire::ai::call_made_op(op_id, at_ms, purpose, tokens_in, tokens_out)
+}
+
+/// Builds the op that marks a passage. See `brain_wire::highlight_added_op`.
+///
+/// The `prefix` and `suffix` are what let the passage be found again after the
+/// page re-renders — a character offset alone does not survive a page that
+/// changed (I-7). `means` is `important`, `confusing` or `known`: a meaning,
+/// not a colour, because the vocabulary is what can drive scheduling later.
+#[wasm_bindgen(js_name = highlightAddedOp)]
+#[allow(clippy::too_many_arguments)]
+pub fn highlight_added_op(
+    op_id: &str,
+    at_ms: f64,
+    highlight_id: &str,
+    capture: &str,
+    exact: &str,
+    prefix: &str,
+    suffix: &str,
+    start_hint: u32,
+    means: &str,
+    note: Option<String>,
+) -> Result<String, String> {
+    brain_wire::highlight_added_op(
+        op_id,
+        at_ms,
+        highlight_id,
+        capture,
+        exact,
+        prefix,
+        suffix,
+        start_hint,
+        means,
+        note.as_deref(),
+    )
 }
 
 /// Builds the op of the same name. See `brain_wire::capture_triaged_op`.
