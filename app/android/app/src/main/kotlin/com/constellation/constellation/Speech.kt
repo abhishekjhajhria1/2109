@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -52,6 +51,17 @@ class Speech(private val activity: Activity, private val channel: MethodChannel)
     /** Set while a request is out, so the grant can resume what asked for it. */
     private var waitingToStart = false
 
+    /**
+     * Words this reader is likely to say, from their own syllabus.
+     *
+     * A general recogniser has never heard of *Thevenin* or *conditional
+     * probability*, and guesses something ordinary instead. From Android 13 it
+     * will take a list of strings to expect, which costs nothing and is the one
+     * thing that makes a technical vocabulary land. Held here because the
+     * permission dialog can outlive the call that set them.
+     */
+    private var bias: List<String> = emptyList()
+
     companion object {
         /** Anything unique; the framework only compares it back to us. */
         const val MICROPHONE = 4801
@@ -67,6 +77,7 @@ class Speech(private val activity: Activity, private val channel: MethodChannel)
             )
 
             "start" -> {
+                bias = call.argument<List<String>>("bias").orEmpty()
                 if (!granted()) {
                     waitingToStart = true
                     activity.requestPermissions(
@@ -134,11 +145,11 @@ class Speech(private val activity: Activity, private val channel: MethodChannel)
     private fun listen() {
         release()
 
-        val speech = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
-        } else {
-            SpeechRecognizer.createSpeechRecognizer(activity)
-        }
+        // **On-device, and now unconditionally** (ADR-0075). This is a
+        // guarantee that the audio never leaves the phone, rather than the
+        // request `EXTRA_PREFER_OFFLINE` makes. It arrived in Android 12 and
+        // minSdk is 33, so the hedge below it is gone.
+        val speech = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
         recogniser = speech
         speech.setRecognitionListener(listener)
 
@@ -154,6 +165,17 @@ class Speech(private val activity: Activity, private val channel: MethodChannel)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, activity.packageName)
+
+            // The reader's own syllabus, as words to expect. Android 13 and
+            // up, which since ADR-0075 is every phone this ships to — so
+            // *Thevenin* comes back as itself for everybody rather than for
+            // the lucky.
+            if (bias.isNotEmpty()) {
+                putStringArrayListExtra(
+                    RecognizerIntent.EXTRA_BIASING_STRINGS,
+                    ArrayList(bias),
+                )
+            }
         }
         speech.startListening(intent)
     }

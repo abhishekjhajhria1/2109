@@ -282,7 +282,7 @@ class _Button extends StatelessWidget {
     final double loud = live ? (voice.level.clamp(0, 10) / 10) : 0;
 
     return Listener(
-      onPointerDown: (_) => voice.start(),
+      onPointerDown: (_) => voice.start(expect: _expect(context)),
       onPointerUp: (_) => voice.stop(),
       onPointerCancel: (_) => voice.cancel(),
       behavior: HitTestBehavior.opaque,
@@ -341,3 +341,18 @@ Future<bool> canSpeak() => Dictation.available();
 /// reaching into private state.
 String namedIds(List<Touched> named) =>
     jsonEncode(named.map((Touched t) => t.concept).toList(growable: false));
+
+/// The words to expect: this reader's own syllabus.
+///
+/// **A hundred of them.** A bias list is a hint, and a long one dilutes itself
+/// — every term added makes every other term matter less. These are the first
+/// hundred the core lists, which is stable across launches; choosing the
+/// *right* hundred would need a signal for what somebody is about to talk
+/// about, and there is no such signal, so an arbitrary stable hundred beats a
+/// guessed one.
+List<String> _expect(BuildContext context) =>
+    biasWords(CoreHost.of(context).titles.values);
+
+/// The pure half, so the rule can be tested without a core open.
+List<String> biasWords(Iterable<String> titles, {int hint = 100}) =>
+    titles.where((String t) => t.trim().isNotEmpty).take(hint).toList();

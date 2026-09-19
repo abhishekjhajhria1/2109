@@ -106,13 +106,23 @@ class Dictation extends ChangeNotifier {
   /// The permission is requested **here**, at the moment it is used, and never
   /// at launch: a microphone permission requested by an app you have not yet
   /// asked to listen is one most people refuse, and rightly.
-  Future<void> start() async {
+  /// [expect] is words this reader is likely to say — their own syllabus.
+  ///
+  /// **A hint, not a vocabulary.** From Android 13 the recogniser will take a
+  /// list of strings to lean towards, which is the one cheap thing that makes
+  /// *Thevenin* and *conditional probability* come back as themselves instead
+  /// of as something ordinary. Older phones ignore it, and nothing here
+  /// depends on it having been read.
+  Future<void> start({List<String> expect = const <String>[]}) async {
     said = '';
     level = 0;
     failure = null;
     _move(Dictating.asking);
     try {
-      final String? answer = await _channel.invokeMethod<String>('start');
+      final String? answer = await _channel.invokeMethod<String>(
+        'start',
+        <String, Object?>{'bias': expect},
+      );
       if (answer == 'listening') _move(Dictating.live);
       // 'asking' leaves the dialog up; the grant arrives through the channel.
     } on Object catch (e) {

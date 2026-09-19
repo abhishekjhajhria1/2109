@@ -8,6 +8,7 @@ library;
 import 'package:constellation/core/speech.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:constellation/sheets/speak.dart' show biasWords;
 
 const MethodChannel _voice = MethodChannel('constellation/voice');
 
@@ -44,6 +45,25 @@ Future<void> _fromPlatform(
 }
 
 void main() {
+  // The recogniser takes a *hint*, and a hint that is 460 terms long is no
+  // hint at all: every word added makes every other word matter less.
+  test('the words to expect are capped, and nothing blank is offered', () {
+    final List<String> many = <String>[
+      for (int i = 0; i < 460; i++) 'Concept $i',
+    ];
+    expect(biasWords(many).length, 100);
+    expect(
+      biasWords(many).first,
+      'Concept 0',
+      reason: 'stable across launches',
+    );
+    expect(
+      biasWords(<String>['Bayes', '  ', '', 'Thevenin']),
+      <String>['Bayes', 'Thevenin'],
+      reason: 'a blank term teaches the recogniser nothing and costs a slot',
+    );
+  });
+
   testWidgets('a partial revises the transcript rather than appending to it', (
     WidgetTester tester,
   ) async {
