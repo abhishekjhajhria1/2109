@@ -296,7 +296,7 @@ class You extends StatelessWidget {
                   // what the watching found, on the same screen as the way to
                   // turn it off.
                   const Heading('How it learns'),
-                  _Learning(usage: view.usage),
+                  _Learning(usage: view.usage, fit: view.fit),
                   const SizedBox(height: 34),
                   // **Directly under what the app works out for itself**, and
                   // the order is the argument again: that section is everything
@@ -515,9 +515,12 @@ class _QuickTileState extends State<_QuickTile> {
 /// somebody who said no; one plain line for somebody who said yes and for whom
 /// nothing has its evidence yet.
 class _Learning extends StatelessWidget {
-  const _Learning({required this.usage});
+  const _Learning({required this.usage, required this.fit});
 
   final UsageView usage;
+
+  /// How close this reader is to their own forgetting curve (ADR-0017).
+  final FitView fit;
 
   @override
   Widget build(BuildContext context) {
@@ -552,6 +555,24 @@ class _Learning extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(line, style: Typo.sub.copyWith(color: p.ink)),
               ),
+        ],
+        // **Why nothing has been personalised yet, as a number.**
+        //
+        // The forgetting curve is fitted to this reader's own reviews once
+        // there are enough of them, and until then everyone is on the
+        // population default — which is correct, and was completely
+        // unexplained. A count is not a target: it is stated once, it is not
+        // drawn as a bar, nothing counts up on screen, and **the line
+        // disappears the moment it is reached** rather than turning into a
+        // badge for having got there.
+        if (usage.adapting && fit.more > 0) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            'Your own forgetting curve is fitted after '
+            '${fit.more} more ${fit.more == 1 ? "review" : "reviews"}. '
+            'Until then the plan uses the one that fits people in general.',
+            style: Typo.sub.copyWith(color: p.inkFaint),
+          ),
         ],
         const SizedBox(height: 16),
         _Field(

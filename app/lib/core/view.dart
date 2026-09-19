@@ -219,6 +219,7 @@ class CoreView {
     this.notes = const <NoteRow>[],
     this.wanted = const <String>[],
     this.usage = UsageView.none,
+    this.fit = FitView.none,
     this.catalog = const <CatalogEntry>[],
     this.waiting = const <String>{},
     this.toDo = ToDoView.none,
@@ -242,6 +243,10 @@ class CoreView {
   /// Defaulted to a reader who was never asked, so a screen can be tested or
   /// photographed without a core.
   final UsageView usage;
+
+  /// How close this reader is to their own forgetting curve (ADR-0017).
+  /// Defaulted to nothing known, so a screen can be tested without a core.
+  final FitView fit;
 
   /// Today's answer.
   final TodayView today;
@@ -477,12 +482,61 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// not. It is also the only time somebody could compare the six digits.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // **Put down is when the curve gets fitted.** A refit replays the whole
+    // log, so it may never happen on a screen somebody is looking at.
+    if (state != AppLifecycleState.resumed) _fitTheCurve();
+
     final LinkListener? link = _link;
     if (link == null) return;
     if (state == AppLifecycleState.resumed) {
       unawaited(link.start());
     } else {
       unawaited(link.stop());
+    }
+  }
+
+  /// How many review outcomes existed the last time a fit was attempted.
+  ///
+  /// Held for this run only. Getting it wrong costs a wasted replay on a phone
+  /// nobody is holding, so it is not worth a file — and after a restart, one
+  /// extra attempt is the correct price for not having written anything down.
+  int _fittedAt = 0;
+
+  /// Outcomes that must accumulate before trying again.
+  ///
+  /// A refit is a full replay, and the core already refuses one that would
+  /// land on the curve already in use — but it refuses it *after* doing the
+  /// fit. This is the cheap guard in front of the expensive answer.
+  static const int _refitEvery = 20;
+
+  /// Fits this reader's own forgetting curve, if there is anything to gain.
+  ///
+  /// **Nothing happens for most readers, for months**, which is correct: the
+  /// core wants a real number of outcomes before it will claim to know the
+  /// shape of somebody's forgetting, and it answers `null` until then (I-29).
+  ///
+  /// Skipped entirely when the reader switched adapting off. The switch says
+  /// *"the plain plan — the same one anybody starting today would get"*, and a
+  /// curve fitted to their own history is precisely not that (ADR-0056).
+  void _fitTheCurve() {
+    final Brain? brain = _brain;
+    final CoreView? view = _view;
+    if (brain == null || view == null) return;
+    if (!view.usage.adapting) return;
+
+    final FitView fit = view.fit;
+    if (!fit.ready || fit.have < _fittedAt + _refitEvery) return;
+    _fittedAt = fit.have;
+
+    try {
+      // `null` is the ordinary answer and is not a failure: it means the fit
+      // landed on the curve already in use, so nothing was rebuilt.
+      final String fitted = brain.refit();
+      if (fitted.trim() != 'null' && mounted) _reread();
+    } on Object catch (error) {
+      // A fit that could not run leaves the reader on the population default,
+      // which is a working app rather than a broken one.
+      debugPrint('[constellation] the curve was not refitted: $error');
     }
   }
 
@@ -715,6 +769,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       notes: NoteRow.parseAll(brain.notes()),
       wanted: parseWanted(brain.wantedNotes()),
       usage: UsageView.parse(brain.usage()),
+      fit: FitView.parse(brain.fitProgress()),
       // A roadmap only the catalogue knows is still named, shelved and
       // described — by the catalogue, until its own bundle arrives and wins.
       examNames: <String, String>{

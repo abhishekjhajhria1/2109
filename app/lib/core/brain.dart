@@ -57,6 +57,10 @@ typedef _HandleToStringC = Pointer<Utf8> Function(Pointer<Void>);
 typedef _HandleToStringD = Pointer<Utf8> Function(Pointer<Void>);
 
 typedef _VersionC = Uint32 Function();
+
+/// A handle and one unsigned count — the fit's work budget.
+typedef _StepsC = Pointer<Utf8> Function(Pointer<Void>, Uint32);
+typedef _StepsD = Pointer<Utf8> Function(Pointer<Void>, int);
 typedef _VersionD = int Function();
 
 typedef _RecoveredC = Uint64 Function(Pointer<Void>);
@@ -607,6 +611,34 @@ class Brain {
 
   /// Who the reader studies alongside, and what they have agreed to share.
   String party() => _plain('brain_party');
+
+  /// How many review outcomes there are to fit a curve against, and how many
+  /// are needed — `{"have":n,"needed":n}`.
+  ///
+  /// So the app can answer *why has nothing been personalised yet* with a
+  /// number instead of a shrug.
+  String fitProgress() => _plain('brain_fit_progress');
+
+  /// **Fits the forgetting curve to this reader, and rebuilds against it.**
+  ///
+  /// The one thing in the product that genuinely gets better with use — and
+  /// until this was bound, on 20 Sep 2026, **no surface had ever called it**,
+  /// so every reader was scheduled on the population default for ever and the
+  /// whole fitting machinery was dead code in production.
+  ///
+  /// `steps` is a budget in **candidate values, never milliseconds** (ADR-0017):
+  /// a slow phone and a fast desktop given the same number reach the same
+  /// curve, which is what keeps two devices agreeing about what is due (I-24).
+  /// Zero asks for the core's default.
+  ///
+  /// Costs a full replay of the log, so it belongs on an idle moment and never
+  /// on a screen somebody is looking at. Returns the JSON literal `null` when
+  /// there is not enough history, or when the fit landed on the curve already
+  /// in use and rebuilding would spend a replay to change nothing.
+  String refit({int steps = 0}) => _take(
+    'brain_refit',
+    _lib.lookupFunction<_StepsC, _StepsD>('brain_refit')(_handle, steps),
+  );
 
   /// Everything one concept rests on, is made of, leads to, and is missing.
   ///

@@ -218,6 +218,40 @@ class Mix {
 
 /// What the app has noticed about how this reader studies, and the two
 /// switches that govern it (ADR-0056, ADR-0057).
+/// How close this reader is to having their own forgetting curve (ADR-0017).
+///
+/// **Not a score and not a target.** It exists so the app can answer *why has
+/// nothing been personalised yet* with a number rather than a shrug — and the
+/// number stops being mentioned the moment it is reached, because a thing that
+/// has already happened is not a thing to work towards.
+
+class FitView {
+  const FitView({required this.have, required this.needed});
+
+  /// A reader the core has not been asked about.
+  static const FitView none = FitView(have: 0, needed: 0);
+
+  static FitView parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return FitView(
+      have: (m['have'] as num?)?.toInt() ?? 0,
+      needed: (m['needed'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Review outcomes there are to fit against.
+  final int have;
+
+  /// How many the core wants before it will fit anything.
+  final int needed;
+
+  /// Whether a fit would be attempted at all.
+  bool get ready => needed > 0 && have >= needed;
+
+  /// How many more are wanted. Zero once there are enough.
+  int get more => ready ? 0 : (needed - have).clamp(0, needed);
+}
+
 class UsageView {
   const UsageView({
     required this.observing,
