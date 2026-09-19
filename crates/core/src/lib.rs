@@ -104,6 +104,7 @@ pub mod rest;
 pub mod roadmap;
 pub mod search;
 pub mod session;
+pub mod shared;
 pub mod syllabus;
 pub mod sync;
 pub mod time;

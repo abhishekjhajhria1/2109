@@ -399,6 +399,14 @@ impl Brain {
         brain_wire::party(&self.session)
     }
 
+    /// What actually leaves the device for the party, or `null`.
+    ///
+    /// `brain_wire::shared` and ADR-0077.
+    #[wasm_bindgen(js_name = shared)]
+    pub fn shared(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::shared(&self.session, now_ms)
+    }
+
     /// Fits the forgetting curve to this user and rebuilds against it.
     ///
     /// See `brain_wire::refit`.

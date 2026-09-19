@@ -876,6 +876,15 @@ pub unsafe extern "C" fn brain_party(handle: *mut Brain) -> *mut c_char {
     answering(handle, "party", |brain| brain_wire::party(&brain.session))
 }
 
+/// What actually leaves the device for the party, or `null` (ADR-0077).
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_shared(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "shared", |brain| brain_wire::shared(&brain.session, now_ms))
+}
+
 /// Builds a `PartnerPinned` op for the caller to pass to [`brain_append`].
 ///
 /// # Safety
@@ -2675,6 +2684,11 @@ mod tests {
                 )),
             );
             same("the party", wasm.party().expect("p"), take(brain_party(ffi)));
+            same(
+                "what leaves the device for the party",
+                wasm.shared(now).expect("s"),
+                take(brain_shared(ffi, now)),
+            );
             same("what it has noticed", wasm.usage().expect("u"), take(brain_usage(ffi)));
             same(
                 "the archive, so a backup from one device would not restore on the other",

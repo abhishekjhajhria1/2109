@@ -44,6 +44,7 @@ use crate::projection::{
 use crate::prose::Prose;
 use crate::roadmap::Roadmap;
 use crate::search::{Match, Ranked, Scope, Where};
+use crate::shared::Shared;
 use crate::syllabus::{SyllabusSet, Weight};
 use crate::time::Now;
 use std::collections::BTreeMap;
@@ -1598,6 +1599,20 @@ impl Session {
     /// with the weights the knowledge projection actually used.
     pub fn scheduling(&self) -> Params {
         self.projections.knowledge.params()
+    }
+
+    /// What the party may see, or `None` when they may see nothing.
+    ///
+    /// The **second** of the two functions that decide what leaves the device,
+    /// and the reason it is not part of [`Session::brief`] is that the two go
+    /// to different kinds of recipient: a brief goes to a model, this goes to a
+    /// person the reader knows, and almost nothing is safe in both. See
+    /// `shared.rs` for the whole specification of what is left out.
+    ///
+    /// The grain comes from the log, so withdrawing consent needs no cache to
+    /// be cleared anywhere: the next call simply answers `None`.
+    pub fn shared(&self, now: Now) -> Option<Shared> {
+        crate::shared::shared(self.party().grain(), self.knowledge(), self.graph(), now)
     }
 
     /// What a model should be told about this learner, and nothing more.

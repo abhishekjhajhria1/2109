@@ -1545,6 +1545,48 @@ pub fn party(session: &Session) -> Result<String, String> {
     })
 }
 
+/// **What actually leaves the device for the party**, or `null` (ADR-0077).
+///
+/// `party` above says who may look and at what grain; this is the thing they
+/// look at. `null` — the JSON literal — is the answer for a reader who has
+/// never allowed sharing and for one who has taken it back, which are the same
+/// state and are answered in one place (I-39).
+///
+/// Concept **ids** and nothing else: the receiver resolves them against the
+/// same syllabus they already hold. There is no count, no total, no date, no
+/// duration, no recall figure and no name anywhere in here, and
+/// `nothing_measurable_about_a_person_leaves_with_their_shape` searches the
+/// bytes for all of them. `core::shared` carries the argument in full.
+pub fn shared(session: &Session, now_ms: f64) -> Result<String, String> {
+    let Some(shared) = session.shared(at(now_ms)) else {
+        return encode(&Option::<SharedDto>::None);
+    };
+
+    encode(&Some(SharedDto {
+        grain: match shared.grain {
+            ShareGrain::Nothing => "nothing",
+            ShareGrain::Shape => "shape",
+            ShareGrain::Warmth => "warmth",
+        }
+        .to_owned(),
+        concepts: shared
+            .concepts
+            .iter()
+            .map(|one| SharedConceptDto {
+                id: one.concept.to_string(),
+                // Absent rather than null at `shape`, so the field does not
+                // exist at all in the bytes that travel.
+                state: one.heat.map(|heat| temperature_name(heat).to_owned()),
+            })
+            .collect(),
+        edges: shared
+            .edges
+            .iter()
+            .map(|(from, to)| [from.to_string(), to.to_string()])
+            .collect(),
+    }))
+}
+
 /// Whether the user allowed activity signals to be used.
 ///
 /// Returns false until an op says otherwise. A surface that collects a
@@ -3214,6 +3256,35 @@ struct PartnerDto {
     id: String,
     /// What this reader calls them. Already in roster order.
     name: String,
+}
+
+/// What one reader lets their party see (ADR-0077).
+///
+/// Every field here was argued for by what is **not** beside it. There is no
+/// `count`, no `total`, no `since`, no `minutes`, no `recall` and no `name`,
+/// and none of those is an oversight to be helpfully filled in later: a number
+/// is a thing to be ahead of, and a date is a thing to be measured against.
+#[derive(Serialize)]
+struct SharedDto {
+    /// `shape` or `warmth`. Never `nothing` — that answers `null` instead.
+    grain: String,
+    /// Concepts met, in id order.
+    concepts: Vec<SharedConceptDto>,
+    /// Curated edges, both ends of which are in `concepts`. `[from, to]`, with
+    /// the kind deliberately dropped: *why* two things connect is the
+    /// syllabus's business, and the receiver has the same syllabus.
+    edges: Vec<[String; 2]>,
+}
+
+/// One concept, as somebody else sees it.
+#[derive(Serialize)]
+struct SharedConceptDto {
+    /// The concept id. Resolved by the receiver's own lexicon.
+    id: String,
+    /// The temperature, **at `warmth` only**. Skipped entirely at `shape`, so
+    /// the field is not in the bytes rather than being present and null.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    state: Option<String>,
 }
 
 /// The party, and what it may see.

@@ -358,6 +358,9 @@ char *brain_to_do(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes
  * see ADR-0033. Draw the partners in the order given; do not re-sort. */
 char *brain_party(BrainHandle *handle);
 
+/* What actually leaves the device for the party, or `null` (ADR-0077). */
+char *brain_shared(BrainHandle *handle, double now_ms);
+
 /* Builds a PartnerPinned op. `name` is what this reader calls them, and it is
  * required: the roster's only ordering is by name. */
 char *brain_partner_pinned_op(BrainHandle *handle, const char *op_id,
