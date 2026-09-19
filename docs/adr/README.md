@@ -101,7 +101,7 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0067](0067-projections-fold-in-the-order-things-happened.md) | Projections fold in the order things happened, not the order they arrived | Accepted |
 | [0068](0068-what-is-waiting-on-you-is-one-list-both-devices-compute.md) | What is waiting on you is one list, and both devices compute it | Accepted |
 | [0069](0069-the-phone-is-the-hub-and-the-browser-calls-it-by-code.md) | The phone is the hub, and the browser calls it by code | Accepted |
-| [0070](0070-your-own-key-and-the-core-never-holds-it.md) | Your own key, and the core never holds it | Accepted — built on the phone: the core, both boundaries, the key entry, and both calls (explain a concept, and what a saved thing is about). The browser has none of it yet |
+| [0070](0070-your-own-key-and-the-core-never-holds-it.md) | Your own key, and the core never holds it | Accepted — built on both surfaces: the phone (keystore) and the browser extension (its own storage, unencrypted and said to be) |
 | [0071](0071-nothing-is-hidden-the-ladder-only-volunteers.md) | Nothing is hidden; the ladder volunteers and never gates | Accepted — built |
 | [0072](0072-the-recogniser-is-replaceable-and-the-syllabus-biases-it.md) | The recogniser is replaceable, and the syllabus biases it | Accepted — built and compiling: the bias, the recorder, the model fetch, and Whisper on the device. **Never run with a real microphone** |
 | [0073](0073-health-data-is-an-argument-and-never-an-op.md) | Health data is an argument, and never an op | Accepted — built through to the phone: the core, the wire, both boundaries and Health Connect. **Never run against a real health store** |

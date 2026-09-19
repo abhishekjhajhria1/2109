@@ -1089,6 +1089,9 @@ async function openSetup() {
   $("routine-minutes").value = String(setup.minutes);
 
   renderSetup();
+  renderAiSetup().catch((error) => {
+    $("ai-state").textContent = `Could not read that: ${error.message}`;
+  });
   renderPhone().catch((error) => {
     $("phone-note").textContent = `Could not read that: ${error.message}`;
   });
@@ -1406,6 +1409,11 @@ function renderWorkings(page) {
     back.replaceChildren(svgOf(GLYPHS.chevron, "0 0 8 14"), document.createTextNode(conceptName(previous)));
   }
 
+  renderAi(page.concept).catch((error) => {
+    $("ai-concept-trouble").hidden = false;
+    $("ai-concept-trouble").textContent = error.message;
+  });
+
   $("workings-body").scrollTop = 0;
 }
 
@@ -1606,6 +1614,187 @@ $("routine-hour").addEventListener("change", async (event) => {
 $("routine-minutes").addEventListener("change", async (event) => {
   setup.minutes = Number(event.target.value);
   await saveRoutine();
+});
+
+// ---- the reader's own AI (ADR-0070) ----
+//
+// Two questions and one rule: **nothing is asked without a press.** Every call
+// spends the reader's own key, so an answer already paid for is drawn the
+// moment a page opens — the cache is checked first, every time — and anything
+// new needs a finger on it.
+//
+// The key never comes back to this file. The popup asks the worker for words
+// and is given words; it never sees the key, the request, or the socket.
+
+/** The concept the AI block on the workings page is about. */
+let aiConcept = null;
+
+/** Providers, as the core lists them. Fetched once per popup. */
+let aiProviders = null;
+
+/** What is set up right now, and whether a key is stored. */
+let aiState = { setup: null, ready: false, safely: false };
+
+/** Which provider the setup screen has selected, before Save. */
+let aiPicked = null;
+
+/**
+ * Draws the block on a concept page.
+ *
+ * Three states: an answer already bought, an offer, or an offer that explains
+ * it needs a key first. Never a spinner where an answer used to be — a reader
+ * who has paid for one should see it again without paying twice.
+ */
+async function renderAi(concept) {
+  aiConcept = concept;
+  const said = $("ai-concept-said");
+  const source = $("ai-concept-source");
+  const trouble = $("ai-concept-trouble");
+  const ask_ = $("ai-concept-ask");
+
+  trouble.hidden = true;
+  said.hidden = true;
+  source.hidden = true;
+  ask_.hidden = false;
+  $("ai-concept-title").textContent = "Explain this to me";
+
+  aiState = (await ask("aiSetup")) ?? aiState;
+  $("ai-concept-sub").textContent = aiState.setup
+    ? "One call, on your own key"
+    : "Needs a key of your own · one press to add it";
+
+  const held = await ask("aiRemembered", { about: "concept", subject: concept });
+  if (held?.said) {
+    said.textContent = held.said;
+    said.hidden = false;
+    source.hidden = false;
+    ask_.hidden = true;
+  }
+}
+
+/** Asks, and pays for it. */
+async function askAi() {
+  // No key yet: offer the thing that fixes it rather than an error.
+  if (!aiState.setup) {
+    leaveWorkings();
+    await openSetup();
+    $("ai-key").focus();
+    return;
+  }
+
+  const concept = aiConcept;
+  $("ai-concept-title").textContent = "Asking…";
+  $("ai-concept-ask").disabled = true;
+  $("ai-concept-trouble").hidden = true;
+
+  const answer = await ask("aiAsk", { about: "concept", subject: concept });
+
+  $("ai-concept-ask").disabled = false;
+  $("ai-concept-title").textContent = "Explain this to me";
+
+  // The page may have moved on while the provider was thinking.
+  if (aiConcept !== concept) return;
+
+  if (answer?.error) {
+    $("ai-concept-trouble").textContent = answer.error;
+    $("ai-concept-trouble").hidden = false;
+    return;
+  }
+
+  $("ai-concept-said").textContent = answer.said;
+  $("ai-concept-said").hidden = false;
+  $("ai-concept-source").hidden = false;
+  $("ai-concept-ask").hidden = true;
+}
+
+/** The provider list and the key field, on the setup screen. */
+async function renderAiSetup() {
+  aiState = (await ask("aiSetup")) ?? aiState;
+  if (!aiProviders) aiProviders = (await ask("aiProviders")) ?? [];
+  aiPicked = aiPicked ?? aiProviders.find((one) => one.id === aiState.setup?.provider) ?? null;
+
+  const choices = $("ai-choices");
+  choices.replaceChildren();
+  for (const provider of aiProviders) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice";
+    button.textContent = provider.name;
+    button.setAttribute("aria-pressed", String(aiPicked?.id === provider.id));
+    button.addEventListener("click", () => {
+      aiPicked = provider;
+      $("ai-model").value = provider.model ?? "";
+      renderAiSetup();
+    });
+    choices.appendChild(button);
+  }
+
+  if ($("ai-model").value === "" && aiPicked) $("ai-model").value = aiPicked.model ?? "";
+
+  // **Where the key sits, stated rather than implied.** A browser extension has
+  // no keystore; the phone says the same thing when it falls back to a file.
+  const note = aiPicked?.note ? `${aiPicked.note} ` : "";
+  $("ai-state").textContent = aiState.ready
+    ? `${aiState.setup.provider} · ${aiState.setup.model}. The key is kept in this browser, unencrypted — a browser extension has no keystore. It never enters your log.`
+    : `${note}The key is kept in this browser, unencrypted — a browser extension has no keystore. It never enters your log.`;
+}
+
+async function saveAi() {
+  $("ai-trouble").hidden = true;
+  if (!aiPicked) {
+    $("ai-trouble").textContent = "Choose a provider first.";
+    $("ai-trouble").hidden = false;
+    return;
+  }
+
+  const chosen = {
+    provider: aiPicked.id,
+    dialect: aiPicked.dialect,
+    base_url: aiPicked.base_url,
+    model: $("ai-model").value.trim() || aiPicked.model,
+  };
+
+  // The core checks the address before anything is stored, so "that would send
+  // your key over the open internet" is said while the reader is still looking
+  // at the field (I-53).
+  const answer = await ask("aiUse", { chosen, key: $("ai-key").value });
+  if (answer?.error) {
+    $("ai-trouble").textContent = answer.error;
+    $("ai-trouble").hidden = false;
+    return;
+  }
+
+  $("ai-key").value = "";
+  await renderAiSetup();
+}
+
+async function forgetAi() {
+  await ask("aiForget");
+  aiPicked = null;
+  $("ai-key").value = "";
+  $("ai-model").value = "";
+  await renderAiSetup();
+}
+
+$("ai-concept-ask").addEventListener("click", () => {
+  askAi().catch((error) => {
+    $("ai-concept-trouble").textContent = error.message;
+    $("ai-concept-trouble").hidden = false;
+  });
+});
+
+$("ai-save").addEventListener("click", () => {
+  saveAi().catch((error) => {
+    $("ai-trouble").textContent = error.message;
+    $("ai-trouble").hidden = false;
+  });
+});
+
+$("ai-forget").addEventListener("click", () => {
+  forgetAi().catch((error) => {
+    $("ai-trouble").textContent = error.message;
+    $("ai-trouble").hidden = false;
+  });
 });
 
 $("workings-back").addEventListener("click", backWorkings);

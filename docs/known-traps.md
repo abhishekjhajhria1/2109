@@ -2006,3 +2006,29 @@ has exactly one spelling, does send `max_tokens`.
 **If you change it:** adding a cap "for safety" makes every call to those models
 fail with a 400 that reads like a key problem.
 **See:** the `Dialect::OpenAi` arm of `ai::request`, and ADR-0070's consequences.
+
+### The WASM boundary throws a string, not an `Error`
+
+`wasm-bindgen` maps a Rust `Err(String)` onto a thrown **JavaScript string**.
+Not an `Error` — a primitive. So this, which is what everybody writes:
+
+```js
+try { brain.aiAnswer(purpose, dialect, status, body); }
+catch (error) { show(error.message); }          // undefined, every time
+```
+
+renders **nothing at all**, because a string has no `.message`. Every sentence
+the core writes for a person — *the provider refused this key*, *that address
+would send your key over the open internet* — disappears into an empty space
+where the reason should be, and the screen still looks like it is working.
+
+Found by a mutation check on `extension/test/ai.cjs` (19 Sep 2026): removing
+the normalising wrapper left every test green except the one that reads the
+refusal text back.
+
+`extension/src/lib/ai.js` has `fromCore()` for this, and
+`background.js`'s dispatcher already did the equivalent with
+`String(error?.message ?? error)`. **Anything new that calls the boundary
+directly needs one or the other.** `app/lib/core/brain.dart` is not affected —
+the C boundary reports failure differently and the Dart side raises a real
+`BrainError`.

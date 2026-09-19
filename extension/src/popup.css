@@ -1432,3 +1432,91 @@ kbd {
   color: var(--ink);
   margin: 2px 0 6px;
 }
+
+/* ── the reader's own AI ──────────────────────────────────────────────── */
+/*
+ * ADR-0070. Two rules carry the whole look of this block:
+ *
+ * 1. **The offer is quiet and the answer is not.** Before it is pressed this is
+ *    one soft row, because it is a thing the reader may want and the app is not
+ *    asking for. After it, the words are body text at reading size — they cost
+ *    money and they are the point of the block.
+ * 2. **The source line is never optional.** A concept's own explanation comes
+ *    from the syllabus and is reviewed like code; these words are not, and the
+ *    two sit inches apart on the same page.
+ */
+
+.aiblock {
+  margin: 14px 0 4px;
+}
+
+.airow {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.airow:hover { background-color: var(--rule-soft); }
+.airow:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.airow[disabled] { cursor: default; opacity: 0.6; }
+
+.aititle { font-size: 13px; font-weight: 550; }
+.aisub { font-size: 11.5px; color: var(--ink-faint); }
+
+.aisaid {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.aisource {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+
+.aitrouble {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* A field wide enough to paste a key into, rather than a dial. */
+.dial.wide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.dial.wide input {
+  flex: 1 1 auto;
+  min-width: 0;
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 9px;
+  background: var(--surface);
+  box-shadow: var(--panel);
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.dial.wide input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+/* Something the reader has to fix, said in ink rather than in red: this app
+   has no error colour, and a temperature would mean something it does not. */
+.sub.warn { color: var(--ink); }

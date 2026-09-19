@@ -90,10 +90,81 @@ function answers(item, li) {
       button("Done", () => answer(li, () => ask("triage", { capture: item.capture, state: "archived" })),
         "Archive it. Done with is a real answer."),
     );
+    // **What this actually is** (ADR-0070). Not remembering why a thing was
+    // saved is most of how a saved thing goes stale, and a title rarely says.
+    // Offered and never taken: it spends the reader's own key on a press.
+    acts.push(
+      button("What is this?", (event) => explain(li, item, event.target),
+        "A sentence or two, on your own key"),
+    );
   }
 
   acts.push(button("Not today", () => answer(li, () => ask("notToday", { key: item.key }))));
   return acts;
+}
+
+// ---- the reader's own AI, on a saved thing (ADR-0070) ----
+
+/** Writes the answer under the row, saying whose words they are. */
+function aiLine(li, text, source) {
+  let block = li.querySelector(".todo-ai");
+  if (!block) {
+    block = document.createElement("div");
+    block.className = "todo-ai";
+    li.querySelector(".fading-text").appendChild(block);
+  }
+  block.replaceChildren();
+
+  const said = document.createElement("div");
+  said.className = "todo-ai-said";
+  said.textContent = text;
+  block.appendChild(said);
+
+  if (source) {
+    const from = document.createElement("div");
+    from.className = "todo-ai-source";
+    // It has the title and the address and nothing else — it has not read the
+    // page — and saying so is the difference between a summary and a guess.
+    from.textContent = "Your AI, from its title — it has not read the page";
+    block.appendChild(from);
+  }
+}
+
+/**
+ * Draws an answer already paid for, without asking for another.
+ *
+ * Runs for every capture row as the list is drawn. The cache is local, so this
+ * costs nothing and never opens a socket.
+ */
+async function alreadyAsked(li, item) {
+  try {
+    const held = await ask("aiRemembered", { about: "capture", subject: item.capture });
+    if (held?.said) aiLine(li, held.said, true);
+  } catch {
+    // A worker that is not answering is not worth a line on this page: the
+    // four answers above it all still work.
+  }
+}
+
+/** Asks about one capture, and pays for it. */
+async function explain(li, item, pressed) {
+  const setup = await ask("aiSetup");
+  if (!setup?.setup) {
+    aiLine(li, "This needs a key of your own. Open Constellation from the toolbar to add one.", false);
+    return;
+  }
+
+  const was = pressed.textContent;
+  pressed.disabled = true;
+  pressed.textContent = "Asking…";
+  try {
+    const answered = await ask("aiAsk", { about: "capture", subject: item.capture });
+    if (answered?.error) aiLine(li, answered.error, false);
+    else aiLine(li, answered.said, true);
+  } finally {
+    pressed.disabled = false;
+    pressed.textContent = was;
+  }
 }
 
 function row(item) {
@@ -121,6 +192,9 @@ function row(item) {
   text.appendChild(note);
 
   li.appendChild(text);
+
+  // An answer already bought is theirs to see again without paying twice.
+  if (item.capture) alreadyAsked(li, item);
 
   if (item.minutes) {
     const figure = document.createElement("span");

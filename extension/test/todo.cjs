@@ -237,8 +237,12 @@ const LIST = {
 
   // ---- what each row offers ----
   {
-    check("a saved thing offers four answers, in one order",
-      labels(row("asked")).join(",") === "Open,Tomorrow,Done,Not today",
+    // Five since ADR-0070. *What is this?* is last of the capture answers and
+    // ahead of *Not today*, which stays the final word on every row whatever
+    // kind it is — the order is the argument here as everywhere: what to do
+    // with the thing, then what it is, then leaving it alone.
+    check("a saved thing offers five answers, in one order",
+      labels(row("asked")).join(",") === "Open,Tomorrow,Done,What is this?,Not today",
       labels(row("asked")).join(","));
     check("what is fading offers the list of it, and nothing about a capture",
       labels(row("fading")).join(",") === "See them,Not today",
@@ -254,7 +258,12 @@ const LIST = {
     await press(row("asked"), "Open");
     check("Open opens the thing itself", tabs.join(",") === "https://example.test/ratios",
       tabs.join(","));
-    check("and writes nothing", sent.filter((m) => m.cmd !== "toDo").length === 0,
+    // **Writes**, not messages. Drawing a capture row asks the worker whether an
+    // AI answer was already paid for (ADR-0070), which is a local cache read
+    // and opens no socket — so the list is allowed to send it. What Open must
+    // never do is change anything, and that is what this now says.
+    const READS = new Set(["toDo", "aiRemembered", "aiSetup"]);
+    check("and writes nothing", sent.filter((m) => !READS.has(m.cmd)).length === 0,
       JSON.stringify(sent));
 
     await draw({ list: LIST });

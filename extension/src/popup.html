@@ -148,6 +148,24 @@
 
           <p class="gapline" id="workings-gap" hidden></p>
 
+          <!-- ── The reader's own AI, on the concept in front of them ──────
+               ADR-0070. Offered and never taken: it spends their key only when
+               they press it, and it sits below the syllabus's own words on
+               purpose. The line underneath says whose words these are, because
+               a concept's real explanation is reviewed like code and this one
+               is not, and the two sit inches apart. -->
+          <div class="aiblock" id="ai-concept">
+            <button class="airow" id="ai-concept-ask" type="button">
+              <span class="aititle" id="ai-concept-title">Explain this to me</span>
+              <span class="aisub" id="ai-concept-sub">One call, on your own key</span>
+            </button>
+            <p class="aisaid" id="ai-concept-said" hidden></p>
+            <p class="aisource" id="ai-concept-source" hidden>
+              Your AI, using the syllabus and what you already hold
+            </p>
+            <p class="aitrouble" id="ai-concept-trouble" hidden></p>
+          </div>
+
           <div id="workings-sections"></div>
 
           <p class="empty" id="workings-empty" hidden>
@@ -180,6 +198,35 @@
               touch it, so you can see the whole of it from day one. The choice
               is part of your log, so it is already true on your other devices.
             </p>
+          </section>
+
+          <!-- ── Bring your own AI ─────────────────────────────────────────
+               Until this app has a model of its own, it asks the reader's
+               (ADR-0070). The key stays in this browser; the core builds the
+               whole call except the header it goes in, and never holds it.
+
+               The sentence about where it sits is not optional. A browser
+               extension has no keystore, and implying one would be a lie about
+               somebody's secret. -->
+          <section class="part">
+            <span class="label">Bring your own AI</span>
+            <div class="choices" id="ai-choices" aria-label="AI providers"></div>
+            <label class="dial wide">
+              <span>key</span>
+              <input id="ai-key" type="password" autocomplete="off"
+                     spellcheck="false" placeholder="paste it here">
+            </label>
+            <label class="dial wide">
+              <span>model</span>
+              <input id="ai-model" type="text" autocomplete="off"
+                     spellcheck="false" placeholder="the provider's default">
+            </label>
+            <div class="choices">
+              <button class="choice" id="ai-save" type="button">Save</button>
+              <button class="choice" id="ai-forget" type="button">Forget it</button>
+            </div>
+            <p class="sub" id="ai-state">&nbsp;</p>
+            <p class="sub warn" id="ai-trouble" hidden></p>
           </section>
 
           <section class="part">

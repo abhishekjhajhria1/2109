@@ -66,3 +66,26 @@
     transition: none;
   }
 }
+
+/* ── what a saved thing actually is (ADR-0070) ─────────────────────────── */
+/*
+ * Under the row's own line, quieter than it: the title is the fact the core
+ * knows, and this is a sentence somebody's model wrote about it. The source
+ * line is not decoration — it is the difference between a summary and a guess,
+ * because the model has the title and the address and has not read the page.
+ */
+.todo-ai {
+  margin-top: 6px;
+}
+
+.todo-ai-said {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.todo-ai-source {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ink-faint);
+}

@@ -1,6 +1,6 @@
 # ADR-0070: Your own key, and the core never holds it
 
-- **Status:** Accepted
+- **Status:** Accepted — built on **both** surfaces. The phone: the core, both boundaries, the key in the keystore, and both calls. The browser, from 19 Sep 2026: `extension/src/lib/ai.js`, five worker handlers, the concept page and the waiting list — with the key in the extension's own storage, **unencrypted and said to be**, because a browser has no keystore
 - **Date:** 2026-09-17
 - **Deciders:** the user, choosing that readers bring their own provider key
   until the product has its own model, and that the first two calls are

@@ -28,8 +28,12 @@ import init, {
   linkPublic,
   linkFind,
   linkCheckedDigits,
+  aiProviders,
+  aiCheck,
+  aiCallMadeOp,
 } from "../vendor/brain/brain.js";
 import { allOps, putOp, getMeta, setMeta, wipeOps, countOps } from "./lib/db.js";
+import * as ai from "./lib/ai.js";
 import { id } from "./lib/ulid.js";
 
 /** Resolves to a brain with every stored op already replayed into it. */
@@ -993,6 +997,93 @@ const handlers = {
   /** Calls the phone now, because the reader asked. */
   async reachPhone() {
     return reachPhone();
+  },
+
+  // ---- the reader's own AI (ADR-0070) ----
+  //
+  // Five handlers and one rule: **the key never leaves this worker.** The popup
+  // asks for an answer and is given words; it is never given the key, never
+  // sees the request, and never opens a socket. That is the same boundary the
+  // phone keeps, for the same reason — one place a secret can leak from is a
+  // place you can actually guard.
+
+  /** Everyone the core offers, in its order. */
+  async aiProviders() {
+    // A free function, not a method: it reads no log and needs no session.
+    return JSON.parse(aiProviders());
+  },
+
+  /**
+   * What is set up, and where the key sits.
+   *
+   * `safely` is always false and says so: a browser extension has no keystore,
+   * and implying otherwise would be a lie about somebody's secret. The screen
+   * that takes the key prints this.
+   */
+  async aiSetup() {
+    return { setup: await ai.setup(), ready: await ai.ready(), safely: false };
+  },
+
+  /**
+   * Keeps a provider and a key, **after the core has checked the address**.
+   *
+   * Checked here rather than at the first question, so "that address would send
+   * your key over the open internet" is said while the reader is still looking
+   * at the field they typed it into (I-53).
+   */
+  async aiUse({ chosen, key }) {
+    const endpoint = JSON.stringify({
+      dialect: chosen?.dialect ?? "",
+      base_url: chosen?.base_url ?? "",
+      model: chosen?.model ?? "",
+    });
+    // Throws a sentence written for a person, which the dispatcher turns into
+    // `{ error }` and the screen prints where it happened.
+    const checked = JSON.parse(aiCheck(endpoint));
+    await ai.use({ provider: chosen.provider, ...checked }, key);
+    return { setup: await ai.setup(), ready: await ai.ready() };
+  },
+
+  async aiForget() {
+    await ai.forget();
+    return { setup: null, ready: false };
+  },
+
+  /**
+   * One question, on the reader's own key, about a concept or a capture.
+   *
+   * Both go through here because the only difference is which call the core
+   * builds — and the metering op, the cache and the socket are identical.
+   * `AiCallMade` is written only when a provider actually answered.
+   */
+  async aiAsk({ about, subject, fresh }) {
+    const brain = await wake();
+    const now = Date.now();
+
+    const build = (chosen) => {
+      const endpoint = JSON.stringify({
+        dialect: chosen.dialect,
+        base_url: chosen.base_url,
+        model: chosen.model,
+      });
+      return about === "concept"
+        ? brain.aiExplain(subject, endpoint, now)
+        : brain.aiCaptureNote(subject, endpoint, now);
+    };
+
+    const spent = async (purpose, tokensIn, tokensOut) => {
+      await record(brain, aiCallMadeOp(id(), Date.now(), purpose, tokensIn, tokensOut));
+    };
+
+    return ai.askOnce(brain, { subject, build, spent, fresh: Boolean(fresh) });
+  },
+
+  /** An answer already paid for, drawn the moment a screen opens. */
+  async aiRemembered({ about, subject }) {
+    const chosen = await ai.setup();
+    if (!chosen) return { said: null };
+    const purpose = about === "concept" ? "explain_deeper" : "summarise";
+    return { said: await ai.remembered(purpose, subject, chosen.model) };
   },
 
   async diagnostics() {
