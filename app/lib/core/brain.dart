@@ -77,6 +77,55 @@ typedef _WithTextD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>);
 typedef _AtLocalC = Pointer<Utf8> Function(Pointer<Void>, Double, Int16);
 typedef _AtLocalD = Pointer<Utf8> Function(Pointer<Void>, double, int);
 
+// A string and the reader's own offset from UTC: the nights behind the reviews
+// (ADR-0073). Read and never written, here or in the core.
+typedef _TextLocalC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Int16);
+typedef _TextLocalD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, int);
+
+// Two strings and a clock: an AI call, which takes what it is about and where
+// it is going. **Neither is a key** - see `core/ai.dart` and ADR-0070.
+typedef _TwoTextAtC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>, Double);
+typedef _TwoTextAtD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>, double);
+
+typedef _ReplyC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Uint16,
+      Pointer<Utf8>,
+    );
+typedef _ReplyD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+      Pointer<Utf8>,
+    );
+
+typedef _SpentC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Uint32,
+      Uint32,
+    );
+typedef _SpentD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      int,
+      int,
+    );
+
 /// `(handle, now_ms, minutes, utc_offset_minutes)` — the companion's check-in.
 typedef _CheckInC =
     Pointer<Utf8> Function(Pointer<Void>, Double, Uint32, Int16);
@@ -384,6 +433,126 @@ class Brain {
 
   /// Every exam the content knows, and where the reader stands with each.
   String exams() => _plain('brain_exams');
+
+  // ---- the reader's own key (ADR-0070) ----
+  //
+  // **No call here takes a key.** What comes back names the header one goes in,
+  // and `core/ai.dart` sets it. So a key cannot reach the log, an archive or an
+  // error message through the core, because the core never has one.
+
+  /// What this reader's nights did to what they remembered (ADR-0073).
+  ///
+  /// `nightsJson` comes from the phone's health store and is **not kept**: the
+  /// core reads it to answer one question and stores nothing. Answers the JSON
+  /// `null` until there is enough of both kinds of night to compare, which for
+  /// a reader who sleeps well is always.
+  String rested(String nightsJson, DateTime now) {
+    final Pointer<Utf8> nights = nightsJson.toNativeUtf8();
+    try {
+      return _take(
+        'brain_rested',
+        _lib.lookupFunction<_TextLocalC, _TextLocalD>('brain_rested')(
+          _handle,
+          nights,
+          now.timeZoneOffset.inMinutes,
+        ),
+      );
+    } finally {
+      calloc.free(nights);
+    }
+  }
+
+  /// Every provider a reader can bring a key from.
+  String aiProviders() => _plain('brain_ai_providers');
+
+  /// Checks where a call would go, before a key is kept for it.
+  ///
+  /// Throws [BrainError] naming what is wrong — a model nobody named, or an
+  /// address a key must not cross — so a screen can say it while the reader is
+  /// still looking at the field.
+  String aiCheck(String endpointJson) =>
+      _withText('brain_ai_check', endpointJson);
+
+  /// A call that explains [concept], ready but for the key.
+  String aiExplain(String concept, String endpointJson, DateTime now) =>
+      _twoTextAt('brain_ai_explain', concept, endpointJson, now);
+
+  /// A call for a sentence or two about something saved.
+  String aiCaptureNote(String capture, String endpointJson, DateTime now) =>
+      _twoTextAt('brain_ai_capture_note', capture, endpointJson, now);
+
+  /// What the provider answered, read and checked.
+  ///
+  /// Throws [BrainError] with a sentence a person can act on when the provider
+  /// refused, or when what came back was not usable words.
+  String aiAnswer(String purpose, String dialect, int status, String body) {
+    final Pointer<Utf8> a = purpose.toNativeUtf8();
+    final Pointer<Utf8> b = dialect.toNativeUtf8();
+    final Pointer<Utf8> c = body.toNativeUtf8();
+    try {
+      return _take(
+        'brain_ai_answer',
+        _lib.lookupFunction<_ReplyC, _ReplyD>('brain_ai_answer')(
+          _handle,
+          a,
+          b,
+          status,
+          c,
+        ),
+      );
+    } finally {
+      calloc.free(a);
+      calloc.free(b);
+      calloc.free(c);
+    }
+  }
+
+  /// The op for a call that reached a provider, so the meter counts it.
+  String aiCallMadeOp(
+    String opId,
+    DateTime at,
+    String purpose,
+    int tokensIn,
+    int tokensOut,
+  ) {
+    final Pointer<Utf8> id = opId.toNativeUtf8();
+    final Pointer<Utf8> what = purpose.toNativeUtf8();
+    try {
+      return _take(
+        'brain_ai_call_made_op',
+        _lib.lookupFunction<_SpentC, _SpentD>('brain_ai_call_made_op')(
+          _handle,
+          id,
+          at.millisecondsSinceEpoch.toDouble(),
+          what,
+          tokensIn,
+          tokensOut,
+        ),
+      );
+    } finally {
+      calloc.free(id);
+      calloc.free(what);
+    }
+  }
+
+  String _twoTextAt(String name, String a, String b, DateTime now) {
+    final Pointer<Utf8> first = a.toNativeUtf8();
+    final Pointer<Utf8> second = b.toNativeUtf8();
+    try {
+      return _take(
+        name,
+        _lib.lookupFunction<_TwoTextAtC, _TwoTextAtD>(name)(
+          _handle,
+          first,
+          second,
+          now.millisecondsSinceEpoch.toDouble(),
+        ),
+      );
+    } finally {
+      calloc.free(first);
+      calloc.free(second);
+    }
+  }
 
   /// Every concept this reader has touched, with its temperature.
   ///
@@ -850,7 +1019,8 @@ class Brain {
   // sealed bodies as base64, and every one of these answers is the core's.
 
   /// This phone's public key, from the secret it keeps. `{"public": hex}`.
-  String linkPublic(String secretHex) => _withText('brain_link_public', secretHex);
+  String linkPublic(String secretHex) =>
+      _withText('brain_link_public', secretHex);
 
   /// This phone's commitment to a pairing nonce, made before it has seen the
   /// browser's. `{"public": hex, "commit": hex}`.

@@ -20,6 +20,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'ai.dart';
 import 'answers.dart';
 import 'brain.dart';
 import 'link.dart';
@@ -390,7 +391,7 @@ class CoreView {
   /// Which peers belong in the navbar right now.
   ///
   /// **Map is not in the list until it arrives** (rung 4, ten concepts lit). A
-  /// feature that has not arrived is not in the widget tree at all — there is no
+  /// feature nobody has reached yet is still on screen — there is no
   /// greyed tab, because a greyed tab is a list of what you cannot have, which
   /// is a paywall with no price.
   bool get mapArrived => hasArrived(ladder, 'map');
@@ -455,6 +456,13 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// The browser on the same network, or null before the core is open
   /// (ADR-0069).
   LinkListener? _link;
+
+  /// The reader's own provider key, if they have set one up (ADR-0070).
+  ///
+  /// Null until the directory is known and the keyring has been opened, which
+  /// is a frame or two after the first screen — so every reader of this checks
+  /// for null rather than assuming.
+  Assistant? _assistant;
 
   @override
   void initState() {
@@ -565,6 +573,17 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         onChanged: _linkChanged,
       );
       _link = listener;
+
+      // The keyring, beside the log and never in it (ADR-0070). Opened here
+      // because this is the one place that knows the app's own directory, and
+      // not awaited: no screen needs it until somebody opens the sheet.
+      unawaited(
+        Assistant.open(dir).then((Assistant ready) {
+          if (!mounted) return;
+          setState(() => _assistant = ready);
+        }),
+      );
+
       _reread();
       unawaited(listener.start());
 
@@ -723,6 +742,9 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// The open core, for the one screen that needs a call this class does not
   /// wrap — the review queue, which asks for cards as it goes.
   Brain? get brain => _brain;
+
+  /// The reader's own AI, or null before it has been opened.
+  Assistant? get assistant => _assistant;
 
   /// The browser link, for the one sheet that pairs and unpairs.
   LinkListener? get link => _link;

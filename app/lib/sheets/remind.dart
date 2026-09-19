@@ -20,6 +20,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
+import 'ask.dart';
 
 /// Opens the choice for [capture], called [title] on screen.
 ///
@@ -81,6 +82,15 @@ class RemindSheet extends StatelessWidget {
               style: Typo.body.copyWith(color: p.inkSoft),
             ),
           ),
+        // What this actually is. Not remembering why a thing was saved is most
+        // of how a saved thing goes stale, and the title alone rarely says
+        // (ADR-0070).
+        const SizedBox(height: 16),
+        AiSaid(
+          about: Asking.capture,
+          subject: capture,
+          offer: 'What is this about?',
+        ),
         const SizedBox(height: 16),
         Ledger(
           children: <Widget>[

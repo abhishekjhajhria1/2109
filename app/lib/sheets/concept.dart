@@ -25,6 +25,7 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
+import 'ask.dart';
 
 /// Opens the sheet for [conceptId].
 ///
@@ -141,6 +142,15 @@ class _ConceptSheetState extends State<ConceptSheet> {
           const SizedBox(height: 18),
           _Verdict(verdict: v.verdict!),
         ],
+        // The reader's own AI on the concept in front of them — offered, never
+        // taken: it spends their key only when they tap (ADR-0070). It sits
+        // below the syllabus's own words on purpose, and says whose words it is.
+        const SizedBox(height: 20),
+        AiSaid(
+          about: Asking.concept,
+          subject: v.concept,
+          offer: 'Explain this to me',
+        ),
         if (v.builtOn.isNotEmpty) ...[
           const SizedBox(height: 26),
           const _Label('Built on'),
