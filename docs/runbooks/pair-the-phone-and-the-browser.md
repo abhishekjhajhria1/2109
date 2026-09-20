@@ -67,14 +67,17 @@ and after every save, and fails quietly whenever the phone is not open.
 networks. Open the app on the phone and press the button again; nothing is lost
 by a failed attempt, because neither cursor moves until the phone answers.
 
-**Chrome may not allow it.** Chrome's Local Network Access work gates requests
-from *web pages* to private addresses, and it is not documented what it does for
-an extension holding host permissions. If the exchange fails with a network
-error while the phone is plainly open and reachable, that is the likely cause:
-check the extension's service-worker console (`chrome://extensions` → the
-extension → **service worker**) for a blocked request, and accept the prompt if
-Chrome shows one. This is the one part of the design that could not be proved in
-a test — see `known-traps.md`.
+~~**Chrome may not allow it.**~~ **It does** — measured 20 Sep 2026 on Chrome
+153 by `extension/test/pairing.cjs`, which stands a phone up on this machine's
+own private LAN address (not loopback, which Chrome treats differently) and
+drives a real extension through the whole thing: `fetch` to a private address
+accepted, both sides computing the same six digits independently, the sealed
+exchange completing, and the phone's capture arriving in the browser's inbox.
+Nine checks, and it runs in CI.
+
+That was the last part of this design nothing could prove. **What is still not
+proved is two different machines**, which is the next paragraph and is not
+about Chrome at all.
 
 **Campus, office and hotel Wi-Fi often isolate clients** from each other. Then
 nothing on that network can reach the phone, whatever the code says. A phone

@@ -1,39 +1,108 @@
 ---
 name: ship-check
-description: Run the full verification sweep for Constellation - Rust tests, clippy, fmt and the extension harnesses - and check that the docs are not claiming more than was actually run. Use before saying a change is done or complete, before a release, after any non-trivial edit to crates/ or extension/, and whenever asked whether the project is green, whether tests pass, or whether something is ready to ship.
+description: Run the full verification sweep for Constellation - Rust tests, clippy, fmt, the Flutter analyzer and tests, the compiled-core freshness check and the extension harnesses including the real browser - and check that the docs are not claiming more than was actually run. Use before saying a change is done or complete, before a release, after any non-trivial edit to crates/, app/ or extension/, and whenever asked whether the project is green, whether tests pass, or whether something is ready to ship.
 ---
 
 # Ship check
 
 Nothing here is optional and nothing here is slow enough to skip. The whole
-sweep is under three minutes.
+sweep is a few minutes.
 
 ## The sweep
 
 Run from the repo root. **Report the real numbers, not "all passed".**
 
 ```bash
+# The core
 cargo test --workspace                     # every crate
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check                          # max_width 96, Unix newlines
 
-node extension/test/wiring.cjs             # the popup against a fake chrome
-node extension/test/smoke.cjs              # the wasm boundary
-node extension/test/worker.cjs             # background.js against fake IndexedDB
+# Is the core each surface CARRIES the core in crates/? See below - this is
+# the check that nothing else in this list can make.
+node tools/core-freshness.cjs
 
+# The app
+cd app && flutter analyze && flutter test && cd ..
+
+# The extension: eleven harnesses that need nothing built ...
+for t in wiring palette page duration when ulid todo fading ai highlight popup; do
+  node extension/test/$t.cjs || break
+done
+
+# `cost.cjs` and `preview.cjs` are in the same directory and are NOT in this
+# list: one measures what the core costs to run and one builds a browsable
+# popup, and **neither asserts anything**. Both exit 0 whatever they find, so
+# running them in a sweep buys a green line and no information.
+
+# ... and four that need the core built (vendor/ for the browser, the nodejs
+# target for the other two). Both SKIP loudly rather than failing when the
+# build is absent.
+node extension/test/vendor.cjs
+node extension/test/browser.cjs            # a real Chrome, see below
+(cd crates/wasm && wasm-pack build --target nodejs \
+   --out-dir ../../target/wasm-nodetest --out-name brain --release)
+node extension/test/smoke.cjs
+node extension/test/worker.cjs
+node extension/test/pairing.cjs           # a real Chrome and a real socket
 ```
 
-**That is the whole sweep now.** The Flutter app was deleted on 2 Sep 2026, so
-`flutter analyze`, `flutter test`, the content-sync check and the host-library
-copy are all gone with it. **When a surface is rebuilt, this list gets longer
-in the same change** - a verification step that exists only in somebody's head
-is one that stops running the week they are busy.
+## The one a green sweep used to hide
 
-The rule that made the old Dart step worth writing down, kept here because it
-will apply again: **a stale host library passes every test while answering
-yesterday's questions.** `cargo` does not update a copied `.dll`/`.so`/`.dylib`,
-a schema check catches a schema move but never a logic change, and an FFI test
-that **skips** because the library was never built is not a pass.
+**`node tools/core-freshness.cjs`.** Three surfaces consume one core, and each
+carries its own compiled copy built by hand at a different moment - two
+`libbrain.so`, two `libbrain.a`, one `brain_bg.wasm`. Nothing rebuilds any of
+them for you.
+
+On 20 Sep 2026 that cost a week. `libbrain.so` was seven days behind `crates/`
+and missing twenty exports the Dart side looks up **by name**, so the Android
+app could not start - while `cargo test`, `cargo clippy`, `flutter analyze`,
+`flutter test` and every extension harness were green, because **not one of
+them looks at a `.so`**.
+
+The old rule, which is the same rule: *a stale host library passes every test
+while answering yesterday's questions.* `cargo` does not update a copied
+`.dll`/`.so`/`.dylib`. The schema guard in `brain.dart` catches only the case
+where the schema number moved - a changed interval, a fixed lexicon or a new
+export moves nothing it can see.
+
+The check compares a content fingerprint, not a timestamp, because a fresh
+clone gives every file the same mtime. After rebuilding a core, **stamp it in
+the same breath**: `node tools/core-freshness.cjs --record`.
+
+## `browser.cjs`, and what it finally proved
+
+Every other extension harness runs against fakes. `worker.cjs` executes the
+real `background.js` against a hand-written `chrome` and a hand-written
+IndexedDB - a good test that bites, and blind to the half of the extension that
+*is* Chrome.
+
+`browser.cjs` loads the extension into a real Chrome over CDP and drives it:
+the manifest accepted, the service worker started, WASM instantiated inside it,
+the content script in its own isolated world, extraction off a real DOM, a save
+into real IndexedDB, dedup on the second save, the popup drawn by a real
+renderer with no console error, a card graded, an archive blob-urled and
+clicked, and the whole thing surviving the worker being killed.
+
+**All of that was under "written, and never run" in
+`WHAT-WE-ARE-BUILDING.md` from 30 Aug to 20 Sep 2026.** It passes, 16 checks.
+
+It SKIPs with exit 0 when there is no Chrome or no `extension/vendor/brain/`.
+`--load-extension` does not work - Chrome 138 removed it and the flag now fails
+**silently**, which is worth knowing before you try to debug this by hand.
+
+`pairing.cjs` is its companion and answers the question
+`docs/runbooks/pair-the-phone-and-the-browser.md` called unprovable: **does
+Chrome's Local Network Access gating let an extension reach a private
+address?** It stands a phone up on this machine's own LAN IPv4 - not loopback,
+which is the case Chrome treats differently - backed by the same WASM core the
+phone runs through C, and drives a real Chrome through `pairPhone`,
+`confirmPhone` and `reachPhone`. **It does allow it**, measured 20 Sep 2026 on
+Chrome 153: nine checks, both sides computing the same six digits
+independently, and the phone's capture arriving in the browser's inbox.
+
+It cannot prove two *different* machines can reach each other. Client isolation
+on campus and hotel Wi-Fi is real and no test on one machine can see it.
 
 ## Then check the docs are still true
 
@@ -43,6 +112,11 @@ verified, check these and fix what drifted:
 
 - **`docs/architecture.md`** - the status banner names test counts and what has
   and has not been run on real hardware.
+- **`WHAT-WE-ARE-BUILDING.md` Part 14** - the "known-broken", "never run" and
+  "built and verified" lists. This is the file most likely to be read by
+  somebody starting fresh, and the most expensive one to leave wrong.
+- **`AGENTS.md`** - it describes the state of the tree and has been wrong about
+  the ABI count and the skill list before.
 - **`DECISIONS.md`** - the open-questions list at the bottom. If your change
   closed one, close it. If it opened one, add it.
 - **`docs/known-traps.md`** - if you lost more than ten minutes to something
@@ -51,18 +125,25 @@ verified, check these and fix what drifted:
 - **`docs/invariants.md`** - if you added an invariant, it must name a test that
   actually runs. An invariant with no test is a wish.
 
-**Report the counts you actually measured.** Two files claim numbers and both
-have been wrong before, because a passing sweep feels like permission to skip
-updating them. A stale count is worse than none: somebody trusts it.
+**Report the counts you actually measured.** Several files claim numbers and
+several have been wrong before, because a passing sweep feels like permission
+to skip updating them. A stale count is worse than none: somebody trusts it.
 
 ## What "green" means, and what it does not
 
-Green means: every test passed, clippy is silent at `-D warnings`, fmt is clean,
-and the docs claim exactly what was run.
+Green means: every test passed, clippy is silent at `-D warnings`, fmt is
+clean, every compiled core matches `crates/`, and the docs claim exactly what
+was run.
 
-It does **not** mean the extension works in Chrome. That has never been done,
-and there is no app at all any more. Say so rather than letting a green sweep
-imply them.
+It does **not** mean the app works. Three harnesses and a hundred goldens were
+green while `ShellScope` was broken for every destination, and again on
+20 Sep 2026 while Curious drew a second screen on top of Today with no ground
+under it - a screen photographed alone has nothing behind it to show through.
+**Run it on a device before calling a surface done**
+(`docs/runbooks/run-on-android.md`, `run-on-ios.md`).
+
+It does not mean iOS works either. The Swift half of all seven channels is
+written and **has been compiled exactly once**; the widget is not a target yet.
 
 ## If something fails
 

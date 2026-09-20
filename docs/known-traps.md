@@ -2032,3 +2032,127 @@ refusal text back.
 directly needs one or the other.** `app/lib/core/brain.dart` is not affected —
 the C boundary reports failure differently and the Dart side raises a real
 `BrainError`.
+
+---
+
+### `pushSheet` hands the shell a widget with no ground under it
+**Looks like:** `showSheet` and `pushSheet` are two names for one thing, so a
+screen handed to either gets the same chrome around it.
+**Actually:** `showSheet` wraps its child in `Sheet` — scrim, panel, handle, a
+spoken way out. **`pushSheet` wraps it in nothing.** The shell draws what it is
+given at `Positioned.fill`, directly over the live destination. Two screens are
+pushed that way, `Review` and `Curious`, and each therefore owes two things
+nothing else in the app owes: an opaque ground, and a drawn way out.
+
+Curious owed both and had neither. It returned a bare `CustomScrollView`, so
+Today showed straight through it — two full screens of text on top of one
+another, stable, not a transition — and it could only be left with Android's
+system back, which **iOS does not have**, and this is not a route so it cannot
+be edge-swiped either.
+
+**If you change it:** nothing catches this. The analyzer was clean, 173 widget
+tests passed and the camera shoots every screen *standing on its own*, where
+there is nothing behind it to show through. Found by opening the app.
+**See:** `app/test/modes_test.dart`, which asserts both for both modes.
+
+### `--load-extension` starts Chrome and loads no extension
+**Looks like:** the extension is broken, or the manifest is refused: Chrome
+starts fine and no service-worker target ever appears.
+**Actually:** Chrome 138 removed the switch. It is now ignored **silently** —
+no warning on stderr, no entry in `chrome://extensions`, nothing. The route
+that still works is the CDP command `Extensions.loadUnpacked`, behind
+`--enable-unsafe-extension-debugging`.
+
+A second one waits right behind it: a content script runs in its **own
+execution context**, so `Runtime.evaluate` in the page's main world finds no
+`chrome.runtime` at all. That is the isolation working, and it looks exactly
+like the extension not being there. Find the context whose `auxData.type` is
+`isolated`.
+**If you change it:** `extension/test/browser.cjs` does both correctly; start
+from it rather than from a blank file.
+**See:** `docs/runbooks/build-and-load-the-extension.md`, "Without touching a
+mouse".
+
+### `cargo build` does not update the core any surface actually runs
+**Looks like:** you changed `crates/`, the whole sweep is green, so the change
+is in.
+**Actually:** three surfaces consume one core and **each carries its own
+compiled copy, copied by hand** — two `libbrain.so`, two `libbrain.a`, one
+`brain_bg.wasm`. Nothing rebuilds them for you, and nothing in `cargo test`,
+`cargo clippy`, `flutter analyze`, `flutter test` or any extension harness
+looks at one.
+
+On 20 Sep 2026 `libbrain.so` was seven days behind and missing twenty exports
+`brain.dart` looks up by name, so the Android app could not start — for a week,
+green the whole time. The schema guard in `brain.dart` only fires when the
+schema *number* moved; a changed interval or a new export moves nothing it can
+see.
+**If you change it:** `node tools/core-freshness.cjs` now compares a content
+fingerprint of `crates/` against a `.built-from` stamp beside each artefact, and
+runs in the sweep and in CI. Rebuild and `--record` in the same breath.
+**See:** `docs/runbooks/build-for-mobile.md`, "The check that would have caught
+it".
+
+### `--record` used to certify cores nobody had built
+**Looks like:** the freshness tool's own instructions are wrong — the runbooks
+say "rebuild, then `node tools/core-freshness.cjs --record` in the same
+breath", and that is one command stamping three artefacts.
+**Actually:** it was wrong, and the tool built to catch stale cores made one
+fresh by fiat **an hour after it was written**. `--record` stamped every
+artefact *present*, not every artefact rebuilt. On 20 Sep 2026 two `.so` files
+were rebuilt, the documented `--record` was run, and the week-old
+`brain_bg.wasm` went from STALE to current with no build behind it — the exact
+failure the tool exists to prevent, now with a green tick on it.
+
+`--record` now refuses to stamp an artefact older than the newest file in
+`crates/`. That is an mtime comparison, which is the thing the fingerprint
+exists to avoid — and it is right here for the opposite reason: the question is
+not *were these bytes built from these sources* (a clone's dates cannot answer
+that) but *did this file get written after the last source edit, on this
+machine, just now*. A build writes the file; an untouched artefact keeps
+yesterday's date and is refused, loudly.
+**If you change it:** `--all` is the escape hatch, for an artefact genuinely
+built elsewhere, and it says in the output that it was used. Do not reach for it
+to make a red line go green.
+**See:** `tools/core-freshness.cjs`, the "Why `--record` refuses" block.
+
+### `extension/test/vendor.cjs` named the wrong build as the stale one
+**Looks like:** the harness says the shipped bundle disagrees with the core and
+tells you to rebuild `extension/vendor/brain`. You do. It fails identically.
+**Actually:** it compares two builds — the shipped `--target web` bundle and the
+`--target nodejs` one under `target/wasm-nodetest` that the other harnesses run
+against — and either can be the stale one. Every declaration appearing as
+`vendor/ still has` means the shipped bundle is the **newer** one and the
+reference nobody rebuilt is behind. The message named vendor either way.
+**If you change it:** the advice now branches on the direction. `is missing`
+means rebuild vendor; `still has` alone means rebuild the nodejs target.
+**See:** the ship-check sweep, which lists both builds for this reason.
+
+### A row reading `CoreHost.of` crashes the camera and several tests
+**Looks like:** `CoreHost.of(context)` is how every screen reads the core, so a
+new row in You should use it.
+**Actually:** it ends in `!`, and **the camera photographs every destination
+standing alone**, with no host above it — as do several widget tests. A row
+using it turns a photograph into a crash, and the failure is sixteen unrelated
+tests reporting `Null check operator used on a null value` inside a widget that
+did nothing wrong.
+
+`maybeActOn` existed for this and has always said so; what did not exist was a
+*subscribing* nullable read, so a row needing to rebuild when a consent changed
+had no correct option and reached for `of`. `CoreHost.maybeOf` is that read.
+**If you change it:** a widget that only looks at something optional wants
+`maybeOf` (subscribes, tolerates absence) or `maybeActOn` (neither). Reserve
+`of` for a screen that genuinely cannot exist without a log.
+**See:** `app/lib/core/view.dart`, the three accessors together.
+
+### `find.text` misses every section label on Today
+**Looks like:** the band is not being drawn — the screen clearly says *While you
+are here* and `find.text('While you are here')` finds nothing.
+**Actually:** `SectionLabel` draws `text.toUpperCase()` and hands the readable
+form to `Semantics`. The widget's `data` is the shouted version, which is what
+an exact finder compares against.
+**If you change it:** find it the way a screen reader does —
+`find.bySemanticsLabel('While you are here')` — which is also the assertion
+worth making, because a label nobody can hear is a bug the shouted string would
+have hidden.
+**See:** `app/test/compose_test.dart`, `app/lib/design/instrument.dart`.

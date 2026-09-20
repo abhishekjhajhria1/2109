@@ -106,11 +106,23 @@ if (missing.length || extra.length) {
   for (const d of missing) console.log(`FAIL  vendor/ is missing:  ${d}`);
   for (const d of extra) console.log(`FAIL  vendor/ still has:   ${d}`);
   console.log(
-    `\nThe shipped bundle disagrees with the core in ${missing.length + extra.length} place(s).`,
+    `\nThe two builds disagree in ${missing.length + extra.length} place(s).`,
   );
-  console.log("Rebuild it:");
-  console.log("  cd crates/wasm && wasm-pack build --target web \\");
-  console.log("    --out-dir ../../extension/vendor/brain --out-name brain --release");
+  // **Which one is stale is decided by the direction**, and naming the wrong
+  // one costs a rebuild and then the identical failure again. `missing` means
+  // the core grew something the shipped bundle has not got. `extra` alone means
+  // the shipped bundle is the newer one, and the nodejs build these harnesses
+  // compare against is what nobody rebuilt - which is what happened on
+  // 20 Sep 2026, to somebody following this very message.
+  if (missing.length) {
+    console.log("The shipped bundle is behind. Rebuild it:");
+    console.log("  cd crates/wasm && wasm-pack build --target web \\");
+    console.log("    --out-dir ../../extension/vendor/brain --out-name brain --release");
+  } else {
+    console.log("vendor/ is the newer one; the reference build is behind:");
+    console.log("  cd crates/wasm && wasm-pack build --target nodejs \\");
+    console.log("    --out-dir ../../target/wasm-nodetest --out-name brain --release");
+  }
   process.exit(1);
 }
 

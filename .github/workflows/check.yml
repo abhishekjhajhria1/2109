@@ -30,6 +30,19 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Test
         run: cargo test --workspace
+      # Three surfaces consume one core and each carries its own compiled copy,
+      # built by hand. Nothing else in this file looks at one. On 20 Sep 2026
+      # the committed `libbrain.so` was seven days behind `crates/` and missing
+      # twenty exports the Dart side looks up by name - so the Android app
+      # could not start, while every job here was green.
+      #
+      # The .so files are committed, so this bites in CI. The iOS archives and
+      # the wasm bundle are git-ignored and simply report "not built here".
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Compiled cores match crates/
+        run: node tools/core-freshness.cjs
 
   app:
     name: Flutter app
@@ -50,6 +63,20 @@ jobs:
       # so that it is never collected — see the note at the top of this file.
       - name: Test
         run: flutter test
+      # **The Kotlin and the manifest, which nothing above compiles.**
+      #
+      # `flutter analyze` and `flutter test` are Dart only. Until 20 Sep 2026
+      # nothing in CI had ever compiled a line of the ~2,300 in
+      # `android/app/src/main/kotlin/`, nor merged the manifest — so a channel
+      # handler that did not build, a service missing its `foregroundServiceType`
+      # or a permission that does not exist would pass every check here and fail
+      # on the first phone.
+      #
+      # A debug APK is enough: it runs `compileDebugKotlin` and the manifest
+      # merger, needs no signing, and needs no NDK because the two `libbrain.so`
+      # are committed. It does not need an emulator and nothing is executed.
+      - name: Android builds
+        run: flutter build apk --debug
 
   extension:
     name: Extension
@@ -89,6 +116,15 @@ jobs:
       # and the empty case that says nothing is fading.
       - name: What is fading
         run: node extension/test/fading.cjs
+      # The reader's own key, and every answer bought with it.
+      - name: Bring your own AI
+        run: node extension/test/ai.cjs
+      # Anchoring a highlight back onto a page that has moved under it.
+      - name: Highlighting
+        run: node extension/test/highlight.cjs
+      # The popup's own wiring, against a fake chrome.
+      - name: Popup
+        run: node extension/test/popup.cjs
 
       # The two tests that actually run the extension need the core built, and
       # for want of that neither had ever run in CI. On 15 Sep 2026 that gap was
@@ -114,9 +150,36 @@ jobs:
         run: node extension/test/smoke.cjs
       - name: Worker
         run: node extension/test/worker.cjs
-      # vendor/ is gitignored, so this skips here and there is nothing to check.
-      # It is kept in the run because the day that bundle is ever committed, this
-      # is what notices it going stale - and because a green step that says SKIP
-      # is how anyone learns the check exists.
+      # **The extension, in a real Chrome.** Everything above runs it against
+      # fakes; this is the only step that can see a manifest Chrome refuses,
+      # WASM failing inside a real service worker, a content script that throws
+      # on injection, real IndexedDB, or the worker being killed and restarted.
+      # All of that was "written, and never run" until 20 Sep 2026.
+      #
+      # It needs the `--target web` bundle in extension/vendor/, which is not
+      # the nodejs one the two steps above load, and it SKIPs with exit 0 when
+      # either the bundle or a browser is missing.
+      - name: Build the web bundle for the browser test
+        working-directory: crates/wasm
+        run: |
+          wasm-pack build --target web \
+            --out-dir ../../extension/vendor/brain --out-name brain --release
+      - name: In a real browser
+        run: node extension/test/browser.cjs
+      # **The browser and the phone, over a real socket.** `worker.cjs` runs the
+      # same exchange between two real cores and is the better test of the
+      # protocol; this is the only thing that can answer the question the
+      # pairing runbook called unprovable - whether Chrome's Local Network
+      # Access rules let an extension reach a private address at all. It stands
+      # a phone up on the runner's own private IPv4 and pairs with it.
+      #
+      # It needs both wasm builds: vendor/ for the extension, the nodejs target
+      # for the phone. Both are already built above.
+      - name: The browser reaches a phone
+        run: node extension/test/pairing.cjs
+      # It used to skip here, because vendor/ is gitignored and nothing in CI
+      # built it. The browser test needs that bundle, so it is built above now
+      # and this actually runs: every declaration the extension calls, checked
+      # against the core it was just built from.
       - name: Vendor bundle
         run: node extension/test/vendor.cjs

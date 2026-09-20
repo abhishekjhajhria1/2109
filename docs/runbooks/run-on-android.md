@@ -44,7 +44,19 @@ downloading**.
    ```
 
 4. **Run.** The core is already compiled - `app/android/app/src/main/jniLibs/`
-   holds `libbrain.so` for all three ABIs, and the emulator uses `x86_64`.
+   holds `libbrain.so` for **two** ABIs since ADR-0075 (`arm64-v8a` and
+   `x86_64`; the emulator uses the second).
+
+   **Check it is the core you think it is first:**
+
+   ```
+   node tools/core-freshness.cjs
+   ```
+
+   Nothing rebuilds a `.so` for you, and on 20 Sep 2026 the committed one was
+   seven days behind `crates/` and missing twenty exports `brain.dart` looks up
+   by name - so the app could not start, while every other check was green.
+   If it says STALE, do step 1 of `build-for-mobile.md` before anything else.
 
    ```
    cd app

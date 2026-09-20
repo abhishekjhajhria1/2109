@@ -31,6 +31,12 @@ CARGO_PROFILE_RELEASE_LTO=false cargo build -p brain-ffi --release --target aarc
 
 cp target/aarch64-apple-ios-sim/release/libbrain.a app/ios/rust/sim/libbrain.a
 cp target/aarch64-apple-ios/release/libbrain.a     app/ios/rust/device/libbrain.a
+
+# In the same breath. `node tools/core-freshness.cjs` runs in the sweep and in
+# CI and will call these stale otherwise - which is what it is for: an archive
+# older than your last `crates/` change is a wrong number on a screen, and the
+# schema guard only catches it when the schema number itself moved.
+node tools/core-freshness.cjs --record
 ```
 
 > **The LTO trap — the one thing that will cost you an afternoon.** The
@@ -141,7 +147,15 @@ Four steps, about two minutes:
 3. **Signing & Capabilities → + Capability → App Groups**, on **both** targets,
    and tick `group.com.constellation.constellation` on each. Xcode will offer
    to create it on your account.
-4. Set the widget target's **Minimum Deployment** to match Runner.
+4. Set the widget target's **Minimum Deployment** to **iOS 17.0** - *not*
+   Runner's, which is 15.0 and will not compile this file. An extension may
+   have a higher floor than its host, and this one has to:
+   `import AppIntents` and the accessory families are iOS 16, and
+   `Button(intent:)` inside a widget and `.containerBackground(for: .widget)`
+   are iOS 17. None of them is behind an `@available`, deliberately - guarding
+   them would mean a second drawing of the same widget for phones this product
+   does not target. `CaptureControl` is the one thing that *is* guarded,
+   because iOS 18 is genuinely newer than the floor.
 
 > **The App Group is the only thing that fails silently.** The string appears
 > in exactly three places — `Runner.entitlements`, `Glance/Glance.entitlements`

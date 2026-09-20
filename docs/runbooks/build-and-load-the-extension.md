@@ -29,7 +29,14 @@ If the npm shim will not launch under Git Bash, the binary itself is at
 cd crates/wasm
 wasm-pack build --target web --out-dir ../../extension/vendor/brain \
   --out-name brain --release
+cd ../.. && node tools/core-freshness.cjs --record
 ```
+
+The `--record` is not optional bookkeeping: `tools/core-freshness.cjs` runs
+in the sweep and in CI, and without a stamp it reports this bundle as built
+from an unrecorded core. That is deliberate - an extension carrying last
+week's core answers last week's questions, and nothing else in the repo
+would notice.
 
 Expect roughly 400 KB of `.wasm`. `--target web` is required: the `bundler`
 target emits imports no bundler-free extension can resolve, and `nodejs` emits
@@ -189,6 +196,32 @@ query, restart-and-replay, migrate - and ends with `ALL PASS`.
 Note the `cd`: `wasm-pack` reads the manifest at the path you run it from, and
 from the repo root it finds the virtual workspace manifest and stops with
 `missing field 'package'`.
+
+## Without touching a mouse
+
+`node extension/test/browser.cjs` loads this extension into a real Chrome and
+drives it: the manifest accepted, the service worker started, WASM instantiated
+inside it, the content script in its own isolated world, extraction off a real
+DOM, a save into real IndexedDB, dedup on the second save, the popup drawn with
+no console error, a card graded, an archive blob-urled and clicked, and all of
+it surviving the worker being killed. Sixteen checks, about fifteen seconds.
+
+It needs the `--target web` bundle from step 2 - not the nodejs one the smoke
+test loads - and SKIPs with exit 0 when either that or a browser is missing.
+
+**Two things to know before debugging it by hand:**
+
+- **`--load-extension` does not work any more.** Chrome 138 removed it, and the
+  flag now fails *silently*: the browser starts, the switch is ignored, and the
+  only sign is that no service-worker target ever appears. The harness uses the
+  CDP `Extensions.loadUnpacked` instead, behind
+  `--enable-unsafe-extension-debugging`.
+- **A content script has its own execution context.** Evaluating an expression
+  in the page's main world finds no `chrome.runtime` at all - that is the point
+  of the isolation, and it looks exactly like the extension not being there.
+  The harness finds the context whose `auxData.type` is `isolated`.
+
+This does not replace loading it by hand. It cannot see what a page looks like.
 
 ## Where the logs are
 

@@ -110,9 +110,21 @@ test, and each has cost something to hold.
 - **Nothing drawn locked.** A feature that has not arrived is not in the widget
   tree at all. There is no list of what you cannot have (ADR-0028).
 - **No ambient capture.** Nothing is recorded without an explicit user action.
+
+  **Read the next paragraph before quoting this line**, because since
+  20 Sep 2026 it is narrower than it sounds. ADR-0080 lets the app *notice* a
+  screenshot taken anywhere on the phone, behind its own grant, and offer to
+  keep it. The refusal survives because it says **recorded**: the image is not
+  opened, read, hashed or written until the reader taps Keep, and one they
+  ignore leaves no trace anywhere. The honest summary is now *reads nothing
+  without a recorded grant, and records nothing without a tap* — which is
+  weaker than what this line used to promise, and is the price of the feature.
+  Anything that reads a caught item before the tap breaks the rule outright.
 - **No signal read without a recorded grant.** Consent is itself an op
-  (`WatchingAllowed`), so it defaults to off, can be withdrawn, and is
-  auditable a year later.
+  (`WatchingAllowed`, `ObservingAllowed`, `AdaptingAllowed`, `CatchingAllowed`),
+  so it defaults to off, can be withdrawn, and is auditable a year later. **Per
+  source, never folded**: a grant must never widen under somebody who is not
+  looking, which is why allowing screenshots does not allow the clipboard.
 
 ### Business model
 
@@ -1694,18 +1706,23 @@ Counted 2 Sep 2026 from the files, not from the docs. **This part is the one
 that was updated after the surfaces were deleted; everything above it describes
 the design, not the directory.**
 
+> **Re-measured 20 Sep 2026.** The table below is that day's count; the rest of
+> this part still carries its 2 Sep text except where a row says otherwise. The
+> app came back on 2–3 Sep and has grown a great deal since.
+
 ### What is on disk now
 
 | | |
 |---|---|
-| Rust | ~29,200 lines across 6 crates (`core`, `wire`, `store`, `wasm`, `ffi`, `server`) |
-| Extension | ~4,600 lines, no bundler |
-| Content | 49 concepts, 66 edges, 92 cards, 3 exams |
-| Ops | 31 kinds, schema v7 |
-| Boundary | 43 C functions, 51 wire functions, 11 server routes |
-| ADRs | 26 + template (seven removed with the app) |
-| Skills | 5 (`rust-core`, `learner-model`, `new-op`, `ship-check`, `taste`) |
-| Tests | **599 Rust across 22 binaries, 0 failed** — re-run 2 Sep 2026 after the deletion |
+| Rust | ~46,800 lines across 7 crates (`core`, `wire`, `store`, `wasm`, `ffi`, `link`, `server`) |
+| App | ~33,700 lines of Dart, plus 2,300 of Kotlin and 1,800 of Swift across eight platform channels |
+| Extension | ~6,200 lines of its own, no bundler |
+| Content | 460 concepts, 701 edges, 920 cards across 8 bundles |
+| Ops | schema v10 |
+| Boundary | **102 exported `brain_*` C functions** (counted from the built `.so`, not the source) |
+| ADRs | 75 |
+| Skills | 11 |
+| Tests | **889 Rust across 34 binaries, 200 Flutter, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 20 Sep 2026, every compiled core rebuilt and stamped first |
 
 ### What was deleted on 2 Sep 2026
 
@@ -1750,17 +1767,78 @@ surface exists again.
 
 ### Written, and never run
 
-- **iOS has never been compiled.** Everything not needing Apple's linker is
-  done: `app/ios/`, the Podfile line, `ios/brain/brain.podspec` vendoring an
-  xcframework, `ios/brain/keep.c` holding all 22 exports open. All three iOS
-  targets type-check from Windows. **Nobody has watched any of it link.** First
-  build on a Mac is a debugging session.
-- **Nothing has run in a real browser.** `extension/test/worker.cjs` executes
-  the real `background.js` against a fake `chrome` and a fake IndexedDB, and it
-  bites — reintroduce the sequence bug and ten checks fail. What the fakes stand
-  in for and nobody has tested: WASM instantiation inside a real service worker,
-  content-script injection, real IndexedDB, `URL.createObjectURL` and the
-  `<a download>` click, and Chrome's actual worker lifecycle.
+- ~~**iOS has never been compiled.**~~ **It was, on 13 Sep 2026** — macOS 26.6,
+  Xcode 26.6, Flutter 3.47.4, running on the Simulator with no signing. The
+  core links as two static archives force-loaded by the two Flutter xcconfigs,
+  and the recipe is `docs/runbooks/run-on-ios.md`. The podspec-and-xcframework
+  arrangement this row describes is gone; it is `-force_load` on a `.a` now.
+
+  **What is still owed on iOS**, as of 20 Sep 2026:
+
+  - **The Swift half of the seven platform channels has been compiled once.**
+    All seven are written, all seven are in the Runner target, and every method
+    the Dart side calls exists on the Swift side — checked name by name against
+    the Kotlin twin on 20 Sep. Two of them (`encrypted`, `show`) are handled
+    before the `switch` rather than inside it, so a careless grep says they are
+    missing and they are not.
+  - **The widget is not a target yet**, and the four steps to make one are in
+    the runbook. Its minimum deployment must be **iOS 17.0, not Runner's
+    15.0** — `AppIntents` is iOS 16 and `Button(intent:)` and
+    `.containerBackground(for:.widget)` are iOS 17, none of them guarded. The
+    runbook said "match Runner" until 20 Sep 2026, which is a build that cannot
+    compile and an error naming `AppIntents` rather than the setting.
+  - **A physical iPhone still needs a signing identity**, which needs the owner
+    personally.
+- ~~**Nothing has run in a real browser.**~~ **Paid 20 Sep 2026.**
+  `extension/test/browser.cjs` loads the extension into a real Chrome over CDP
+  and drives it — **16 checks, all passing on Chrome 153**: the manifest
+  accepted, the service worker started, WASM instantiated inside it, the
+  content script injected into its own isolated world, extraction off a real
+  DOM (2,882 words out of a page with nav and footer around it), a save into
+  real IndexedDB, dedup answering with the first row on the second save, the
+  popup drawn by a real renderer with **no console error**, a card graded,
+  an archive built and `URL.createObjectURL`'d and `<a download>`-clicked, and
+  every one of those surviving the worker being killed and replaying its log.
+
+  Every item this row listed as untested is now tested. `worker.cjs` stays:
+  it is faster, it runs without a browser, and it bites.
+
+  **Two things it still does not prove.** It cannot see what a page *looks*
+  like, and it says nothing about a Chrome Web Store review — the
+  `<all_urls>` question in Part 16 is untouched by any of this.
+- ~~**Chrome might refuse to let an extension reach the phone.**~~ **It does
+  not** (20 Sep 2026, Chrome 153). Chrome's Local Network Access work gates
+  requests from *web pages* to private addresses and it was never documented
+  what it does for an extension holding host permissions - which left the
+  transport half of ADR-0069 resting on an assumption.
+  `extension/test/pairing.cjs` stands a phone up on a real private LAN address
+  (not loopback, which Chrome treats differently), backed by the same WASM core
+  the phone runs through C, and drives a real extension through `pairPhone`,
+  `confirmPhone` and `reachPhone`. Nine checks: the fetch accepted, both sides
+  computing the same six digits independently, the sealed exchange completing,
+  the phone's capture arriving in the browser's inbox, and a second exchange
+  carrying nothing. **Two different machines are still unproved** - client
+  isolation on campus Wi-Fi is real and no test on one machine can see it.
+
+- **Nothing that catches a screenshot has ever caught one** (ADR-0080,
+  20 Sep 2026). The whole path is written and the APK builds with it: the op and
+  its projection, both boundaries, the two switches in You, `Noticing.kt` with
+  its `ContentObserver`, its standing notice and its per-screenshot offer, the
+  `specialUse` foreground service and the `READ_MEDIA_IMAGES` dialog. **None of
+  it has run**, because an emulator cannot be handed a real screenshot the way a
+  phone can and there is no physical device here. What is proved is that it
+  compiles, that the consent half behaves (14 checks in
+  `app/test/catching_test.dart`), and that nothing reads anything before a tap
+  — the last by construction, since the image is never opened on this side.
+
+  **The first run will be a debugging session**, and the three most likely
+  places are: the `RELATIVE_PATH` word a manufacturer actually uses; whether the
+  first `ContentObserver` callback fires for state rather than an event on a
+  given Android version; and whether the `specialUse` service survives a Play
+  review, which ADR-0080 already lists as a thing to revisit.
+- **The clipboard offer has never been shown to anybody**, on either phone. Same
+  reason, and the iOS half additionally depends on `UIPasteboard.hasStrings` not
+  raising the system paste banner — true as documented, never watched.
 - **No physical phone of either kind.** An emulator is an x86_64 Linux kernel;
   arm64 links and is packaged and has never executed.
 - `launchUrl` has never opened anything — every capture on the emulator points
@@ -1788,6 +1866,8 @@ surface exists again.
 | **Accessibility: one thing left, and it needs hardware** | `Semantics` exists on the pips, census and map (I-35). Sheets are route scopes with both exclusions and two spoken ways out (I-48, ADR-0059). **This row was wrong for weeks in two directions**: it claimed the popup had no keyboard path, when all three of its overlays take `keydown`, move focus on open, and the markup carries 23 `aria-*` attributes and nine roles; and it claimed the sky ignored Reduce Motion, which `sky.dart` has honoured since it was written. What is genuinely left is the one thing no test here can do: **a real screen reader on a real device.** |
 | ~~No empty state has been designed~~ | **Wrong when written, and fixed on the half that was true (12 Sep 2026, ADR-0060).** Every empty state is designed and commented - `arrival.dart` from what the core answers on an empty log, You's honest empty sky, Path's absent band. What was true is that **no camera had ever pointed at day one**: the fixture existed, one key of it was read, and Today, Path and You were shot only as a reader a week in. Day one now has a generator and nine photographs, and the first thing they showed was a duplicated headline nobody had seen. |
 | **The design book has no builder and no check** | The popup preview is generated from source and the explainer prototype is asserted against Rust tests. The book is hand-authored and will drift silently. Either give it a generator or demote it in writing to a record of intent. |
+| **Every surface carries its own compiled copy of the core, copied by hand** — *now checked, not eliminated* | Three surfaces consume one core (rule 3) and each runs a build artefact somebody made separately: two `libbrain.so`, two `libbrain.a`, one `brain_bg.wasm`. Nothing rebuilds them, and **nothing in the sweep looked at one**. On 20 Sep 2026 the committed `libbrain.so` was seven days behind `crates/` and missing twenty exports `brain.dart` looks up by name, so **the Android app could not start** — for a week, with `cargo test`, `cargo clippy`, `flutter analyze`, `flutter test` and every extension harness green throughout. The schema guard in `brain.dart` only fires when the schema *number* moved; a changed interval or a new export moves nothing it can see. `node tools/core-freshness.cjs` now compares a content fingerprint of `crates/` (not an mtime — a fresh clone has no useful mtimes) against a `.built-from` stamp beside each artefact, and runs in the sweep and in CI, where the `.so` files are committed and so it bites. **The hand copy is still a hand copy.** What would remove the hazard rather than report it is a build that produces all five artefacts in one command. |
+| **A mode pushed by the shell owes an opaque ground and a drawn way out, and nothing enforced it** — *one of two was broken* | `showSheet` wraps its child in `Sheet`; `pushSheet` wraps it in nothing and the shell draws it over the live destination. `Curious` returned a bare `CustomScrollView`, so Today showed straight through it — two full screens of text on top of one another — and it could only be left with Android's system back, which iOS does not have. Fixed 20 Sep 2026, and `app/test/modes_test.dart` now asserts both for both modes. **The lesson is about the camera**: 122 goldens shoot each screen *standing on its own*, where there is nothing behind it to show through, so no golden could ever have caught this. |
 | **Nothing writes `AiCallMade`** | Because nothing makes a call yet. The meter reads an op nothing produces. |
 
 ### The one architectural decision still unresolved in the schema

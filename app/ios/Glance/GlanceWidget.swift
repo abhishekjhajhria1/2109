@@ -10,6 +10,19 @@ import WidgetKit
 /// add it are in `docs/runbooks/run-on-ios.md`; they take about two minutes and
 /// they are the only part of the iOS work a Mac is strictly required for.
 ///
+/// ## This target's floor is iOS 17, and Runner's is 15
+///
+/// An extension may have a higher minimum than the app that hosts it, and this
+/// one must: `AppIntents` and the accessory families are iOS 16, and
+/// `Button(intent:)` in a widget and `.containerBackground(for: .widget)` are
+/// iOS 17. Nothing here is behind an `@available` on purpose - guarding them
+/// would mean maintaining a second drawing of the same widget for phones this
+/// product does not target, and Android's floor is already Android 13.
+///
+/// So: **set this target's Minimum Deployment to 17.0 when you create it.**
+/// At Runner's 15.0 the first line of this file is a compile error, and the
+/// error names `AppIntents` rather than the setting that caused it.
+///
 /// ## What may appear here
 ///
 /// Settled in `glance.dart`, and the table there is the specification. The

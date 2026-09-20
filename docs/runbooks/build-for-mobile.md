@@ -14,7 +14,7 @@ wired up in [`.cargo/config.toml`](../../.cargo/config.toml); that file holds
 **absolute, machine-specific paths**, so regenerate it rather than copying it to
 a new machine (step 1 says how).
 
-## 1. The core, for the three Android ABIs
+## 1. The core, for the two Android ABIs
 
 > **Two ABIs now, not three (ADR-0075).** `armeabi-v7a` was dropped on
 > 18 Sep 2026: this app is built for phones launched from 2023, every one of
@@ -42,7 +42,23 @@ is the whole trap:
 ```bash
 cp target/aarch64-linux-android/release/libbrain.so   app/android/app/src/main/jniLibs/arm64-v8a/
 cp target/x86_64-linux-android/release/libbrain.so    app/android/app/src/main/jniLibs/x86_64/
+
+# In the same breath, or the next sweep says these are stale - which is the
+# point. See "The check that would have caught it" below.
+node tools/core-freshness.cjs --record
 ```
+
+### The check that would have caught it
+
+On 20 Sep 2026 the two `.so` files in `jniLibs/` were **seven days behind
+`crates/`**, missing twenty exports `app/lib/core/brain.dart` looks up by name.
+The Android app could not start. Every other check in the repo was green, and
+had been for a week, because not one of them looks at a `.so`.
+
+`node tools/core-freshness.cjs` compares a content fingerprint of `crates/`
+against a `.built-from` stamp beside each compiled core, and it runs in the
+sweep and in CI. Step 1 is still not automatic - but forgetting it is now
+loud rather than silent.
 
 **If a linker is missing**, `.cargo/config.toml` is pointing at an NDK version
 you do not have. List what is installed with `ls $LOCALAPPDATA/Android/Sdk/ndk`
