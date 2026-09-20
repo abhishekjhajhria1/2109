@@ -150,7 +150,7 @@ because those checks are in `considerSpeaking`, not in the alarm.
 without them the companion is mute:
 
 ```bash
-node extension/tools/make-icons.cjs
+node tools/make-logo.cjs        # from the repo root, and it draws all three surfaces
 ```
 
 ## Opening a workings page

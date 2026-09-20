@@ -117,7 +117,7 @@
          exactly how the previous build shipped broken. -->
     <application
         android:enableOnBackInvokedCallback="true"
-        android:label="constellation"
+        android:label="11x"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

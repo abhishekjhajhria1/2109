@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Constellation",
+  "name": "11x",
   "version": "0.1.0",
   "description": "Save what you read. Watch what you know take shape.",
   "minimum_chrome_version": "110",
@@ -29,7 +29,7 @@
 
   "action": {
     "default_popup": "src/popup.html",
-    "default_title": "Constellation",
+    "default_title": "11x",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png"

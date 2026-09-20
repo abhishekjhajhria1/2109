@@ -24,7 +24,7 @@
 
     <!-- The name this app is known by outside itself: the widget picker, the
          permission sheets, and the widget when its copy has gone stale. -->
-    <string name="app_name">Constellation</string>
+    <string name="app_name">11x</string>
 
     <!-- The three keys on the widget. Shorter than the shortcut labels because
          they sit side by side in a row roughly a phone wide; the full sentence

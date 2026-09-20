@@ -35,8 +35,8 @@ is waiting.
 | `src/lib/extract.js` | Readable-content heuristic and hashing. |
 | `src/lib/ulid.js` | Id minting. Happens here because it needs randomness, and counts upward within a millisecond so one device's ops fold in the order they were made. |
 | `src/lib/when.js` | When "tonight" and the rest are. Pure, and `now` is an argument, so the awkward hours are testable. |
-| `icons/` | Generated. Run `node tools/make-icons.cjs`; do not hand-edit. |
-| `tools/make-icons.cjs` | Draws the icons. `chrome.notifications` needs one or the companion is mute. |
+| `icons/` | Generated. Run `node tools/make-logo.cjs` from the repo root; do not hand-edit. |
+| `../tools/make-logo.cjs` | Draws the 11x mark for this extension *and* both app launchers, so the three cannot drift. `chrome.notifications` needs an icon or the companion is mute. |
 | `vendor/brain/` | Built WASM. Regenerate it; do not edit it. Built from `crates/wasm`, an adapter over `crates/wire`. |
 | `test/smoke.cjs` | Proves the WASM bridge works from JavaScript. |
 | `test/wiring.cjs` | Compares the manifest against the code. Needs no build. |
