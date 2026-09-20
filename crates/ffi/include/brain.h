@@ -699,6 +699,31 @@ char *brain_refit(BrainHandle *handle, uint32_t steps);
  * with a number rather than a shrug. */
 char *brain_fit_progress(BrainHandle *handle);
 
+/* Fits the WHOLE twenty-one weight set to this user, and rebuilds.
+ *
+ * The expensive twin of brain_refit, which fits one parameter - the shape of
+ * the curve - and leaves the other twenty at the population default. Those
+ * twenty govern how stability and difficulty EVOLVE, which no snapshot can
+ * show: scoring them means replaying every card's whole history under
+ * candidate weights.
+ *
+ * `steps` and `rounds` are the grid, in CANDIDATES and SWEEPS, never
+ * milliseconds. Pass 0 for either default (12 and 4, about 1,008 evaluations).
+ * Roughly eight times the cost of brain_refit. Background task, charging
+ * constraint, never on a screen open.
+ *
+ * Returns the JSON `null` when there are fewer than 400 scorable reviews or
+ * fewer than 40 cards, when the fit did not beat the population default by 1%
+ * on chains it never saw, or when it landed on the weights already in use. All
+ * three are successful answers and none is a NULL pointer. */
+char *brain_refit_all(BrainHandle *handle, uint32_t steps, uint32_t rounds);
+
+/* How far this user is from a full-weight fit, in BOTH of its dimensions:
+ * {reviews, cards, reviews_needed, cards_needed, ready}. Four hundred reviews
+ * spread over five cards is a fortnight with five cards rather than a memory,
+ * so a screen has to be able to say which half is missing. */
+char *brain_weight_fit_progress(BrainHandle *handle);
+
 /* What the reader's nights did to their recall (ADR-0073). `nights_json` is
  * [{"woke_ms": ..., "minutes": ...}] from the phone's health store; it is read
  * and never written to the log, because sleep is refetchable and a log is

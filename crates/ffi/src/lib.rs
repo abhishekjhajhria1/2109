@@ -2068,6 +2068,48 @@ pub unsafe extern "C" fn brain_fit_progress(handle: *mut Brain) -> *mut c_char {
     answering(handle, "fit_progress", |brain| brain_wire::fit_progress(&brain.session))
 }
 
+/// Fits the **whole twenty-one weight set** to this reader, and rebuilds.
+///
+/// The expensive twin of `brain_refit`, which fits one parameter and leaves
+/// twenty at the population default. Those twenty govern how stability and
+/// difficulty evolve, which no snapshot can show - scoring them means
+/// replaying every card's whole history under candidate weights.
+///
+/// `steps` and `rounds` are the grid, counted in candidates and sweeps and
+/// **never in milliseconds**; 0 means the default for either. Roughly eight
+/// times the cost of `brain_refit` at the defaults. Run it from a background
+/// task with a charging constraint - WorkManager on Android, BGProcessingTask
+/// on iOS - never on a screen open.
+///
+/// Returns the JSON `null` when the history is thin, when the fit did not beat
+/// the population default on chains it never saw, or when it landed on the
+/// weights already in use. All three are successful answers, not failures, and
+/// none is a null pointer.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_refit_all(
+    handle: *mut Brain,
+    steps: u32,
+    rounds: u32,
+) -> *mut c_char {
+    answering(handle, "refit_all", |brain| {
+        brain_wire::refit_all(&mut brain.session, steps, rounds)
+    })
+}
+
+/// How far this reader is from a full-weight fit, in reviews and in cards.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_weight_fit_progress(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "weight_fit_progress", |brain| {
+        brain_wire::weight_fit_progress(&brain.session)
+    })
+}
+
 /// What the reader's nights did to their recall. See `brain_wire::rested`.
 ///
 /// # Safety
@@ -2318,6 +2360,8 @@ mod tests {
             assert!(brain_export(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_refit(std::ptr::null_mut(), 0).is_null());
             assert!(brain_fit_progress(std::ptr::null_mut()).is_null());
+            assert!(brain_refit_all(std::ptr::null_mut(), 0, 0).is_null());
+            assert!(brain_weight_fit_progress(std::ptr::null_mut()).is_null());
             assert!(brain_last_error(std::ptr::null_mut()).is_null());
             assert!(brain_append(std::ptr::null_mut(), c("{}").as_ptr()).is_null());
             assert!(brain_import(std::ptr::null_mut(), c("{}").as_ptr()).is_null());
@@ -2711,6 +2755,27 @@ mod tests {
                 take(brain_shared(ffi, now)),
             );
             same("what it has noticed", wasm.usage().expect("u"), take(brain_usage(ffi)));
+            same(
+                "how far off a fitted curve is",
+                wasm.fit_progress().expect("f"),
+                take(brain_fit_progress(ffi)),
+            );
+            same(
+                "how far off a full-weight fit is, in both of its dimensions",
+                wasm.weight_fit_progress().expect("w"),
+                take(brain_weight_fit_progress(ffi)),
+            );
+            // **Both must refuse, and refuse identically.** This log holds four
+            // captures and no reviews at all, so the honest answer is `null` on
+            // both sides - and the refusal is the half of fitting that runs for
+            // every reader for months (I-29). A boundary that answered `null`
+            // one way and an error the other would be two apps.
+            same("a refused curve fit", wasm.refit(0).expect("r"), take(brain_refit(ffi, 0)));
+            same(
+                "a refused full-weight fit",
+                wasm.refit_all(0, 0).expect("r"),
+                take(brain_refit_all(ffi, 0, 0)),
+            );
             same(
                 "the archive, so a backup from one device would not restore on the other",
                 wasm.export(now).expect("e"),

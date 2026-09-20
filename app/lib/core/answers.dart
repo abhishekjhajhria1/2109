@@ -252,6 +252,81 @@ class FitView {
   int get more => ready ? 0 : (needed - have).clamp(0, needed);
 }
 
+/// How far a reader is from a fit of the **whole** weight set.
+///
+/// The bigger, later twin of [FitView]. That one gates a single parameter —
+/// the shape of the forgetting curve — at 120 review outcomes. This one gates
+/// the other twenty weights, which describe how a memory *evolves* and can
+/// only be scored by replaying whole cards, so it needs chains rather than
+/// points: **400 reviews across 40 cards**.
+///
+/// Two numbers rather than one, deliberately. Four hundred reviews spread over
+/// five cards is a fortnight with five cards rather than a memory, and a
+/// screen that showed one number could not say which half was missing — which
+/// is the difference between "keep going" and "review something else".
+class WeightFitView {
+  const WeightFitView({
+    required this.reviews,
+    required this.cards,
+    required this.reviewsNeeded,
+    required this.cardsNeeded,
+    required this.ready,
+  });
+
+  /// A reader the core has not been asked about.
+  static const WeightFitView none = WeightFitView(
+    reviews: 0,
+    cards: 0,
+    reviewsNeeded: 0,
+    cardsNeeded: 0,
+    ready: false,
+  );
+
+  static WeightFitView parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return WeightFitView(
+      reviews: (m['reviews'] as num?)?.toInt() ?? 0,
+      cards: (m['cards'] as num?)?.toInt() ?? 0,
+      reviewsNeeded: (m['reviews_needed'] as num?)?.toInt() ?? 0,
+      cardsNeeded: (m['cards_needed'] as num?)?.toInt() ?? 0,
+      // **Read, never re-derived.** The core owns the comparison; a surface
+      // that computed it again would eventually disagree with the thing that
+      // actually decides, and the disagreement would look like a bug in the
+      // schedule rather than in a screen.
+      ready: m['ready'] == true,
+    );
+  }
+
+  /// Scorable review outcomes held in whole chains.
+  final int reviews;
+
+  /// Cards contributing a chain.
+  final int cards;
+
+  /// Reviews the core wants before it will try.
+  final int reviewsNeeded;
+
+  /// Cards it wants before it will try.
+  final int cardsNeeded;
+
+  /// Whether both floors are cleared, as the core says.
+  final bool ready;
+
+  /// How many more reviews are wanted. Zero once there are enough.
+  int get moreReviews =>
+      reviews >= reviewsNeeded ? 0 : reviewsNeeded - reviews;
+
+  /// How many more cards are wanted. Zero once there are enough.
+  int get moreCards => cards >= cardsNeeded ? 0 : cardsNeeded - cards;
+
+  /// Whether the thing still missing is **variety** rather than repetition.
+  ///
+  /// The case worth saying out loud: somebody grinding twenty cards will never
+  /// arrive, because a chain stops at its cap and more of the same cards stops
+  /// being more evidence. "Keep going" would be false advice.
+  bool get needsMoreCards => !ready && moreReviews == 0 && moreCards > 0;
+}
+
 class UsageView {
   const UsageView({
     required this.observing,

@@ -296,7 +296,11 @@ class You extends StatelessWidget {
                   // what the watching found, on the same screen as the way to
                   // turn it off.
                   const Heading('How it learns'),
-                  _Learning(usage: view.usage, fit: view.fit),
+                  _Learning(
+                    usage: view.usage,
+                    fit: view.fit,
+                    weightFit: view.weightFit,
+                  ),
                   const SizedBox(height: 34),
                   // **Directly under what the app works out for itself**, and
                   // the order is the argument again: that section is everything
@@ -515,12 +519,20 @@ class _QuickTileState extends State<_QuickTile> {
 /// somebody who said no; one plain line for somebody who said yes and for whom
 /// nothing has its evidence yet.
 class _Learning extends StatelessWidget {
-  const _Learning({required this.usage, required this.fit});
+  const _Learning({
+    required this.usage,
+    required this.fit,
+    required this.weightFit,
+  });
 
   final UsageView usage;
 
   /// How close this reader is to their own forgetting curve (ADR-0017).
   final FitView fit;
+
+  /// The second, larger fit: all twenty-one weights, which needs whole review
+  /// chains and so counts cards as well as reviews.
+  final WeightFitView weightFit;
 
   @override
   Widget build(BuildContext context) {
@@ -571,6 +583,19 @@ class _Learning extends StatelessWidget {
             'Your own forgetting curve is fitted after '
             '${fit.more} more ${fit.more == 1 ? "review" : "reviews"}. '
             'Until then the plan uses the one that fits people in general.',
+            style: Typo.sub.copyWith(color: p.inkFaint),
+          ),
+        ],
+        // **And the second, larger fit — but only once the first is done.**
+        //
+        // Two waits stated at once would read as a queue to get through, which
+        // is exactly the shape this product refuses. The whole model is fitted
+        // long after the curve is, so saying so before the curve exists would
+        // be describing something months away to somebody in their first week.
+        if (usage.adapting && fit.more == 0 && !weightFit.ready) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            _wholeModelWait(weightFit),
             style: Typo.sub.copyWith(color: p.inkFaint),
           ),
         ],
@@ -1095,6 +1120,31 @@ class _Browser extends StatelessWidget {
 /// Absent from nothing and loud in nothing: a row that says what it is, and
 /// says the honest thing about why it exists — this app has no model of its
 /// own yet, so it asks the reader's.
+/// What is still missing before the whole model can be fitted, in words.
+///
+/// **Two ways to be short, and they need different advice.** Missing reviews
+/// means keep going. Missing *cards* means keep going will not work: a review
+/// chain stops at its cap, so a reader grinding thirty cards can answer them
+/// for a year and never arrive. Telling them to keep reviewing would be false
+/// advice delivered with a number attached, which is the worst kind.
+String _wholeModelWait(WeightFitView fit) {
+  const String tail =
+      ' Until then the plan uses the schedule that fits people in general.';
+
+  if (fit.needsMoreCards) {
+    return 'The rest of your model is fitted once you are working on '
+        '${fit.cardsNeeded} cards rather than ${fit.cards} — it needs variety '
+        'more than repetition now.$tail';
+  }
+  if (fit.moreCards > 0) {
+    return 'The rest of your model is fitted after ${fit.moreReviews} more '
+        '${fit.moreReviews == 1 ? "review" : "reviews"}, across at least '
+        '${fit.cardsNeeded} cards.$tail';
+  }
+  return 'The rest of your model is fitted after ${fit.moreReviews} more '
+      '${fit.moreReviews == 1 ? "review" : "reviews"}.$tail';
+}
+
 class _Assistant extends StatelessWidget {
   const _Assistant();
 

@@ -105,12 +105,155 @@ void main() {
       expect(find.textContaining('forgetting curve'), findsNothing);
     });
   });
+
+  group('the second, larger fit', () {
+    // `brain_refit_all` reached the boundary on 20 Sep 2026 and, like
+    // `brain_refit` before it, **had never been called by any surface** — so
+    // twenty of the twenty-one weights sat at the population default for every
+    // reader who has ever used this, and the held-out validation, the margin
+    // gate and the whole optimiser were dead code in production.
+    //
+    // What is guarded here is the conditions and the words, because the
+    // arithmetic is the core's and is tested there.
+
+    testWidgets('it is not mentioned until the curve itself is fitted', (
+      WidgetTester tester,
+    ) async {
+      // **Two waits stated at once would read as a queue to get through.** The
+      // whole model is fitted months after the curve is, so saying so to
+      // somebody in their first week describes something very far away.
+      await _pump(
+        tester,
+        You(view: _view(have: 380, needed: 400, reviews: 12, cards: 4)),
+      );
+
+      expect(find.textContaining('fitted after 20 more reviews'), findsOneWidget);
+      expect(find.textContaining('rest of your model'), findsNothing);
+    });
+
+    testWidgets('a reader short of both is told the reviews and the cards', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        You(view: _view(have: 400, needed: 400, reviews: 260, cards: 22)),
+      );
+
+      expect(
+        find.textContaining('after 140 more reviews, across at least 40 cards'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('but a reader short only of cards is told to stop grinding', (
+      WidgetTester tester,
+    ) async {
+      // **The case that matters, and the one a single count would get wrong.**
+      // A review chain stops at its cap, so more answers on the same cards
+      // stop being more evidence — somebody working thirty cards can answer
+      // them for a year and never arrive. "Keep going" would be false advice
+      // with a number attached, which is the worst kind.
+      await _pump(
+        tester,
+        You(view: _view(have: 400, needed: 400, reviews: 640, cards: 30)),
+      );
+
+      expect(
+        find.textContaining('working on 40 cards rather than 30'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('variety more than repetition'), findsOneWidget);
+      expect(
+        find.textContaining('more reviews'),
+        findsNothing,
+        reason: 'reviewing more would not get them there',
+      );
+    });
+
+    testWidgets('and a reader short only of reviews is simply told how many', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        You(view: _view(have: 400, needed: 400, reviews: 399, cards: 60)),
+      );
+
+      expect(find.textContaining('after 1 more review.'), findsOneWidget);
+      expect(find.textContaining('cards'), findsNothing);
+    });
+
+    testWidgets('once it is fitted the line goes, with nothing in its place', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        You(view: _view(have: 400, needed: 400, reviews: 900, cards: 80)),
+      );
+      expect(find.textContaining('rest of your model'), findsNothing);
+    });
+
+    testWidgets('a reader who switched adapting off is told none of it', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        You(
+          view: _view(
+            have: 400,
+            needed: 400,
+            adapting: false,
+            reviews: 260,
+            cards: 22,
+          ),
+        ),
+      );
+      expect(find.textContaining('rest of your model'), findsNothing);
+    });
+  });
+
+  group('what the core says about the whole model', () {
+    test('ready is read from the core and never re-derived', () {
+      // A surface that computed the comparison again would eventually disagree
+      // with the thing that actually decides, and the disagreement would look
+      // like a bug in the schedule rather than in a screen.
+      final WeightFitView said = WeightFitView.parse(
+        '{"reviews":9000,"cards":9000,"reviews_needed":400,'
+        '"cards_needed":40,"ready":false}',
+      );
+      expect(said.ready, isFalse);
+    });
+
+    test('a core that says nothing is not ready, rather than ready', () {
+      expect(WeightFitView.parse('{}').ready, isFalse);
+      expect(WeightFitView.none.ready, isFalse);
+    });
+
+    test('needing variety is not the same as needing more of the same', () {
+      final WeightFitView grinding = WeightFitView.parse(
+        '{"reviews":640,"cards":30,"reviews_needed":400,'
+        '"cards_needed":40,"ready":false}',
+      );
+      expect(grinding.needsMoreCards, isTrue);
+      expect(grinding.moreReviews, 0);
+      expect(grinding.moreCards, 10);
+
+      final WeightFitView early = WeightFitView.parse(
+        '{"reviews":100,"cards":30,"reviews_needed":400,'
+        '"cards_needed":40,"ready":false}',
+      );
+      expect(early.needsMoreCards, isFalse, reason: 'reviewing more still helps');
+    });
+  });
 }
 
 CoreView _view({
   required int have,
   required int needed,
   bool adapting = true,
+  int reviews = 0,
+  int cards = 0,
+  int reviewsNeeded = 400,
+  int cardsNeeded = 40,
 }) => CoreView(
   today: TodayView.parse(
     '{"headline":"Nothing due.","due_cards":0,"due_minutes":0,'
@@ -135,6 +278,11 @@ CoreView _view({
     '{"observing":true,"adapting":$adapting,"noticed":[]}',
   ),
   fit: FitView.parse('{"have":$have,"needed":$needed}'),
+  weightFit: WeightFitView.parse(
+    '{"reviews":$reviews,"cards":$cards,"reviews_needed":$reviewsNeeded,'
+    '"cards_needed":$cardsNeeded,'
+    '"ready":${reviews >= reviewsNeeded && cards >= cardsNeeded}}',
+  ),
 );
 
 Future<void> _pump(WidgetTester tester, Widget child) async {

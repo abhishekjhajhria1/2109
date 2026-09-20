@@ -58,7 +58,7 @@
 )]
 
 use brain_core::blocks::{self, Block, Change};
-use brain_core::fsrs::{Budget, Grade};
+use brain_core::fsrs::{Budget, Effort, Grade};
 use brain_core::ids::{
     BlockId, CaptureId, CardId, ConceptId, ExamId, HighlightId, NoteId, OpId, PartnerId, Seq,
 };
@@ -1913,6 +1913,60 @@ pub fn fit_progress(session: &Session) -> Result<String, String> {
     encode(&FitProgressDto { have, needed })
 }
 
+/// Fits the **whole twenty-one weight set** to this reader, and rebuilds.
+///
+/// The expensive twin of [`refit`], which fits one parameter - the shape of
+/// the curve - and leaves the other twenty at the population default. Those
+/// twenty govern how stability and difficulty *evolve*, and no snapshot can
+/// show that: scoring them means replaying every card's whole history under
+/// candidate weights. That is why this one costs a thousand model evaluations
+/// where the other costs a hundred and twenty-eight.
+///
+/// `steps` and `rounds` are the grid, and **0 means the default for either**.
+/// Counted in steps and rounds rather than milliseconds, for the reason
+/// `Budget` is: two devices given the same log and the same numbers must reach
+/// identical weights (I-24), and a time-boxed fit finds a different answer on
+/// a fast phone than on a slow one.
+///
+/// Returns `null` and changes nothing when:
+///
+/// - there are fewer than 400 scorable reviews, or fewer than 40 cards;
+/// - the fit did not beat the population default by at least 1% **on chains it
+///   never saw**;
+/// - or it landed on the weights already in use.
+///
+/// All three are the common answer and the safe one. A schedule change cannot
+/// be undone - you cannot un-forget somebody's cards - so the worst case of
+/// fitting has to be that nothing happens (I-25).
+pub fn refit_all(session: &mut Session, steps: u32, rounds: u32) -> Result<String, String> {
+    let default = Effort::default();
+    let effort = Effort {
+        steps: if steps == 0 { default.steps } else { steps },
+        rounds: if rounds == 0 { default.rounds } else { rounds },
+    };
+
+    encode(&session.refit_all(effort).map(|fitted| FitAllDto {
+        samples: fitted.samples,
+        cards: fitted.cards,
+        loss: fitted.loss,
+        baseline: fitted.baseline,
+        train_loss: fitted.train_loss,
+        improvement: fitted.improvement(),
+    }))
+}
+
+/// How far this reader is from a full-weight fit, in both of its dimensions.
+pub fn weight_fit_progress(session: &Session) -> Result<String, String> {
+    let (reviews, cards, reviews_needed, cards_needed) = session.weight_fit_progress();
+    encode(&WeightFitProgressDto {
+        reviews,
+        cards,
+        reviews_needed,
+        cards_needed,
+        ready: reviews >= reviews_needed && cards >= cards_needed,
+    })
+}
+
 /// Chance of recalling a concept on a given date.
 ///
 /// Takes the date rather than an offset, so the caller cannot disagree with
@@ -3271,6 +3325,45 @@ struct FittedDto {
 struct FitProgressDto {
     have: usize,
     needed: usize,
+}
+
+/// What a full-weight fit changed.
+///
+/// Every number here is measured on the **held-out** quarter - chains the fit
+/// never trained on - except [`FitAllDto::train_loss`], which is there so the
+/// gap between the two is visible rather than inferred. A fit much better on
+/// what it saw than on what it did not has learned that reader's accidents,
+/// and the margin gate refuses it.
+#[derive(Serialize)]
+struct FitAllDto {
+    /// How many review outcomes it was fitted from.
+    samples: usize,
+    /// How many cards contributed a chain.
+    cards: usize,
+    /// Mean log-loss on the held-out slice at the fitted weights.
+    loss: f64,
+    /// Mean log-loss on the same slice at the population default.
+    baseline: f64,
+    /// Mean log-loss on the slice it actually trained on.
+    train_loss: f64,
+    /// How much better than the population average, 0 to 1, held out.
+    improvement: f64,
+}
+
+/// Progress towards being able to fit the whole weight set.
+///
+/// **Two numbers, not one.** Four hundred reviews spread over five cards is a
+/// fortnight with five cards rather than a memory, and a surface should be
+/// able to say which half is missing.
+#[derive(Serialize)]
+struct WeightFitProgressDto {
+    reviews: usize,
+    cards: usize,
+    reviews_needed: usize,
+    cards_needed: usize,
+    /// Whether both floors are cleared, so a surface does not re-derive the
+    /// comparison and get it subtly different from the core.
+    ready: bool,
 }
 
 /// What importing an archive did.

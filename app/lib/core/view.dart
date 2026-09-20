@@ -221,6 +221,7 @@ class CoreView {
     this.wanted = const <String>[],
     this.usage = UsageView.none,
     this.fit = FitView.none,
+    this.weightFit = WeightFitView.none,
     this.catalog = const <CatalogEntry>[],
     this.waiting = const <String>{},
     this.toDo = ToDoView.none,
@@ -248,6 +249,11 @@ class CoreView {
   /// How close this reader is to their own forgetting curve (ADR-0017).
   /// Defaulted to nothing known, so a screen can be tested without a core.
   final FitView fit;
+
+  /// How close they are to a fit of the **whole** weight set — the expensive
+  /// one, which needs chains rather than points and so counts cards as well as
+  /// reviews. Defaulted to nothing known.
+  final WeightFitView weightFit;
 
   /// Today's answer.
   final TodayView today;
@@ -539,6 +545,52 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       // which is a working app rather than a broken one.
       debugPrint('[constellation] the curve was not refitted: $error');
     }
+
+    _fitTheWholeModel();
+  }
+
+  /// How many reviews were held the last time the whole model was fitted.
+  int _weightsFittedAt = 0;
+
+  /// Reviews that must accumulate before the expensive fit is tried again.
+  ///
+  /// Five times [_refitEvery], because this one costs roughly eight times as
+  /// much and the answer moves far more slowly: twenty-one weights fitted to
+  /// four hundred reviews do not meaningfully change over the next twenty.
+  static const int _refitAllEvery = 100;
+
+  /// **Fits all twenty-one weights**, which is the real learner model.
+  ///
+  /// [_fitTheCurve] fits the *shape* of the forgetting curve — one parameter,
+  /// scorable from loose observations. The other twenty describe how a memory
+  /// evolves, which can only be seen by replaying whole cards, and until this
+  /// was bound on 20 Sep 2026 nothing had ever called it.
+  ///
+  /// Run after the shape fit and on the same trigger — the app leaving the
+  /// front — because it is a full replay twice over and must never happen on
+  /// a screen somebody is looking at. The core refuses it outright until there
+  /// are 400 reviews across 40 cards, so for most readers this does nothing
+  /// for months, which is correct (I-29).
+  void _fitTheWholeModel() {
+    final Brain? brain = _brain;
+    final CoreView? view = _view;
+    if (brain == null || view == null) return;
+    if (!view.usage.adapting) return;
+
+    final WeightFitView weights = view.weightFit;
+    if (!weights.ready) return;
+    if (weights.reviews < _weightsFittedAt + _refitAllEvery) return;
+    _weightsFittedAt = weights.reviews;
+
+    try {
+      // `null` is the ordinary answer here too, and it covers the case that
+      // matters most: a fit that did not beat the population default on chains
+      // it never saw. Nothing is rebuilt and nobody is rescheduled (I-25).
+      final String fitted = brain.refitAll();
+      if (fitted.trim() != 'null' && mounted) _reread();
+    } on Object catch (error) {
+      debugPrint('[constellation] the weights were not refitted: $error');
+    }
   }
 
   /// An exchange changed the log, or a browser is waiting to be compared.
@@ -771,6 +823,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       wanted: parseWanted(brain.wantedNotes()),
       usage: UsageView.parse(brain.usage()),
       fit: FitView.parse(brain.fitProgress()),
+      weightFit: WeightFitView.parse(brain.weightFitProgress()),
       // A roadmap only the catalogue knows is still named, shelved and
       // described — by the catalogue, until its own bundle arrives and wins.
       examNames: <String, String>{

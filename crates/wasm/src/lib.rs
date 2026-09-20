@@ -506,6 +506,22 @@ impl Brain {
 
     /// How many review outcomes are available to fit against, and how many are needed.
     ///
+    /// Fits the whole twenty-one weight set to this reader, and rebuilds.
+    ///
+    /// The expensive twin of [`Brain::refit`]. `steps` and `rounds` are the
+    /// grid, in candidates and sweeps rather than milliseconds; 0 means the
+    /// default for either. See `brain_wire::refit_all`.
+    pub fn refit_all(&mut self, steps: u32, rounds: u32) -> Result<String, String> {
+        brain_wire::refit_all(&mut self.session, steps, rounds)
+    }
+
+    /// How far this reader is from a full-weight fit, in reviews and in cards.
+    ///
+    /// See `brain_wire::weight_fit_progress`.
+    pub fn weight_fit_progress(&self) -> Result<String, String> {
+        brain_wire::weight_fit_progress(&self.session)
+    }
+
     /// See `brain_wire::fit_progress`.
     #[wasm_bindgen(js_name = fitProgress)]
     pub fn fit_progress(&self) -> Result<String, String> {

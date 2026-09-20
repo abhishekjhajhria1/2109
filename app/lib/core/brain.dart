@@ -61,6 +61,10 @@ typedef _VersionC = Uint32 Function();
 /// A handle and one unsigned count — the fit's work budget.
 typedef _StepsC = Pointer<Utf8> Function(Pointer<Void>, Uint32);
 typedef _StepsD = Pointer<Utf8> Function(Pointer<Void>, int);
+
+/// A handle and two — the full fit's grid: candidates per weight, and sweeps.
+typedef _GridC = Pointer<Utf8> Function(Pointer<Void>, Uint32, Uint32);
+typedef _GridD = Pointer<Utf8> Function(Pointer<Void>, int, int);
 typedef _VersionD = int Function();
 
 typedef _RecoveredC = Uint64 Function(Pointer<Void>);
@@ -638,6 +642,42 @@ class Brain {
   String refit({int steps = 0}) => _take(
     'brain_refit',
     _lib.lookupFunction<_StepsC, _StepsD>('brain_refit')(_handle, steps),
+  );
+
+  /// How far this reader is from a fit of the **whole** weight set.
+  ///
+  /// Two numbers rather than one — reviews and cards — because four hundred
+  /// reviews spread over five cards is a fortnight with five cards rather than
+  /// a memory, and a screen has to be able to say which half is missing.
+  String weightFitProgress() => _plain('brain_weight_fit_progress');
+
+  /// **Fits all twenty-one weights to this reader, and rebuilds.**
+  ///
+  /// The expensive twin of [refit], which fits one parameter — the shape of
+  /// the curve — and leaves the other twenty at the population default. Those
+  /// twenty govern how stability and difficulty *evolve*, and no snapshot can
+  /// show that: scoring them means replaying every card's whole history under
+  /// candidate weights. Roughly eight times the cost, and it was bound on
+  /// 20 Sep 2026 — before which **no surface had ever called it**, so the real
+  /// learner model had never run for anybody.
+  ///
+  /// `steps` and `rounds` are the grid, in candidates and sweeps and **never
+  /// in milliseconds** (I-24): a time-boxed fit finds a different answer on a
+  /// fast phone than on a slow one, and two devices must agree about what is
+  /// due. Zero asks for the core's default.
+  ///
+  /// Returns the JSON literal `null` — the ordinary answer, and a successful
+  /// one — when the history is thin, when the fit did not beat the population
+  /// default on chains it never saw, or when it landed on the weights already
+  /// in use. **The worst case of fitting is that nothing happens** (I-25),
+  /// because a schedule change cannot be undone.
+  String refitAll({int steps = 0, int rounds = 0}) => _take(
+    'brain_refit_all',
+    _lib.lookupFunction<_GridC, _GridD>('brain_refit_all')(
+      _handle,
+      steps,
+      rounds,
+    ),
   );
 
   /// Everything one concept rests on, is made of, leads to, and is missing.
