@@ -274,6 +274,22 @@
             <p class="sub" id="phone-note">&nbsp;</p>
           </section>
 
+          <!-- ── What arrived, and a way to stop waiting (ADR-0071) ───────
+               A system that decides what you can see owes you the list.
+               Progressive disclosure without this is indistinguishable from a
+               product that is simply missing features, and the difference is
+               the whole point: nothing here is held back as a reward.
+
+               The phone has shown this since it was rebuilt and the browser
+               never has - which mattered more than it sounds, because the
+               extension is the half most people install first. -->
+          <section class="part">
+            <span class="label">What arrived</span>
+            <div class="rows" id="arrived-rows"></div>
+            <div class="choices" id="arrived-choices"></div>
+            <p class="sub" id="arrived-note">&nbsp;</p>
+          </section>
+
           <section class="part">
             <span class="label">Your record</span>
             <div class="choices">

@@ -106,6 +106,295 @@ const GLYPHS = {
   ],
 };
 
+// ---- the renderers, which were in the wrong file ----
+//
+// Every function below was sitting in `lib/when.js`, unexported, while this
+// file called all of them. So `row`, `pip`, `chevron`, `svgOf`, `KIND_GLYPHS`,
+// `conceptName`, `triageButton`, `formatMinutes`, `census` and `renderToday`
+// were **undefined at runtime** here, and the popup threw a `ReferenceError`
+// on its first render - the library, the companion plan and the whole Today
+// pane included.
+//
+// Nothing caught it. `wiring.cjs` compares the manifest against the markup and
+// never executes a line; no harness loaded this file at all until `popup.cjs`
+// was written on 20 Sep 2026, which does, and which is what found it.
+//
+// The two halves were each other's missing pieces: `when.js` held the
+// functions and referenced `SVG_NS` and `GLYPHS`, which are defined here;
+// this file held the constants and called the functions. Put back together on
+// the side that has the constants.
+
+/** Builds an `<svg>` from a shape list. */
+function svgOf(shapes, viewBox = "0 0 24 24") {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", viewBox);
+  svg.setAttribute("aria-hidden", "true");
+  for (const [tag, attrs] of shapes) {
+    const shape = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attrs)) shape.setAttribute(name, value);
+    svg.appendChild(shape);
+  }
+  return svg;
+}
+
+/** Which glyph a saved thing gets, by what kind of thing it is. */
+const KIND_GLYPHS = {
+  article: "article",
+  video: "video",
+  pdf: "pdf",
+  selection: "selection",
+  bookmark: "bookmark",
+};
+
+/**
+ * The leading tile: a saturated rounded square carrying the temperature.
+ *
+ * The glyph is punched out in the ground colour, which is near-white on the
+ * chart and near-black in the sky — so one rule keeps it legible in both
+ * themes without a second set of tokens.
+ */
+function tile(state, glyph) {
+  const el = document.createElement("span");
+  el.className = "tile";
+  if (state) el.dataset.state = state;
+  el.appendChild(svgOf(GLYPHS[glyph] ?? GLYPHS.concept));
+  return el;
+}
+
+/** The chevron that says a row goes somewhere. Actionable rows only. */
+function chevron() {
+  const el = document.createElement("span");
+  el.className = "chev";
+  el.appendChild(svgOf(GLYPHS.chevron, "0 0 8 14"));
+  return el;
+}
+
+function pip(state) {
+  const el = document.createElement("span");
+  el.className = "pip";
+  if (state) el.dataset.state = state;
+  return el;
+}
+
+function row({ state, glyph, title, sub, count, onClick }) {
+  const el = document.createElement(onClick ? "button" : "div");
+  el.className = "row";
+  if (onClick) {
+    el.type = "button";
+    el.addEventListener("click", onClick);
+  }
+
+  const main = document.createElement("div");
+  main.className = "row-main";
+
+  const heading = document.createElement("div");
+  heading.className = "row-t";
+  heading.textContent = title;
+  main.appendChild(heading);
+
+  if (sub) {
+    const detail = document.createElement("div");
+    detail.className = "row-s";
+    detail.textContent = sub;
+    main.appendChild(detail);
+  }
+
+  el.append(tile(state, glyph), main);
+
+  if (count !== undefined) {
+    const tally = document.createElement("span");
+    tally.className = "row-n";
+    tally.textContent = count;
+    el.appendChild(tally);
+  }
+
+  if (onClick) el.appendChild(chevron());
+
+  return el;
+}
+
+/** "4h 20m" reads better than "260 min" once a backlog gets real. */
+function formatMinutes(total) {
+  if (total < 60) return `${total}m`;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+}
+
+// ---- Today ----
+
+/**
+ * One sentence naming the state of things.
+ *
+ * Ordered by what deserves attention, not by what is largest: work that is due
+ * beats knowledge that is slipping, which beats reading that is waiting. Only
+ * one of them is ever said, because a headline that lists everything is a list.
+ */
+function headline(today) {
+  const el = $("headline");
+  el.replaceChildren();
+
+  const say = (strong, rest) => {
+    const em = document.createElement("em");
+    em.textContent = strong;
+    el.append(em, document.createTextNode(rest));
+  };
+
+  if (today.due_cards > 0) {
+    say(plural(today.due_cards, "card", "cards"), ` ready to review — about ${today.due_minutes} minutes.`);
+  } else if (today.slipping > 0) {
+    say(plural(today.slipping, "concept", "concepts"), " starting to slip.");
+  } else if (today.inbox_count > 0) {
+    const time = today.inbox_minutes > 0 ? ` — ${formatMinutes(today.inbox_minutes)} of reading.` : ".";
+    say(plural(today.inbox_count, "thing", "things"), ` waiting${time}`);
+  } else if (today.concepts_known > 0) {
+    say(plural(today.concepts_known, "concept", "concepts"), " holding steady. Nothing due.");
+  } else {
+    el.textContent = "Nothing here yet. Save something worth keeping.";
+  }
+}
+
+/**
+ * The census bar: the whole syllabus as one line of temperature.
+ *
+ * Width is proportion and colour is state, so "how much do I know" is one
+ * glance rather than a number to interpret. Unlit is included deliberately —
+ * a bar that only showed progress would hide how far there is to go.
+ */
+function census(counts) {
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  $("census-group").hidden = total === 0;
+  if (total === 0) return;
+
+  const bar = $("census-bar");
+  const legend = $("census-legend");
+  bar.replaceChildren();
+  legend.replaceChildren();
+
+  for (const state of TEMPERATURES) {
+    const n = counts[state] ?? 0;
+    if (n === 0) continue;
+
+    const segment = document.createElement("div");
+    segment.className = "census-seg";
+    segment.dataset.state = state;
+    segment.style.flexGrow = String(n);
+    segment.title = `${n} ${TEMPERATURE_WORDS[state]}`;
+    bar.appendChild(segment);
+
+    const item = document.createElement("li");
+    const value = document.createElement("b");
+    value.textContent = n;
+    item.append(pip(state), value, document.createTextNode(` ${TEMPERATURE_WORDS[state]}`));
+    legend.appendChild(item);
+  }
+}
+
+function renderToday(today) {
+  headline(today);
+  census(today.census ?? {});
+
+  const rows = $("today-rows");
+  rows.classList.remove("skeleton");
+  rows.replaceChildren();
+
+  if (today.due_cards > 0) {
+    rows.appendChild(row({
+      state: today.slipping > 0 ? "cooling" : "encoded",
+      glyph: "review",
+      title: "Due for review",
+      sub: `about ${today.due_minutes} min`,
+      count: today.due_cards,
+      onClick: startReview,
+    }));
+  }
+
+  if (today.slipping > 0) {
+    rows.appendChild(row({
+      state: "cooling",
+      glyph: "slipping",
+      title: "Slipping away",
+      sub: "recall below target",
+      count: today.slipping,
+    }));
+  }
+
+  if (today.inbox_count > 0) {
+    rows.appendChild(row({
+      state: "seen",
+      glyph: "saved",
+      title: "Saved, unread",
+      sub: today.inbox_minutes > 0 ? `${formatMinutes(today.inbox_minutes)} of reading` : "length unknown",
+      count: today.inbox_count,
+      onClick: () => selectPane("library"),
+    }));
+  }
+
+  if (rows.childElementCount === 0) {
+    rows.appendChild(row({
+      title: "Nothing waiting",
+      sub: "you are caught up",
+    }));
+  }
+
+  const next = today.next_to_learn ?? [];
+  $("next-group").hidden = next.length === 0;
+  if (next.length > 0) {
+    const list = $("next-rows");
+    list.replaceChildren();
+    for (const concept of next.slice(0, 3)) {
+      list.appendChild(row({
+        state: "unlit",
+        glyph: "concept",
+        title: conceptName(concept),
+        onClick: () => openWorkings(concept),
+      }));
+    }
+  }
+
+  const offer = $("offer");
+  const copy = today.offer && OFFERS[today.offer];
+  offer.hidden = !copy;
+  if (copy) {
+    offer.replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = copy[0];
+    offer.append(title, document.createTextNode(copy[1]));
+  }
+}
+
+/**
+ * Concept ids are namespaced slugs (`quant/arithmetic/ratio-proportion`).
+ * The last segment is the name; the rest is filing, and filing is not a label.
+ */
+function conceptName(id) {
+  const leaf = id.split("/").pop() ?? id;
+  return leaf.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
+// ---- Library ----
+
+/**
+ * A trailing control on an inbox row.
+ *
+ * Always visible rather than revealed on hover: hover-only controls are
+ * undiscoverable, and on a 372px surface there is no room to be coy about the
+ * two things you actually do with an inbox.
+ */
+function triageButton({ glyph, label, onClick }) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "triage";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.appendChild(svgOf(GLYPHS[glyph]));
+  button.addEventListener("click", (event) => {
+    // The row underneath opens the link; this must not do both.
+    event.stopPropagation();
+    onClick();
+  });
+  return button;
+}
 
 function renderInbox(items) {
   const rows = $("inbox-rows");
@@ -1095,9 +1384,121 @@ async function openSetup() {
   renderPhone().catch((error) => {
     $("phone-note").textContent = `Could not read that: ${error.message}`;
   });
+  renderArrived().catch((error) => {
+    $("arrived-note").textContent = `Could not read that: ${error.message}`;
+  });
   $("setup").hidden = false;
   document.addEventListener("keydown", onSetupKey);
   $("setup-close").focus();
+}
+
+// ---- what arrived, and turning on the rest (ADR-0071) ----
+//
+// The disclosure ladder decides what to **volunteer**, and gates nothing. That
+// distinction only means something if the reader can see the list and say they
+// want the rest now - otherwise it is indistinguishable from a product with
+// missing features, which is exactly what it would have looked like here: the
+// extension had no ladder screen at all.
+//
+// Nothing below decides anything. The core holds the rungs, the triggers, what
+// is met and what is enabled; this draws them and sends back one word.
+
+/** A feature id as a reader would read it. The core sends ids and holds no
+ *  display strings - the same fixed vocabulary the phone keeps. */
+const FEATURE_NAMES = {
+  highlighting: "Highlighting",
+  flashcards: "Flashcards",
+  review_queue: "Review queue",
+  map: "The map",
+  roadmap_lens: "Roadmap lens",
+  prerequisite_diagnosis: "Prerequisite diagnosis",
+  decay_view: "Decay view",
+  triage_tools: "Triage tools",
+  watch_queue: "Watch queue",
+  linking: "Linking",
+  progress_over_time: "Progress over time",
+  subject_filters: "Subject filters",
+  free_recall: "Free recall",
+};
+
+/** Why a feature arrived, in a phrase. */
+function receipt(rung) {
+  if (rung.enabled && !rung.met) return "Turned on by you";
+  const n = rung.count;
+  switch (rung.needs) {
+    case "captures_saved": return `After saving ${n} things`;
+    case "highlights_made": return `After ${n} highlights`;
+    case "cards_reviewed": return n === 1 ? "After your first review" : `After ${n} reviews`;
+    case "concepts_lit": return `After lighting ${n} concepts`;
+    case "same_card_failed": return `After a card slipped ${n} times`;
+    case "something_cooling": return "When something began to cool";
+    case "inbox_unread": return `When ${n} were waiting unread`;
+    case "videos_saved": return `After saving ${n} videos`;
+    case "notes_written": return "After your first note";
+    case "active_days": return `After ${n} active days`;
+    // The count, not a hardcoded "second": two rungs use this trigger, and
+    // saying "with a second roadmap" for the map named a condition the reader
+    // had not met.
+    case "exams_chosen":
+      return n <= 1 ? "After choosing a roadmap" : "With a second roadmap";
+    default: return "Available now";
+  }
+}
+
+async function renderArrived() {
+  const rows = $("arrived-rows");
+  const choices = $("arrived-choices");
+  const note = $("arrived-note");
+  rows.replaceChildren();
+  choices.replaceChildren();
+
+  const rungs = await ask("ladder");
+  if (rungs?.error) {
+    note.textContent = rungs.error;
+    return;
+  }
+
+  const here = rungs.filter((r) => r.enabled || r.handled);
+  const waiting = rungs.filter((r) => !r.enabled && !r.handled);
+
+  // Newest first. Without a per-feature arrival time the ladder position is
+  // the honest proxy - later rungs became relevant later - so it is used as
+  // one and not dressed up as a timeline.
+  here.sort((a, b) => b.position - a.position);
+
+  for (const rung of here) {
+    rows.appendChild(
+      row({
+        glyph: "concept",
+        title: FEATURE_NAMES[rung.feature] ?? rung.feature,
+        sub: receipt(rung),
+      })
+    );
+  }
+
+  if (waiting.length === 0) {
+    note.textContent = "Nothing has been held back.";
+    return;
+  }
+
+  choices.appendChild(
+    pill("Turn everything on", async (button) => {
+      button.disabled = true;
+      const done = await ask("enableEverything");
+      if (done?.error) {
+        note.textContent = done.error;
+        button.disabled = false;
+        return;
+      }
+      await renderArrived();
+      await refresh();
+    })
+  );
+
+  note.textContent =
+    `${waiting.length} ${waiting.length === 1 ? "feature is" : "features are"} ` +
+    "still waiting for a moment when they would be useful. Nothing is held " +
+    "back as a reward, and you can have all of it now.";
 }
 
 // ---- your phone (ADR-0069) ----

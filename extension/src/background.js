@@ -32,6 +32,7 @@ import init, {
   aiCheck,
   aiCallMadeOp,
   highlightAddedOp,
+  featureEnabledOp,
 } from "../vendor/brain/brain.js";
 import { allOps, putOp, getMeta, setMeta, wipeOps, countOps } from "./lib/db.js";
 import * as ai from "./lib/ai.js";
@@ -843,6 +844,48 @@ const handlers = {
     const now = Date.now();
     await record(brain, noticeShownOp(id("op", now), now, notice));
     return { ok: true };
+  },
+
+  /**
+   * The whole disclosure policy, and where the reader stands on it.
+   *
+   * **A system that decides what you can see owes you the list** (ADR-0071).
+   * The phone has shown this since it was rebuilt; the browser never has, so
+   * a reader who installed only the extension - which is most of them, because
+   * it is the easiest half to install - had no way to see what was being held
+   * back and no way to say they wanted it now.
+   *
+   * Nothing on the ladder gates anything. It decides only what to *volunteer*.
+   */
+  async ladder() {
+    const brain = await wake();
+    return JSON.parse(brain.ladder(Date.now()));
+  },
+
+  /**
+   * Turns on every feature that has not arrived yet, in one batch.
+   *
+   * The switch that discharges the obligation above: progressive disclosure
+   * without a way out is indistinguishable from a product that is simply
+   * missing features.
+   *
+   * One op per feature rather than one op meaning "all", deliberately. The log
+   * is append-only and forever, and a reader who does this on day one and then
+   * asks in a year why the map was already there deserves to find the row that
+   * says they turned it on themselves.
+   */
+  async enableEverything() {
+    const brain = await wake();
+    const now = Date.now();
+    const rungs = JSON.parse(brain.ladder(now));
+
+    let turned = 0;
+    for (const rung of rungs) {
+      if (rung.enabled || rung.handled) continue;
+      await record(brain, featureEnabledOp(id("op", now + turned), now, rung.feature));
+      turned++;
+    }
+    return { ok: true, turned };
   },
 
   async setTone({ tone }) {

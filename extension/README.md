@@ -43,7 +43,8 @@ is waiting.
 | `test/preview.cjs` | Builds a design gallery from the real stylesheet, so it cannot drift. |
 | `test/cost.cjs` | What the core costs to run. Not in CI; run it when you change a fold. |
 | `test/worker.cjs` | Runs `background.js` for real, against a fake `chrome` and a fake IndexedDB. |
-| `test/page.cjs` | Runs `content.js` for real against a fake DOM: the toast, the selection button, Reduce Motion and focus rings. |
+| `test/page.cjs` | Runs `content.js` for real against a fake DOM: the toast, the selection button, the when-chooser, Reduce Motion and focus rings. |
+| `test/popup.cjs` | Runs `popup.js` for real against a fake DOM. Written 20 Sep 2026 because nothing had ever executed a line of the popup — see the trap below. |
 | `test/duration.cjs` | How long a video runs, read off a page. The number that becomes the inbox's waiting total. |
 | `test/fading.cjs` | What is fading, drawn: the core's order, recall floored rather than rounded, and the day nothing is fading. Needs no build. |
 | `test/todo.cjs` | What is waiting on you, drawn: the core's order and words, and what Open, Tomorrow, Done and Not today each send. Needs no build. |
@@ -110,6 +111,20 @@ Full instructions, including how to read the service worker's console, are in
   `popup.css` clips it instead: unseen, still focusable, still announced.
 - **Errors from the core arrive as thrown strings**, not `Error` objects — see
   the note in `crates/wasm/src/lib.rs` on why. Wrap them at the call site.
+- **A static check cannot see a function that does not exist.** On 16 Sep 2026
+  `whenChoices` was extracted into `src/lib/when.js` and 271 lines of unrelated
+  renderers went with it — `row`, `pip`, `chevron`, `svgOf`, `KIND_GLYPHS`,
+  `conceptName`, `triageButton`, `formatMinutes`, `census`, `renderToday` —
+  unexported, while `popup.js` went on calling every one of them. **The popup
+  could not load for four days**, and `wiring.cjs` was green the whole time,
+  because it compares the manifest and the markup against the source as *text*.
+  `popup.cjs` now evaluates the module, which fails on a `ReferenceError`
+  anywhere in it. The extraction commit's own message said "popup.js has no
+  harness"; it does now.
+- **Marking a page for later is a capture, never a bare url.** `remindHere`
+  saves the page first and then asks when, because `ReminderSet` names a
+  capture — reminding somebody about a page they never saved would put its
+  address and title into the log through a second door.
 
 ## Tests
 
@@ -117,6 +132,8 @@ Full instructions, including how to read the service worker's console, are in
 node --check src/background.js      # after copying to .mjs; see the runbook
 node extension/test/smoke.cjs       # needs the nodejs-target build first
 node extension/test/worker.cjs      # runs the worker itself; same build
+node extension/test/popup.cjs       # runs the popup itself; needs no build
+node extension/test/page.cjs        # runs the content script; needs no build
 ```
 
 **Still not verified in a browser**, but no longer entirely unrun. `worker.cjs`
