@@ -43,6 +43,10 @@ Three rules follow from this and they explain most of the codebase:
 2. `architecture.md` - module map and boundaries.
 3. `../DECISIONS.md` - what is settled, what is open.
 4. `adr/` - why things are the way they are. Read the ones touching your area.
+5. `day-one.md` - every door into the product, and the short list of things
+   that genuinely cannot be true on the first day. Read it before adding a
+   gate: this product holds nothing back as a reward, and that promise is only
+   worth something if somebody keeps checking it.
 5. `known-traps.md` - before you "fix" anything that looks wrong.
 6. `../WHAT-WE-ARE-BUILDING.md` - the whole product in one file. Read it before
    building any surface; there is no app in this repo any more (see below).

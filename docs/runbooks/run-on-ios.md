@@ -86,6 +86,75 @@ flutter run -d <udid> > /tmp/run.log 2>&1 &   # stream, don't buffer through tai
 xcrun simctl io <udid> screenshot /tmp/shot.png
 ```
 
+## 4. The native half (new, 20 Sep 2026 — never compiled)
+
+Seven `MethodChannel`s had a Kotlin end and no Swift end until now, so the app
+ran on iOS **quietly missing five features**: no voice, no room recording, no
+screenshot reading, no keychain, no sleep, no quick actions. Nothing failed —
+every Dart caller catches `MissingPluginException` and draws the absence.
+
+All seven are written and already in the Runner target (`project.pbxproj` was
+edited, not just the folder). Nothing has been compiled, so treat the first
+build as a debugging session:
+
+| File | Channel | Frameworks it needs |
+|---|---|---|
+| `Voice.swift` | `constellation/voice` | Speech, AVFoundation |
+| `Ears.swift` | `constellation/ears` | Speech, AVFoundation |
+| `Shot.swift` | `constellation/shot` | Vision, UIKit |
+| `Secrets.swift` | `constellation/secrets` | Security |
+| `Rest.swift` | `constellation/rest` | HealthKit |
+| `Opening.swift` | `constellation/opening` | UIKit |
+| `Glance.swift` | `constellation/glance` | WidgetKit |
+| `Channels.swift` | — | assembles all of the above |
+
+Xcode links these automatically from the `import` lines; no manual framework
+step. **HealthKit is the exception**: it needs the capability enabled on the
+target, which is what `Runner/Runner.entitlements` declares — set your team
+first or signing will refuse it.
+
+### The trap that will cost you an hour
+
+**A scene-based app never calls `AppDelegate`'s open-url or quick-action
+methods.** `Info.plist` carries a `UIApplicationSceneManifest`, so
+`application(_:open:options:)` and `application(_:performActionFor:)` are
+simply not invoked — an implementation there compiles and never runs. Both
+live in `SceneDelegate.swift`, and the launch case (`connectionOptions`) is a
+third place that is easy to forget.
+
+## 5. The widget (sources written; the target is yours to make)
+
+`app/ios/Glance/` holds the widget's source, `Info.plist` and entitlements.
+**It is not a target yet**, because a widget extension is its own bundle with
+its own signing identity and hand-editing one into `project.pbxproj` is a good
+way to get a project that opens and will not archive.
+
+Four steps, about two minutes:
+
+1. **File → New → Target → Widget Extension.** Name it `Glance`. Uncheck
+   "Include Live Activity" and "Include Configuration App Intent". Say yes to
+   activating the scheme.
+2. **Delete the files Xcode generated** in the new group and drag in
+   `GlanceWidget.swift`, replacing them. Point the target's Info.plist setting
+   at `Glance/Info.plist` and its `CODE_SIGN_ENTITLEMENTS` at
+   `Glance/Glance.entitlements`.
+3. **Signing & Capabilities → + Capability → App Groups**, on **both** targets,
+   and tick `group.com.constellation.constellation` on each. Xcode will offer
+   to create it on your account.
+4. Set the widget target's **Minimum Deployment** to match Runner.
+
+> **The App Group is the only thing that fails silently.** The string appears
+> in exactly three places — `Runner.entitlements`, `Glance/Glance.entitlements`
+> and `GlanceStore.group` in `Runner/Glance.swift`. If it is missing or
+> mistyped in any one of them, `UserDefaults(suiteName:)` returns `nil`, every
+> write goes nowhere, and the widget shows its empty state for ever with no
+> error anywhere. Check it first when the widget looks dead.
+
+The Control Center control (`CaptureControl`) needs iOS 18. There is no API for
+an app to ask for a control to be added — the reader adds it from Control
+Centre's own edit screen — which is why `Opening.tileOfferable` answers `false`
+and the app draws no offer.
+
 ## Device (physical iPhone)
 
 The device slice builds and links, but running on hardware also needs a
