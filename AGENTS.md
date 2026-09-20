@@ -48,12 +48,23 @@ Everything deleted is in `../constellation-surfaces-removed-2026-09-02.zip`, and
 rebuilding any surface, so a rebuild does not start by re-deriving decisions
 that were already made.
 
-**Verifying app work:** `flutter analyze`, then `flutter test` (assertions), then
+**Verifying app work:** the whole sweep is in the `ship-check` skill and it is
+longer than these three - read it rather than this paragraph. In short:
+`flutter analyze`, then `flutter test` (assertions), then
 `flutter test test/shots/shots.dart` (the camera - 122 golden screenshots at two
 device widths, both themes, three type sizes). The camera is deliberately not
-collected by `flutter test`; a camera has no business failing the suite. **None
-of the three catches a dead tap** - see the `ShellScope` entry in
-`docs/known-traps.md` - so run it on a device before calling a surface done.
+collected by `flutter test`; a camera has no business failing the suite.
+
+**None of the three catches a dead tap**, and none of them catches a screen
+drawn on top of another - see the `ShellScope` and `pushSheet` entries in
+`docs/known-traps.md`. A golden shoots a screen *standing on its own*, where
+there is nothing behind it to show through. **Run it on a device before calling
+a surface done.**
+
+**And none of them looks at the compiled core the device actually runs.**
+`node tools/core-freshness.cjs` does, and it is not optional: the two
+`libbrain.so` files are committed, are copied by hand, and were seven days
+stale for a week in September 2026 while every check here was green.
 
 ## Before you change anything
 
@@ -77,11 +88,12 @@ Apple's *Designing Fluid Interfaces*, the Liquid Glass rules from iOS 26, and
 the Impeller performance guidance — rather than restored from the zip:
 `apple-feel`, `motion`, `glass-and-depth`, `flutter-craft`. Where the wider
 world's advice conflicts with this project's rules, each skill says so and says
-which wins. `run-on-android` and `build-for-ios` are still only in the zip —
-there is an app to run again, so they are worth restoring. Until then: an
-`x86_64` emulator image is already installed, `avdmanager` will make an AVD from
-it, and `app/android/app/src/main/jniLibs/` already holds `libbrain.so` for all
-three ABIs.
+which wins. `run-on-android` and `build-for-ios` never came back as skills and
+do not need to: they are runbooks now, `docs/runbooks/run-on-android.md` and
+`run-on-ios.md`, and both are current. An `x86_64` emulator image is installed
+and the `constellation` AVD already exists, and
+`app/android/app/src/main/jniLibs/` holds `libbrain.so` for **two** ABIs -
+`arm64-v8a` and `x86_64`, 64-bit only since ADR-0075.
 
 | You are about to | Load |
 |---|---|
@@ -113,10 +125,20 @@ actually finished.
    core instead — three surfaces consume that core and they must agree.
 4. **Nothing is captured without an explicit user action.** See `DECISIONS.md`.
    This is a trust commitment, not a preference. Consent to use any signal is
-   itself an op — `WatchingAllowed` — so that it defaults to off, can be
-   withdrawn, and is auditable a year later. A manifest permission means the API
-   *can* be called; only the op means the user agreed it *should* be. Never
-   read a signal without checking `Companion::may_watch`. See ADR-0015.
+   itself an op — `WatchingAllowed`, `ObservingAllowed`, `CatchingAllowed` — so
+   that it defaults to off, can be withdrawn, and is auditable a year later. A
+   manifest permission means the API *can* be called; only the op means the user
+   agreed it *should* be. Never read a signal without checking the core's
+   answer: `Companion::may_watch`, `Shape::may_catch`. See ADR-0015.
+
+   **The one place this is nearly broken, and is not**: since ADR-0080 the app
+   may *notice* a screenshot taken anywhere on the phone, and offer it. Rule 4
+   survives because it says **recorded**, and nothing is read, hashed, OCR'd or
+   written until the reader taps Keep — an ignored screenshot leaves no trace
+   anywhere. If you are about to make something read a caught item before that
+   tap, for any reason, **that breaks this rule** and needs its own ADR saying
+   so out loud. Read ADR-0080 §1 before touching `Noticing.kt` or
+   `core/catching.dart`.
 5. **A schema change requires an ADR.** No exceptions. See below.
 
 ## When you make a decision

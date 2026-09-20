@@ -41,6 +41,7 @@ import 'screens/path.dart';
 import 'screens/review.dart';
 import 'screens/today.dart';
 import 'sheets/capture.dart';
+import 'sheets/caught.dart';
 import 'sheets/listen.dart';
 import 'sheets/notes.dart' show writeNote;
 import 'sheets/shot.dart';
@@ -214,6 +215,7 @@ class _ThemedState extends State<_Themed> {
             }),
             build: (BuildContext context, Dest dest) => _Shared(
               child: _Opened(
+                child: _Copied(
                 child: _screen(
                 context,
                 dest,
@@ -222,6 +224,7 @@ class _ThemedState extends State<_Themed> {
                 arrive: (bool still) {
                   if (still != _arriving) setState(() => _arriving = still);
                   },
+                ),
                 ),
               ),
             ),
@@ -343,6 +346,94 @@ class _OpenedState extends State<_Opened> {
         case Opening.capture:
           showCapture(context);
       }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Offers what was copied somewhere else (ADR-0080).
+///
+/// The third sibling of [_Shared] and [_Opened], and deliberately shaped like
+/// them: all three answer something that arrived from outside the app, all
+/// three have to work on the very first frame of a cold start as well as later,
+/// and all three sit below the `ShellScope`, which is what lets them push.
+///
+/// ## Why the clipboard is read on resume and at no other moment
+///
+/// Not a decision anybody made here — it is the only thing either operating
+/// system permits. Android 10 restricted `getPrimaryClip` to the app in front
+/// and the default keyboard; iOS 16 made a read the reader did not initiate
+/// raise a system paste banner. So the grant in the log is real and its reach
+/// is the moment the reader opens this app, which is still whatever they copied
+/// anywhere on the phone.
+///
+/// ## Nothing is read without the grant, and nothing is kept without the tap
+///
+/// `Catching.copied` is not called at all unless `CatchingAllowed` says yes for
+/// the clipboard, and what it answers is held in memory, shown, and dropped
+/// unless the reader taps Keep. The same paragraph is never offered twice in
+/// one run (`Catching` remembers the last one, in memory and nowhere else).
+class _Copied extends StatefulWidget {
+  const _Copied({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Copied> createState() => _CopiedState();
+}
+
+class _CopiedState extends State<_Copied> with WidgetsBindingObserver {
+  /// Whether the cold-start look has already happened.
+  ///
+  /// A resume arrives for the first frame on some platforms and not on others,
+  /// so the first look is done here rather than relying on the lifecycle — the
+  /// same reason [_Shared] asks `pending` instead of only listening.
+  bool _asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_asked) return;
+    _asked = true;
+    unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  Future<void> _look() async {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+
+    // **The log decides, not a local flag.** The grant can be withdrawn on
+    // another device and arrive here in a sync, and asking the view every time
+    // is what makes that take effect without anything having to notice.
+    if (host.view?.catching.clipboard != true) return;
+
+    final String? said = await host.catching.copied();
+    if (said == null || !mounted) return;
+
+    // After the frame, like every other arrival: a resume can land while the
+    // tree is still building, and pushing a sheet during a build is a
+    // setState-during-build error.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showCaught(context, said);
     });
   }
 

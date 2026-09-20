@@ -66,6 +66,7 @@ import '../core/opening.dart';
 import '../core/rest.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
+import '../core/catching.dart';
 import '../core/link.dart';
 import '../core/view.dart';
 import '../design/instrument.dart';
@@ -81,6 +82,7 @@ import '../sheets/note.dart';
 import '../sheets/notes.dart';
 import '../sheets/roadmaps.dart';
 import '../sheets/browser.dart';
+import '../sheets/compose.dart';
 import '../sheets/share.dart';
 import '../sheets/assistant.dart';
 import '../sheets/listen.dart';
@@ -290,6 +292,16 @@ class You extends StatelessWidget {
                         'said.',
                     child: _ToneChoice(tone: view.checkIn?.tone ?? 'plain'),
                   ),
+                  const SizedBox(height: 16),
+                  // **What Today shows, chosen by the reader** (ADR-0081).
+                  //
+                  // Here rather than on Today itself, and beside tone rather
+                  // than beside the switches that stop things: this is the same
+                  // kind of statement as *how it speaks* - a reader saying how
+                  // the app should present itself - and a control that reshapes
+                  // a screen does not belong on that screen, where the first
+                  // tap would change what is under the finger.
+                  _Composition(composition: view.composition),
                   const SizedBox(height: 34),
                   // **What the app has noticed, beside the switches that stop
                   // it** (ADR-0057): somebody who allowed watching is owed
@@ -309,6 +321,16 @@ class You extends StatelessWidget {
                   // model of our own, it asks the reader's.
                   const Heading('Your own AI'),
                   const _Assistant(),
+                  const SizedBox(height: 34),
+                  // **What you make elsewhere on the phone** (ADR-0080).
+                  //
+                  // Directly above the browser, because the two answer the same
+                  // question from the reader's side — how does a thing I made
+                  // somewhere else get in here — and directly below *Your own
+                  // AI* rather than inside *How it learns*, because this is not
+                  // the app concluding anything. It is a door.
+                  const Heading('What you make elsewhere'),
+                  const _Catching(),
                   const SizedBox(height: 34),
                   // **Where what you saved elsewhere comes in** (ADR-0069).
                   // Above the backup rather than below it: one is how this
@@ -921,6 +943,225 @@ class _ToneChoice extends StatelessWidget {
       context,
     ).act((brain) => brain.chooseTone(wire, DateTime.now())),
   );
+}
+
+/// The two grants over what this app may notice elsewhere on the phone
+/// (ADR-0080).
+///
+/// ## Two switches, never one
+///
+/// A screenshot and the clipboard are different intrusions — one wants the
+/// phone's photo library, the other sees what people paste, which is where
+/// passwords live. Saying yes to the first must never say yes to the second,
+/// and neither is folded into *noticing how I study*, which a reader may have
+/// allowed months ago about something else entirely (ADR-0057).
+///
+/// ## What is drawn is what this phone can do
+///
+/// iOS has **no API** by which an app can learn a screenshot was taken outside
+/// itself — not restricted, absent. So on an iPhone there is no screenshot row
+/// here at all, rather than a switch that would do nothing. Nothing is drawn
+/// locked and there is no list of what you cannot have (ADR-0028).
+///
+/// ## The order is: the log first, the phone second
+///
+/// The grant is recorded from this screen, which says in words what will
+/// happen, and only then is Android's permission dialog raised. A reader who
+/// allows it here and refuses the phone gets a row saying **the phone is not
+/// allowing it** — not a silently dead feature, which is what every one of
+/// these looks like when it is wired the other way round.
+///
+/// Withdrawing is one tap and stops the watcher at once. **The system
+/// permission is deliberately not revoked with it**: this app cannot revoke a
+/// permission, and pretending otherwise would be a lie. The row says where.
+class _Catching extends StatefulWidget {
+  const _Catching();
+
+  @override
+  State<_Catching> createState() => _CatchingState();
+}
+
+class _CatchingState extends State<_Catching> {
+  Catching? _host;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final Catching? host = CoreHost.maybeActOn(context)?.catching;
+    if (identical(host, _host)) return;
+    _host?.removeListener(_changed);
+    _host = host?..addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _host?.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    // **`maybeOf`, not `of`.** This row is inside a screen the camera
+    // photographs standing alone and several tests pump with no core above
+    // them, and a `!` on a missing scope is a crash rather than a blank row.
+    // It still subscribes, so a grant withdrawn from anywhere redraws this.
+    final CatchingView allowed =
+        CoreHost.maybeOf(context)?.catching ?? CatchingView.none;
+    final Catching? host = _host;
+
+    // No host at all — the camera, a test, a platform with no channel. An app
+    // that cannot catch still runs, and this section simply has nothing to say.
+    final CatchAbility can = host?.can ?? CatchAbility.none;
+    if (!can.screenshot && !can.clipboard) {
+      return Text(
+        'This phone cannot offer you what you make in other apps.',
+        style: Typo.sub.copyWith(color: p.inkSoft),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (can.screenshot) ...<Widget>[
+          _Field(
+            label: 'Screenshots',
+            note:
+                'When you screenshot anything, this offers to keep it. '
+                'Nothing is read until you say yes.',
+            child: Segmented<bool>(
+              options: const <bool>[true, false],
+              selected: allowed.screenshot,
+              label: (bool on) => on ? 'On' : 'Off',
+              onChanged: (bool on) => _set(Catch.screenshot, on),
+            ),
+          ),
+          // **Allowed here, refused by the phone.** The one state that would
+          // otherwise be a feature that looks on and does nothing.
+          if (allowed.screenshot && !(host?.permitted[Catch.screenshot] ?? true))
+            _Refused(
+              said:
+                  'Your phone is not allowing this. Turn on Photos and '
+                  'videos for this app in Android settings.',
+            ),
+          const SizedBox(height: 16),
+        ],
+        if (can.clipboard)
+          _Field(
+            label: 'What you copy',
+            // Says exactly when it is read, because "the clipboard" sounds
+            // like always and neither phone permits that.
+            note:
+                'Read when you open this app, and at no other time. Neither '
+                'phone allows more than that.',
+            child: Segmented<bool>(
+              options: const <bool>[true, false],
+              selected: allowed.clipboard,
+              label: (bool on) => on ? 'On' : 'Off',
+              onChanged: (bool on) => _set(Catch.clipboard, on),
+            ),
+          ),
+        if (allowed.any) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            // The sentence the whole feature rests on, said where the reader
+            // is deciding rather than only in an ADR nobody reads.
+            'Nothing is kept until you tap Keep. What you ignore leaves no '
+            'trace at all.',
+            style: Typo.sub.copyWith(color: p.inkFaint),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Records the grant, then asks the phone — in that order, always.
+  Future<void> _set(String source, bool on) async {
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (core == null) return;
+    core.act(
+      (Brain brain) => brain.allowCatching(source, on, DateTime.now()),
+    );
+
+    final Catching? host = _host;
+    if (host == null) return;
+
+    if (on) {
+      // The dialog comes after the op, so a refusal leaves a grant with a row
+      // explaining what the phone did rather than no record of having asked.
+      await host.ask(source);
+    } else {
+      // Turning it off and on again is a reader asking to be shown things
+      // afresh, so the last offer is forgotten with it.
+      host.forgetLastOffered();
+    }
+  }
+}
+
+/// One line saying the phone is refusing what the reader allowed.
+///
+/// Not an error and not drawn as one: it is a true statement about where the
+/// switch that matters now lives, and the only thing this app can do about it
+/// is say so.
+class _Refused extends StatelessWidget {
+  const _Refused({required this.said});
+
+  final String said;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, top: 7),
+    child: Text(
+      said,
+      style: Typo.caption.copyWith(color: Skin.of(context).inkSoft),
+    ),
+  );
+}
+
+/// The way into the composer (ADR-0081).
+///
+/// One row, because the choosing is a sheet's worth of rows and putting them
+/// inline here would make *Look and voice* the longest section on a screen
+/// that is already long.
+///
+/// **The subtitle is a fact, not a score.** It says whether the reader has
+/// changed anything and how much is hidden; it is not a fraction, nothing
+/// counts up, and having hidden nothing is not drawn as better than having
+/// hidden something.
+class _Composition extends StatelessWidget {
+  const _Composition({required this.composition});
+
+  final CompositionView composition;
+
+  @override
+  Widget build(BuildContext context) => Ledger(
+    children: <Widget>[
+      AppRow(
+        flat: true,
+        title: 'What Today shows',
+        subtitle: _said(composition),
+        onTap: () => showCompose(context),
+      ),
+    ],
+  );
+
+  static String _said(CompositionView c) {
+    if (c.isDefault) return 'Everything, in the order it was designed in';
+
+    final int hidden = c.offerable.where((BandChoice b) => !b.wanted).length;
+    return switch (hidden) {
+      // Chosen, and they chose all of it. Not the same as never having chosen
+      // - the log keeps both - but the same screen, so it says the same thing
+      // without the word "default", which would be untrue here.
+      0 => 'Everything',
+      1 => 'One section hidden',
+      _ => '$hidden sections hidden',
+    };
+  }
 }
 
 /// One day of the week, on or off.

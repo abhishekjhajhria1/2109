@@ -66,9 +66,9 @@ use brain_core::ingest::{Line, Scan, Shot};
 use brain_core::log::OpLog;
 use brain_core::markdown;
 use brain_core::op::{
-    AnswerVia, CaptureKind, EdgeKind, Feature, HighlightColour, NoticeKind, Op, OpKind,
-    PendingOp, Place, ShareGrain, SuggestionKind, TextAnchor, Tone, TouchDepth, TouchSource,
-    TriageState, Weekday,
+    AnswerVia, Band, CaptureKind, Catch, EdgeKind, Feature, HighlightColour, NoticeKind, Op,
+    OpKind, PendingOp, Place, ShareGrain, SuggestionKind, TextAnchor, Tone, TouchDepth,
+    TouchSource, TriageState, Weekday,
 };
 use brain_core::projection::{
     Archetype, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
@@ -2753,6 +2753,75 @@ pub fn adapting_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<Str
     build(op_id, at_ms, OpKind::AdaptingAllowed { granted })
 }
 
+/// Builds the op that allows, or withdraws, catching one source - ADR-0080.
+///
+/// `source` is `"screenshot"` or `"clipboard"`, and they are separate grants
+/// on purpose: one wants the phone's photo library, the other sees what people
+/// paste. Saying yes to either must never say yes to the other.
+///
+/// **This authorises noticing, not recording.** Nothing about a caught thing
+/// may be read, hashed or written to the log until the reader taps Keep, which
+/// is the whole reason this is compatible with rule 4 of `AGENTS.md`. A
+/// surface that reads a screenshot to draw a nicer offer has broken that and
+/// needs its own ADR.
+pub fn catching_allowed_op(
+    op_id: &str,
+    at_ms: f64,
+    source: &str,
+    granted: bool,
+) -> Result<String, String> {
+    let source = match source {
+        "screenshot" => Catch::Screenshot,
+        "clipboard" => Catch::Clipboard,
+        other => {
+            return Err(format!(
+                "unknown catch source {other}; expected screenshot or clipboard"
+            ))
+        }
+    };
+    build(op_id, at_ms, OpKind::CatchingAllowed { source, granted })
+}
+
+/// Builds the op carrying the bands a reader wants on Today - ADR-0081.
+///
+/// `bands` is a comma-separated list in the order they should be drawn, from
+/// `noticed`, `missing`, `fading`, `asked`, `waiting`, `next`, `curiosity`.
+/// **An empty string is a legal composition** and means the reader wants the
+/// lead and the capture key and nothing else - it is not the same as never
+/// having chosen, which is the absence of any op.
+///
+/// The whole list every time: a later op supersedes an earlier one entirely,
+/// the way `routine_set_op` does. Sending one band per op would make two
+/// devices reordering independently a merge with no right answer.
+///
+/// The spine - the hero, the lead and the foot - is not in this vocabulary at
+/// all, so there is no way to express hiding it. That is deliberate: a reader
+/// who hid the capture key would have an app with no door.
+pub fn today_composed_op(op_id: &str, at_ms: f64, bands: &str) -> Result<String, String> {
+    let mut wanted: Vec<Band> = Vec::new();
+
+    for name in bands.split(',').map(str::trim).filter(|name| !name.is_empty()) {
+        let band = match name {
+            "noticed" => Band::Noticed,
+            "missing" => Band::Missing,
+            "fading" => Band::Fading,
+            "asked" => Band::Asked,
+            "waiting" => Band::Waiting,
+            "next" => Band::Next,
+            "curiosity" => Band::Curiosity,
+            other => return Err(format!("unknown band {other}")),
+        };
+        // Refused here rather than quietly de-duplicated, because a surface
+        // sending the same band twice has a bug and swallowing it hides that.
+        if wanted.contains(&band) {
+            return Err(format!("band {name} was named twice"));
+        }
+        wanted.push(band);
+    }
+
+    build(op_id, at_ms, OpKind::TodayComposed { bands: wanted })
+}
+
 /// Builds the op recording that a place in the app was opened.
 ///
 /// **Refused unless the reader allowed observing.** An op cannot be taken back
@@ -2816,6 +2885,83 @@ struct UsageDto {
     adapting: bool,
     noticed: Vec<String>,
     sitting: Option<u32>,
+}
+
+/// What the app may notice elsewhere on the phone, and what has been answered.
+///
+/// Four fields rather than two, because "no" and "not asked" are different
+/// screens: one says the reader turned it off, the other has never come up.
+pub fn catching(session: &Session) -> Result<String, String> {
+    let shape = session.shape();
+    encode(&CatchingDto {
+        screenshot: shape.may_catch(Catch::Screenshot),
+        clipboard: shape.may_catch(Catch::Clipboard),
+        screenshot_answered: shape.answered_about(Catch::Screenshot),
+        clipboard_answered: shape.answered_about(Catch::Clipboard),
+    })
+}
+
+/// What [`catching`] answers.
+#[derive(Serialize)]
+struct CatchingDto {
+    screenshot: bool,
+    clipboard: bool,
+    screenshot_answered: bool,
+    clipboard_answered: bool,
+}
+
+/// What Today should draw, and what the composer should offer. ADR-0081.
+///
+/// `bands` is what to draw, in order, already filtered by what has arrived -
+/// a surface iterates it and asks no questions. `offerable` is the composer's
+/// list in one fixed order, each with whether the reader currently wants it.
+///
+/// **Nothing that has not arrived appears in either.** There is no list of
+/// what you cannot have (ADR-0028), so the surface cannot draw one by mistake.
+pub fn composition(session: &Session) -> Result<String, String> {
+    let shape = session.shape();
+    let readiness = session.readiness();
+
+    encode(&CompositionDto {
+        bands: shape.drawable(readiness).iter().map(|band| name_of(*band)).collect(),
+        is_default: shape.is_default(),
+        offerable: shape
+            .composable(readiness)
+            .into_iter()
+            .map(|(band, wanted)| OfferableDto { band: name_of(band), wanted })
+            .collect(),
+    })
+}
+
+/// What [`composition`] answers.
+#[derive(Serialize)]
+struct CompositionDto {
+    bands: Vec<&'static str>,
+    /// Whether the reader has never chosen. The composer says so in a line
+    /// rather than drawing seven switches that all happen to be on.
+    is_default: bool,
+    offerable: Vec<OfferableDto>,
+}
+
+/// One row of the composer.
+#[derive(Serialize)]
+struct OfferableDto {
+    band: &'static str,
+    wanted: bool,
+}
+
+/// The wire name of a band. The same vocabulary `today_composed_op` parses, so
+/// a surface can hand back exactly what it was given.
+fn name_of(band: Band) -> &'static str {
+    match band {
+        Band::Noticed => "noticed",
+        Band::Missing => "missing",
+        Band::Fading => "fading",
+        Band::Asked => "asked",
+        Band::Waiting => "waiting",
+        Band::Next => "next",
+        Band::Curiosity => "curiosity",
+    }
 }
 
 fn refuse_unless_observing(session: &Session, call: &str) -> Result<(), String> {

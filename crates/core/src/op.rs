@@ -496,6 +496,49 @@ pub enum OpKind {
         left: u32,
     },
 
+    // ---- What the phone makes elsewhere (ADR-0080) ----
+    /// The reader allowed, or withdrew, this app noticing something they made
+    /// somewhere else on their phone.
+    ///
+    /// **Per source, and never folded into [`OpKind::WatchingAllowed`].** That
+    /// op already means "signals from outside the app that also need a system
+    /// permission", which is close enough that folding was tempting and is
+    /// exactly the mistake ADR-0057 named: a reader who granted watching in
+    /// August would have silently granted their photo library in September. A
+    /// grant must never widen under somebody who is not looking, and the two
+    /// sources here are different intrusions - one wants the photo library,
+    /// the other sees what people paste.
+    ///
+    /// Absence is `false` for both, as with every consent in this log.
+    ///
+    /// **Granting this does not authorise recording anything.** It authorises
+    /// *noticing*, so that the app may offer. Nothing is read, hashed or
+    /// written until the reader taps Keep - see ADR-0080 section 1, which is
+    /// the whole reason this is compatible with rule 4 of `AGENTS.md`.
+    CatchingAllowed {
+        /// Which source.
+        source: Catch,
+        /// Whether the app may notice it.
+        granted: bool,
+    },
+
+    // ---- The shape of Today (ADR-0081) ----
+    /// The reader said which bands they want on Today, in which order.
+    ///
+    /// **The whole composition, not one band.** A layout is one decision, so a
+    /// later op supersedes an earlier one entirely - the same shape as
+    /// [`OpKind::RoutineSet`]. One op per band would mean reading "what is on
+    /// Today" required folding an on/off history *and* an order, and two
+    /// devices reordering independently would be a merge with no right answer.
+    ///
+    /// Absence is the default composition, which is what Today has always
+    /// drawn. The hero, the lead and the foot are never in this list: they are
+    /// the screen's spine and cannot be turned off (ADR-0081 section 2).
+    TodayComposed {
+        /// The bands wanted, in draw order.
+        bands: Vec<Band>,
+    },
+
     // ---- Metering ----
     /// An AI call was made on this user's behalf.
     ///
@@ -588,7 +631,14 @@ impl OpKind {
             | OpKind::ToneChosen { .. }
             | OpKind::WatchingAllowed { .. }
             | OpKind::ObservingAllowed { .. }
-            | OpKind::AdaptingAllowed { .. } => Category::Intent,
+            | OpKind::AdaptingAllowed { .. }
+            // Both are the reader saying how they want to be treated, which is
+            // what `Intent` is. `CatchingAllowed` sits beside the other three
+            // consents; `TodayComposed` beside `ToneChosen`, which is also a
+            // statement about how the app should present itself rather than
+            // about anything the reader knows.
+            | OpKind::CatchingAllowed { .. }
+            | OpKind::TodayComposed { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
@@ -649,6 +699,8 @@ impl OpKind {
             | OpKind::WatchingAllowed { .. }
             | OpKind::ObservingAllowed { .. }
             | OpKind::AdaptingAllowed { .. }
+            | OpKind::CatchingAllowed { .. }
+            | OpKind::TodayComposed { .. }
             | OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
             | OpKind::FeatureEnabled { .. }
@@ -845,6 +897,59 @@ pub enum Feature {
     FreeRecall,
     /// What a second exam shares with the first.
     OverlapView,
+}
+
+/// Something the reader makes elsewhere on their phone. ADR-0080.
+///
+/// Two, and there will not casually be a third. Each one is a separate
+/// intrusion with a separate system permission and a separate grant, and the
+/// bar for adding one is an ADR that says what it sees and what it cannot.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Catch {
+    /// A screenshot, the moment it lands in the phone's pictures.
+    ///
+    /// **Android only, and not by choice**: iOS has no API by which an app can
+    /// learn that a screenshot was taken outside itself. Not restricted -
+    /// absent. An iPhone reader gets the in-app case and the share sheet.
+    Screenshot,
+    /// Whatever was last copied.
+    ///
+    /// **Read when this app comes to the front, and at no other time**, on
+    /// both phones, because that is the only thing either operating system
+    /// permits: Android 10 restricted the clipboard to the foreground app and
+    /// the default keyboard, and iOS 16 made an unprompted read raise a system
+    /// dialog. So the grant is real and the reach is the moment the reader
+    /// opens us - which is still whatever they copied anywhere.
+    Clipboard,
+}
+
+/// One band on Today that the reader may keep or drop. ADR-0081.
+///
+/// **Not every section of Today is here.** The hero, the lead and the foot are
+/// the screen's spine: the ground it is drawn on, the one display sentence
+/// this product exists to say, and the way in. A reader who could hide the
+/// capture key would have an app with no door, so they are not offered.
+///
+/// The order of this enum is the default draw order, and
+/// `Composition::DEFAULT` depends on it being the order Today has always used.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Band {
+    /// What the core noticed, under the finding.
+    Noticed,
+    /// The foundations under a diagnosis - what is missing underneath.
+    Missing,
+    /// What is about to be lost, when there is a date to lose it by.
+    Fading,
+    /// What is waiting on the reader: a capture that asked to come back.
+    Asked,
+    /// The inbox, and how long it would take.
+    Waiting,
+    /// What to learn next, and why this order.
+    Next,
+    /// The way into the half nobody assigned.
+    Curiosity,
 }
 
 /// A place in the app, as far as observing is concerned. ADR-0057.

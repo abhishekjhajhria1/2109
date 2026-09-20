@@ -22,6 +22,11 @@ import Foundation
 /// | `constellation/rest` | `Rest.swift` | `Rest.kt` |
 /// | `constellation/opening` | `Opening.swift` | `MainActivity.kt`, `Capturing.kt` |
 /// | `constellation/glance` | `Glance.swift` | `Glance.kt` |
+/// | `constellation/catching` | `Catching.swift` | `Catching.kt`, `Noticing.kt` |
+///
+/// `catching` is the one whose two sides do **different things**: iOS has no
+/// API by which an app can learn a screenshot was taken outside itself, so it
+/// answers false to that half and the settings screen draws no switch for it.
 ///
 /// Every one of them decides nothing. They turn a platform capability into
 /// bytes and hand them to Dart, which hands them to the Rust core, which is
@@ -46,6 +51,7 @@ final class Channels {
   private let secrets = Secrets()
   private var rest: Rest?
   private let glance = GlanceBridge()
+  private let catching = Catching()
 
   /// Kept so nothing is collected while a call is in flight.
   private var channels: [FlutterMethodChannel] = []
@@ -92,6 +98,13 @@ final class Channels {
     // different process long after this one has died.
     _ = channel("constellation/glance", messenger) { [weak self] call, result in
       self?.glance.handle(call, result)
+    }
+
+    // What the reader makes elsewhere on the phone (ADR-0080). Half of it does
+    // not exist on this platform and this channel says so rather than failing
+    // quietly - see `Catching.swift`.
+    _ = channel("constellation/catching", messenger) { [weak self] call, result in
+      self?.catching.handle(call, result)
     }
   }
 

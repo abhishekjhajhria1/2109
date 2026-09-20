@@ -1863,6 +1863,78 @@ pub unsafe extern "C" fn brain_usage(handle: *mut Brain) -> *mut c_char {
     answering(handle, "usage", |brain| brain_wire::usage(&brain.session))
 }
 
+/// What this app may notice elsewhere on the phone. See `brain_wire::catching`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_catching(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "catching", |brain| brain_wire::catching(&brain.session))
+}
+
+/// Builds the op that allows, or withdraws, catching one source - ADR-0080.
+///
+/// `source` is `"screenshot"` or `"clipboard"`. Per source on purpose: saying
+/// yes to one must never say yes to the other.
+///
+/// # Safety
+/// `handle` must be live; `op_id` and `source` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_catching_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    source: *const c_char,
+    granted: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let source = borrow(source).map(str::to_owned);
+
+    answering(handle, "catching_allowed_op", move |_| {
+        brain_wire::catching_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &source.ok_or("source was null or not valid UTF-8")?,
+            granted,
+        )
+    })
+}
+
+/// What Today draws, and what the composer offers. See `brain_wire::composition`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_composition(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "composition", |brain| brain_wire::composition(&brain.session))
+}
+
+/// Builds the op carrying the bands a reader wants on Today - ADR-0081.
+///
+/// `bands` is a comma-separated list in draw order. An empty string is a legal
+/// composition and is not the same as never having chosen.
+///
+/// # Safety
+/// `handle` must be live; `op_id` and `bands` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_today_composed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    bands: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let bands = borrow(bands).map(str::to_owned);
+
+    answering(handle, "today_composed_op", move |_| {
+        brain_wire::today_composed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &bands.ok_or("bands was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// Builds the op that switches the plan's adaptations on or off. See
 /// `brain_wire::adapting_allowed_op`.
 ///
@@ -2621,6 +2693,38 @@ mod tests {
                 take(brain_check_in(ffi, now, 30, 0)),
             );
             same("the routine", wasm.routine().expect("r"), take(brain_routine(ffi)));
+
+            // Both new boundaries, added with the ops in ADR-0080 and
+            // ADR-0081. A grant that reads as given on one surface and
+            // withheld on the other is the worst possible drift here, and a
+            // Today composed on the phone has to mean the same in the browser.
+            same("what may be caught", wasm.catching().expect("c"), take(brain_catching(ffi)));
+            same(
+                "Today's composition",
+                wasm.composition().expect("c"),
+                take(brain_composition(ffi)),
+            );
+            same(
+                "a catching grant",
+                brain_wasm::catching_allowed_op("op-c", now, "screenshot", true).expect("c"),
+                take(brain_catching_allowed_op(
+                    ffi,
+                    c("op-c").as_ptr(),
+                    now,
+                    c("screenshot").as_ptr(),
+                    true,
+                )),
+            );
+            same(
+                "a Today composition",
+                brain_wasm::today_composed_op("op-b", now, "waiting,next").expect("b"),
+                take(brain_today_composed_op(
+                    ffi,
+                    c("op-b").as_ptr(),
+                    now,
+                    c("waiting,next").as_ptr(),
+                )),
+            );
 
             // The phone runs the C half of pairing and the browser the WASM half,
             // so a digit that differs between them is two screens that never

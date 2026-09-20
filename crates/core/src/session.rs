@@ -485,6 +485,12 @@ impl Session {
         &self.projections.usage
     }
 
+    /// The shape the reader asked this app to take - what it may notice
+    /// elsewhere on the phone (ADR-0080), and what Today draws (ADR-0081).
+    pub fn shape(&self) -> &crate::projection::Shape {
+        &self.projections.shape
+    }
+
     /// The concept graph.
     pub fn graph(&self) -> &ConceptGraph {
         &self.graph

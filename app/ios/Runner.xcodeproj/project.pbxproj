@@ -18,6 +18,7 @@
 		C05132B6703C01EF43A50439 /* Ears.swift in Sources */ = {isa = PBXBuildFile; fileRef = C05132B6703C02EF43A50439 /* Ears.swift */; };
 		C05CF9E9CC8E016C200D815E /* Shot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C05CF9E9CC8E026C200D815E /* Shot.swift */; };
 		C0559AE9574801A4AAE12E20 /* Rest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0559AE9574802A4AAE12E20 /* Rest.swift */; };
+		C05C47C12D9101B4E7A21C58 /* Catching.swift in Sources */ = {isa = PBXBuildFile; fileRef = C05C47C12D9102B4E7A21C58 /* Catching.swift */; };
 		C05E66EDF18601CFF1E98485 /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C05E66EDF18602CFF1E98485 /* Secrets.swift */; };
 		C058B4CC456C01D79CA90202 /* Opening.swift in Sources */ = {isa = PBXBuildFile; fileRef = C058B4CC456C02D79CA90202 /* Opening.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
@@ -64,6 +65,7 @@
 		C05132B6703C02EF43A50439 /* Ears.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ears.swift; sourceTree = "<group>"; };
 		C05CF9E9CC8E026C200D815E /* Shot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shot.swift; sourceTree = "<group>"; };
 		C0559AE9574802A4AAE12E20 /* Rest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rest.swift; sourceTree = "<group>"; };
+		C05C47C12D9102B4E7A21C58 /* Catching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catching.swift; sourceTree = "<group>"; };
 		C05E66EDF18602CFF1E98485 /* Secrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Secrets.swift; sourceTree = "<group>"; };
 		C058B4CC456C02D79CA90202 /* Opening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Opening.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
@@ -145,6 +147,7 @@
 				C05132B6703C02EF43A50439 /* Ears.swift */,
 				C05CF9E9CC8E026C200D815E /* Shot.swift */,
 				C0559AE9574802A4AAE12E20 /* Rest.swift */,
+				C05C47C12D9102B4E7A21C58 /* Catching.swift */,
 				C05E66EDF18602CFF1E98485 /* Secrets.swift */,
 				C058B4CC456C02D79CA90202 /* Opening.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -314,6 +317,7 @@
 				C05132B6703C01EF43A50439 /* Ears.swift in Sources */,
 				C05CF9E9CC8E016C200D815E /* Shot.swift in Sources */,
 				C0559AE9574801A4AAE12E20 /* Rest.swift in Sources */,
+				C05C47C12D9101B4E7A21C58 /* Catching.swift in Sources */,
 				C05E66EDF18601CFF1E98485 /* Secrets.swift in Sources */,
 				C058B4CC456C01D79CA90202 /* Opening.swift in Sources */,
 			);

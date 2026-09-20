@@ -394,6 +394,31 @@ bool brain_may_observe(BrainHandle *handle);
 /* What the app has noticed, as JSON: {observing, adapting, noticed, sitting}. */
 char *brain_usage(BrainHandle *handle);
 
+/* What this app may notice elsewhere on the phone (ADR-0080), as JSON:
+ * {screenshot, clipboard, screenshot_answered, clipboard_answered}. The two
+ * "answered" fields are what tells a screen that says nothing apart from one
+ * that was turned off. */
+char *brain_catching(BrainHandle *handle);
+
+/* Builds the CatchingAllowed op (ADR-0080). `source` is "screenshot" or
+ * "clipboard", and they are separate grants: saying yes to one must never say
+ * yes to the other. Authorises NOTICING, never recording - nothing is read
+ * until the reader taps Keep. */
+char *brain_catching_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                                const char *source, bool granted);
+
+/* What Today draws and what the composer offers (ADR-0081), as JSON:
+ * {bands, is_default, offerable}. Both lists are already filtered by what has
+ * arrived, so a surface cannot draw a row for something it cannot have. */
+char *brain_composition(BrainHandle *handle);
+
+/* Builds the TodayComposed op (ADR-0081). `bands` is a comma-separated list in
+ * draw order from: noticed, missing, fading, asked, waiting, next, curiosity.
+ * An empty string is a legal composition and is not the same as never having
+ * chosen. */
+char *brain_today_composed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *bands);
+
 /* Builds the AdaptingAllowed op (ADR-0056): false returns the plain plan -
  * no lead path, no pacing of new concepts, no sized runs. On with no op. */
 char *brain_adapting_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,

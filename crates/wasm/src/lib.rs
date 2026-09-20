@@ -111,6 +111,18 @@ impl Brain {
         brain_wire::usage(&self.session)
     }
 
+    /// What this app may notice elsewhere on the phone. See
+    /// `brain_wire::catching`. ADR-0080.
+    pub fn catching(&self) -> Result<String, String> {
+        brain_wire::catching(&self.session)
+    }
+
+    /// What Today draws and what the composer offers. See
+    /// `brain_wire::composition`. ADR-0081.
+    pub fn composition(&self) -> Result<String, String> {
+        brain_wire::composition(&self.session)
+    }
+
     /// See `brain_wire::place_visited_op`. Refused unless observing is allowed.
     #[wasm_bindgen(js_name = placeVisitedOp)]
     pub fn place_visited_op(
@@ -809,6 +821,23 @@ pub fn observing_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<St
 #[wasm_bindgen(js_name = adaptingAllowedOp)]
 pub fn adapting_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
     brain_wire::adapting_allowed_op(op_id, at_ms, granted)
+}
+
+/// Builds the op of the same name. See `brain_wire::catching_allowed_op`.
+#[wasm_bindgen(js_name = catchingAllowedOp)]
+pub fn catching_allowed_op(
+    op_id: &str,
+    at_ms: f64,
+    source: &str,
+    granted: bool,
+) -> Result<String, String> {
+    brain_wire::catching_allowed_op(op_id, at_ms, source, granted)
+}
+
+/// Builds the op of the same name. See `brain_wire::today_composed_op`.
+#[wasm_bindgen(js_name = todayComposedOp)]
+pub fn today_composed_op(op_id: &str, at_ms: f64, bands: &str) -> Result<String, String> {
+    brain_wire::today_composed_op(op_id, at_ms, bands)
 }
 
 /// Builds the op of the same name. See `brain_wire::feature_enabled_op`.

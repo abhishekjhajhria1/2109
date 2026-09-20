@@ -79,6 +79,9 @@ class MainActivity : FlutterActivity() {
     /** The phone's health store. See [Rest]. */
     private var rest: Rest? = null
 
+    /** What is made elsewhere on the phone. See [Catching] and [Noticing]. */
+    private var catching: Catching? = null
+
     /**
      * The sleep permission, asked the old way.
      *
@@ -288,6 +291,21 @@ class MainActivity : FlutterActivity() {
         )
         val home = Glance()
         glance.setMethodCallHandler { call, result -> home.handle(this, call, result) }
+
+        // What the reader makes elsewhere on the phone (ADR-0080). Its own
+        // channel, not a method on the shot channel, because the two are
+        // opposite ends of the same pipe: that one carries an image somebody
+        // chose to hand over, this one is the noticing that offers to.
+        //
+        // **It records nothing.** A caught screenshot becomes a capture by
+        // arriving at the shot channel as an ordinary share - see [Noticing].
+        val caught = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/catching",
+        )
+        val catching = Catching(this, caught)
+        this.catching = catching
+        caught.setMethodCallHandler { call, result -> catching.handle(call, result) }
     }
 
     /** The reply to the microphone dialog, which only [Speech] asks for. */
@@ -301,6 +319,8 @@ class MainActivity : FlutterActivity() {
         // The recorder reads the grants back off the activity rather than out
         // of this array: its request carries one permission or two.
         ears?.onPermission(requestCode)
+        // And so does the photo library, for the same reason.
+        catching?.onPermission(requestCode)
     }
 
     /** The health permission's answer, whatever it was. */
@@ -324,6 +344,14 @@ class MainActivity : FlutterActivity() {
         ears = null
         rest?.close()
         rest = null
+        // **The watcher is deliberately not stopped here.** It is a foreground
+        // service with a standing notice, started because the reader asked for
+        // it, and ending it when they close the app would mean the feature only
+        // worked while the app was open - which is every screenshot it cannot
+        // help with. The grant in the log is what keeps it running, and one tap
+        // in You is what ends it.
+        catching?.close()
+        catching = null
         super.onDestroy()
     }
 

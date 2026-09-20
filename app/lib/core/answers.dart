@@ -327,6 +327,148 @@ class WeightFitView {
   bool get needsMoreCards => !ready && moreReviews == 0 && moreCards > 0;
 }
 
+/// What this app may notice elsewhere on the phone (ADR-0080).
+///
+/// **Four fields for two sources**, because "no" and "never asked" are
+/// different screens: one says the reader turned it off and can turn it back
+/// on, the other has simply never come up. A screen that conflated them would
+/// either nag somebody who declined or hide the switch from somebody who never
+/// saw it.
+class CatchingView {
+  const CatchingView({
+    required this.screenshot,
+    required this.clipboard,
+    required this.screenshotAnswered,
+    required this.clipboardAnswered,
+  });
+
+  /// A reader nobody has asked. Both off, neither answered — which is what a
+  /// core with no `CatchingAllowed` op in the log answers.
+  static const CatchingView none = CatchingView(
+    screenshot: false,
+    clipboard: false,
+    screenshotAnswered: false,
+    clipboardAnswered: false,
+  );
+
+  static CatchingView parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return CatchingView(
+      // **Never `!= false`.** These are consents, so a missing key from an
+      // older core must read as *not granted*. The opposite default belongs to
+      // `UsageView.adapting`, which is a preference.
+      screenshot: m['screenshot'] == true,
+      clipboard: m['clipboard'] == true,
+      screenshotAnswered: m['screenshot_answered'] == true,
+      clipboardAnswered: m['clipboard_answered'] == true,
+    );
+  }
+
+  /// Whether a screenshot made anywhere on the phone may be noticed.
+  final bool screenshot;
+
+  /// Whether what was last copied may be read when this app comes to the front.
+  final bool clipboard;
+
+  /// Whether the reader has ever answered about screenshots.
+  final bool screenshotAnswered;
+
+  /// Whether the reader has ever answered about the clipboard.
+  final bool clipboardAnswered;
+
+  /// Whether this source is on.
+  bool granted(String source) =>
+      source == 'screenshot' ? screenshot : clipboard;
+
+  /// Whether the reader has answered about this source.
+  bool answered(String source) =>
+      source == 'screenshot' ? screenshotAnswered : clipboardAnswered;
+
+  /// Whether anything at all is being caught. The one line You needs.
+  bool get any => screenshot || clipboard;
+}
+
+/// One band the composer can offer.
+class BandChoice {
+  const BandChoice({required this.band, required this.wanted});
+
+  /// The core's own name for it, which is also what is sent back.
+  final String band;
+
+  /// Whether the reader currently wants it on Today.
+  final bool wanted;
+}
+
+/// What Today draws, and what the composer offers (ADR-0081).
+///
+/// **Both lists have already been filtered by what has arrived**, so nothing
+/// on this side decides whether a band may appear. A screen iterates [bands]
+/// in order and asks no questions — which is the rule that keeps the policy in
+/// the core where all three surfaces read the same one.
+class CompositionView {
+  const CompositionView({
+    required this.bands,
+    required this.isDefault,
+    required this.offerable,
+  });
+
+  /// What a core that has never been asked answers, and what a screen draws
+  /// before the first reply arrives: the default Today, in its usual order.
+  static const CompositionView none = CompositionView(
+    bands: <String>[
+      'noticed',
+      'missing',
+      'fading',
+      'asked',
+      'waiting',
+      'next',
+      'curiosity',
+    ],
+    isDefault: true,
+    offerable: <BandChoice>[],
+  );
+
+  static CompositionView parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    final List<BandChoice> offerable = <BandChoice>[];
+    final Object? rows = m['offerable'];
+    if (rows is List) {
+      for (final Object? row in rows) {
+        if (row is Map && row['band'] is String) {
+          offerable.add(
+            BandChoice(
+              band: row['band'] as String,
+              wanted: row['wanted'] == true,
+            ),
+          );
+        }
+      }
+    }
+    return CompositionView(
+      bands: _strings(m, 'bands'),
+      isDefault: m['is_default'] == true,
+      offerable: offerable,
+    );
+  }
+
+  /// What to draw, in order.
+  final List<String> bands;
+
+  /// Whether the reader has never chosen. The composer says so in a line
+  /// rather than drawing switches that all happen to be on.
+  final bool isDefault;
+
+  /// Every band that has arrived, in one fixed order, with whether it is
+  /// wanted.
+  ///
+  /// Always sent — the composer needs no second call — and empty only on day
+  /// one, when nothing has arrived for anybody to choose between.
+  final List<BandChoice> offerable;
+
+  /// Whether a band should be drawn.
+  bool has(String band) => bands.contains(band);
+}
+
 class UsageView {
   const UsageView({
     required this.observing,

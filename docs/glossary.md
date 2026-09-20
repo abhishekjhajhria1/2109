@@ -272,6 +272,26 @@ wrong place.
 A UI layer consuming the Core: the browser extension, the Flutter app, the web
 view. Surfaces render and collect input. Surfaces do not decide anything.
 
+**Catching** *(ADR-0080)*
+Noticing something the reader made **elsewhere on the phone** — a screenshot, or
+whatever they last copied — and offering to keep it. Deliberately not called
+*capturing*: catching is the offer, capturing is what happens if they accept.
+Nothing is read or written between the two, which is the whole reason this sits
+beside the refusal of ambient capture rather than against it. Per source, behind
+its own grant (`CatchingAllowed`), defaulting to off.
+
+**Band**
+One section of Today that the reader can keep or drop — *noticed*, *missing*,
+*fading*, *asked*, *waiting*, *next*, *curiosity*. **Not every section**: the
+hero, the lead and the foot are the screen's spine and are never offered, so a
+reader cannot end up with an app that never says its one sentence or has no way
+in (ADR-0081).
+
+**Composition**
+The reader's own ordered list of Bands, carried whole by one op
+(`TodayComposed`), a later one superseding an earlier one entirely. Absence
+means the default Today, which is what the design book describes.
+
 ---
 
 ## Words we deliberately do not use

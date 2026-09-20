@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 9;
+const int expectedSchema = 10;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -329,6 +329,26 @@ typedef _GrantC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Bool);
 typedef _GrantD =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, bool);
+
+/// `(handle, op_id, at_ms, which, granted)` — a consent op that names which
+/// of several things is being granted. `CatchingAllowed` is the only one: its
+/// two sources are separate grants on purpose (ADR-0080).
+typedef _NamedGrantC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Bool,
+    );
+typedef _NamedGrantD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      bool,
+    );
 
 /// `(handle, op_id, at_ms, answered, left)` — a review put down early.
 typedef _LeftC =
@@ -960,6 +980,65 @@ class Brain {
 
   /// What the app has noticed, as JSON: `{observing, noticed, sitting}`.
   String usage() => _plain('brain_usage');
+
+  /// What this app may notice elsewhere on the phone (ADR-0080), as JSON:
+  /// `{screenshot, clipboard, screenshot_answered, clipboard_answered}`.
+  ///
+  /// The two `_answered` fields are what tells a screen that has never asked
+  /// from one the reader turned off, which are different screens.
+  String catching() => _plain('brain_catching');
+
+  /// Allows, or withdraws, catching one source: `screenshot` or `clipboard`.
+  ///
+  /// **Per source, and never both at once.** They are different intrusions —
+  /// one wants the phone's photo library, the other sees what people paste —
+  /// so saying yes to one must never say yes to the other.
+  ///
+  /// This authorises *noticing*. Nothing about a caught thing is read, hashed
+  /// or written until the reader taps Keep, which is the whole reason this is
+  /// compatible with rule 4 of `AGENTS.md`. See ADR-0080 §1 before changing
+  /// anything that happens before that tap.
+  void allowCatching(String source, bool granted, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> which = source.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_catching_allowed_op',
+          _lib
+              .lookupFunction<_NamedGrantC, _NamedGrantD>(
+                'brain_catching_allowed_op',
+              )(
+                _handle,
+                opId,
+                at.millisecondsSinceEpoch.toDouble(),
+                which,
+                granted,
+              ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(which);
+    }
+  }
+
+  /// What Today draws and what the composer offers (ADR-0081), as JSON:
+  /// `{bands, is_default, offerable}`.
+  ///
+  /// **Both lists are already filtered by what has arrived**, so a screen
+  /// iterates them and asks no questions. There is no list of what you cannot
+  /// have, so the surface cannot draw one by mistake.
+  String composition() => _plain('brain_composition');
+
+  /// Records the bands the reader wants on Today, in draw order.
+  ///
+  /// The whole composition every time — a later op supersedes entirely, the
+  /// way a routine does. An empty list is legal and means the lead and the
+  /// capture key and nothing else; it is not the same as never having chosen.
+  void composeToday(List<String> bands, DateTime at) {
+    append(_buildOp('brain_today_composed_op', bands.join(','), at));
+  }
 
   /// Chooses an exam, and appends it.
   ///

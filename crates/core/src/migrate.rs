@@ -218,6 +218,15 @@ pub const STEPS: &[Step] = &[
                  instead of a reading time derived from its description; and ReminderSet \
                  and ReminderCleared, one per capture (ADR-0066)",
     },
+    Step {
+        from: 9,
+        to: 10,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "CatchingAllowed, the per-source grant for noticing a screenshot \
+                 or the clipboard made elsewhere on the phone (ADR-0080); and \
+                 TodayComposed, the bands a reader wants on Today (ADR-0081)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

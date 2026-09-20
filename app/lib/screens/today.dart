@@ -108,6 +108,13 @@ class Today extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // ---- the spine, which the reader cannot compose ----
+                      //
+                      // The census, the one display sentence, and — in the foot
+                      // below — the capture key. A reader who could hide the
+                      // lead would have an app that never says the thing it
+                      // exists to say, and one who could hide the key would
+                      // have an app with no door. ADR-0081 section 2.
                       _Legend(census: today.census),
                       const SizedBox(height: 22),
                       // **The one display voice on the screen.** Which sentence
@@ -115,48 +122,23 @@ class Today extends StatelessWidget {
                       // in Fraunces thirty points apart is a screen with two
                       // headlines, and the reader picks the wrong one.
                       _Lead(view: view, today: today),
-                      // **What the core noticed**, under the finding, because a
-                      // suggestion means something different once you know why
-                      // it is being made. Draws nothing when there is nothing
-                      // true to say, which is most days.
-                      _Noticed(view: view),
-                      // The foundations under the sentence the lead just said.
-                      // Absent when the lead was not a diagnosis, because then
-                      // there is nothing for these rows to be the evidence for.
-                      _MissingRows(view: view, onOpenMap: onOpenMap),
-                      // What is about to be lost, when an exam date exists to
-                      // lose it by — drawn, rather than counted in a sentence.
-                      _Fade(view: view),
-                      _Asked(view: view),
-                      _Waiting(today: today),
-                      if (next.isNotEmpty || today.pacing != null) ...[
-                        const SizedBox(height: M.sectionGap),
-                        const SectionLabel('Next'),
-                        // **Why this order, and why no new concepts**, in the
-                        // core's own sentences (ADR-0056). Each is absent on
-                        // most days — absent when it has no clear-cut reason,
-                        // and absent with adapting switched off.
-                        _Adapted(today: today),
-                        if (next.isNotEmpty)
-                          Ledger(
-                            children: [
-                              for (final String concept in next)
-                                _NextRow(
-                                  concept: concept,
-                                  name: view.nameOf(concept),
-                                  heat: _heatOf(view, concept),
-                                  opens: _entry(view, concept)?.unlocks ?? 0,
-                                  which: _which(view, concept),
-                                ),
-                            ],
-                          ),
-                      ],
-                      // **Underneath the work, not instead of it.** A reader
-                      // who came to study reaches this by scrolling past their
-                      // own queue — and a reader who has cleared the queue
-                      // finds it is what is left on the screen.
-                      const SizedBox(height: M.sectionGap),
-                      _Curiosity(view: view),
+
+                      // ---- the bands, in the reader's own order ----
+                      //
+                      // **No branch here decides whether a band appears.** The
+                      // core answers an ordered list, already filtered by what
+                      // has arrived, and this loop draws it — so the policy
+                      // lives in one place all three surfaces read, and a band
+                      // that has not arrived is not in the widget tree at all
+                      // rather than drawn and disabled (ADR-0028, ADR-0081).
+                      for (final String band in view.composition.bands)
+                        _band(
+                          band,
+                          view: view,
+                          today: today,
+                          next: next,
+                          onOpenMap: onOpenMap,
+                        ),
                     ],
                   ),
                 ),
@@ -190,6 +172,86 @@ class Today extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// One band, by the core's own name for it.
+  ///
+  /// **The names are the core's vocabulary** — the same strings
+  /// `today_composed_op` parses — so what a screen draws and what it sends
+  /// back cannot drift apart.
+  ///
+  /// An unknown name draws nothing. An op written by a newer build may name a
+  /// band this one has never heard of, and the right answer is to skip it
+  /// rather than to crash or to quietly rewrite the reader's composition
+  /// (ADR-0081 section 5).
+  Widget _band(
+    String band, {
+    required CoreView view,
+    required TodayView today,
+    required List<String> next,
+    required VoidCallback? onOpenMap,
+  }) {
+    switch (band) {
+      // **What the core noticed**, because a suggestion means something
+      // different once you know why it is being made. Draws nothing when there
+      // is nothing true to say, which is most days.
+      case 'noticed':
+        return _Noticed(view: view);
+      // The foundations under the sentence the lead just said. Absent when the
+      // lead was not a diagnosis, because then there is nothing for these rows
+      // to be the evidence for.
+      case 'missing':
+        return _MissingRows(view: view, onOpenMap: onOpenMap);
+      // What is about to be lost, when an exam date exists to lose it by —
+      // drawn, rather than counted in a sentence.
+      case 'fading':
+        return _Fade(view: view);
+      case 'asked':
+        return _Asked(view: view);
+      case 'waiting':
+        return _Waiting(today: today);
+      case 'next':
+        if (next.isEmpty && today.pacing == null) {
+          return const SizedBox.shrink();
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const SizedBox(height: M.sectionGap),
+            const SectionLabel('Next'),
+            // **Why this order, and why no new concepts**, in the core's own
+            // sentences (ADR-0056). Each is absent on most days — absent when
+            // it has no clear-cut reason, and absent with adapting off.
+            _Adapted(today: today),
+            if (next.isNotEmpty)
+              Ledger(
+                children: <Widget>[
+                  for (final String concept in next)
+                    _NextRow(
+                      concept: concept,
+                      name: view.nameOf(concept),
+                      heat: _heatOf(view, concept),
+                      opens: _entry(view, concept)?.unlocks ?? 0,
+                      which: _which(view, concept),
+                    ),
+                ],
+              ),
+          ],
+        );
+      // **Underneath the work, not instead of it.** A reader who came to study
+      // reaches this by scrolling past their own queue — and a reader who has
+      // cleared the queue finds it is what is left on the screen.
+      case 'curiosity':
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const SizedBox(height: M.sectionGap),
+            _Curiosity(view: view),
+          ],
+        );
+      default:
+        return const SizedBox.shrink();
+    }
   }
 
   /// The one filled object on the screen: begin what is due.

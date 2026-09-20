@@ -23,6 +23,7 @@ import 'package:path_provider/path_provider.dart';
 import 'ai.dart';
 import 'answers.dart';
 import 'brain.dart';
+import 'catching.dart';
 import 'glance.dart';
 import 'link.dart';
 import 'territory.dart';
@@ -220,6 +221,8 @@ class CoreView {
     this.notes = const <NoteRow>[],
     this.wanted = const <String>[],
     this.usage = UsageView.none,
+    this.catching = CatchingView.none,
+    this.composition = CompositionView.none,
     this.fit = FitView.none,
     this.weightFit = WeightFitView.none,
     this.catalog = const <CatalogEntry>[],
@@ -245,6 +248,16 @@ class CoreView {
   /// Defaulted to a reader who was never asked, so a screen can be tested or
   /// photographed without a core.
   final UsageView usage;
+
+  /// What this app may notice elsewhere on the phone (ADR-0080). Defaulted to
+  /// nothing granted and nothing asked, which is what a fresh log answers.
+  final CatchingView catching;
+
+  /// What Today draws, and what the composer offers (ADR-0081). Defaulted to
+  /// the standard composition, so a screen drawn before the first reply — or
+  /// in a test, or by the camera — looks exactly like a reader who never
+  /// opened the composer.
+  final CompositionView composition;
 
   /// How close this reader is to their own forgetting curve (ADR-0017).
   /// Defaulted to nothing known, so a screen can be tested without a core.
@@ -434,6 +447,16 @@ class CoreHost extends StatefulWidget {
   static CoreView of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_CoreScope>()!.view;
 
+  /// The current answers, or null when there is no core above this widget.
+  ///
+  /// **Subscribes, unlike [maybeActOn]** — a widget reading this rebuilds when
+  /// the core answers differently, which is what a switch reading a consent out
+  /// of the log needs. The nullable half is for the same reason [maybeActOn]
+  /// exists: the camera photographs destinations standing alone, and a `!` on a
+  /// missing host turns a photograph into a crash.
+  static CoreView? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_CoreScope>()?.view;
+
   /// The host, for running an op.
   static CoreHostState actOn(BuildContext context) =>
       context.findAncestorStateOfType<CoreHostState>()!;
@@ -480,8 +503,19 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // What this phone is capable of noticing, asked once. It answers before the
+    // core is open, and nothing waits on it: a screen drawn first offers
+    // nothing rather than offering something it may have to take away.
+    unawaited(catching.look());
     _boot();
   }
+
+  /// What the app may notice elsewhere on the phone (ADR-0080).
+  ///
+  /// **One for the whole app**, not one per screen, because two of them would
+  /// disagree about what has already been offered and the reader would be shown
+  /// the same paragraph twice.
+  final Catching catching = Catching();
 
   /// **The listener runs only while the app is in front of the reader.**
   /// Android stops background servers and iOS will not accept connections for a
@@ -492,6 +526,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // **Put down is when the curve gets fitted.** A refit replays the whole
     // log, so it may never happen on a screen somebody is looking at.
     if (state != AppLifecycleState.resumed) _fitTheCurve();
+
+    // **Permissions change behind this app's back.** A reader can revoke the
+    // photo library in Android's settings while we are not running, and a
+    // switch still drawn as on would be this app lying about what it can see.
+    if (state == AppLifecycleState.resumed) unawaited(catching.look());
 
     final LinkListener? link = _link;
     if (link == null) return;
@@ -822,6 +861,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       notes: NoteRow.parseAll(brain.notes()),
       wanted: parseWanted(brain.wantedNotes()),
       usage: UsageView.parse(brain.usage()),
+      catching: CatchingView.parse(brain.catching()),
+      composition: CompositionView.parse(brain.composition()),
       fit: FitView.parse(brain.fitProgress()),
       weightFit: WeightFitView.parse(brain.weightFitProgress()),
       // A roadmap only the catalogue knows is still named, shelved and
@@ -847,9 +888,27 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     );
     setState(() => _view = next);
 
+    // **The watcher follows the log, not a switch.** The grant is an op, so it
+    // survives a restart, arrives from another device and can be withdrawn from
+    // anywhere; the service has to be told either way, every reread, or a
+    // reader who allowed this yesterday gets nothing today.
+    unawaited(_matchWatchers(next.catching));
+
     // The home screen, last and unawaited: a widget that could not be told is
     // never a reason to slow down the screen the reader is looking at.
     unawaited(Glance.show(next));
+  }
+
+  /// Starts or stops each watcher to match what the log says is allowed.
+  ///
+  /// Idempotent on the host side — starting one already running is a no-op —
+  /// so this can be called on every reread without keeping a second copy of
+  /// the state here to compare against. **The log is the state**, and a
+  /// remembered flag beside it is a second answer that can be wrong.
+  Future<void> _matchWatchers(CatchingView allowed) async {
+    for (final String source in Catch.both) {
+      await catching.watch(source, on: allowed.granted(source));
+    }
   }
 
   /// The open core, for the one screen that needs a call this class does not
@@ -861,6 +920,15 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
 
   /// The browser link, for the one sheet that pairs and unpairs.
   LinkListener? get link => _link;
+
+  /// The last answers, for the few places that need them outside a build.
+  ///
+  /// **`CoreHost.of` is still the way a widget reads this** — it subscribes, so
+  /// the widget rebuilds when the core answers differently. This getter does
+  /// not, and exists for callbacks that fire outside a build and only want to
+  /// know what is true right now: an app-resume asking whether the reader has
+  /// allowed the clipboard, say. Null before the core has opened.
+  CoreView? get view => _view;
 
   @override
   Widget build(BuildContext context) {

@@ -1,0 +1,389 @@
+//! The shape the reader has asked this app to take.
+//!
+//! Two things, and they are here together because they are the same kind of
+//! thing: not a fact about what somebody knows, but an instruction about how
+//! this app should behave towards them.
+//!
+//! - **What it may notice** - [`Shape::may_catch`], the per-source grant for a
+//!   screenshot or the clipboard made elsewhere on the phone (ADR-0080).
+//! - **What Today draws** - [`Shape::bands`], the reader's own composition of
+//!   the screen (ADR-0081).
+//!
+//! # Both default to the safe answer, and they are opposite answers
+//!
+//! A grant absent means **no**. A composition absent means **the default
+//! Today**, which is everything. That asymmetry is not an inconsistency: a
+//! consent nobody gave must not be assumed, and a layout nobody chose must not
+//! leave the reader with an empty screen.
+//!
+//! # Nothing here reads a clock
+//!
+//! Both questions are present-tense folds over the log and neither has ever
+//! needed a `Now`. Keeping it that way is what lets `bands()` be called during
+//! a draw without the projection rules being bent (I-4).
+
+use crate::op::{Band, Catch, Feature, Op, OpKind};
+use crate::projection::{Projection, Readiness};
+use std::collections::BTreeMap;
+
+/// Today's bands, in the order the screen has always drawn them.
+///
+/// **This is the argument the design book makes**, and a reader who never
+/// opens the composer sees exactly this forever. Changing the order here
+/// changes what every such reader sees, so it is a design decision rather than
+/// a list to tidy.
+pub const DEFAULT_BANDS: &[Band] = &[
+    Band::Noticed,
+    Band::Missing,
+    Band::Fading,
+    Band::Asked,
+    Band::Waiting,
+    Band::Next,
+    Band::Curiosity,
+];
+
+/// What the reader has asked for.
+#[derive(Clone, Default, Debug, PartialEq, Eq)]
+pub struct Shape {
+    /// The last answer given for each source. Absent means never asked.
+    ///
+    /// A map rather than two bools so that adding a third source is a variant
+    /// and not a field - and so that "never answered" stays distinguishable
+    /// from "answered no", which is the difference between a screen that asks
+    /// and a screen that nags.
+    catching: BTreeMap<Catch, bool>,
+
+    /// The reader's own composition, if they have ever set one.
+    ///
+    /// `None` is the default Today. Deliberately not `DEFAULT_BANDS` eagerly:
+    /// a reader who has never chosen should follow the default *as it changes*
+    /// in later builds, and one who chose should not.
+    composed: Option<Vec<Band>>,
+}
+
+impl Projection for Shape {
+    fn apply(&mut self, op: &Op) {
+        match &op.kind {
+            OpKind::CatchingAllowed { source, granted } => {
+                self.catching.insert(*source, *granted);
+            }
+
+            // The whole composition, so a later op supersedes rather than
+            // merges. See ADR-0081: one op per band would make ordering across
+            // two devices a merge with no right answer.
+            OpKind::TodayComposed { bands } => {
+                let mut wanted = Vec::with_capacity(bands.len());
+                for band in bands {
+                    // A duplicate would draw the band twice. Surfaces should
+                    // not send one; the projection is the wrong place to be
+                    // trusting about it.
+                    if !wanted.contains(band) {
+                        wanted.push(*band);
+                    }
+                }
+                self.composed = Some(wanted);
+            }
+
+            _ => {}
+        }
+    }
+}
+
+impl Shape {
+    /// Whether the app may notice this source.
+    ///
+    /// **False until an op says otherwise**, and it never becomes true by
+    /// inference. A surface that watches a source without this returning true
+    /// is breaking rule 4 of `AGENTS.md`, not this type.
+    ///
+    /// This authorises *noticing*, not recording. Nothing about a caught thing
+    /// may be read, hashed or written to the log before the reader taps Keep -
+    /// ADR-0080 section 1 is the whole argument and it is what keeps this
+    /// feature inside rule 4.
+    pub fn may_catch(&self, source: Catch) -> bool {
+        self.catching.get(&source).copied().unwrap_or(false)
+    }
+
+    /// Whether the reader has ever answered about this source.
+    ///
+    /// Distinguishes "no" from "not asked", which is what stops a screen
+    /// offering the same thing to somebody who already declined it. The ladder
+    /// makes the same distinction for features, for the same reason.
+    pub fn answered_about(&self, source: Catch) -> bool {
+        self.catching.contains_key(&source)
+    }
+
+    /// The bands the reader wants, in draw order.
+    ///
+    /// The default composition when they have never chosen. **Not filtered by
+    /// what has arrived** - that needs [`Readiness`] and so it is a query, not
+    /// a projection. Use [`Shape::drawable`] to draw a screen.
+    pub fn bands(&self) -> &[Band] {
+        match &self.composed {
+            Some(chosen) => chosen,
+            None => DEFAULT_BANDS,
+        }
+    }
+
+    /// Whether Today is still the default composition.
+    ///
+    /// The composer says so in a line rather than drawing seven switches that
+    /// all happen to be on.
+    pub fn is_default(&self) -> bool {
+        self.composed.is_none()
+    }
+
+    /// The bands to actually draw: wanted, and arrived.
+    ///
+    /// **A band whose feature has not arrived is not drawn and is not listed
+    /// anywhere.** ADR-0028: there is no list of what you cannot have. A band
+    /// the reader turned on before it arrived stays on in the log and simply
+    /// appears when it does - turning something off is not the same as never
+    /// having had it, and the log keeps both.
+    pub fn drawable(&self, readiness: &Readiness) -> Vec<Band> {
+        self.bands().iter().copied().filter(|band| arrived(*band, readiness)).collect()
+    }
+
+    /// What the composer draws: every band that has arrived, and whether it is
+    /// currently wanted.
+    ///
+    /// In [`DEFAULT_BANDS`] order rather than the reader's, because a list that
+    /// reorders itself as you switch things off is a list you cannot use.
+    pub fn composable(&self, readiness: &Readiness) -> Vec<(Band, bool)> {
+        let wanted = self.bands();
+        DEFAULT_BANDS
+            .iter()
+            .copied()
+            .filter(|band| arrived(*band, readiness))
+            .map(|band| (band, wanted.contains(&band)))
+            .collect()
+    }
+}
+
+/// Whether a band's feature has arrived for this reader.
+///
+/// Most bands gate on nothing: the inbox, what is next and the curious half
+/// are there from the first day and there is no rung that could earn them. Two
+/// are features on the ladder, and they are the two that would be noise before
+/// there is any history to draw them from.
+fn arrived(band: Band, readiness: &Readiness) -> bool {
+    match needs(band) {
+        None => true,
+        Some(feature) => readiness.is_enabled(feature),
+    }
+}
+
+/// The feature a band needs, if any.
+///
+/// Kept as a function rather than a field on `Band` so the mapping is in one
+/// readable place beside the rule that uses it.
+pub fn needs(band: Band) -> Option<Feature> {
+    match band {
+        Band::Missing => Some(Feature::PrerequisiteDiagnosis),
+        Band::Fading => Some(Feature::DecayView),
+        Band::Noticed | Band::Asked | Band::Waiting | Band::Next | Band::Curiosity => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ids::{OpId, Seq};
+    use crate::op::{Feature, PendingOp};
+    use crate::time::Timestamp;
+
+    const DAY: i64 = 86_400_000;
+
+    /// The local op builder every projection test in this crate has its own
+    /// copy of. Kept local for the same reason as the others: a shared one
+    /// would need every projection's fixtures, and these need almost none.
+    #[derive(Default)]
+    struct Ops {
+        ops: Vec<Op>,
+        next: u64,
+    }
+
+    impl Ops {
+        fn push(mut self, day: i64, kind: OpKind) -> Self {
+            self.next += 1;
+            self.ops.push(
+                PendingOp::new(
+                    OpId::new(format!("op-{}", self.next)),
+                    Timestamp::from_millis(day * DAY),
+                    kind,
+                )
+                .commit(Seq::new(self.next)),
+            );
+            self
+        }
+
+        fn shape(&self) -> Shape {
+            Shape::rebuild(&self.ops)
+        }
+
+        fn readiness(&self) -> Readiness {
+            Readiness::rebuild(&self.ops)
+        }
+    }
+
+    #[test]
+    fn a_grant_nobody_gave_is_no() {
+        let quiet = Ops::default().shape();
+        assert!(!quiet.may_catch(Catch::Screenshot));
+        assert!(!quiet.may_catch(Catch::Clipboard));
+        assert!(
+            !quiet.answered_about(Catch::Screenshot),
+            "and not answering is different from saying no"
+        );
+    }
+
+    #[test]
+    fn each_source_is_granted_on_its_own() {
+        let one = Ops::default()
+            .push(0, OpKind::CatchingAllowed { source: Catch::Screenshot, granted: true })
+            .shape();
+
+        assert!(one.may_catch(Catch::Screenshot));
+        assert!(
+            !one.may_catch(Catch::Clipboard),
+            "saying yes to screenshots must never say yes to the clipboard"
+        );
+    }
+
+    #[test]
+    fn a_grant_can_be_withdrawn() {
+        let withdrawn = Ops::default()
+            .push(0, OpKind::CatchingAllowed { source: Catch::Clipboard, granted: true })
+            .push(1, OpKind::CatchingAllowed { source: Catch::Clipboard, granted: false })
+            .shape();
+
+        assert!(!withdrawn.may_catch(Catch::Clipboard));
+        assert!(
+            withdrawn.answered_about(Catch::Clipboard),
+            "withdrawing is an answer, so nothing should ask again unprompted"
+        );
+    }
+
+    #[test]
+    fn today_with_no_op_is_the_default_composition() {
+        let quiet = Ops::default().shape();
+        assert_eq!(quiet.bands(), DEFAULT_BANDS);
+        assert!(quiet.is_default());
+    }
+
+    #[test]
+    fn a_composition_supersedes_entirely_rather_than_merging() {
+        let composed = Ops::default()
+            .push(0, OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Next] })
+            .push(1, OpKind::TodayComposed { bands: vec![Band::Curiosity] })
+            .shape();
+
+        assert_eq!(
+            composed.bands(),
+            &[Band::Curiosity],
+            "the later op is the whole answer, not an addition to the earlier one"
+        );
+        assert!(!composed.is_default());
+    }
+
+    #[test]
+    fn an_empty_composition_is_allowed_and_is_not_the_default() {
+        // A reader who wants only the lead and the capture key. The spine is
+        // not in this list at all, so an empty one is still a usable screen.
+        let bare = Ops::default().push(0, OpKind::TodayComposed { bands: vec![] }).shape();
+
+        assert!(bare.bands().is_empty());
+        assert!(
+            !bare.is_default(),
+            "choosing nothing is a choice, and must not fall back to everything"
+        );
+    }
+
+    #[test]
+    fn order_is_the_readers_and_is_kept() {
+        let backwards = Ops::default()
+            .push(
+                0,
+                OpKind::TodayComposed {
+                    bands: vec![Band::Curiosity, Band::Waiting, Band::Noticed],
+                },
+            )
+            .shape();
+
+        assert_eq!(backwards.bands(), &[Band::Curiosity, Band::Waiting, Band::Noticed]);
+    }
+
+    #[test]
+    fn a_band_sent_twice_is_drawn_once() {
+        let doubled = Ops::default()
+            .push(0, OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Waiting] })
+            .shape();
+
+        assert_eq!(doubled.bands(), &[Band::Waiting]);
+    }
+
+    #[test]
+    fn a_band_whose_feature_has_not_arrived_is_not_drawn() {
+        let ops =
+            Ops::default().push(0, OpKind::TodayComposed { bands: DEFAULT_BANDS.to_vec() });
+        let shape = ops.shape();
+        let readiness = ops.readiness();
+
+        let drawn = shape.drawable(&readiness);
+        assert!(
+            !drawn.contains(&Band::Fading),
+            "the decay view has not been earned, so it is not on the screen"
+        );
+        assert!(!drawn.contains(&Band::Missing), "and neither has the diagnosis");
+        assert!(drawn.contains(&Band::Waiting), "the inbox needs no rung");
+    }
+
+    #[test]
+    fn it_appears_once_its_feature_arrives_without_being_chosen_again() {
+        let ops = Ops::default()
+            .push(0, OpKind::TodayComposed { bands: vec![Band::Fading, Band::Waiting] })
+            .push(1, OpKind::FeatureEnabled { feature: Feature::DecayView });
+
+        assert_eq!(
+            ops.shape().drawable(&ops.readiness()),
+            vec![Band::Fading, Band::Waiting],
+            "wanting something before it arrives is remembered, not discarded"
+        );
+    }
+
+    #[test]
+    fn the_composer_lists_only_what_has_arrived() {
+        let ops = Ops::default()
+            .push(0, OpKind::TodayComposed { bands: vec![Band::Waiting] })
+            .push(1, OpKind::FeatureEnabled { feature: Feature::DecayView });
+
+        let listed = ops.shape().composable(&ops.readiness());
+        let names: Vec<Band> = listed.iter().map(|(band, _)| *band).collect();
+
+        assert!(names.contains(&Band::Fading), "arrived, so it is offered");
+        assert!(
+            !names.contains(&Band::Missing),
+            "not arrived, so there is no row saying it is unavailable"
+        );
+
+        for (band, wanted) in listed {
+            assert_eq!(wanted, band == Band::Waiting, "{band:?} was wrong");
+        }
+    }
+
+    #[test]
+    fn the_composer_keeps_one_order_whatever_the_reader_chose() {
+        let ops = Ops::default()
+            .push(0, OpKind::TodayComposed { bands: vec![Band::Curiosity, Band::Waiting] });
+
+        let listed: Vec<Band> =
+            ops.shape().composable(&ops.readiness()).iter().map(|(b, _)| *b).collect();
+        let expected: Vec<Band> =
+            DEFAULT_BANDS.iter().copied().filter(|b| needs(*b).is_none()).collect();
+
+        assert_eq!(
+            listed, expected,
+            "a list that reorders itself as you switch things off is unusable"
+        );
+    }
+}
