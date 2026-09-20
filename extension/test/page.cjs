@@ -60,6 +60,17 @@ class El {
     // engine's judgement about whether focus arrived by keyboard; here the
     // test sets it, which is the only part the code under test can see.
     this.focusVisible = false;
+    this.className = "";
+    this.hidden = false;
+    this.attributes = {};
+  }
+
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
+
+  getAttribute(name) {
+    return this.attributes[name] ?? null;
   }
 
   get isConnected() {
@@ -76,6 +87,21 @@ class El {
 
   append(...kids) {
     for (const kid of kids) this.appendChild(kid);
+  }
+
+  /**
+   * A shadow root, faked as a plain child that holds the rest.
+   *
+   * The pill uses one and the toast does not - inline styles lose to a page
+   * rule with `!important`, which a control that sits on every page for a
+   * whole visit cannot afford. This fake gives no isolation at all, which is
+   * fine: what is under test is what gets built and what it does, and the
+   * isolation is the browser part.
+   */
+  attachShadow() {
+    const root = new El("#shadow");
+    this.shadow = root;
+    return this.appendChild(root);
   }
 
   remove() {
@@ -200,6 +226,8 @@ function load({ reduced = false, reply = { ok: true } } = {}) {
   const sandbox = {
     document: root,
     window,
+    // The pill asks for the hostname when a reader hides it on one site.
+    location: { href: "https://example.test/an-article", hostname: "example.test" },
     chrome,
     setTimeout: (fn, ms) => clock.set(fn, ms),
     clearTimeout: (token) => clock.clear(token),
@@ -503,6 +531,187 @@ async function laterTests() {
     check("and no runtime claimed either", save && save.extracted.seconds === null);
     check("the link text is the title",
       save && save.extracted.title === "A lecture on priors");
+  }
+
+  // ---- the button on the page (ADR-0079) ----
+  //
+  // Every other way in is invisible until you already know it is there: three
+  // shortcuts nobody was told about, a context menu behind a right-click, and
+  // a bubble that only exists while text is selected. This is the one visible
+  // affordance, which is also what makes it the one that has to be quiet.
+
+  const pillOn = { ok: true, capture: null, pill: { on: true, here: false, hidden: [], host: "example.test" } };
+
+  /** The bar inside the pill, wherever the fake put it. */
+  const pillEl = () => root.all().find((e) => e.id === "__constellation_pill") ?? null;
+  const inPill = (cls) =>
+    (pillEl()?.all() ?? []).filter((e) => String(e.className ?? "").includes(cls));
+
+  {
+    const page = load({ reply: pillOn });
+    await page.readPill();
+    page.drawPill();
+
+    check("a page gets the button", pillEl() !== null);
+    check(
+      "and it says what it does",
+      (inPill("keep")[0]?.innerHTML ?? "").includes("Save this page"),
+      inPill("keep")[0]?.innerHTML,
+    );
+    check(
+      "to a screen reader as well",
+      inPill("keep")[0]?.getAttribute("aria-label") === "Save this page",
+    );
+
+    // **Never a count.** This is in front of the reader on every page they
+    // open, and a number there that can be fallen behind on is a nag forty
+    // times a day - the same rule the home screen widget is held to.
+    //
+    // Only the words a reader sees: the stylesheet is full of radii and font
+    // sizes, and sweeping those in would make this assert nothing.
+    const labels = [
+      ...inPill("keep").map((e) => (e.innerHTML ?? "").replace(/<[^>]*>/g, "")),
+      ...(inPill("menu")[0]?.children ?? []).map((e) => e.textContent ?? ""),
+    ].join(" ");
+    check("and never a number", !/[0-9]/.test(labels), labels);
+
+    // One click, not click-to-expand-then-click, which would be a press worse
+    // than the toolbar icon it exists to beat. The extractor is replaced: what
+    // is under test is the wiring from the button to the worker, and page
+    // extraction has `extract` and `duration.cjs` of its own.
+    page.extractor = async () => ({
+      extract: async () => ({
+        title: "An article",
+        url: "https://example.test/an-article",
+        kind: "article",
+        text: "words",
+        words: 500,
+        seconds: null,
+        contentHash: "hash-1",
+      }),
+    });
+    inPill("keep")[0].fire("click");
+    await settle();
+    await settle();
+    check("one click saves the page", sent.some((m) => m.cmd === "save"));
+  }
+
+  {
+    // A page already kept says so, and pressing it writes nothing.
+    const page = load({
+      reply: { ok: true, capture: "cap-9", pill: { on: true, here: false, hidden: [] } },
+    });
+    await page.readPill();
+    page.drawPill();
+
+    check("a page already kept says so", (inPill("keep")[0]?.innerHTML ?? "").includes("Saved"));
+
+    // The extractor has to work here, or this passes for the wrong reason: a
+    // click that reached `capturePage` would fail on the dynamic import and
+    // send nothing, which looks exactly like a button that was never wired.
+    // Found by mutation, 20 Sep 2026.
+    page.extractor = async () => ({
+      extract: async () => ({
+        title: "An article",
+        url: "https://example.test/an-article",
+        kind: "article",
+        text: "words",
+        words: 500,
+        seconds: null,
+        contentHash: "hash-1",
+      }),
+    });
+    inPill("keep")[0].fire("click");
+    await settle();
+    await settle();
+    check(
+      "and pressing it saves nothing a second time",
+      !sent.some((m) => m.cmd === "save"),
+    );
+  }
+
+  {
+    // The two escapes, which are the whole reason this may be on by default.
+    const page = load({ reply: pillOn });
+    await page.readPill();
+    page.drawPill();
+
+    const menu = inPill("menu")[0];
+    const items = menu.children.filter((e) => e.tagName === "BUTTON");
+    check("it offers a way out", items.length === 3);
+    check("starting with later", items[0].textContent.includes("later"));
+
+    items[1].fire("click");
+    await settle();
+    const hid = sent.find((m) => m.cmd === "pillSet" && m.hideHost);
+    check("hiding it on one site names that site", hid?.hideHost === "example.test");
+    check("and takes it off this page at once", pillEl() === null);
+  }
+
+  {
+    const page = load({ reply: pillOn });
+    await page.readPill();
+    page.drawPill();
+
+    const items = inPill("menu")[0].children.filter((e) => e.tagName === "BUTTON");
+    items[2].fire("click");
+    await settle();
+    check(
+      "turning it off everywhere says so once",
+      sent.some((m) => m.cmd === "pillSet" && m.on === false),
+    );
+  }
+
+  {
+    // Off, and hidden here, are different reasons for the same absence.
+    const page = load({
+      reply: { ok: true, capture: null, pill: { on: false, here: false, hidden: [] } },
+    });
+    await page.readPill();
+    page.drawPill();
+    check("a reader who turned it off gets no button", pillEl() === null);
+  }
+
+  {
+    const page = load({
+      reply: { ok: true, capture: null, pill: { on: true, here: true, hidden: ["example.test"] } },
+    });
+    await page.readPill();
+    page.drawPill();
+    check("nor does a site they hid it on", pillEl() === null);
+  }
+
+  {
+    // One control at a time: a reader mid-selection is deciding about the
+    // passage, not about the page.
+    const page = load({ reply: pillOn });
+    await page.readPill();
+    page.drawPill();
+    check("it is there to begin with", pillEl() !== null);
+
+    selection = selecting("a passage long enough to mean it");
+    root.fire("selectionchange");
+    check("a selection takes it away", pillEl() === null);
+
+    selection = selecting("");
+    root.fire("selectionchange");
+    check("and letting go brings it back", pillEl() !== null);
+  }
+
+  {
+    // Reduce Motion drops the travel and nothing else: the same control, the
+    // same words, the same one click.
+    const page = load({ reduced: true, reply: pillOn });
+    await page.readPill();
+    page.drawPill();
+
+    const css = (pillEl().all().find((e) => e.tagName === "STYLE")?.textContent) ?? "";
+    check("under Reduce Motion it is still there", pillEl() !== null);
+    check("with nothing to transition", !css.includes("cubic-bezier"), css.slice(0, 80));
+    check(
+      "and the words are unchanged",
+      (inPill("keep")[0]?.innerHTML ?? "").includes("Save this page"),
+    );
   }
 
   console.log(failures ? `\n${failures} of ${checks} FAILED` : `\n${checks} checks\n\nALL PASS`);

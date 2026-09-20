@@ -1387,9 +1387,71 @@ async function openSetup() {
   renderArrived().catch((error) => {
     $("arrived-note").textContent = `Could not read that: ${error.message}`;
   });
+  renderPill().catch((error) => {
+    $("pill-note").textContent = `Could not read that: ${error.message}`;
+  });
   $("setup").hidden = false;
   document.addEventListener("keydown", onSetupKey);
   $("setup-close").focus();
+}
+
+// ---- the button on the page (ADR-0079) ----
+//
+// The pill can be turned off from the page itself, which means it has to be
+// turnable back on from somewhere that is not the page - otherwise the last
+// thing a reader pressed was a one-way door out of the only visible way into
+// the product.
+//
+// **Not an op.** Where a button sits is a fact about one browser on one
+// machine: the phone has no page to put it on, and a log that filled with
+// window furniture would stop being a log anybody reads. It lives in the
+// worker storage beside the phone key.
+
+async function renderPill() {
+  const choices = $("pill-choices");
+  const note = $("pill-note");
+  const sites = $("pill-sites");
+  choices.replaceChildren();
+  sites.replaceChildren();
+
+  const state = await ask("pill");
+  if (state?.error) {
+    note.textContent = state.error;
+    return;
+  }
+
+  const set = async (on) => {
+    await ask("pillSet", { on });
+    await renderPill();
+  };
+
+  choice(choices, "on", "Show it", "", state.on === true, () => set(true));
+  choice(choices, "off", "Hide it", "", state.on === false, () => set(false));
+
+  const hidden = state.hidden ?? [];
+  if (!state.on) {
+    note.textContent =
+      "Off everywhere. Every other way in still works: Alt+S, the right-click " +
+      "menu, and selecting text.";
+    return;
+  }
+
+  if (hidden.length === 0) {
+    note.textContent =
+      "A small button at the bottom of every page, which saves what you are " +
+      "reading. It never shows a count.";
+    return;
+  }
+
+  note.textContent =
+    `Hidden on ${plural(hidden.length, "site", "sites")}: ${hidden.join(", ")}.`;
+  sites.appendChild(
+    pill("Show it on those sites again", async (button) => {
+      button.disabled = true;
+      for (const host of hidden) await ask("pillSet", { showHost: host });
+      await renderPill();
+    })
+  );
 }
 
 // ---- what arrived, and turning on the rest (ADR-0071) ----

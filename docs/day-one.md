@@ -45,6 +45,7 @@ map was already there finds the row saying they turned it on themselves.
 | Right-click a selection | Send selection to brain · Remind me about this… |
 | Right-click a **link** | Keep this link for later — filed from the address alone, without opening it |
 | Right-click a **video** | Watch later — keeps the page, not the stream |
+| **A button on the page** | Bottom-left, on every page, on by default. One press saves what you are reading; `...` offers *later*, *hide on this site* and *off everywhere*. It never shows a count |
 | Select any text | A bubble: send it, or mark it **Important · Confusing · Already know** |
 | After any save | **Later**, offering three instants that each say the time they set |
 | The toolbar icon | Today · Map · Library, the review session, a concept's workings, and everything above |

@@ -303,6 +303,7 @@ const REPLIES = {
   routine: { days: [], hour: 19, minutes: 25 },
   checkIn: { said: null, plan: [] },
   phone: { paired: false },
+  pill: { on: true, hidden: [], here: false, host: "" },
   enableEverything: { ok: true, turned: 2 },
 };
 
@@ -352,6 +353,7 @@ for (const name of [
   "renderInbox",
   "renderMap",
   "renderArrived",
+  "renderPill",
   "renderSetup",
 ]) {
   check(`${name} is defined`, typeof page.sandbox[name] === "function");
@@ -447,6 +449,61 @@ async function ladderTests() {
     page.byId.get("arrived-note").textContent === "Nothing has been held back.",
   );
   check("and offered no button", page.byId.get("arrived-choices").children.length === 0);
+
+  // ---- the button on the page (ADR-0079) ----
+  //
+  // It can be turned off from the page, so it has to be turnable back on from
+  // somewhere that is not the page - otherwise the last thing a reader pressed
+  // was a one-way door out of the only visible way into the product.
+
+  {
+    await page.sandbox.renderPill();
+    const choices = page.byId.get("pill-choices");
+    check("the switch offers both states", choices.children.length === 2);
+    check("and says which it is on", choices.children[0].getAttribute("aria-checked") === "true");
+    check(
+      "the note says what it is without promising a count",
+      page.byId.get("pill-note").textContent.includes("never shows a count"),
+    );
+  }
+
+  {
+    REPLIES.pill = { on: false, hidden: [], here: false, host: "" };
+    await page.sandbox.renderPill();
+    check(
+      "a reader who turned it off is told the other ways in still work",
+      page.byId.get("pill-note").textContent.includes("Alt+S"),
+    );
+    check(
+      "and can turn it back on",
+      page.byId.get("pill-choices").children[0].getAttribute("aria-checked") === "false",
+    );
+
+    page.byId.get("pill-choices").children[0].click();
+    await new Promise((r) => setImmediate(r));
+    check(
+      "which says so once",
+      page.sent.some((m) => m.cmd === "pillSet" && m.on === true),
+    );
+  }
+
+  {
+    REPLIES.pill = { on: true, hidden: ["mail.example.test", "bank.example.test"], here: false, host: "" };
+    await page.sandbox.renderPill();
+    check(
+      "sites it was hidden on are named, not counted at",
+      page.byId.get("pill-note").textContent.includes("mail.example.test"),
+    );
+
+    const sites = page.byId.get("pill-sites");
+    check("and can be undone in one press", sites.children.length === 1);
+    sites.children[0].click();
+    await new Promise((r) => setImmediate(r));
+    check(
+      "which names each site it is unhiding",
+      page.sent.filter((m) => m.cmd === "pillSet" && m.showHost).length === 2,
+    );
+  }
 
   console.log(failures ? `\n${failures} of ${checks} FAILED` : `\n${checks} checks\n\nALL PASS`);
   process.exit(failures ? 1 : 0);

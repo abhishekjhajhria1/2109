@@ -11,6 +11,7 @@
 
 const TOAST_ID = "__constellation_toast";
 const BUTTON_ID = "__constellation_selection_button";
+const PILL_ID = "__constellation_pill";
 
 /** Loaded lazily so the extractor's cost is paid only by pages that get saved. */
 async function extractor() {
@@ -806,7 +807,12 @@ function paint(anchor, means) {
  */
 async function paintSaved() {
   try {
-    const { capture } = await ask({ cmd: "savedHere", url: location.href });
+    // One question for both jobs: whether this page is kept, and whether the
+    // button belongs here. See `savedHere` in the worker.
+    const answer = await readPill();
+    drawPill();
+
+    const capture = answer?.capture;
     if (!capture) return;
     const marks = await ask({ cmd: "highlights", capture });
     if (!Array.isArray(marks)) return;
@@ -814,6 +820,202 @@ async function paintSaved() {
   } catch {
     // Never let this break a page. Nothing the reader asked for is happening.
   }
+}
+
+// ---- the button on the page (ADR-0079) ----
+//
+// Every other way into this product is invisible until you already know it is
+// there: three keyboard shortcuts nobody was told about, a context menu that
+// needs a right-click first, and a bubble that only exists while text is
+// selected. The toolbar icon is the one visible door, and it costs a click and
+// a popup to reach a button that saves the page.
+//
+// So: one small control, on the page, that saves what you are reading.
+//
+// ## Why it sits opposite the confirmation
+//
+// Every third site puts a chat bubble in the bottom-right, and the toast is
+// already there. The thing you press and the thing that answers must not share
+// a corner, or pressing it makes it vanish under its own reply.
+//
+// ## Why this one gets a shadow root and the toast does not
+//
+// The rest of this file repeats popup.css by hand in inline styles, which is
+// the right trade for something that lives 2.4 seconds. **Inline styles lose
+// to `!important`**, and a rule like `button { font-size: 24px !important }`
+// is ordinary on the web. A toast can afford to look wrong somewhere for two
+// seconds; a control that sits on every page for a whole visit cannot, so this
+// one is isolated where page CSS cannot reach it at all.
+//
+// ## What it will never show
+//
+// **A count.** Not what is due, not what is waiting, not a badge. This is in
+// front of the reader on every page they open, and a number there that can be
+// fallen behind on is a nag forty times a day - the same rule the home screen
+// widget is held to, for the same reason.
+
+/** The product mark: three stars and the line between two of them. */
+const MARK =
+  '<circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="7" r="1.6"/>' +
+  '<circle cx="18.5" cy="14" r="1.6"/><path d="M7.4 15.9 10.8 8.4"/>';
+
+/** What the worker said about this page. Null until it has been asked. */
+let pillState = null;
+
+function hidePill() {
+  document.getElementById(PILL_ID)?.remove();
+}
+
+/** Asks the worker what this page is, and whether the button belongs here. */
+async function readPill() {
+  try {
+    const answer = await ask({ cmd: "savedHere", url: location.href });
+    pillState = {
+      ...(answer?.pill ?? { on: false, here: false }),
+      capture: answer?.capture ?? null,
+    };
+    return answer;
+  } catch {
+    pillState = null;
+    return null;
+  }
+}
+
+/**
+ * Draws it, or removes it where it is not wanted.
+ *
+ * Idempotent, because it is redrawn after a save: the label is the whole of
+ * this control state, and it has to change from *Save this page* to *Saved*.
+ */
+function drawPill() {
+  hidePill();
+  if (!pillState?.on || pillState.here) return;
+  if (!document.documentElement) return;
+
+  const s = skin();
+  const still = stillness();
+  const saved = Boolean(pillState.capture);
+
+  const host = document.createElement("div");
+  host.id = PILL_ID;
+  Object.assign(host.style, {
+    position: "fixed",
+    left: "18px",
+    bottom: "18px",
+    // One below the toast, so a confirmation is never covered by the thing
+    // that caused it.
+    zIndex: "2147483646",
+  });
+
+  // Open rather than closed: a closed root hides nothing from a page that can
+  // already see the host, and would hide this from a debugger and a harness
+  // for no gain.
+  const root = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
+
+  const style = document.createElement("style");
+  style.textContent = [
+    ":host { all: initial; }",
+    "* { box-sizing: border-box; margin: 0; font-family: " + SANS + "; }",
+    ".bar { display: flex; align-items: center; gap: 2px; padding: 4px;",
+    "  border-radius: 999px; background: " + s.glass + ";",
+    "  border: 1px solid " + s.edge + "; box-shadow: " + s.lift + ";",
+    "  backdrop-filter: blur(22px) saturate(180%);",
+    "  -webkit-backdrop-filter: blur(22px) saturate(180%);",
+    "  opacity: .55;",
+    "  transition: " + (still ? "none" : "opacity 140ms cubic-bezier(.32,.72,0,1)") + "; }",
+    ".bar:hover, .bar:focus-within { opacity: 1; }",
+    "button { display: flex; align-items: center; gap: 8px; border: 0;",
+    "  background: transparent; cursor: pointer; color: " + s.ink + ";",
+    "  font: 500 13px " + SANS + "; padding: 7px 12px;",
+    "  border-radius: 999px; white-space: nowrap; }",
+    "button:hover { background: " + s.edge + "; }",
+    "button:focus-visible { outline: 2px solid " + s.seen + "; outline-offset: 2px; }",
+    ".word { max-width: 0; overflow: hidden; opacity: 0;",
+    "  transition: " + (still ? "none" : "max-width 180ms cubic-bezier(.32,.72,0,1), opacity 140ms") + "; }",
+    ".bar:hover .word, .bar:focus-within .word { max-width: 150px; opacity: 1; }",
+    ".more { padding: 7px 10px; color: " + s.soft + "; font-size: 15px; line-height: 1; }",
+    "svg { width: 16px; height: 16px; display: block; flex: none; fill: none;",
+    "  stroke: currentColor; stroke-width: 2; stroke-linecap: round;",
+    "  stroke-linejoin: round; }",
+    ".menu { position: fixed; bottom: 66px; left: 18px; min-width: 210px;",
+    "  padding: 5px; border-radius: 14px; background: " + s.glass + ";",
+    "  border: 1px solid " + s.edge + "; box-shadow: " + s.lift + ";",
+    "  backdrop-filter: blur(22px) saturate(180%);",
+    "  -webkit-backdrop-filter: blur(22px) saturate(180%); }",
+    ".menu button { width: 100%; justify-content: flex-start; border-radius: 10px;",
+    "  font-weight: 400; font-size: 12.5px; color: " + s.soft + "; }",
+    ".menu button:hover { color: " + s.ink + "; }",
+    "[hidden] { display: none !important; }",
+  ].join("\n");
+  root.appendChild(style);
+
+  const bar = document.createElement("div");
+  bar.className = "bar";
+
+  // **One click saves.** Not click-to-expand-then-click, which would be one
+  // press worse than the toolbar icon this exists to beat. The mark is always
+  // there; the word arrives under the pointer.
+  const keep = document.createElement("button");
+  keep.type = "button";
+  keep.className = "keep";
+  keep.setAttribute("aria-label", saved ? "Already saved" : "Save this page");
+  keep.innerHTML =
+    "<svg viewBox=\"0 0 24 24\">" + (saved ? GLYPH.saved : MARK) + "</svg>" +
+    "<span class=\"word\">" + (saved ? "Saved" : "Save this page") + "</span>";
+
+  if (!saved) {
+    keep.addEventListener("click", async () => {
+      await capturePage();
+      // Asked again rather than assumed: a save that found a duplicate wrote
+      // nothing, and the pill has to say what is true either way.
+      await readPill();
+      drawPill();
+    });
+  }
+
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "more";
+  more.setAttribute("aria-label", "More ways to keep this");
+  more.setAttribute("aria-expanded", "false");
+  more.textContent = "⋯";
+
+  const menu = document.createElement("div");
+  menu.className = "menu";
+  menu.hidden = true;
+
+  const item = (label, onPick) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", onPick);
+    menu.appendChild(button);
+    return button;
+  };
+
+  // **Both escapes, and they are the reason this may be on by default.** A
+  // control that cannot be dismissed is not a convenience.
+  item("Bring it back later", async () => {
+    menu.hidden = true;
+    await remindHere();
+  });
+  item("Hide it on this site", async () => {
+    await ask({ cmd: "pillSet", hideHost: location.hostname });
+    hidePill();
+  });
+  item("Turn it off everywhere", async () => {
+    await ask({ cmd: "pillSet", on: false });
+    hidePill();
+  });
+
+  more.addEventListener("click", () => {
+    menu.hidden = !menu.hidden;
+    more.setAttribute("aria-expanded", String(!menu.hidden));
+  });
+
+  bar.append(keep, more);
+  root.append(bar, menu);
+  document.documentElement.appendChild(host);
 }
 
 // ---- the selection bubble ----
@@ -968,6 +1170,15 @@ document.addEventListener("selectionchange", () => {
 });
 
 document.addEventListener("scroll", hideButton, { passive: true });
+
+// **One control at a time.** The bubble offers sending the passage and the
+// pill offers saving the page, inches apart, and a reader mid-selection is
+// deciding about the passage. The pill comes back when the selection goes.
+document.addEventListener("selectionchange", () => {
+  const selected = String(window.getSelection() ?? "").trim().length >= 12;
+  if (selected) hidePill();
+  else if (!document.getElementById(PILL_ID)) drawPill();
+});
 
 // ---- messages from the service worker ----
 

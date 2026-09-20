@@ -297,6 +297,38 @@ async function considerSpeaking() {
 // companion's half is the opposite case - a nudge is measured in hours - which
 // is why it keeps its single repeating alarm.
 
+// ---- the button on the page (ADR-0079) ----
+//
+// On by default. A control nobody can find is the problem this exists to fix,
+// and shipping it off by default would reproduce that problem exactly - which
+// is the same argument the ladder makes about volunteering a feature.
+//
+// Two escapes, because on-by-default is only defensible with them: one site,
+// or everywhere. Both are kept here rather than in the log; see `pillSet`.
+
+async function pillState(url) {
+  const held = (await getMeta("pill")) ?? {};
+  const hidden = held.hidden ?? [];
+
+  let host = "";
+  try {
+    host = url ? new URL(url).hostname : "";
+  } catch {
+    // A page with an address this cannot parse gets the button anyway. The
+    // alternative is a control that vanishes on exactly the odd pages where
+    // the reader is most likely to wonder where it went.
+  }
+
+  return {
+    // `!== false` rather than `=== true`: a reader who has never touched this
+    // has no stored value, and the default is on.
+    on: held.on !== false,
+    hidden,
+    here: host !== "" && hidden.includes(host),
+    host,
+  };
+}
+
 const REMINDER_PREFIX = "reminder-";
 
 /** The alarm name for a capture, and the capture id back out of one. */
@@ -1053,7 +1085,13 @@ const handlers = {
    * content script asks this on load; a `null` means it does nothing at all.
    */
   async savedHere({ url }) {
-    if (!url) return { capture: null };
+    // **Both answers in one round trip**, deliberately. This runs on every page
+    // the reader opens, and the content script needs two things from it: has
+    // this page been kept, and may the pill be drawn here. Two messages would
+    // be two wake-ups of a worker that is dead most of the time.
+    const pill = await pillState(url);
+    if (!url) return { capture: null, pill };
+
     const brain = await wake();
     const library = JSON.parse(brain.library());
     const all = [
@@ -1062,7 +1100,40 @@ const handlers = {
       ...(library.archived ?? []),
     ];
     const found = all.find((item) => item.url === url);
-    return { capture: found?.id ?? null };
+    return { capture: found?.id ?? null, pill };
+  },
+
+  /**
+   * Turns the page button off, here or everywhere.
+   *
+   * **Not an op, and this is the line rather than an oversight.** Where a
+   * button sits is a fact about one browser on one machine, not about the
+   * reader: the phone has no page to put it on, and a log that filled with
+   * window furniture would stop being a log anybody reads. The same argument
+   * `notToday` makes about waving a row away for an afternoon.
+   *
+   * So it lives in this worker's own storage, beside the phone's key and the
+   * companion's "already spoke today" flag, and it does not cross to the
+   * phone - which is correct, because there is nothing there for it to mean.
+   */
+  async pillSet({ on, hideHost, showHost }) {
+    const held = (await getMeta("pill")) ?? {};
+    const hidden = new Set(held.hidden ?? []);
+
+    if (hideHost) hidden.add(hideHost);
+    if (showHost) hidden.delete(showHost);
+
+    const next = {
+      on: typeof on === "boolean" ? on : held.on !== false,
+      hidden: [...hidden].sort(),
+    };
+    await setMeta("pill", next);
+    return next;
+  },
+
+  /** What the page button is set to, for the screen that draws the switch. */
+  async pill() {
+    return pillState(null);
   },
 
   /** Every passage marked in one saved thing, oldest first. */

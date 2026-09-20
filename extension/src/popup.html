@@ -274,6 +274,19 @@
             <p class="sub" id="phone-note">&nbsp;</p>
           </section>
 
+          <!-- ── The button on the page (ADR-0079) ────────────────────────
+               Turning it off from the page has to be undoable from somewhere,
+               or "Turn it off everywhere" is a one-way door - and a reader who
+               pressed it on a whim would have no way back to the only visible
+               way into the product. This is that somewhere. -->
+          <section class="part">
+            <span class="label">A button on the page</span>
+            <div class="choices" id="pill-choices" role="radiogroup"
+                 aria-label="A button on the page"></div>
+            <p class="sub" id="pill-note">&nbsp;</p>
+            <div class="choices" id="pill-sites"></div>
+          </section>
+
           <!-- ── What arrived, and a way to stop waiting (ADR-0071) ───────
                A system that decides what you can see owes you the list.
                Progressive disclosure without this is indistinguishable from a

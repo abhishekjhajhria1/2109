@@ -27,7 +27,7 @@ is waiting.
 |---|---|
 | `manifest.json` | MV3 manifest. Note the `wasm-unsafe-eval` CSP — without it the worker cannot instantiate the core. |
 | `src/background.js` | The service worker. The only context that talks to the core. |
-| `src/content.js` | Runs in the page: extraction, the selection button, the toast. |
+| `src/content.js` | Runs in the page: extraction, the selection button, the toast, and the button on the page (ADR-0079) — the only one of the four with a shadow root, because it is the only one that outlives a couple of seconds. |
 | `src/popup.html/css/js` | Today, Map and Library, plus the glass navbar, and the two modes that cover them: Review and Workings. |
 | `src/todo.html/css/js` | What is waiting on you (ADR-0068): fading, asked for, due, left a while. Opened by clicking a companion notification; every row offers Open, Tomorrow, Done and Not today, and none is louder. |
 | `src/fading.html/css/js` | What is fading, opened by clicking a companion notification. Reuses `popup.css` for tokens and type; adds only the blocks a full tab needs. |
