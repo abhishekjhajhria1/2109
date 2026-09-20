@@ -49,6 +49,14 @@
     "save-page": {
       "suggested_key": { "default": "Alt+S" },
       "description": "Save this page"
+    },
+    "save-selection": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Send the selection to your brain"
+    },
+    "remind-me": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "Bring this back later"
     }
   },
 
@@ -58,7 +66,7 @@
 
   "web_accessible_resources": [
     {
-      "resources": ["src/lib/extract.js"],
+      "resources": ["src/lib/extract.js", "src/lib/when.js"],
       "matches": ["<all_urls>"]
     }
   ]

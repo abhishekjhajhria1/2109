@@ -87,13 +87,37 @@ function findTitle(doc) {
   return (meta || heading || doc.title || "Untitled").trim();
 }
 
-/** Whether this looks like a video page rather than an article. */
-function detectKind(url, doc) {
+/**
+ * What an address alone says a thing is.
+ *
+ * Split out from [detectKind] so a **link** can be filed without being opened.
+ * Right-clicking a lecture in a feed and choosing "Watch later" is the single
+ * most common way a video is kept, and until this existed the only way to keep
+ * one was to load it first - which is the opposite of watching it later.
+ *
+ * It answers `null` rather than `"article"` where the address says nothing.
+ * A caller with a document can go on and read it; a caller with only a link
+ * has to file it as a bookmark, and those are different answers.
+ */
+export function kindOfUrl(href) {
+  let url;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
   const host = url.hostname.replace(/^www\./, "");
   if (host === "youtube.com" || host === "youtu.be" || host === "vimeo.com") {
     return "video";
   }
   if (url.pathname.toLowerCase().endsWith(".pdf")) return "pdf";
+  return null;
+}
+
+/** Whether this looks like a video page rather than an article. */
+function detectKind(url, doc) {
+  const said = kindOfUrl(url.href);
+  if (said) return said;
   if (doc.querySelector("video") && score(findBody(doc)) < 150) return "video";
   return "article";
 }

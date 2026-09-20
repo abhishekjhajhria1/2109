@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  The same App Group as Runner.entitlements, and it must be character for
+	  character identical. See the note there: a mismatch is silent.
+	-->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.constellation.constellation</string>
+	</array>
+</dict>
+</plist>

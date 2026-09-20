@@ -121,6 +121,31 @@ check("message listener keeps the channel open",
   /onMessage\.addListener\([\s\S]*?return true;/.test(worker.code),
   "without `return true` the channel closes before the async reply and callers get undefined");
 
+// --- every way in reaches something that answers ---
+//
+// A shortcut or a menu item declared in the manifest and unhandled in the
+// worker is the quietest failure this extension can have: the keystroke does
+// nothing, the menu item does nothing, and there is no error anywhere to say
+// why. `save-selection` had a menu item and no shortcut for months.
+
+for (const name of Object.keys(manifest.commands ?? {})) {
+  if (name.startsWith("_execute")) continue;
+  check(`shortcut is handled: ${name}`,
+    new RegExp(`"${name}"`).test(worker.code),
+    "declared in the manifest with nothing in the worker that answers to it");
+}
+
+// And the other direction: a branch in the page that nothing in the worker
+// ever asks for is dead code that reads as a working feature.
+const pageScript = files.find((f) => f.rel === "src/content.js");
+const branches = [...pageScript.code.matchAll(/cmd === "([a-zA-Z]+)"/g)].map((m) => m[1]);
+check("the page has branches to check", branches.length > 0);
+for (const cmd of new Set(branches)) {
+  check(`something asks the page for ${cmd}`,
+    new RegExp(`"${cmd}"`).test(worker.code),
+    "the page answers this and nothing in the worker ever sends it");
+}
+
 // --- permissions are declared for the APIs actually called ---
 //
 // The reverse of the usual audit: an API called without its permission throws,

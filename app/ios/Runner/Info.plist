@@ -51,6 +51,126 @@
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>To receive what you save in your browser, when both are on the same network. Nothing is sent anywhere else.</string>
+	<!-- The microphone, for a thought spoken rather than typed, and for a room
+	     recorded with the phone face down.
+
+	     Asked for at the moment the button is pressed, never at launch: a
+	     microphone permission requested by an app you have not yet asked to
+	     listen is one most people refuse, and rightly.
+
+	     The audio is never kept. A dictated sentence is never written to disk
+	     at all; a recorded room is written to the caches directory, read once,
+	     and deleted the moment the words exist - including when reading it
+	     back fails. ADR-0051: the transcript is the capture. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To turn what you say into words you can keep. The recording is deleted the moment it has been read, and nothing is sent anywhere.</string>
+	<!-- Speech recognition is a separate grant from the microphone, with its
+	     own dialog. Where this phone supports it the recognition runs entirely
+	     on the device and the audio never leaves it; where it does not, the app
+	     says so rather than implying otherwise. -->
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To turn a recording into words, on this phone where it can. What you said is never sent anywhere by us.</string>
+	<!-- Sleep, and only sleep (ADR-0073).
+
+	     Read, never written, and never stored by us: nights are handed to the
+	     core the way the clock is, used to answer one question - did short
+	     nights cost you recall - and dropped. The op log is permanent, exported
+	     and merged onto other devices, so a copy of somebody's sleep history
+	     must never reach it.
+
+	     There is no NSHealthUpdateUsageDescription, deliberately: this app asks
+	     for nothing it could write, so the permission sheet shows no write
+	     toggle at all. -->
+	<key>NSHealthShareUsageDescription</key>
+	<string>To see whether short nights are costing you recall. Sleep is read, never written, never stored by this app, and never sent anywhere.</string>
+	<!-- Recording a room that outlives the screen.
+
+	     The iOS half of ADR-0074. Without this the recording is cut the moment
+	     the app leaves the foreground - no error and no stop, just a
+	     correctly-sized recording of nothing - which is the identical failure
+	     Android produces without a foreground service, reached a different way.
+	     Putting the phone down for a lecture is the main way this gets used.
+
+	     There is no notification to post and none should be: iOS draws its own
+	     orange microphone indicator for as long as the input is live, the
+	     reader cannot turn it off, and this app cannot suppress it. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<!-- The three ways in, on a long press of the icon (ADR-0076).
+
+	     The iOS twin of res/xml/shortcuts.xml: the same three the capture sheet
+	     offers, in the same order and with the same words. Speaking leads
+	     because it is fastest and because it is the thing a phone can do that a
+	     browser cannot. A shortcut that said something different from the sheet
+	     would be a second vocabulary for one feature.
+
+	     The item types are read by Opening.swift and must keep this prefix. -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.constellation.constellation.say</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Say it</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Speak a thought, keep the words</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>mic</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.constellation.constellation.room</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Record the room</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>A lecture, read back afterwards</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>waveform</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.constellation.constellation.write</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Write it</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>A blank page</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>square.and.pencil</string>
+		</dict>
+	</array>
+	<!-- Somewhere a screenshot can be sent.
+
+	     The iOS answer to Android's ACTION_SEND intent filter, and it needs no
+	     extra target: declaring that this app opens images puts it in the share
+	     sheet's app row, and the url arrives at SceneDelegate. That press is
+	     the explicit user action rule 4 in AGENTS.md requires - nothing reads
+	     the screen, nothing runs in the background, and no permission is held.
+
+	     LSHandlerRank is Alternate on purpose. This app is not trying to be the
+	     thing that opens your photographs; it is trying to be one of the places
+	     you can send one. -->
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Image</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.image</string>
+			</array>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+	</array>
+	<!-- No encryption beyond what the OS provides, so every upload does not
+	     stop to ask. TLS from the system's own stack is exempt; this app ships
+	     no cryptography of its own. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

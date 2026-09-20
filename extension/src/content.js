@@ -17,6 +17,17 @@ async function extractor() {
   return import(chrome.runtime.getURL("src/lib/extract.js"));
 }
 
+/**
+ * When "tonight" and the rest are, loaded the same way and for the same reason.
+ *
+ * The core holds no clock and knows nobody's timezone (I-4), so the instant a
+ * reminder names is a question only a surface can answer - and this is the
+ * surface standing on the page the reader is looking at.
+ */
+async function calendar() {
+  return import(chrome.runtime.getURL("src/lib/when.js"));
+}
+
 function ask(message) {
   return chrome.runtime.sendMessage(message);
 }
@@ -119,20 +130,77 @@ const GLYPH = {
   saved: '<path d="M6.5 4.5h11v15l-5.5-4-5.5 4z"/>',
   selection: '<path d="M6 8h12"/><path d="M6 12h12"/><path d="M6 16h7"/>',
   warn: '<path d="M12 7v6"/><circle cx="12" cy="16.6" r="1"/>',
+  video: '<path d="M4.5 6.5h15v11h-15z"/><path d="M10.5 10l4 2-4 2z"/>',
+  later: '<circle cx="12" cy="12" r="7.5"/><path d="M12 8.2V12l2.6 1.6"/>',
 };
 
-// ---- the toast ----
-//
-// It does not say "saved". It says what the thing was and what it will cost to
-// read, because that is the first useful fact about a capture, and it offers a
-// way back out - which is the difference between a control someone trusts and
-// one they hesitate over.
+// ---- what a capture actually costs ----
 
-function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
-  document.getElementById(TOAST_ID)?.remove();
-  const s = skin();
-  const still = stillness();
+/**
+ * How long a thing runs, said the way a person says it.
+ *
+ * `90 sec` rather than `1 min 30 sec`, and `1h 12m` rather than `72 min`,
+ * because the unit a number is given in is itself a claim about the size of
+ * the thing.
+ */
+function runtime(seconds) {
+  if (seconds < 90) return `${seconds} sec`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+}
 
+/**
+ * One sentence about what was just kept, in that thing's own units.
+ *
+ * **A video is not measured in words.** `extract` reads the real runtime off
+ * the page and the op carries it (ADR-0066) - and until this function existed
+ * the confirmation threw it away and described a forty-five minute lecture as
+ * "about 6 min to read", because the words on a video page are its description
+ * and its channel name. The capture was filed correctly and then described
+ * wrongly one line later, which is exactly the class of defect no test fails
+ * and every reader notices.
+ */
+function describe(extracted) {
+  switch (extracted.kind) {
+    case "video":
+      return extracted.seconds
+        ? `Saved - ${runtime(extracted.seconds)} to watch`
+        : "Saved to watch later";
+    case "selection":
+      return `${extracted.words} words from ${extracted.title || "this page"}`;
+    case "bookmark":
+      return "Kept as a bookmark - not much readable text here";
+    case "pdf":
+      return "Saved - a PDF, kept whole";
+    default:
+      return `Saved - about ${Math.max(1, Math.ceil(extracted.words / 220))} min to read`;
+  }
+}
+
+/** Which glyph a kept thing gets, by what kind of thing it is. */
+function glyphFor(kind) {
+  if (kind === "video") return "video";
+  if (kind === "selection") return "selection";
+  return "saved";
+}
+
+/**
+ * The floating glass panel, which two things now sit in.
+ *
+ * Factored out when the when-chooser arrived rather than copied, because the
+ * container carries the one motion rule this file has to get right: **Reduced
+ * Motion loses the travel and nothing else.** The panel still appears, still
+ * says the same thing, and still holds for as long. Making it *faster* would
+ * be the wrong answer - there would be movement, just movement nobody asked
+ * for at a speed nobody can read.
+ *
+ * One id, because only one of these may ever be on a page: a confirmation and
+ * a chooser stacked on each other would be two answers to the same question.
+ */
+function panel(s, still, layout) {
   const el = document.createElement("div");
   el.id = TOAST_ID;
   Object.assign(el.style, {
@@ -140,11 +208,8 @@ function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
     zIndex: "2147483647",
     right: "18px",
     bottom: "18px",
-    maxWidth: "330px",
-    display: "flex",
     alignItems: "center",
     gap: "12px",
-    padding: "12px 14px",
     borderRadius: "16px",
     font: `400 13px/1.4 ${SANS}`,
     color: s.ink,
@@ -153,16 +218,39 @@ function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
     boxShadow: s.lift,
     backdropFilter: "blur(24px) saturate(180%)",
     WebkitBackdropFilter: "blur(24px) saturate(180%)",
-    // Reduced motion loses the travel and nothing else: the toast still
-    // appears, still says the same thing, and still holds for as long. Making
-    // it *faster* would be the wrong answer - there would be movement, just
-    // movement nobody asked for at a speed nobody can read.
     opacity: still ? "1" : "0",
     transform: still ? "none" : "translateY(10px)",
     transition: still
       ? "none"
       : "opacity 160ms cubic-bezier(.32,.72,0,1), transform 160ms cubic-bezier(.32,.72,0,1)",
+    ...layout,
   });
+  return el;
+}
+
+/** Brings a freshly built panel in, or simply leaves it where it already is. */
+function arrive(el, still) {
+  document.documentElement.appendChild(el);
+  if (still) return;
+  requestAnimationFrame(() => {
+    el.style.opacity = "1";
+    el.style.transform = "translateY(0)";
+  });
+}
+
+// ---- the toast ----
+//
+// It does not say "saved". It says what the thing was and what it will cost to
+// read, because that is the first useful fact about a capture, and it offers a
+// way back out - which is the difference between a control someone trusts and
+// one they hesitate over.
+
+function toast({ title, detail, glyph = "saved", tone = "ok", undo = null, later = null }) {
+  document.getElementById(TOAST_ID)?.remove();
+  const s = skin();
+  const still = stillness();
+
+  const el = panel(s, still, { maxWidth: "330px", display: "flex", padding: "12px 14px" });
 
   el.appendChild(tileEl(tone === "ok" ? s.seen : s.cooling, GLYPH[glyph] ?? GLYPH.saved, s.ground));
 
@@ -184,10 +272,11 @@ function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
 
   let dismissAt = 2400;
 
-  if (undo) {
+  /** The quiet text buttons at the end of the row. Two at most. */
+  const quiet = (label) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "Undo";
+    button.textContent = label;
     Object.assign(button.style, {
       flex: "none",
       border: "0",
@@ -200,26 +289,49 @@ function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
     ringed(button, s.seen);
     button.addEventListener("mouseenter", () => (button.style.color = s.ink));
     button.addEventListener("mouseleave", () => (button.style.color = s.soft));
+    return button;
+  };
+
+  const tail = document.createElement("span");
+  Object.assign(tail.style, { flex: "none", display: "flex", gap: "10px" });
+
+  // **Later, offered at the one moment it is obviously wanted.**
+  //
+  // Wanting to come back to something is the commonest thought a person has
+  // about a page, and until this existed the only way to say it was: save,
+  // open the popup, find the row, press the bell. Three surfaces for one
+  // sentence. It is offered here and nowhere louder - no default, no
+  // pre-selection, and it costs nothing to ignore.
+  if (later) {
+    const button = quiet("Later");
+    button.addEventListener("click", () => {
+      clearTimeout(going);
+      askWhen(el, later, s);
+    });
+    tail.appendChild(button);
+    dismissAt = 5000;
+  }
+
+  if (undo) {
+    const button = quiet("Undo");
     button.addEventListener("click", async () => {
       button.disabled = true;
       button.textContent = "Undoing…";
       await undo();
       el.remove();
     });
-    el.appendChild(button);
+    tail.appendChild(button);
     // Long enough to notice the offer, short enough not to sit in the way.
     dismissAt = 5000;
   }
 
-  document.documentElement.appendChild(el);
-  if (!still) {
-    requestAnimationFrame(() => {
-      el.style.opacity = "1";
-      el.style.transform = "translateY(0)";
-    });
-  }
+  if (later || undo) el.appendChild(tail);
 
-  setTimeout(() => {
+  arrive(el, still);
+
+  // Held rather than fired and forgotten: opening the when-chooser has to be
+  // able to stop it, or the panel a reader is reading vanishes mid-choice.
+  const going = setTimeout(() => {
     if (!el.isConnected) return;
     if (still) {
       el.remove();
@@ -231,6 +343,104 @@ function toast({ title, detail, glyph = "saved", tone = "ok", undo = null }) {
     // after the fade rather than during it.
     setTimeout(() => el.remove(), 200);
   }, dismissAt);
+
+  return el;
+}
+
+// ---- later, from the page (ADR-0066) ----
+
+/**
+ * Turns the confirmation into the three instants a reminder can name.
+ *
+ * Every control says the instant it sets rather than a word for it (ADR-0044):
+ * "Tonight" is a different time at four in the afternoon and at eleven at
+ * night, and `whenChoices` already rolls a time that has gone to the next day.
+ * A button labelled only "Tonight" at 11pm would be a button that fires
+ * immediately.
+ *
+ * Nothing here decides anything. The instant is arithmetic on the reader's own
+ * clock; the fact that they asked is an op, and the core settles the rest.
+ */
+async function askWhen(was, capture, s) {
+  const still = stillness();
+  const { whenChoices } = await calendar();
+  if (!was.isConnected) return;
+
+  // A fresh panel rather than the confirmation emptied out: it is a different
+  // thing being said, and reusing the node would carry its layout and its
+  // half-finished fade along with it.
+  was.remove();
+  const el = panel(s, still, { display: "block", maxWidth: "290px", padding: "12px 12px 8px" });
+
+  const heading = document.createElement("div");
+  Object.assign(heading.style, {
+    font: `400 9.5px ${MONO}`,
+    letterSpacing: "0.13em",
+    textTransform: "uppercase",
+    color: s.faint,
+    padding: "0 2px 8px",
+  });
+  heading.textContent = "Bring this back";
+  el.appendChild(heading);
+
+  for (const choice of whenChoices()) {
+    const row = document.createElement("button");
+    row.type = "button";
+    Object.assign(row.style, {
+      display: "flex",
+      width: "100%",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: "12px",
+      border: "0",
+      background: "transparent",
+      color: s.ink,
+      font: `500 13px ${SANS}`,
+      textAlign: "left",
+      padding: "8px 8px",
+      borderRadius: "10px",
+      cursor: "pointer",
+      transition: still ? "none" : "background 120ms cubic-bezier(.32,.72,0,1)",
+    });
+    ringed(row, s.seen);
+    row.addEventListener("mouseenter", () => (row.style.background = s.edge));
+    row.addEventListener("mouseleave", () => (row.style.background = "transparent"));
+
+    const label = document.createElement("span");
+    label.textContent = choice.label;
+
+    // The instant, beside the word rather than behind a tooltip. This is the
+    // whole of ADR-0044 in one element.
+    const says = document.createElement("span");
+    Object.assign(says.style, { font: `400 11px ${SANS}`, color: s.soft, flex: "none" });
+    says.textContent = choice.says;
+
+    row.append(label, says);
+
+    row.addEventListener("click", async () => {
+      el.remove();
+      const result = await ask({
+        cmd: "setReminder",
+        capture,
+        atMs: choice.when.getTime(),
+      });
+      if (result?.error) {
+        toast({ title: "Could not set that", detail: result.error, glyph: "warn", tone: "error" });
+        return;
+      }
+      toast({
+        title: `Back to this ${choice.says}`,
+        detail: "It will wait in your library until then",
+        glyph: "later",
+        undo: async () => {
+          await ask({ cmd: "clearReminder", capture });
+        },
+      });
+    });
+    el.appendChild(row);
+  }
+
+  arrive(el, still);
 }
 
 /**
@@ -275,14 +485,12 @@ async function capturePage() {
       return;
     }
 
-    const minutes = Math.max(1, Math.ceil(extracted.words / 220));
     toast({
       title: extracted.title || "Saved to your brain",
-      detail:
-        extracted.kind === "bookmark"
-          ? "Kept as a bookmark - not much readable text here"
-          : `Saved - about ${minutes} min to read`,
+      detail: describe(extracted),
+      glyph: glyphFor(extracted.kind),
       undo: undoing(result.capture),
+      later: result.capture,
     });
   } catch (error) {
     console.error("[constellation]", error);
@@ -316,13 +524,99 @@ async function captureSelection() {
 
     toast({
       title: "Passage saved",
-      detail: `${extracted.words} words from ${extracted.title || "this page"}`,
+      detail: describe(extracted),
       glyph: "selection",
       undo: undoing(result.capture),
+      later: result.capture,
     });
   } catch (error) {
     console.error("[constellation]", error);
     toast({ title: "Could not save that", detail: error.message, glyph: "warn", tone: "error" });
+  }
+}
+
+/**
+ * Keeps a link without opening it.
+ *
+ * The way a lecture is actually kept: you are looking at a feed, a search
+ * result, a reading list, and the thing you want is one of twenty links on the
+ * page. Loading it to save it is the opposite of watching it later - it costs
+ * the bandwidth, the autoplay and the attention the whole gesture was avoiding.
+ *
+ * There is no document to read, so there is no body, no word count and no
+ * runtime: `kindOfUrl` answers from the address alone and anything it cannot
+ * name is a bookmark. The hash is of the address, which is what `extract`
+ * already falls back to for a page with no text, so a link kept twice is
+ * recognised as the same thing.
+ */
+async function captureLink(href, text) {
+  try {
+    const { kindOfUrl, hash } = await extractor();
+    const kind = kindOfUrl(href) ?? "bookmark";
+    const title = (text || "").trim() || new URL(href).hostname.replace(/^www\./, "");
+
+    const extracted = {
+      title,
+      url: href,
+      kind,
+      text: "",
+      words: 0,
+      seconds: null,
+      contentHash: await hash(href),
+    };
+
+    const result = await ask({ cmd: "save", extracted });
+    if (result?.error) throw new Error(result.error);
+
+    if (result.already) {
+      toast({
+        title: "Already in your brain",
+        detail: `Kept as “${result.already.title}” - nothing new was written`,
+        glyph: glyphFor(kind),
+      });
+      return;
+    }
+
+    toast({
+      title,
+      detail: kind === "video" ? "Kept to watch later" : "Kept to open later",
+      glyph: glyphFor(kind),
+      undo: undoing(result.capture),
+      later: result.capture,
+    });
+  } catch (error) {
+    console.error("[constellation]", error);
+    toast({ title: "Could not keep that link", detail: error.message, glyph: "warn", tone: "error" });
+  }
+}
+
+/**
+ * "Not now" - said about the page in front of the reader, in one gesture.
+ *
+ * A reminder names a capture and never a bare url, deliberately: reminding
+ * somebody about a page they never saved would put that page's address and
+ * title into the log through a second door, and the capture flow is the only
+ * one (see `ReminderSet` in `op.rs`). So this saves first and asks second, and
+ * a page already saved is found by its hash rather than saved twice.
+ */
+async function remindHere() {
+  try {
+    const { extract } = await extractor();
+    const extracted = await extract(document, location.href);
+    if (extracted.words < 20 && extracted.kind === "article") extracted.kind = "bookmark";
+
+    const result = await ask({ cmd: "save", extracted });
+    if (result?.error) throw new Error(result.error);
+
+    const el = toast({
+      title: extracted.title || "This page",
+      detail: describe(extracted),
+      glyph: glyphFor(extracted.kind),
+    });
+    await askWhen(el, result.capture, skin());
+  } catch (error) {
+    console.error("[constellation]", error);
+    toast({ title: "Could not do that", detail: error.message, glyph: "warn", tone: "error" });
   }
 }
 
@@ -680,6 +974,8 @@ document.addEventListener("scroll", hideButton, { passive: true });
 chrome.runtime.onMessage.addListener((message) => {
   if (message?.cmd === "capturePage") capturePage();
   if (message?.cmd === "captureSelection") captureSelection();
+  if (message?.cmd === "captureLink") captureLink(message.href, message.text);
+  if (message?.cmd === "remindHere") remindHere();
   // No async reply, so no need to hold the channel open.
   return false;
 });

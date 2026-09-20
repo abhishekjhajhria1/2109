@@ -15,4 +15,28 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+
+    <!-- The widget sits on a wallpaper rather than on a screen this app drew,
+         so it carries its own dark ground and does not inherit one. Graphite on
+         black (ADR-0054), the same near-black the app opens on. -->
+    <style name="GlanceTheme" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:colorBackground">#050506</item>
+        <item name="android:textColorPrimary">#ECEDEF</item>
+        <item name="android:textColorSecondary">#9B9DA4</item>
+    </style>
+
+    <!-- One of the three capture keys: a ring, never a fill. Colour in this
+         product means a learning temperature and nothing else, so a control
+         filled with the accent would be claiming to be warm about something. -->
+    <style name="GlanceKey">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/glance_key</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">#ECEDEF</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
 </resources>

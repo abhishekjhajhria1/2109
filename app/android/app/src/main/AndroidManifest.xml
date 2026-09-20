@@ -174,6 +174,29 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- The home screen (ADR-0078).
+
+             The smallest surface this product has, and the only one a person
+             sees without deciding to. It draws a copy the app left behind -
+             never the core, which would mean replaying an op log on the
+             launcher thread - and a copy older than a day stops being
+             repeated, because yesterday numbers are not stale, they are wrong.
+
+             Exported, because the launcher is what sends it APPWIDGET_UPDATE
+             and the launcher is another process. That is the only broadcast it
+             answers; it holds no permission and reads nothing. -->
+        <receiver
+            android:name=".Glance$Widget"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/glance_info"/>
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

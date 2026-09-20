@@ -277,6 +277,17 @@ class MainActivity : FlutterActivity() {
         )
         val secrets = Secrets(this)
         keyring.setMethodCallHandler { call, result -> secrets.handle(call, result) }
+
+        // The home screen (ADR-0078). One way only: the app hands over what is
+        // true and asks for a redraw. Nothing here is ever asked anything back,
+        // because a widget update is not allowed to take 200 ms and replaying
+        // an op log is not a thing to do on the launcher thread.
+        val glance = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/glance",
+        )
+        val home = Glance()
+        glance.setMethodCallHandler { call, result -> home.handle(this, call, result) }
     }
 
     /** The reply to the microphone dialog, which only [Speech] asks for. */

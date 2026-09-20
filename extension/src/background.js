@@ -1215,27 +1215,69 @@ chrome.runtime.onInstalled.addListener(() => {
   // update does not end up with two.
   armEverything();
 
-  chrome.contextMenus.create({
-    id: "save-selection",
-    title: "Send selection to brain",
-    contexts: ["selection"],
-  });
-  chrome.contextMenus.create({
-    id: "save-page",
-    title: "Save this page",
-    contexts: ["page"],
-  });
+  // **Five ways in, and each one is the shortest path from a different
+  // thought.** They are not variations on Save: a selection is a passage, a
+  // link is a thing you have not opened, a video is a thing you will not read,
+  // and "later" is a decision about your own time. Collapsing them into one
+  // item would mean the commonest of them - keeping a lecture you are not
+  // going to watch now - required loading it first.
+  for (const [id, title, contexts] of MENUS) {
+    chrome.contextMenus.create({ id, title, contexts });
+  }
 });
+
+/**
+ * What each menu item and each shortcut asks the page to do.
+ *
+ * One table, read by the menu builder, the click handler and the keyboard
+ * handler, so a new way in cannot arrive in one of the three and be missing
+ * from the others - which is how `save-selection` came to have a menu item and
+ * no shortcut.
+ */
+const MENUS = [
+  ["save-page", "Save this page", ["page"]],
+  ["save-selection", "Send selection to brain", ["selection"]],
+  ["save-link", "Keep this link for later", ["link"]],
+  ["watch-later", "Watch later", ["video"]],
+  ["remind-me", "Remind me about this…", ["page", "selection"]],
+];
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (!tab?.id) return;
-  await chrome.tabs.sendMessage(tab.id, {
-    cmd: info.menuItemId === "save-selection" ? "captureSelection" : "capturePage",
-  });
+
+  // A link is the one context that carries something the page cannot be asked
+  // for afterwards: which of its hundred links was right-clicked.
+  if (info.menuItemId === "save-link" && info.linkUrl) {
+    await chrome.tabs.sendMessage(tab.id, {
+      cmd: "captureLink",
+      href: info.linkUrl,
+      text: info.selectionText || info.linkText || "",
+    });
+    return;
+  }
+
+  // **A video's page, not its media file.** `info.srcUrl` on a right-clicked
+  // player is the blob or the CDN address of the stream itself - a thing with
+  // no title, no runtime, and no life once the session token expires. What a
+  // person means by "watch later" is the page.
+  const cmd = {
+    "save-selection": "captureSelection",
+    "remind-me": "remindHere",
+  }[info.menuItemId] ?? "capturePage";
+
+  await chrome.tabs.sendMessage(tab.id, { cmd });
 });
 
+/** Which page command each keyboard shortcut is. */
+const KEYS = {
+  "save-page": "capturePage",
+  "save-selection": "captureSelection",
+  "remind-me": "remindHere",
+};
+
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command !== "save-page") return;
+  const cmd = KEYS[command];
+  if (!cmd) return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id) await chrome.tabs.sendMessage(tab.id, { cmd: "capturePage" });
+  if (tab?.id) await chrome.tabs.sendMessage(tab.id, { cmd });
 });

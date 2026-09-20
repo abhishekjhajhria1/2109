@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The home screen widget (ADR-0078).
+
+  Three rows and nothing else: the sentence the core wrote for today, the size
+  of the work, and the three ways in. What is absent is the design - no streak,
+  no countdown, no percentage, no bar that fills. See glance.dart for the table
+  of what may never appear here.
+
+  @android:id/background on the root is what lets Android 12 and up round the
+  widget to the launcher shape and apply the system corner radius. Without it
+  the widget is a rectangle on a platform where nothing else is.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/glance_bg"
+    android:padding="14dp"
+    android:theme="@style/GlanceTheme">
+
+    <!-- The whole upper block is one tap target: reading the sentence and
+         wanting the app are the same intention. -->
+    <LinearLayout
+        android:id="@+id/glance_body"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:id="@+id/glance_headline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:textSize="15sp"
+            android:lineSpacingMultiplier="1.15"
+            android:textColor="#ECEDEF"
+            android:textStyle="normal" />
+
+        <!-- The size of the work, never a score. This number goes down as the
+             work is done, which is the opposite of everything a habit app puts
+             on a home screen. -->
+        <TextView
+            android:id="@+id/glance_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="12sp"
+            android:letterSpacing="0.02"
+            android:textColor="#9B9DA4" />
+    </LinearLayout>
+
+    <!-- The three ways in, in the order the capture sheet offers them and with
+         the same words. Speaking leads because it is fastest and because it is
+         the thing a phone can do that a browser cannot. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <TextView
+            android:id="@+id/glance_say"
+            style="@style/GlanceKey"
+            android:text="@string/glance_say"
+            android:contentDescription="@string/shortcut_say_long" />
+
+        <TextView
+            android:id="@+id/glance_room"
+            style="@style/GlanceKey"
+            android:layout_marginStart="6dp"
+            android:text="@string/glance_room"
+            android:contentDescription="@string/shortcut_room_long" />
+
+        <TextView
+            android:id="@+id/glance_write"
+            style="@style/GlanceKey"
+            android:layout_marginStart="6dp"
+            android:text="@string/glance_write"
+            android:contentDescription="@string/shortcut_write_long" />
+    </LinearLayout>
+</LinearLayout>

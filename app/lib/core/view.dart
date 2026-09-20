@@ -23,6 +23,7 @@ import 'package:path_provider/path_provider.dart';
 import 'ai.dart';
 import 'answers.dart';
 import 'brain.dart';
+import 'glance.dart';
 import 'link.dart';
 import 'territory.dart';
 import 'updates.dart';
@@ -792,6 +793,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       territory: _territory,
     );
     setState(() => _view = next);
+
+    // The home screen, last and unawaited: a widget that could not be told is
+    // never a reason to slow down the screen the reader is looking at.
+    unawaited(Glance.show(next));
   }
 
   /// The open core, for the one screen that needs a call this class does not

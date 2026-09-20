@@ -30,6 +30,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { pathToFileURL } = require("url");
 
 let failures = 0;
 let checks = 0;
@@ -119,8 +120,14 @@ function makeClock() {
   const queued = [];
   return {
     set(fn, ms) {
-      queued.push({ fn, at: ms });
-      return queued.length;
+      const token = { fn, at: ms };
+      queued.push(token);
+      return token;
+    },
+    /** What `clearTimeout` does: the toast cancels its own dismissal. */
+    clear(token) {
+      const at = queued.indexOf(token);
+      if (at >= 0) queued.splice(at, 1);
     },
     /** Runs everything due at or before `ms`, nearest first. */
     advance(ms) {
@@ -195,6 +202,7 @@ function load({ reduced = false, reply = { ok: true } } = {}) {
     window,
     chrome,
     setTimeout: (fn, ms) => clock.set(fn, ms),
+    clearTimeout: (token) => clock.clear(token),
     requestAnimationFrame: (fn) => frames.push(fn),
     console,
   };
@@ -343,5 +351,162 @@ console.log("the content script, actually running\n");
   check("and a collapsed one offers nothing", buttonEl() === null);
 }
 
-console.log(failures ? `\n${failures} of ${checks} FAILED` : `\n${checks} checks\n\nALL PASS`);
-process.exit(failures ? 1 : 0);
+// ---- what a capture is said to cost ----
+//
+// The op has carried a video's real runtime since ADR-0066, and the sentence
+// under the title derived minutes from `words` for every kind alike - so a
+// forty-five minute lecture was filed correctly and then described as six
+// minutes of reading, because the words on a video page are its description
+// and its channel name. Nothing failed. These are the assertions that would
+// have.
+
+{
+  const page = load();
+  const { describe, runtime } = page;
+
+  check("a video is measured in its runtime",
+    describe({ kind: "video", seconds: 2_700, words: 1_300 }) === "Saved - 45 min to watch",
+    describe({ kind: "video", seconds: 2_700, words: 1_300 }));
+
+  check("and never in the words on the page around it",
+    !describe({ kind: "video", seconds: 2_700, words: 1_300 }).includes("read"));
+
+  check("a video whose page did not say its length claims no number",
+    describe({ kind: "video", seconds: null, words: 1_300 }) === "Saved to watch later");
+
+  check("an article is still measured in reading time",
+    describe({ kind: "article", words: 1_100 }) === "Saved - about 5 min to read");
+
+  check("a passage says how much of it there is",
+    describe({ kind: "selection", words: 42, title: "Bayes" }) === "42 words from Bayes");
+
+  check("a bookmark does not pretend to be reading",
+    describe({ kind: "bookmark", words: 4 }).includes("bookmark"));
+
+  // The unit is itself a claim about the size of the thing.
+  check("a short clip is seconds", runtime(75) === "75 sec");
+  check("under an hour is minutes", runtime(2_700) === "45 min");
+  check("over an hour reads as hours and minutes", runtime(4_320) === "1h 12m");
+  check("and a round hour drops the zero", runtime(3_600) === "1h");
+}
+
+// ---- later, from the page ----
+//
+// Wanting to come back to something is the commonest thought a person has
+// about a page, and until 20 Sep 2026 the only way to say it was: save, open
+// the popup, find the row, press the bell. Three surfaces for one sentence,
+// while the core had held `ReminderSet` since ADR-0066.
+//
+// `calendar` is replaced rather than imported. `content.js` is a classic
+// script, so its top-level declarations are properties of the sandbox's global
+// and a test can swap one - which lets these assertions turn on three known
+// instants instead of on whatever time it happens to be when CI runs.
+// `when.cjs` proves the real calendar, at every hour of a week, and
+// `wiring.cjs` proves this file can actually reach it in a browser.
+
+function stubCalendar(page) {
+  page.calendar = async () => ({
+    whenChoices: () => [
+      { label: "Tonight", when: new Date(1_700_000_000_000), says: "Friday at 8:00 pm" },
+      { label: "Tomorrow", when: new Date(1_700_040_000_000), says: "Saturday at 9:00 am" },
+      { label: "Weekend", when: new Date(1_700_100_000_000), says: "Saturday at 10:00 am" },
+    ],
+  });
+}
+
+/** Lets a chain of awaits inside the page settle before looking at the DOM. */
+const settle = () => new Promise((r) => setImmediate(r));
+
+/**
+ * The real extractor, handed to the page instead of a dynamic import.
+ *
+ * `vm` has no module loader, so `import()` inside the sandbox throws. The
+ * module itself is loaded here for real - by the same `pathToFileURL` route
+ * `duration.cjs` uses - so `kindOfUrl` and `hash` under test are the shipped
+ * ones and not a fake that agrees with the test by construction.
+ */
+async function realExtractor(page) {
+  const here = pathToFileURL(path.join(__dirname, "..", "src", "lib", "extract.js"));
+  const real = await import(here.href);
+  page.extractor = async () => real;
+}
+
+async function laterTests() {
+  {
+    const page = load();
+    stubCalendar(page);
+    page.toast({ title: "Saved", later: "cap-1" });
+
+    const el = toastEl();
+    const buttons = el.all().filter((e) => e.tagName === "BUTTON");
+    check("a capture that can be deferred offers Later",
+      buttons.some((b) => b.text().includes("Later")));
+
+    check("the toast waits longer when there is something to decide",
+      clock.pending().includes(5000));
+
+    buttons.find((b) => b.text().includes("Later")).fire("click");
+    check("choosing Later stops the toast dismissing itself mid-choice",
+      !clock.pending().includes(5000));
+
+    await settle();
+
+    const rows = toastEl().all().filter((e) => e.tagName === "BUTTON");
+    check("and offers three instants", rows.length === 3, String(rows.length));
+
+    // ADR-0044: every control says what it sets. "Tonight" is a different time
+    // at four in the afternoon and at eleven at night, and a button labelled
+    // only "Tonight" at 11pm is a button that fires immediately.
+    check("each one says the instant, not only the word",
+      rows[0].text().includes("Friday at 8:00 pm"), rows[0].text());
+    check("the word is there too, since that is how people think of it",
+      rows[0].text().includes("Tonight"));
+
+    rows[1].fire("click");
+    await settle();
+
+    const set = sent.find((m) => m.cmd === "setReminder");
+    check("pressing one asks the core to record it", set !== undefined);
+    check("naming the capture, never a bare url", set && set.capture === "cap-1");
+    check("at the instant the control said", set && set.atMs === 1_700_040_000_000);
+  }
+
+  {
+    // Reduce Motion drops travel, never state: the same panel, the same three
+    // choices, nothing sliding.
+    const page = load({ reduced: true });
+    stubCalendar(page);
+    page.toast({ title: "Saved", later: "cap-2" });
+    toastEl().all().find((e) => e.tagName === "BUTTON").fire("click");
+    await settle();
+
+    const rows = toastEl().all().filter((e) => e.tagName === "BUTTON");
+    check("under Reduce Motion the choices are all still offered", rows.length === 3);
+    check("with nothing to transition", rows.every((r) => r.style.transition === "none"));
+  }
+
+  {
+    // A link kept without being opened - the way a lecture is actually kept.
+    const page = load({ reply: { ok: true, capture: "cap-3" } });
+    await realExtractor(page);
+    // Awaited rather than settled: `hash` goes through `crypto.subtle`, which
+    // resolves on its own tick and not on the microtask queue, so a fixed
+    // number of `setImmediate`s is a race rather than a wait.
+    await page.captureLink("https://www.youtube.com/watch?v=abc", "A lecture on priors");
+
+    const save = sent.find((m) => m.cmd === "save");
+    check("a link is saved from its address alone", save !== undefined);
+    check("filed as a video, because the address said so",
+      save && save.extracted.kind === "video");
+    check("with no word count invented for a page nobody read",
+      save && save.extracted.words === 0);
+    check("and no runtime claimed either", save && save.extracted.seconds === null);
+    check("the link text is the title",
+      save && save.extracted.title === "A lecture on priors");
+  }
+
+  console.log(failures ? `\n${failures} of ${checks} FAILED` : `\n${checks} checks\n\nALL PASS`);
+  process.exit(failures ? 1 : 0);
+}
+
+laterTests();

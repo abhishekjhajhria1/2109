@@ -21,4 +21,19 @@
     <!-- What the Quick Settings tile is called, where a reader picks it out of
          a list of every tile their phone has. -->
     <string name="tile_capture">Capture</string>
+
+    <!-- The name this app is known by outside itself: the widget picker, the
+         permission sheets, and the widget when its copy has gone stale. -->
+    <string name="app_name">Constellation</string>
+
+    <!-- The three keys on the widget. Shorter than the shortcut labels because
+         they sit side by side in a row roughly a phone wide; the full sentence
+         is each one contentDescription, which is what a screen reader says. -->
+    <string name="glance_say">Say</string>
+    <string name="glance_room">Room</string>
+    <string name="glance_write">Write</string>
+
+    <!-- What the widget picker shows underneath the preview. One sentence, and
+         it promises only what the widget actually does. -->
+    <string name="glance_description">What is waiting today, and the three ways to keep something.</string>
 </resources>

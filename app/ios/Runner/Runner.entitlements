@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  The App Group, which is the entire mechanism by which the app and the
+	  widget share anything (ADR-0078).
+
+	  An extension is a different process with a different container. This
+	  string must be identical here, in Glance/Glance.entitlements, and in
+	  GlanceStore.group in Glance.swift. If it is missing from any one of the
+	  three, UserDefaults(suiteName:) silently returns nil, every write goes
+	  nowhere, and the widget shows its empty state forever with nothing
+	  failing anywhere.
+
+	  It also has to exist on the developer account: Xcode will offer to create
+	  it when you enable App Groups on both targets.
+	-->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.constellation.constellation</string>
+	</array>
+	<!--
+	  HealthKit, read only (ADR-0073). There is no matching write entitlement
+	  and there must not be one: this app asks for nothing it could write, so
+	  the permission sheet shows no write toggle at all.
+	-->
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<array/>
+</dict>
+</plist>

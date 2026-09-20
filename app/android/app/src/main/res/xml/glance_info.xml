@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What the launcher needs to know about the widget (ADR-0078).
+
+  updatePeriodMillis is **0 on purpose, and that is the whole point.** A
+  periodic update would wake the launcher on its own schedule to redraw a copy
+  that only ever changes when the app changes it - and Android will not honour
+  a period under thirty minutes anyway, so it buys a wake-up cycle in exchange
+  for nothing. The app pushes instead: every reread of the core hands over what
+  is true and asks for a redraw (see Glance.kt), and a copy older than a day
+  stops being repeated.
+
+  targetCellWidth/Height are the Android 12 way of saying how big this wants to
+  be; minWidth/minHeight are the same thing for launchers that ignore them.
+  Both are given because a widget that only declares one gets sized wrongly on
+  whichever launcher reads the other.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/glance"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:maxResizeWidth="360dp"
+    android:maxResizeHeight="220dp"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/glance_description"
+    android:previewLayout="@layout/glance"
+    android:updatePeriodMillis="0" />
