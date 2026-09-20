@@ -24,6 +24,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
+import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -31,6 +32,7 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
+import '../shell/shell.dart';
 import '../shell/sheet.dart';
 
 /// The areas, in the order a person browses them rather than alphabetically.
@@ -70,42 +72,81 @@ class Curious extends StatelessWidget {
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Measured(
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: M.margin,
-                right: M.margin,
-                top: MediaQuery.paddingOf(context).top + 12,
-                bottom: bottomRoom(context),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'How things work',
-                    style: Typo.hero(context).copyWith(color: p.ink),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    // Says what it is for and what it is not. Nobody set this,
-                    // and reading it is not studying.
-                    'Nothing here is on your path. Read what you like — what '
-                    'you meet still lights up on your map.',
-                    style: Typo.body.copyWith(color: p.inkSoft),
-                  ),
-                  for (final (String prefix, String title) in curiousAreas)
-                    _Area(prefix: prefix, title: title, view: view),
-                ],
+    // **A mode owns the whole window, so it paints the whole window.** This is
+    // pushed with `pushSheet` rather than `showSheet`, which means it is handed
+    // to the shell's `Positioned.fill` with no panel and no scrim around it. It
+    // drew a bare scroll view for a while, and the destination underneath - a
+    // full screen of its own text - showed straight through it. Review, the
+    // only other mode pushed this way, has always had its ground.
+    return ColoredBox(
+      color: p.ground,
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Measured(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: M.margin,
+                  right: M.margin,
+                  top: MediaQuery.paddingOf(context).top + 12,
+                  bottom: bottomRoom(context),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // **A drawn way out, not only system back.** A mode is not
+                    // a sheet: there is no scrim to tap and no handle to pull,
+                    // and the shell has no Navigator, so on iOS - which has no
+                    // back button and cannot edge-swipe a widget that is not a
+                    // route - this screen was a room with no door.
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Semantics(
+                        button: true,
+                        label: 'Close',
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => ShellScope.of(context).dismissTop(),
+                          child: const Padding(
+                            padding: EdgeInsets.only(right: 12, bottom: 12),
+                            child: _CloseMark(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'How things work',
+                      style: Typo.hero(context).copyWith(color: p.ink),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      // Says what it is for and what it is not. Nobody set
+                      // this, and reading it is not studying.
+                      'Nothing here is on your path. Read what you like — what '
+                      'you meet still lights up on your map.',
+                      style: Typo.body.copyWith(color: p.inkSoft),
+                    ),
+                    for (final (String prefix, String title) in curiousAreas)
+                      _Area(prefix: prefix, title: title, view: view),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+/// The X, at the weight the rest of the screen is drawn at.
+class _CloseMark extends StatelessWidget {
+  const _CloseMark();
+
+  @override
+  Widget build(BuildContext context) =>
+      Glyph(Glyphs.close, size: 18, color: Skin.of(context).inkSoft);
 }
 
 /// One area and the things in it.

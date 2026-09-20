@@ -502,7 +502,7 @@ class _TopBar extends StatelessWidget {
             onTap: onClose,
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Glyph(_close, size: 18, color: p.inkSoft),
+              child: Glyph(Glyphs.close, size: 18, color: p.inkSoft),
             ),
           ),
           Expanded(
@@ -1110,13 +1110,4 @@ String humanInterval(double days) {
   return '${(days / 365).round()} yr';
 }
 
-/// The close mark for the top bar — a small X, on the same 24 grid as every
-/// other glyph so its stroke weight matches the app rather than a font's idea
-/// of an X.
-final GlyphSpec _close = GlyphSpec(
-  build: () => Path()
-    ..moveTo(6, 6)
-    ..lineTo(18, 18)
-    ..moveTo(18, 6)
-    ..lineTo(6, 18),
-);
+

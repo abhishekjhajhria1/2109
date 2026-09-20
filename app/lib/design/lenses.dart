@@ -44,7 +44,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, visibleForTesting;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -298,6 +298,39 @@ class TerrainPainter extends CustomPainter {
   /// carry the naming instead. Above it, places name themselves.
   static const double _titlesFrom = 0.62;
 
+  /// Where roads begin to exist, and where they reach full strength.
+  ///
+  /// **A map generalises, and this one did not.** Every one of the shipped
+  /// world's 672 roads was drawn at every zoom, at a stroke floored at 0.9
+  /// screen points — and the whole world fits a phone at zoom 0.24. So the
+  /// opening view was six hundred and seventy-two hairlines laid over four
+  /// hundred and sixty specks, each road a straight chord between two points
+  /// a couple of pixels apart. There is no arrangement of nodes that survives
+  /// that: the eye reads the mesh, calls it random, and never sees the land
+  /// underneath.
+  ///
+  /// No paper map draws footpaths at 1:1,000,000. Far out, the subject is the
+  /// **shape of the country** — the contours, where the ground is dense, where
+  /// it is empty. Roads arrive as you come down, and they are at full strength
+  /// by the time places are naming themselves, because that is the zoom at
+  /// which a reader has stopped surveying and started following something.
+  ///
+  /// The tracing pass ignores both numbers. A traced road is the answer to a
+  /// question the reader just asked by tapping a star, and an answer does not
+  /// wait for a zoom level.
+  static const double _roadsFrom = 0.30;
+  static const double _roadsFull = _titlesFrom;
+
+  /// How present the road network is at a given zoom, 0 to 1.
+  ///
+  /// Public so the rule can be tested as arithmetic. A golden cannot see this
+  /// — the difference between "no roads" and "roads at four percent" is a few
+  /// hundred nearly-invisible pixels, which is exactly the change that slips
+  /// through a photograph and is obvious on a phone.
+  @visibleForTesting
+  static double roadPresence(double zoom) =>
+      ((zoom - _roadsFrom) / (_roadsFull - _roadsFrom)).clamp(0.0, 1.0);
+
   /// Above this, every place is named rather than only the notable ones.
   static const double _allTitlesFrom = 1.6;
 
@@ -468,6 +501,13 @@ class TerrainPainter extends CustomPainter {
     final Palette p = data.palette;
     final bool tracing = data.tracing;
 
+    // How present the network is at this scale. See `_roadsFrom`.
+    final double presence = roadPresence(zoom);
+
+    // Nothing to draw and nothing being traced: leave, before walking 672
+    // links to build two empty paths.
+    if (presence <= 0 && !tracing) return;
+
     _road
       ..color = p.link
       ..strokeWidth = math.max(0.9, 1.1 * zoom);
@@ -497,10 +537,15 @@ class TerrainPainter extends CustomPainter {
     // what is built on it; drawn at equal weight the map reads as a wireframe
     // scribble with hills behind it rather than as a place with routes across
     // it.
+    //
+    // `presence` is what makes the far view a country rather than a mesh: it
+    // is zero until the reader has come down far enough for a link between two
+    // places to be a thing they could follow rather than a scratch between two
+    // specks.
     _road.color = p.inkFaint.withValues(
-      alpha: tracing ? 0.12 : (p.isDark ? 0.22 : 0.30),
+      alpha: (tracing ? 0.12 : (p.isDark ? 0.22 : 0.30)) * presence,
     );
-    canvas.drawPath(plain, _road);
+    if (presence > 0) canvas.drawPath(plain, _road);
 
     if (tracing) {
       _road

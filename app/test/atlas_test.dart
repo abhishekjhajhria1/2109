@@ -260,8 +260,19 @@ void main() {
       findsOneWidget,
     );
 
-    // Resting state: the two doors out of the map.
-    expect(find.text('Curious'), findsOneWidget);
+    // Resting state: the two doors out of the map, and they are **lettering
+    // rather than a panel**. The callout's glass is anchored to a star by a
+    // leader line, and with nothing selected there is no star - so a panel
+    // there was a tray at the bottom of the screen above a navbar that is also
+    // a tray. On a map, chrome is type, which is what the lens switch above
+    // already is.
+    expect(find.text('CURIOUS'), findsOneWidget);
+    expect(find.text('What no syllabus claims'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Curious. What no syllabus claims'),
+      findsOneWidget,
+      reason: 'the reader of a screen reader gets the sentence, not the caps',
+    );
 
     // A tap in the middle lands on or near a place, because the world is framed
     // to fit and the middle of the world is dense. Whatever it hits, the screen

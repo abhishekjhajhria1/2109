@@ -169,6 +169,20 @@ abstract final class Glyphs {
       ..lineTo(13.5, 17.5),
   );
 
+  /// The way out of a mode - a small X on the same 24 grid, so its stroke
+  /// weight matches every other mark rather than a font's idea of an X.
+  ///
+  /// Here rather than in one screen because two modes need it and a mode with
+  /// no drawn way out is one a reader can only leave with system back, which
+  /// iOS does not have.
+  static final GlyphSpec close = GlyphSpec(
+    build: () => Path()
+      ..moveTo(6, 6)
+      ..lineTo(18, 18)
+      ..moveTo(18, 6)
+      ..lineTo(6, 18),
+  );
+
   /// The chevron that ends a row. **Not square** — an 8x13 box.
   static final GlyphSpec chevron = GlyphSpec(
     build: () => Path()

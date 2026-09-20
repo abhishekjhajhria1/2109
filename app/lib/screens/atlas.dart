@@ -1256,6 +1256,26 @@ class _LensSwitch extends StatelessWidget {
 /// The atlas is a bound set of maps *and* a bound set of what you saved, and
 /// they belong to one destination because they are one object graph seen twice.
 /// The map is the thing on screen; these are the two doors out of it.
+///
+/// ## Why these are lettering and not a panel
+///
+/// They used to be `_Glass` — the same panel a callout uses. That was wrong in
+/// a way that is obvious the moment it is on a phone, and the reason is
+/// written a hundred lines above this one: the panel is **anchored, not
+/// docked**. It exists to hang from a leader line under the star it is about,
+/// and that relationship is the whole of its design.
+///
+/// With nothing selected there is no star and no leader line, so the panel
+/// became exactly what that comment says it must never be — *a tray at the
+/// bottom of the screen with no relationship to the thing it is about*. A
+/// full-width slab with a 26-point shadow, sitting directly above a navbar
+/// that is also a full-width slab with a shadow. Two stacked trays and a map
+/// behind them.
+///
+/// **On a map, chrome is lettering.** That is what the lens switch in the
+/// header already is — type on the map, no container, no shadow — and these
+/// two doors are the same kind of thing: not about a place, so not a callout.
+/// The map goes back to being the thing on the screen.
 class _Ways extends StatelessWidget {
   const _Ways({super.key, required this.view});
 
@@ -1267,32 +1287,126 @@ class _Ways extends StatelessWidget {
         view.library.inboxCount +
         view.library.laterCount +
         view.library.archivedCount;
-    final Palette p = Skin.of(context);
-    return _Glass(
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         // **Absent until something is saved.** "Nothing saved yet" was a row
-        // of glass floating over the reader's own map to announce a hole — the
-        // map is the thing on this screen, and a door to an empty room is not
-        // worth the ground it covers. Saving happens in the browser, and the
-        // library sheet says so the first time there is a reason to open it.
-        if (saved > 0) ...<Widget>[
-          AppRow(
-            title: 'Saved',
-            subtitle: '$saved in the library',
-            fill: const Color(0x00000000),
-            fillDown: p.surfaceHover.withValues(alpha: 0.55),
+        // floating over the reader's own map to announce a hole - the map is
+        // the thing on this screen, and a door to an empty room is not worth
+        // the ground it covers. Saving happens in the browser, and the library
+        // sheet says so the first time there is a reason to open it.
+        if (saved > 0)
+          _MapWord(
+            word: 'Saved',
+            // The count is the subject here, so it is in the word rather than
+            // underneath it. A door with a number on it is a different door.
+            count: saved,
             onTap: () => showLibrary(context),
           ),
-          RowRule(inset: RowRule.forRow(context, hasTile: false)),
-        ],
-        AppRow(
-          title: 'Curious',
-          subtitle: 'Everything the graph knows that no syllabus claims',
-          fill: const Color(0x00000000),
-          fillDown: p.surfaceHover.withValues(alpha: 0.55),
+        _MapWord(
+          word: 'Curious',
+          // Shorter than it was. Marginalia on a map is read at a glance and
+          // in passing; the full sentence lives on the sheet this opens, where
+          // somebody has decided to read.
+          note: 'What no syllabus claims',
           onTap: () => ShellScope.of(context).pushSheet(CuriousDest.builder),
         ),
       ],
+    );
+  }
+}
+
+/// A word on the map that goes somewhere.
+///
+/// The same voice as the lens switch in the header, and deliberately so: on a
+/// map, chrome is lettering. No container, no shadow, no radius - those say
+/// *object on top of the map*, and these are part of its margin.
+///
+/// The target is still a full touch height, which is the one thing lettering
+/// has to borrow from a button: a word set at fourteen points has a tappable
+/// area of fourteen points, and nobody can hit that.
+class _MapWord extends StatefulWidget {
+  const _MapWord({
+    required this.word,
+    required this.onTap,
+    this.note,
+    this.count,
+  });
+
+  final String word;
+  final String? note;
+  final int? count;
+  final VoidCallback onTap;
+
+  @override
+  State<_MapWord> createState() => _MapWordState();
+}
+
+class _MapWordState extends State<_MapWord> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    final String? note = widget.note;
+
+    return Semantics(
+      button: true,
+      label: note == null ? widget.word : '${widget.word}. $note',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: M.touch * k),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: AnimatedOpacity(
+              // Press feedback with nothing to fill: the word dims rather than
+              // a surface lighting up, because there is no surface.
+              opacity: _down ? 0.5 : 1,
+              // The motion table: 0 in, 120 out. A press lands at once and
+              // lets go over a frame or two, which is what makes a control
+              // feel answered rather than animated.
+              duration: travel(context, _down ? D.pressIn : D.pressOut),
+              curve: ease,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text.rich(
+                    TextSpan(
+                      children: <InlineSpan>[
+                        TextSpan(text: widget.word.toUpperCase()),
+                        if (widget.count != null)
+                          TextSpan(
+                            text: '  ${widget.count}',
+                            style: TextStyle(color: p.inkFaint),
+                          ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    style: Typo.section.copyWith(color: p.ink),
+                  ),
+                  if (note != null)
+                    Text(
+                      note,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Typo.sub.copyWith(color: p.inkFaint),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
