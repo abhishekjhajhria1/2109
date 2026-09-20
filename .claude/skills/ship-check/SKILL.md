@@ -25,8 +25,8 @@ node tools/core-freshness.cjs
 # The app
 cd app && flutter analyze && flutter test && cd ..
 
-# The extension: eleven harnesses that need nothing built ...
-for t in wiring palette page duration when ulid todo fading ai highlight popup; do
+# The extension: nine harnesses that need nothing built ...
+for t in palette page duration when ulid todo fading highlight popup; do
   node extension/test/$t.cjs || break
 done
 
@@ -35,13 +35,22 @@ done
 # popup, and **neither asserts anything**. Both exit 0 whatever they find, so
 # running them in a sweep buys a green line and no information.
 
-# ... and four that need the core built (vendor/ for the browser, the nodejs
-# target for the other two). Both SKIP loudly rather than failing when the
-# build is absent.
+# ... and six that need the core built (vendor/ for the browser, the nodejs
+# target for the rest). `vendor.cjs` and `browser.cjs` SKIP loudly rather than
+# failing when the build is absent - `wiring.cjs` and `ai.cjs` do NOT, and
+# listing them above cost a confusing red sweep on 20 Sep 2026 on a machine
+# that had simply never built the wasm. `wiring` resolves every import in
+# `background.js`, one of which is `../vendor/brain/brain.js`; `ai` requires
+# the nodejs bundle outright and dies with MODULE_NOT_FOUND.
+(cd crates/wasm && wasm-pack build --target web \
+   --out-dir ../../extension/vendor/brain --out-name brain --release)
 node extension/test/vendor.cjs
+node extension/test/wiring.cjs
 node extension/test/browser.cjs            # a real Chrome, see below
 (cd crates/wasm && wasm-pack build --target nodejs \
    --out-dir ../../target/wasm-nodetest --out-name brain --release)
+node tools/core-freshness.cjs --record     # the web bundle is one of the five
+node extension/test/ai.cjs
 node extension/test/smoke.cjs
 node extension/test/worker.cjs
 node extension/test/pairing.cjs           # a real Chrome and a real socket

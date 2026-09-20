@@ -2156,3 +2156,24 @@ an exact finder compares against.
 worth making, because a label nobody can hear is a bug the shouted string would
 have hidden.
 **See:** `app/test/compose_test.dart`, `app/lib/design/instrument.dart`.
+
+### The camera fails 122 of 122 on a Flutter newer than CI's pin
+**Looks like:** `flutter test test/shots/shots.dart` fails every shot at once,
+each one 1.5-2.5% and tens of thousands of pixels different, on a tree where
+`flutter analyze`, `flutter test`, `cargo test` and every extension harness
+are green. A whole-suite failure reads like something structural broke.
+**Actually:** open `test/shots/failures/<name>_isolatedDiff.png`. If the diff
+is the *outline of every glyph* and nothing else — no moved box, no changed
+fill, no shifted baseline — it is text antialiasing, and the app is fine.
+Flutter's text raster changes between releases. The goldens are recorded on
+the version `.github/workflows/check.yml` pins (**3.44.6** as of 20 Sep 2026)
+and `flutter --version` locally was 3.47.4; CI stayed green throughout.
+**If you change it:** do **not** `--update-goldens` to make it pass. Goldens
+re-recorded on a newer local Flutter fail on CI's pinned one, which is the same
+bug pointed the other way and harder to see. Either match CI's version locally,
+or read the diffs and move on. Re-recording is correct only when the pin in
+`check.yml` moves, and then it is that change's job.
+Note that `flutter pub get` on the newer SDK also rewrites `app/pubspec.lock`
+(`meta`, `test_api`, `vector_math`, `matcher` are SDK-constrained) — that
+churn is not yours and should not be committed with unrelated work.
+**See:** `.github/workflows/check.yml`, `app/test/shots/shots.dart`.
