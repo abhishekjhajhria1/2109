@@ -70,10 +70,35 @@ multiples."** with *Integers* under it. Tapping that row opens the Atlas with
 Integers in the middle, its chain traced, and *Factors and multiples · Cooling*
 in its **opens up** list — the same fact from the other end.
 
+## On the iOS Simulator, where there is no `run-as`
+
+A simulator keeps its containers as ordinary directories your user owns, so the
+two-hop dance above collapses into one `cp` — and this is the *only* way to
+reach a later screen there, because nothing can tap a Simulator
+(see `run-on-ios.md` §3).
+
+```bash
+DEV=<udid>
+C=$(xcrun simctl get_app_container $DEV com.constellation.constellation data)
+
+xcrun simctl terminate $DEV com.constellation.constellation
+cp seeded.jsonl "$C/Library/Application Support/ops.jsonl"
+xcrun simctl launch $DEV com.constellation.constellation
+```
+
+**The log is at `Library/Application Support/ops.jsonl`, not `Documents/`** -
+`path_provider`'s `getApplicationSupportDirectory()` is what `FileLog` uses, and
+`Documents/` on a fresh install is empty, which makes it look like the app has
+never written anything.
+
+Terminate **before** copying. A running app holds its own view of the log and
+will write over yours on the way out.
+
 ## To get back to a clean install
 
 ```bash
-adb shell pm clear com.constellation.constellation
+adb shell pm clear com.constellation.constellation          # Android
+xcrun simctl uninstall <udid> com.constellation.constellation   # iOS
 ```
 
 That drops the log and the settings, and the next launch is day one — which is

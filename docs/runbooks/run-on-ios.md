@@ -92,6 +92,31 @@ flutter run -d <udid> > /tmp/run.log 2>&1 &   # stream, don't buffer through tai
 xcrun simctl io <udid> screenshot /tmp/shot.png
 ```
 
+Both themes, without touching anything - and worth doing, because the design
+system draws both and only one of them is ever in front of you:
+
+```bash
+xcrun simctl ui <udid> appearance dark    # then `light` to put it back
+```
+
+### Tapping a Simulator is the part that has no obvious answer
+
+`simctl` screenshots but **cannot tap**. On Android `adb shell input tap` makes
+checking a fix a one-liner (`run-on-android.md`); there is no `simctl`
+equivalent, and on 21 Sep 2026 all three of the routes you would reach for were
+blocked on a stock machine:
+
+| Route | Why it failed |
+|---|---|
+| Xcode's device-interaction tools (tap + UI hierarchy) | needs an **iOS 27+** simulator runtime; a stock Xcode 27 ships 26.5, and the runtime is a multi-GB download |
+| `osascript` clicking the Simulator window | `osascript is not allowed assistive access` - needs Automation/Accessibility granted by hand in System Settings |
+| `xcrun simctl openurl` to deep-link past a screen | **the app registers no URL scheme.** `Info.plist` has `UIApplicationShortcutItems` (Say it / Record the room / Write it) but no `CFBundleURLTypes`, so there is no address to dial |
+
+So: either grant assistive access, or install an iOS 27 runtime, or reach the
+state through the op log rather than through taps — which is
+[`see-a-state-that-takes-days.md`](see-a-state-that-takes-days.md), and is
+usually the right answer anyway.
+
 ## 4. The native half (new, 20 Sep 2026 — never compiled)
 
 Seven `MethodChannel`s had a Kotlin end and no Swift end until now, so the app
