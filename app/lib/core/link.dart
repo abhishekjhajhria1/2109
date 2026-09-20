@@ -351,21 +351,26 @@ class LinkListener {
       // A web page in the same browser could dial this address; an extension
       // service worker sends its own origin, and a page sends the site's. Only
       // the extension is answered.
+      // Every one of these is `await`ed rather than returned bare: a bare
+      // `return future` inside `try` leaves the try before the future
+      // completes, so a failure inside one of them would escape this catch and
+      // the dialling browser would get no reply at all instead of the 400 the
+      // catch exists to send.
       final String? origin = request.headers.value('origin');
       if (origin != null && !origin.startsWith('chrome-extension://')) {
-        return _say(request, HttpStatus.forbidden, 'not for web pages');
+        return await _say(request, HttpStatus.forbidden, 'not for web pages');
       }
 
       final String body = await utf8.decoder.bind(request).join();
       switch (request.uri.path) {
         case '/link/v1/hello':
-          return _hello(request, body);
+          return await _hello(request, body);
         case '/link/v1/reveal':
-          return _reveal(request, body);
+          return await _reveal(request, body);
         case '/link/v1/exchange':
-          return _exchange(request, body);
+          return await _exchange(request, body);
         default:
-          return _say(request, HttpStatus.notFound, 'no such path');
+          return await _say(request, HttpStatus.notFound, 'no such path');
       }
     } on Object catch (error) {
       return _say(request, HttpStatus.badRequest, '$error');
