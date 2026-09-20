@@ -155,11 +155,31 @@ final class Shot {
   /// which matters because Japanese and Korean arrived in Vision later than
   /// the Latin scripts did.
   private func languages() -> [String] {
+    // Revision 3 is iOS 16. The target floor is 15.0 and raising it is an
+    // audience decision nobody has made yet (ADR-0075, "revisit when"), so ask
+    // the older revision what it can read rather than decide that here.
+    let revision: Int
+    if #available(iOS 16.0, *) {
+      revision = VNRecognizeTextRequestRevision3
+    } else {
+      revision = VNRecognizeTextRequestRevision2
+    }
+
     let supported = Set(
       (try? VNRecognizeTextRequest.supportedRecognitionLanguages(
-        for: .accurate, revision: VNRecognizeTextRequestRevision3)) ?? []
+        for: .accurate, revision: revision)) ?? []
     )
-    let wanted = [Locale.current.language.languageCode?.identifier, "en"].compactMap { $0 }
+
+    // `Locale.language` is iOS 16 as well; `languageCode` is the same answer
+    // from the older API.
+    let mine: String?
+    if #available(iOS 16.0, *) {
+      mine = Locale.current.language.languageCode?.identifier
+    } else {
+      mine = Locale.current.languageCode
+    }
+
+    let wanted = [mine, "en"].compactMap { $0 }
     let usable = wanted.filter { supported.contains($0) }
     return usable.isEmpty ? ["en-US"] : Array(NSOrderedSet(array: usable)) as? [String] ?? ["en-US"]
   }

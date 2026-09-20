@@ -32,6 +32,11 @@ Runner/GeneratedPluginRegistrant.*
 # than committing them. Unlike the Android jniLibs .so (a small stripped final
 # library), these are unstripped static archives dead-stripped at app link time.
 rust/**/*.a
+# And the freshness stamps beside them. The Android .so stamps ARE committed,
+# because the .so they certify is; here there is nothing in a fresh clone for a
+# stamp to be about, and an untracked one just sits in `git status` waiting to be
+# swept up by a `git add -A`.
+rust/**/*.built-from
 
 # Exceptions to above rules.
 !default.mode1v3

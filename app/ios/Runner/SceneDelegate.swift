@@ -20,11 +20,15 @@ import UIKit
 /// which holds it until Dart asks — see `Shot` and `Opening`.
 class SceneDelegate: FlutterSceneDelegate {
 
-  func scene(
+  /// `super` first, in all three: `FlutterSceneDelegate` forwards each of these
+  /// to the plugin registrants, and a plugin that never hears about a url is
+  /// the same silent half-failure this file exists to avoid.
+  override func scene(
     _ scene: UIScene,
     willConnectTo session: UISceneSession,
     options connectionOptions: UIScene.ConnectionOptions
   ) {
+    super.scene(scene, willConnectTo: session, options: connectionOptions)
     for context in connectionOptions.urlContexts {
       Channels.shared.shot.arrived(context.url)
     }
@@ -34,18 +38,31 @@ class SceneDelegate: FlutterSceneDelegate {
   }
 
   /// A screenshot sent here from the share sheet, or an image opened in place.
-  func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+  override func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+    super.scene(scene, openURLContexts: contexts)
     for context in contexts {
       Channels.shared.shot.arrived(context.url)
     }
   }
 
   /// A long press on the Home Screen icon.
-  func windowScene(
+  ///
+  /// The one place `super` is conditional, because `completionHandler` must be
+  /// called exactly once and the superclass calls it too. Ours if it was one of
+  /// ours; otherwise hand the whole thing on untouched.
+  override func windowScene(
     _ windowScene: UIWindowScene,
     performActionFor shortcutItem: UIApplicationShortcutItem,
     completionHandler: @escaping (Bool) -> Void
   ) {
-    completionHandler(Channels.shared.opening.arrived(type: shortcutItem.type))
+    if Channels.shared.opening.arrived(type: shortcutItem.type) {
+      completionHandler(true)
+    } else {
+      super.windowScene(
+        windowScene,
+        performActionFor: shortcutItem,
+        completionHandler: completionHandler
+      )
+    }
   }
 }
