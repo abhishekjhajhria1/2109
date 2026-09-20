@@ -1,0 +1,69 @@
+# The launch site, published from `site/`.
+#
+# **Why a workflow rather than the Pages settings screen.** "Deploy from a
+# branch" offers exactly two folders — the repository root and `/docs` — and
+# the site lives in neither. `site/README.md` said to point Pages at `/site`;
+# that option does not exist and never has. The alternatives were moving the
+# site into `/docs` (where it would sit among the ADRs and the runbooks, which
+# are for people building this, not people considering it) or a `gh-pages`
+# branch (a second copy of the same files, kept in step by hand). This is
+# neither.
+#
+# Nothing is built. `site/` is one self-contained `index.html` with no
+# framework, no dependencies and no build step, which is the whole reason it
+# can be published this way.
+#
+# **No secrets.** This publishes a static page and touches nothing else. The
+# database half of the stack — keys, the schema, `db/setup.py` — is a separate
+# thing run from a person's own machine, deliberately: see
+# `docs/runbooks/free-stack.md`.
+
+name: pages
+
+on:
+  push:
+    branches: [master]
+    # Only when the site actually changed. A docs edit or a Rust commit has no
+    # business redeploying a page, and a run that changes nothing still shows
+    # up as a deployment in the repository's history.
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  # So it can be published without waiting for a change to it.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One at a time, and a newer push wins. `cancel-in-progress: false` because a
+# half-finished deployment is worse than a slightly stale one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The one check worth running on a page with no build step: that the
+      # file it is about to publish exists. A Pages deployment of an empty
+      # directory succeeds and serves a 404, which looks exactly like a DNS
+      # problem and is not one.
+      - name: The page exists
+        run: test -s site/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

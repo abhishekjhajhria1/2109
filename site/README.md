@@ -19,7 +19,14 @@ Or just open `index.html` in a browser.
 
 - **Cloudflare Pages / Netlify / Vercel:** point it at this `site/` directory;
   no build command, output dir `.`. Automatic HTTPS and a global CDN.
-- **GitHub Pages:** push and set Pages to serve from `/site`.
+- **GitHub Pages:** already wired — `.github/workflows/pages.yml` publishes
+  this directory on every push to `master` that touches it. Turn it on once at
+  **Settings -> Pages -> Source -> GitHub Actions**.
+
+  > **Not** "serve from `/site`". Pages offers exactly two folders when
+  > deploying from a branch — the repository root and `/docs` — and this is
+  > neither, which is why there is a workflow. That instruction stood here
+  > until 20 Sep 2026 and could never have worked.
 - **The same VPS as the server** (`docs/runbooks/deploy-server.md`): add a Caddy
   block — `yourapp.com { root * /srv/site; file_server }` — so the marketing
   site and `api.yourapp.com` share one box.
