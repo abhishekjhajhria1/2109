@@ -1,0 +1,12 @@
+# What is inside `site/` and is NOT published.
+#
+# Same syntax as `.gitignore`, read by wrangler from the root of the assets
+# directory. Everything else under `site/` is uploaded and is public.
+#
+# Cloudflare Pages excluded a handful of names automatically; a Worker serving
+# static assets excludes nothing unless this file says so, which is a footgun
+# worth knowing about when moving between the two.
+
+# A note to whoever edits the launch page, not a page. Serving it would put a
+# developer's file on a reader's site for no reason.
+README.md

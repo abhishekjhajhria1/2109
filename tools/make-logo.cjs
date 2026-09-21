@@ -308,4 +308,13 @@ for (const [name, size] of IOS) {
   );
 }
 
+console.log("site - a favicon, and the tile iOS uses when a page is saved");
+// The launch page had no icon at all until 22 Sep 2026: a live public page
+// showing a browser's blank-document glyph in the tab. `apple-touch-icon` is
+// written without alpha for the same reason the app icons are - iOS
+// composites a saved page's tile onto white and a transparent corner reads
+// as a chipped seal.
+write("site/favicon.png", draw(32, { alpha: true, inset: 0.02 }));
+write("site/apple-touch-icon.png", draw(180, { alpha: false, inset: 0.085 }));
+
 console.log("\ndone. 11x, as a hakubun seal.");
