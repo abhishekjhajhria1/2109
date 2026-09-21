@@ -5,12 +5,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.database.ContentObserver
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -188,19 +190,45 @@ class Noticing : Service() {
 
     private fun newestId(): Long? = newest()?.id
 
+    /**
+     * The newest image row, or null.
+     *
+     * **`LIMIT` goes in the query arguments, never in the sort order.** From
+     * Android 11 `MediaProvider` parses the `sortOrder` string and rejects any
+     * SQL token in it, so the older `"$_ID DESC LIMIT 1"` spelling throws
+     * `IllegalArgumentException: Invalid token LIMIT` on **every** device this
+     * app supports — `minSdk` is 33. It threw here, on the main thread, inside
+     * `onStartCommand`, and the `catch` below only named `SecurityException`,
+     * so it killed the process a second after launch every time the reader had
+     * allowed screenshot catching. The emulator never saw it: the watcher only
+     * starts when the log says it may.
+     *
+     * The bundle overload is the supported spelling and needs no version check
+     * at this `minSdk`.
+     */
     private fun newest(): Shot? {
         val columns = arrayOf(
             MediaStore.Images.Media._ID,
             MediaStore.Images.Media.RELATIVE_PATH,
             MediaStore.Images.Media.DATE_ADDED,
         )
+        val newestFirst = Bundle().apply {
+            putStringArray(
+                ContentResolver.QUERY_ARG_SORT_COLUMNS,
+                arrayOf(MediaStore.Images.Media._ID),
+            )
+            putInt(
+                ContentResolver.QUERY_ARG_SORT_DIRECTION,
+                ContentResolver.QUERY_SORT_DIRECTION_DESCENDING,
+            )
+            putInt(ContentResolver.QUERY_ARG_LIMIT, 1)
+        }
         return try {
             contentResolver.query(
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                 columns,
+                newestFirst,
                 null,
-                null,
-                "${MediaStore.Images.Media._ID} DESC LIMIT 1",
             )?.use { rows ->
                 if (!rows.moveToFirst()) return null
                 Shot(
@@ -213,6 +241,12 @@ class Noticing : Service() {
             // The permission was revoked in settings while this was running.
             // Nothing to report and nothing to fix from here: the next `look`
             // in the app re-reads it and the row says the phone is refusing.
+            null
+        } catch (rejected: IllegalArgumentException) {
+            // A provider that will not answer this query is a feature that does
+            // not work, and **never** a reason to take the app down with it.
+            // This watcher runs beside the reader rather than for them: it has
+            // no screen to fail on and nothing it reports is worth a crash.
             null
         }
     }
