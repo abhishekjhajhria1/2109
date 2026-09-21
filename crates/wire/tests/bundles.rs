@@ -20,8 +20,12 @@ const NOW_MS: f64 = 1_700_000_000_000.0;
 /// The bundles the tests read.
 const CONTENT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
 
-/// The copy the app actually ships, which Flutter requires to live inside the
+/// The **seed** the app ships, which Flutter requires to live inside the
 /// package - `pubspec.yaml` cannot reference an asset directory above itself.
+///
+/// Since ADR-0082 this is a *subset* of `content/` and not a copy of it: one
+/// bundle, so a first launch with no network has a syllabus, and the rest
+/// arrive from the content site per path.
 const SHIPPED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../app/content");
 
 /// Every bundle in `content/`, by file name, parsed.
@@ -251,15 +255,23 @@ fn a_bundle_written_before_explanations_existed_still_loads() {
 }
 
 #[test]
-fn the_content_the_app_ships_is_the_content_these_tests_read() {
-    // I-41. There are two copies of the moat. Flutter will not take an asset
-    // directory above the package, so `app/content/` is a hand-made copy of
-    // `content/` - and every test in this file, plus every one in `content.rs`,
-    // reads the copy nobody installs.
+fn the_seed_the_app_ships_is_the_content_these_tests_read() {
+    // I-41. There are still two copies of the moat, and the danger is
+    // unchanged: Flutter will not take an asset directory above the package,
+    // so `app/content/` is hand-copied from `content/` - and every test in
+    // this file, plus every one in `content.rs`, reads the copy nobody
+    // installs.
     //
     // The failure is silent in the worst possible way: a curator fixes a
     // prerequisite, the whole Rust suite goes green against the fix, and the
     // app ships the file from before it. Nothing else in the repo would say so.
+    //
+    // **What changed in ADR-0082 is the direction, not the rule.** The shipped
+    // directory is now a subset - one seed bundle - so this asserts that every
+    // file in it is byte-identical to its namesake upstream, rather than that
+    // the two sets match. The bundles that are *not* shipped are covered by
+    // `tools/build-content-site.cjs --check`, which runs in the sweep and in
+    // CI and compares the published site against this same directory.
     let read = |dir: &str| -> BTreeMap<String, Vec<u8>> {
         std::fs::read_dir(dir)
             .unwrap_or_else(|error| panic!("{dir} is unreadable: {error}"))
@@ -275,36 +287,73 @@ fn the_content_the_app_ships_is_the_content_these_tests_read() {
     let authored = read(CONTENT);
     let installed = read(SHIPPED);
 
-    let here: BTreeSet<&String> = authored.keys().collect();
-    let there: BTreeSet<&String> = installed.keys().collect();
-    assert_eq!(here, there, "the two content directories do not hold the same files");
+    // An APK with no syllabus at all opens on an empty screen for anybody who
+    // installs it out of range of a network, which is the one state this seed
+    // exists to prevent.
+    assert!(!installed.is_empty(), "app/content/ holds no seed bundle");
 
-    for (name, bytes) in &authored {
+    let authored_names: BTreeSet<&String> = authored.keys().collect();
+    let shipped_names: BTreeSet<&String> = installed.keys().collect();
+    assert!(
+        shipped_names.is_subset(&authored_names),
+        "app/content/ ships a bundle content/ has never heard of: {:?}",
+        shipped_names.difference(&authored_names).collect::<Vec<_>>()
+    );
+
+    for (name, bytes) in &installed {
         assert_eq!(
-            bytes, &installed[name],
+            &authored[name], bytes,
             "content/{name} and app/content/{name} differ; copy the first over the second"
         );
     }
 }
 
 #[test]
-fn every_bundle_in_the_directory_is_one_the_app_actually_loads() {
-    // The app names its bundles in a hardcoded list, because Flutter's asset
+fn the_seed_the_apk_carries_is_exactly_what_view_dart_loads() {
+    // The app names its seed in a hardcoded list, because Flutter's asset
     // directory declaration ships the files without telling anybody they are
-    // there. A bundle can therefore be authored, committed, tested by every
-    // other test in this file - and never reach a reader, because one line in
-    // Dart was not edited. Nothing else in the repo would say so.
+    // there. Since ADR-0082 that list is one line, and it can be wrong in two
+    // directions - both of which reach a reader:
+    //
+    // - **A file in `app/content/` that Dart never names** is dead weight in
+    //   the APK, which is the thing that ADR bought back.
+    // - **A name in Dart with no file behind it** is worse: `rootBundle`
+    //   throws, `_bundledContent` is inside the launch path's `try`, and the
+    //   app opens on the failure screen. That is precisely what deleting seven
+    //   files from `app/content/` would have done if this list had been left
+    //   alone, and no Dart test covers it because the widget tests read
+    //   `../content` rather than the asset bundle.
     let dart = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../app/lib/core/view.dart"
     ))
     .expect("app/lib/core/view.dart exists");
 
-    for (name, _) in shipped() {
+    let carried: BTreeSet<String> = std::fs::read_dir(SHIPPED)
+        .expect("app/content/ is readable")
+        .map(|entry| entry.expect("a readable directory entry").path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .map(|path| path.file_name().expect("a file").to_string_lossy().into_owned())
+        .collect();
+
+    for name in &carried {
         assert!(
             dart.contains(&format!("content/{name}")),
-            "content/{name} is never loaded: add it to `_bundledContent` in view.dart"
+            "app/content/{name} is shipped and never loaded: name it in view.dart, \
+             or delete it and let the content site serve it"
         );
+    }
+
+    // The other direction. `_seed` is the one name Dart may hold, so anything
+    // else it spells `content/…` must be on disk beside it.
+    for (name, _) in shipped() {
+        if dart.contains(&format!("content/{name}")) {
+            assert!(
+                carried.contains(&name),
+                "view.dart loads content/{name} and the APK does not carry it; \
+                 rootBundle will throw and the app will open on the failure screen"
+            );
+        }
     }
 }
 

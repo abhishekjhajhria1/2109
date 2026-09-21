@@ -130,7 +130,21 @@ Uncompressed bytes in the arm64 APK, which is what makes the number what it is:
 | `libmlkit_google_ocr_pipeline.so` | 11.1 MB | On-device text recognition |
 | `libapp.so` | 3.1 MB | Our Dart, compiled |
 | `libbrain.so` | 1.3 MB | The core |
-| assets, dex, resources | ~4.8 MB | Fonts, content bundles, the Kotlin side |
+| assets, dex, resources | ~4.2 MB | Fonts, the seed bundle, the Kotlin side |
+
+> **Seven bundles left this APK on 21 Sep 2026** (ADR-0082). It carries
+> `gmat-quant.json` alone — measured: one `assets/flutter_assets/content/`
+> entry of 89,739 bytes, where there were eight totalling ~700 KB. The rest
+> arrive from the content site per path.
+>
+> **That is not why it was done.** ~610 KB off a ~34 MB APK is noise; the
+> reason is that a syllabus baked into an APK cannot be corrected without a
+> store review. The whole arm64 APK measured **47.7 MB** on 21 Sep against
+> 49.6 MB on 18 Sep, and only part of that gap is this change.
+>
+> Build with
+> `--dart-define=BRAIN_CONTENT_URL=https://<user>.github.io/<repo>/content`,
+> or with nothing and the app makes no network request at all.
 
 Two reductions were considered and **not** taken:
 

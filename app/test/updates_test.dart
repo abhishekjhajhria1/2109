@@ -1,11 +1,14 @@
-/// The network half of ADR-0055, against a real HTTP server.
+/// The network half of ADR-0055, against a real HTTP server (ADR-0082).
 ///
-/// A server started on the loopback address and answering in PostgREST's shape
-/// — the same three views `db/schema.sql` defines. **Not a fake of the client**:
-/// the requests go through `dart:io` exactly as they do on a phone, so the
-/// paths, the query strings, the refusals and the failure handling are the real
-/// ones. What this cannot prove is that the database answers the same way; the
-/// views are checked against a real Postgres in `docs/runbooks/content-database.md`.
+/// A server started on the loopback address and answering with the four files
+/// `tools/build-content-site.cjs` writes. **Not a fake of the client**: the
+/// requests go through `dart:io` exactly as they do on a phone, so the paths,
+/// the refusals and the failure handling are the real ones.
+///
+/// What this cannot prove is that the *generator* writes these shapes — that is
+/// `node tools/build-content-site.cjs --check`, which runs in the sweep and in
+/// CI. The two ends are joined by the path id rule, asserted at both: the
+/// generator refuses to publish an id that [fetchPath] would refuse to ask for.
 library;
 
 import 'dart:convert';
@@ -45,19 +48,18 @@ void main() {
     dir = await Directory.systemTemp.createTemp('constellation-content');
     cache = ContentCache(dir);
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    at = ContentServer('http://127.0.0.1:${server.port}', 'publishable');
+    at = ContentServer('http://127.0.0.1:${server.port}');
     server.listen((HttpRequest req) async {
       asked.add(req.uri);
-      final String? exam = req.uri.queryParameters['exam']?.replaceFirst(
-        'eq.',
-        '',
-      );
-      final String? name = req.uri.queryParameters['name']?.replaceFirst(
-        'eq.',
-        '',
-      );
+      final List<String> parts = req.uri.pathSegments;
+      final String? exam = parts.length == 2 && parts.first == 'paths'
+          ? parts.last.replaceFirst('.json', '')
+          : null;
+      final String? name = parts.length == 2 && parts.first == 'bundles'
+          ? parts.last
+          : null;
       final Object? body = switch (req.uri.path) {
-        '/rest/v1/roadmap_catalog' => <Object>[
+        '/catalog.json' => <Object>[
           <String, Object>{
             'id': 'rust',
             'name': 'Rust',
@@ -68,13 +70,17 @@ void main() {
           },
           <String, Object>{'id': 'broken'},
         ],
-        '/rest/v1/path_bundles' when exam == 'down' => null,
-        '/rest/v1/path_bundles' => needs[exam] ?? <Object>[],
-        '/rest/v1/bundle_json' => <Object>[
+        '/index.json' => <Object>[
           <String, Object>{
-            'body': <String, Object>{'format': 1, 'about': '$name'},
+            'name': 'skills.json',
+            'version': 'v2',
+            'bytes': 1024,
           },
         ],
+        _ when exam == 'down' => null,
+        _ when exam != null => needs[exam] ?? <Object>[],
+        // A bundle, served as itself rather than as a row holding one.
+        _ when name != null => <String, Object>{'format': 1, 'about': name},
         _ => null,
       };
       if (body == null) {
@@ -107,8 +113,12 @@ void main() {
       // **Nothing identifying is sent**: the one question about the reader is
       // which path, and it carries no other path and no identity.
       final Uri first = asked.first;
-      expect(first.path, '/rest/v1/path_bundles');
-      expect(first.queryParameters['exam'], 'eq.rust');
+      expect(first.path, '/paths/rust.json');
+      expect(first.query, isEmpty, reason: 'nothing rides along in a query');
+      expect(
+        asked.map((Uri u) => u.path),
+        containsAll(<String>['/bundles/skills.json', '/bundles/roadmaps.json']),
+      );
     },
   );
 
@@ -156,8 +166,32 @@ void main() {
     expect(cache.names(), isNot(contains('catalog.cache')));
   });
 
+  test(
+    'a path id that is not a safe file name is refused before it is asked',
+    () async {
+      // A path id names a file now, and ids arrive from the catalogue — which
+      // is content fetched from a host. None of these may become a request.
+      for (final String nasty in <String>[
+        '../../etc/passwd',
+        '..',
+        'rust/../../x',
+        'Rust',
+        '-rust',
+        'rust.json',
+        '',
+      ]) {
+        expect(
+          await fetchPath(cache, nasty, server: at),
+          0,
+          reason: '$nasty is not a path id',
+        );
+      }
+      expect(asked, isEmpty, reason: 'refused here, never sent');
+    },
+  );
+
   test('a build with no server makes no request at all', () async {
-    const ContentServer none = ContentServer('', '');
+    const ContentServer none = ContentServer('');
     expect(await fetchPath(cache, 'rust', server: none), 0);
     expect(await fetchCatalog(cache, server: none), 0);
     expect(await fetchContent(cache, server: none), 0);

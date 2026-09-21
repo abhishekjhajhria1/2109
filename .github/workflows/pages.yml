@@ -9,27 +9,44 @@
 # branch (a second copy of the same files, kept in step by hand). This is
 # neither.
 #
-# Nothing is built. `site/` is one self-contained `index.html` with no
-# framework, no dependencies and no build step, which is the whole reason it
-# can be published this way.
+# **The page has no build step and the content does** (ADR-0082). `site/` is
+# one self-contained `index.html` with no framework and no dependencies;
+# `site/content/` is generated here from `content/` by one Node script with no
+# dependencies either, and is **not committed** — a generated directory in git
+# is a third copy of the syllabus to keep in step by hand, which is the exact
+# failure `core-freshness.cjs` exists to catch for the compiled cores.
 #
-# **No secrets.** This publishes a static page and touches nothing else. The
-# database half of the stack — keys, the schema, `db/setup.py` — is a separate
-# thing run from a person's own machine, deliberately: see
-# `docs/runbooks/free-stack.md`.
+# That content is what the phone downloads: `app/lib/core/updates.dart` reads
+# `index.json`, `catalog.json`, `paths/<id>.json` and `bundles/<name>.json`
+# from here, so a broken publish is a phone that keeps the syllabus it has.
+#
+# **No secrets.** This publishes static files and touches nothing else.
 
 name: pages
 
+# **Manual only, and not because it is broken** (ADR-0082, 22 Sep 2026).
+#
+# This repository is private, and GitHub Pages from a private repository needs
+# a paid plan. On the free plan every run of this would fail at
+# `configure-pages`, on every push that touched the site or the syllabus — a
+# red cross that means nothing, which is how people learn to ignore red
+# crosses. Cloudflare Pages publishes instead: it builds from this repository,
+# private and free, and runs the generator itself.
+#
+# It is kept, and kept working, for the day this repository goes public or the
+# plan changes. Turning it back on is putting the `push:` block below back.
+#
+#   on:
+#     push:
+#       branches: [master]
+#       paths:
+#         - "site/**"
+#         - "content/**"
+#         - "tools/build-content-site.cjs"
+#         - ".github/workflows/pages.yml"
+#
+# Run it by hand from the Actions tab meanwhile.
 on:
-  push:
-    branches: [master]
-    # Only when the site actually changed. A docs edit or a Rust commit has no
-    # business redeploying a page, and a run that changes nothing still shows
-    # up as a deployment in the repository's history.
-    paths:
-      - "site/**"
-      - ".github/workflows/pages.yml"
-  # So it can be published without waiting for a change to it.
   workflow_dispatch:
 
 permissions:
@@ -58,6 +75,18 @@ jobs:
       # problem and is not one.
       - name: The page exists
         run: test -s site/index.html
+
+      # The syllabus, rendered as the four shapes the phone asks for. This
+      # refuses rather than publishes on a bundle that is not valid JSON, a
+      # concept that lives in two bundles, or a path id that is not a safe
+      # file name — all three of which would otherwise reach a phone.
+      - name: The content
+        run: node tools/build-content-site.cjs
+
+      # A publish that wrote nothing is a 404 for every phone that asks, and
+      # looks exactly like a host that is down. Same argument as the page.
+      - name: The content exists
+        run: test -s site/content/index.json && test -s site/content/catalog.json
 
       - uses: actions/configure-pages@v5
 

@@ -105,6 +105,20 @@ const ARTEFACTS = [
  *
  * The sources, every manifest, the lockfile and the toolchain pin. Not the
  * surfaces: a Dart or JavaScript change cannot make a compiled core stale.
+ *
+ * **And not `tests/` or `benches/` either.** Cargo compiles those into their
+ * own binaries; not one byte of them reaches a `cdylib` or a `staticlib`, so a
+ * test edit cannot change what a shipped core answers. Including them meant
+ * that editing an integration test marked all three cores stale and demanded a
+ * rebuild that would produce identical bytes — which is this tool crying wolf,
+ * the failure its own header worries about, and the fastest way to teach
+ * somebody to run `--record --all` without reading why.
+ *
+ * Found 21 Sep 2026, editing `crates/wire/tests/bundles.rs` for ADR-0082.
+ *
+ * `#[cfg(test)]` modules inside `src/` are still counted, because they share a
+ * file with code that does ship and no file-level rule can separate them. That
+ * is the conservative direction: it over-reports, never under-reports.
  */
 function coreSources() {
   const found = [];
@@ -114,6 +128,7 @@ function coreSources() {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (entry.name === "target" || entry.name === "node_modules") continue;
+        if (entry.name === "tests" || entry.name === "benches") continue;
         walk(full);
       } else if (entry.name.endsWith(".rs") || entry.name === "Cargo.toml") {
         found.push(full);

@@ -908,13 +908,21 @@ observing op for anybody who said no (I-47), and **withdrawing makes the core
 forget** what it had concluded. You shows what was noticed, in the core's
 sentences, beside the switch that stops it.
 
-**Paths from the server** (ADR-0055 §4, built 12 Sep 2026). The picker lists
-roadmaps only the database has, beside the ones that shipped; following one
-fetches the bundles it and its prerequisites live in and loads them **at once**
-— the one time content changes mid-session, because the reader asked. Offline,
-the follow is recorded and the row says *when online*; the next launch fetches
-it. Tested against a real HTTP server on the loopback address. **Not yet run
-against the real database** — no Supabase project is configured in this build.
+**Paths from the host** (ADR-0055 §4, built 12 Sep 2026; moved to a page host
+by ADR-0082, 21 Sep 2026). The picker lists roadmaps only the host has, beside
+the one that shipped; following one fetches the bundles it and its
+prerequisites live in and loads them **at once** — the one time content changes
+mid-session, because the reader asked. Offline, the follow is recorded and the
+row says *when online*; the next launch fetches it.
+
+There is no database any more: `tools/build-content-site.cjs` computes the
+four answers `updates.dart` used to ask PostgREST for and writes them as
+static files, which the `pages` workflow publishes. No account, no key, no
+region, nothing that pauses when idle. Tested against a real HTTP server on
+the loopback address (7 checks), and the generator is checked in the sweep and
+in CI. **Never fetched from the published site by a phone** — the workflow has
+not run against this change, and no build has yet carried a
+`BRAIN_CONTENT_URL`.
 
 ### Review (ADR-0042)
 
@@ -1607,7 +1615,14 @@ points and vocabulary, never as a content source.
 ### What exists
 
 Eight bundles, concatenated by the app into one graph before the core reads any
-of it — **460 concepts, 701 edges, 920 cards, 51 roadmaps and exams**:
+of it — **460 concepts, 701 edges, 920 cards, 51 roadmaps and exams**.
+
+**Since ADR-0082 the APK carries only the first of them.** `gmat-quant.json`
+is the seed, because it is the audience this was built for and because it is
+self-contained — the core validates a bundle as a graph, and a seed leaning on
+an absent bundle would be refused. The other seven arrive from the content
+site when a reader follows a path that needs them. `content/` at the repo root
+is still the whole authored syllabus and is what every test reads:
 
 | File | Holds |
 |---|---|
@@ -1831,11 +1846,26 @@ surface exists again.
   `app/test/catching_test.dart`), and that nothing reads anything before a tap
   — the last by construction, since the image is never opened on this side.
 
-  **The first run will be a debugging session**, and the three most likely
-  places are: the `RELATIVE_PATH` word a manufacturer actually uses; whether the
-  first `ContentObserver` callback fires for state rather than an event on a
-  given Android version; and whether the `specialUse` service survives a Play
-  review, which ADR-0080 already lists as a thing to revisit.
+  **The first run was a debugging session, 21 Sep 2026, and it was none of the
+  three things predicted here.** On a real phone with the feature on, the app
+  died about a second after launch, every launch: `newest()` asked
+  `MediaProvider` for `"${MediaStore.Images.Media._ID} DESC LIMIT 1"`, and from
+  Android 11 that provider rejects any SQL token in the `sortOrder` string with
+  `IllegalArgumentException: Invalid token LIMIT`. It threw on the main thread
+  inside `onStartCommand`, where the only `catch` named `SecurityException`, so
+  it took the process down. Because the grant is an op and `_matchWatchers`
+  restarts the watcher on every reread, the append-only log turned a crash into
+  a brick: it happened again on the next launch, and the next.
+
+  Fixed by moving the limit into the query-arguments `Bundle`
+  (`QUERY_ARG_LIMIT`) and widening the catch. **It compiles and it no longer
+  crashes by construction, but it still has not caught a screenshot** — there is
+  still no physical device here, and the run that found this was somebody
+  else's. The three original suspects are all still unproved: the
+  `RELATIVE_PATH` word a manufacturer actually uses; whether the first
+  `ContentObserver` callback fires for state rather than an event on a given
+  Android version; and whether the `specialUse` service survives a Play review,
+  which ADR-0080 already lists as a thing to revisit. See `docs/known-traps.md`.
 - **The clipboard offer has never been shown to anybody**, on either phone. Same
   reason, and the iOS half additionally depends on `UIPasteboard.hasStrings` not
   raising the system paste banner — true as documented, never watched.

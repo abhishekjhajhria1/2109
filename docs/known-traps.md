@@ -2177,3 +2177,50 @@ Note that `flutter pub get` on the newer SDK also rewrites `app/pubspec.lock`
 (`meta`, `test_api`, `vector_math`, `matcher` are SDK-constrained) — that
 churn is not yours and should not be committed with unrelated work.
 **See:** `.github/workflows/check.yml`, `app/test/shots/shots.dart`.
+
+### The app dies a second after launch, and only for a reader who allowed screenshots
+**Looks like:** the app opens, draws Today, and the process disappears a
+second or two later. Every launch, forever after — never on the emulator, and
+never for somebody who has not turned screenshot catching on. `flutter
+analyze`, `flutter test`, the camera, `cargo test` and `core-freshness` are all
+green, because not one of them starts a foreground service.
+**Actually:** `MediaProvider` parses the `sortOrder` string and, from Android
+11, rejects any SQL token in it. `"${MediaStore.Images.Media._ID} DESC LIMIT 1"`
+throws `IllegalArgumentException: Invalid token LIMIT` on **every** device this
+app supports, since `minSdk` is 33. It threw inside `Noticing.onStartCommand`,
+on the main thread, where the only `catch` named `SecurityException` — so it
+took the process with it. The watcher is started from `_matchWatchers` on every
+reread, and the grant is an op, so the log guarantees it happens again next
+launch: an append-only permission turns a one-off crash into a brick.
+**If you change it:** `LIMIT` belongs in the query-arguments `Bundle`
+(`QUERY_ARG_LIMIT`, with `QUERY_ARG_SORT_COLUMNS` and
+`QUERY_ARG_SORT_DIRECTION`), never in the sort order. Both overloads compile
+and only one of them answers. More generally: **a watcher that runs beside the
+reader may never crash the app** — it has no screen to fail on, so every
+provider call in one needs a catch wide enough to survive a provider that will
+not answer.
+**Caught by:** nothing in the repo. It needs a device with the feature on, and
+that is the same gap `ShellScope` and `pushSheet` sit in — see the top of this
+file and the note in `AGENTS.md` about running it on a device.
+**See:** `app/android/app/src/main/kotlin/com/constellation/constellation/Noticing.kt`,
+`app/lib/core/view.dart` (`_matchWatchers`), ADR-0080.
+
+### Running `make-logo.cjs` rewrites all 22 icons and changes no pixel
+**Looks like:** you add one icon target, run
+`node tools/make-logo.cjs`, and `git status` shows every Android mipmap,
+all fifteen iOS sizes and all four extension icons modified. It reads as
+though the drawing changed.
+**Actually:** it did not. The generator writes a PNG by hand and compresses
+the scanlines with `zlib.deflateSync(raw, { level: 9 })`. The *pixels* are
+deterministic; the deflate stream is not, because Node versions bundle
+different zlib builds. Measured 22 Sep 2026: the 1024 iOS icon went 17,808 →
+18,055 bytes with **byte-identical inflated scanlines** (3,146,752 bytes both
+times), and the same held for every icon checked.
+**If you change it:** regenerate only what you actually added, and
+`git checkout --` the rest. Committing the churn makes twenty-two binary
+files part of an unrelated diff and buries the one icon that did change — the
+same argument as the `pubspec.lock` note on the camera trap above.
+
+To tell churn from a real change, inflate both IDATs and compare the raw
+scanlines rather than the file bytes. File size says nothing here.
+**See:** `tools/make-logo.cjs` (the `chunk("IDAT", …)` line), ADR-0082.

@@ -17,10 +17,10 @@
 ///
 /// - [fetchContent] — anything newer than what is cached, for every bundle. What
 ///   arrives is used on the **next** launch.
-/// - [fetchCatalog] — every roadmap the database knows, so the picker can offer
+/// - [fetchCatalog] — every roadmap the host knows, so the picker can offer
 ///   one this build never shipped.
 /// - [fetchPath] — the bundles one path needs, **its own and the ones its
-///   prerequisites live in** (`path_bundles`), never a partial bundle: the core
+///   prerequisites live in** (`paths/<id>.json`), never a partial bundle: the core
 ///   validates a bundle as a graph, and half a graph is one it cannot check.
 ///   Called when a reader follows a path whose content is not on the phone, and
 ///   used **at once** — the one exception to "next launch", because somebody
@@ -36,37 +36,52 @@
 ///    the reader keeps the content they had, and nothing is said to them about
 ///    it. A followed path with no content yet says so on its own row.
 ///
+/// ## Four files on a page host, and no database (ADR-0082)
+///
+/// Every question this file asks has an answer that changes only when
+/// `content/` changes, and not one of them is about the reader — so none of
+/// them needs a database at request time. `tools/build-content-site.cjs`
+/// computes all four at publish and writes them as files:
+///
+/// ```text
+///   index.json            [{name, version, bytes}]
+///   catalog.json          [{id, name, blurb, group, bundle, concepts}]
+///   paths/<id>.json       [{bundle, version}]
+///   bundles/<name>.json   the bundle itself
+/// ```
+///
+/// **There is no key, because there is nothing to authenticate to.** A static
+/// host serves the same bytes to everybody; the publishable Supabase key this
+/// used to carry existed only to name a project, and a URL already does that.
+/// One less public secret to rotate, and one less thing a build can leak.
+///
 /// ## Off unless the build turns it on
 ///
 /// ```text
 /// flutter build apk --release \
-///   --dart-define=BRAIN_SUPABASE_URL=https://<ref>.supabase.co \
-///   --dart-define=BRAIN_SUPABASE_KEY=<the anon key>
+///   --dart-define=BRAIN_CONTENT_URL=https://<user>.github.io/<repo>/content
 /// ```
 ///
-/// An APK built without them makes **zero** network requests, which is the
+/// An APK built without it makes **zero** network requests, which is the
 /// honest default and what the store's data-safety answer currently claims.
-///
-/// The key here is the **publishable** one. It is designed to be public: every
-/// request carrying it is still filtered by row level security, which on these
-/// tables allows select and nothing else. The secret `service_role` key
-/// bypasses those policies entirely and must never be in a build.
+/// It is also why the seed bundle still ships: see `view.dart`.
 library;
 
 import 'dart:convert';
 import 'dart:io';
 
-/// The Supabase project, or empty for "there is no server".
+/// Where the content site is, or empty for "there is no server".
 ///
 /// Private and under its own name because [ContentServer] has a field called
 /// `origin`, and inside that class the field would hide this constant.
-const String _builtOrigin = String.fromEnvironment('BRAIN_SUPABASE_URL');
+///
+/// **No trailing slash.** Every path below starts with one, and an origin that
+/// ends with one produces `//index.json` — which most hosts answer and Pages
+/// does not.
+const String _builtOrigin = String.fromEnvironment('BRAIN_CONTENT_URL');
 
-/// The Supabase project this build talks to, or empty.
+/// The content site this build talks to, or empty.
 const String origin = _builtOrigin;
-
-/// The publishable key. Public by design — see the library doc.
-const String publishableKey = String.fromEnvironment('BRAIN_SUPABASE_KEY');
 
 /// Where content comes from.
 ///
@@ -74,19 +89,16 @@ const String publishableKey = String.fromEnvironment('BRAIN_SUPABASE_KEY');
 /// the same code at a server it started itself — the only way to prove the
 /// requests and the failure handling without a real database.
 class ContentServer {
-  const ContentServer(this.origin, this.key);
+  const ContentServer(this.origin);
 
   /// The build's own server, or none.
-  static const ContentServer build = ContentServer(
-    _builtOrigin,
-    publishableKey,
-  );
+  static const ContentServer build = ContentServer(_builtOrigin);
 
+  /// Everything before the path, with no trailing slash.
   final String origin;
-  final String key;
 
   /// Whether this talks to anything at all.
-  bool get configured => origin.isNotEmpty && key.isNotEmpty;
+  bool get configured => origin.isNotEmpty;
 }
 
 /// Whether this build talks to anything at all.
@@ -275,14 +287,9 @@ Future<int> fetchContent(
 }) async {
   if (!server.configured) return 0;
   return _session(server, (HttpClient client) async {
-    // `bundle_index` is a view: name, the sha256 of the exact bytes, and the
-    // size. The same three fields the file server answers with, so the client
-    // cannot tell which it is talking to.
-    final Object? listed = await _get(
-      client,
-      server,
-      '/rest/v1/bundle_index?select=name,version,bytes',
-    );
+    // Name, the sha256 of the exact bytes, and the size — one row per bundle
+    // the host publishes, including ones this build never shipped.
+    final Object? listed = await _get(client, server, '/index.json');
     if (listed is! List) return 0;
     return _take(client, server, cache, listed);
   });
@@ -298,11 +305,7 @@ Future<int> fetchCatalog(
 }) async {
   if (!server.configured) return 0;
   return _session(server, (HttpClient client) async {
-    final Object? listed = await _get(
-      client,
-      server,
-      '/rest/v1/roadmap_catalog?select=id,name,blurb,group,bundle,concepts',
-    );
+    final Object? listed = await _get(client, server, '/catalog.json');
     if (listed is! List) return 0;
     final List<CatalogEntry> entries = <CatalogEntry>[
       for (final Object? row in listed) ?CatalogEntry.from(row),
@@ -327,23 +330,30 @@ Future<int> fetchPath(
   String exam, {
   ContentServer server = ContentServer.build,
 }) async {
-  if (!server.configured || exam.isEmpty) return 0;
+  if (!server.configured || !_safePathId(exam)) return 0;
   return _session(server, (HttpClient client) async {
-    final Object? listed = await _get(
-      client,
-      server,
-      '/rest/v1/path_bundles?select=bundle,version'
-      '&exam=eq.${Uri.encodeQueryComponent(exam)}',
-    );
+    final Object? listed = await _get(client, server, '/paths/$exam.json');
     if (listed is! List) return 0;
-    // `path_bundles` names its column `bundle`; `bundle_index` names it
-    // `name`. One loop takes both.
+    // A path file names its column `bundle`; `index.json` names it `name`.
+    // One loop takes both.
     return _take(client, server, cache, <Object?>[
       for (final Object? row in listed)
         if (row is Map<String, dynamic>)
           <String, Object?>{'name': row['bundle'], 'version': row['version']},
     ]);
   });
+}
+
+/// Whether a path id may be pasted into a URL as a path segment.
+///
+/// **A path id now names a file**, where it used to be a query-string value
+/// that `Uri.encodeQueryComponent` made harmless. Ids arrive from the
+/// catalogue — which is content, fetched from a host — so an id of `..%2f..`
+/// is a request this app would otherwise happily make. The generator refuses
+/// to publish an id this rejects, so the two ends agree by construction.
+bool _safePathId(String id) {
+  if (id.isEmpty || id.length > 64) return false;
+  return RegExp(r'^[a-z0-9][a-z0-9-]*$').hasMatch(id);
 }
 
 /// Downloads every listed bundle whose version differs from the one held.
@@ -368,16 +378,12 @@ Future<int> _take(
     }
     if (held[name] == version && cache.read(name) != null) continue;
 
-    final Object? got = await _get(
-      client,
-      server,
-      '/rest/v1/bundle_json?select=body&name=eq.${Uri.encodeQueryComponent(name)}',
-    );
-    if (got is! List || got.isEmpty) continue;
-    final Object? first = got.first;
-    if (first is! Map<String, dynamic>) continue;
-    final Object? body = first['body'];
-    // A bundle is an object. Anything else is a misconfigured view, and
+    // **The bundle itself, not a row holding one.** PostgREST had to wrap it
+    // as `[{"body": {…}}]` because a view returns rows; a file server serves
+    // the file, and the unwrapping that used to happen here was the only
+    // thing about this client that knew a database was on the other end.
+    final Object? body = await _get(client, server, '/bundles/$name');
+    // A bundle is an object. Anything else is a misconfigured host, and
     // writing it would replace a good file with something the core will
     // refuse on the next launch.
     if (body is! Map<String, dynamic>) continue;
@@ -407,7 +413,7 @@ Future<int> _session(
   }
 }
 
-/// One PostgREST read, decoded, or null for anything that is not a clean 200.
+/// One read, decoded, or null for anything that is not a clean 200.
 Future<Object?> _get(
   HttpClient client,
   ContentServer server,
@@ -416,13 +422,11 @@ Future<Object?> _get(
   final HttpClientRequest req = await client.getUrl(
     Uri.parse('${server.origin}$path'),
   );
-  // PostgREST wants the key in both places: `apikey` selects the project and
-  // the bearer token is the role. For the publishable key they are the same
-  // string, and sending only one is a 401 that looks like a wrong URL.
-  req.headers
-    ..set('apikey', server.key)
-    ..set(HttpHeaders.authorizationHeader, 'Bearer ${server.key}')
-    ..set(HttpHeaders.acceptHeader, 'application/json');
+  // **No credential, and nothing that identifies anybody.** Rule 1 of this
+  // file is that nothing is sent but the name of what is wanted, and a static
+  // host has nothing to authenticate to — so the only header is what shape of
+  // answer is expected. `userAgent` is set once, on the client, in `_session`.
+  req.headers.set(HttpHeaders.acceptHeader, 'application/json');
 
   final HttpClientResponse res = await req.close().timeout(_patience);
   if (res.statusCode != 200) {

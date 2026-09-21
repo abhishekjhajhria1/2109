@@ -7,6 +7,24 @@ infrastructure to find out whether they will.
 
 **You need:** a Supabase account. Nothing else — no VPS, no domain, no card.
 
+> ## Out of date since ADR-0082 (21 Sep 2026)
+>
+> **The shipping app no longer speaks to Supabase.** `updates.dart` reads four
+> static files from the GitHub Pages site instead — no account, no key, no
+> region, no project that pauses when idle. The hosting runbook is now:
+> push to `master`, and the `pages` workflow publishes `site/` and the
+> generated `site/content/`. Build the app with one define:
+>
+> ```bash
+> flutter build apk --release \
+>   --dart-define=BRAIN_CONTENT_URL=https://<user>.github.io/<repo>/content
+> ```
+>
+> What is below still works and is still the answer for anything a page host
+> cannot serve — content that varies by reader, or accounts and sync. It is
+> kept for that, and because `db/schema.sql` is where the four shapes the
+> generator computes were first written down.
+
 > This is the *hosting* runbook. [`content-database.md`](content-database.md)
 > is the detail of the database half, [`ship-it.md`](ship-it.md) the detail of
 > getting an APK to somebody. This one says what the whole free path is, what it

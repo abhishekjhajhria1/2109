@@ -38,21 +38,25 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fonts.dart';
 
-/// The bundles as the app ships them.
+/// The whole authored syllabus.
 ///
-/// Read from `content/`, which `pubspec.yaml` names as an asset directory — so
-/// this reads the same bytes the phone does rather than a fixture that can
-/// drift away from them.
+/// **`../content`, not `content/`** (ADR-0082). The APK carries one seed
+/// bundle now and the other seven arrive from the content site, so the
+/// directory Flutter packages is no longer the syllabus — it is the floor.
+/// What this file is about is the *syllabus*: the graph a reader ends up
+/// with once they have followed the paths they chose. That is `content/` at
+/// the repo root, which is also exactly what the site publishes, so this
+/// still cannot drift away from what a phone gets.
 ({List<Object?> concepts, List<Object?> edges, List<Object?> exams})
 _shipped() {
   final List<Object?> concepts = <Object?>[];
   final List<Object?> edges = <Object?>[];
   final List<Object?> exams = <Object?>[];
-  final Directory dir = Directory('content');
+  final Directory dir = Directory('../content');
   if (!dir.existsSync()) {
     throw StateError(
-      'no content/ — run the suite from app/, since the asset paths are the '
-      'ones pubspec.yaml declares',
+      'no ../content — run the suite from app/, which is where every other '
+      'relative path in this suite is anchored',
     );
   }
   for (final FileSystemEntity file

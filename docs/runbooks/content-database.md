@@ -128,6 +128,11 @@ cd app
 flutter build apk --split-per-abi --release \
   --dart-define=BRAIN_SUPABASE_URL=https://<ref>.supabase.co \
   --dart-define=BRAIN_SUPABASE_KEY=<the anon key>
+# ^ Neither define exists any more. Since ADR-0082 the app reads static
+#   files from the page host and takes one:
+#     --dart-define=BRAIN_CONTENT_URL=https://<user>.github.io/<repo>/content
+#   This runbook describes the database half, which is still how the
+#   syllabus is authored and is still the answer for a self-hosted server.
 ```
 
 **A build without those flags makes zero network requests** and runs on the

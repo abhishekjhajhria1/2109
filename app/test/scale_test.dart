@@ -22,15 +22,22 @@ import 'package:constellation/design/cartography.dart';
 import 'package:constellation/design/lenses.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The bundles as the app ships them, read from `content/` so this cannot
-/// drift away from the bytes the phone gets.
+/// The whole authored syllabus.
+///
+/// **`../content`, not `content/`** (ADR-0082). The APK carries one seed
+/// bundle now and the other seven arrive from the content site, so the
+/// directory Flutter packages is no longer the syllabus — it is the floor.
+/// What this file is about is the *syllabus*: the graph a reader ends up
+/// with once they have followed the paths they chose. That is `content/` at
+/// the repo root, which is also exactly what the site publishes, so this
+/// still cannot drift away from what a phone gets.
 Territory _shipped() {
   final List<Object?> concepts = <Object?>[];
   final List<Object?> edges = <Object?>[];
   final List<Object?> exams = <Object?>[];
-  final Directory dir = Directory('content');
+  final Directory dir = Directory('../content');
   if (!dir.existsSync()) {
-    throw StateError('no content/ — run the suite from app/');
+    throw StateError('no ../content — run the suite from app/');
   }
   for (final FileSystemEntity file in dir.listSync()) {
     if (file is! File || !file.path.endsWith('.json')) continue;

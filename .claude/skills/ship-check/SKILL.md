@@ -22,6 +22,14 @@ cargo fmt --check                          # max_width 96, Unix newlines
 # the check that nothing else in this list can make.
 node tools/core-freshness.cjs
 
+# I-42, and the same shape of question about content. Seven of the eight
+# bundles left the APK in ADR-0082, so nothing checks them by shipping them
+# any more. This refuses invalid JSON, a concept living in two bundles and a
+# path id that is not a safe file name - each of which would be published
+# and then fetched. `site/content/` is git-ignored, so building it IS the
+# check; `--check` is for verifying a tree that already has one.
+node tools/build-content-site.cjs
+
 # The app
 cd app && flutter analyze && flutter test && cd ..
 

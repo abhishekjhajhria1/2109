@@ -87,33 +87,31 @@ class _Bundles {
 }
 
 Future<_Bundles> _bundledContent([ContentCache? cache]) async {
-  const List<String> bundles = [
-    'content/gmat-quant.json',
-    'content/tech-roles.json',
-    'content/roadmaps.json',
-    // **No exam overlay of its own**, deliberately: `world/…` concepts are in
-    // every graph, which is what makes them the curious half rather than the
-    // assigned half. Reading one still lights it, so it appears on the map
-    // beside everything else. Four of them - the `world/signal/…` set - are
-    // now *weighted* by `information` in `hard-won.json`; the overlay lives
-    // there rather than here, so this bundle still ships no exam of its own.
-    'content/curious.json',
-    // Twelve roadmaps for things people want to learn that are neither an exam
-    // nor a job title - a language, a platform, statistics, money, writing.
-    'content/study.json',
-    // Eight more, and the first bundle where **every concept carries prose**:
-    // two systems topics, two languages, and four that are not about code.
-    'content/skills.json',
-    // Ten roadmaps for electrical and hardware engineering - the discipline
-    // this syllabus had no concept of at all until 8 Sep 2026. One shared
-    // spine: circuits under analog, signals under DSP and control, both under
-    // layout and firmware.
-    'content/hardware.json',
-    // Three for what is known but rarely assigned: the representations that
-    // lie (floating point, Unicode, time), the diagnostic method, and
-    // information theory - which is mostly an overlay on `curious.json`.
-    'content/hard-won.json',
-  ];
+  // **One bundle ships, and the other seven arrive** (ADR-0082).
+  //
+  // This used to be all eight, and an eight-bundle APK is a syllabus frozen
+  // at build time: a reversed prerequisite waited for a store review, and
+  // every roadmap written afterwards was invisible to everybody who had
+  // already installed. They come from the content site now, per path, when a
+  // reader follows one — `fetchPath` in `updates.dart`.
+  //
+  // **`gmat-quant.json` stays**, and the choice is not arbitrary:
+  //
+  // - It is the audience this product was built for, so it is the roadmap a
+  //   first launch is most likely to be asked for.
+  // - It is **self-contained** — `paths/gmat.json` lists it and nothing else.
+  //   The core validates a bundle as a graph, so a seed that leaned on an
+  //   absent bundle would be half a graph and refused, and the app would open
+  //   on the failure screen with no network to fix itself with.
+  // - **A first launch with no network has to work.** An APK that opens on an
+  //   empty screen until it can reach a page host is a worse product than one
+  //   that is 90 KB larger, and this app's whole claim is that the core is
+  //   local.
+  //
+  // A bundle the cache holds is used instead of this copy, file by file, and
+  // a bundle only the cache holds is added — see `paths` just below. So this
+  // list is the floor, never the ceiling.
+  const List<String> bundles = ['content/gmat-quant.json'];
 
   final List<Object?> concepts = [];
   final List<Object?> edges = [];
@@ -253,7 +251,7 @@ class CoreView {
   /// nothing granted and nothing asked, which is what a fresh log answers.
   final CatchingView catching;
 
-  /// What Today draws, and what the composer offers (ADR-0081). Defaulted to
+  /// What Today draws, and what the composer offers (ADR-0082). Defaulted to
   /// the standard composition, so a screen drawn before the first reply — or
   /// in a test, or by the camera — looks exactly like a reader who never
   /// opened the composer.

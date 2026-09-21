@@ -161,6 +161,11 @@ flutter build ipa --release \
   --dart-define=BRAIN_API_URL=https://api.yourapp.com \
   --dart-define=BRAIN_SUPABASE_URL=https://<ref>.supabase.co \
   --dart-define=BRAIN_SUPABASE_KEY=<anon key>
+# ^ Out of date since ADR-0082: the app reads static files from a page host
+#   and takes one define instead —
+#     --dart-define=BRAIN_CONTENT_URL=https://<user>.github.io/<repo>/content
+#   A self-hosted server that wants to serve content to the app must serve
+#   those four shapes; `tools/build-content-site.cjs` is what writes them.
 ```
 
 Content can keep coming from Supabase (public, cached) while ops go to this

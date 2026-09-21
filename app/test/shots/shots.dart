@@ -974,8 +974,12 @@ _shipped() {
   final List<Object?> concepts = <Object?>[];
   final List<Object?> edges = <Object?>[];
   final List<Object?> exams = <Object?>[];
+  // `../content`, not `content/` — see ADR-0082. The camera photographs a
+  // reader who has followed paths, not a first launch with no network: a
+  // screenshot of the seed alone would be a picture of the emptiest state
+  // this app has, which is the one state the goldens least need to pin.
   for (final FileSystemEntity file
-      in Directory('content').listSync()..sort(
+      in Directory('../content').listSync()..sort(
         (FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path),
       )) {
     if (file is! File || !file.path.endsWith('.json')) continue;
