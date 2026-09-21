@@ -36,8 +36,9 @@ import 'package:flutter/services.dart';
 ///
 /// There is no per-language Whisper: one file covers every language, and the
 /// `.en` variants are the same size as the multilingual ones. **The size lever
-/// is quantization, not locale** — these are all `q5_1`, about 5.5 bits per
-/// weight instead of 16.
+/// is quantization, not locale** — the first three are `q5_1`, about 5.5 bits
+/// per weight instead of 16, and the largest is `q5_0`, which is what upstream
+/// publishes for it.
 @immutable
 class VoiceModel {
   const VoiceModel({
@@ -50,8 +51,9 @@ class VoiceModel {
     required this.note,
   });
 
-  /// The three worth offering. Smallest first: the cheapest phone is the one
-  /// most likely to be asked to do this.
+  /// The four worth offering. Smallest first: the cheapest phone is the one
+  /// most likely to be asked to do this, and the largest is a deliberate cliff
+  /// rather than a fourth step — see [offered]'s last entry.
   static const List<VoiceModel> offered = <VoiceModel>[
     VoiceModel(
       id: 'tiny.en',
@@ -81,13 +83,44 @@ class VoiceModel {
       sha256:
           'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb',
       multilingual: true,
-      note: 'Handles switching language mid-sentence. The largest and slowest.',
+      note: 'Handles switching language mid-sentence.',
+    ),
+    // **`large-v3-turbo`, and not `medium`.** The obvious next rung up from
+    // `small` is `medium-q5_0` at 539 MB, and it is the wrong one: turbo is
+    // 574 MB — 35 MB more, on a download this size a rounding error — and it
+    // is both more accurate and several times faster, because the decoder is
+    // four layers where medium's is twenty-four. Offering medium as well would
+    // be a longer list where every added row is dominated by one already on it.
+    //
+    // **Not verified against this device's engine.** `whisper-android` 1.0.0
+    // vendors a `libwhisper.so` whose model table reads tiny/base/small/medium/
+    // large, and upstream reports every `large-v3` variant as `large` — so the
+    // strings cannot say whether its whisper.cpp is new enough to read a
+    // four-layer decoder. If it is not, `Whisper.loadModel` fails and `Ears`
+    // says so: that path catches `Throwable`, not `Exception` (ADR-0075), so
+    // the cost of being wrong here is a wasted download and a sentence on
+    // screen, never a crash. It has not been run on a phone.
+    VoiceModel(
+      id: 'large-v3-turbo',
+      name: 'Best',
+      file: 'ggml-large-v3-turbo-q5_0.bin',
+      bytes: 574041195,
+      sha256:
+          '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2',
+      multilingual: true,
+      note: 'Every language, and the most accurate by a long way. '
+          'A big download, and it wants a recent phone.',
     ),
   ];
 
   /// The default for a phone in [locale] — the multilingual one where English
   /// is not the language of the place, because that is where a sentence is
   /// most likely to change language half way through.
+  ///
+  /// **`firstWhere` is load-bearing**, now that there are two multilingual
+  /// models: it takes the smaller. A default is a thing chosen for somebody
+  /// who has not chosen, and choosing a 574 MB download on their behalf —
+  /// possibly on mobile data — is not a default, it is a decision.
   static VoiceModel forLocale(String locale) {
     final bool english = locale.toLowerCase().startsWith('en');
     return english

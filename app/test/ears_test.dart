@@ -40,11 +40,11 @@ void main() {
   });
 
   group('the model', () {
-    test('three sizes, smallest first, each pinned to a hash', () {
-      expect(VoiceModel.offered.length, 3);
+    test('four sizes, smallest first, each pinned to a hash', () {
+      expect(VoiceModel.offered.length, 4);
       expect(
         VoiceModel.offered.map((VoiceModel m) => m.bytes).toList(),
-        <int>[32166155, 59721011, 190085487],
+        <int>[32166155, 59721011, 190085487, 574041195],
         reason:
             'the cheapest phone is the one most likely to be asked to do this',
       );
@@ -74,6 +74,13 @@ void main() {
           isTrue,
           reason:
               'a phone set to Hindi will hear sentences that change language',
+        );
+        expect(
+          VoiceModel.forLocale('hi_IN').id,
+          'small',
+          reason:
+              'the SMALLER multilingual one: nobody is defaulted into a 574 MB '
+              'download they did not ask for, least of all on mobile data',
         );
       },
     );
