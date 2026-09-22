@@ -83,7 +83,13 @@ class Today extends StatelessWidget {
     // The foot floats over the end of the list, so the list has to scroll far
     // enough for its last row to come clear of it. **Always**, now: the capture
     // key is there on every kind of day, including one with nothing due.
-    final double foot = 52 * drawScale(context) + 40;
+    //
+    // **Asked, not assumed.** This was `52 * drawScale + 40` — one object tall,
+    // which was true for as long as the foot was always a row. The moment it
+    // could stack it stopped being true, and a list that reserves one row while
+    // the foot draws two hides its own last line with nowhere left to scroll.
+    // [_Foot.room] is the one answer both sides read.
+    final double foot = _Foot.room(context, due ? _verb : null) + 40;
 
     return Stack(
       children: [
@@ -158,15 +164,9 @@ class Today extends StatelessWidget {
           right: 0,
           bottom: 0,
           child: CapsuleFoot(
-            child: Row(
-              children: <Widget>[
-                if (due) ...<Widget>[
-                  Expanded(child: _begin(today)),
-                  const SizedBox(width: 10),
-                ] else
-                  const Spacer(),
-                CaptureKey(onTap: () => showCapture(context)),
-              ],
+            child: _Foot(
+              fill: due ? _begin(today) : null,
+              onCapture: () => showCapture(context),
             ),
           ),
         ),
@@ -254,6 +254,11 @@ class Today extends StatelessWidget {
     }
   }
 
+  /// The verb on the capsule. A constant because the foot measures it to
+  /// decide its own arrangement, and a verb that differed between the
+  /// measurement and the drawing would stack a capsule that fits.
+  static const String _verb = 'Begin review';
+
   /// The one filled object on the screen: begin what is due.
   ///
   /// **The count is stated exactly once, and which block says it depends on
@@ -264,7 +269,7 @@ class Today extends StatelessWidget {
   /// because a reader deciding whether to start needs to know how much there
   /// is. Which it was comes from the core's `headline_kind`, never from
   /// reading the sentence.
-  Widget _begin(TodayView today) {
+  Capsule _begin(TodayView today) {
     final bool sayCount = _worst(view) != null || today.headlineKind != 'queue';
     final int cards = today.dueCards;
     final int minutes = today.dueMinutes;
@@ -278,7 +283,7 @@ class Today extends StatelessWidget {
     final int? run = today.sitting;
     if (run != null && run < cards) {
       return Capsule(
-        label: 'Begin review',
+        label: _verb,
         detail: sayCount ? '$run OF $cards CARDS' : 'A RUN OF $run',
         spoken: 'Begin review. A run of $run of $cards $card.',
         onTap: onReview,
@@ -286,7 +291,7 @@ class Today extends StatelessWidget {
     }
 
     return Capsule(
-      label: 'Begin review',
+      label: _verb,
       detail: sayCount
           ? '$cards ${card.toUpperCase()} · $minutes MIN'
           : 'ABOUT $minutes MIN',
@@ -386,6 +391,100 @@ class Today extends StatelessWidget {
       return followed == 2 ? 'both paths' : 'every path';
     }
     return wanting.map(view.examName).join(' + ');
+  }
+}
+
+/// The foot's two objects: at most one fill, and always one door (ADR-0074).
+///
+/// **Side by side until the verb no longer fits beside the key** — and whether
+/// it fits is measured, at this reader's type size, not guessed from the
+/// column. At 200% on a 360pt phone the key is a 104pt square, so the capsule
+/// was left about 160 points for *Begin review* and drew **"Begin re…"**. The
+/// one thing [Capsule] says out loud must never happen is the verb losing its
+/// last letters; it had been happening on the primary action of the first
+/// screen, and no assertion here could see it. A golden could, and did.
+///
+/// **Stacked, the key does not move.** It stays the bottom trailing corner it
+/// occupies on a day with nothing due, which is the whole of ADR-0074's claim
+/// about it — a control found without looking. It is the fill that gives way,
+/// because the fill is the thing that changes from day to day anyway.
+class _Foot extends StatelessWidget {
+  const _Foot({required this.fill, required this.onCapture});
+
+  /// The reader's own queue, when there is one. Typed as a [Capsule] rather
+  /// than a `Widget` because the arrangement below turns on its verb, and a
+  /// foot that cannot read the word it has to fit is back to guessing.
+  final Capsule? fill;
+
+  final VoidCallback onCapture;
+
+  /// Between the two objects, and above them when they stack.
+  static const double _gap = 10;
+
+  /// Whether the verb still fits beside the key at this reader's size.
+  ///
+  /// **The word is measured, not the column.** A threshold on the type scale
+  /// would be a guess about a phone's width: the same 200% that overruns a
+  /// 360pt phone leaves room on a 430pt one, and stacking there would be the
+  /// layout giving up for nothing.
+  ///
+  /// [verb] is null on a day with nothing due, when there is no fill to fit.
+  static bool stacks(BuildContext context, String? verb) {
+    if (verb == null) return false;
+    final TextPainter word = TextPainter(
+      text: TextSpan(text: verb, style: weighted(Typo.row, 600)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final double wanted = word.width + Capsule.pad * 2;
+    word.dispose();
+
+    // The room the foot is laid out in: the measured column, less the margins
+    // `CapsuleFoot` insets it by, less the key and the gap beside it.
+    final double beside =
+        measuredWidth(context) -
+        M.margin * 2 -
+        Capsule.height * drawScale(context) -
+        _gap;
+    return wanted > beside;
+  }
+
+  /// How tall the foot stands, so the list above can scroll clear of it.
+  ///
+  /// Read by [Today.build] for its bottom padding and by [build] for the
+  /// arrangement itself — one answer, because a list that reserves a row less
+  /// than the foot draws buries its own last line.
+  static double room(BuildContext context, String? verb) {
+    final double side = Capsule.height * drawScale(context);
+    return stacks(context, verb) ? side * 2 + _gap : side;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget key = CaptureKey(onTap: onCapture);
+    final Capsule? fill = this.fill;
+    if (fill == null) {
+      return Row(children: <Widget>[const Spacer(), key]);
+    }
+
+    if (!stacks(context, fill.label)) {
+      return Row(
+        children: <Widget>[
+          Expanded(child: fill),
+          const SizedBox(width: _gap),
+          key,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        fill,
+        const SizedBox(height: _gap),
+        Align(alignment: Alignment.centerRight, child: key),
+      ],
+    );
   }
 }
 

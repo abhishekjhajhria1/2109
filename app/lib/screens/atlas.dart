@@ -1101,7 +1101,13 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
     );
 
     if (_lens == Lens.terrain) {
-      _terrain = TerrainPainter(data: data, chart: _chartFor, camera: _camera);
+      _terrain = TerrainPainter(
+        data: data,
+        chart: _chartFor,
+        camera: _camera,
+        insetTop: _chromeTop,
+        insetBottom: _chromeBottom,
+      );
       _stars = null;
       return CustomPaint(painter: _terrain, size: Size.infinite);
     }

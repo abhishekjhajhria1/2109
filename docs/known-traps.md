@@ -1112,7 +1112,25 @@ before the words stop fitting` in `app/test/review_test.dart` sweeps twelve type
 sizes and asserts the margin never falls below 4pt. It is 5.5pt at the worst
 size. If that test ever fails, go back to measuring the rendered word.
 
-**See:** `app/lib/screens/review.dart`, `_GradeRow`; the test named above.
+**And it happened a third time, on the primary action** (21 Sep 2026). The
+capture key (ADR-0074) is a square of the capsule's own height, so at 200% on a
+360pt phone it takes 104 points out of the foot's row and left the capsule about
+160 for *Begin review*. It drew **"Begin re…"** - and `Capsule` has a comment
+saying in as many words that the readout may drop a line but the verb may never
+lose its last letters. `_Foot` now lays the verb out at the reader's scale and
+stacks the key beneath it when it does not fit, which is also where the key
+already sits on a day with nothing due.
+
+**The second half of that fix is the part worth remembering.** Stacking makes
+the foot twice as tall, and the list's bottom padding was the constant
+`52 * drawScale + 40` - one object. A list that reserves less room than the foot
+covers **buries its own last row with nowhere left to scroll**, and a camera
+cannot see that either, because a photograph does not scroll. The reservation
+and the arrangement now read one function, `_Foot.room`.
+
+**See:** `app/lib/screens/review.dart`, `_GradeRow`;
+`app/lib/screens/today.dart`, `_Foot`; `app/test/review_test.dart` and
+`app/test/foot_test.dart` (both halves, each checked by breaking it).
 
 ### A screen reading a field the core does not send fails silently, and did
 **Looks like:** `library['inbox_count']` - an obvious field on an obvious call.
@@ -2224,3 +2242,61 @@ same argument as the `pubspec.lock` note on the camera trap above.
 To tell churn from a real change, inflate both IDATs and compare the raw
 scanlines rather than the file bytes. File size says nothing here.
 **See:** `tools/make-logo.cjs` (the `chunk("IDAT", …)` line), ADR-0082.
+
+### A camera left red hides the next defect inside the last one's drift
+**Looks like:** the golden suite has been failing for a while, everybody knows
+why - a feature landed and the shots were never re-recorded - and the failures
+are "just drift".
+
+**Actually:** a golden is the only check here that can see a layout, so drift is
+also where a real defect goes to hide. Measured 22 Sep 2026: the camera had been
+red since **12 Sep**, 28 of 122 shots, while ten days of features landed. Inside
+that drift were **two defects nothing else could catch** - the primary action
+reading "Begin re…" at 200%, and the Atlas printing map names straight through
+its own lettering. Both had been on the branch for days. Neither was drift.
+
+This is the same shape as the stale `libbrain.so` in September: every other
+check green, and the one nobody ran holding the answer.
+
+**If you change it:** `flutter test` deliberately does not collect the camera
+(it is `shots.dart`, not `shots_test.dart`), and **CI cannot run it** - the
+goldens are rendered on Windows and Linux font rasterisation would fail them on
+a difference that is not a regression. So nothing anywhere will tell you it is
+red. Run it, and re-record in the same change as the feature that moved it:
+`flutter test test/shots/shots.dart --update-goldens`.
+
+**Read the diff before recording.** `test/shots/failures/` holds
+`*_masterImage.png` and `*_testImage.png` side by side for every failure, and
+looking at them is the whole point - `--update-goldens` on an unexamined
+failure writes the defect into the record as though it were the design.
+
+**See:** `app/test/shots/shots.dart`, `.claude/skills/ship-check/SKILL.md`.
+
+### The map's collision list cannot see the chrome on top of it
+**Looks like:** `TerrainPainter._paintLabels` opens by refusing to let two names
+overlap - "a map that lets two names overlap has made both unreadable and looks
+like a rendering fault" - and it does exactly that, correctly, for every name it
+draws.
+
+**Actually:** the title, the lens switch and the two words at the foot are
+**widgets in the screen's `Stack`**, not entries in that list, so the painter
+never knew they were there and went on printing names underneath them. It became
+visible the moment the Curious panel became lettering (`_MapWord`, 20 Sep 2026):
+the panel had an opaque ground and hid the collision, and lettering does not. At
+100% it drew *What no syllabus claims* through *The filesystem tree*; at 200% on
+a 360pt phone, through *Theory of DSA*.
+
+`_paintLabels` now seeds `taken` with the two chrome bands - the same
+`insetTop`/`insetBottom` the camera is already framed into, so what the map
+declines to **name** and what it declines to **place** cannot drift apart. At
+the foot the band is a row taller than the lettering when nothing has been
+saved; one name fewer is the cheap side of that, and a name under the navbar's
+blur was never readable anyway.
+
+**If you change it:** anything else that floats over the map owes the painter
+its rect. A widget over a `CustomPainter` is invisible to the painter by
+construction, and this class of fault looks like a rendering bug rather than a
+layout one.
+
+**See:** `app/lib/design/lenses.dart` (`_paintLabels`),
+`app/lib/screens/atlas.dart` (`_Ways`, `_MapWord`).

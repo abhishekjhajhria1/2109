@@ -8,6 +8,8 @@
 /// three of the four wrong.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 /// How much width there is to work with.
@@ -76,6 +78,14 @@ const double measure = 600;
 /// The no-op matters as much as the cap: a `Center` around a column that is
 /// already narrower than the limit still changes how a full-bleed child behaves
 /// inside it, and that is how a sky stops reaching the edge of a phone.
+/// How wide a [Measured] column actually is in this window.
+///
+/// The cap and the window, in one expression, because two things need the
+/// answer and they may not disagree: the column itself, and anything that has
+/// to reserve room for something laid out inside it.
+double measuredWidth(BuildContext context, {double width = measure}) =>
+    math.min(MediaQuery.sizeOf(context).width, width);
+
 class Measured extends StatelessWidget {
   const Measured({super.key, required this.child, this.width = measure});
 
@@ -90,7 +100,7 @@ class Measured extends StatelessWidget {
     if (MediaQuery.sizeOf(context).width <= width) return child;
     return Align(
       alignment: Alignment.topCenter,
-      child: SizedBox(width: width, child: child),
+      child: SizedBox(width: measuredWidth(context, width: width), child: child),
     );
   }
 }

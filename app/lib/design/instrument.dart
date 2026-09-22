@@ -723,6 +723,16 @@ class Capsule extends StatefulWidget {
     this.spoken,
   });
 
+  /// How tall a capsule stands at 100% type. Scaled by `drawScale`, and
+  /// public because two other things are measured against it: the key beside
+  /// it is a square of the same side, and the foot has to know whether the
+  /// verb still fits next to that square.
+  static const double height = 52;
+
+  /// The air inside a capsule, each side of the words. Public for the same
+  /// reason: the width a verb needs is the verb plus this, twice.
+  static const double pad = 22;
+
   /// A verb: *Begin review*, *Show answer*, *Start*.
   final String label;
 
@@ -768,8 +778,11 @@ class _CapsuleState extends State<Capsule> {
             // The full width it is given, in every arrangement: a stacked
             // capsule that shrank to its words read as a badge, not a control.
             width: double.infinity,
-            constraints: BoxConstraints(minHeight: 52 * k),
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+            constraints: BoxConstraints(minHeight: Capsule.height * k),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Capsule.pad,
+              vertical: 12,
+            ),
             decoration: BoxDecoration(
               color: p.ink,
               borderRadius: BorderRadius.circular(R.chip),
@@ -887,7 +900,7 @@ class _CaptureKeyState extends State<CaptureKey> {
     final double k = drawScale(context);
     // Square, and the same height the capsule beside it stands at, so the two
     // read as one object at the foot rather than as a control and an ornament.
-    final double side = 52 * k;
+    final double side = Capsule.height * k;
 
     return Semantics(
       button: true,

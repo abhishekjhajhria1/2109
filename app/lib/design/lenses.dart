@@ -273,10 +273,18 @@ class TerrainPainter extends CustomPainter {
     required this.data,
     required this.chart,
     required this.camera,
+    required this.insetTop,
+    required this.insetBottom,
   }) : super(repaint: camera);
 
   final LensData data;
   final Chart chart;
+
+  /// What the title strip covers.
+  final double insetTop;
+
+  /// What the foot's lettering and the navbar cover.
+  final double insetBottom;
 
   /// Where the reader is standing. Listened to, so a pan repaints the canvas
   /// without rebuilding anything above it.
@@ -651,6 +659,33 @@ class TerrainPainter extends CustomPainter {
     // priority order and one that would collide is simply not drawn — which is
     // also why the order below is a decision rather than a loop over an array.
     final List<Rect> taken = <Rect>[];
+
+    // **The chrome is laid down first, because it is the same rule.**
+    //
+    // The title, the lens switch and the two words at the foot are widgets in
+    // the screen's stack, not names in this list, so the collision test above
+    // could not see them - and the map went on printing names underneath them.
+    // At 100% that drew "What no syllabus claims" through "The filesystem
+    // tree"; at 200% on a 360pt phone, through "Theory of DSA". Both are
+    // exactly the fault the paragraph above refuses, only against chrome
+    // rather than against another name, and no assertion in this project can
+    // see either - it took the camera.
+    //
+    // The bands are the ones the camera is already framed into, so what the
+    // map declines to *name* and what it declines to *place* cannot drift
+    // apart. At the foot the band is a row taller than the lettering whenever
+    // nothing has been saved, because the reservation is sized for both words:
+    // one name fewer is the cheap side of this trade, and a name under the
+    // navbar's blur was never readable anyway.
+    if (insetTop > 0) {
+      taken.add(Rect.fromLTWH(0, 0, size.width, insetTop));
+    }
+    if (insetBottom > 0) {
+      taken.add(
+        Rect.fromLTWH(0, size.height - insetBottom, size.width, insetBottom),
+      );
+    }
+
     bool lay(TextPainter painter, Offset topLeft) {
       final Rect box = Rect.fromLTWH(
         topLeft.dx,
@@ -765,7 +800,9 @@ class TerrainPainter extends CustomPainter {
   bool shouldRepaint(TerrainPainter old) =>
       !identical(old.data, data) ||
       !identical(old.chart, chart) ||
-      old.camera != camera;
+      old.camera != camera ||
+      old.insetTop != insetTop ||
+      old.insetBottom != insetBottom;
 }
 
 // ---------------------------------------------------------------------------
