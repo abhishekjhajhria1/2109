@@ -9,9 +9,20 @@ anything in `content/`.
 repository. Nothing else — no server, no database, no API key in the app.
 
 **What is already standing, as of 22 Sep 2026:** a Worker called `11x` at
-`https://11x.jhajhria2112.workers.dev`, connected to this repository and
-serving `site/index.html`. What it does **not** serve yet is `/content` — see
-step 2, which is the one setting still missing.
+`https://11x.jhajhria2112.workers.dev`, connected to this repository, with the
+build command set — **serving both halves**. Measured against the live URLs on
+22 Sep 2026: `index.json` lists 8 bundles, `catalog.json` 51 roadmaps,
+`paths/gmat.json` names `gmat-quant.json` and nothing else, `gmat-quant.json`
+carries 49 concepts and 80 edges, and a bundle name that does not exist answers
+a real 404 rather than a 200 with a web page in it.
+
+**The one thing standing between that and a reader's phone is step 1f**, the
+`--dart-define`. An APK built without it makes zero network requests and runs
+on the seed bundle, whatever the host is serving.
+
+This paragraph said the opposite for a day — that `/content` was not served and
+the build command was the missing setting. It was missing, and then it was set,
+and the note was not updated. **Ask the URLs (step 1e), not this paragraph.**
 
 ---
 
