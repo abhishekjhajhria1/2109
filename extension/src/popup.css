@@ -1,4 +1,4 @@
-/* Constellation — popup.
+/* 11x — popup.
  *
  * ── The one rule ────────────────────────────────────────────────────────────
  *
@@ -10,25 +10,19 @@
  *
  * If you are adding a colour and it does not mean a temperature, use ink.
  *
- * ── Grouped lists ───────────────────────────────────────────────────────────
+ * ── Ledgers ──────────────────────────────────────────────────────────────────
  *
- * Lists follow the **grouped-inset** idiom: one filled surface sitting on a
- * slightly sunk ground, with hairline dividers inside it. Containment is fine —
- * fencing is not. Six rounded rectangles with six outlines read as six separate
- * things competing for attention; one panel with rules inside it reads as a
- * list, which is what it is.
+ * Lists are **ledgers**: rows of type between hairlines on the ground, the
+ * phone's `AppRow.flat` since the instrument pass (ADR-0054). No panel, no
+ * tile in a temperature and no chevron - an arrow in faint ink says a row goes
+ * somewhere. Where a row is about a concept, its temperature travels as a pip
+ * immediately before its own word on the subline, so colour is never alone
+ * (I-35, ADR-0053). A row that is a verb - *Due for review*, a companion offer
+ * - has no temperature and is drawn in none.
  *
- * Three details do the work, and all three are easy to get subtly wrong:
- *
- * - **The panel has no outline.** It is separated from the pane by its fill
- *   being lighter than the ground, not by a stroke. Dark mode gets a whisper of
- *   a ring only because two near-black fills cannot separate on value alone.
- * - **Dividers start where the text starts**, not at the panel edge. A rule
- *   running into the corner radius makes the corner look broken, and a rule
- *   under the icon column makes the icons look like a table.
- * - **Colour lives in a tile**, not in the row. A saturated rounded square at
- *   the leading edge carries the temperature; the row itself stays neutral, so
- *   five differently-coloured rows still read as one list.
+ * Until 24 Sep 2026 this popup still used the grouped-inset panels with a
+ * saturated tile per row, which put `encoded` amber on a *Review* row and
+ * made the browser a different-looking product from the phone.
  *
  * ── The two themes ──────────────────────────────────────────────────────────
  *
@@ -57,11 +51,38 @@
  *
  * ── Type ────────────────────────────────────────────────────────────────────
  *
- * System stacks, deliberately. MV3 extension pages cannot load remote fonts, so
- * naming a webfont here would silently fall back and the design would be
- * describing something no user ever sees. `ui-serif` resolves to New York on
- * macOS and Georgia on Windows — both real display faces, both already present.
+ * **The phone's three faces, packaged**: Fraunces for the one display sentence
+ * and the pane titles, IBM Plex Sans for text, IBM Plex Mono for labels and
+ * readouts (`../fonts/`, copied from `app/fonts/`). An extension page cannot
+ * load a font from the web, which is why this file used system stacks until
+ * 24 Sep 2026 - but a file inside the package is not the web. The system
+ * stacks stay behind each name as the fallback.
  */
+
+@font-face {
+  font-family: "Fraunces";
+  src: url("../fonts/Fraunces.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/IBMPlexSans.ttf") format("truetype");
+  font-weight: 100 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/IBMPlexMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/IBMPlexMono-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-display: block;
+}
 
 :root {
   /* Graphite on paper (ADR-0054). Neutrals with almost no hue, so the five
@@ -97,9 +118,13 @@
   /* Stars glow in the sky and do not glow on paper. Read by popup.js. */
   --glow: 0;
 
-  --sans: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  --serif: ui-serif, Georgia, "Iowan Old Style", "Palatino Linotype", serif;
-  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Fraunces", ui-serif, Georgia, "Iowan Old Style", serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace;
+
+  /* An unlit concept's ring on the sky: a step darker than the unlit fill in
+     light, where the fill sits six points of luminance off the ground. */
+  --t-unlit-ring: #a3a6ad;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -121,6 +146,7 @@
     /* The same sequence, as emitted light — a step brighter than on paper, so
        on a black ground each reads as light rather than as paint. */
     --t-unlit: #3a3c42;
+    --t-unlit-ring: #55585f;
     --t-seen: #d27a57;
     --t-encoded: #e6b566;
     --t-mastered: #7ee8d2;
@@ -228,18 +254,33 @@ body {
 
 h1 {
   font-family: var(--serif);
-  font-size: 24px;
-  font-weight: 400;
-  letter-spacing: -0.018em;
+  font-variation-settings: "opsz" 72, "SOFT" 20;
+  font-size: 25px;
+  font-weight: 440;
+  letter-spacing: -0.012em;
   margin: 0;
 }
 
 .label {
   font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.15em;
+  font-size: 10px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-faint);
+}
+
+/* Today's eyebrow: the date and the paths, in the instrument voice, where the
+   other panes have a title. The display face is spent on the sentence below. */
+.eyebrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.eyebrow .label:last-child {
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .group {
@@ -275,30 +316,43 @@ h1 {
   display: none;
 }
 
-.census-bar {
+/* The census as a ruler on the sky's horizon: one tick per concept, warmest
+   first, lit ones in their temperature (ADR-0054). It is the bottom edge of the
+   sky band, so it shares its ground. */
+.ticks {
   display: flex;
-  height: 7px;
-  border-radius: 99px;
-  overflow: hidden;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 15px;
+  padding: 0 16px;
+  flex: none;
+  background: var(--surface-sunk);
+  box-shadow: inset 0 -1px 0 var(--ink-faint);
+}
+.ticks[hidden],
+.ticks.off {
+  display: none;
+}
+/* Hairlines, not blocks: a tick is a mark on a ruler, 2px whatever the count. */
+.ticks i {
+  flex: none;
+  width: 2px;
+  height: 4px;
   background: var(--t-unlit);
+  transform-origin: bottom;
+  transition: height 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
+.ticks i[data-state="seen"] { height: 11px; background: var(--t-seen); }
+.ticks i[data-state="encoded"] { height: 11px; background: var(--t-encoded); }
+.ticks i[data-state="mastered"] { height: 11px; background: var(--t-mastered); }
+.ticks i[data-state="cooling"] { height: 11px; background: var(--t-cooling); }
 
-.census-seg {
-  min-width: 0;
-  transition: flex-grow 320ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.census-seg[data-state="unlit"] { background: var(--t-unlit); }
-.census-seg[data-state="seen"] { background: var(--t-seen); }
-.census-seg[data-state="encoded"] { background: var(--t-encoded); }
-.census-seg[data-state="mastered"] { background: var(--t-mastered); }
-.census-seg[data-state="cooling"] { background: var(--t-cooling); }
-
-/* A fixed two-column grid rather than wrapping flex, so the last item never
-   ends up orphaned on a line of its own. */
+/* The legend, in the instrument voice: "03 ENCODED · 38 UNLIT", as the phone
+   writes it under its own ruler. */
 .legend {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -306,31 +360,28 @@ h1 {
 
 .legend li {
   display: flex;
-  align-items: baseline;
-  gap: 7px;
-  font-size: 11.5px;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--ink-soft);
 }
 
 .legend .pip {
-  align-self: center;
   width: 6px;
   height: 6px;
 }
 
 .legend b {
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  min-width: 1.6em;
-  text-align: right;
 }
 
-/* On the map the legend is a single flowing row of names, no counts. */
 .legend.inline {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px 13px;
 }
 
 /* ── the headline ─────────────────────────────────────────────────────────
@@ -338,18 +389,32 @@ h1 {
  * first thing read and the only place the serif appears outside titles.
  */
 
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .headline {
   font-family: var(--serif);
-  font-size: 18px;
-  line-height: 1.35;
-  letter-spacing: -0.012em;
+  font-variation-settings: "opsz" 72, "SOFT" 20;
+  font-size: 23px;
+  font-weight: 440;
+  line-height: 1.16;
+  letter-spacing: -0.008em;
+  font-variant-numeric: lining-nums;
   margin: 0;
   text-wrap: balance;
 }
 
-.headline em {
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
+.headline-sub {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  margin: 0;
+}
+.headline-sub[hidden] {
+  display: none;
 }
 
 /* ── grouped lists ────────────────────────────────────────────────────────
@@ -359,10 +424,11 @@ h1 {
 .rows {
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border-radius: 14px;
-  box-shadow: var(--panel);
-  overflow: hidden;
+  border-bottom: 1px solid var(--rule-soft);
+}
+/* `display: flex` outranks the UA sheet's `[hidden]` (see the README trap). */
+.rows[hidden] {
+  display: none;
 }
 
 .row {
@@ -370,8 +436,8 @@ h1 {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 9px 13px;
-  min-height: 50px;
+  padding: 9px 2px;
+  min-height: 52px;
   border: 0;
   border-radius: 0;
   text-align: left;
@@ -382,12 +448,12 @@ h1 {
   cursor: default;
 }
 
-/* The divider starts where the text starts — past the tile — so the icon
-   column reads as a column rather than as a table cell. */
-.row + .row::before {
+/* A hairline above every row, full width: a ledger's rules, not a panel's
+   dividers. The list's own bottom rule closes it. */
+.row::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto 50px;
+  inset: 0 0 auto 0;
   height: 1px;
   background: var(--rule-soft);
 }
@@ -411,23 +477,17 @@ button.row:focus-visible {
   opacity: 0.35;
 }
 
-/* The tile. A saturated rounded square carrying the temperature, with the
-   glyph punched out in the ground colour — which is near-white on the chart
-   and near-black in the sky, so it stays legible in both without a rule. */
+/* The leading mark, where a row has one (the library's kind of thing): a
+   glyph in faint ink and nothing behind it. Colour means a temperature, and
+   an article is not a temperature (ADR-0053). */
 .tile {
-  width: 26px;
-  height: 26px;
-  border-radius: 7.5px;
+  width: 18px;
+  height: 18px;
   flex: none;
   display: grid;
   place-items: center;
-  background: var(--t-unlit);
-  color: var(--ground);
+  color: var(--ink-faint);
 }
-.tile[data-state="seen"] { background: var(--t-seen); }
-.tile[data-state="encoded"] { background: var(--t-encoded); }
-.tile[data-state="mastered"] { background: var(--t-mastered); }
-.tile[data-state="cooling"] { background: var(--t-cooling); }
 
 .tile svg {
   width: 16px;
@@ -440,14 +500,6 @@ button.row:focus-visible {
   stroke-linejoin: round;
 }
 
-/* Unlit is a ground state, not a colour. Outline it instead of filling it, so
-   "not started" never competes with anything that has been. */
-.tile[data-state="unlit"],
-.tile:not([data-state]) {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--t-unlit);
-  color: var(--ink-faint);
-}
 
 .row-main {
   flex: 1;
@@ -455,8 +507,8 @@ button.row:focus-visible {
 }
 
 .row-t {
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 450;
   letter-spacing: -0.005em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -464,10 +516,10 @@ button.row:focus-visible {
 }
 
 .row-s {
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0;
-  color: var(--ink-faint);
-  margin-top: 1px;
+  color: var(--ink-soft);
+  margin-top: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -481,22 +533,21 @@ button.row:focus-visible {
   flex: none;
 }
 
-/* A chevron says the row goes somewhere. Only actionable rows get one. */
+/* An arrow says the row goes somewhere. Only actionable rows get one. */
 .chev {
   flex: none;
-  width: 7px;
-  height: 12px;
-  color: var(--t-unlit);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--ink-faint);
 }
-.chev svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+
+/* The pip inside a subline sits on its words' centre, beside its own word. */
+.row-s .pip {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  vertical-align: 0.5px;
 }
 
 .pip {
@@ -605,10 +656,11 @@ button.row:focus-visible {
 
 /* ── actions ──────────────────────────────────────────────────────────── */
 
+/* The one filled object on the screen: an ink capsule, as on the phone. */
 .primary {
   margin-top: auto;
-  padding: 12px 14px;
-  border-radius: 11px;
+  padding: 13px 18px;
+  border-radius: 999px;
   border: 0;
   background: var(--ink);
   color: var(--ground);
@@ -1041,7 +1093,9 @@ kbd {
   color: var(--ink);
   margin: 15px 0 0;
   padding-left: 11px;
-  border-left: 2px solid var(--t-seen);
+  /* Ink, not a temperature: a gap is a fact about the page, not a state of
+     knowing, and colour here means only the second (ADR-0053). */
+  border-left: 2px solid var(--ink-faint);
 }
 
 .gapline[hidden] { display: none; }
@@ -1378,7 +1432,8 @@ kbd {
   border-radius: 12px;
   background: var(--surface);
   box-shadow: var(--lift);
-  border-left: 3px solid var(--t-cooling);
+  /* An error is ink too - "cooling" plum on a failure claimed a temperature. */
+  border-left: 3px solid var(--ink);
   color: var(--ink);
   font-size: 12px;
   line-height: 1.5;

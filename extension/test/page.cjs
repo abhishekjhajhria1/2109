@@ -403,7 +403,13 @@ console.log("the content script, actually running\n");
     describe({ kind: "video", seconds: null, words: 1_300 }) === "Saved to watch later");
 
   check("an article is still measured in reading time",
-    describe({ kind: "article", words: 1_100 }) === "Saved - about 5 min to read");
+    describe({ kind: "article", words: 1_100 }, 5) === "Saved - about 5 min to read");
+
+  // The number is the core's, carried back on the save's reply. Without one,
+  // the page does not do the arithmetic itself (it did, words / 220, until
+  // 24 Sep 2026 - a second answer the library could disagree with).
+  check("and without the core's number it invents none",
+    describe({ kind: "article", words: 1_100 }) === "Saved to read later");
 
   check("a passage says how much of it there is",
     describe({ kind: "selection", words: 42, title: "Bayes" }) === "42 words from Bayes");

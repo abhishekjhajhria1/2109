@@ -1,0 +1,1619 @@
+<title>Ink, Paper, Seal</title>
+<meta name="description" content="Interactive prototype of 11x's proposed motion pass (ADR-0087): the seal, the throw, the ensō, the peek, depth by temperature.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,0..100&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* ------------------------------------------------------------------------
+   Tokens: the app's own (app/lib/design/tokens.dart, ADR-0054). Colour means a
+   learning temperature and nothing else; the neutrals are graphite.
+   ------------------------------------------------------------------------ */
+:root {
+  --page: #e3e4e7;
+  --ground: #f0f1f2;
+  --surface: #ffffff;
+  --sunk: #e7e8eb;
+  --ink: #111214;
+  --ink-soft: #4a4d54;
+  --ink-faint: #8b8f97;
+  --hairline: #e0e2e5;
+  --hairline-strong: #c9ccd1;
+  --t-unlit: #b9bbc1;
+  --t-seen: #a8502f;
+  --t-encoded: #946a17;
+  --t-mastered: #0f7a66;
+  --t-cooling: #874566;
+  --glass: rgba(255, 255, 255, 0.74);
+  --glass-rim: rgba(255, 255, 255, 0.95);
+  --scrim: rgba(17, 18, 20, 0.30);
+  --paper: 0.07;
+  --shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 12px 32px -18px rgba(17,18,20,.35);
+  --display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --text: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --curve: cubic-bezier(.32, .72, 0, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #000000;
+    --ground: #050506;
+    --surface: #141518;
+    --sunk: #1b1c20;
+    --ink: #f2f3f4;
+    --ink-soft: #b3b6bd;
+    --ink-faint: #7d818a;
+    --hairline: #222428;
+    --hairline-strong: #34373d;
+    --t-unlit: #6d707a;
+    --t-seen: #d0714a;
+    --t-encoded: #cf9a2c;
+    --t-mastered: #2fae95;
+    --t-cooling: #b9678f;
+    --glass: rgba(20, 21, 24, 0.72);
+    --glass-rim: rgba(255, 255, 255, 0.22);
+    --scrim: rgba(0, 0, 0, 0.55);
+    --paper: 0;
+    --shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 18px 40px -20px rgba(0,0,0,.9);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #000000;
+  --ground: #050506;
+  --surface: #141518;
+  --sunk: #1b1c20;
+  --ink: #f2f3f4;
+  --ink-soft: #b3b6bd;
+  --ink-faint: #7d818a;
+  --hairline: #222428;
+  --hairline-strong: #34373d;
+  --t-unlit: #6d707a;
+  --t-seen: #d0714a;
+  --t-encoded: #cf9a2c;
+  --t-mastered: #2fae95;
+  --t-cooling: #b9678f;
+  --glass: rgba(20, 21, 24, 0.72);
+  --glass-rim: rgba(255, 255, 255, 0.22);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --paper: 0;
+  --shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 18px 40px -20px rgba(0,0,0,.9);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-inline: 16px;
+  padding-block: 20px 56px;
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 900px) {
+  .page { grid-template-columns: 400px minmax(0, 1fr); align-items: start; column-gap: 48px; }
+  .intro { grid-column: 1 / -1; }
+  .notes { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 20px); }
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 10px;
+}
+.intro h1 {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 120, "SOFT" 30;
+  font-weight: 450;
+  font-size: clamp(30px, 6vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -.01em;
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.intro p { margin: 0; max-width: 60ch; color: var(--ink-soft); }
+
+/* ------------------------------------------------------------------------
+   The phone. Everything inside is the app; everything outside is notes.
+   ------------------------------------------------------------------------ */
+.device {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  height: clamp(640px, 86dvh, 820px);
+  margin: 0 auto;
+  background: var(--ground);
+  border-radius: 30px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  box-shadow: 0 30px 60px -40px rgba(0,0,0,.45);
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Paper: washi at arm's length. Rendered once as a texture, never animated;
+   off in dark (ink stone is black) and off for a reader who asked for less. */
+.device::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .44  0 0 0 0 .42  0 0 0 1.1 -.25'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  transition: opacity .32s var(--curve);
+}
+.device.paper::before { opacity: var(--paper); }
+@media (prefers-contrast: more) { .device.paper::before { opacity: 0; } }
+
+.scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 176px;
+  scrollbar-width: none;
+}
+.scroll::-webkit-scrollbar { display: none; }
+
+.topline {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 20px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  position: relative;
+  z-index: 2;
+}
+.topline .term { color: var(--ink-soft); }
+.sky { display: block; width: 100%; height: 196px; cursor: pointer; }
+
+.ticks {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 22px;
+  margin: -6px 20px 0;
+  border-bottom: 1px solid var(--ink-faint);
+}
+.tick {
+  flex: 1;
+  height: 7px;
+  background: var(--t-unlit);
+  opacity: .8;
+  transform-origin: bottom;
+}
+.tick.lit { height: 18px; opacity: 1; }
+.tick.rise { animation: rise .32s var(--curve) both; }
+@keyframes rise {
+  0% { transform: scaleY(.3); filter: brightness(1.6); }
+  100% { transform: scaleY(1); filter: none; }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 20px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.pip {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+  vertical-align: 1px;
+}
+.pip.hollow { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--t-unlit); }
+
+.lead {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 96, "SOFT" 20;
+  font-weight: 460;
+  font-size: 30px;
+  line-height: 1.12;
+  letter-spacing: -.005em;
+  font-variant-numeric: lining-nums;
+  margin: 26px 20px 0;
+  text-wrap: balance;
+  cursor: default;
+}
+.lead .ph { display: inline-block; white-space: pre; }
+.lead.reveal .ph { animation: phrase .34s var(--curve) both; }
+@keyframes phrase {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.lead-sub { margin: 10px 20px 0; color: var(--ink-soft); font-size: 15px; }
+
+.label {
+  margin: 30px 20px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.ledger { margin: 0 20px; border-bottom: 1px solid var(--hairline); }
+.row {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hairline);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+  transition: background .12s linear;
+}
+.row.down { background: var(--sunk); transition: none; }
+.row:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.row .t { font-size: 16px; color: var(--ink); }
+.row .s { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+.row .arrow { color: var(--ink-faint); font-size: 18px; }
+
+/* The foot: at most one fill, always one door (ADR-0074). */
+.foot {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 88px;
+  display: flex;
+  gap: 12px;
+  z-index: 5;
+}
+.capsule {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--ground);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  font-weight: 600;
+  font-size: 17px;
+  cursor: pointer;
+  transition: transform .12s var(--curve), opacity .12s linear;
+}
+.capsule small {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: .12em;
+  opacity: .72;
+}
+.capsule:active { transform: scale(.985); }
+.capsule:focus-visible, .ring:focus-visible, .grade:focus-visible, .x:focus-visible { outline: 2px solid var(--t-mastered); outline-offset: 3px; }
+.capsule.center { justify-content: center; }
+
+.ring {
+  all: unset;
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  color: var(--ink);
+  background: var(--ground);
+}
+.ring canvas {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* The navbar: the one glass surface on the screen, with a rim the light
+   catches as the phone tilts (Liquid Glass's own behaviour). */
+.bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 64px;
+  border-radius: 24px;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 5px;
+  z-index: 6;
+  box-shadow: var(--shadow);
+  --tx: 0;
+}
+.bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(calc(100deg + var(--tx) * 50deg), transparent 20%, var(--glass-rim) 50%, transparent 80%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.tab {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  border-radius: 19px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+.tab svg { width: 20px; height: 20px; }
+.tab.on { background: var(--sunk); color: var(--ink); font-weight: 600; }
+
+/* ------------------------------------------------------------------------
+   Modes and layers over Today
+   ------------------------------------------------------------------------ */
+.mode {
+  position: absolute;
+  inset: 0;
+  background: var(--ground);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+}
+.mode-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 0 8px;
+}
+.x {
+  all: unset;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-size: 22px;
+}
+.progress { flex: 1; display: flex; gap: 6px; }
+.progress i { flex: 1; height: 3px; border-radius: 2px; background: var(--hairline-strong); }
+.progress i.done { background: var(--ink); }
+.count { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+.stage { position: relative; flex: 1; }
+.card {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 50%;
+  translate: 0 -50%;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 22px;
+  padding: 22px 22px 24px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  will-change: transform;
+}
+.card .hood { display: block; width: 44px; height: 70px; margin-bottom: 8px; overflow: visible; }
+.card .about { font-size: 13px; color: var(--ink-soft); display: flex; gap: 10px; align-items: baseline; }
+.card .about b {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: .14em;
+  color: var(--ink-faint);
+}
+.card .q {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 72, "SOFT" 20;
+  font-weight: 460;
+  font-size: 27px;
+  line-height: 1.18;
+  margin: 12px 0 0;
+  text-wrap: balance;
+}
+.answer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .18s var(--curve); }
+.answer > div { overflow: hidden; }
+.answer p { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--hairline); color: var(--ink-soft); font-size: 16px; }
+.card.open .answer { grid-template-rows: 1fr; }
+.hint {
+  position: absolute;
+  top: 18px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .16em;
+  opacity: 0;
+  pointer-events: none;
+}
+.hint.again { left: 20px; color: var(--t-seen); }
+.hint.good { right: 20px; color: var(--t-mastered); }
+.mode-foot { padding: 0 20px 28px; min-height: 96px; display: flex; align-items: flex-end; }
+.grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; animation: fadeIn .18s var(--curve) .04s both; }
+.grade {
+  all: unset;
+  box-sizing: border-box;
+  height: 56px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--ground);
+}
+.grade:active { background: var(--sunk); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.close-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 24px;
+}
+.close-body svg { width: 100%; height: auto; overflow: visible; }
+.close-body h2 {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 96, "SOFT" 20;
+  font-weight: 460;
+  font-size: 28px;
+  line-height: 1.15;
+  margin: 18px 0 8px;
+  text-wrap: balance;
+}
+.close-body p { margin: 0; color: var(--ink-soft); }
+
+.peek {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: var(--scrim);
+  animation: fadeIn .24s var(--curve) both;
+}
+.peek-card {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 18px 18px 14px;
+  border: 1px solid var(--hairline);
+  box-shadow: 0 20px 50px -24px rgba(0,0,0,.5);
+  animation: lift .24s var(--curve) both;
+}
+@keyframes lift { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
+.peek-card h3 {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 48;
+  font-weight: 480;
+  font-size: 22px;
+  margin: 0;
+}
+.peek-card .s { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+.peek-card svg { display: block; width: 100%; height: auto; margin-top: 6px; overflow: visible; }
+.peek-card .foot-hint {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  text-align: center;
+  margin-top: 4px;
+}
+
+.sheet-wrap { position: absolute; inset: 0; z-index: 35; }
+.sheet-scrim { position: absolute; inset: 0; background: var(--scrim); }
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 78%;
+  background: var(--surface);
+  border-radius: 26px 26px 0 0;
+  padding: 10px 22px 34px;
+  overflow: auto;
+  will-change: transform;
+}
+.grip { width: 100%; height: 26px; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.grip i { width: 38px; height: 4px; border-radius: 2px; background: var(--hairline-strong); }
+.sheet h3 {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 72, "SOFT" 20;
+  font-weight: 460;
+  font-size: 28px;
+  margin: 6px 0 4px;
+}
+.sheet .s { color: var(--ink-soft); font-size: 13px; }
+.sheet p.body { margin: 16px 0 0; font-size: 15.5px; line-height: 1.6; max-width: 60ch; }
+.sheet .mini-label { margin: 22px 0 6px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--ink-faint); text-transform: uppercase; }
+.sheet .chips { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 164px;
+  translate: -50% 0;
+  z-index: 50;
+  background: var(--ink);
+  color: var(--ground);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 13px;
+  white-space: nowrap;
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: toast 2.8s var(--curve) both;
+  pointer-events: none;
+}
+@keyframes toast {
+  0% { opacity: 0; transform: translateY(10px); }
+  6%, 86% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+/* ------------------------------------------------------------------------
+   Notes beside the phone
+   ------------------------------------------------------------------------ */
+.notes { display: grid; gap: 26px; max-width: 62ch; }
+.panel h2 {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 10px;
+}
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.toggle {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--ground);
+  cursor: pointer;
+}
+.toggle[aria-pressed="true"] { background: var(--ink); color: var(--ground); box-shadow: none; }
+.toggle:focus-visible { outline: 2px solid var(--t-mastered); outline-offset: 2px; }
+.seg { display: inline-flex; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--hairline-strong); padding: 3px; gap: 2px; }
+.seg button {
+  all: unset;
+  padding: 0 12px;
+  min-height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--sunk); font-weight: 600; }
+.seg button:focus-visible { outline: 2px solid var(--t-mastered); }
+.moments { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--hairline); }
+.moments li {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+  gap: 4px 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+}
+.moments b { font-weight: 600; font-size: 14.5px; }
+.moments span { color: var(--ink-soft); font-size: 14.5px; }
+.moments em { font-style: normal; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--ink-faint); display: block; margin-top: 2px; }
+@media (max-width: 480px) { .moments li { grid-template-columns: minmax(0, 1fr); } }
+.fine { color: var(--ink-faint); font-size: 13.5px; margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lead.reveal .ph, .peek, .peek-card, .grades, .tick.rise, .toast { animation-duration: .01ms !important; }
+}
+</style>
+
+<div class="page">
+  <header class="intro">
+    <p class="eyebrow">11x · ADR-0087 · a sketch of the feel</p>
+    <h1>Ink, paper and the seal</h1>
+    <p>Every effect here answers something your thumb did and shows what it changed. Nothing moves on its own except the sky. Try it on your phone — hold, throw, press.</p>
+  </header>
+
+  <div class="device paper" id="device">
+    <!-- ================= Today ================= -->
+    <div class="scroll" id="scroll">
+      <div class="topline"><span id="date" class="term">Wed 23 Sep · Autumn equinox</span><span>GMAT Focus</span></div>
+      <canvas class="sky" id="sky" aria-label="Your sky. Lit stars are what you have learned; rings are what is still ahead."></canvas>
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+      <div class="legend" id="legend"></div>
+      <h1 class="lead" id="lead" title="Tap: the same sentence stays still"></h1>
+      <p class="lead-sub" id="leadSub"></p>
+      <div class="label">Next</div>
+      <div class="ledger" id="next"></div>
+      <div class="label">Held</div>
+      <div class="ledger" id="held"></div>
+    </div>
+
+    <div class="foot" id="foot">
+      <button class="capsule" id="begin" type="button">Begin review <small id="beginCount">4 CARDS · 3 MIN</small></button>
+      <button class="ring" id="mic" type="button" aria-label="Hold to say something">
+        <canvas id="enso" width="184" height="184"></canvas>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+    </div>
+
+    <nav class="bar" id="bar" aria-label="Destinations">
+      <div class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="9" r="3"/><path d="M5 19h14"/></svg>Today</div>
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19c6 0 4-10 14-14"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg>Path</div>
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="17" r="1.8"/><circle cx="12" cy="7" r="1.8"/><circle cx="18" cy="15" r="1.8"/><path d="M7 15.5l4-7M13.5 8.5l3.5 5"/></svg>Atlas</div>
+      <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>You</div>
+    </nav>
+
+    <!-- ================= Review (a mode) ================= -->
+    <div class="mode" id="review" hidden>
+      <div class="mode-head">
+        <button class="x" id="leave" type="button" aria-label="Close the review">✕</button>
+        <div class="progress" id="progress"></div>
+        <span class="count" id="count">01/04</span>
+      </div>
+      <div class="stage" id="stage"></div>
+      <div class="mode-foot" id="modeFoot"></div>
+    </div>
+
+    <!-- ================= Session close ================= -->
+    <div class="mode" id="close" hidden>
+      <div class="close-body">
+        <svg id="closeStage" viewBox="0 0 320 210" aria-hidden="true"></svg>
+        <h2 id="closeTitle"></h2>
+        <p id="closeSub"></p>
+      </div>
+      <div class="mode-foot"><button class="capsule center" id="closeBtn" type="button">Close</button></div>
+    </div>
+
+    <div class="peek" id="peek" hidden></div>
+    <div class="sheet-wrap" id="sheetWrap" hidden></div>
+  </div>
+
+  <aside class="notes">
+    <section class="panel">
+      <h2>Try it with</h2>
+      <div class="controls">
+        <button class="toggle" id="tPaper" type="button" aria-pressed="true">Paper</button>
+        <button class="toggle" id="tCalm" type="button" aria-pressed="false">Calm motion</button>
+        <button class="toggle" id="tSound" type="button" aria-pressed="false">Sound</button>
+        <button class="toggle" id="tTilt" type="button" aria-pressed="false">Tilt</button>
+        <button class="toggle" id="tDay" type="button" aria-pressed="false">A new day</button>
+        <span class="seg" role="group" aria-label="Date line language">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
+          <button type="button" data-lang="ko" aria-pressed="false">한국어</button>
+        </span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>The moments</h2>
+      <ul class="moments">
+        <li><b>Press and hold a row</b><span>The peek: what it stands on below, what stands on it above, the chain inking outward. Slide up to open it; let go to close.<em>N1 · NEW MOMENT</em></span></li>
+        <li><b>Begin review, then throw</b><span>Tap the card to reveal. Then throw it right for Good or left for Again, or tap a grade. The concept's ring blooms like ink if its temperature moved.<em>MOMENT 1 · 2</em></span></li>
+        <li><b>Finish the four cards</b><span>The stars that moved ignite 90 ms apart, then 間: a pause, then the 11x seal is pressed. Its ink is the warmest temperature you reached.<em>MOMENT 3</em></span></li>
+        <li><b>Hold the ring</b><span>An ensō is drawn while you hold, its thickness following your voice. The level here is simulated, because this page can't use the microphone.<em>MOMENT 4</em></span></li>
+        <li><b>Move the phone or pointer</b><span>The sky sits in three planes: held stars nearest, unlit farthest. The navbar's rim catches the light.<em>N2 · NEW MOMENT</em></span></li>
+        <li><b>Read the date line</b><span>Today's solar term, one of the 24 shared by the Japanese, Korean and Chinese calendars. The language switch previews the words ADR-0086 would bring.<em>N3 · NEW MOMENT</em></span></li>
+        <li><b>Hold “Percentages”</b><span>A concept you forgot and brought back carries a hairline mend across its ring: kintsugi, in ink rather than gold.<em>THE MEND</em></span></li>
+        <li><b>“A new day”, or tap the headline</b><span>A new sentence arrives phrase by phrase. The same sentence twice does not move, because motion here means “this is new”.<em>MOMENT 8</em></span></li>
+      </ul>
+    </section>
+
+    <p class="fine">A sketch in a browser, not the app: haptics only where the browser allows them, and system type inside the phone chrome stands in for what Flutter draws. Content is the real GMAT Focus syllabus from <code>content/gmat-quant.json</code>. Colour means a learning temperature and nothing else, as it does in the app.</p>
+  </aside>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------------------------------------------------------------- basics
+  const $ = (id) => document.getElementById(id);
+  const device = $("device");
+  const state = { calm: false, sound: false, lang: "en", tiltX: 0, tiltY: 0 };
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = () => state.calm || mq.matches;
+
+  // FNV-1a, the same hash the app positions stars with.
+  function fnv(text, salt) {
+    let h = 0x811c9dc5 ^ (salt || 0);
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h >>> 0;
+  }
+  const unit = (text, salt) => fnv(text, salt) / 4294967295;
+
+  // One curve: cubic-bezier(.32, .72, 0, 1). Solved by bisection, which
+  // cannot fail on this curve's flat end the way Newton's method can.
+  function bezier(x1, y1, x2, y2) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const sx = (t) => ((ax * t + bx) * t + cx) * t;
+    const sy = (t) => ((ay * t + by) * t + cy) * t;
+    return (x) => {
+      let lo = 0, hi = 1, t = x;
+      for (let i = 0; i < 22; i++) { t = (lo + hi) / 2; if (sx(t) < x) lo = t; else hi = t; }
+      return sy(t);
+    };
+  }
+  const ease = bezier(0.32, 0.72, 0, 1);
+
+  function tween(ms, step, done) {
+    if (calm() || ms <= 0) { step(1); if (done) done(); return () => {}; }
+    const t0 = performance.now();
+    let id = 0;
+    const frame = (now) => {
+      const p = Math.min(1, (now - t0) / ms);
+      step(ease(p));
+      if (p < 1) id = requestAnimationFrame(frame); else if (done) done();
+    };
+    id = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(id);
+  }
+
+  // Springs, only where a finger is: response and damping, never stiffness.
+  function spring({ from, to, velocity = 0, response = 0.4, damping = 1, update, done }) {
+    if (calm()) { update(to); if (done) done(); return () => {}; }
+    const k = Math.pow((2 * Math.PI) / response, 2);
+    const c = (4 * Math.PI * damping) / response;
+    let x = from, v = velocity, last = performance.now(), id = 0;
+    const frame = (now) => {
+      const dt = Math.min(0.032, (now - last) / 1000);
+      last = now;
+      for (let i = 0; i < 4; i++) { const h = dt / 4; const a = -k * (x - to) - c * v; v += a * h; x += v * h; }
+      if (Math.abs(v) < 4 && Math.abs(x - to) < 0.5) { update(to); if (done) done(); return; }
+      update(x);
+      id = requestAnimationFrame(frame);
+    };
+    id = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(id);
+  }
+
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const temp = (t) => css("--t-" + t);
+  const isDark = () => {
+    const stamp = document.documentElement.getAttribute("data-theme");
+    if (stamp) return stamp === "dark";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  };
+
+  function buzz(pattern) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* refused */ }
+  }
+
+  // Sound: off by default. Paper for a grade, wood for the seal, on the same
+  // frame as the haptic.
+  let audio = null;
+  function tone(kind) {
+    if (!state.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const now = audio.currentTime;
+      const gain = audio.createGain();
+      gain.connect(audio.destination);
+      if (kind === "seal") {
+        const osc = audio.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(58, now + 0.18);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.5, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+        osc.connect(gain); osc.start(now); osc.stop(now + 0.26);
+      } else {
+        const len = Math.floor(audio.sampleRate * 0.05);
+        const buf = audio.createBuffer(1, len, audio.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+        const src = audio.createBufferSource();
+        const band = audio.createBiquadFilter();
+        band.type = "bandpass"; band.frequency.value = 2400; band.Q.value = 0.8;
+        src.buffer = buf; src.connect(band); band.connect(gain);
+        gain.gain.value = 0.35;
+        src.start(now);
+      }
+    } catch (e) { /* no audio here */ }
+  }
+
+  function toast(text) {
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.textContent = text;
+    device.appendChild(t);
+    setTimeout(() => t.remove(), 2900);
+  }
+
+  // ------------------------------------------------------------------ data
+  // The GMAT Focus spine, from content/gmat-quant.json.
+  const CONCEPTS = [["integers","Integers"],["factors-multiples","Factors and multiples"],["primes","Prime numbers"],["prime-factorisation","Prime factorisation"],["gcd-lcm","GCD and LCM"],["divisibility-rules","Divisibility rules"],["remainders","Remainders"],["odd-even","Odd and even"],["fractions","Fractions"],["decimals","Decimals"],["percentages","Percentages"],["percent-change","Percent change"],["ratio-proportion","Ratio and proportion"],["rates","Rates"],["speed-distance-time","Speed, distance and time"],["work-rate","Work and rate"],["mixtures","Mixtures"],["averages","Averages"],["weighted-average","Weighted averages"],["exponents","Exponents"],["roots","Roots and radicals"],["number-line","The number line"],["absolute-value","Absolute value"],["variables","Variables and expressions"],["linear-equations","Linear equations"],["simultaneous-equations","Simultaneous equations"],["inequalities","Inequalities"],["factoring","Factoring"],["quadratics","Quadratic equations"],["functions","Functions"],["sequences","Sequences"],["word-problems","Translating word problems"],["mean-median-mode","Mean, median and mode"],["range-deviation","Range and standard deviation"],["sets","Sets and overlapping groups"],["counting","Counting principles"],["permutations","Permutations"],["combinations","Combinations"],["probability","Probability"],["lines-angles","Lines and angles"],["triangles","Triangles"],["right-triangles","Right triangles"],["pythagoras","The Pythagorean theorem"],["quadrilaterals","Quadrilaterals"],["circles","Circles"],["coordinate-plane","The coordinate plane"],["slope","Slope"],["data-sufficiency","Data sufficiency"],["estimation","Estimation"]];
+  const EDGES = [["integers","factors-multiples"],["integers","odd-even"],["integers","number-line"],["factors-multiples","primes"],["factors-multiples","divisibility-rules"],["primes","prime-factorisation"],["prime-factorisation","gcd-lcm"],["divisibility-rules","remainders"],["number-line","absolute-value"],["factors-multiples","fractions"],["fractions","decimals"],["fractions","ratio-proportion"],["decimals","percentages"],["percentages","percent-change"],["ratio-proportion","rates"],["ratio-proportion","mixtures"],["rates","speed-distance-time"],["rates","work-rate"],["percentages","mixtures"],["fractions","averages"],["averages","weighted-average"],["ratio-proportion","weighted-average"],["integers","exponents"],["exponents","roots"],["integers","variables"],["variables","linear-equations"],["linear-equations","simultaneous-equations"],["linear-equations","inequalities"],["absolute-value","inequalities"],["variables","factoring"],["exponents","factoring"],["factoring","quadratics"],["linear-equations","functions"],["functions","sequences"],["linear-equations","word-problems"],["ratio-proportion","word-problems"],["averages","mean-median-mode"],["mean-median-mode","range-deviation"],["integers","sets"],["sets","counting"],["counting","permutations"],["permutations","combinations"],["combinations","probability"],["fractions","probability"],["lines-angles","triangles"],["triangles","right-triangles"],["right-triangles","pythagoras"],["roots","pythagoras"],["lines-angles","quadrilaterals"],["lines-angles","circles"],["number-line","coordinate-plane"],["coordinate-plane","slope"],["linear-equations","slope"]];
+  const TITLE = Object.fromEntries(CONCEPTS);
+  const EXPLAIN = {
+    "integers": "The whole numbers and their negatives, with zero in the middle. Almost every trap on this exam lives in what that sentence includes: zero is an integer, negatives are integers, and a question that says integer has not said positive.",
+    "factors-multiples": "A factor divides into a number exactly; a multiple is what you get by multiplying it. They are the same relationship read from opposite ends, so 6 is a factor of 24 and 24 is a multiple of 6.",
+    "primes": "A prime has exactly two distinct factors: itself and 1. That is the whole definition, and it is written that way so that every number breaks into primes in exactly one way.",
+    "fractions": "A fraction is a division that has not been carried out yet, and that reading is what makes the rules obvious rather than memorised. Multiplying top and bottom by the same number changes nothing because it is multiplying by one.",
+    "decimals": "A decimal is a fraction whose denominator is a power of ten, so the two are the same object written differently. That explains which fractions terminate: only those whose denominator is built from 2s and 5s.",
+    "percentages": "A percentage is a fraction with 100 underneath, so 15% is 15/100 and nothing more. Almost every percentage error is a lost sense of what the whole was.",
+    "number-line": "Numbers laid out in order, which turns size and sign into position and direction. Between 0 and 1 a number gets smaller when squared, and greater means further right rather than further from zero.",
+    "variables": "A letter standing for a number you have not been told yet. Everything legal in algebra is legal because it would be legal for the number the letter stands for.",
+  };
+  const RANK = { unlit: 0, seen: 1, cooling: 1, encoded: 2, mastered: 3 };
+  const WORD = { unlit: "Unlit", seen: "Seen", encoded: "Encoded", mastered: "Mastered", cooling: "Cooling" };
+
+  const temps = Object.fromEntries(CONCEPTS.map(([id]) => [id, "unlit"]));
+  Object.assign(temps, {
+    "integers": "mastered", "number-line": "mastered", "percentages": "mastered",
+    "factors-multiples": "encoded", "odd-even": "encoded", "fractions": "seen", "decimals": "cooling",
+  });
+  const recovered = new Set(["percentages"]);
+
+  const under = (id) => EDGES.filter(([, to]) => to === id).map(([from]) => from);
+  const over = (id) => EDGES.filter(([from]) => from === id).map(([, to]) => to);
+  function standOn(id) {
+    const seen = new Set(), stack = [id];
+    while (stack.length) for (const n of over(stack.pop())) if (!seen.has(n)) { seen.add(n); stack.push(n); }
+    return seen.size;
+  }
+
+  const CARDS = [
+    { c: "fractions", q: "1/2 + 1/3 = ?", a: "5/6." },
+    { c: "factors-multiples", q: "How many factors does 36 have?", a: "Nine. 36 = 2² × 3², so (2 + 1)(2 + 1) = 9." },
+    { c: "primes", q: "How many primes are less than 20?", a: "Eight: 2, 3, 5, 7, 11, 13, 17, 19." },
+    { c: "variables", q: "Expand (a + b)².", a: "a² + 2ab + b². The middle term is what gets dropped." },
+  ];
+
+  // --------------------------------------------------------------- the sky
+  const sky = $("sky");
+  const ctx = sky.getContext("2d");
+  let placed = [];
+  let skyDirty = true;
+
+  function layout() {
+    const w = sky.clientWidth, h = sky.clientHeight, inset = 18;
+    placed = CONCEPTS.map(([id]) => ({
+      id,
+      x: inset + unit(id, 1) * (w - inset * 2),
+      y: inset + unit(id, 2) * (h - inset * 2 - 10),
+    }));
+  }
+  // Depth is temperature: held nearest, unlit farthest.
+  const depth = (t) => (t === "mastered" ? 1 : t === "unlit" ? 0.22 : 0.6);
+
+  function drawSky() {
+    skyDirty = false;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const w = sky.clientWidth, h = sky.clientHeight;
+    if (sky.width !== Math.round(w * dpr)) { sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr); layout(); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const still = calm();
+    const scrollDrift = still ? 0 : Math.min(40, $("scroll").scrollTop) * 0.12;
+    const off = (t) => {
+      const d = depth(t);
+      return still ? [0, 0] : [state.tiltX * 6 * d, state.tiltY * 6 * d - scrollDrift * d];
+    };
+    // The dust: the bed the map sits on, drawn always.
+    ctx.fillStyle = css("--t-unlit");
+    for (let i = 0; i < 90; i++) {
+      const k = "dust" + i, [ox, oy] = off("unlit");
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.arc(unit(k, 3) * w + ox * 0.4, unit(k, 4) * h + oy * 0.4, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Threads between near neighbours.
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = css("--hairline-strong");
+    for (const a of placed) {
+      const near = placed
+        .filter((b) => b !== a)
+        .map((b) => [b, Math.hypot(a.x - b.x, a.y - b.y)])
+        .sort((p, q) => p[1] - q[1])
+        .slice(0, 2);
+      for (const [b, dist] of near) {
+        if (dist > 70) continue;
+        const [ax, ay] = off(temps[a.id]), [bx, by] = off(temps[b.id]);
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath(); ctx.moveTo(a.x + ax, a.y + ay); ctx.lineTo(b.x + bx, b.y + by); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    // Stars, farthest first.
+    const order = [...placed].sort((p, q) => depth(temps[p.id]) - depth(temps[q.id]));
+    const dark = isDark();
+    for (const s of order) {
+      const t = temps[s.id], [ox, oy] = off(t), x = s.x + ox, y = s.y + oy;
+      if (t === "unlit") {
+        ctx.strokeStyle = css("--t-unlit");
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.stroke();
+        continue;
+      }
+      const r = t === "mastered" ? 4.4 : 3.4;
+      if (dark) {
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+        glow.addColorStop(0, temp(t) + "aa");
+        glow.addColorStop(1, temp(t) + "00");
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(x, y, r * 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = temp(t);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const redraw = () => { if (!skyDirty) { skyDirty = true; requestAnimationFrame(drawSky); } };
+
+  // ------------------------------------------------------- census & legend
+  function census() {
+    const ticks = $("ticks");
+    const sorted = CONCEPTS.map(([id]) => id).sort((a, b) => RANK[temps[b]] - RANK[temps[a]] || a.localeCompare(b));
+    ticks.innerHTML = "";
+    for (const id of sorted) {
+      const i = document.createElement("i");
+      i.className = "tick" + (temps[id] !== "unlit" ? " lit" : "");
+      i.dataset.id = id;
+      if (temps[id] !== "unlit") i.style.background = "var(--t-" + temps[id] + ")";
+      ticks.appendChild(i);
+    }
+    const counts = {};
+    for (const [id] of CONCEPTS) counts[temps[id]] = (counts[temps[id]] || 0) + 1;
+    $("legend").innerHTML = ["mastered", "encoded", "seen", "cooling", "unlit"]
+      .filter((t) => counts[t])
+      .map((t) => `<span><i class="pip${t === "unlit" ? " hollow" : ""}" style="background:var(--t-${t})"></i>${String(counts[t]).padStart(2, "0")} ${WORD[t]}</span>`)
+      .join("");
+  }
+  function riseTicks(ids) {
+    ids.forEach((id, n) => {
+      const tick = document.querySelector(`.tick[data-id="${id}"]`);
+      if (!tick) return;
+      setTimeout(() => { tick.classList.remove("rise"); void tick.offsetWidth; tick.classList.add("rise"); }, calm() ? 0 : n * 90);
+    });
+  }
+
+  // ---------------------------------------------------------- the headline
+  let lead = "";
+  function setLead(text, sub) {
+    const el = $("lead");
+    $("leadSub").textContent = sub || "";
+    if (text === lead) { toast("The same sentence, so nothing moves."); return; }
+    lead = text;
+    el.classList.remove("reveal");
+    el.innerHTML = "";
+    const words = text.split(" ");
+    for (let i = 0; i < words.length; i += 2) {
+      const ph = document.createElement("span");
+      ph.className = "ph";
+      ph.textContent = words.slice(i, i + 2).join(" ") + (i + 2 < words.length ? " " : "");
+      ph.style.animationDelay = Math.min(12, i / 2) * 30 + "ms";
+      el.appendChild(ph);
+    }
+    void el.offsetWidth;
+    el.classList.add("reveal");
+  }
+  function gateway() {
+    const ready = CONCEPTS.map(([id]) => id).filter((id) => RANK[temps[id]] < 2 && under(id).every((u) => RANK[temps[u]] >= 2));
+    ready.sort((a, b) => standOn(b) - standOn(a));
+    const id = ready[0] || "fractions";
+    return { id, text: `${TITLE[id]} next: ${standOn(id)} concepts stand on it.` };
+  }
+
+  // --------------------------------------------------------------- the rows
+  function rowHTML(id) {
+    const t = temps[id];
+    const pip = `<i class="pip${t === "unlit" ? " hollow" : ""}" style="background:var(--t-${t})"></i>`;
+    const extra = recovered.has(id) ? " · recovered once" : "";
+    return `<span><div class="t">${TITLE[id]}</div><div class="s">${pip}${WORD[t]}${extra}</div></span><span class="arrow" aria-hidden="true">→</span>`;
+  }
+  function rows() {
+    const next = [gateway().id, "primes", "variables"].filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+    const held = ["integers", "percentages", "number-line"];
+    for (const [box, list] of [[$("next"), next], [$("held"), held]]) {
+      box.innerHTML = "";
+      for (const id of list) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "row";
+        b.dataset.id = id;
+        b.innerHTML = rowHTML(id);
+        b.setAttribute("aria-label", `${TITLE[id]}, ${WORD[temps[id]]}. Hold to peek, or press to open.`);
+        attachPeek(b);
+        box.appendChild(b);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ ink blooms
+  // A disc grows with an irregular edge that is a function of the concept's
+  // own hash, then settles: irregular, never random.
+  let filterSeq = 0;
+  function inkFilter(svg, seed) {
+    const id = "ink" + ++filterSeq;
+    const defs = svg.querySelector("defs") || svg.insertBefore(document.createElementNS(svg.namespaceURI, "defs"), svg.firstChild);
+    defs.insertAdjacentHTML("beforeend",
+      `<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="${seed % 997}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+    return defs.querySelector("#" + id);
+  }
+  function bloom(svg, circle, conceptId, radius, ms = 320) {
+    const filter = inkFilter(svg, fnv(conceptId, 7));
+    const map = filter.querySelector("feDisplacementMap");
+    circle.setAttribute("filter", `url(#${filter.id})`);
+    tween(ms, (p) => {
+      circle.setAttribute("r", (radius * p).toFixed(2));
+      map.setAttribute("scale", (7 * (1 - p)).toFixed(2));
+    }, () => { circle.removeAttribute("filter"); filter.remove(); });
+  }
+
+  // ------------------------------------------------------------ the peek (N1)
+  let peekTimer = 0, peeking = null;
+  function attachPeek(row) {
+    let startY = 0, startX = 0;
+    row.addEventListener("pointerdown", (e) => {
+      // A phone may never deliver the click after a long press, so a flag
+      // left from the last peek is cleared here rather than trusted.
+      delete row.dataset.peeked;
+      row.classList.add("down");
+      startY = e.clientY; startX = e.clientX;
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => { row.classList.remove("down"); openPeek(row); peeking.startY = startY; }, 400);
+    });
+    row.addEventListener("pointermove", (e) => {
+      if (!peeking && (Math.abs(e.clientY - startY) > 10 || Math.abs(e.clientX - startX) > 10)) {
+        clearTimeout(peekTimer); row.classList.remove("down");
+      }
+    });
+    const end = () => { clearTimeout(peekTimer); setTimeout(() => row.classList.remove("down"), 0); };
+    row.addEventListener("pointerup", end);
+    row.addEventListener("pointercancel", end);
+    row.addEventListener("pointerleave", () => { if (!peeking) end(); });
+    row.addEventListener("contextmenu", (e) => e.preventDefault());
+    // Once the peek is open the list must not scroll away under the finger.
+    row.addEventListener("touchmove", (e) => { if (peeking) e.preventDefault(); }, { passive: false });
+    // A plain press opens the concept, the keyboard and screen-reader way in.
+    row.addEventListener("click", () => { if (!peeking && !row.dataset.peeked) openSheet(row.dataset.id); delete row.dataset.peeked; });
+  }
+
+  function openPeek(row) {
+    const id = row.dataset.id;
+    row.dataset.peeked = "1";
+    buzz(8);
+    const peek = $("peek");
+    const devRect = device.getBoundingClientRect(), rowRect = row.getBoundingClientRect();
+    const t = temps[id];
+    const downs = under(id).slice(0, 4), ups = over(id).slice(0, 4);
+    const W = 340, H = 236, cx = W / 2, cy = 120;
+    const spread = (n, y) => Array.from({ length: n }, (_, i) => [W * (i + 1) / (n + 1), y]);
+    const upPts = spread(ups.length, 36), downPts = spread(downs.length, 206);
+    const node = (nid, x, y, labelBelow) => {
+      const nt = temps[nid];
+      const shape = nt === "unlit"
+        ? `<circle cx="${x}" cy="${y}" r="5" fill="var(--surface)" stroke="var(--t-unlit)" stroke-width="1.6"/>`
+        : `<circle cx="${x}" cy="${y}" r="6" fill="var(--t-${nt})"/>`;
+      const ly = labelBelow ? y + 20 : y - 13;
+      const name = TITLE[nid].length > 18 ? TITLE[nid].slice(0, 17) + "…" : TITLE[nid];
+      return `${shape}<text x="${x}" y="${ly}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--ink-soft)">${name}</text>`;
+    };
+    const lines = [...upPts, ...downPts]
+      .map(([x, y], i) => `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--ink)" stroke-width="1.2" stroke-linecap="round" data-i="${i}" opacity=".85"/>`)
+      .join("");
+    const center = t === "unlit"
+      ? `<circle cx="${cx}" cy="${cy}" r="17" fill="var(--surface)" stroke="var(--t-unlit)" stroke-width="2"/>`
+      : `<circle cx="${cx}" cy="${cy}" r="17" fill="var(--t-${t})"/>`;
+    // The mend: a hairline seam across the ring, from the concept's own hash.
+    let mend = "";
+    if (recovered.has(id)) {
+      const pts = [];
+      for (let i = 0; i <= 6; i++) {
+        const x = cx - 22 + (44 * i) / 6, y = cy - 8 + (16 * i) / 6 + (unit(id + i, 9) - 0.5) * 7;
+        pts.push(x.toFixed(1) + "," + y.toFixed(1));
+      }
+      mend = `<polyline points="${pts.join(" ")}" fill="none" stroke="var(--ground)" stroke-width="2.6" stroke-linejoin="round"/><polyline points="${pts.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="1" stroke-linejoin="round"/>`;
+    }
+    const sub = `<i class="pip${t === "unlit" ? " hollow" : ""}" style="background:var(--t-${t})"></i>${WORD[t]}${recovered.has(id) ? " · recovered once" : ""}`;
+    peek.innerHTML = `<div class="peek-card" role="dialog" aria-label="${TITLE[id]}">
+      <h3>${TITLE[id]}</h3><div class="s">${sub}</div>
+      <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+        ${ups.length ? "" : `<text x="${cx}" y="40" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.4" fill="var(--ink-faint)">NOTHING STANDS ON IT YET</text>`}
+        ${downs.length ? "" : `<text x="${cx}" y="206" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.4" fill="var(--ink-faint)">THE FIRST THING THERE IS</text>`}
+        <g class="chain">${lines}</g>
+        ${upPts.map(([x, y], i) => node(ups[i], x, y, false)).join("")}
+        ${downPts.map(([x, y], i) => node(downs[i], x, y, true)).join("")}
+        ${center}${mend}
+      </svg>
+      <div class="foot-hint">Let go to close · slide up to open</div>
+    </div>`;
+    const card = peek.querySelector(".peek-card");
+    const top = Math.max(20, Math.min(rowRect.top - devRect.top - 330, devRect.height - 420));
+    card.style.top = top + "px";
+    peek.hidden = false;
+    // The chain inks outward from the concept, staggered by distance.
+    peek.querySelectorAll("line").forEach((ln, i) => {
+      const len = Math.hypot(ln.x2.baseVal.value - cx, ln.y2.baseVal.value - cy);
+      ln.style.strokeDasharray = len;
+      ln.style.strokeDashoffset = len;
+      setTimeout(() => tween(260, (p) => { ln.style.strokeDashoffset = (len * (1 - p)).toFixed(1); }), calm() ? 0 : Math.min(12, i) * 45);
+    });
+    peeking = { id, startY: 0 };
+  }
+  function closePeek() {
+    const peek = $("peek");
+    peek.hidden = true;
+    peek.innerHTML = "";
+    peeking = null;
+  }
+  window.addEventListener("pointermove", (e) => {
+    if (peeking && peeking.startY && peeking.startY - e.clientY > 60) {
+      const id = peeking.id;
+      closePeek();
+      openSheet(id);
+    }
+  });
+  window.addEventListener("pointerup", () => { if (peeking) closePeek(); });
+  window.addEventListener("pointercancel", () => { if (peeking) closePeek(); });
+
+  // -------------------------------------------------------------- the sheet
+  function openSheet(id) {
+    const wrap = $("sheetWrap");
+    const t = temps[id];
+    const list = (ids) => ids.length
+      ? ids.map((n) => `<span><i class="pip${temps[n] === "unlit" ? " hollow" : ""}" style="background:var(--t-${temps[n]})"></i>${TITLE[n]}</span>`).join("")
+      : `<span style="color:var(--ink-faint)">Nothing</span>`;
+    wrap.innerHTML = `<div class="sheet-scrim"></div><div class="sheet" role="dialog" aria-label="${TITLE[id]}">
+      <div class="grip" aria-label="Drag down to close"><i></i></div>
+      <h3>${TITLE[id]}</h3>
+      <div class="s"><i class="pip${t === "unlit" ? " hollow" : ""}" style="background:var(--t-${t})"></i>${WORD[t]}${recovered.has(id) ? " · recovered once" : ""}</div>
+      <p class="body">${EXPLAIN[id] || "The syllabus carries a paragraph for every concept; this sketch carries a few of them."}</p>
+      <div class="mini-label">Stands on</div><div class="chips">${list(under(id))}</div>
+      <div class="mini-label">Opens up</div><div class="chips">${list(over(id))}</div>
+    </div>`;
+    wrap.hidden = false;
+    const sheet = wrap.querySelector(".sheet"), scrim = wrap.querySelector(".sheet-scrim");
+    const h = sheet.getBoundingClientRect().height;
+    let y = h;
+    const place = (v) => {
+      y = v;
+      const p = 1 - Math.min(1, Math.max(0, v / h));
+      sheet.style.transform = `translateY(${v}px) scale(${0.96 + 0.04 * p})`;
+      scrim.style.opacity = p.toFixed(3);
+      // Materialise: the page behind blurs up as the sheet rises.
+      const blur = calm() ? 0 : 6 * p;
+      scrim.style.backdropFilter = `blur(${blur.toFixed(1)}px)`;
+      scrim.style.webkitBackdropFilter = `blur(${blur.toFixed(1)}px)`;
+    };
+    place(calm() ? 0 : h);
+    tween(340, (p) => place(h * (1 - p)));
+    const dismiss = (velocity = 0) => spring({
+      from: y, to: h, velocity, response: 0.3, damping: 1,
+      update: place, done: () => { wrap.hidden = true; wrap.innerHTML = ""; },
+    });
+    scrim.addEventListener("click", () => dismiss());
+    // Dragged 1:1, and a flick is projected before deciding (apple-feel §5).
+    const grip = sheet.querySelector(".grip");
+    let startY = 0, startSheet = 0, samples = [];
+    grip.addEventListener("pointerdown", (e) => {
+      grip.setPointerCapture(e.pointerId);
+      startY = e.clientY; startSheet = y; samples = [[e.clientY, performance.now()]];
+    });
+    grip.addEventListener("pointermove", (e) => {
+      if (!grip.hasPointerCapture(e.pointerId)) return;
+      const d = e.clientY - startY;
+      place(d < 0 ? startSheet + d * 0.25 : startSheet + d); // rubber-band upward
+      samples.push([e.clientY, performance.now()]);
+      if (samples.length > 6) samples.shift();
+    });
+    grip.addEventListener("pointerup", (e) => {
+      if (!grip.hasPointerCapture(e.pointerId)) return;
+      const [y0, t0] = samples[0], [y1, t1] = samples[samples.length - 1];
+      const v = t1 > t0 ? ((y1 - y0) / (t1 - t0)) * 1000 : 0;
+      const projected = y + (v / 1000) * 0.998 / (1 - 0.998);
+      if (projected > h * 0.4) dismiss(v);
+      else spring({ from: y, to: 0, velocity: v, response: 0.3, damping: 0.8, update: place });
+    });
+  }
+
+  // -------------------------------------------------------------- the review
+  let deck = [], at = 0, moved = [], cardEl = null, revealed = false;
+  function beginReview() {
+    deck = CARDS.map((c) => ({ ...c }));
+    at = 0; moved = [];
+    const r = $("review");
+    r.hidden = false;
+    r.style.opacity = "0";
+    tween(300, (p) => { r.style.opacity = p; r.style.transform = `translateY(${(1 - p) * 24}px)`; });
+    showCard(true);
+  }
+  function progress() {
+    $("progress").innerHTML = deck.map((_, i) => `<i class="${i < at ? "done" : ""}"></i>`).join("");
+    $("count").textContent = String(Math.min(at + 1, deck.length)).padStart(2, "0") + "/" + String(deck.length).padStart(2, "0");
+  }
+  function hood(c) {
+    const t = temps[c], base = under(c)[0];
+    const bt = base ? temps[base] : null;
+    const top = t === "unlit"
+      ? `<circle cx="22" cy="12" r="0" fill="var(--surface)" stroke="var(--t-unlit)" stroke-width="2" class="me"/><circle cx="22" cy="12" r="7" fill="none" stroke="var(--t-unlit)" stroke-width="2"/>`
+      : `<circle cx="22" cy="12" r="7" fill="var(--t-${t})" class="me"/>`;
+    const bottom = base
+      ? `<line x1="22" y1="20" x2="22" y2="56" stroke="var(--ink-faint)" stroke-width="1.2"/><circle cx="22" cy="60" r="4.5" fill="${bt === "unlit" ? "var(--surface)" : `var(--t-${bt})`}" stroke="${bt === "unlit" ? "var(--t-unlit)" : "none"}" stroke-width="1.6"/>`
+      : "";
+    return `<svg class="hood" viewBox="0 0 44 70" aria-hidden="true">${top}${bottom}</svg>`;
+  }
+  function showCard(first) {
+    progress();
+    const stage = $("stage");
+    const card = deck[at];
+    revealed = false;
+    $("modeFoot").innerHTML = `<button class="capsule center" id="show" type="button">Show answer</button>`;
+    $("show").addEventListener("click", reveal);
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = `<span class="hint again">AGAIN</span><span class="hint good">GOOD</span>${hood(card.c)}
+      <div class="about">${TITLE[card.c]} <b>STANDS ON ${under(card.c).length}</b></div>
+      <p class="q">${card.q}</p>
+      <div class="answer"><div><p>${card.a}</p></div></div>`;
+    stage.appendChild(el);
+    cardEl = el;
+    if (!first) {
+      // In from +40%, no fade (the grade row in the duration table).
+      const w = stage.clientWidth;
+      tween(220, (p) => { el.style.transform = `translateX(${(1 - p) * w * 0.4}px)`; });
+    }
+    el.addEventListener("click", () => { if (!revealed) reveal(); });
+    attachThrow(el);
+  }
+  function reveal() {
+    if (revealed || !cardEl) return;
+    revealed = true;
+    cardEl.classList.add("open");
+    $("modeFoot").innerHTML = `<div class="grades">${["Again", "Hard", "Good", "Easy"].map((g) => `<button class="grade" type="button" data-g="${g}">${g}</button>`).join("")}</div>`;
+    $("modeFoot").querySelectorAll(".grade").forEach((b) => b.addEventListener("click", () => grade(b.dataset.g, 0)));
+  }
+  function attachThrow(el) {
+    let x0 = 0, dx = 0, samples = [], dragging = false, cancel = () => {};
+    const place = (x) => {
+      dx = x;
+      el.style.transform = `translateX(${x}px) rotate(${x * 0.035}deg)`;
+      // Hint in the direction of travel: the grade leans in before it lands.
+      el.querySelector(".again").style.opacity = Math.min(1, Math.max(0, -x / 90)).toFixed(2);
+      el.querySelector(".good").style.opacity = Math.min(1, Math.max(0, x / 90)).toFixed(2);
+    };
+    el.addEventListener("pointerdown", (e) => {
+      if (!revealed) return;
+      cancel();
+      el.setPointerCapture(e.pointerId);
+      dragging = true;
+      x0 = e.clientX - dx;
+      samples = [[e.clientX, performance.now()]];
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      place(e.clientX - x0);
+      samples.push([e.clientX, performance.now()]);
+      if (samples.length > 6) samples.shift();
+    });
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      const [a, ta] = samples[0], [b, tb] = samples[samples.length - 1];
+      const v = tb > ta ? ((b - a) / (tb - ta)) * 1000 : 0;
+      // Project where the flick was going, then decide.
+      const projected = dx + (v / 1000) * 0.998 / (1 - 0.998);
+      if (Math.abs(projected) > 140 && Math.abs(dx) > 24) grade(projected > 0 ? "Good" : "Again", v);
+      else cancel = spring({ from: dx, to: 0, velocity: v, response: 0.4, damping: 1, update: place });
+    };
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+  }
+  function grade(g, velocity) {
+    if (!cardEl || !revealed) return;
+    const el = cardEl;
+    cardEl = null;
+    const card = deck[at];
+    buzz(6); tone("grade");
+    const before = temps[card.c];
+    let after = before;
+    if (g === "Again") { if (before === "unlit") after = "seen"; }
+    else if (before === "encoded") after = "mastered";
+    else if (RANK[before] < 2) after = "encoded";
+    temps[card.c] = after;
+    if (after !== before) {
+      moved.push(card.c);
+      const svg = el.querySelector(".hood");
+      const me = svg.querySelector(".me");
+      if (me) {
+        me.setAttribute("fill", `var(--t-${after})`);
+        me.removeAttribute("stroke");
+        bloom(svg, me, card.c, 7);
+      }
+    }
+    // Out along the throw, carrying its speed; -100% for a tapped grade.
+    const w = $("stage").clientWidth;
+    const dir = g === "Again" ? -1 : 1;
+    const from = parseFloat((el.style.transform.match(/translateX\((-?[\d.]+)px/) || [0, 0])[1]);
+    const to = dir * (w + 60);
+    const ms = velocity ? Math.max(140, Math.min(260, (Math.abs(to - from) / Math.abs(velocity)) * 1000)) : 220;
+    setTimeout(() => {
+      tween(ms, (p) => { el.style.transform = `translateX(${from + (to - from) * p}px) rotate(${(from + (to - from) * p) * 0.035}deg)`; }, () => el.remove());
+      at++;
+      if (at < deck.length) showCard(false);
+      else setTimeout(sessionClose, calm() ? 0 : 240);
+    }, after !== before && !calm() ? 160 : 0);
+  }
+  $("begin").addEventListener("click", beginReview);
+  $("leave").addEventListener("click", () => {
+    $("review").hidden = true; $("stage").innerHTML = "";
+    if (moved.length) { census(); rows(); redraw(); riseTicks(moved); }
+  });
+
+  // --------------------------------------------------------- session close
+  function sessionClose() {
+    $("review").hidden = true;
+    $("stage").innerHTML = "";
+    const close = $("close");
+    close.hidden = false;
+    const svg = $("closeStage");
+    const warmest = moved.reduce((best, id) => (RANK[temps[id]] > RANK[best] ? temps[id] : best), "unlit");
+    const ink = warmest === "unlit" ? "var(--ink)" : `var(--t-${warmest})`;
+    const reviewed = CARDS.map((c) => c.c);
+    const dots = reviewed.map((id, i) => {
+      const x = 50 + i * 73 + (unit(id, 5) - 0.5) * 20, y = 34 + unit(id, 6) * 30;
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="none" stroke="var(--t-unlit)" stroke-width="1.5"/><circle class="lit" data-id="${id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="0" fill="var(--t-${temps[id]})"/>`;
+    }).join("");
+    const turn = ((unit("2026-09-23", 8) - 0.5) * 4).toFixed(2);
+    svg.innerHTML = `<defs>
+        <filter id="press" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="23" result="n"/>
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -11 7.2" result="keep"/>
+          <feComposite in="SourceGraphic" in2="keep" operator="in"/>
+        </filter>
+      </defs>
+      <g>${dots}</g>
+      <g transform="translate(160 146)">
+        <circle id="bleed" r="0" fill="${ink}" opacity=".16"/>
+        <g id="seal" opacity="0" transform="rotate(${turn}) scale(1.12)">
+          <g filter="url(#press)">
+            <rect x="-31" y="-31" width="62" height="62" rx="10" fill="${ink}"/>
+            <text x="0" y="10" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-weight="700" font-size="27" letter-spacing="-.5" fill="var(--ground)">11x</text>
+          </g>
+        </g>
+      </g>`;
+    const n = moved.length;
+    const words = ["Nothing", "One thing", "Two things", "Three things", "Four things"];
+    $("closeTitle").textContent = `${words[n] || n + " things"} moved.`;
+    $("closeSub").textContent = n
+      ? moved.map((id) => `${TITLE[id]} is ${WORD[temps[id]].toLowerCase()}`).join(". ") + "."
+      : "Everything you answered was already where it is.";
+    // The stars that moved ignite 90 ms apart, in the order they were reviewed.
+    const ignite = svg.querySelectorAll(".lit");
+    let delay = 0;
+    ignite.forEach((c) => {
+      if (!moved.includes(c.dataset.id)) {
+        if (temps[c.dataset.id] !== "unlit") c.setAttribute("r", "4");
+        return;
+      }
+      setTimeout(() => bloom(svg, c, c.dataset.id, 5), calm() ? 0 : 300 + delay);
+      delay += 90;
+    });
+    // 間: a held stillness, then the seal is pressed.
+    const seal = svg.querySelector("#seal"), bleed = svg.querySelector("#bleed");
+    const pressAt = calm() ? 0 : 300 + delay + 200;
+    setTimeout(() => {
+      tween(120, (p) => {
+        seal.setAttribute("opacity", Math.min(1, p * 1.6).toFixed(2));
+        seal.setAttribute("transform", `rotate(${turn}) scale(${(1.12 - 0.08 * p).toFixed(3)})`);
+      }, () => {
+        buzz([14]); tone("seal");
+        tween(140, (p) => seal.setAttribute("transform", `rotate(${turn}) scale(${(1.04 - 0.04 * p).toFixed(3)})`));
+        const f = inkFilter(svg, 41);
+        const map = f.querySelector("feDisplacementMap");
+        bleed.setAttribute("filter", `url(#${f.id})`);
+        tween(260, (p) => {
+          bleed.setAttribute("r", (32 + 14 * p).toFixed(1));
+          map.setAttribute("scale", (10 * (1 - p) + 3).toFixed(1));
+        });
+      });
+    }, pressAt);
+  }
+  $("closeBtn").addEventListener("click", () => {
+    $("close").hidden = true;
+    census(); rows(); redraw();
+    riseTicks(moved);
+    const g = gateway();
+    setTimeout(() => setLead(g.text, "Where what you hold stops, and the most stands on it."), calm() ? 0 : 200);
+    $("beginCount").textContent = "THE SAME 4, AGAIN";
+  });
+
+  // ---------------------------------------------------------- the ensō (4)
+  const enso = $("enso"), ectx = enso.getContext("2d");
+  let holding = false, holdStart = 0, lastAngle = 0, ensoFrame = 0, fadeCancel = () => {};
+  // Simulated input level: syllables inside a breath. The page cannot open a
+  // microphone, and says so.
+  const level = (t) => {
+    const breath = Math.pow(Math.abs(Math.sin(t * 1.9)), 0.7);
+    const syll = 0.5 + 0.5 * Math.sin(t * 11.3) * Math.sin(t * 4.1 + 1);
+    return Math.max(0, Math.min(1, breath * syll));
+  };
+  function ensoStart(e) {
+    if (e) { e.preventDefault(); try { $("mic").setPointerCapture(e.pointerId); } catch (x) { /* ok */ } }
+    if (holding) return;
+    fadeCancel();
+    holding = true;
+    holdStart = performance.now();
+    lastAngle = -Math.PI / 2 + (unit("enso", 3) - 0.5) * 0.4;
+    ectx.setTransform(2, 0, 0, 2, 0, 0);
+    ectx.clearRect(0, 0, 92, 92);
+    enso.style.opacity = "1";
+    buzz(8);
+    const sweep = (now) => {
+      if (!holding) return;
+      const t = (now - holdStart) / 1000;
+      const lv = level(t);
+      ectx.strokeStyle = css("--ink");
+      ectx.lineCap = "round";
+      if (calm()) {
+        // Keep the state change, drop the travel: the level is still shown.
+        ectx.clearRect(0, 0, 92, 92);
+        ectx.lineWidth = 1 + lv * 4;
+        ectx.beginPath(); ectx.arc(46, 46, 36, 0, Math.PI * 2); ectx.stroke();
+      } else {
+        const angle = Math.min(-Math.PI / 2 + Math.PI * 1.88, lastAngle + Math.PI * 2 * (1 / 60) / 5.5);
+        if (angle > lastAngle) {
+          ectx.lineWidth = 1.1 + lv * 4.8;
+          ectx.beginPath(); ectx.arc(46, 46, 36, lastAngle, angle); ectx.stroke();
+          lastAngle = angle;
+        }
+      }
+      ensoFrame = requestAnimationFrame(sweep);
+    };
+    ensoFrame = requestAnimationFrame(sweep);
+  }
+  function ensoEnd() {
+    if (!holding) return;
+    holding = false;
+    cancelAnimationFrame(ensoFrame);
+    buzz(8);
+    const held = (performance.now() - holdStart) / 1000;
+    toast(held < 0.4 ? "Hold the ring to speak." : "In the app: the words you said, to keep or let go.");
+    fadeCancel = tween(600, (p) => { enso.style.opacity = (1 - p).toFixed(2); });
+  }
+  const mic = $("mic");
+  mic.addEventListener("pointerdown", ensoStart);
+  mic.addEventListener("pointerup", ensoEnd);
+  mic.addEventListener("pointercancel", ensoEnd);
+  mic.addEventListener("contextmenu", (e) => e.preventDefault());
+  mic.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); ensoStart(); } });
+  mic.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") ensoEnd(); });
+
+  // ----------------------------------------------------- depth and tilt (N2)
+  const bar = $("bar");
+  function setTilt(x, y) {
+    state.tiltX = Math.max(-1, Math.min(1, x));
+    state.tiltY = Math.max(-1, Math.min(1, y));
+    bar.style.setProperty("--tx", calm() ? 0 : state.tiltX.toFixed(3));
+    redraw();
+  }
+  device.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const r = device.getBoundingClientRect();
+    setTilt(((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2);
+  });
+  device.addEventListener("pointerleave", () => setTilt(0, 0));
+  let baseBeta = null;
+  function onOrient(e) {
+    if (e.gamma == null) return;
+    if (baseBeta == null) baseBeta = e.beta;
+    setTilt(e.gamma / 25, (e.beta - baseBeta) / 25);
+  }
+  window.addEventListener("deviceorientation", onOrient);
+  $("tTilt").addEventListener("click", async () => {
+    const b = $("tTilt");
+    try {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        const answer = await DeviceOrientationEvent.requestPermission();
+        if (answer !== "granted") throw new Error("refused");
+      }
+      baseBeta = null;
+      b.setAttribute("aria-pressed", "true");
+      toast("Tilt the phone: held stars move most.");
+    } catch (err) {
+      toast("This view won't share the tilt; the pointer still works.");
+    }
+  });
+  $("scroll").addEventListener("scroll", redraw, { passive: true });
+  sky.addEventListener("click", () => toast("In the app: the Atlas opens, on your path."));
+
+  // --------------------------------------------------------------- controls
+  const press = (btn, on) => btn.setAttribute("aria-pressed", on ? "true" : "false");
+  $("tPaper").addEventListener("click", () => { const on = !device.classList.contains("paper"); device.classList.toggle("paper", on); press($("tPaper"), on); });
+  $("tCalm").addEventListener("click", () => { state.calm = !state.calm; press($("tCalm"), state.calm); setTilt(0, 0); });
+  $("tSound").addEventListener("click", () => { state.sound = !state.sound; press($("tSound"), state.sound); if (state.sound) tone("grade"); });
+  // Every sentence is one the graph and the temperatures above can prove;
+  // the first is computed, never typed.
+  const DAYS = [
+    () => [gateway().text, "Where what you hold stops, and the most stands on it."],
+    () => ["Decimals is slipping.", "You held it before. Ten minutes brings it back."],
+    () => ["Nothing is due, and nothing is slipping.", "Come back tomorrow."],
+  ];
+  let day = 0;
+  $("tDay").addEventListener("click", () => { day = (day + 1) % DAYS.length; const [t, s2] = DAYS[day](); setLead(t, s2); });
+  $("lead").addEventListener("click", () => setLead(lead, $("leadSub").textContent));
+  const DATE = { en: "Wed 23 Sep · Autumn equinox", ja: "9月23日(水) · 秋分", ko: "9월 23일 (수) · 추분" };
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    state.lang = b.dataset.lang;
+    document.querySelectorAll(".seg button").forEach((o) => press(o, o === b));
+    $("date").textContent = DATE[state.lang];
+    $("date").style.textTransform = state.lang === "en" ? "uppercase" : "none";
+    $("date").style.letterSpacing = state.lang === "en" ? "" : ".04em";
+  }));
+
+  // Themes change under the page; the sky is drawn in the theme's own ink.
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
+  new ResizeObserver(() => { layout(); redraw(); }).observe(sky);
+
+  // ------------------------------------------------------------------ start
+  census();
+  rows();
+  layout();
+  drawSky();
+  const first = gateway();
+  setLead(first.text, "Where what you hold stops, and the most stands on it.");
+})();
+</script>

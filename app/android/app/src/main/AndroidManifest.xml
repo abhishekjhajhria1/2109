@@ -67,37 +67,17 @@
          in Health Connect itself, after which this app simply sees no nights. -->
     <uses-permission android:name="android.permission.health.READ_SLEEP"/>
 
-    <!-- Noticing a screenshot taken anywhere on the phone (ADR-0080).
+    <!-- **No photo permission, on purpose** (ADR-0083).
 
-         **The largest trust cost this app has ever asked for**, and it is
-         written down as such rather than slipped in: `READ_MEDIA_IMAGES` is the
-         all-photos dialog, and it is larger than the microphone, which at least
-         is obviously momentary.
-
-         What it buys is the noticing, and nothing else. The app learns that a
-         file appeared under `Screenshots/` and offers to keep it; the image is
-         not opened, read, hashed or recognised unless the reader taps Keep, at
-         which point it takes the same path a shared screenshot has always
-         taken. See `Noticing.kt`, whose header is the long version, and
-         ADR-0080 section 1, which is the argument for why this is compatible
-         with rule 4 of AGENTS.md.
-
-         Asked for at the moment the reader turns the feature on, never at
-         launch, and after the grant is already in the op log from a screen that
-         says in words what will happen.
-
-         `READ_MEDIA_VISUAL_USER_SELECTED` is deliberately not used instead: a
-         reader picking photos by hand is slower than the share sheet this was
-         meant to replace. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
-
-    <!-- The claim that keeps the screenshot watcher alive behind other apps.
-
-         `specialUse` because none of the ordinary types is true - nothing here
-         syncs, plays, locates or records - and the manifest property below is
-         the written justification a Play reviewer reads. A service claiming
-         `dataSync` to dodge that question would be a lie told to a reviewer. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+         Until 23 Sep 2026 this manifest asked for `READ_MEDIA_IMAGES` and a
+         `specialUse` foreground service, so a watcher could notice a screenshot
+         taken anywhere on the phone. Google Play grants the all-photos
+         permission only to apps whose core function is photos, and the owner
+         chose the messaging-app way: a screenshot arrives because the reader
+         shared it, through the `SEND` filter below and *Keep in 11x* in the
+         share sheet's first row. An update that stops declaring a runtime
+         permission also takes it away, so readers who granted it are released
+         from it by installing this. -->
 
     <!-- The browser on the same Wi-Fi, which is the only way a capture made on
          a laptop reaches this phone (ADR-0069). Android 17 requires this for
@@ -206,25 +186,6 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <!-- The screenshot watcher, and the standing notice that says it is
-             running (ADR-0080).
-
-             Not exported: nothing outside this app may start it. It is started
-             by a tap in You, after the grant is in the op log, and stopped by
-             the same tap - or by the notice it posts, which lands on that
-             screen.
-
-             **This is the first thing in the product that watches while not
-             being used**, which is why the notice is not optional and why it is
-             ongoing rather than a one-off. -->
-        <service
-            android:name=".Noticing"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Watches for new screenshots so the reader can be offered the chance to keep one. Nothing is read or stored unless they accept the offer." />
-        </service>
 
         <!-- The home screen (ADR-0078).
 
@@ -247,6 +208,34 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/glance_info"/>
+        </receiver>
+
+        <!-- The Sky widget (ADR-0078): the reader's own sky, from pictures the
+             app paints with Today's painter. Exported for the same reason the
+             Today widget is: the launcher is another process. -->
+        <receiver
+            android:name=".Glance$Sky"
+            android:exported="true"
+            android:label="@string/glance_sky_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/glance_sky_info"/>
+        </receiver>
+
+        <!-- The Say widget: one key into speaking. It holds no data at all. -->
+        <receiver
+            android:name=".Glance$Say"
+            android:exported="true"
+            android:label="@string/glance_say_it">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/glance_say_info"/>
         </receiver>
 
         <!-- Don't delete the meta-data below.

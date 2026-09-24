@@ -108,6 +108,7 @@ is why "fast graph sync" is not a hard problem for us.
 | `core/projection/calibrate` | The four numbers that were constants: session length, leech threshold, difficulty prior, weekly intake. Silent until the evidence exists. | **Done** — ADR-0029 |
 | `core/projection/meter` | What has been spent on models, by purpose, over a rolling month. Counts; never judges. | **Done** — ADR-0030 |
 | `core/projection/party` | Who else is here, and how much of the graph they may see. Holds no liveness — that is a server answer a surface caches, never an op. | **Done** — ADR-0033 |
+| `core/connect` | The third door out: what an AI app the reader connected may read - **Studied** by name and standing, **Notes** as typed - each behind its own grant, and never the syllabus text. | **Done** — ADR-0089 |
 | `core/brief` | The AI port: what the core tells a model about a learner, and the closed set it will accept back. | **Done**, no transport — ADR-0030 |
 | `core/lexicon` | What a concept is called, and which concepts a stretch of text names. | **Done** — ADR-0026 |
 | `core/prose` | What a concept *is*: the authored explanation the bundle carries, if anybody wrote one. Stored and returned; never rendered. | **Done** — ADR-0034 |
@@ -125,6 +126,8 @@ is why "fast graph sync" is not a hard problem for us.
 | `crates/link` | Two of one reader's devices on one network: the typed code, pairing by numeric comparison, and the sealing. Pure — no clock, no randomness, no I/O. | **Done** — ADR-0069 |
 | `wire/link` | The exchange itself against a `Session`: pages of ops both ways, a cursor into each log, and no echo. | **Done** — ADR-0069 |
 | `wire/ai` | The reader's own key: a call built for Anthropic's shape or OpenAI's, the answer read and checked, and the one list of providers both surfaces offer. **Takes no key** — it names the header one goes in. | **Done** — ADR-0070 |
+| `link/lend` | A connector's copy, sealed on the phone so the host keeping it cannot read it: the slot and key from the address's secret, and the write proof. | **Done** — ADR-0089 |
+| `connect/` | The connector host: an MCP server AI apps read, and the drop box the phone publishes into. A Cloudflare Worker running the extension's WASM core; decides nothing. | **Built, not deployed** — ADR-0089, `docs/runbooks/connect-an-ai-app.md` |
 | `extension/` | MV3 capture UI. No logic. | **Done** — unverified in a browser |
 | `app/` | Deleted 2 Sep 2026 and rebuilt from nothing over 2-3 Sep. Seven screens, the design system, the shell and the Dart side of the FFI boundary. Driven on an Android device against the real core. | **Done** — the old one is in the zip |
 | `content/` | The syllabus. Content, not user data. | **49 concepts, 92 cards, 3 exams** — the GMAT/GRE/CAT quant spine |

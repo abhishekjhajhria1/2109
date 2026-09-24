@@ -3,6 +3,8 @@ package com.constellation.constellation
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
@@ -29,7 +31,9 @@ import org.json.JSONObject
  *    `ACTION_SEND` with an image mime type. That press is the explicit user
  *    action rule 4 in `AGENTS.md` requires — nothing is read from the screen,
  *    nothing runs in the background, and no permission is held. The system
- *    asked, and the person chose us.
+ *    asked, and the person chose us. Since ADR-0083 this is the **only** way a
+ *    screenshot arrives, and [publishKeep] puts *Keep in 11x* in the share
+ *    sheet's first row, the way a messaging app puts a chat there.
  * 2. **Recognise text on the device.** ML Kit's Latin recogniser is bundled
  *    with the app and runs offline, so a screenshot never leaves the phone to
  *    become text. That matters more here than in most apps: a screenshot is
@@ -58,12 +62,25 @@ class MainActivity : FlutterActivity() {
         const val WRITE = "com.constellation.constellation.WRITE"
         const val CAPTURE = "com.constellation.constellation.CAPTURE"
 
+        /** The Sky widget, tapped: the Atlas (ADR-0078). */
+        const val MAP = "com.constellation.constellation.MAP"
+
+        /**
+         * The one share target (ADR-0083), and the category that joins the
+         * dynamic shortcut to the `<share-target>` in `res/xml/shortcuts.xml`.
+         * The two strings must match character for character, or the system
+         * shows the app in the list of forty and never in the first row.
+         */
+        const val KEEP_SHORTCUT = "keep"
+        const val KEEP_CATEGORY = "com.constellation.constellation.category.KEEP"
+
         /** The wire word for an action, or null when the intent was not one. */
         fun opening(action: String?): String? = when (action) {
             SAY -> "say"
             ROOM -> "room"
             WRITE -> "write"
             CAPTURE -> "capture"
+            MAP -> "map"
             else -> null
         }
     }
@@ -79,7 +96,7 @@ class MainActivity : FlutterActivity() {
     /** The phone's health store. See [Rest]. */
     private var rest: Rest? = null
 
-    /** What is made elsewhere on the phone. See [Catching] and [Noticing]. */
+    /** The clipboard, read when the app comes to the front. See [Catching]. */
     private var catching: Catching? = null
 
     /**
@@ -105,6 +122,44 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         shared = imageFrom(intent)
         opened = opening(intent.action)
+        publishKeep()
+    }
+
+    /**
+     * Puts *Keep in 11x* in the share sheet's first row (ADR-0083).
+     *
+     * **One target, not one per path.** A capture is not filed by path — the
+     * core matches it against every concept — so a target named after a path
+     * would promise a routing that does not happen.
+     *
+     * Kept off the launcher's long-press menu with `SURFACE_LAUNCHER`: that menu
+     * is the three ways to *start* a capture (ADR-0076), and a fourth item that
+     * only makes sense with an image already in hand would be a door to
+     * nowhere. Pushing it again on every launch is idempotent — the id is the
+     * same — and is also how it survives the reader clearing app shortcuts.
+     *
+     * Never fatal: a launcher or OEM build that refuses dynamic shortcuts costs
+     * the first-row place, and the app still appears in the share sheet's list
+     * through the plain intent filter in the manifest.
+     */
+    private fun publishKeep() {
+        try {
+            val shortcuts = getSystemService(ShortcutManager::class.java) ?: return
+            val keep = ShortcutInfo.Builder(this, KEEP_SHORTCUT)
+                .setShortLabel(getString(R.string.share_keep_short))
+                .setLongLabel(getString(R.string.share_keep_long))
+                .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+                .setCategories(setOf(KEEP_CATEGORY))
+                .setLongLived(true)
+                .setExcludedFromSurfaces(ShortcutInfo.SURFACE_LAUNCHER)
+                // Required, and never used for a share: a share arrives as
+                // ACTION_SEND at the `<share-target>`'s class, not this intent.
+                .setIntent(Intent(Intent.ACTION_VIEW, null, this, MainActivity::class.java))
+                .build()
+            shortcuts.pushDynamicShortcut(keep)
+        } catch (refused: Throwable) {
+            android.util.Log.w("11x", "the share target was not published", refused)
+        }
     }
 
     /** A share, a shortcut or the tile, arriving while the app is already open. */
@@ -171,6 +226,15 @@ class MainActivity : FlutterActivity() {
         if (intent == null) return null
         if (intent.action != Intent.ACTION_SEND) return null
         if (intent.type?.startsWith("image/") != true) return null
+        // A share that came through *Keep in 11x* says so, and telling the
+        // system is what moves the target up the first row for next time.
+        if (intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) == KEEP_SHORTCUT) {
+            try {
+                getSystemService(ShortcutManager::class.java)?.reportShortcutUsed(KEEP_SHORTCUT)
+            } catch (_: Throwable) {
+                // Ranking is a courtesy; the share itself is what matters.
+            }
+        }
         @Suppress("DEPRECATION")
         return intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
     }
@@ -183,7 +247,7 @@ class MainActivity : FlutterActivity() {
         )
         this.channel = channel
 
-        channel.setMethodCallHandler { call, result ->
+        channel.setMethodCallHandler(guarded("shot") { call, result ->
             when (call.method) {
                 // What the app was opened with. Null is the ordinary case — the
                 // app was launched from its icon.
@@ -203,7 +267,7 @@ class MainActivity : FlutterActivity() {
 
                 else -> result.notImplemented()
             }
-        }
+        })
 
         // The voice channel. Separate from the shot channel because they are
         // separate perceptions with separate lifetimes: a share arrives once at
@@ -218,7 +282,7 @@ class MainActivity : FlutterActivity() {
         )
         val listening = Ears(this, ears)
         this.ears = listening
-        ears.setMethodCallHandler { call, result -> listening.handle(call, result) }
+        ears.setMethodCallHandler(guarded("ears") { call, result -> listening.handle(call, result) })
 
         // The nights behind the reviews (ADR-0073). Read, never stored.
         val nights = MethodChannel(
@@ -233,7 +297,7 @@ class MainActivity : FlutterActivity() {
             )
         }
         this.rest = sleep
-        nights.setMethodCallHandler { call, result -> sleep.handle(call, result) }
+        nights.setMethodCallHandler(guarded("rest") { call, result -> sleep.handle(call, result) })
 
         // What the app was opened to do (ADR-0076). Separate from the shot
         // channel because a share carries a payload to be read, recognised and
@@ -244,7 +308,7 @@ class MainActivity : FlutterActivity() {
             "constellation/opening",
         )
         this.openings = openings
-        openings.setMethodCallHandler { call, result ->
+        openings.setMethodCallHandler(guarded("opening") { call, result ->
             when (call.method) {
                 // **Asking clears it.** An opening happened once, and a rebuild
                 // that re-read it would reopen the recorder every time the
@@ -260,7 +324,7 @@ class MainActivity : FlutterActivity() {
 
                 else -> result.notImplemented()
             }
-        }
+        })
 
         val voice = MethodChannel(
             engine.dartExecutor.binaryMessenger,
@@ -268,7 +332,7 @@ class MainActivity : FlutterActivity() {
         )
         val speech = Speech(this, voice)
         this.speech = speech
-        voice.setMethodCallHandler { call, result -> speech.handle(call, result) }
+        voice.setMethodCallHandler(guarded("voice") { call, result -> speech.handle(call, result) })
 
         // The keyring. A third channel rather than a method on one of the
         // others, because it is a different kind of thing entirely: no
@@ -279,7 +343,7 @@ class MainActivity : FlutterActivity() {
             "constellation/secrets",
         )
         val secrets = Secrets(this)
-        keyring.setMethodCallHandler { call, result -> secrets.handle(call, result) }
+        keyring.setMethodCallHandler(guarded("secrets") { call, result -> secrets.handle(call, result) })
 
         // The home screen (ADR-0078). One way only: the app hands over what is
         // true and asks for a redraw. Nothing here is ever asked anything back,
@@ -290,22 +354,21 @@ class MainActivity : FlutterActivity() {
             "constellation/glance",
         )
         val home = Glance()
-        glance.setMethodCallHandler { call, result -> home.handle(this, call, result) }
+        glance.setMethodCallHandler(guarded("glance") { call, result -> home.handle(this, call, result) })
 
-        // What the reader makes elsewhere on the phone (ADR-0080). Its own
-        // channel, not a method on the shot channel, because the two are
-        // opposite ends of the same pipe: that one carries an image somebody
-        // chose to hand over, this one is the noticing that offers to.
+        // The clipboard, read when the app comes to the front (ADR-0080). Its
+        // own channel, not a method on the shot channel: that one carries an
+        // image somebody chose to hand over, this one only offers.
         //
-        // **It records nothing.** A caught screenshot becomes a capture by
-        // arriving at the shot channel as an ordinary share - see [Noticing].
+        // **Screenshots are no longer noticed here** (ADR-0083). A screenshot
+        // arrives the way a message does - shared, to the shot channel above.
         val caught = MethodChannel(
             engine.dartExecutor.binaryMessenger,
             "constellation/catching",
         )
         val catching = Catching(this, caught)
         this.catching = catching
-        caught.setMethodCallHandler { call, result -> catching.handle(call, result) }
+        caught.setMethodCallHandler(guarded("catching") { call, result -> catching.handle(call, result) })
     }
 
     /** The reply to the microphone dialog, which only [Speech] asks for. */
@@ -319,8 +382,6 @@ class MainActivity : FlutterActivity() {
         // The recorder reads the grants back off the activity rather than out
         // of this array: its request carries one permission or two.
         ears?.onPermission(requestCode)
-        // And so does the photo library, for the same reason.
-        catching?.onPermission(requestCode)
     }
 
     /** The health permission's answer, whatever it was. */
@@ -344,12 +405,6 @@ class MainActivity : FlutterActivity() {
         ears = null
         rest?.close()
         rest = null
-        // **The watcher is deliberately not stopped here.** It is a foreground
-        // service with a standing notice, started because the reader asked for
-        // it, and ending it when they close the app would mean the feature only
-        // worked while the app was open - which is every screenshot it cannot
-        // help with. The grant in the log is what keeps it running, and one tap
-        // in You is what ends it.
         catching?.close()
         catching = null
         super.onDestroy()

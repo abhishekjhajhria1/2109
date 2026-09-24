@@ -1,7 +1,8 @@
 /// One concept's sheet: the dossier behind a star and behind a row.
 ///
-/// Opened from the Map (tap a star), from Path (tap a row) and from another
-/// concept sheet (tap a prerequisite). It states only what the core answers —
+/// Opened from the Map (tap a star), from Path (tap a row) and from inside
+/// itself (tap a neighbour), which is where the trail comes in — see
+/// [ConceptTrail]. Each page states only what the core answers —
 /// recall, last seen, what it opens up, what it is built on, which exams test
 /// it — and composes no judgement of its own. The one sentence about the reader
 /// it is allowed to say, the verdict, is the core's own word turned into the
@@ -13,36 +14,451 @@
 /// seen today" on something never opened is a lie the null exists to prevent.
 library;
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
+import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
+import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
+import '../shell/shell.dart';
 import 'ask.dart';
 
-/// Opens the sheet for [conceptId].
+/// Opens [conceptId] — in the trail it was tapped from, if there is one.
 ///
-/// A prerequisite tapped inside a sheet opens **on top** rather than replacing
-/// it, so a reader who followed a chain of foundations walks back out of it the
-/// way they came in.
+/// **One sheet, however deep** (ADR-0088). Tapped inside a concept sheet, a
+/// neighbour replaces the page in the same panel and the one it came from
+/// joins the trail across the top. Tapped anywhere else — a star, a Path row, a
+/// note — it opens a sheet of its own, and a trail starts there.
+///
+/// Until 24 Sep 2026 every tap inside a sheet opened another whole sheet on top
+/// of it, so the reader walked back out the way they came in, which is right,
+/// and paid for it in everything else: a scrim per level until the room was
+/// four-fifths black, the edge of each panel showing above the next, no word
+/// anywhere for where they were, and one tap per level to leave.
 void showConcept(BuildContext context, String conceptId) {
-  showSheet(context, (BuildContext c) => ConceptSheet(conceptId: conceptId));
+  final _ConceptTrailState? trail = context
+      .findAncestorStateOfType<_ConceptTrailState>();
+  if (trail != null) {
+    trail.go(conceptId);
+    return;
+  }
+  ShellScope.of(
+    context,
+  ).pushSheet((BuildContext c) => ConceptTrail(start: conceptId));
 }
 
-/// The content of a concept sheet. The [Sheet] chrome around it is added by
-/// [showConcept]; this widget owns only what is inside the panel.
+/// One concept's two answers, as the core wrote them: `brain_concept` and
+/// `brain_workings`. Null where the core refused, or where there is no core.
+typedef ConceptRead =
+    ({String? concept, String? workings}) Function(String conceptId);
+
+/// The two answers from the core in scope — the reading every sheet in the app
+/// does. A test hands [ConceptTrail] a literal instead.
+({String? concept, String? workings}) _fromCore(
+  BuildContext context,
+  String conceptId,
+) {
+  final DateTime now = DateTime.now();
+  final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+  return (
+    concept: brain?.concept(conceptId, now),
+    workings: brain?.workings(conceptId, now),
+  );
+}
+
+/// A concept sheet and every concept reached from inside it: **one panel, and
+/// the road back across its top.**
+///
+/// The trail is the whole state, and three rules keep it honest:
+///
+/// - **Each concept is on it once.** Reaching one already on the trail goes
+///   *back* to it rather than adding it again, so the trail is always the way
+///   home and never a loop the reader has to unwind.
+/// - **Back steps out one concept at a time** — system back, the chevron, or a
+///   name on the trail to go straight there. Only back from the first concept
+///   closes the sheet.
+/// - **Leaving is one act from any depth.** A tap behind the panel or a drag
+///   on its handle closes the whole trail, not the top page of it.
+///
+/// Nothing here is recorded. Where a reader wandered is not a fact about what
+/// they know, and the log keeps only those (rule 2).
+class ConceptTrail extends StatefulWidget {
+  const ConceptTrail({super.key, required this.start, this.view, this.read});
+
+  /// The concept the sheet was opened on.
+  final String start;
+
+  /// The answers names are drawn from. Null reads [CoreHost.of], which is what
+  /// the app does; a test passes a literal, as `NotesSheet` takes one.
+  final CoreView? view;
+
+  /// How each page is read. Null asks the core in scope over FFI.
+  final ConceptRead? read;
+
+  @override
+  State<ConceptTrail> createState() => _ConceptTrailState();
+}
+
+class _ConceptTrailState extends State<ConceptTrail>
+    with SingleTickerProviderStateMixin {
+  /// Where the reader started, then every step since, each concept once.
+  late final List<String> _trail = <String>[widget.start];
+
+  /// The page on screen. It trails [_trail] by one transition: the trail says
+  /// where the reader is going the moment they tap, this says what is drawn.
+  late String _shown = widget.start;
+
+  /// Where each page on the trail was left, so going back lands on the same
+  /// line rather than at the top of a page already read.
+  final Map<String, double> _left = <String, double>{};
+
+  final ScrollController _scroll = ScrollController();
+
+  /// 1 is the page fully here, 0 is gone. **Never a spring**: a tap has no
+  /// velocity to inherit (`motion`), so both halves run on the curve.
+  late final AnimationController _presence = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+
+  /// Which way the page travels as it fades: −1 left, 1 right, 0 not at all.
+  double _side = 0;
+
+  /// Full height from the first step for the rest of the sheet's life, so the
+  /// panel moves once and not on every page.
+  bool _tall = false;
+
+  /// Bumped per step, so a step overtaken by the next abandons its tail.
+  int _step = 0;
+
+  /// Kept for [dispose], where an inherited lookup is no longer allowed. Null
+  /// when mounted without a shell, as a test may mount it.
+  ShellScope? _shell;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_shell == null) {
+      _shell = context.getInheritedWidgetOfExactType<ShellScope>();
+      _shell?.claimBack(back);
+    }
+  }
+
+  @override
+  void dispose() {
+    _shell?.releaseBack(back);
+    _presence.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// One step back along the trail. False from the first concept, which is the
+  /// shell's cue to close the sheet.
+  bool back() {
+    if (_trail.length < 2) return false;
+    go(_trail[_trail.length - 2]);
+    return true;
+  }
+
+  /// Goes to [conceptId]: deeper if it is new, back to it if it is on the trail.
+  void go(String conceptId) {
+    final int at = _trail.indexOf(conceptId);
+    if (at == _trail.length - 1) return;
+    final bool deeper = at < 0;
+    setState(() {
+      if (deeper) {
+        _trail.add(conceptId);
+        _tall = true;
+      } else {
+        // A page stepped back past is finished with: reached again later, it
+        // is a new visit and opens at its top.
+        for (final String gone in _trail.sublist(at + 1)) {
+          _left.remove(gone);
+        }
+        _trail.removeRange(at + 1, _trail.length);
+      }
+    });
+    _travel(deeper ? 1 : -1);
+  }
+
+  /// The fade-through: the page on screen leaves, the scroll is put back while
+  /// nothing is drawn, and the next page arrives (D.trail).
+  Future<void> _travel(double direction) async {
+    final int step = ++_step;
+    final bool still = reduced(context);
+    if (_scroll.hasClients) _left[_shown] = _scroll.offset;
+
+    // **Leave from wherever the page is now.** A second tap mid-arrival turns
+    // it round from its current place rather than starting it over, and a page
+    // already under way keeps the side it is travelling to — changing it
+    // mid-fade would be a jump.
+    if (_presence.value == 1) _side = still ? 0 : -direction;
+    try {
+      await _presence
+          .animateTo(0, duration: D.trailOut * _presence.value, curve: ease)
+          .orCancel;
+    } on TickerCanceled {
+      return;
+    }
+    if (step != _step || !mounted) return;
+
+    setState(() {
+      _shown = _trail.last;
+      _side = still ? 0 : direction;
+    });
+    final double to = _left[_shown] ?? 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.jumpTo(to.clamp(0, _scroll.position.maxScrollExtent));
+    });
+    _announce(_shown);
+
+    try {
+      await _presence
+          .animateTo(1, duration: D.trail - D.trailOut, curve: ease)
+          .orCancel;
+    } on TickerCanceled {
+      return;
+    }
+  }
+
+  /// A page that changes in place says so. A sheet arriving is a new route and
+  /// is announced by its scope; a page swapped inside one is not, and a reader
+  /// on TalkBack would hear nothing happen after tapping a name.
+  void _announce(String conceptId) {
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      _names.nameOf(conceptId),
+      Directionality.of(context),
+    );
+  }
+
+  CoreView get _names => widget.view ?? CoreHost.of(context);
+
+  @override
+  Widget build(BuildContext context) {
+    final CoreView names = _names;
+    return Sheet(
+      tall: _tall,
+      controller: _scroll,
+      // Absent at the first concept: a trail of one is not a trail, and a
+      // sheet opened on a single star looks exactly as it always has.
+      header: _trail.length < 2
+          ? null
+          : _TrailBar(
+              names: <String>[for (final String id in _trail) names.nameOf(id)],
+              onBack: back,
+              onName: (int i) => go(_trail[i]),
+            ),
+      child: FadeTransition(
+        opacity: _presence,
+        child: AnimatedBuilder(
+          animation: _presence,
+          builder: (BuildContext context, Widget? page) => Transform.translate(
+            offset: Offset(_side * 16 * (1 - _presence.value), 0),
+            child: page,
+          ),
+          child: ConceptSheet(
+            key: ValueKey<String>(_shown),
+            conceptId: _shown,
+            view: widget.view,
+            read: widget.read,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The road back: a chevron, then every concept before this one, oldest
+/// first. The page's own name is not repeated here; it is the title just below.
+///
+/// It scrolls sideways when the trail outgrows the width, and it opens scrolled
+/// to its end, so the step back is always the name in view. **Nothing is cut
+/// to fit**: an ellipsis in the middle of a trail would hide exactly the step a
+/// reader is trying to find.
+class _TrailBar extends StatelessWidget {
+  const _TrailBar({
+    required this.names,
+    required this.onBack,
+    required this.onName,
+  });
+
+  /// Every concept on the trail, by name, the page itself last.
+  final List<String> names;
+
+  /// One step back.
+  final bool Function() onBack;
+
+  /// Straight to the concept at this place on the trail.
+  final ValueChanged<int> onName;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    final int behind = names.length - 1;
+    return Padding(
+      // The chevron's 44pt target overhangs the margin, so the mark itself
+      // lines up with the page's text below it rather than its tap area.
+      padding: const EdgeInsets.only(left: M.margin - 16, right: M.margin),
+      child: Row(
+        children: [
+          _TrailTap(
+            label: 'Back to ${names[behind - 1]}',
+            onTap: () => onBack(),
+            child: SizedBox(
+              width: M.touch - 12,
+              child: Center(
+                // The row's chevron, turned to face home. Drawn, not typed.
+                child: Transform.flip(
+                  flipX: true,
+                  child: Glyph(
+                    Glyphs.chevron,
+                    size: 13 * k,
+                    grid: 13,
+                    color: p.ink,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            // Reversed so a long trail opens on its end, and held at least as
+            // wide as the room so a short one still starts beside the chevron:
+            // a reversed scroll on its own pushes a trail that fits against
+            // the far edge, away from the mark it belongs to.
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints room) =>
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    physics: const BouncingScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: room.maxWidth),
+                      child: Row(
+                        children: [
+                          for (int i = 0; i < behind; i++) ...[
+                            if (i > 0)
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 2 * k,
+                                ),
+                                child: Glyph(
+                                  Glyphs.chevron,
+                                  size: 9 * k,
+                                  grid: 13,
+                                  color: p.inkFaint,
+                                ),
+                              ),
+                            _TrailTap(
+                              label: 'Back to ${names[i]}',
+                              onTap: () => onName(i),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 6 * k,
+                                ),
+                                child: Text(
+                                  names[i],
+                                  maxLines: 1,
+                                  style: Typo.sub.copyWith(
+                                    // The step back reads as ink, the older road as
+                                    // the softer grey it is.
+                                    color: i == behind - 1 ? p.ink : p.inkSoft,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A place on the trail: 44pt tall whatever the text size, filled on
+/// touch-down and released over 120ms, like every row (`apple-feel` §1).
+class _TrailTap extends StatefulWidget {
+  const _TrailTap({
+    required this.label,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_TrailTap> createState() => _TrailTapState();
+}
+
+class _TrailTapState extends State<_TrailTap> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Semantics(
+      button: true,
+      label: widget.label,
+      excludeSemantics: true,
+      onTap: widget.onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: _down ? D.pressIn : D.pressOut,
+          curve: ease,
+          constraints: const BoxConstraints(minHeight: M.touch),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _down ? p.surfaceHover : const Color(0x00000000),
+            borderRadius: BorderRadius.circular(R.field),
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+/// One page of the trail: a concept's dossier. The [Sheet] around it and the
+/// trail above it belong to [ConceptTrail]; this widget owns only the page.
 class ConceptSheet extends StatefulWidget {
-  const ConceptSheet({super.key, required this.conceptId});
+  const ConceptSheet({
+    super.key,
+    required this.conceptId,
+    this.view,
+    this.read,
+  });
 
   /// Which concept.
   final String conceptId;
+
+  /// See [ConceptTrail.view].
+  final CoreView? view;
+
+  /// See [ConceptTrail.read].
+  final ConceptRead? read;
 
   @override
   State<ConceptSheet> createState() => _ConceptSheetState();
@@ -71,11 +487,13 @@ class _ConceptSheetState extends State<ConceptSheet> {
     if (_fetched) return;
     _fetched = true;
     try {
-      final DateTime now = DateTime.now();
-      final Brain? brain = CoreHost.maybeActOn(context)?.brain;
-      final String? json = brain?.concept(widget.conceptId, now);
+      final ConceptRead? read = widget.read;
+      final ({String? concept, String? workings}) answers = read != null
+          ? read(widget.conceptId)
+          : _fromCore(context, widget.conceptId);
+      final String? json = answers.concept;
       if (json != null) _view = ConceptView.parse(json);
-      final String? deep = brain?.workings(widget.conceptId, now);
+      final String? deep = answers.workings;
       if (deep != null) _workings = WorkingsView.parse(deep);
     } on Object catch (e) {
       _failed = '$e';
@@ -85,7 +503,7 @@ class _ConceptSheetState extends State<ConceptSheet> {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final CoreView core = CoreHost.of(context);
+    final CoreView core = widget.view ?? CoreHost.of(context);
     final ConceptView? v = _view;
 
     if (v == null) {
@@ -168,14 +586,14 @@ class _ConceptSheetState extends State<ConceptSheet> {
         // The cutaway: what this thing is made from. A root concept has none
         // and the section is absent rather than empty.
         if (w != null && w.madeOf.isNotEmpty)
-          _Related(title: 'Made of', lit: w.madeOf),
+          _Related(title: 'Made of', lit: w.madeOf, core: core),
         // What illustrates it.
         if (w != null && w.shownBy.isNotEmpty)
-          _Related(title: 'Shown by', lit: w.shownBy),
+          _Related(title: 'Shown by', lit: w.shownBy, core: core),
         // **The only section a root concept has**, and the reason its page is
         // worth opening: what learning this buys you.
         if (w != null && w.leadsTo.isNotEmpty)
-          _Related(title: 'Leads to', lit: w.leadsTo),
+          _Related(title: 'Leads to', lit: w.leadsTo, core: core),
         // Other things standing on the same principles. The core sorts
         // most-recognisable first and caps the list, so the head is the good
         // part and the total says how much was left.
@@ -185,6 +603,7 @@ class _ConceptSheetState extends State<ConceptSheet> {
                 ? 'On the same principles \u00b7 ${w.samePrinciplesTotal}'
                 : 'On the same principles',
             lit: w.samePrinciples,
+            core: core,
           ),
         if (v.examinedBy.isNotEmpty) ...[
           const SizedBox(height: 26),
@@ -280,20 +699,20 @@ class _PrereqRow extends StatelessWidget {
 
 /// One list of neighbouring concepts, each of them a door.
 ///
-/// Every row here opens that concept's own sheet, which opens its neighbours,
-/// and so on as far as the graph goes. **The recursion is the point** — it is
-/// how a reader follows an idea rather than looking one up — and it costs
-/// nothing to be honest, because each level is a real projection rather than a
-/// drawing of one.
+/// Every row here opens that concept's page, which opens its neighbours, and so
+/// on as far as the graph goes. **The recursion is the point** — it is how a
+/// reader follows an idea rather than looking one up — and it costs nothing to
+/// be honest, because each level is a real projection rather than a drawing of
+/// one. It stays in one sheet however far it goes (ADR-0088).
 class _Related extends StatelessWidget {
-  const _Related({required this.title, required this.lit});
+  const _Related({required this.title, required this.lit, required this.core});
 
   final String title;
   final List<Lit> lit;
+  final CoreView core;
 
   @override
   Widget build(BuildContext context) {
-    final CoreView core = CoreHost.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

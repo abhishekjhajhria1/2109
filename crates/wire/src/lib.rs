@@ -66,9 +66,9 @@ use brain_core::ingest::{Line, Scan, Shot};
 use brain_core::log::OpLog;
 use brain_core::markdown;
 use brain_core::op::{
-    AnswerVia, Band, CaptureKind, Catch, EdgeKind, Feature, HighlightColour, NoticeKind, Op,
-    OpKind, PendingOp, Place, ShareGrain, SuggestionKind, TextAnchor, Tone, TouchDepth,
-    TouchSource, TriageState, Weekday,
+    AnswerVia, Band, CaptureKind, Catch, Connector, EdgeKind, Feature, HighlightColour,
+    NoticeKind, Op, OpKind, PendingOp, Place, ShareGrain, SuggestionKind, TextAnchor, Tone,
+    TouchDepth, TouchSource, TriageState, Weekday,
 };
 use brain_core::projection::{
     Archetype, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
@@ -1454,7 +1454,9 @@ pub fn check_in(
 
                 PlanStepDto {
                     kind: suggestion_name(step).to_owned(),
-                    said: step.say(),
+                    // Named by the lexicon, not by the id's last segment: the
+                    // popup said "factors multiples" until 24 Sep 2026.
+                    said: step.say_naming(&|concept| session.lexicon().title(concept)),
                     minutes: step.minutes(),
                     capture: capture.map(|id| id.as_str().to_owned()),
                     url: capture.and_then(|id| library.item(id)).map(|item| item.url.clone()),
@@ -2782,6 +2784,31 @@ pub fn catching_allowed_op(
     build(op_id, at_ms, OpKind::CatchingAllowed { source, granted })
 }
 
+/// Builds the op that allows, or withdraws, an AI app the reader connected
+/// reading one part of what is here - ADR-0089.
+///
+/// `connector` is `"studied"` or `"notes"`, and they are separate grants on
+/// purpose: what somebody studied and what they wrote are different
+/// disclosures, and saying yes to one must never say yes to the other.
+pub fn connector_allowed_op(
+    op_id: &str,
+    at_ms: f64,
+    connector: &str,
+    granted: bool,
+) -> Result<String, String> {
+    let connector = connector_from(connector)?;
+    build(op_id, at_ms, OpKind::ConnectorAllowed { connector, granted })
+}
+
+/// A connector from its wire word.
+fn connector_from(word: &str) -> Result<Connector, String> {
+    match word {
+        "studied" => Ok(Connector::Studied),
+        "notes" => Ok(Connector::Notes),
+        other => Err(format!("unknown connector {other}; expected studied or notes")),
+    }
+}
+
 /// Builds the op carrying the bands a reader wants on Today - ADR-0081.
 ///
 /// `bands` is a comma-separated list in the order they should be drawn, from
@@ -2908,6 +2935,163 @@ struct CatchingDto {
     clipboard: bool,
     screenshot_answered: bool,
     clipboard_answered: bool,
+}
+
+/// Which connectors are open: `{studied, notes}`. ADR-0089.
+pub fn connectors(session: &Session) -> Result<String, String> {
+    let shape = session.shape();
+    encode(&ConnectorsDto {
+        studied: shape.may_connect(Connector::Studied),
+        notes: shape.may_connect(Connector::Notes),
+    })
+}
+
+/// What [`connectors`] answers.
+#[derive(Serialize)]
+struct ConnectorsDto {
+    studied: bool,
+    notes: bool,
+}
+
+/// What an AI app the reader connected may read about what they studied, or
+/// `null` while that connector is closed. ADR-0089.
+///
+/// **Built by `connect::studied` and only there**: this function shapes it and
+/// adds nothing. `as_of_ms` is the moment it was taken, because a connected
+/// app reads a copy, and a copy has to say how old it is.
+pub fn studied(session: &Session, now_ms: f64) -> Result<String, String> {
+    let now = at(now_ms);
+    let Some(studied) = session.studied(now) else {
+        return Ok("null".to_owned());
+    };
+    encode(&StudiedDto {
+        as_of_ms: now_ms,
+        headline: studied.headline,
+        paths: studied
+            .paths
+            .into_iter()
+            .map(|path| StudiedPathDto {
+                name: path.name,
+                held: path.held,
+                lit: path.lit,
+                total: path.total,
+                due: path.due,
+            })
+            .collect(),
+        concepts: studied
+            .concepts
+            .into_iter()
+            .map(|concept| StudiedConceptDto {
+                name: concept.name,
+                state: concept.temperature,
+                recall: concept.recall,
+                days_since_seen: concept.days_since_seen,
+            })
+            .collect(),
+        next: studied.next,
+        slipping: studied.slipping,
+        gaps: studied
+            .gaps
+            .into_iter()
+            .map(|gap| StudiedGapDto { concept: gap.concept, missing: gap.missing })
+            .collect(),
+        due: studied.due,
+    })
+}
+
+/// What [`studied`] answers.
+#[derive(Serialize)]
+struct StudiedDto {
+    as_of_ms: f64,
+    headline: String,
+    paths: Vec<StudiedPathDto>,
+    concepts: Vec<StudiedConceptDto>,
+    next: Vec<String>,
+    slipping: Vec<String>,
+    gaps: Vec<StudiedGapDto>,
+    due: usize,
+}
+
+/// One followed path in [`StudiedDto`].
+#[derive(Serialize)]
+struct StudiedPathDto {
+    name: String,
+    held: usize,
+    lit: usize,
+    total: usize,
+    due: usize,
+}
+
+/// One met concept in [`StudiedDto`].
+#[derive(Serialize)]
+struct StudiedConceptDto {
+    name: String,
+    state: Temperature,
+    recall: Option<f64>,
+    days_since_seen: Option<i64>,
+}
+
+/// One diagnosed gap in [`StudiedDto`].
+#[derive(Serialize)]
+struct StudiedGapDto {
+    concept: String,
+    missing: Vec<String>,
+}
+
+/// What an AI app the reader connected may read of what they wrote and saved,
+/// or `null` while that connector is closed. ADR-0089.
+///
+/// Built by `connect::written`: the reader's notes as typed, and what they
+/// saved **by title and address only**, never a saved page's body.
+pub fn written(session: &Session, now_ms: f64) -> Result<String, String> {
+    let Some(written) = session.written() else {
+        return Ok("null".to_owned());
+    };
+    encode(&WrittenDto {
+        as_of_ms: now_ms,
+        notes: written
+            .notes
+            .into_iter()
+            .map(|note| WrittenNoteDto {
+                title: note.title,
+                markdown: note.markdown,
+                edited_ms: note.edited.as_millis(),
+            })
+            .collect(),
+        saved: written
+            .saved
+            .into_iter()
+            .map(|save| WrittenSaveDto {
+                title: save.title,
+                url: save.url,
+                saved_ms: save.saved_at.as_millis(),
+            })
+            .collect(),
+    })
+}
+
+/// What [`written`] answers.
+#[derive(Serialize)]
+struct WrittenDto {
+    as_of_ms: f64,
+    notes: Vec<WrittenNoteDto>,
+    saved: Vec<WrittenSaveDto>,
+}
+
+/// One note in [`WrittenDto`].
+#[derive(Serialize)]
+struct WrittenNoteDto {
+    title: Option<String>,
+    markdown: String,
+    edited_ms: i64,
+}
+
+/// One saved item in [`WrittenDto`].
+#[derive(Serialize)]
+struct WrittenSaveDto {
+    title: String,
+    url: String,
+    saved_ms: i64,
 }
 
 /// What Today should draw, and what the composer should offer. ADR-0081.

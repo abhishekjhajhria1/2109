@@ -821,8 +821,15 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
     final Size size = MediaQuery.sizeOf(context);
     final double top = MediaQuery.paddingOf(context).top;
     final double k = drawScale(context);
-    // The strip is a title and a chip; the toolbar is two rows and a rule.
-    _chromeTop = top + 12 + 26 + Typo.hero(context).fontSize! * 1.3 * k;
+    final bool stacks = headerStacks(context, size.width);
+    // The strip is a title and a chip - on two lines when they do not fit on
+    // one - and the toolbar is two rows and a rule.
+    _chromeTop =
+        top +
+        12 +
+        26 +
+        Typo.hero(context).fontSize! * 1.3 * k +
+        (stacks ? M.touch * k : 0);
     _chromeBottom =
         MediaQuery.paddingOf(context).bottom + M.navRoom + M.rowMin * 2 * k;
 
@@ -879,34 +886,31 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
                 colors: <Color>[p.ground, p.ground.withValues(alpha: 0)],
               ),
             ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    'Atlas',
-                    style: Typo.hero(context).copyWith(color: p.ink),
-                  ),
-                ),
-                _LensSwitch(
-                  current: _lens,
-                  onTap: () => setState(() {
-                    _lens = _lens.other;
-                    _spin = 0;
-                    _drift = Offset.zero;
-                    if (_lens == Lens.terrain) {
-                      final int? held = _selected;
-                      if (held != null) {
-                        _frame(_canvas);
-                        _flyTo(held);
-                      } else {
-                        _frame(_canvas);
-                      }
+            child: _TitleStrip(
+              stacks: stacks,
+              title: Text(
+                'Atlas',
+                style: Typo.hero(context).copyWith(color: p.ink),
+              ),
+              lenses: _LensSwitch(
+                current: _lens,
+                onTap: () => setState(() {
+                  _lens = _lens.other;
+                  _spin = 0;
+                  _drift = Offset.zero;
+                  if (_lens == Lens.terrain) {
+                    final int? held = _selected;
+                    if (held != null) {
+                      _frame(_canvas);
+                      _flyTo(held);
                     } else {
-                      _enterStars();
+                      _frame(_canvas);
                     }
-                  }),
-                ),
-              ],
+                  } else {
+                    _enterStars();
+                  }
+                }),
+              ),
             ),
           ),
         ),
@@ -1207,6 +1211,79 @@ class _Glass extends StatelessWidget {
 /// said where you could go without saying where you were. Now both are named in
 /// the instrument voice, the one in front in ink and the other faint, and the
 /// whole readout is the target: one tap swaps them.
+/// Whether the title and the lens switch need a line each, at this reader's
+/// own text size on a window [width] wide.
+///
+/// **Measured, not guessed from the scale factor.** At 200% on a 360pt phone
+/// *Atlas* in the display face wrapped to three lines - *At / la / s* - and
+/// the switch drew across the second one; it sat in a `Row` with nothing to
+/// say that the two could not share one. That was in the goldens for ten days
+/// (22 Sep 2026) and was left as a design call, which is this: the title keeps
+/// its size and the switch steps down beneath it, the way a book's running
+/// head gives way before its title does. A threshold on the scale alone would
+/// be wrong on a tablet, where 200% fits on one line with room over.
+bool headerStacks(BuildContext context, double width) {
+  final TextScaler scaler = MediaQuery.textScalerOf(context);
+  double wide(String text, TextStyle style) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final double w = painter.width;
+    painter.dispose();
+    return w;
+  }
+
+  final double title = wide('Atlas', Typo.hero(context));
+  final double lenses =
+      wide(
+        Lens.values.map((Lens l) => l.label.toUpperCase()).join('  ·  '),
+        Typo.section,
+      ) +
+      8; // the switch's own horizontal padding
+  const double gap = 16;
+  return title + gap + lenses > width - 2 * M.margin;
+}
+
+/// The title and the lens switch: one line when they fit, two when they do
+/// not ([headerStacks]).
+class _TitleStrip extends StatelessWidget {
+  const _TitleStrip({
+    required this.stacks,
+    required this.title,
+    required this.lenses,
+  });
+
+  final bool stacks;
+  final Widget title;
+  final Widget lenses;
+
+  @override
+  Widget build(BuildContext context) {
+    if (stacks) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        // In a `Row` so it is only as wide as its words: the switch centres its
+        // text in whatever width it is given, and handed the column's it drew
+        // TERRAIN · STARS in the middle of the screen, under nothing.
+        children: <Widget>[
+          title,
+          Row(children: <Widget>[lenses]),
+        ],
+      );
+    }
+    return Row(
+      children: <Widget>[
+        Expanded(child: title),
+        lenses,
+      ],
+    );
+  }
+}
+
 class _LensSwitch extends StatelessWidget {
   const _LensSwitch({required this.current, required this.onTap});
 

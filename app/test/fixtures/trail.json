@@ -1,0 +1,231 @@
+{
+ "made": "node: Brain.loadContent(content/gmat-quant.json), then concept(id, 1758700000000) and workings(id, same) for a reader with no ops. Regenerate with the command in trail_test.dart.",
+ "concept": {
+  "quant/arithmetic/integers": {
+   "concept": "quant/arithmetic/integers",
+   "state": "unlit",
+   "recall": null,
+   "days_since_seen": null,
+   "unlocks": 41,
+   "cards": 0,
+   "due": 0,
+   "built_on": [],
+   "missing": [],
+   "examined_by": [
+    {
+     "exam": "cat",
+     "weight": "core"
+    },
+    {
+     "exam": "gmat",
+     "weight": "core"
+    },
+    {
+     "exam": "gre",
+     "weight": "core"
+    }
+   ],
+   "verdict": null,
+   "explanation": "The whole numbers and their negatives, with zero in the middle. Almost every trap on this exam lives in what that sentence includes: zero is an integer, negatives are integers, and a question that says integer has not said positive. Getting into the habit of testing 0, 1, -1 and a large negative against any claim about integers catches more errors than any other single move."
+  },
+  "quant/arithmetic/factors-multiples": {
+   "concept": "quant/arithmetic/factors-multiples",
+   "state": "unlit",
+   "recall": null,
+   "days_since_seen": null,
+   "unlocks": 20,
+   "cards": 0,
+   "due": 0,
+   "built_on": [
+    {
+     "concept": "quant/arithmetic/integers",
+     "state": "unlit"
+    }
+   ],
+   "missing": [
+    "quant/arithmetic/integers"
+   ],
+   "examined_by": [
+    {
+     "exam": "cat",
+     "weight": "core"
+    },
+    {
+     "exam": "gmat",
+     "weight": "core"
+    },
+    {
+     "exam": "gre",
+     "weight": "common"
+    }
+   ],
+   "verdict": null,
+   "explanation": "A factor divides into a number exactly; a multiple is what you get by multiplying it. They are the same relationship read from opposite ends, so 6 is a factor of 24 and 24 is a multiple of 6. Every number is a factor of itself and a multiple of itself, and 1 is a factor of everything, which is why counting factors always starts at two unless the number is 1."
+  },
+  "quant/arithmetic/primes": {
+   "concept": "quant/arithmetic/primes",
+   "state": "unlit",
+   "recall": null,
+   "days_since_seen": null,
+   "unlocks": 2,
+   "cards": 0,
+   "due": 0,
+   "built_on": [
+    {
+     "concept": "quant/arithmetic/factors-multiples",
+     "state": "unlit"
+    }
+   ],
+   "missing": [
+    "quant/arithmetic/factors-multiples"
+   ],
+   "examined_by": [
+    {
+     "exam": "cat",
+     "weight": "core"
+    },
+    {
+     "exam": "gmat",
+     "weight": "core"
+    },
+    {
+     "exam": "gre",
+     "weight": "common"
+    }
+   ],
+   "verdict": null,
+   "explanation": "A prime has exactly two distinct factors: itself and 1. That is the whole definition, and it is written that way so that every number breaks into primes in exactly one way. Primes are the atoms of arithmetic, so anything you can ask about factors, divisibility, common divisors or remainders is really a question about which primes are present and how many of each."
+  }
+ },
+ "workings": {
+  "quant/arithmetic/integers": {
+   "concept": "quant/arithmetic/integers",
+   "state": "unlit",
+   "rests_on": [],
+   "made_of": [],
+   "shown_by": [],
+   "same_principles": [],
+   "same_principles_total": 0,
+   "leads_to": [
+    {
+     "concept": "quant/algebra/variables",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/exponents",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/factors-multiples",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/number-line",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/odd-even",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/stats/sets",
+     "state": "unlit"
+    }
+   ],
+   "gaps": []
+  },
+  "quant/arithmetic/factors-multiples": {
+   "concept": "quant/arithmetic/factors-multiples",
+   "state": "unlit",
+   "rests_on": [
+    {
+     "concept": "quant/arithmetic/integers",
+     "state": "unlit"
+    }
+   ],
+   "made_of": [
+    {
+     "concept": "quant/arithmetic/gcd-lcm",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/prime-factorisation",
+     "state": "unlit"
+    }
+   ],
+   "shown_by": [],
+   "same_principles": [
+    {
+     "concept": "quant/algebra/variables",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/exponents",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/number-line",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/odd-even",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/stats/sets",
+     "state": "unlit"
+    }
+   ],
+   "same_principles_total": 5,
+   "leads_to": [
+    {
+     "concept": "quant/arithmetic/divisibility-rules",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/fractions",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/primes",
+     "state": "unlit"
+    }
+   ],
+   "gaps": [
+    "quant/arithmetic/integers"
+   ]
+  },
+  "quant/arithmetic/primes": {
+   "concept": "quant/arithmetic/primes",
+   "state": "unlit",
+   "rests_on": [
+    {
+     "concept": "quant/arithmetic/factors-multiples",
+     "state": "unlit"
+    }
+   ],
+   "made_of": [],
+   "shown_by": [],
+   "same_principles": [
+    {
+     "concept": "quant/arithmetic/divisibility-rules",
+     "state": "unlit"
+    },
+    {
+     "concept": "quant/arithmetic/fractions",
+     "state": "unlit"
+    }
+   ],
+   "same_principles_total": 2,
+   "leads_to": [
+    {
+     "concept": "quant/arithmetic/prime-factorisation",
+     "state": "unlit"
+    }
+   ],
+   "gaps": [
+    "quant/arithmetic/factors-multiples"
+   ]
+  }
+ }
+}

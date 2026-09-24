@@ -82,6 +82,11 @@ void brain_free(BrainHandle *handle);
  * Caller frees. */
 char *brain_last_error(BrainHandle *handle);
 
+/* Whether a caught panic has stopped this handle (ADR-0084). True means every
+ * further call refuses and the caller must open a new handle, which replays the
+ * log from disk. There is no way to un-poison a handle. */
+bool brain_poisoned(BrainHandle *handle);
+
 /* Frees a string this library returned. NULL is accepted and ignored. */
 void brain_string_free(char *text);
 
@@ -407,6 +412,25 @@ char *brain_catching(BrainHandle *handle);
 char *brain_catching_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                                 const char *source, bool granted);
 
+/* Which connectors are open (ADR-0089), as JSON: {studied, notes}. */
+char *brain_connectors(BrainHandle *handle);
+
+/* Builds the ConnectorAllowed op (ADR-0089). `connector` is "studied" or
+ * "notes", and they are separate grants: saying yes to one must never say yes
+ * to the other. */
+char *brain_connector_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                                 const char *connector, bool granted);
+
+/* What an AI app the reader connected may read about what they studied, as
+ * JSON, or "null" while that connector is closed. Names and states only -
+ * never an explanation, a card or any other syllabus prose. */
+char *brain_studied(BrainHandle *handle, double now_ms);
+
+/* What an AI app the reader connected may read of what they wrote and saved,
+ * as JSON, or "null" while that connector is closed. Notes as typed; saved
+ * items by title and address only, never a page's body. */
+char *brain_written(BrainHandle *handle, double now_ms);
+
 /* What Today draws and what the composer offers (ADR-0081), as JSON:
  * {bands, is_default, offerable}. Both lists are already filtered by what has
  * arrived, so a surface cannot draw a row for something it cannot have. */
@@ -631,6 +655,25 @@ char *brain_capture_triaged_op(BrainHandle *handle, const char *op_id, double at
 
 /* This device's public key, from its 32-byte secret. {"public": hex}. */
 char *brain_link_public(BrainHandle *handle, const char *secret_hex);
+
+/* A connector's copy (ADR-0089 §5): sealed on the phone so the host that keeps
+ * it cannot read it. Secrets are 32 bytes and nonces 24, as hex, from the
+ * caller's CSPRNG. */
+
+/* Where a connector's copy is filed, from its secret. {"slot": hex}. */
+char *brain_lend_slot(BrainHandle *handle, const char *secret_hex);
+
+/* What the host keeps to recognise the phone's later writes. {"proof": hex}. */
+char *brain_lend_proof(BrainHandle *handle, const char *write_secret_hex);
+
+/* Seals `copy` (what brain_studied or brain_written answered) for its slot.
+ * {"slot": hex, "body": base64}. */
+char *brain_lend_seal(BrainHandle *handle, const char *secret_hex, const char *nonce_hex,
+                      const char *copy);
+
+/* Opens a sealed copy, answering it exactly as sealed. The host's half; here
+ * so the two boundaries stay twins. */
+char *brain_lend_open(BrainHandle *handle, const char *secret_hex, const char *body_base64);
 
 /* The phone's commitment to its 32-byte pairing nonce, made before it has seen
  * the browser's. {"public": hex, "commit": hex}. */

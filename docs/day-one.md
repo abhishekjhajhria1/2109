@@ -60,8 +60,10 @@ map was already there finds the row saying they turned it on themselves.
 | Quick Settings tile *(Android)* | Capture — reachable over the lock screen, and it never starts the microphone |
 | Control Centre *(iOS 18)* | The same control. iOS has **no API to offer one**, so the reader adds it themselves and the app draws no offer |
 | Home screen widget | Today's sentence, the size of the work, and the three keys |
+| **Sky** widget | The reader's own sky, lit where they have learned, rings where they have not; tap it and the Atlas opens. No number on it, ever |
+| **Say it** widget | One key, straight into speaking - the home screen and, on iOS, the Lock Screen |
 | Lock Screen widget *(iOS)* | The same sentence, one line |
-| Share a screenshot into it | Reads the text on the device and matches it against the syllabus |
+| Share a screenshot into it | **Keep in 11x** sits in the share sheet's first row on Android, the way a chat does (ADR-0083); on iOS it is the *Keep in 11x* extension, once its target exists (`runbooks/run-on-ios.md` §6). Reads the text on the device and matches it against the syllabus |
 | The capture key | Thumb height, on every screen, in the app itself |
 
 ### Across devices
@@ -109,7 +111,9 @@ Plain about the difference: these are unbuilt, not withheld.
 - **Sync across networks.** Devices exchange only on the same wifi. Everything
   else waits on the relay-and-identity decision (ADR-0077).
 - **Guardians and groups.** The payload is built and has nowhere to go.
-- **iOS.** Every channel is written and **none of it has been compiled** — see
+- **iOS on a real iPhone.** The app has compiled and run in the Simulator since
+  13 Sep 2026; the widget and the *Keep in 11x* extension are sources waiting to
+  become targets, and nothing has been signed for a device - see
   `runbooks/run-on-ios.md`.
 - **Languages.** English only. Japanese needs a real segmenter before concept
   matching works at all, and the core has three tests saying so.

@@ -117,6 +117,23 @@ impl Brain {
         brain_wire::catching(&self.session)
     }
 
+    /// Which connectors are open. See `brain_wire::connectors`. ADR-0089.
+    pub fn connectors(&self) -> Result<String, String> {
+        brain_wire::connectors(&self.session)
+    }
+
+    /// What a connected AI app may read about what was studied, or `null`.
+    /// See `brain_wire::studied`. ADR-0089.
+    pub fn studied(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::studied(&self.session, now_ms)
+    }
+
+    /// What a connected AI app may read of what was written and saved, or
+    /// `null`. See `brain_wire::written`. ADR-0089.
+    pub fn written(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::written(&self.session, now_ms)
+    }
+
     /// What Today draws and what the composer offers. See
     /// `brain_wire::composition`. ADR-0081.
     pub fn composition(&self) -> Result<String, String> {
@@ -461,6 +478,16 @@ impl Brain {
         brain_wire::exams(&self.session)
     }
 
+    /// What every concept is called, by id. See `brain_wire::titles`.
+    ///
+    /// The phone has read this since it had screens; the popup made names from
+    /// ids instead ("Factors multiples") until 24 Sep 2026, because the
+    /// boundary it speaks through had no door to the lexicon (ADR-0026: names
+    /// live in the core).
+    pub fn titles(&self) -> Result<String, String> {
+        brain_wire::titles(&self.session)
+    }
+
     /// Everything after `after`, up to `limit` ops. See `brain_wire::ops_since`.
     #[wasm_bindgen(js_name = opsSince)]
     pub fn ops_since(&self, after: u64, limit: usize) -> Result<String, String> {
@@ -598,6 +625,33 @@ pub fn reminder_cleared_op(
 #[wasm_bindgen(js_name = linkPublic)]
 pub fn link_public(secret_hex: &str) -> Result<String, String> {
     brain_wire::link::public_key(secret_hex)
+}
+
+/// Where a connector's copy is filed. See `brain_wire::link::lend_slot`.
+/// ADR-0089.
+#[wasm_bindgen(js_name = lendSlot)]
+pub fn lend_slot(secret_hex: &str) -> Result<String, String> {
+    brain_wire::link::lend_slot(secret_hex)
+}
+
+/// What the host keeps to recognise the phone's writes. See
+/// `brain_wire::link::lend_proof`.
+#[wasm_bindgen(js_name = lendProof)]
+pub fn lend_proof(write_secret_hex: &str) -> Result<String, String> {
+    brain_wire::link::lend_proof(write_secret_hex)
+}
+
+/// Seals a connector's copy. See `brain_wire::link::lend_seal`.
+#[wasm_bindgen(js_name = lendSeal)]
+pub fn lend_seal(secret_hex: &str, nonce_hex: &str, copy: &str) -> Result<String, String> {
+    brain_wire::link::lend_seal(secret_hex, nonce_hex, copy)
+}
+
+/// Opens a connector's copy - the host's half. See
+/// `brain_wire::link::lend_open`.
+#[wasm_bindgen(js_name = lendOpen)]
+pub fn lend_open(secret_hex: &str, body_base64: &str) -> Result<String, String> {
+    brain_wire::link::lend_open(secret_hex, body_base64)
 }
 
 /// The phone's commitment. See `brain_wire::link::commit`.
@@ -832,6 +886,17 @@ pub fn catching_allowed_op(
     granted: bool,
 ) -> Result<String, String> {
     brain_wire::catching_allowed_op(op_id, at_ms, source, granted)
+}
+
+/// Builds the op of the same name. See `brain_wire::connector_allowed_op`.
+#[wasm_bindgen(js_name = connectorAllowedOp)]
+pub fn connector_allowed_op(
+    op_id: &str,
+    at_ms: f64,
+    connector: &str,
+    granted: bool,
+) -> Result<String, String> {
+    brain_wire::connector_allowed_op(op_id, at_ms, connector, granted)
 }
 
 /// Builds the op of the same name. See `brain_wire::today_composed_op`.

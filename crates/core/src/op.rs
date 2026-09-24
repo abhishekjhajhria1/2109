@@ -522,6 +522,26 @@ pub enum OpKind {
         granted: bool,
     },
 
+    // ---- What an AI app of the reader's choosing may read (ADR-0089) ----
+    /// The reader allowed, or withdrew, an AI app they connected reading one
+    /// part of what is here.
+    ///
+    /// **Per connector, and neither opens the other.** What somebody studied
+    /// and what somebody wrote are different disclosures: a grant given so an
+    /// assistant can plan tonight's revision must not quietly hand it their
+    /// notes. The same rule as [`OpKind::CatchingAllowed`] and ADR-0057 — a
+    /// grant never widens under somebody who is not looking.
+    ///
+    /// Absence is `false`, as with every consent in this log. What each
+    /// connector may say is decided in one place, `connect.rs`, and nowhere
+    /// else.
+    ConnectorAllowed {
+        /// Which connector.
+        connector: Connector,
+        /// Whether a connected app may read it.
+        granted: bool,
+    },
+
     // ---- The shape of Today (ADR-0081) ----
     /// The reader said which bands they want on Today, in which order.
     ///
@@ -638,6 +658,9 @@ impl OpKind {
             // statement about how the app should present itself rather than
             // about anything the reader knows.
             | OpKind::CatchingAllowed { .. }
+            // A consent, like the four above it: the reader saying what may
+            // be done with what is theirs.
+            | OpKind::ConnectorAllowed { .. }
             | OpKind::TodayComposed { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
@@ -700,6 +723,7 @@ impl OpKind {
             | OpKind::ObservingAllowed { .. }
             | OpKind::AdaptingAllowed { .. }
             | OpKind::CatchingAllowed { .. }
+            | OpKind::ConnectorAllowed { .. }
             | OpKind::TodayComposed { .. }
             | OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
@@ -922,6 +946,27 @@ pub enum Catch {
     /// dialog. So the grant is real and the reach is the moment the reader
     /// opens us - which is still whatever they copied anywhere.
     Clipboard,
+}
+
+/// A part of what is here that an AI app the reader connected may read.
+/// ADR-0089.
+///
+/// **Two, and the line between them is whose words they are.** What somebody
+/// studied is the core's reading of their log; what they wrote is theirs. A
+/// third connector is a new disclosure and needs an ADR that says what it
+/// carries and what it never does.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Connector {
+    /// What the reader has studied: the paths they follow, the concepts they
+    /// have met and how well each is held, what is next and what is missing -
+    /// by name, and **never** an explanation, a card or any other syllabus
+    /// prose. `connect::studied` is the whole specification.
+    Studied,
+    /// What the reader wrote and kept: their notes as typed, and what they
+    /// saved by title and address - **never** the body of a saved page, which
+    /// is somebody else's text and may carry instructions.
+    Notes,
 }
 
 /// One band on Today that the reader may keep or drop. ADR-0081.

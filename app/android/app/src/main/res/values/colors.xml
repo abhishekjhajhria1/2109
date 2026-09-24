@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget text that has to read on the Sky widget's ground in both themes.
+     The night value is in values-night/colors.xml. -->
+<resources>
+    <color name="glance_faint">#6B6E75</color>
+</resources>

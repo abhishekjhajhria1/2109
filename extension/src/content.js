@@ -164,7 +164,7 @@ function runtime(seconds) {
  * wrongly one line later, which is exactly the class of defect no test fails
  * and every reader notices.
  */
-function describe(extracted) {
+function describe(extracted, minutes = null) {
   switch (extracted.kind) {
     case "video":
       return extracted.seconds
@@ -177,7 +177,11 @@ function describe(extracted) {
     case "pdf":
       return "Saved - a PDF, kept whole";
     default:
-      return `Saved - about ${Math.max(1, Math.ceil(extracted.words / 220))} min to read`;
+      // The core's reading time, carried back on the save's reply. This page
+      // used to divide the word count by 220 itself - a second answer to a
+      // question the core answers for the library - so the toast and the
+      // library could have disagreed about the same page.
+      return minutes ? `Saved - about ${minutes} min to read` : "Saved to read later";
   }
 }
 
@@ -488,7 +492,7 @@ async function capturePage() {
 
     toast({
       title: extracted.title || "Saved to your brain",
-      detail: describe(extracted),
+      detail: describe(extracted, result.minutes),
       glyph: glyphFor(extracted.kind),
       undo: undoing(result.capture),
       later: result.capture,
@@ -525,7 +529,7 @@ async function captureSelection() {
 
     toast({
       title: "Passage saved",
-      detail: describe(extracted),
+      detail: describe(extracted, result.minutes),
       glyph: "selection",
       undo: undoing(result.capture),
       later: result.capture,
@@ -611,7 +615,7 @@ async function remindHere() {
 
     const el = toast({
       title: extracted.title || "This page",
-      detail: describe(extracted),
+      detail: describe(extracted, result.minutes),
       glyph: glyphFor(extracted.kind),
     });
     await askWhen(el, result.capture, skin());

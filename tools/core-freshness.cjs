@@ -37,9 +37,10 @@
 //
 // ## Usage
 //
-//   node tools/core-freshness.cjs                 check every artefact present
-//   node tools/core-freshness.cjs --record        stamp what was just built
-//   node tools/core-freshness.cjs --record --all  stamp it anyway
+//   node tools/core-freshness.cjs                                  check every artefact present
+//   node tools/core-freshness.cjs --record --profile mobile        stamp the phone libraries just built
+//   node tools/core-freshness.cjs --record --profile release       stamp the wasm just built
+//   node tools/core-freshness.cjs --record --profile mobile --all  stamp them anyway
 //
 // `--record` goes in the same breath as the copy - see
 // docs/runbooks/build-for-mobile.md and run-on-ios.md.
@@ -64,6 +65,20 @@
 // `--all` is the escape hatch for the one honest case - an artefact copied in
 // from elsewhere, or a clone where the dates mean nothing - and it says in the
 // output that it was used.
+//
+// ## And which profile built it (ADR-0084)
+//
+// Fresh sources are not enough. The phone libraries must be built with
+// `--profile mobile`, which unwinds, so a panic in the core is caught at the
+// boundary instead of taking the app down. A `.so` built with plain `--release`
+// is the same core and aborts on the first panic - and no test, no analyzer and
+// no emulator run can tell the two apart. So a stamp now says which profile
+// built it, `--record` must be told (`--profile mobile` or `--profile release`)
+// and stamps only the artefacts that profile is for, and the check calls a
+// phone library built any other way stale.
+//
+// A stamp written before this rule has no profile and reads as `release`,
+// because that is what every artefact was built with until 23 Sep 2026.
 
 const fs = require("fs");
 const path = require("path");
@@ -77,26 +92,33 @@ const ARTEFACTS = [
     what: "Android arm64",
     file: "app/android/app/src/main/jniLibs/arm64-v8a/libbrain.so",
     how: "docs/runbooks/build-for-mobile.md",
+    profile: "mobile",
   },
   {
     what: "Android x86_64",
     file: "app/android/app/src/main/jniLibs/x86_64/libbrain.so",
     how: "docs/runbooks/build-for-mobile.md",
+    profile: "mobile",
   },
   {
     what: "iOS simulator",
     file: "app/ios/rust/sim/libbrain.a",
     how: "docs/runbooks/run-on-ios.md",
+    profile: "mobile",
   },
   {
     what: "iOS device",
     file: "app/ios/rust/device/libbrain.a",
     how: "docs/runbooks/run-on-ios.md",
+    profile: "mobile",
   },
   {
     what: "Extension wasm",
     file: "extension/vendor/brain/brain_bg.wasm",
     how: "docs/runbooks/build-and-load-the-extension.md",
+    // wasm-pack builds with `release`, which aborts: that is what keeps the
+    // bundle small, and a panic there kills a service worker Chrome restarts.
+    profile: "release",
   },
 ];
 
@@ -166,6 +188,19 @@ function fingerprint() {
 
 const stampOf = (artefact) => path.join(ROOT, artefact.file + ".built-from");
 
+/** A stamp is `<fingerprint> <profile>`; one written before profiles is `release`. */
+function readStamp(artefact) {
+  if (!fs.existsSync(stampOf(artefact))) return null;
+  const [print, profile] = fs.readFileSync(stampOf(artefact), "utf8").trim().split(/\s+/);
+  return { print, profile: profile ?? "release" };
+}
+
+/** The value after `--profile`, or null. */
+function profileArgument() {
+  const at = process.argv.indexOf("--profile");
+  return at >= 0 ? process.argv[at + 1] ?? null : null;
+}
+
 /**
  * The moment the core last changed on this machine.
  *
@@ -185,6 +220,17 @@ function newestSourceTime() {
 function main() {
   const record = process.argv.includes("--record");
   const anyway = process.argv.includes("--all");
+  const profile = profileArgument();
+
+  if (record && profile !== "mobile" && profile !== "release") {
+    console.log(
+      "--record needs --profile mobile (the phone libraries) or --profile release\n" +
+        "(the extension's wasm), naming the profile that built what you are\n" +
+        "stamping. ADR-0084: a phone library built with --release aborts on a panic."
+    );
+    return 1;
+  }
+
   const now = fingerprint();
   const sources = coreSources().length;
 
@@ -206,6 +252,13 @@ function main() {
     }
     present++;
 
+    if (record && artefact.profile !== profile) {
+      // Not this build's business. Stamping it would certify an artefact the
+      // command that was just run did not produce.
+      console.log(`  ${label} left alone   (built with --profile ${artefact.profile})`);
+      continue;
+    }
+
     if (record) {
       // **A stamp is a claim that somebody built this**, and the only evidence
       // available is that the file is newer than the sources. Without this,
@@ -225,22 +278,27 @@ function main() {
         continue;
       }
 
-      fs.writeFileSync(stampOf(artefact), now + "\n");
+      fs.writeFileSync(stampOf(artefact), `${now} ${profile}\n`);
       console.log(`  ${label} stamped${unbuilt ? "      (--all, unbuilt here)" : ""}`);
       stamped++;
       continue;
     }
 
-    const stamp = fs.existsSync(stampOf(artefact))
-      ? fs.readFileSync(stampOf(artefact), "utf8").trim()
-      : null;
+    const stamp = readStamp(artefact);
 
-    if (stamp === now) {
+    if (stamp && stamp.print === now && stamp.profile === artefact.profile) {
       console.log(`  ${label} current`);
+    } else if (stamp && stamp.print === now) {
+      stale++;
+      console.log(
+        `  ${label} STALE     built with --profile ${stamp.profile}, ` +
+          `needs --profile ${artefact.profile} (ADR-0084)`
+      );
+      console.log(`  ${" ".repeat(16)}           rebuild: ${artefact.how}`);
     } else {
       stale++;
       console.log(
-        `  ${label} STALE     built from ${stamp ?? "an unrecorded core"}`
+        `  ${label} STALE     built from ${stamp?.print ?? "an unrecorded core"}`
       );
       console.log(`  ${" ".repeat(16)}           rebuild: ${artefact.how}`);
     }

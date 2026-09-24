@@ -388,6 +388,37 @@ class CatchingView {
   bool get any => screenshot || clipboard;
 }
 
+/// Which connectors an AI app the reader connected may read (ADR-0089), as
+/// `brain_connectors` answers it.
+class ConnectorsView {
+  const ConnectorsView({required this.studied, required this.notes});
+
+  /// A reader who has opened neither, which is what a log with no
+  /// `ConnectorAllowed` op answers.
+  static const ConnectorsView none = ConnectorsView(
+    studied: false,
+    notes: false,
+  );
+
+  static ConnectorsView parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    // Consents, so a key missing from an older core reads as closed.
+    return ConnectorsView(
+      studied: m['studied'] == true,
+      notes: m['notes'] == true,
+    );
+  }
+
+  /// Whether what was studied may be read.
+  final bool studied;
+
+  /// Whether notes and saved pages may be read.
+  final bool notes;
+
+  /// Whether this connector is open: `studied` or `notes`.
+  bool open(String connector) => connector == 'studied' ? studied : notes;
+}
+
 /// One band the composer can offer.
 class BandChoice {
   const BandChoice({required this.band, required this.wanted});

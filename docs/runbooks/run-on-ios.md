@@ -26,17 +26,17 @@ iOS, expecting the symbols to already be in the process.
 
 ```bash
 # From the repo root. LTO MUST be off — see the trap below.
-CARGO_PROFILE_RELEASE_LTO=false cargo build -p brain-ffi --release --target aarch64-apple-ios-sim
-CARGO_PROFILE_RELEASE_LTO=false cargo build -p brain-ffi --release --target aarch64-apple-ios
+CARGO_PROFILE_MOBILE_LTO=false cargo build -p brain-ffi --profile mobile --target aarch64-apple-ios-sim
+CARGO_PROFILE_MOBILE_LTO=false cargo build -p brain-ffi --profile mobile --target aarch64-apple-ios
 
-cp target/aarch64-apple-ios-sim/release/libbrain.a app/ios/rust/sim/libbrain.a
-cp target/aarch64-apple-ios/release/libbrain.a     app/ios/rust/device/libbrain.a
+cp target/aarch64-apple-ios-sim/mobile/libbrain.a app/ios/rust/sim/libbrain.a
+cp target/aarch64-apple-ios/mobile/libbrain.a     app/ios/rust/device/libbrain.a
 
 # In the same breath. `node tools/core-freshness.cjs` runs in the sweep and in
 # CI and will call these stale otherwise - which is what it is for: an archive
 # older than your last `crates/` change is a wrong number on a screen, and the
 # schema guard only catches it when the schema number itself moved.
-node tools/core-freshness.cjs --record
+node tools/core-freshness.cjs --record --profile mobile
 ```
 
 > **The LTO trap — the one thing that will cost you an afternoon.** The
@@ -45,7 +45,7 @@ node tools/core-freshness.cjs --record
 > final link. Xcode's linker uses Apple's LLVM, which cannot read the bitcode
 > produced by Rust's newer LLVM, and the app link fails (or `nm -g` on the
 > archive shows zero `_brain_*` symbols — only mangled Rust names it can't
-> parse). Building with `CARGO_PROFILE_RELEASE_LTO=false` makes `rustc` emit
+> parse). Building with `CARGO_PROFILE_MOBILE_LTO=false` makes `rustc` emit
 > real Mach-O objects, and the archive then exports the C ABI cleanly:
 >
 > ```bash
@@ -166,9 +166,16 @@ Four steps, about two minutes:
    "Include Live Activity" and "Include Configuration App Intent". Say yes to
    activating the scheme.
 2. **Delete the files Xcode generated** in the new group and drag in
-   `GlanceWidget.swift`, replacing them. Point the target's Info.plist setting
-   at `Glance/Info.plist` and its `CODE_SIGN_ENTITLEMENTS` at
-   `Glance/Glance.entitlements`.
+   `GlanceWidget.swift` and `PrivacyInfo.xcprivacy`, replacing them - the
+   privacy manifest in the target's Copy Bundle Resources, because App Store
+   Connect checks every bundle separately and refuses an extension without one.
+   Point the target's Info.plist setting at `Glance/Info.plist` and its
+   `CODE_SIGN_ENTITLEMENTS` at `Glance/Glance.entitlements`.
+
+   The bundle holds **three widgets and one control**: *Today* (the sentence and
+   the three keys), *Sky* (the reader's own sky, from pictures the app paints),
+   *Say it* (one key, home screen and Lock Screen), and the iOS 18 capture
+   control.
 3. **Signing & Capabilities → + Capability → App Groups**, on **both** targets,
    and tick `group.com.constellation.constellation` on each. Xcode will offer
    to create it on your account.
@@ -194,6 +201,48 @@ an app to ask for a control to be added — the reader adds it from Control
 Centre's own edit screen — which is why `Opening.tileOfferable` answers `false`
 and the app draws no offer.
 
+## 6. Keep in 11x — the share extension (sources written; the target is yours to make)
+
+**How a screenshot reaches 11x on an iPhone** (ADR-0083): screenshot, Share,
+*Keep in 11x*. A small sheet opens over the app the reader is in; Keep writes
+the image to the App Group's `Inbox/` and closes; the app picks it up the next
+time it comes to the front (`Shot.deliverInbox`) and deletes it once read.
+
+`app/ios/Keep/` holds `KeepViewController.swift`, `Info.plist` and
+`Keep.entitlements`. The app half is already in `Runner/Shot.swift`. Like the
+widget, the target is not in `project.pbxproj`, for the same reason.
+
+1. **File → New → Target → Share Extension.** Name it `Keep`. Say yes to
+   activating the scheme.
+2. **Delete the files Xcode generated** (`ShareViewController.swift` and
+   `MainInterface.storyboard`) and drag in `Keep/KeepViewController.swift`.
+   Point the target's Info.plist setting at `Keep/Info.plist` and its
+   `CODE_SIGN_ENTITLEMENTS` at `Keep/Keep.entitlements`. Our `Info.plist` names
+   `KeepViewController` as the principal class, so no storyboard is wanted -
+   remove `NSExtensionMainStoryboard` if Xcode added one.
+3. **Signing & Capabilities → + Capability → App Groups** on the new target,
+   ticking `group.com.constellation.constellation` — the one Runner and the
+   widget already use.
+4. **Minimum Deployment: iOS 15.0**, the same as Runner. Nothing in it is newer.
+5. **Then take the old claim out of `Runner/Info.plist`**: `CFBundleDocumentTypes`
+   and `LSSupportsOpeningDocumentsInPlace`. They were how the app tried to appear
+   in the share sheet without an extension, which was never verified on a
+   device, and keeping both would be two ways to do one thing. Not before step
+   1-4 build: until then they are the only path there is.
+
+> **The App Group string now appears in five places** — `Runner.entitlements`,
+> `Glance/Glance.entitlements`, `Keep/Keep.entitlements`, `GlanceStore.group`
+> in `Runner/Glance.swift`, and `Shot.inbox` / `KeepViewController.group`. A
+> mismatch in the extension's is the worst of them: Keep writes successfully
+> into a container the app never reads, and the sheet closes as though it
+> worked.
+
+**To check it on a device:** take a screenshot, tap the thumbnail, Share, and
+*Keep in 11x* should be in the apps row (scroll it, and use *Edit Actions* to
+move it forward). Keep, then open 11x: the review sheet should open with the
+text read. Then check the inbox is empty again — Xcode's Devices window can
+download the App Group container.
+
 ## Device (physical iPhone)
 
 The device slice builds and links, but running on hardware also needs a
@@ -210,7 +259,7 @@ Xcode (Runner target → Signing & Capabilities) or via
   exist for the SDK you are building.
 - **Link error: `could not find object file symbol` / bitcode complaints, or
   `nm -g` shows no `_brain_*`.** You built with LTO on. Redo step 1 with
-  `CARGO_PROFILE_RELEASE_LTO=false`.
+  `CARGO_PROFILE_MOBILE_LTO=false`.
 - **Every number on a screen is wrong, or a schema-mismatch message on launch.**
   The `.a` predates your `crates/` change. Step 1 is not automatic.
 - **`flutter run` seems to hang and nothing streams.** Don't pipe it through

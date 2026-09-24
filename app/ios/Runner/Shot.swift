@@ -44,6 +44,61 @@ final class Shot {
 
   func attach(channel: FlutterMethodChannel) {
     self.channel = channel
+
+    // **What the Keep extension left** (ADR-0083). A screenshot kept from the
+    // share sheet waits in the App Group's `Inbox/` until this app is next in
+    // front, because an extension has too little memory to run the core. Look
+    // now, for a launch, and every time the app comes back to the front.
+    //
+    // A notification rather than a scene callback: `FlutterSceneDelegate`
+    // decides which scene methods it declares, and an `override` that does not
+    // match is a build failure that only appears in Xcode.
+    deliverInbox()
+    inboxWatch = NotificationCenter.default.addObserver(
+      forName: UIApplication.willEnterForegroundNotification,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      self?.deliverInbox()
+    }
+  }
+
+  // MARK: - the Keep extension's inbox (ADR-0083)
+
+  private var inboxWatch: NSObjectProtocol?
+
+  /// Names already handed to Dart this run, so a second trip to the front does
+  /// not open the same screenshot twice before the first has been read.
+  private var delivered = Set<String>()
+
+  /// Where the Keep extension leaves a screenshot. The App Group is the one the
+  /// widget already uses, and must match `Keep.entitlements` exactly - a
+  /// mismatch is silent, and the inbox is simply never there.
+  static var inbox: URL? {
+    FileManager.default
+      .containerURL(forSecurityApplicationGroupIdentifier: "group.com.constellation.constellation")?
+      .appendingPathComponent("Inbox", isDirectory: true)
+  }
+
+  static func isInInbox(_ url: URL) -> Bool {
+    guard url.isFileURL, let inbox = inbox else { return false }
+    return url.standardizedFileURL.path.hasPrefix(inbox.standardizedFileURL.path)
+  }
+
+  /// Hands the oldest kept screenshot to the same path a share takes.
+  ///
+  /// **One at a time.** Each opens the review sheet, and three sheets stacked
+  /// at once is a pile, not a queue; the next waits for the next time the app
+  /// comes to the front. Names begin with the millisecond they were kept, so
+  /// sorting them is oldest first.
+  private func deliverInbox() {
+    guard let inbox = Shot.inbox,
+          let names = try? FileManager.default.contentsOfDirectory(atPath: inbox.path)
+    else { return }
+    let waiting = names.filter { !$0.hasPrefix(".") && !delivered.contains($0) }.sorted()
+    guard let oldest = waiting.first else { return }
+    delivered.insert(oldest)
+    arrived(inbox.appendingPathComponent(oldest))
   }
 
   /// A screenshot arrived. Held if nothing has asked yet, handed over at once
@@ -82,6 +137,13 @@ final class Shot {
     // that reads as missing on a device and never in the simulator.
     let claimed = url.startAccessingSecurityScopedResource()
     defer { if claimed { url.stopAccessingSecurityScopedResource() } }
+
+    // A screenshot from the Keep extension is read once and removed, whatever
+    // the reading finds: **the words are what is kept, never the image**, and
+    // an inbox nobody empties grows where nobody can see it (ADR-0083). The
+    // pixels are in memory by the time this runs, so Vision is unaffected.
+    let fromInbox = Shot.isInInbox(url)
+    defer { if fromInbox { try? FileManager.default.removeItem(at: url) } }
 
     guard let data = try? Data(contentsOf: url), let image = UIImage(data: data),
           let pixels = image.cgImage

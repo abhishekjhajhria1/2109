@@ -24,7 +24,9 @@ import 'ai.dart';
 import 'answers.dart';
 import 'brain.dart';
 import 'catching.dart';
+import 'lending.dart';
 import 'glance.dart';
+import 'launches.dart';
 import 'link.dart';
 import 'territory.dart';
 import 'updates.dart';
@@ -86,6 +88,10 @@ class _Bundles {
   final List<Object?> exams;
 }
 
+/// The bundles the APK carries, as asset keys: the floor, never the ceiling.
+/// Why it is this one and only this one is written in [_bundledContent].
+const List<String> _seed = <String>['content/gmat-quant.json'];
+
 Future<_Bundles> _bundledContent([ContentCache? cache]) async {
   // **One bundle ships, and the other seven arrive** (ADR-0082).
   //
@@ -111,7 +117,7 @@ Future<_Bundles> _bundledContent([ContentCache? cache]) async {
   // A bundle the cache holds is used instead of this copy, file by file, and
   // a bundle only the cache holds is added — see `paths` just below. So this
   // list is the floor, never the ceiling.
-  const List<String> bundles = ['content/gmat-quant.json'];
+  const List<String> bundles = _seed;
 
   final List<Object?> concepts = [];
   final List<Object?> edges = [];
@@ -220,6 +226,7 @@ class CoreView {
     this.wanted = const <String>[],
     this.usage = UsageView.none,
     this.catching = CatchingView.none,
+    this.connectors = ConnectorsView.none,
     this.composition = CompositionView.none,
     this.fit = FitView.none,
     this.weightFit = WeightFitView.none,
@@ -250,6 +257,10 @@ class CoreView {
   /// What this app may notice elsewhere on the phone (ADR-0080). Defaulted to
   /// nothing granted and nothing asked, which is what a fresh log answers.
   final CatchingView catching;
+
+  /// Which connectors an AI app the reader connected may read (ADR-0089).
+  /// Defaulted to neither, which is what a fresh log answers.
+  final ConnectorsView connectors;
 
   /// What Today draws, and what the composer offers (ADR-0082). Defaulted to
   /// the standard composition, so a screen drawn before the first reply — or
@@ -497,6 +508,25 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// for null rather than assuming.
   Assistant? _assistant;
 
+  /// This phone's connectors, if any have been set up (ADR-0089). Opened
+  /// beside [_assistant], from the same keyring, and null until then.
+  Lender? _lender;
+
+  /// Launches that died early, counted beside the log (ADR-0084).
+  Launches? _launches;
+
+  /// Resets [_launches] once this launch has stayed up long enough.
+  Timer? _survival;
+
+  /// **Starting safe**: two launches in a row died early, so nothing a grant
+  /// would start is started this time — no watcher, no browser listener, no
+  /// clipboard read, no refit. It writes no op and withdraws nothing; Today
+  /// says so and offers one tap back ([leaveSafe]).
+  bool _safe = false;
+
+  /// Handles replaced after a caught panic, this run (ADR-0084).
+  int _reopens = 0;
+
   @override
   void initState() {
     super.initState();
@@ -525,6 +555,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // log, so it may never happen on a screen somebody is looking at.
     if (state != AppLifecycleState.resumed) _fitTheCurve();
 
+    // A launch that reached the background was not an early death, and a
+    // reader swiping the app away passes through here on the way out — which
+    // is what keeps two quick closes from reading as two crashes (ADR-0084).
+    if (state == AppLifecycleState.paused) _launches?.survived();
+
     // **Permissions change behind this app's back.** A reader can revoke the
     // photo library in Android's settings while we are not running, and a
     // switch still drawn as on would be this app lying about what it can see.
@@ -533,7 +568,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final LinkListener? link = _link;
     if (link == null) return;
     if (state == AppLifecycleState.resumed) {
-      unawaited(link.start());
+      if (!_safe) unawaited(link.start());
     } else {
       unawaited(link.stop());
     }
@@ -567,6 +602,9 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final CoreView? view = _view;
     if (brain == null || view == null) return;
     if (!view.usage.adapting) return;
+    // Two full replays of the log is the heaviest thing this app does. A
+    // launch starting safe is one that may have died doing something heavy.
+    if (_safe) return;
 
     final FitView fit = view.fit;
     if (!fit.ready || fit.have < _fittedAt + _refitEvery) return;
@@ -645,12 +683,18 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _survival?.cancel();
     unawaited(_link?.stop() ?? Future<void>.value());
     _brain?.close();
     super.dispose();
   }
 
-  Future<void> _boot() async {
+  /// Opens the core, loads the syllabus and draws the first screen.
+  ///
+  /// Run once per launch, and once more if a caught panic poisons the handle
+  /// ([_reopen]) — which is why the launch count is only taken when
+  /// [reopening] is false: a replaced handle is not a new launch.
+  Future<void> _boot({bool reopening = false}) async {
     try {
       // `getApplicationSupportDirectory` **is** `filesDir` on Android, so the
       // log goes straight into it. Appending another "files" gave
@@ -661,6 +705,17 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       // is indistinguishable from a right one until you go and look.
       final Directory dir = await getApplicationSupportDirectory();
       if (!dir.existsSync()) dir.createSync(recursive: true);
+
+      // **Counted before anything that could die** (ADR-0084). If opening the
+      // log, loading the syllabus or starting a watcher kills this launch, the
+      // next one knows.
+      if (!reopening) {
+        final Launches launches = Launches(
+          File('${dir.path}${Platform.pathSeparator}launch.json'),
+        );
+        _launches = launches;
+        _safe = launches.begin();
+      }
 
       final Brain brain = Brain.open(
         '${dir.path}${Platform.pathSeparator}ops.jsonl',
@@ -728,8 +783,30 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         }),
       );
 
+      // The connectors, from the same keyring. **Publishing is started by a
+      // grant**, so a safe start publishes nothing, and it happens after the
+      // keyring answers - which is after the first frame. It cannot throw, and
+      // a copy that fails to go stays as it was on the host, saying its age.
+      unawaited(
+        Lender.open(dir).then((Lender ready) {
+          if (!mounted) return;
+          setState(() => _lender = ready);
+          if (!_safe) {
+            unawaited(ready.publish(BrainLending(brain), DateTime.now()));
+          }
+        }),
+      );
+
       _reread();
-      unawaited(listener.start());
+      if (!_safe) unawaited(listener.start());
+
+      // Ten seconds up and this launch was not the crash the counter guards
+      // against. A timer rather than the first frame alone, because the
+      // 21 Sep brick died about a second *after* its first frame.
+      if (!reopening) {
+        _survival?.cancel();
+        _survival = Timer(Launches.survivalTime, () => _launches?.survived());
+      }
 
       // **After the screen is up, never before it.** What arrives is written to
       // disk and read on the next launch: a syllabus that reshuffled itself
@@ -750,7 +827,25 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// path followed on a day the phone was offline is fetched now — the reader
   /// asked for it then, and has been told on its row that it was coming.
   Future<void> _refresh(ContentCache cache) async {
-    await fetchContent(cache);
+    // Corrections to what this phone holds, and never the rest of the library:
+    // a reader who chose GMAT does not download fifty other roadmaps.
+    await fetchContent(
+      cache,
+      shipped: <String>[
+        for (final String asset in _seed) asset.split('/').last,
+      ],
+    );
+    // And whatever a path already followed has come to need since it arrived.
+    // A new prerequisite edge into another bundle changes `paths/<id>.json`,
+    // and without this the reader would hold half a graph until they followed
+    // the path again. Written to the cache like any correction, so it is used
+    // on the next launch, not mid-session.
+    final CoreView? view = _view;
+    for (final String exam in view?.today.exams ?? const <String>[]) {
+      if (!mounted) return;
+      if (view!.waiting.contains(exam)) continue;
+      await fetchPath(cache, exam);
+    }
     if (await fetchCatalog(cache) > 0 && mounted) {
       _catalog = cache.catalog();
       _reread();
@@ -811,12 +906,75 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   void act(void Function(Brain) op) {
     final Brain? brain = _brain;
     if (brain == null) return;
-    op(brain);
+    try {
+      op(brain);
+    } on BrainPoisoned {
+      _reopen();
+      return;
+    }
     _reread();
   }
 
+  /// Whether this launch started safe (ADR-0084). Read by Today, which says
+  /// so, and by anything that would otherwise start something in the
+  /// background.
+  bool get safe => _safe;
+
+  /// Turns back on everything starting safe held back. **Writes no op** — the
+  /// grants were never withdrawn, only not acted on for this launch.
+  void leaveSafe() {
+    if (!_safe) return;
+    setState(() => _safe = false);
+    _launches?.survived();
+    final LinkListener? link = _link;
+    if (link != null) unawaited(link.start());
+    final CoreView? view = _view;
+    if (view != null) unawaited(_matchWatchers(view.catching));
+  }
+
+  /// A caught panic stopped the handle (ADR-0084): close it and open a new one
+  /// over the same log, which is the one thing the panic could not have
+  /// touched.
+  ///
+  /// **Once per run.** A second poisoning means the log itself now leads the
+  /// core into the panic on every replay, and reopening again would be a loop
+  /// that looks like a frozen app. That ends on the failure screen instead,
+  /// which offers the log for export — an error the reader can act on rather
+  /// than a crash they cannot.
+  void _reopen() {
+    final LinkListener? link = _link;
+    _link = null;
+    unawaited(link?.stop() ?? Future<void>.value());
+    _brain?.close();
+    _brain = null;
+
+    if (_reopens >= 1) {
+      setState(
+        () => _failure =
+            'The core stopped twice in one run, so it was not restarted a '
+            'third time.',
+      );
+      return;
+    }
+    _reopens++;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_boot(reopening: true));
+    });
+  }
+
   /// Refreshes every projection. Never partial.
+  ///
+  /// A poisoned handle (ADR-0084) is replaced rather than read: every answer it
+  /// could give is suspect, so none of them reaches a screen.
   void _reread() {
+    try {
+      _rereadFrom();
+    } on BrainPoisoned {
+      _reopen();
+    }
+  }
+
+  void _rereadFrom() {
     final Brain? brain = _brain;
     if (brain == null) return;
     final DateTime now = DateTime.now();
@@ -860,6 +1018,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       wanted: parseWanted(brain.wantedNotes()),
       usage: UsageView.parse(brain.usage()),
       catching: CatchingView.parse(brain.catching()),
+      connectors: ConnectorsView.parse(brain.connectors()),
       composition: CompositionView.parse(brain.composition()),
       fit: FitView.parse(brain.fitProgress()),
       weightFit: WeightFitView.parse(brain.weightFitProgress()),
@@ -890,7 +1049,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // survives a restart, arrives from another device and can be withdrawn from
     // anywhere; the service has to be told either way, every reread, or a
     // reader who allowed this yesterday gets nothing today.
-    unawaited(_matchWatchers(next.catching));
+    //
+    // **Except when starting safe** (ADR-0084): a watcher started by a grant is
+    // exactly the shape of the 21 Sep brick, so this launch leaves them all
+    // alone until the reader says otherwise.
+    if (!_safe) unawaited(_matchWatchers(next.catching));
 
     // The home screen, last and unawaited: a widget that could not be told is
     // never a reason to slow down the screen the reader is looking at.
@@ -915,6 +1078,34 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
 
   /// The reader's own AI, or null before it has been opened.
   Assistant? get assistant => _assistant;
+
+  /// This phone's connectors, or null before the keyring has been opened.
+  Lender? get lender => _lender;
+
+  /// Turns a connector on, answering its address - or null when the host could
+  /// not be reached, in which case nothing changed. ADR-0089.
+  Future<String?> connect(String connector) async {
+    final Brain? brain = _brain;
+    final Lender? lender = _lender;
+    if (brain == null || lender == null) return null;
+    final String? address = await lender.turnOn(
+      BrainLending(brain),
+      connector,
+      DateTime.now(),
+    );
+    if (mounted) _reread();
+    return address;
+  }
+
+  /// Turns a connector off: the withdrawal is recorded at once, and the copy is
+  /// deleted from the host now or, without a network, on a later launch.
+  Future<void> disconnect(String connector) async {
+    final Brain? brain = _brain;
+    final Lender? lender = _lender;
+    if (brain == null || lender == null) return;
+    await lender.turnOff(BrainLending(brain), connector, DateTime.now());
+    if (mounted) _reread();
+  }
 
   /// The browser link, for the one sheet that pairs and unpairs.
   LinkListener? get link => _link;

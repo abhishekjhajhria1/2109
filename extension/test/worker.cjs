@@ -470,7 +470,11 @@ async function main() {
     },
   });
   check("a page saves through the real handler", saved.ok === true, JSON.stringify(saved));
-  check("and the badge was updated", chrome.log.badges.includes("1"),
+  // The refusal, held: the toolbar icon never carries a count ("a badge count
+  // on the icon", refused on every surface). A save clears it rather than
+  // setting it, so an install that once showed one stops.
+  check("and the toolbar icon carries no count",
+    chrome.log.badges.length > 0 && chrome.log.badges.every((text) => text === ""),
     JSON.stringify(chrome.log.badges));
 
   for (let n = 2; n <= 4; n++) {
@@ -776,6 +780,57 @@ async function main() {
     (await send(chrome, { cmd: "phone" })).paired === false);
   check("and the ops it brought stay",
     (await send(chrome, { cmd: "diagnostics" })).opsStored === heldAfter.opsStored);
+
+  // ---- a review of a syllabus card has to count ----
+  //
+  // A curated question is not in the reader's log until they first answer it,
+  // and every projection drops a review of a card it has never heard of. The
+  // worker used the bare `cardReviewedOp` until 23 Sep 2026, so every card
+  // graded in the popup vanished: the ladder advanced (it counts the op) while
+  // no star lit and nothing was scheduled - the exact trap `brain.dart`
+  // documents for the phone, which calls `brain_review` for this reason.
+  const dueBefore = await send(chrome, { cmd: "dueCards" });
+  const queue = dueBefore.cards ?? dueBefore;
+  const first = queue[0];
+  const litBefore = await send(chrome, { cmd: "today" });
+  const unlitBefore = (litBefore.census ?? {}).unlit ?? 0;
+  const answered = await send(chrome, { cmd: "grade", card: first.card, grade: 3, tookMs: 4200 });
+  check("a syllabus card can be graded", answered.ok === true, JSON.stringify(answered));
+  const litAfter = await send(chrome, { cmd: "today" });
+  check("and grading it lights its concept - the review was not dropped",
+    ((litAfter.census ?? {}).unlit ?? 0) === unlitBefore - 1,
+    `unlit ${unlitBefore} -> ${(litAfter.census ?? {}).unlit}`);
+  const dueAfter = await send(chrome, { cmd: "dueCards" });
+  check("and it is scheduled, so it is no longer due today",
+    !(dueAfter.cards ?? dueAfter).some((c) => c.card === first.card),
+    `${first.card} is still in the queue`);
+
+  // ---- the popup's parity with the phone (24 Sep 2026) ----
+  const sky = await send(chrome, { cmd: "sky" });
+  check("the sky is the whole path, not only what was touched",
+    Array.isArray(sky) && sky.length >= 49 && sky.some((n) => n.state === "unlit")
+      && sky.some((n) => n.state !== "unlit"),
+    `${sky.length} nodes`);
+  check("and names each concept once",
+    new Set(sky.map((n) => n.id)).size === sky.length);
+
+  const named = await send(chrome, { cmd: "titles" });
+  check("names come from the core's lexicon, not from ids",
+    named["quant/arithmetic/factors-multiples"] === "Factors and multiples",
+    named["quant/arithmetic/factors-multiples"]);
+
+  const diagnosed = await send(chrome, { cmd: "diagnose" });
+  check("the diagnosis is askable from the popup", Array.isArray(diagnosed), JSON.stringify(diagnosed));
+
+  const measured = await send(chrome, {
+    cmd: "save",
+    extracted: {
+      url: "https://example.test/measured", title: "A measured page",
+      kind: "article", contentHash: "hash-measured", words: 1_100,
+    },
+  });
+  check("a save carries the core's reading time back to the page",
+    typeof measured.minutes === "number" && measured.minutes > 0, JSON.stringify(measured));
 
   fs.rmSync(scratch, { recursive: true, force: true });
 

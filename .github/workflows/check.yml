@@ -44,6 +44,17 @@ jobs:
       - name: Compiled cores match crates/
         run: node tools/core-freshness.cjs
 
+      # ADR-0084. Swift code on a channel must not be able to crash the app on
+      # something that came from outside the process. CI cannot compile the iOS
+      # half (it needs a Mac), so this is the one check that reaches it at all:
+      # no force-try and no force-cast in the app, the widget or the extension.
+      - name: No try! or as! in the iOS sources
+        run: |
+          if grep -nE 'try!|as! ' app/ios/Runner/*.swift app/ios/Glance/*.swift app/ios/Keep/*.swift; then
+            echo "A force-try or force-cast is a crash on bad input (ADR-0084)."
+            exit 1
+          fi
+
       # I-42. Seven of the eight bundles left the APK in ADR-0082, so they
       # are no longer checked by shipping them. This rebuilds the content
       # site into memory and refuses invalid JSON, a concept living in two
@@ -174,6 +185,10 @@ jobs:
         run: node extension/test/smoke.cjs
       - name: Worker
         run: node extension/test/worker.cjs
+      # The connector host (ADR-0089) against the same nodejs core: sealing on
+      # the phone's side, the host, MCP as an AI app sends it, turning off.
+      - name: Connector host
+        run: node connect/test/host.cjs
       # **The extension, in a real Chrome.** Everything above runs it against
       # fakes; this is the only step that can see a manifest Chrome refuses,
       # WASM failing inside a real service worker, a content script that throws

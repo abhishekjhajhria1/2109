@@ -1,8 +1,18 @@
-/// Noticing what the reader made somewhere else on the phone (ADR-0080).
+/// Noticing what the reader made somewhere else on the phone (ADR-0080) —
+/// **which since ADR-0083 is the clipboard alone.**
 ///
-/// The fastest capture this product had was the share sheet: screenshot
-/// something, press Share, pick Constellation. Four taps, all of them after the
-/// thing worth keeping had already happened. This removes them.
+/// ## Screenshots are shared, not noticed
+///
+/// Until 23 Sep 2026 the Android host watched `MediaStore` for new screenshots
+/// behind `READ_MEDIA_IMAGES`. Google Play grants that permission only to apps
+/// whose core function is photos, so a screenshot now arrives the way a message
+/// does: the reader shares it, through *Keep in 11x* in the share sheet's first
+/// row, and it reaches `shot.dart` exactly as it always did. Both hosts now
+/// answer `screenshot: false` to [Catching.look], and every screen below was
+/// already written to draw only what the host can do — so the switch is simply
+/// not there. [Catch.screenshot] stays because the core still names the source
+/// (`CatchingAllowed` keeps the variant; old logs hold it) and this file parses
+/// what the core says.
 ///
 /// ## What this file is allowed to do, and what it is not
 ///
@@ -22,7 +32,7 @@
 ///
 /// | | Android | iOS |
 /// |---|---|---|
-/// | A screenshot taken anywhere | `ContentObserver` on `MediaStore` | **no API** |
+/// | A screenshot taken anywhere | **shared, not noticed** (ADR-0083) | **no API**; shared too |
 /// | The clipboard | when we are in front | when we are in front |
 ///
 /// iOS has no way for an app to learn that a screenshot was taken outside

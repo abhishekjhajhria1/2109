@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 
 /// The home screen, the Lock Screen and Control Center (ADR-0078).
@@ -179,7 +180,7 @@ struct GlanceView: View {
           Text(entry.detail).font(.caption2).foregroundStyle(.secondary)
         }
       } else {
-        Text("Constellation").font(.headline)
+        Text("11x").font(.headline)
       }
     }
   }
@@ -200,7 +201,7 @@ struct GlanceView: View {
             .padding(.top, 5)
         }
       } else {
-        Text("Constellation")
+        Text("11x")
           .font(.system(size: 15, weight: .regular))
           .foregroundStyle(Color(red: 0.925, green: 0.929, blue: 0.937))
       }
@@ -249,6 +250,179 @@ struct GlanceWidget: Widget {
   }
 }
 
+// MARK: - the sky (ADR-0078)
+
+/// How old the Sky widget's pictures may be before it stops showing them.
+///
+/// A week, not a day: a sky carries no number to be wrong, and stars cool over
+/// days. But a reader who has not opened the app in a week has stars that have
+/// faded since, and a picture still showing them lit would be describing
+/// somebody who is not there. Matches `Glance.SKY_STALE_MS` on Android.
+private let skyStaleAfter: TimeInterval = 7 * 24 * 60 * 60
+
+/// Two pictures the app painted with the same painter Today uses, one per
+/// theme — so the widget is the app seen from far away, and switches with the
+/// phone's appearance without the app running to repaint it.
+struct SkyEntry: TimelineEntry {
+  let date: Date
+  let light: UIImage?
+  let dark: UIImage?
+
+  var fresh: Bool { light != nil && dark != nil }
+
+  static let nothing = SkyEntry(date: .now, light: nil, dark: nil)
+
+  static func read() -> SkyEntry {
+    guard let store = UserDefaults(suiteName: group),
+          let container = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: group)
+    else { return .nothing }
+    let at = store.double(forKey: "glance.sky.at") / 1_000
+    guard at > 0, Date().timeIntervalSince1970 - at < skyStaleAfter else { return .nothing }
+    let folder = container.appendingPathComponent("glance", isDirectory: true)
+    return SkyEntry(
+      date: .now,
+      light: UIImage(contentsOfFile: folder.appendingPathComponent("sky-light.png").path),
+      dark: UIImage(contentsOfFile: folder.appendingPathComponent("sky-dark.png").path)
+    )
+  }
+}
+
+struct SkyProvider: TimelineProvider {
+  func placeholder(in context: Context) -> SkyEntry { .nothing }
+
+  func getSnapshot(in context: Context, completion: @escaping (SkyEntry) -> Void) {
+    completion(SkyEntry.read())
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<SkyEntry>) -> Void) {
+    // The app pushes a new picture when the sky changes; this never polls. The
+    // one wake-up asked for is the week's edge, so a picture that has gone
+    // stale empties itself rather than going on describing last week.
+    let now = SkyEntry.read()
+    let expires = Date().addingTimeInterval(skyStaleAfter)
+    completion(Timeline(entries: [now], policy: now.fresh ? .after(expires) : .never))
+  }
+}
+
+/// The reader's own sky, and nothing else: no number, no name, no count. It
+/// claims what the map claims - a star lit at the temperature the core
+/// answered, a ring for everything on the path not yet learned.
+struct SkyView: View {
+  @Environment(\.colorScheme) private var scheme
+  let entry: SkyEntry
+
+  var body: some View {
+    // A picture of the map, tapped, lands on the map.
+    Button(intent: Capture("map")) {
+      Group {
+        if let picture = scheme == .dark ? entry.dark : entry.light {
+          Image(uiImage: picture)
+            .resizable()
+            .scaledToFill()
+        } else {
+          Text("Open 11x to draw your sky here.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .padding()
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Your sky. Lit stars are what you have learned; rings are what is still ahead.")
+    .containerBackground(for: .widget) {
+      // The app's own ground, under a picture painted on the same colour, so
+      // the picture's edges never show.
+      scheme == .dark
+        ? Color(red: 0.020, green: 0.020, blue: 0.024)
+        : Color(red: 0.941, green: 0.945, blue: 0.949)
+    }
+  }
+}
+
+struct SkyWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "constellation.sky", provider: SkyProvider()) { entry in
+      SkyView(entry: entry)
+    }
+    .configurationDisplayName("Sky")
+    .description("Your own sky: what you have learned on your paths, lit.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    // Edge to edge: the picture is the whole widget, and iOS 17's default
+    // margins would frame it in a border of its own background.
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: - one key (the Say widget)
+
+/// Nothing to read and nothing to go stale: the Say widget is a door.
+struct Still: TimelineEntry {
+  let date: Date
+}
+
+struct StillProvider: TimelineProvider {
+  func placeholder(in context: Context) -> Still { Still(date: .now) }
+  func getSnapshot(in context: Context, completion: @escaping (Still) -> Void) {
+    completion(Still(date: .now))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<Still>) -> Void) {
+    completion(Timeline(entries: [Still(date: .now)], policy: .never))
+  }
+}
+
+/// One key, and the fastest capture this product has: the home screen or the
+/// Lock Screen straight into speaking. **It never starts the microphone** - it
+/// opens the sheet, and the first press there is what listens, the same rule
+/// as Control Center's control (ADR-0076).
+struct SayView: View {
+  @Environment(\.widgetFamily) private var family
+
+  var body: some View {
+    Button(intent: Capture("say")) {
+      if family == .accessoryCircular {
+        // The Lock Screen: the system tints it, and anything else fights that.
+        ZStack {
+          AccessoryWidgetBackground()
+          Image(systemName: "mic")
+            .font(.system(size: 20, weight: .medium))
+        }
+      } else {
+        VStack(spacing: 6) {
+          // A ring, never a fill: colour here means a learning temperature and
+          // nothing else (ADR-0053).
+          Image(systemName: "mic")
+            .font(.system(size: 18))
+            .frame(width: 44, height: 44)
+            .overlay(Circle().stroke(Color.white.opacity(0.20), lineWidth: 1))
+          Text("Say it")
+            .font(.system(size: 12))
+        }
+        .foregroundStyle(Color(red: 0.925, green: 0.929, blue: 0.937))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Say something")
+    .containerBackground(for: .widget) {
+      Color(red: 0.086, green: 0.090, blue: 0.102)
+    }
+  }
+}
+
+struct SayWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "constellation.say", provider: StillProvider()) { _ in
+      SayView()
+    }
+    .configurationDisplayName("Say it")
+    .description("One key: say a thought, keep the words.")
+    .supportedFamilies([.systemSmall, .accessoryCircular])
+  }
+}
+
 // MARK: - Control Center (iOS 18)
 
 /// The iOS answer to Android's Quick Settings tile (ADR-0076).
@@ -279,6 +453,8 @@ struct CaptureControl: ControlWidget {
 struct GlanceBundle: WidgetBundle {
   var body: some Widget {
     GlanceWidget()
+    SkyWidget()
+    SayWidget()
     if #available(iOS 18.0, *) {
       CaptureControl()
     }

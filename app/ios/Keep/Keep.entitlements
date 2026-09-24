@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  The same App Group as Runner.entitlements and Glance.entitlements, and it
+	  must be character for character identical (ADR-0083). The extension
+	  writes kept screenshots into the group's Inbox/; the app reads them from
+	  there. A mismatch is silent: the write succeeds into a container the app
+	  never looks at, and Keep appears to work and keeps nothing.
+	-->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.constellation.constellation</string>
+	</array>
+</dict>
+</plist>

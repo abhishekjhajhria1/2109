@@ -18,6 +18,12 @@
     <string name="shortcut_write_short">Write</string>
     <string name="shortcut_write_long">Write something</string>
 
+    <!-- The share target in the share sheet's first row (ADR-0083). It sits
+         under a round icon among people's names, so it names the act rather
+         than the app - "11x" alone would read as a contact. -->
+    <string name="share_keep_short">Keep in 11x</string>
+    <string name="share_keep_long">Keep this in 11x</string>
+
     <!-- What the Quick Settings tile is called, where a reader picks it out of
          a list of every tile their phone has. -->
     <string name="tile_capture">Capture</string>
@@ -36,4 +42,17 @@
     <!-- What the widget picker shows underneath the preview. One sentence, and
          it promises only what the widget actually does. -->
     <string name="glance_description">What is waiting today, and the three ways to keep something.</string>
+
+    <!-- The Sky widget (ADR-0078). The description promises the picture and
+         nothing more; the empty line says what fills it, in the app's own
+         words, and the spoken description says what is drawn without a
+         number in it. -->
+    <string name="glance_sky_description">Your own sky: what you have learned on your paths, lit.</string>
+    <string name="glance_sky_empty">Open 11x to draw your sky here.</string>
+    <string name="glance_sky_described">Your sky. Lit stars are what you have learned; rings are what is still ahead.</string>
+
+    <!-- The Say widget: one key. -->
+    <string name="glance_say_description">One key: say a thought, keep the words.</string>
+    <string name="glance_say_it">Say it</string>
+    <string name="glance_sky_label">Sky</string>
 </resources>

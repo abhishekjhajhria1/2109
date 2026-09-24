@@ -23,14 +23,22 @@ void main() {
 
   const MethodChannel channel = MethodChannel('constellation/glance');
   late List<Map<Object?, Object?>> shown;
+  late List<Map<Object?, Object?>> skies;
+  late bool skyPlaced;
 
   setUp(() {
     shown = <Map<Object?, Object?>>[];
+    skies = <Map<Object?, Object?>>[];
+    skyPlaced = false;
     Glance.forget();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (MethodCall call) async {
           if (call.method == 'show') {
             shown.add(call.arguments as Map<Object?, Object?>);
+          }
+          if (call.method == 'wantsSky') return skyPlaced;
+          if (call.method == 'sky') {
+            skies.add(call.arguments as Map<Object?, Object?>);
           }
           return true;
         });
@@ -135,7 +143,69 @@ void main() {
       await Glance.show(_view(due: 4));
 
       expect(shown, hasLength(1));
-      expect(first, greaterThan(0), reason: 'it is still sent, just not compared');
+      expect(
+        first,
+        greaterThan(0),
+        reason: 'it is still sent, just not compared',
+      );
+    });
+  });
+
+  group('the sky widget', () {
+    // A picture, painted by the caller: this file only decides whether one is
+    // worth sending. A counting stand-in for the painter is enough to hold
+    // every rule that matters here.
+    late int painted;
+    Future<({Uint8List light, Uint8List dark})?> paint() async {
+      painted++;
+      return (
+        light: Uint8List.fromList(<int>[1]),
+        dark: Uint8List.fromList(<int>[2]),
+      );
+    }
+
+    setUp(() => painted = 0);
+
+    test('nothing is painted for a home screen with no Sky widget', () async {
+      // Most readers never place one, and painting two pictures for nobody is
+      // work a phone should not do on the reader's behalf.
+      skyPlaced = false;
+      await Glance.sky(_view(nodes: _sky('encoded')), paint);
+
+      expect(painted, 0);
+      expect(skies, isEmpty);
+    });
+
+    test('a placed Sky widget gets both pictures, and nothing else', () async {
+      skyPlaced = true;
+      await Glance.sky(_view(nodes: _sky('encoded')), paint);
+
+      expect(painted, 1);
+      expect(skies, hasLength(1));
+      // Two pictures and when they were painted. No count, no name, no score
+      // travels beside them: the picture claims what the map claims.
+      expect(
+        skies.single.keys.map((Object? k) => k as String).toSet(),
+        <String>{'light', 'dark', 'at'},
+      );
+    });
+
+    test('an unchanged sky is never painted twice', () async {
+      skyPlaced = true;
+      await Glance.sky(_view(nodes: _sky('encoded')), paint);
+      await Glance.sky(_view(nodes: _sky('encoded')), paint);
+      await Glance.sky(_view(nodes: _sky('encoded')), paint);
+
+      expect(painted, 1);
+    });
+
+    test('a star that changed temperature is painted again', () async {
+      skyPlaced = true;
+      await Glance.sky(_view(nodes: _sky('encoded')), paint);
+      await Glance.sky(_view(nodes: _sky('mastered')), paint);
+
+      expect(painted, 2);
+      expect(skies, hasLength(2));
     });
   });
 
@@ -150,11 +220,17 @@ void main() {
   });
 }
 
+/// One touched concept, at [state], in the shape `brain_map_nodes` answers.
+List<MapNode> _sky(String state) => MapNode.parseAll(
+  '[{"id":"quant/arithmetic/fractions","state":"$state","recall":0.9}]',
+);
+
 CoreView _view({
   String headline = 'Nothing due.',
   int due = 0,
   int minutes = 0,
   int waiting = 0,
+  List<MapNode> nodes = const <MapNode>[],
 }) => CoreView(
   today: TodayView.parse(
     '{"headline":"$headline","due_cards":$due,"due_minutes":$minutes,'
@@ -163,7 +239,7 @@ CoreView _view({
     '"mastered":0}',
   ),
   exams: const <ExamStanding>[],
-  nodes: const <MapNode>[],
+  nodes: nodes,
   roadmap: RoadmapView.parse('{"slipping":[],"ready":[],"blocked":[]}'),
   ladder: const <LadderRung>[],
   titles: const <String, String>{},

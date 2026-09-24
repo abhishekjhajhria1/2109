@@ -49,16 +49,68 @@ enum GlanceStore {
   /// morning, so yesterday's numbers are not merely stale, they are **wrong**
   /// — and nobody re-checks a widget.
   static let staleAfter: TimeInterval = 24 * 60 * 60
+
+  /// The Sky widget (ADR-0078): its kind, where its pictures live, and when they
+  /// were painted. All three must match `GlanceWidget.swift` exactly.
+  static let skyKind = "constellation.sky"
+  static let skyAt = "glance.sky.at"
+  static var skyFolder: URL? {
+    FileManager.default
+      .containerURL(forSecurityApplicationGroupIdentifier: group)?
+      .appendingPathComponent("glance", isDirectory: true)
+  }
 }
 
 /// The app side: takes what Dart hands over, keeps it, asks for a redraw.
 final class GlanceBridge {
 
   func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
-    guard call.method == "show" else {
+    switch call.method {
+    case "show":
+      show(call, result)
+    case "sky":
+      sky(call, result)
+    case "wantsSky":
+      // Whether anybody has placed a Sky widget, asked before the app paints
+      // two pictures for it. WidgetKit answers on its own queue.
+      WidgetCenter.shared.getCurrentConfigurations { configurations in
+        let placed = (try? configurations.get())?.contains { $0.kind == GlanceStore.skyKind } ?? false
+        DispatchQueue.main.async { result(placed) }
+      }
+    default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// The Sky widget's two pictures, one per theme (ADR-0078), written where the
+  /// widget's process can read them: the App Group's container, because
+  /// `UserDefaults` is for small values and these are pictures.
+  private func sky(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let light = (args["light"] as? FlutterStandardTypedData)?.data,
+          let dark = (args["dark"] as? FlutterStandardTypedData)?.data,
+          let folder = GlanceStore.skyFolder,
+          let store = GlanceStore.defaults
+    else {
+      result(false)
       return
     }
+    do {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try light.write(to: folder.appendingPathComponent("sky-light.png"), options: .atomic)
+      try dark.write(to: folder.appendingPathComponent("sky-dark.png"), options: .atomic)
+    } catch {
+      result(false)
+      return
+    }
+    store.set(args["at"] as? Double ?? Double(args["at"] as? Int ?? 0), forKey: GlanceStore.skyAt)
+    // Only the sky: the Today widget's copy did not change, and every reload
+    // spends the same daily budget.
+    WidgetCenter.shared.reloadTimelines(ofKind: GlanceStore.skyKind)
+    result(true)
+  }
+
+  private func show(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
 
     guard let glance = call.arguments as? [String: Any],
           let store = GlanceStore.defaults

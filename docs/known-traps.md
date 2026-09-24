@@ -2220,8 +2220,13 @@ not answer.
 **Caught by:** nothing in the repo. It needs a device with the feature on, and
 that is the same gap `ShellScope` and `pushSheet` sit in — see the top of this
 file and the note in `AGENTS.md` about running it on a device.
-**See:** `app/android/app/src/main/kotlin/com/constellation/constellation/Noticing.kt`,
-`app/lib/core/view.dart` (`_matchWatchers`), ADR-0080.
+**See:** `app/lib/core/view.dart` (`_matchWatchers`), ADR-0080.
+**Since 23 Sep 2026 the watcher is gone** (ADR-0083: screenshots arrive by
+share) and `Noticing.kt` with it - but the shape this entry describes is not:
+anything a grant starts on every reread can brick a launch the same way. What
+now stands in front of it is ADR-0084: two launches that die early make the
+next one start safe (`core/launches.dart`), with nothing a grant would start
+started and one tap on Today to turn it back on.
 
 ### Running `make-logo.cjs` rewrites all 22 icons and changes no pixel
 **Looks like:** you add one icon target, run
@@ -2300,3 +2305,26 @@ layout one.
 
 **See:** `app/lib/design/lenses.dart` (`_paintLabels`),
 `app/lib/screens/atlas.dart` (`_Ways`, `_MapWord`).
+
+### A card graded in the popup counted for nothing, for as long as the popup had review
+**Looks like:** grading works. The card goes away, the next one comes, the
+ladder advances (*"You reviewed your first card"*), and the worker harness is
+green. But no star lights, the census still says every concept is unlit, and
+the same card is due again tomorrow - silently, for every syllabus card ever
+graded in the browser.
+**Actually:** a curated question is not in the reader's log until they first
+answer it, and every projection drops a review of a card it has never heard
+of. The worker built the review with the bare `cardReviewedOp`, which is right
+only for a card the log already holds; `brain_wire::review_ops` exists for this
+and copies the card in first. The phone has always called `brain_review` for
+exactly this reason, and `brain.dart`'s header warns about it - the extension
+was never told. The ladder advanced because it counts the op, which is what
+made it look as if it worked.
+**If you change it:** a surface records **what `reviewOps` returns, in order**
+(creation, then review), never a hand-built review. `extension/test/worker.cjs`
+now grades a syllabus card and asserts the concept lit and the card left the
+queue - and was checked by putting the bare builder back.
+**Caught by:** `node extension/test/camera.cjs` on 23 Sep 2026: six cards
+graded, and a census reading *"49 untouched"* beside them.
+**See:** `extension/src/background.js` (`grade`), `crates/wire/src/lib.rs`
+(`review_ops`).

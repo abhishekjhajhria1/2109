@@ -22,6 +22,10 @@ cargo fmt --check                          # max_width 96, Unix newlines
 # the check that nothing else in this list can make.
 node tools/core-freshness.cjs
 
+# ADR-0084: nothing in the iOS sources may crash on outside input. Nothing
+# here can compile Swift on Windows, so this grep is the only look it gets.
+! grep -nE 'try!|as! ' app/ios/Runner/*.swift app/ios/Glance/*.swift app/ios/Keep/*.swift
+
 # I-42, and the same shape of question about content. Seven of the eight
 # bundles left the APK in ADR-0082, so nothing checks them by shipping them
 # any more. This refuses invalid JSON, a concept living in two bundles and a
@@ -57,11 +61,15 @@ node extension/test/wiring.cjs
 node extension/test/browser.cjs            # a real Chrome, see below
 (cd crates/wasm && wasm-pack build --target nodejs \
    --out-dir ../../target/wasm-nodetest --out-name brain --release)
-node tools/core-freshness.cjs --record     # the web bundle is one of the five
+node tools/core-freshness.cjs --record --profile release   # the web bundle is one of the five
 node extension/test/ai.cjs
 node extension/test/smoke.cjs
 node extension/test/worker.cjs
 node extension/test/pairing.cjs           # a real Chrome and a real socket
+
+# The connector host (ADR-0089), end to end with the same nodejs core: the
+# phone's sealing, the host, and MCP as Claude sends it. 32 checks.
+node connect/test/host.cjs
 ```
 
 ## The one a green sweep used to hide
@@ -85,7 +93,7 @@ export moves nothing it can see.
 
 The check compares a content fingerprint, not a timestamp, because a fresh
 clone gives every file the same mtime. After rebuilding a core, **stamp it in
-the same breath**: `node tools/core-freshness.cjs --record`.
+the same breath**: `node tools/core-freshness.cjs --record --profile mobile` for the phone libraries, `--profile release` for the wasm (ADR-0084).
 
 ## `browser.cjs`, and what it finally proved
 

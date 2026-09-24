@@ -21,8 +21,8 @@
 //! # Two dialects cover almost everyone
 //!
 //! Anthropic's Messages API, and OpenAI's chat-completions shape - which OpenAI,
-//! OpenRouter, Groq, a local Ollama and Google's Gemini (at its `/v1beta/openai`
-//! address) all speak. A provider is therefore data rather than code: a
+//! OpenRouter, Groq, xAI's Grok, a local Ollama and Google's Gemini (at its
+//! `/v1beta/openai` address) all speak. A provider is therefore data rather than code: a
 //! dialect, an address and a model name. [`providers`] is the list a surface
 //! offers, kept here so the phone and the browser offer the same one.
 //!
@@ -117,6 +117,18 @@ const PROVIDERS: &[ProviderDto] = &[
         base_url: "https://api.openai.com/v1",
         model: "",
         key_at: "https://platform.openai.com/api-keys",
+        note: "Paid for by use, from your own account. Type the model you want.",
+    },
+    // ADR-0089 §6. OpenAI's shape at xAI's address. **No default model**: the
+    // names change faster than builds ship, and a default that has been
+    // retired is a call that fails with the reader's key in it.
+    ProviderDto {
+        id: "xai",
+        name: "xAI Grok",
+        dialect: Dialect::OpenAi,
+        base_url: "https://api.x.ai/v1",
+        model: "",
+        key_at: "https://console.x.ai",
         note: "Paid for by use, from your own account. Type the model you want.",
     },
     ProviderDto {

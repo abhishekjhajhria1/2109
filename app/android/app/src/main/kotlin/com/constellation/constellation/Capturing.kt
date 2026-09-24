@@ -1,7 +1,9 @@
 package com.constellation.constellation
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Build
 import android.service.quicksettings.TileService
 
 /**
@@ -32,6 +34,10 @@ import android.service.quicksettings.TileService
  */
 class Capturing : TileService() {
 
+    // Lint forbids the `Intent` overload outright, because from Android 14 it
+    // throws. Below, it is only ever reached on Android 13 - where it is the
+    // *only* overload, and the `PendingIntent` one lint prefers does not exist.
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         super.onClick()
 
@@ -39,15 +45,33 @@ class Capturing : TileService() {
             .setAction(MainActivity.CAPTURE)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-        startActivityAndCollapse(
-            PendingIntent.getActivity(
-                this,
-                0,
-                open,
-                // Immutable: nothing outside this app has any business filling
-                // in what it was going to do.
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            ),
-        )
+        try {
+            // **Two overloads, and minSdk 33 needs both.** The `PendingIntent`
+            // one arrived in Android 14 (API 34); on Android 13 it does not
+            // exist, and calling it is a `NoSuchMethodError` - an `Error`, which
+            // nothing catches, on the one tap this tile exists for. The
+            // `Intent` one is what Android 13 has, and from 14 it throws
+            // instead, so each version gets the only one it accepts.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startActivityAndCollapse(
+                    PendingIntent.getActivity(
+                        this,
+                        0,
+                        open,
+                        // Immutable: nothing outside this app has any business
+                        // filling in what it was going to do.
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    ),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                startActivityAndCollapse(open)
+            }
+        } catch (thrown: Throwable) {
+            // A tile the system will not let open the app is a tile that does
+            // nothing, which is far better than one that takes the process down
+            // from the notification shade (ADR-0084).
+            android.util.Log.e("11x", "the capture tile could not open the app", thrown)
+        }
     }
 }

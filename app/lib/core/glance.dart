@@ -80,9 +80,73 @@ class Glance {
     }
   }
 
+  /// The last sky handed over, as the ids and temperatures it was drawn from.
+  static String? _lastSky;
+
+  /// Hands the *Sky* widget a picture of the reader's own sky (ADR-0078).
+  ///
+  /// **A picture, not a payload.** A widget cannot run Flutter, and drawing the
+  /// sky natively on two platforms would be two more copies of a drawing that
+  /// already exists; so the app paints it with the same painter Today uses
+  /// (`paintSkyPng` in `design/sky.dart`) and hands over two PNGs, one per
+  /// theme, because the home screen changes theme while the app is not running.
+  ///
+  /// Three things keep this cheap, and each matters:
+  ///
+  /// - **Only when the sky changed** — the same ids at the same temperatures
+  ///   draw the same picture, so an unchanged one is never painted twice.
+  /// - **Only when a Sky widget is placed.** Most readers never place one, and
+  ///   painting two images for nobody is the kind of work a phone should not
+  ///   do on the reader's behalf.
+  /// - **After everything else**, unawaited by its caller: a widget is never a
+  ///   reason for the screen in front of the reader to wait.
+  ///
+  /// What the picture may claim is the map's claim and no more: no numbers, no
+  /// names, nothing that counts down (the table at the top of this file).
+  ///
+  /// **The painting is the caller's** ([paint]), because this file is on the
+  /// core's side of the app and draws nothing: it decides *whether* a sky is
+  /// worth sending, and the design layer decides what it looks like. `main.dart`
+  /// joins the two.
+  static Future<void> sky(
+    CoreView view,
+    Future<({Uint8List light, Uint8List dark})?> Function() paint,
+  ) async {
+    // Recall to one decimal: it decays with the clock, so to the last digit it
+    // changes on every reread, and a star's size only moves visibly in tenths.
+    final String shape = <String>[
+      for (final MapNode n in view.sky)
+        '${n.id}:${n.heat.name}:${n.recall.toStringAsFixed(1)}',
+    ].join(',');
+    if (shape == _lastSky) return;
+
+    try {
+      final bool wanted =
+          await _channel.invokeMethod<bool>('wantsSky') ?? false;
+      if (!wanted) return;
+
+      final ({Uint8List light, Uint8List dark})? pictures = await paint();
+      if (pictures == null) return;
+
+      await _channel.invokeMethod<void>('sky', <String, Object?>{
+        'light': pictures.light,
+        'dark': pictures.dark,
+        'at': DateTime.now().millisecondsSinceEpoch,
+      });
+      _lastSky = shape;
+    } on MissingPluginException {
+      // No host with widgets: nothing to draw for.
+    } on PlatformException {
+      // The next change of sky will try again.
+    }
+  }
+
   /// Forgets what was last sent, so the next [show] is sent whatever it says.
   ///
   /// For a test, and for the one case where the platform lost the payload
   /// underneath us — an app group that was not yet provisioned on first run.
-  static void forget() => _last = null;
+  static void forget() {
+    _last = null;
+    _lastSky = null;
+  }
 }

@@ -36,11 +36,13 @@ is waiting.
 | `src/lib/ulid.js` | Id minting. Happens here because it needs randomness, and counts upward within a millisecond so one device's ops fold in the order they were made. |
 | `src/lib/when.js` | When "tonight" and the rest are. Pure, and `now` is an argument, so the awkward hours are testable. |
 | `icons/` | Generated. Run `node tools/make-logo.cjs` from the repo root; do not hand-edit. |
+| `fonts/` | The phone's three faces (Fraunces, IBM Plex Sans, IBM Plex Mono), copied from `app/fonts/` so the popup is set in the app's type. Extension pages only - see `fonts/README.md`, including the OFL text still owed. |
 | `../tools/make-logo.cjs` | Draws the 11x mark for this extension *and* both app launchers, so the three cannot drift. `chrome.notifications` needs an icon or the companion is mute. |
 | `vendor/brain/` | Built WASM. Regenerate it; do not edit it. Built from `crates/wasm`, an adapter over `crates/wire`. |
 | `test/smoke.cjs` | Proves the WASM bridge works from JavaScript. |
 | `test/wiring.cjs` | Compares the manifest against the code. Needs no build. |
-| `test/preview.cjs` | Builds a design gallery from the real stylesheet, so it cannot drift. |
+| `test/preview.cjs` | Builds a design gallery from the real stylesheet over a 2 Sep fixture. The stylesheet is current; some fixture markup is not - trust the camera for what ships. |
+| `test/camera.cjs` | **The extension's camera.** Loads the real extension into a real Chrome, seeds a reader (GMAT chosen, four pages kept, six cards graded) and writes the popup's panes, review, workings, the page button and both full tabs to `target/extension-camera/`, in both themes. Asserts nothing, like the app's camera; read the pictures. |
 | `test/cost.cjs` | What the core costs to run. Not in CI; run it when you change a fold. |
 | `test/worker.cjs` | Runs `background.js` for real, against a fake `chrome` and a fake IndexedDB. |
 | `test/page.cjs` | Runs `content.js` for real against a fake DOM: the toast, the selection button, the when-chooser, Reduce Motion and focus rings. |
@@ -91,6 +93,19 @@ Full instructions, including how to read the service worker's console, are in
 - **The alarm listener must stay at the top level of the worker.** Registering
   `chrome.alarms.onAlarm` after an `await` misses the event on a cold start,
   which is most of them — the worker is dead until the alarm wakes it.
+- **Grade with `reviewOps`, never with the bare `cardReviewedOp`.** A syllabus
+  card is not in the log until its first answer, and every projection drops a
+  review of a card it has never heard of. Until 23 Sep 2026 every card graded in
+  the popup was dropped that way while the ladder advanced - see
+  `docs/known-traps.md`.
+- **The toolbar icon never carries a count.** `badge()` clears it on every write:
+  "a badge count on the icon" is refused on every surface (the `taste` skill).
+- **The popup asks the core for its words and names.** The headline is
+  `today.headline` (or the diagnosis, in the phone's words); concept names come
+  from `titles`; the sky from `sky`, which is the whole followed path with the
+  touched nodes merged in. A surface that composes its own sentence or makes a
+  name from an id is a second answer (I-9), and the popup did both until
+  24 Sep 2026.
 - **The companion is silent most days and that is correct.** At most one
   unprompted notification a day, only inside the routine the user set, and only
   when a cue actually fires. No routine means it never speaks first.

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The widget extension's own privacy manifest. An extension is its own bundle
+  and App Store Connect checks each bundle separately, so Runner's manifest
+  does not cover this one.
+
+  - **User defaults, 1C8F.1** - the widget reads what the app left in the App
+    Group suite `group.com.constellation.constellation` (`Glance.read`), and
+    the capture keys write the one word an `AppIntent` leaves for the app
+    (`Capture.perform`). Nothing uses `UserDefaults.standard`.
+
+  The Sky widget's pictures are read with `UIImage(contentsOfFile:)`, which is
+  not a file-timestamp API; no date is ever read. Nothing is collected and
+  nothing tracks.
+
+  Add this file to the Glance target's Copy Bundle Resources when the target is
+  created (docs/runbooks/run-on-ios.md, section 5).
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

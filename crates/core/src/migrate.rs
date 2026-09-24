@@ -227,6 +227,13 @@ pub const STEPS: &[Step] = &[
                  or the clipboard made elsewhere on the phone (ADR-0080); and \
                  TodayComposed, the bands a reader wants on Today (ADR-0081)",
     },
+    Step {
+        from: 10,
+        to: 11,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "ConnectorAllowed, the per-connector grant for an AI app the                  reader connected reading what they studied or what they wrote                  (ADR-0089)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

@@ -1,6 +1,8 @@
 # ADR-0080: Catching what is made elsewhere on the phone
 
-- **Status:** Accepted
+- **Status:** Accepted. **Screenshot half superseded by
+  [ADR-0083](0083-a-screenshot-arrives-by-share-like-a-message.md)** on
+  23 Sep 2026, and removed from Android the same day; the clipboard half stands
 - **Date:** 2026-09-20
 - **Deciders:** the owner, asked directly whether this should reach the whole
   phone or only the app, having been shown that the whole-phone version breaks

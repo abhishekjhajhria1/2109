@@ -48,4 +48,21 @@
             android:targetPackage="com.constellation.constellation"
             android:targetClass="com.constellation.constellation.MainActivity" />
     </shortcut>
+
+    <!--
+      Keep in 11x, in the share sheet's first row (ADR-0083).
+
+      How a messaging app puts a chat at the top of the share sheet, and the
+      only way a screenshot reaches this app now: screenshot, Share, tap. The
+      dynamic shortcut `MainActivity.publishKeep` pushes carries the category
+      below, and the two strings must match exactly - a mismatch is silent, and
+      the app is then one of forty in the list rather than one of the row.
+
+      `image/*` only, for now. Text and links from a browser would be a
+      widening with its own question about what a shared link becomes.
+    -->
+    <share-target android:targetClass="com.constellation.constellation.MainActivity">
+        <data android:mimeType="image/*" />
+        <category android:name="com.constellation.constellation.category.KEEP" />
+    </share-target>
 </shortcuts>

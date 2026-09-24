@@ -292,6 +292,72 @@ fn page(
     Ok((ops, through, more))
 }
 
+// ---- a connector's copy (ADR-0089 §5) ----
+//
+// Not pairing, and not between two of one reader's devices: this seals the
+// copy the phone publishes for an AI app the reader connected, so that the host
+// keeping it cannot read it. Here because this is where the audited primitives
+// already are, and because the phone seals through the C boundary while the
+// host opens through the WASM one - one implementation, two boundaries (I-9).
+
+/// Where a connector's copy is filed. `{"slot": hex}`.
+///
+/// Derived from the connector's secret and impossible to turn back into it, so
+/// it is what the phone sends when it publishes.
+pub fn lend_slot(secret_hex: &str) -> Result<String, String> {
+    let lent = lent(secret_hex)?;
+    encode(&SlotDto { slot: to_hex(&lent.slot()) })
+}
+
+/// What the host keeps to recognise the phone's later writes to a slot.
+/// `{"proof": hex}`.
+pub fn lend_proof(write_secret_hex: &str) -> Result<String, String> {
+    let write = key("write secret", write_secret_hex)?;
+    encode(&ProofDto { proof: to_hex(&brain_link::lend::write_proof(&write)) })
+}
+
+/// Seals a copy for its slot. `{"slot": hex, "body": base64}`.
+///
+/// `copy` is what the core answered for the connector - `brain_wire::studied`
+/// or `brain_wire::written` - passed through untouched. `nonce_hex` must be 24
+/// fresh random bytes every time.
+pub fn lend_seal(secret_hex: &str, nonce_hex: &str, copy: &str) -> Result<String, String> {
+    let lent = lent(secret_hex)?;
+    let sealed =
+        lent.seal(&sealing_nonce(nonce_hex)?, copy.as_bytes()).map_err(|e| e.to_string())?;
+    encode(&SealedDto { slot: to_hex(&lent.slot()), body: to_base64(&sealed) })
+}
+
+/// Opens a copy with the secret from its address, answering the copy exactly
+/// as it was sealed - JSON already, so it is not wrapped again.
+pub fn lend_open(secret_hex: &str, body_base64: &str) -> Result<String, String> {
+    let lent = lent(secret_hex)?;
+    let sealed = from_base64(body_base64).map_err(|e| e.to_string())?;
+    let plain = lent.open(&sealed).map_err(|e| e.to_string())?;
+    String::from_utf8(plain).map_err(|_| "the copy opened but is not text".to_owned())
+}
+
+fn lent(secret_hex: &str) -> Result<brain_link::lend::Lent, String> {
+    brain_link::lend::Lent::from_secret(&key("connector secret", secret_hex)?)
+        .map_err(|e| e.to_string())
+}
+
+#[derive(Serialize)]
+struct SlotDto {
+    slot: String,
+}
+
+#[derive(Serialize)]
+struct ProofDto {
+    proof: String,
+}
+
+#[derive(Serialize)]
+struct SealedDto {
+    slot: String,
+    body: String,
+}
+
 fn secret(hex: &str) -> Result<Secret, String> {
     Ok(Secret::from_bytes(key("device secret", hex)?))
 }

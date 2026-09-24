@@ -245,14 +245,15 @@ const CHROME = `
 const BODY = `
 <div class="wrap">
   <header>
-    <p class="eyebrow">Constellation &middot; extension popup</p>
-    <p class="page-title">One surface, divided.<br>Colour lives in the tile.</p>
+    <p class="eyebrow">11x &middot; extension popup &middot; the stylesheet on a 2 Sep fixture</p>
+    <p class="page-title">Type between hairlines.<br>Colour only means heat.</p>
     <p class="lede">
-      Lists are grouped and inset &mdash; <strong>containment, not fencing</strong>. The panel
-      has no outline; it separates from the ground by fill alone. Dividers start where the
-      text starts, never at the corner. And the temperature rides in a saturated rounded tile
-      at the leading edge, so five differently-coloured rows still read as
-      <strong>one list</strong>.
+      Since 24 Sep 2026 the popup is a <strong>ledger</strong>, as the phone is: rows of type
+      between hairlines, no panel, no tile in a temperature. Where a row is about a concept its
+      temperature travels as a pip beside its own word. <strong>This gallery draws the real
+      stylesheet over a fixture written on 2 Sep</strong>, so some blocks below show markup the
+      popup no longer has; <code>test/camera.cjs</code> photographs the real extension after a
+      reader has used it, and is the picture to trust.
     </p>
   </header>
 

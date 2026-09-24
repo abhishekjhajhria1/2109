@@ -247,6 +247,36 @@ held). One switch for the whole Party; the per-person control is removing the
 person. **The default is the absence of the op**, so a log that has never
 carried a `SharingAllowed` shares nothing.
 
+## What leaves for the reader's own AI
+
+**Connector**
+One part of what is here that an AI app the reader connected may read:
+**Studied** (paths, concepts by name and standing, what is next and missing -
+never the course text) or **Notes** (their notes as typed, saved pages by title
+and address - never the pages). Each is its own `ConnectorAllowed` grant, and
+neither opens the other. **Not a Partner and not a Peer**: a connector is read
+by software the reader chose, on their behalf, about themselves. ADR-0089.
+
+**Address**
+What the reader pastes into their AI app: the host, the connector's name, and a
+64-hex secret minted on the phone. Whoever holds it can read that connector
+until it is turned off; it can never write. Not in the log.
+
+**Copy**
+The connector's answer, sealed on the phone so the host cannot read it, and
+refreshed each time the app opens. Always says *as of* when. Turning the
+connector off deletes it.
+
+**Slot**
+Where the host files a copy: derived from the address's secret, and impossible
+to turn back into it or into the key. The host sees slots, never addresses.
+
+**Trail**
+The concepts a reader walked through inside one concept sheet, oldest first
+(ADR-0088). Each concept is on it once; reaching one already there goes back to
+it. **Not a stack of sheets** - there is one sheet, and the trail is drawn
+across its top.
+
 ## The machinery
 
 **Op**
@@ -278,7 +308,10 @@ whatever they last copied — and offering to keep it. Deliberately not called
 *capturing*: catching is the offer, capturing is what happens if they accept.
 Nothing is read or written between the two, which is the whole reason this sits
 beside the refusal of ambient capture rather than against it. Per source, behind
-its own grant (`CatchingAllowed`), defaulting to off.
+its own grant (`CatchingAllowed`), defaulting to off. **Since ADR-0083 the only
+source either phone catches is the clipboard**: a screenshot is *shared*, which
+is capturing from the first tap, and the screenshot grant in old logs governs
+nothing.
 
 **Band**
 One section of Today that the reader can keep or drop — *noticed*, *missing*,

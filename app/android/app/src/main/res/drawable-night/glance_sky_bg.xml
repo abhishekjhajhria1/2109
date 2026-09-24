@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Sky widget's ground in dark: the app's dark `ground` (#050506). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#050506" />
+    <corners android:radius="20dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#1AFFFFFF" />
+</shape>

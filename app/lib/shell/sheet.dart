@@ -40,11 +40,35 @@ void showSheet(BuildContext context, WidgetBuilder child) {
 /// The scrim-and-panel chrome. The content is [child] and owns its own layout;
 /// this widget owns only how the panel arrives, leaves, and follows a finger.
 class Sheet extends StatefulWidget {
-  const Sheet({super.key, required this.child});
+  const Sheet({
+    super.key,
+    required this.child,
+    this.header,
+    this.controller,
+    this.tall,
+  });
 
   /// What sits inside the panel. Given the panel's inner padding already, so a
   /// caller passes a bare `Column`.
   final Widget child;
+
+  /// Held under the handle and **outside** the scroll, so it stays in view
+  /// however far the body is read. The concept trail is the one user: the road
+  /// back is worth most at the bottom of a long page.
+  final Widget? header;
+
+  /// The body's scroll, for a caller that swaps what the body shows and has to
+  /// put each page back where the reader left it.
+  final ScrollController? controller;
+
+  /// **Null for a sheet that always hugs its content**, which is every sheet
+  /// but one. A sheet that can grow passes `false`, then `true` when it should
+  /// stand at its full height, and the change animates.
+  ///
+  /// Tall is what keeps a sheet whose body is swapped from jumping on every
+  /// swap: each page would otherwise set a different height, and the panel's
+  /// top edge would move with every step.
+  final bool? tall;
 
   @override
   State<Sheet> createState() => _SheetState();
@@ -214,54 +238,62 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
             // than stretching a column of prose across it.
             child: Measured(
               width: 560,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: maxH),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(R.sheet),
-                    ),
-                    border: p.isDark
-                        ? Border(
-                            top: BorderSide(color: p.rule, width: M.hair),
-                          )
-                        : null,
-                    boxShadow: [
-                      BoxShadow(
-                        color: p.isDark
-                            ? const Color(0xB3000000)
-                            : const Color(0x33171A22),
-                        blurRadius: 40,
-                        offset: const Offset(0, -8),
-                      ),
-                    ],
+              child: _growing(
+                context,
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: maxH,
+                    minHeight: widget.tall ?? false ? maxH : 0,
                   ),
-                  child: Squircle(
-                    radius: R.sheet,
-                    topOnly: true,
-                    child: Column(
-                      key: _panelKey,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _Handle(
-                          onDrag: _drag,
-                          onRelease: _release,
-                          onClose: _close,
-                        ),
-                        Flexible(
-                          child: SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            padding: EdgeInsets.only(
-                              left: M.margin,
-                              right: M.margin,
-                              top: 4,
-                              bottom: bottomRoom(context),
-                            ),
-                            child: widget.child,
-                          ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(R.sheet),
+                      ),
+                      border: p.isDark
+                          ? Border(
+                              top: BorderSide(color: p.rule, width: M.hair),
+                            )
+                          : null,
+                      boxShadow: [
+                        BoxShadow(
+                          color: p.isDark
+                              ? const Color(0xB3000000)
+                              : const Color(0x33171A22),
+                          blurRadius: 40,
+                          offset: const Offset(0, -8),
                         ),
                       ],
+                    ),
+                    child: Squircle(
+                      radius: R.sheet,
+                      topOnly: true,
+                      child: Column(
+                        key: _panelKey,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _Handle(
+                            onDrag: _drag,
+                            onRelease: _release,
+                            onClose: _close,
+                          ),
+                          ?widget.header,
+                          Flexible(
+                            child: SingleChildScrollView(
+                              controller: widget.controller,
+                              physics: const BouncingScrollPhysics(),
+                              padding: EdgeInsets.only(
+                                left: M.margin,
+                                right: M.margin,
+                                top: 4,
+                                bottom: bottomRoom(context),
+                              ),
+                              child: widget.child,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -270,6 +302,22 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
           ),
         ),
       ),
+    );
+  }
+
+  /// The panel, animating its height when [Sheet.tall] changes and only then.
+  ///
+  /// **Not every sheet**, which is why [Sheet.tall] is nullable: an
+  /// `AnimatedSize` would also ease every other change of height a sheet has,
+  /// and the note editor's panel rising with the keyboard must track the
+  /// keyboard, not trail it. Under Reduce Motion the height simply changes.
+  Widget _growing(BuildContext context, Widget panel) {
+    if (widget.tall == null) return panel;
+    return AnimatedSize(
+      duration: reduced(context) ? Duration.zero : D.trail,
+      curve: ease,
+      alignment: Alignment.bottomCenter,
+      child: panel,
     );
   }
 }

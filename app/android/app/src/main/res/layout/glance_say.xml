@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Say widget: one key, and the fastest capture this product has.
+
+  Pressed, it opens the app straight into speaking - the same `SAY` opening
+  the launcher shortcut and the Today widget's first key send (ADR-0076). It
+  never starts the microphone by itself: the sheet opens, and the first press
+  inside it is what listens. A widget is the sort of thing a sleeve brushes.
+
+  No number, no sentence, no state. It is a door, and a door that changed
+  what it said would be a door somebody had to read before using.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="10dp"
+    android:background="@drawable/glance_bg"
+    android:theme="@style/GlanceTheme"
+    android:clickable="true"
+    android:focusable="true"
+    android:contentDescription="@string/shortcut_say_long">
+
+    <!-- A ring around the mark, never a fill: colour here means a learning
+         temperature and nothing else (ADR-0053). -->
+    <ImageView
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:padding="9dp"
+        android:background="@drawable/glance_key_round"
+        android:src="@drawable/ic_listening"
+        android:tint="#ECEDEF"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/glance_say_it"
+        android:textSize="12sp"
+        android:textColor="#ECEDEF"
+        android:importantForAccessibility="no" />
+</LinearLayout>

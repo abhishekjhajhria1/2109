@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Constellation</title>
+    <title>11x</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
@@ -10,19 +10,29 @@
       <!-- The sliver. Present from the first frame so the popup never reflows
            once data arrives — it opens on a keystroke and a jump would be felt. -->
       <canvas id="sliver" class="sky" width="720" height="152" aria-hidden="true"></canvas>
+      <!-- The census as a ruler on the sky's horizon: one tick per concept on
+           the path, lit ones in their temperature (ADR-0054, the phone's
+           Today). The legend under the eyebrow says the same in words. -->
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
 
       <!-- ── Today: what to do now ───────────────────────────────────────── -->
       <section id="today" class="pane on" aria-labelledby="today-title">
-        <div class="pane-head">
-          <h1 id="today-title">Today</h1>
+        <!-- One display voice per screen, and on Today it goes to the finding
+             (ADR-0053): the date and the paths are the eyebrow, and "Today" is
+             said to a screen reader rather than set in the serif beside it. -->
+        <h1 id="today-title" class="sr-only">Today</h1>
+        <div class="eyebrow">
           <span class="label" id="today-date"></span>
+          <span class="label" id="today-paths"></span>
         </div>
 
-        <p class="headline" id="headline">&nbsp;</p>
-
         <div class="census" id="census-group" hidden>
-          <div class="census-bar" id="census-bar"></div>
           <ul class="legend" id="census-legend"></ul>
+        </div>
+
+        <div class="lead">
+          <p class="headline" id="headline">&nbsp;</p>
+          <p class="headline-sub" id="headline-sub" hidden></p>
         </div>
 
         <!-- Skeleton rows mirror the real geometry — tile, two lines — so the

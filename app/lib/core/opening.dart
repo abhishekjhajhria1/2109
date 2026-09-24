@@ -41,7 +41,11 @@ enum Opening {
   /// **A tile does not start the microphone.** A control that began recording
   /// from the lock screen, with no chance to see what it was about to do, is
   /// the kind of surprise this product refuses to be capable of.
-  capture;
+  capture,
+
+  /// The Atlas — what the *Sky* widget opens (ADR-0078). A picture of the map
+  /// on the home screen, tapped, should land on the map.
+  map;
 
   /// From the wire word, or null for anything unrecognised. A newer launcher
   /// shortcut arriving at an older build lands here rather than crashing.
@@ -50,6 +54,7 @@ enum Opening {
     'room' => Opening.room,
     'write' => Opening.write,
     'capture' => Opening.capture,
+    'map' => Opening.map,
     _ => null,
   };
 }

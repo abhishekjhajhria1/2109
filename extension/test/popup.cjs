@@ -394,18 +394,27 @@ for (const name of ["KIND_GLYPHS", "GLYPHS", "SVG_NS", "plural"]) {
   page.sandbox.renderToday(REPLIES.today);
   const said = page.byId.get("headline").text();
   check("today writes a headline", said.trim().length > 0, said);
-  check("about what is actually waiting", said.includes("2 things waiting"), said);
 
-  // **Worth knowing, and not a failure here.** The popup composes this
-  // sentence from the counts rather than using `today.headline`, which the
-  // phone does use. One question, two answers, is what I-9 exists to stop -
-  // but it is a pre-existing design decision and changing it belongs in its
-  // own change, not in the harness that noticed it.
+  // **The core's sentence, as the phone reads it** (I-9). Until 24 Sep 2026
+  // the popup composed its own from the counts ("2 things waiting") while the
+  // phone used `today.headline`, and this harness said so in a comment.
   check(
-    "the core also sent one, which this does not use",
-    REPLIES.today.headline === "Nothing due." && !said.includes("Nothing due"),
+    "and it is the one the core sent, not one composed from the counts",
+    said.trim() === REPLIES.today.headline && !said.includes("things waiting"),
     said,
   );
+  check("with nothing under it when there is no finding", page.byId.get("headline-sub").hidden === true);
+
+  // Where the core found a missing foundation, that leads - in the phone's
+  // words, with the core's names.
+  page.sandbox.renderToday(REPLIES.today, [
+    { card: "c1", concept: "quant/arithmetic/fractions", lapses: 3,
+      missing_prerequisites: ["quant/arithmetic/integers"], verdict: "missing_foundation" },
+  ]);
+  const diagnosed = page.byId.get("headline").text();
+  check("a missing foundation leads Today", diagnosed.startsWith("You keep missing "), diagnosed);
+  check("and says what it stands on",
+    page.byId.get("headline-sub").text().includes("something you have not learned yet"));
 }
 
 // ---- what arrived, and turning the rest on (ADR-0071) ----

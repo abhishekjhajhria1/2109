@@ -63,3 +63,6 @@ db/.env
 # workflow. Committing it would be a third copy of the syllabus kept in step
 # by hand - see ADR-0082.
 site/content/
+
+# Wrangler's local cache, made by a deploy or a dry run of connect/ (ADR-0089).
+.wrangler/

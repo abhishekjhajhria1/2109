@@ -29,6 +29,7 @@ import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/territory.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/core/view.dart';
 import 'package:constellation/screens/arrival.dart';
 import 'package:constellation/screens/atlas.dart';
@@ -36,11 +37,14 @@ import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
 import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/you.dart';
+import 'package:constellation/sheets/concept.dart';
+import 'package:constellation/sheets/connect.dart';
 import 'package:constellation/sheets/note.dart';
 import 'package:constellation/sheets/notes.dart';
 import 'package:constellation/sheets/roadmaps.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
+import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,7 +145,7 @@ void main() {
         '"said":"Fractions keeps coming back right, and slowly. '
         'That is the one these exams punish hardest.",'
         '"notice":"known_but_slow",'
-        '"plan":[{"kind":"review","said":"Review 10 cards - about 5 minutes.",'
+        '"plan":[{"kind":"review","said":"Review 10 cards — about 5 minutes.",'
         '"minutes":5,"capture":null,"url":null,"concept":null},'
         '{"kind":"wander","said":"Or just look at how ratio and proportion '
         'works. No reason needed.","minutes":4,"capture":null,"url":null,'
@@ -184,7 +188,11 @@ void main() {
             scale: scale,
             name: 'today',
             child: Shell(
-              destinations: const [Dest.today, Dest.path, Dest.you],
+              // **The bar the app ships**, from the app's own rule. This said
+              // `[today, path, you]` until 23 Sep 2026 - a bar the app never
+              // draws - so four labels on a 360pt phone at 200% had never been
+              // photographed.
+              destinations: barFor(chosen: true, arriving: false),
               build: (BuildContext context, Dest dest) => Today(
                 view: view,
                 onOpenMap: () {},
@@ -258,7 +266,7 @@ void main() {
         scale: scale,
         name: 'today-day-one',
         child: Shell(
-          destinations: const [Dest.today, Dest.path, Dest.you],
+          destinations: barFor(chosen: true, arriving: false),
           build: (BuildContext context, Dest dest) => Today(
             view: view,
             onOpenMap: () {},
@@ -477,6 +485,108 @@ void main() {
     }
   });
 
+  testWidgets('trail', (WidgetTester tester) async {
+    // **Three concepts deep, driven there rather than built there** (ADR-0088).
+    // The trail across the top is the one part of the sheet that has to hold a
+    // row of names beside a chevron at 200% on a 360pt phone, and a trail that
+    // cannot be read is the clumsiness this replaced, drawn more neatly. Shot
+    // through the real shell so the scrim and the panel are the app's own.
+    final Map<String, dynamic> trail = _fixture('trail.json');
+    ({String? concept, String? workings}) read(String id) {
+      final Object? c = (trail['concept'] as Map<String, dynamic>)[id];
+      final Object? w = (trail['workings'] as Map<String, dynamic>)[id];
+      return (
+        concept: c == null ? null : jsonEncode(c),
+        workings: w == null ? null : jsonEncode(w),
+      );
+    }
+
+    final CoreView view = _weekView(weekIn);
+    for (final Phone phone in phones) {
+      for (final bool dark in [false, true]) {
+        for (final double scale in scales) {
+          late BuildContext inner;
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: scale,
+            name: 'trail',
+            child: Shell(
+              destinations: const <Dest>[Dest.today],
+              build: (BuildContext context, Dest _) {
+                inner = context;
+                return const SizedBox.expand();
+              },
+            ),
+            drive: (WidgetTester tester) async {
+              ShellScope.of(inner).pushSheet(
+                (BuildContext _) => ConceptTrail(
+                  start: 'quant/arithmetic/integers',
+                  view: view,
+                  read: read,
+                ),
+              );
+              await tester.pumpAndSettle();
+              for (final String name in [
+                'Factors and multiples',
+                'Prime numbers',
+              ]) {
+                final Finder row = find.text(name).last;
+                await tester.ensureVisible(row);
+                await tester.pumpAndSettle();
+                await tester.tap(row);
+                await tester.pumpAndSettle();
+              }
+            },
+          );
+        }
+      }
+    }
+  });
+
+  testWidgets('connector', (WidgetTester tester) async {
+    // **On, with its address** (ADR-0089). An address is one unbroken word of
+    // a hundred-odd characters, and at 200% on a 360pt phone it has to wrap
+    // inside the sheet rather than run off it. In the real sheet, over the real
+    // shell, for the same reason as the trail.
+    const String address =
+        'https://11x-connect.jhajhria2112.workers.dev/mcp/studied/'
+        '3c9e0a51f2d84b7766c1e8a03d95f4b2e71c06a8d4f3b95e2a17c8d06e4f9b31';
+    for (final Phone phone in phones) {
+      for (final bool dark in [false, true]) {
+        for (final double scale in scales) {
+          late BuildContext inner;
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: scale,
+            name: 'connector',
+            child: Shell(
+              destinations: const <Dest>[Dest.today],
+              build: (BuildContext context, Dest _) {
+                inner = context;
+                return const SizedBox.expand();
+              },
+            ),
+            drive: (WidgetTester tester) async {
+              showSheet(
+                inner,
+                (BuildContext _) => const ConnectorSheet(
+                  connector: 'studied',
+                  open: true,
+                  address: address,
+                ),
+              );
+              await tester.pumpAndSettle();
+            },
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('path', (WidgetTester tester) async {
     // **The full matrix, because Path is laid out rather than listed.** Nodes
     // are placed on a curve and their labels take whatever is left; at 200% on
@@ -680,7 +790,7 @@ void main() {
         scale: 1.0,
         name: 'today-two',
         child: Shell(
-          destinations: const [Dest.today, Dest.path, Dest.you],
+          destinations: barFor(chosen: true, arriving: false),
           build: (BuildContext context, Dest dest) => Today(
             view: two,
             onOpenMap: () {},

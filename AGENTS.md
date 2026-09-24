@@ -51,7 +51,7 @@ that were already made.
 **Verifying app work:** the whole sweep is in the `ship-check` skill and it is
 longer than these three - read it rather than this paragraph. In short:
 `flutter analyze`, then `flutter test` (assertions), then
-`flutter test test/shots/shots.dart` (the camera - 122 golden screenshots at two
+`flutter test test/shots/shots.dart` (the camera - 146 golden screenshots at two
 device widths, both themes, three type sizes). The camera is deliberately not
 collected by `flutter test`; a camera has no business failing the suite.
 
@@ -125,11 +125,13 @@ actually finished.
    core instead — three surfaces consume that core and they must agree.
 4. **Nothing is captured without an explicit user action.** See `DECISIONS.md`.
    This is a trust commitment, not a preference. Consent to use any signal is
-   itself an op — `WatchingAllowed`, `ObservingAllowed`, `CatchingAllowed` — so
+   itself an op — `WatchingAllowed`, `ObservingAllowed`, `CatchingAllowed`,
+   `ConnectorAllowed` — so
    that it defaults to off, can be withdrawn, and is auditable a year later. A
    manifest permission means the API *can* be called; only the op means the user
    agreed it *should* be. Never read a signal without checking the core's
-   answer: `Companion::may_watch`, `Shape::may_catch`. See ADR-0015.
+   answer: `Companion::may_watch`, `Shape::may_catch`, `Shape::may_connect`.
+   See ADR-0015.
 
    **The one place this is nearly broken, and is not**: since ADR-0080 the app
    may *notice* a screenshot taken anywhere on the phone, and offer it. Rule 4
@@ -139,6 +141,11 @@ actually finished.
    tap, for any reason, **that breaks this rule** and needs its own ADR saying
    so out loud. Read ADR-0080 §1 before touching `Noticing.kt` or
    `core/catching.dart`.
+
+   **Since ADR-0083 (23 Sep 2026) the screenshot watcher is gone from
+   Android**: a screenshot arrives only by share, as a message does, and
+   `Noticing.kt` no longer exists. What the paragraph above says about reading
+   before a tap still governs the clipboard, the one source still caught.
 5. **A schema change requires an ADR.** No exceptions. See below.
 
 ## When you make a decision

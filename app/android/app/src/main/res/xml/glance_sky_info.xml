@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Sky widget (ADR-0078). Like the Today widget, updatePeriodMillis is 0:
+  the app pushes a new picture when the sky changes (`Glance.sky` in Dart), and
+  the launcher has nothing to fetch on a schedule. 4x2 by default because the
+  picture is 2:1; it crops from the middle, where the path sits, at any size.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/glance_sky"
+    android:previewLayout="@layout/glance_sky"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="60dp"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/glance_sky_description"
+    android:updatePeriodMillis="0" />

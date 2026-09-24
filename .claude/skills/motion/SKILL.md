@@ -57,6 +57,7 @@ Every duration in the app. If a moment is not on this list, it does not animate.
 | A feature arrives — rises 6pt, once ever; whisper 80ms later | 340 | appears |
 | Whisper dismissed — height collapses, content rises to meet it | 200 | removed |
 | Push a sheet — page behind to 0.92, interruptible | 300–400 | cross-fade |
+| Step along a concept trail — fade-through, 16pt along the travel; the sheet grows to full height once, on the first step (ADR-0088) | 300 (out 100) | fade, no travel |
 | Map style change — staggered 0.4ms/star by distance | 520 | 140 cross-fade |
 | Census changes — flex-grow | 320 | snaps |
 | Session close — moved stars ignite 90ms apart | ~700 | all lit at once |

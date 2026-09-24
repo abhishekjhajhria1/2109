@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Sky widget's ground in light: the app's own `ground` (#F0F1F2), under
+     a picture painted on the same colour, so the edges of the picture never
+     show. The night twin is in drawable-night. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#F0F1F2" />
+    <corners android:radius="20dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#14000000" />
+</shape>

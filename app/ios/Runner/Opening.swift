@@ -40,6 +40,12 @@ final class Opening {
   static let room = "room"
   static let write = "write"
   static let capture = "capture"
+  /// The Sky widget, tapped: the Atlas (ADR-0078).
+  static let map = "map"
+
+  /// Every word this build understands, in one place so the three checks
+  /// below cannot disagree about it.
+  static let known = [say, room, write, capture, map]
 
   /// The quick action types, as they appear in `Info.plist`. Prefixed because
   /// iOS puts every app's types in one namespace.
@@ -61,7 +67,7 @@ final class Opening {
   func arrived(type: String) -> Bool {
     guard type.hasPrefix(Opening.prefix) else { return false }
     let what = String(type.dropFirst(Opening.prefix.count))
-    guard [Opening.say, Opening.room, Opening.write, Opening.capture].contains(what) else {
+    guard Opening.known.contains(what) else {
       // A newer shortcut reaching an older build. Ignored rather than guessed
       // at: opening the wrong kind of capture is worse than opening none.
       return false
@@ -90,8 +96,7 @@ final class Opening {
           let what = store.string(forKey: "glance.opening")
     else { return nil }
     store.removeObject(forKey: "glance.opening")
-    return [Opening.say, Opening.room, Opening.write, Opening.capture].contains(what)
-      ? what : nil
+    return Opening.known.contains(what) ? what : nil
   }
 
   func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {

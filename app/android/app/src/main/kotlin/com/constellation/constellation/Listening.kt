@@ -100,7 +100,20 @@ class Listening : Service() {
         // background; from Android 14 an untyped service that touches the
         // microphone is stopped by the platform. minSdk is 33, so there is no
         // older path to keep (ADR-0075).
-        startForeground(NOTICE, build(doing), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        //
+        // **And it can be refused.** From Android 12 a foreground service
+        // started at the wrong moment throws, and from 14 one claiming the
+        // microphone without the grant throws too. Either way the answer is
+        // the same: no claim, no notice, stop - never a crash from inside
+        // `onStartCommand`, which is exactly where the 21 Sep brick died
+        // (ADR-0084). The recorder then gets the silence it would have got
+        // without a service, and says so.
+        try {
+            startForeground(NOTICE, build(doing), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        } catch (refused: Throwable) {
+            android.util.Log.e("11x", "the microphone claim was refused", refused)
+            stopSelf()
+        }
 
         // Not sticky: if the system kills this, the take is gone with the
         // process and restarting the service would put a notice on screen for a

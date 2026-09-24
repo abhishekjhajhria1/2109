@@ -120,6 +120,13 @@ test, and each has cost something to hold.
   without a recorded grant, and records nothing without a tap* — which is
   weaker than what this line used to promise, and is the price of the feature.
   Anything that reads a caught item before the tap breaks the rule outright.
+
+  **Superseded on Android, 23 Sep 2026 (ADR-0083):** the screenshot watcher
+  is gone. A screenshot reaches 11x only because the reader shared it, as a
+  message is shared - *Keep in 11x* sits in the share sheet's first row -
+  because Play grants the all-photos permission to photo-core apps only. The
+  only whole-phone reach left is the clipboard, read when the reader opens the
+  app. The iOS half is an extension whose target is not made yet.
 - **No signal read without a recorded grant.** Consent is itself an op
   (`WatchingAllowed`, `ObservingAllowed`, `AdaptingAllowed`, `CatchingAllowed`),
   so it defaults to off, can be withdrawn, and is auditable a year later. **Per
@@ -917,12 +924,26 @@ row says *when online*; the next launch fetches it.
 
 There is no database any more: `tools/build-content-site.cjs` computes the
 four answers `updates.dart` used to ask PostgREST for and writes them as
-static files, which the `pages` workflow publishes. No account, no key, no
-region, nothing that pauses when idle. Tested against a real HTTP server on
-the loopback address (7 checks), and the generator is checked in the sweep and
-in CI. **Never fetched from the published site by a phone** — the workflow has
-not run against this change, and no build has yet carried a
-`BRAIN_CONTENT_URL`.
+static files, which a Cloudflare Worker called `11x` builds and serves on every
+push to `master` (`https://11x.jhajhria2112.workers.dev/content`). No account,
+no key, no region, nothing that pauses when idle. Tested against a real HTTP
+server on the loopback address, and the generator is checked in the sweep and
+in CI. **Fetched from the live host by a release build on 24 Sep 2026**, on the
+x86_64 emulator from a clean install: the picker listed 51 roadmaps, and
+following one landed only that path's bundles in `files/content/`.
+
+**A refresh keeps what is held current and never widens it** (24 Sep 2026).
+`fetchContent` used to take every bundle `index.json` listed, so the first
+launch with a network pulled the whole library and the next one loaded all of
+it: ADR-0055's *a phone downloads only what its reader follows*, quietly undone.
+It now refreshes only the bundles the phone holds plus the APK's seed, and
+`view.dart` re-asks each followed path, so a prerequisite that moves into
+another bundle still arrives. Pinned in `updates_test.dart` and
+`content_site_test.dart`. **The live host runs the committed generator**, so
+until the working-copy one is pushed, four paths are served a different set:
+`frontend` and `devops` miss `curious.json` and `study.json` (prerequisites
+written in those files), and `information` and `sharp-edges` pull a
+`tech-roles.json` they no longer need.
 
 ### Review (ADR-0042)
 
@@ -1477,6 +1498,7 @@ Under Reduce Motion the rule is **keep the state change, drop the travel**, not
 | Voice concept matches | 240ms |
 | Switch destination — **cross-fade only** | 140ms |
 | Push a sheet (page behind to 0.92, interruptible) | 300–400ms |
+| Step along a concept trail (fade-through, 16pt along the travel; the sheet grows once, on the first step; ADR-0088) | 300ms, out in 100 |
 | Toast (rises 10pt, holds 2.4s) | 160ms |
 
 Destinations cross-fade because they are four peers; a slide between siblings
@@ -1945,7 +1967,49 @@ Do not settle these by assuming an answer.
 - **Who builds the Concept DAG** — curated by us, AI-generated then reviewed, or
   crowd-sourced? Leaning: AI-generated from official syllabi, human-reviewed.
 - **Who writes the flashcards** — user, AI, or AI-drafts-user-edits?
-- **The name.** Working name: Constellation.
+- **The name.** Working name: Constellation. *(Settled 21 Sep 2026: the
+  product is **11x**; the code keeps `constellation` as its identifier.)*
+- **Three proposals written 23 Sep 2026, awaiting the owner:** the first
+  session walks the prerequisite graph and a recalled concept vouches for what
+  it stands on (ADR-0085); every word in one catalogue in the core with the
+  language passed in like the clock, for Japanese and Korean first (ADR-0086);
+  and a visual pass of paper, ink and the 11x seal, every effect bound to a
+  moment the reader caused (ADR-0087), which is shown as a prototype before any
+  code. Decided and built the same day: ADR-0083 (screenshots by share; Android
+  built, iOS extension written) and ADR-0084 (a crash is contained once and
+  never repeated). Also built that day: two more home-screen widgets, *Sky*
+  and *Say it*, on both platforms (the iOS ones as sources in the widget
+  target that is still to be made).
+- **The extension, brought level with the phone (23-24 Sep 2026).** A new camera
+  (`extension/test/camera.cjs`) found that grading in the popup had never counted
+  for a syllabus card - the worker wrote a review every projection drops - and
+  that the toolbar showed an unread count the product refuses. Both are fixed,
+  with tests. The popup is now on the phone's instrument pass: a ledger, the
+  core's own headline or diagnosis, names from the core (a new WASM `titles`),
+  the whole followed path as the sky, the phone's words and its three typefaces.
+  **Still open, and the owner's call:** the extension asks for `<all_urls>`,
+  which ADR-0079's on-by-default page button needs and which puts Chrome's
+  broadest install warning in front of every reader.
+- **Connectors for AI apps (ADR-0089, built 24-25 Sep 2026).** Two switches on
+  You - *What you studied* and *Your notes* - each its own `ConnectorAllowed`
+  grant (schema 11). Turning one on makes an address on the phone that the
+  reader pastes into Claude (or ChatGPT, Gemini's CLI, anything MCP); their
+  assistant then reads a copy the phone publishes on each launch, sealed so the
+  host cannot read it (`crates/link/src/lend.rs`). Studied lends names and
+  standings and **never the syllabus text** (I-58, searched over every bundle);
+  Notes lends notes as typed and saved pages by title only. The host is
+  `connect/`, a Cloudflare Worker running the extension's WASM core. **Not
+  deployed**: `node connect/stand-up.cjs` needs the owner's Cloudflare login,
+  and the app shows the rows only when built with `BRAIN_CONNECT_URL`. Grok
+  joined the own-key providers. **Still owed before a store listing:** the
+  privacy policy and Play's data-safety form must say a sealed copy goes to our
+  server when a connector is on.
+- **Diving deeper is one sheet (ADR-0088, built 24 Sep 2026).** A concept opened
+  from inside a concept sheet replaces the page and joins a trail across the
+  top, instead of stacking another sheet and another scrim. Back steps out one
+  concept at a time; one tap behind the panel leaves from any depth. Checked on
+  the emulator three deep. **No swipe-back inside the sheet yet** - iOS will
+  want one.
 
 ### Technical
 

@@ -16,3 +16,16 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# The phone libraries: `libbrain.so` for both Android ABIs and the iOS static
+# archives (ADR-0084). Everything `release` does, except that a panic unwinds,
+# so the `catch_unwind` around every export in `crates/ffi` actually catches it
+# and poisons the handle instead of taking the app down with it.
+#
+# `release` keeps `abort` because the WASM bundle is built with it, and abort
+# is what keeps that bundle small. Build a phone library with `--release` by
+# mistake and it will load, pass every test, and abort on the first panic -
+# which is why `tools/core-freshness.cjs` reads the profile out of the stamp.
+[profile.mobile]
+inherits = "release"
+panic = "unwind"

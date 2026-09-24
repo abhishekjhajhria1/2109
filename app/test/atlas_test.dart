@@ -31,6 +31,7 @@ import 'package:constellation/core/view.dart';
 import 'package:constellation/design/cartography.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/design/type.dart';
 import 'package:constellation/screens/atlas.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:flutter/widgets.dart';
@@ -384,6 +385,74 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'at 200% on the narrow phone the lens switch steps below the title',
+    (WidgetTester tester) async {
+      // The defect found 22 Sep 2026 and left as a design call: *Atlas* wrapped
+      // to three lines and TERRAIN · STARS drew across the second. The call is
+      // that the title keeps its size and the switch takes its own line.
+      tester.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+          child: _mount(Palette.light, Atlas(view: _view(_territory()))),
+        ),
+      );
+      await tester.pump();
+
+      final Rect title = tester.getRect(find.text('Atlas'));
+      final Rect lenses = tester.getRect(
+        find.bySemanticsLabel('Showing terrain. Switch to stars'),
+      );
+      expect(
+        title.overlaps(lenses),
+        isFalse,
+        reason: 'the switch is drawn across the title: $title vs $lenses',
+      );
+      expect(lenses.top, greaterThanOrEqualTo(title.bottom - 1));
+      // And the word is one word again, not three lines of it.
+      expect(
+        title.height,
+        lessThan(
+          Typo.hero(tester.element(find.text('Atlas'))).fontSize! * 2 * 2,
+        ),
+        reason: '*Atlas* wrapped: ${title.height}',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('at ordinary size the title and the switch still share a line', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _mount(Palette.light, Atlas(view: _view(_territory()))),
+    );
+    await tester.pump();
+
+    final Rect title = tester.getRect(find.text('Atlas'));
+    final Rect lenses = tester.getRect(
+      find.bySemanticsLabel('Showing terrain. Switch to stars'),
+    );
+    expect(
+      lenses.top,
+      lessThan(title.bottom),
+      reason: 'the switch left the title line',
+    );
+    // The title fills its `Expanded`, so its box ends exactly where the switch
+    // begins.
+    expect(lenses.left, greaterThanOrEqualTo(title.right));
   });
 
   testWidgets('switching to the stars keeps drawing', (

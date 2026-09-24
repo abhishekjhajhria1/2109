@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 10;
+const int expectedSchema = 11;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -382,6 +382,20 @@ class BrainError implements Exception {
 
   @override
   String toString() => 'BrainError($call): $message';
+}
+
+/// The core caught a panic, and this handle will answer nothing again
+/// (ADR-0084).
+///
+/// **Not a refusal — a stop.** A panic can halt half way through folding an op,
+/// so what the handle holds in memory cannot be trusted afterwards; the log on
+/// disk can. The only repair is to close this [Brain] and open a new one over
+/// the same file, which `CoreHost` does when it sees this.
+class BrainPoisoned extends BrainError {
+  const BrainPoisoned(super.call, super.message);
+
+  @override
+  String toString() => 'BrainPoisoned($call): $message';
 }
 
 /// The core, open on a file.
@@ -1005,16 +1019,15 @@ class Brain {
       append(
         _take(
           'brain_catching_allowed_op',
-          _lib
-              .lookupFunction<_NamedGrantC, _NamedGrantD>(
-                'brain_catching_allowed_op',
-              )(
-                _handle,
-                opId,
-                at.millisecondsSinceEpoch.toDouble(),
-                which,
-                granted,
-              ),
+          _lib.lookupFunction<_NamedGrantC, _NamedGrantD>(
+            'brain_catching_allowed_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            which,
+            granted,
+          ),
         ),
       );
     } finally {
@@ -1030,6 +1043,55 @@ class Brain {
   /// iterates them and asks no questions. There is no list of what you cannot
   /// have, so the surface cannot draw one by mistake.
   String composition() => _plain('brain_composition');
+
+  /// Which connectors are open (ADR-0089), as JSON: `{studied, notes}`.
+  String connectors() => _plain('brain_connectors');
+
+  /// Opens, or closes, one connector: `studied` or `notes`.
+  ///
+  /// **Per connector, and never both at once.** What somebody studied and what
+  /// they wrote are different disclosures, so saying yes to one must never say
+  /// yes to the other. The same shape as [allowCatching].
+  void allowConnector(String connector, bool granted, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> which = connector.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_connector_allowed_op',
+          _lib.lookupFunction<_NamedGrantC, _NamedGrantD>(
+            'brain_connector_allowed_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            which,
+            granted,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(which);
+    }
+  }
+
+  /// What a connected AI app may read about what was studied, as JSON, or the
+  /// literal `null` while that connector is closed. Built by the core and
+  /// nowhere else (`connect.rs`): names and standings, never the syllabus.
+  String studied(DateTime now) => _at('brain_studied', now);
+
+  /// What a connected AI app may read of what was written and saved, as JSON,
+  /// or `null` while that connector is closed.
+  String written(DateTime now) => _at('brain_written', now);
+
+  /// Where a connector's copy is filed, from its secret: `{slot}`.
+  String lendSlot(String secretHex) => _withText('brain_lend_slot', secretHex);
+
+  /// Seals a connector's copy for its slot: `{slot, body}`. [nonceHex] must be
+  /// 24 fresh random bytes every time.
+  String lendSeal(String secretHex, String nonceHex, String copy) =>
+      _threeText('brain_lend_seal', secretHex, nonceHex, copy);
 
   /// Records the bands the reader wants on Today, in draw order.
   ///
@@ -1356,6 +1418,15 @@ class Brain {
   }
 
   /// Releases the handle. After this the object is unusable.
+  /// Whether a caught panic has stopped this handle (ADR-0084).
+  ///
+  /// True means every further call fails and the handle must be replaced —
+  /// see [BrainPoisoned]. A closed handle reads as not poisoned, because it is
+  /// not answering anything to be wrong about.
+  bool get poisoned =>
+      _handle != nullptr &&
+      _lib.lookupFunction<_AskC, _AskD>('brain_poisoned')(_handle);
+
   void close() {
     if (_handle == nullptr) return;
     _lib.lookupFunction<_FreeC, _FreeD>('brain_free')(_handle);
@@ -1526,7 +1597,13 @@ class Brain {
   /// **The only place a `char*` from the boundary is read**, which is what makes
   /// rule 1 checkable by reading one function instead of forty.
   String _take(String call, Pointer<Utf8> result) {
-    if (result == nullptr) throw BrainError(call, _lastError());
+    if (result == nullptr) {
+      // Asked only on failure, so a healthy call costs nothing extra. A
+      // poisoned handle is a different kind of null from a refused op: one is
+      // "not that", the other is "not anything, ever again".
+      if (poisoned) throw BrainPoisoned(call, _lastError());
+      throw BrainError(call, _lastError());
+    }
     try {
       return result.toDartString();
     } finally {

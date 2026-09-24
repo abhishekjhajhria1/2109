@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Sky widget (ADR-0078): the reader's own sky, and nothing else.
+
+  A picture the app painted with the same painter Today uses, one for each
+  theme, so the launcher can switch between them without the app running
+  (`Glance.drawSky`). It claims what the map claims - a star lit at the
+  temperature the core answered, a ring for everything on the path not yet
+  learned - and no number, no name and no count, per the table in glance.dart.
+
+  The one line of text is the empty state: before the app has painted a sky,
+  or once the picture is a week old, which is long enough for stars to have
+  cooled that the picture would be describing somebody who is not there.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/glance_sky_bg"
+    android:theme="@style/GlanceTheme">
+
+    <ImageView
+        android:id="@+id/glance_sky_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:contentDescription="@string/glance_sky_described" />
+
+    <TextView
+        android:id="@+id/glance_sky_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:padding="12dp"
+        android:text="@string/glance_sky_empty"
+        android:textSize="12sp"
+        android:textColor="@color/glance_faint"
+        android:visibility="gone" />
+</FrameLayout>

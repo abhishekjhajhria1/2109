@@ -6,7 +6,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
+import android.view.View
 import android.widget.RemoteViews
+import java.io.File
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
@@ -46,7 +51,7 @@ import io.flutter.plugin.common.MethodChannel
 class Glance {
 
     companion object {
-        private const val STORE = "constellation.glance"
+        internal const val STORE = "constellation.glance"
 
         private const val HEADLINE = "headline"
         private const val DUE = "due"
@@ -63,6 +68,23 @@ class Glance {
          * its name and nothing else, which is honest and takes no space.
          */
         private const val STALE_MS = 24L * 60 * 60 * 1000
+
+        /** When the Sky widget's pictures were painted. */
+        internal const val SKY_AT = "sky.at"
+
+        /**
+         * How old a sky may be before the widget stops showing it.
+         *
+         * A week, not a day: a sky carries no number to be wrong, and stars
+         * cool over days rather than overnight. But a reader who has not opened
+         * the app for a week has stars that have faded since, and a picture
+         * still showing them lit would be describing somebody who is not there.
+         */
+        internal const val SKY_STALE_MS = 7L * 24 * 60 * 60 * 1000
+
+        /** The two pictures, one per theme, in the app's private files. */
+        internal fun skyFile(context: Context, night: Boolean): File =
+            File(context.filesDir, if (night) "glance/sky-dark.png" else "glance/sky-light.png")
     }
 
     fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
@@ -79,7 +101,41 @@ class Glance {
                 result.success(true)
             }
 
+            // Whether anybody has placed a Sky widget. Asked before the app
+            // paints two pictures, so a reader who never placed one never pays
+            // for them.
+            "wantsSky" -> result.success(
+                AppWidgetManager.getInstance(context)
+                    .getAppWidgetIds(ComponentName(context, Sky::class.java))
+                    .isNotEmpty(),
+            )
+
+            "sky" -> {
+                val light = call.argument<ByteArray>("light")
+                val dark = call.argument<ByteArray>("dark")
+                if (light == null || dark == null) {
+                    result.error("no-sky", "both pictures are needed", null)
+                    return
+                }
+                writeSky(context, light, dark, (call.argument<Number>(AT) ?: 0L).toLong())
+                result.success(true)
+            }
+
             else -> result.notImplemented()
+        }
+    }
+
+    /** Keeps the two pictures, then redraws every placed Sky widget. */
+    private fun writeSky(context: Context, light: ByteArray, dark: ByteArray, at: Long) {
+        skyFile(context, night = false).apply { parentFile?.mkdirs() }.writeBytes(light)
+        skyFile(context, night = true).writeBytes(dark)
+        context.getSharedPreferences(STORE, Context.MODE_PRIVATE).edit()
+            .putLong(SKY_AT, at)
+            .apply()
+
+        val manager = AppWidgetManager.getInstance(context)
+        for (id in manager.getAppWidgetIds(ComponentName(context, Sky::class.java))) {
+            drawSky(context, manager, id)
         }
     }
 
@@ -117,9 +173,106 @@ class Glance {
             manager: AppWidgetManager,
             ids: IntArray,
         ) {
-            for (id in ids) draw(context, manager, id)
+            // The launcher calls this in the app's process. A widget that
+            // cannot draw keeps its last picture; a throw here would take the
+            // whole app down from somebody's home screen (ADR-0084).
+            for (id in ids) {
+                try {
+                    draw(context, manager, id)
+                } catch (thrown: Throwable) {
+                    android.util.Log.e("11x", "widget $id was not redrawn", thrown)
+                }
+            }
         }
     }
+
+    /** The Sky widget: the reader's own sky, drawn from the pictures the app left. */
+    class Sky : AppWidgetProvider() {
+        override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            for (id in ids) {
+                try {
+                    drawSky(context, manager, id)
+                } catch (thrown: Throwable) {
+                    android.util.Log.e("11x", "sky widget $id was not redrawn", thrown)
+                }
+            }
+        }
+    }
+
+    /** The Say widget: one key, opening the app straight into speaking. */
+    class Say : AppWidgetProvider() {
+        override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            for (id in ids) {
+                try {
+                    val views = RemoteViews(context.packageName, R.layout.glance_say)
+                    views.setOnClickPendingIntent(android.R.id.background, opening(context, "SAY", 5))
+                    manager.updateAppWidget(id, views)
+                } catch (thrown: Throwable) {
+                    android.util.Log.e("11x", "say widget $id was not drawn", thrown)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One Sky widget, from the two pictures the app left.
+ *
+ * **Both themes travel in one set of views** (`setIcon` with a day and a night
+ * icon, Android 12 and up), so when the phone switches to dark at sunset the
+ * launcher swaps the picture itself - the app is usually not running to repaint
+ * it, and a light sky on a dark home screen is a lamp left on.
+ *
+ * **Sampled down and stored as RGB_565 before it crosses to the launcher.**
+ * A widget's views travel in a binder transaction, and binder refuses anything
+ * over about a megabyte: two full-size ARGB pictures are well past it, and the
+ * failure is a widget that silently never updates. The picture has no
+ * transparency - the app paints its own ground - so 565 loses nothing a phone
+ * screen shows at this size.
+ */
+private fun drawSky(context: Context, manager: AppWidgetManager, id: Int) {
+    val views = RemoteViews(context.packageName, R.layout.glance_sky)
+    val held = context.getSharedPreferences(Glance.STORE, Context.MODE_PRIVATE)
+    val at = held.getLong(Glance.SKY_AT, 0L)
+    val fresh = at > 0 && System.currentTimeMillis() - at < Glance.SKY_STALE_MS
+
+    val light = if (fresh) sampled(Glance.skyFile(context, night = false)) else null
+    val dark = if (fresh) sampled(Glance.skyFile(context, night = true)) else null
+
+    if (light != null && dark != null) {
+        views.setIcon(
+            R.id.glance_sky_image,
+            "setImageIcon",
+            Icon.createWithBitmap(light),
+            Icon.createWithBitmap(dark),
+        )
+        views.setViewVisibility(R.id.glance_sky_image, View.VISIBLE)
+        views.setViewVisibility(R.id.glance_sky_empty, View.GONE)
+    } else {
+        views.setViewVisibility(R.id.glance_sky_image, View.GONE)
+        views.setViewVisibility(R.id.glance_sky_empty, View.VISIBLE)
+    }
+
+    // A picture of the map, tapped, lands on the map (the `map` opening).
+    views.setOnClickPendingIntent(android.R.id.background, opening(context, "MAP", 4))
+    manager.updateAppWidget(id, views)
+}
+
+/** A picture at most 540 pixels wide, in RGB_565, or null if there is none. */
+private fun sampled(file: File): Bitmap? {
+    if (!file.exists()) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    if (bounds.outWidth <= 0) return null
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= 540) sample *= 2
+    return BitmapFactory.decodeFile(
+        file.path,
+        BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        },
+    )
 }
 
 /** A tap that opens the app, doing [what] — or nothing in particular. */

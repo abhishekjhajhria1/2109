@@ -121,6 +121,9 @@ class Today extends StatelessWidget {
                       // lead would have an app that never says the thing it
                       // exists to say, and one who could hide the key would
                       // have an app with no door. ADR-0081 section 2.
+                      // Only on a launch that started safe (ADR-0084) —
+                      // absent every other day, which is nearly all of them.
+                      const _Safe(),
                       _Legend(census: today.census),
                       const SizedBox(height: 22),
                       // **The one display voice on the screen.** Which sentence
@@ -641,6 +644,42 @@ class _Hero extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The one line a safe start owes the reader (ADR-0084).
+///
+/// Two launches in a row died early, so this one started nothing a grant
+/// would start. Said plainly, above everything, with the way back as the whole
+/// row — and **absent** on every launch that did not start safe, rather than a
+/// reassuring line on the other days, because a notice that is always there
+/// is a notice nobody reads the day it matters.
+///
+/// Reads the host directly rather than the snapshot: starting safe is a fact
+/// about this process, not about the reader, so it does not belong in the
+/// core's answers.
+class _Safe extends StatelessWidget {
+  const _Safe();
+
+  @override
+  Widget build(BuildContext context) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null || !host.safe) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Ledger(
+        children: [
+          AppRow(
+            flat: true,
+            title: '11x closed unexpectedly twice',
+            subtitle:
+                'Things that run in the background are off for now. Turn them back on',
+            subtitleLines: 2,
+            onTap: host.leaveSafe,
+          ),
+        ],
       ),
     );
   }

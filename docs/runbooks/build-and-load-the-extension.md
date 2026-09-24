@@ -29,7 +29,7 @@ If the npm shim will not launch under Git Bash, the binary itself is at
 cd crates/wasm
 wasm-pack build --target web --out-dir ../../extension/vendor/brain \
   --out-name brain --release
-cd ../.. && node tools/core-freshness.cjs --record
+cd ../.. && node tools/core-freshness.cjs --record --profile release
 ```
 
 The `--record` is not optional bookkeeping: `tools/core-freshness.cjs` runs

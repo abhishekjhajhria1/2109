@@ -35,14 +35,25 @@
 //! A Rust panic unwinding across a C ABI boundary is undefined behaviour, so
 //! every entry point below wraps its work in [`std::panic::catch_unwind`].
 //!
-//! **That net has a hole in release builds, and it is deliberate.** The
-//! workspace sets `panic = "abort"` for release (see the root `Cargo.toml`,
-//! where it exists to keep the WASM bundle small), and an aborting panic cannot
-//! be caught by anything. So in a shipped app a panic in the core takes the
-//! host process down. `catch_unwind` still earns its place - it holds in debug
-//! and test builds, which is where the tests below prove containment, and it
-//! means the day the profile changes nothing has to be revisited. The real
-//! answer is that the core must not panic, and that is a property of the core.
+//! **The net holds on phones because phones build with the `mobile` profile**
+//! (ADR-0084), which unwinds. The workspace's `release` profile still aborts,
+//! because it is what the WASM bundle is built with and `abort` is what keeps
+//! that bundle small - so a library built with plain `--release` has the old
+//! hole back, and a panic takes the host process down. Build the phone
+//! libraries with `--profile mobile`; `docs/runbooks/build-for-mobile.md` says
+//! how, and `tools/core-freshness.cjs` refuses a stamp that says otherwise.
+//!
+//! **A caught panic poisons the handle.** `catch_unwind` needs
+//! `AssertUnwindSafe`, which is an admission: a panic half way through
+//! recording can leave the projections folded over half an op. So after one,
+//! every call on that handle refuses without running, [`brain_poisoned`]
+//! answers true, and the surface opens a fresh handle - which replays the log
+//! from disk, the one thing that was never at risk. If the op that panicked was
+//! committed, the replay meets it again and [`brain_open`] returns null, which
+//! is an error the app can show rather than a crash it cannot.
+//!
+//! The real answer is still that the core must not panic (ADR-0062). This is
+//! what happens when that answer is wrong.
 //!
 //! # Threading
 //!
@@ -50,11 +61,10 @@
 //! thread, or the caller serialises access. Two handles over the same stored
 //! log is fine - that is just two replays of the same ops.
 
-// **Nothing below may panic on data.** The release profile sets
-// `panic = "abort"` to keep the WASM bundle small, so `catch_unwind` in
-// `crates/ffi` holds in debug and test and nowhere else: a panic reachable from
-// a boundary takes the host application down with it, with no crash reporter to
-// say why. Part 14 of the carry-over doc called for an audit of every `expect`
+// **Nothing below may panic on data.** The phone libraries unwind (the
+// `mobile` profile, ADR-0084), so a panic here is caught and poisons its
+// handle; the WASM bundle still aborts. Either way a panic is a bug - caught is
+// better than fatal, and neither is acceptable. Part 14 of the carry-over doc called for an audit of every `expect`
 // and `unwrap` reachable from the boundary; this is that audit, kept.
 //
 // Denied only outside `cfg(test)`, where a panic is how a test fails. Each
@@ -87,7 +97,18 @@ pub struct Brain {
     /// `None` means everything lives in memory and dies with the handle, which
     /// is what [`brain_new`] gives you and what tests want.
     store: Option<FileLog>,
+    /// Set by a caught panic, and never cleared (ADR-0084).
+    ///
+    /// A panic can stop half way through folding an op, so nothing this handle
+    /// holds in memory can be trusted afterwards. The log on disk can: open a
+    /// new handle. There is deliberately no way to un-poison one - a handle
+    /// that decided it was fine again would be guessing.
+    poisoned: bool,
 }
+
+/// What every refused call says once a handle is poisoned.
+const POISONED: &str = "an earlier call on this handle panicked, so what it holds in memory \
+                        can no longer be trusted; open a new handle, which replays the log";
 
 impl Brain {
     /// Mirrors ops the session has already committed into the file.
@@ -140,6 +161,10 @@ unsafe fn answering(
         return std::ptr::null_mut();
     };
 
+    if brain.poisoned {
+        brain.last_error = Some(POISONED.to_owned());
+        return std::ptr::null_mut();
+    }
     brain.last_error = None;
 
     match catch_unwind(AssertUnwindSafe(|| work(brain))) {
@@ -149,6 +174,7 @@ unsafe fn answering(
             std::ptr::null_mut()
         }
         Err(_) => {
+            brain.poisoned = true;
             brain.last_error =
                 Some(format!("{what} panicked; this is a bug in the core, not in the caller"));
             std::ptr::null_mut()
@@ -164,7 +190,12 @@ unsafe fn answering(
 /// The returned pointer must be freed exactly once with [`brain_free`].
 #[no_mangle]
 pub extern "C" fn brain_new() -> *mut Brain {
-    match catch_unwind(|| Brain { session: Session::new(), last_error: None, store: None }) {
+    match catch_unwind(|| Brain {
+        session: Session::new(),
+        last_error: None,
+        store: None,
+        poisoned: false,
+    }) {
         Ok(brain) => Box::into_raw(Box::new(brain)),
         Err(_) => std::ptr::null_mut(),
     }
@@ -208,7 +239,7 @@ pub unsafe extern "C" fn brain_open(path: *const c_char) -> *mut Brain {
         // them again would double the cost of every launch.
         session.absorb(store.iter().cloned().collect()).map_err(|error| error.to_string())?;
 
-        Ok(Brain { session, last_error: None, store: Some(store) })
+        Ok(Brain { session, last_error: None, store: Some(store), poisoned: false })
     });
 
     match built {
@@ -254,6 +285,19 @@ pub unsafe extern "C" fn brain_free(handle: *mut Brain) {
     if !handle.is_null() {
         drop(Box::from_raw(handle));
     }
+}
+
+/// Whether a caught panic has stopped this handle (ADR-0084).
+///
+/// True means every further call refuses and the surface must open a new
+/// handle. A null handle is not poisoned - it is absent, which every call
+/// already answers for itself.
+///
+/// # Safety
+/// `handle` must be null or live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_poisoned(handle: *mut Brain) -> bool {
+    handle.as_ref().is_some_and(|brain| brain.poisoned)
 }
 
 /// Why the last call on this handle returned null, or null if it succeeded.
@@ -310,6 +354,10 @@ pub unsafe extern "C" fn brain_load(
     let Some(brain) = handle.as_mut() else {
         return -1;
     };
+    if brain.poisoned {
+        brain.last_error = Some(POISONED.to_owned());
+        return -1;
+    }
     brain.last_error = None;
 
     let Some(ops) = borrow(ops_json) else {
@@ -326,6 +374,7 @@ pub unsafe extern "C" fn brain_load(
             -1
         }
         Err(_) => {
+            brain.poisoned = true;
             brain.last_error = Some("load panicked; this is a bug in the core".to_owned());
             -1
         }
@@ -749,6 +798,83 @@ pub unsafe extern "C" fn brain_link_public(
     let secret = borrow(secret_hex).map(str::to_owned);
     answering(handle, "link_public", move |_| {
         brain_wire::link::public_key(&secret.ok_or("secret_hex was null or not valid UTF-8")?)
+    })
+}
+
+/// Where a connector's copy is filed. See `brain_wire::link::lend_slot`.
+///
+/// # Safety
+/// `handle` must be live; `secret_hex` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_lend_slot(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    answering(handle, "lend_slot", move |_| {
+        brain_wire::link::lend_slot(&secret.ok_or("secret_hex was null or not valid UTF-8")?)
+    })
+}
+
+/// What the host keeps to recognise the phone's writes. See
+/// `brain_wire::link::lend_proof`.
+///
+/// # Safety
+/// `handle` must be live; `write_secret_hex` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_lend_proof(
+    handle: *mut Brain,
+    write_secret_hex: *const c_char,
+) -> *mut c_char {
+    let write = borrow(write_secret_hex).map(str::to_owned);
+    answering(handle, "lend_proof", move |_| {
+        brain_wire::link::lend_proof(
+            &write.ok_or("write_secret_hex was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Seals a connector's copy for its slot. See `brain_wire::link::lend_seal`.
+///
+/// # Safety
+/// `handle` must be live; every string must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_lend_seal(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+    nonce_hex: *const c_char,
+    copy: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    let nonce = borrow(nonce_hex).map(str::to_owned);
+    let copy = borrow(copy).map(str::to_owned);
+    answering(handle, "lend_seal", move |_| {
+        brain_wire::link::lend_seal(
+            &secret.ok_or("secret_hex was null or not valid UTF-8")?,
+            &nonce.ok_or("nonce_hex was null or not valid UTF-8")?,
+            &copy.ok_or("copy was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Opens a connector's copy. See `brain_wire::link::lend_open`. The host is the
+/// one that needs this; it is here so the two boundaries stay twins.
+///
+/// # Safety
+/// `handle` must be live; both strings must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_lend_open(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+    body_base64: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    let body = borrow(body_base64).map(str::to_owned);
+    answering(handle, "lend_open", move |_| {
+        brain_wire::link::lend_open(
+            &secret.ok_or("secret_hex was null or not valid UTF-8")?,
+            &body.ok_or("body_base64 was null or not valid UTF-8")?,
+        )
     })
 }
 
@@ -1833,8 +1959,8 @@ pub unsafe extern "C" fn brain_routine_set_op(
 #[no_mangle]
 pub unsafe extern "C" fn brain_may_watch(handle: *mut Brain) -> bool {
     match handle.as_ref() {
-        Some(brain) => brain_wire::may_watch(&brain.session),
-        None => false,
+        Some(brain) if !brain.poisoned => brain_wire::may_watch(&brain.session),
+        _ => false,
     }
 }
 
@@ -1849,8 +1975,8 @@ pub unsafe extern "C" fn brain_may_watch(handle: *mut Brain) -> bool {
 #[no_mangle]
 pub unsafe extern "C" fn brain_may_observe(handle: *mut Brain) -> bool {
     match handle.as_ref() {
-        Some(brain) => brain_wire::may_observe(&brain.session),
-        None => false,
+        Some(brain) if !brain.poisoned => brain_wire::may_observe(&brain.session),
+        _ => false,
     }
 }
 
@@ -1898,6 +2024,64 @@ pub unsafe extern "C" fn brain_catching_allowed_op(
             granted,
         )
     })
+}
+
+/// Which connectors are open. See `brain_wire::connectors`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_connectors(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "connectors", |brain| brain_wire::connectors(&brain.session))
+}
+
+/// Builds the op that allows, or withdraws, one connector - ADR-0089.
+///
+/// `connector` is `"studied"` or `"notes"`. Separate on purpose: saying yes to
+/// one must never say yes to the other.
+///
+/// # Safety
+/// `handle` must be live; `op_id` and `connector` must be NUL-terminated or
+/// null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_connector_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    connector: *const c_char,
+    granted: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let connector = borrow(connector).map(str::to_owned);
+
+    answering(handle, "connector_allowed_op", move |_| {
+        brain_wire::connector_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &connector.ok_or("connector was null or not valid UTF-8")?,
+            granted,
+        )
+    })
+}
+
+/// What a connected AI app may read about what was studied, or `null`. See
+/// `brain_wire::studied`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_studied(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "studied", move |brain| brain_wire::studied(&brain.session, now_ms))
+}
+
+/// What a connected AI app may read of what was written and saved, or `null`.
+/// See `brain_wire::written`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_written(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "written", move |brain| brain_wire::written(&brain.session, now_ms))
 }
 
 /// What Today draws, and what the composer offers. See `brain_wire::composition`.
@@ -2038,8 +2222,8 @@ pub unsafe extern "C" fn brain_review_left_op(
 #[no_mangle]
 pub unsafe extern "C" fn brain_op_count(handle: *mut Brain) -> i64 {
     match handle.as_ref() {
-        Some(brain) => brain_wire::op_count(&brain.session) as i64,
-        None => -1,
+        Some(brain) if !brain.poisoned => brain_wire::op_count(&brain.session) as i64,
+        _ => -1,
     }
 }
 
@@ -2486,12 +2670,13 @@ mod tests {
         }
     }
 
-    /// Only holds while `panic = unwind`, which is the test profile. In a
-    /// release build the workspace aborts instead - see the module docs.
+    /// Holds wherever the library unwinds: the test profile, and the `mobile`
+    /// profile the phones ship (ADR-0084). The WASM bundle aborts instead.
     #[test]
     fn a_panic_inside_the_core_does_not_cross_the_boundary() {
         unsafe {
             let brain = brain_new();
+            assert!(!brain_poisoned(brain), "a new handle starts trusted");
 
             let caught = answering(brain, "a deliberate test", |_| {
                 panic!("this must not reach the caller");
@@ -2500,10 +2685,60 @@ mod tests {
             assert!(caught.is_null());
             let why = take(brain_last_error(brain)).expect("says why");
             assert!(why.contains("panicked"), "got {why}");
-
-            // Still usable afterwards.
-            assert!(!brain_today(brain, 0.0).is_null());
+            assert!(brain_poisoned(brain));
             brain_free(brain);
+        }
+    }
+
+    /// A panic can stop half way through folding an op, so the handle that
+    /// caught one must not be believed about anything afterwards.
+    #[test]
+    fn a_handle_that_caught_a_panic_refuses_everything_after_it() {
+        unsafe {
+            let brain = brain_new();
+            let _ = answering(brain, "a deliberate test", |_| panic!("half an op"));
+
+            assert!(brain_today(brain, 0.0).is_null(), "a poisoned handle still answered");
+            let why = take(brain_last_error(brain)).expect("says why");
+            assert!(why.contains("open a new handle"), "got {why}");
+
+            // The answers that are not JSON give their safe value.
+            assert!(!brain_may_watch(brain), "a poisoned handle granted watching");
+            assert!(!brain_may_observe(brain), "a poisoned handle granted observing");
+            assert_eq!(brain_op_count(brain), -1);
+
+            let ops = CString::new("[]").expect("no NUL");
+            assert_eq!(brain_load(brain, brain_core::SCHEMA_VERSION, ops.as_ptr()), -1);
+
+            // And there is no way back: the only repair is a new handle.
+            assert!(brain_poisoned(brain));
+            brain_free(brain);
+        }
+    }
+
+    /// The repair ADR-0084 relies on: the log on disk was never at risk, so a
+    /// new handle over it is whole.
+    #[test]
+    fn a_new_handle_over_the_same_log_is_whole_after_a_panic() {
+        unsafe {
+            let dir = std::env::temp_dir().join(format!("brain-poison-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).expect("scratch dir");
+            let path = CString::new(dir.join("ops.jsonl").to_string_lossy().as_bytes())
+                .expect("no NUL");
+
+            let first = brain_open(path.as_ptr());
+            assert!(!first.is_null());
+            let _ = answering(first, "a deliberate test", |_| panic!("half an op"));
+            assert!(brain_poisoned(first));
+            brain_free(first);
+
+            let second = brain_open(path.as_ptr());
+            assert!(!second.is_null(), "the log was never touched by the panic");
+            assert!(!brain_poisoned(second));
+            assert!(!brain_today(second, 0.0).is_null());
+            brain_free(second);
+            let _ = std::fs::remove_dir_all(&dir);
         }
     }
 
@@ -2726,6 +2961,39 @@ mod tests {
                 )),
             );
 
+            // ADR-0089. A connector read as open on one surface and closed on
+            // the other would lend from one and not the other, and what leaves
+            // has to be the same bytes whichever boundary built it.
+            same(
+                "which connectors are open",
+                wasm.connectors().expect("c"),
+                take(brain_connectors(ffi)),
+            );
+            same(
+                "a connector grant",
+                brain_wasm::connector_allowed_op("op-s", now, "studied", true).expect("s"),
+                take(brain_connector_allowed_op(
+                    ffi,
+                    c("op-s").as_ptr(),
+                    now,
+                    c("studied").as_ptr(),
+                    true,
+                )),
+            );
+            for (id, which) in [("op-cs", "studied"), ("op-cn", "notes")] {
+                let op = brain_wasm::connector_allowed_op(id, now, which, true).expect("op");
+                wasm.append(&op).expect("appends");
+                take(brain_append(ffi, c(&op).as_ptr())).expect("appends");
+            }
+            let written = wasm.written(now).expect("w");
+            assert_ne!(written, "null", "the grant must have opened it");
+            same(
+                "what was studied",
+                wasm.studied(now).expect("s"),
+                take(brain_studied(ffi, now)),
+            );
+            same("what was written", written, take(brain_written(ffi, now)));
+
             // The phone runs the C half of pairing and the browser the WASM half,
             // so a digit that differs between them is two screens that never
             // match for anybody.
@@ -2737,6 +3005,44 @@ mod tests {
                 "a public key",
                 brain_wasm::link_public(&secret).expect("p"),
                 take(brain_link_public(ffi, c(&secret).as_ptr())),
+            );
+
+            // ADR-0089 §5. The phone seals through C and the host opens through
+            // WASM, so a copy either side cannot open is a connector that is
+            // on and says nothing.
+            let lend_nonce = "05".repeat(24);
+            same(
+                "a connector's slot",
+                brain_wasm::lend_slot(&secret).expect("s"),
+                take(brain_lend_slot(ffi, c(&secret).as_ptr())),
+            );
+            same(
+                "a write proof",
+                brain_wasm::lend_proof(&n1).expect("p"),
+                take(brain_lend_proof(ffi, c(&n1).as_ptr())),
+            );
+            let sealed_here = take(brain_lend_seal(
+                ffi,
+                c(&secret).as_ptr(),
+                c(&lend_nonce).as_ptr(),
+                c("{\"due\":3}").as_ptr(),
+            ))
+            .expect("the C boundary sealed");
+            same(
+                "a sealed copy",
+                brain_wasm::lend_seal(&secret, &lend_nonce, "{\"due\":3}").expect("s"),
+                Some(sealed_here.clone()),
+            );
+            let body = sealed_here.split('"').nth(7).expect("a body").to_owned();
+            assert_eq!(
+                brain_wasm::lend_open(&secret, &body)
+                    .expect("the host opens what the phone sealed"),
+                "{\"due\":3}"
+            );
+            same(
+                "an opened copy",
+                brain_wasm::lend_open(&secret, &body).expect("o"),
+                take(brain_lend_open(ffi, c(&secret).as_ptr(), c(&body).as_ptr())),
             );
             same(
                 "a pairing commitment",

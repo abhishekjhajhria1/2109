@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  What this app does with the APIs Apple asks every app to explain.
+
+  Without this file App Store Connect refuses the upload (ITMS-91053, "missing
+  API declaration"), weeks after the build looked fine on the Simulator. Each
+  entry below names the code that makes it true, so the next person can check
+  it rather than trust it.
+
+  - **User defaults, 1C8F.1** - read and written only through the App Group
+    `group.com.constellation.constellation`, which the widget and the Keep
+    share extension also belong to: `Glance.swift` leaves the widget its copy,
+    `Opening.swift` reads what a widget key asked for, and the extension leaves
+    screenshots in the group's `Inbox/` (ADR-0078, ADR-0083). Nothing uses
+    `UserDefaults.standard`.
+  - **File timestamps, C617.1** - the Rust core is linked into this binary and
+    its standard library calls `stat` and `fstat` on files inside the app's own
+    container: `ops.jsonl`, the content cache, the fetched models. Apple lists
+    both as file-timestamp APIs whether or not a date is ever read.
+
+  **Tracking: none, and no data collected.** Nothing leaves the phone for us
+  today: the log stays on the device, the syllabus is fetched without saying who
+  asked, and a reader's own AI key sends their request to their own provider
+  (ADR-0070). When accounts and sync arrive (ADR-0077), `NSPrivacyCollectedDataTypes`
+  stops being empty in the same change - a manifest that says nothing is
+  collected while something is, is worse than no manifest.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

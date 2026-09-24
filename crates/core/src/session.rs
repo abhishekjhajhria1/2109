@@ -1621,6 +1621,20 @@ impl Session {
         crate::shared::shared(self.party().grain(), self.knowledge(), self.graph(), now)
     }
 
+    /// What an AI app the reader connected may read about what they studied,
+    /// or `None` until they allowed it. The third door; see `connect.rs` for
+    /// what is deliberately left out, and ADR-0089.
+    pub fn studied(&self, now: Now) -> Option<crate::connect::Studied> {
+        crate::connect::studied(self, now)
+    }
+
+    /// What an AI app the reader connected may read of what they wrote and
+    /// saved, or `None` until they allowed it - a separate grant from
+    /// [`Session::studied`], and neither opens the other.
+    pub fn written(&self) -> Option<crate::connect::Written> {
+        crate::connect::written(self)
+    }
+
     /// What a model should be told about this learner, and nothing more.
     ///
     /// The one call that crosses the AI port. `about` narrows it to a concept

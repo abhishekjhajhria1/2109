@@ -41,6 +41,8 @@ void main() {
       expect(Opening.named('room'), Opening.room);
       expect(Opening.named('write'), Opening.write);
       expect(Opening.named('capture'), Opening.capture);
+      // The Sky widget, tapped (ADR-0078).
+      expect(Opening.named('map'), Opening.map);
 
       // A shortcut added in a later build, landing on this one. It must be
       // nothing rather than a crash on the press somebody made deliberately.

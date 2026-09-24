@@ -65,6 +65,20 @@ abstract final class D {
   /// Pushing a sheet, with the page behind going to 0.92. Interruptible.
   static const Duration sheet = Duration(milliseconds: 340);
 
+  /// A step along a concept trail, whole: the page goes, the next comes, and a
+  /// sheet growing to its full height on the first step takes the same time.
+  ///
+  /// **A fade-through, 16pt along the direction of travel** (ADR-0088): the old
+  /// page is gone before the new one arrives, so two pages never overlap and
+  /// the scroll can be put back while nothing is drawn. Deeper travels left,
+  /// back travels right — the same path in both directions. Reduced: the fade
+  /// is kept and the 16pt dropped.
+  static const Duration trail = Duration(milliseconds: 300);
+
+  /// The going half of [trail]. Short, because the reader has already chosen
+  /// where they are going and is waiting on the page, not on the leaving.
+  static const Duration trailOut = Duration(milliseconds: 100);
+
   /// A map style change, staggered by [stagger] per point of travel.
   static const Duration style = Duration(milliseconds: 520);
 

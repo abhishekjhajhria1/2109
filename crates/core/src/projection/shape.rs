@@ -6,6 +6,8 @@
 //!
 //! - **What it may notice** - [`Shape::may_catch`], the per-source grant for a
 //!   screenshot or the clipboard made elsewhere on the phone (ADR-0080).
+//! - **What it may lend** - [`Shape::may_connect`], the per-connector grant for
+//!   an AI app the reader connected (ADR-0089).
 //! - **What Today draws** - [`Shape::bands`], the reader's own composition of
 //!   the screen (ADR-0081).
 //!
@@ -22,7 +24,7 @@
 //! needed a `Now`. Keeping it that way is what lets `bands()` be called during
 //! a draw without the projection rules being bent (I-4).
 
-use crate::op::{Band, Catch, Feature, Op, OpKind};
+use crate::op::{Band, Catch, Connector, Feature, Op, OpKind};
 use crate::projection::{Projection, Readiness};
 use std::collections::BTreeMap;
 
@@ -53,6 +55,10 @@ pub struct Shape {
     /// and a screen that nags.
     catching: BTreeMap<Catch, bool>,
 
+    /// The last answer given for each connector. Absent means never asked, for
+    /// the same reason as [`Shape::catching`].
+    connectors: BTreeMap<Connector, bool>,
+
     /// The reader's own composition, if they have ever set one.
     ///
     /// `None` is the default Today. Deliberately not `DEFAULT_BANDS` eagerly:
@@ -66,6 +72,10 @@ impl Projection for Shape {
         match &op.kind {
             OpKind::CatchingAllowed { source, granted } => {
                 self.catching.insert(*source, *granted);
+            }
+
+            OpKind::ConnectorAllowed { connector, granted } => {
+                self.connectors.insert(*connector, *granted);
             }
 
             // The whole composition, so a later op supersedes rather than
@@ -111,6 +121,16 @@ impl Shape {
     /// makes the same distinction for features, for the same reason.
     pub fn answered_about(&self, source: Catch) -> bool {
         self.catching.contains_key(&source)
+    }
+
+    /// Whether an app the reader connected may read this connector.
+    ///
+    /// **False until an op says otherwise**, and one grant never answers for
+    /// the other: allowing what was studied says nothing about what was
+    /// written. Everything that leaves through a connector is built in
+    /// `connect.rs`, which asks this first.
+    pub fn may_connect(&self, connector: Connector) -> bool {
+        self.connectors.get(&connector).copied().unwrap_or(false)
     }
 
     /// The bands the reader wants, in draw order.
@@ -262,6 +282,39 @@ mod tests {
             withdrawn.answered_about(Catch::Clipboard),
             "withdrawing is an answer, so nothing should ask again unprompted"
         );
+    }
+
+    #[test]
+    fn no_connector_is_open_until_the_reader_opens_it() {
+        let quiet = Ops::default().shape();
+        assert!(!quiet.may_connect(Connector::Studied));
+        assert!(!quiet.may_connect(Connector::Notes));
+    }
+
+    #[test]
+    fn what_was_studied_and_what_was_written_are_granted_apart() {
+        // ADR-0089: a grant given so an assistant can plan tonight's revision
+        // must never hand it the reader's notes, and the reverse.
+        let studied = Ops::default()
+            .push(0, OpKind::ConnectorAllowed { connector: Connector::Studied, granted: true })
+            .shape();
+        assert!(studied.may_connect(Connector::Studied));
+        assert!(!studied.may_connect(Connector::Notes));
+
+        let notes = Ops::default()
+            .push(0, OpKind::ConnectorAllowed { connector: Connector::Notes, granted: true })
+            .shape();
+        assert!(notes.may_connect(Connector::Notes));
+        assert!(!notes.may_connect(Connector::Studied));
+    }
+
+    #[test]
+    fn a_connector_closes_the_moment_it_is_withdrawn() {
+        let closed = Ops::default()
+            .push(0, OpKind::ConnectorAllowed { connector: Connector::Notes, granted: true })
+            .push(1, OpKind::ConnectorAllowed { connector: Connector::Notes, granted: false })
+            .shape();
+        assert!(!closed.may_connect(Connector::Notes));
     }
 
     #[test]

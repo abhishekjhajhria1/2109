@@ -22,6 +22,8 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data' show ByteData, Uint8List;
+import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
@@ -223,6 +225,54 @@ class _SkyViewState extends State<SkyView> with SingleTickerProviderStateMixin {
     }
     return sky;
   }
+}
+
+/// The sky as a still picture, for a surface that cannot run Flutter: the home
+/// screen's *Sky* widget (ADR-0078).
+///
+/// **The same painter Today uses**, at phase zero because a widget is a still,
+/// with [SkyTuning.widget] — so the widget is this app seen from far away, not
+/// a second drawing of the same data that could come to disagree with it. It
+/// claims exactly what the map claims: a star lit at the temperature the core
+/// answered, a ring for everything on the path not yet learned, and no number,
+/// name or count at all (the table in `core/glance.dart`).
+///
+/// Returns PNG bytes, or null if the engine could not encode them. [size] is
+/// in logical points and [pixelRatio] multiplies it into pixels.
+Future<Uint8List?> paintSkyPng({
+  required List<MapNode> nodes,
+  required Palette palette,
+  required Size size,
+  double pixelRatio = 3,
+}) async {
+  final ui.PictureRecorder recorder = ui.PictureRecorder();
+  final Canvas canvas = Canvas(recorder)..scale(pixelRatio);
+  final ValueNotifier<double> still = ValueNotifier<double>(0);
+  try {
+    // The app's own ground under everything: the widget's background is the
+    // launcher's, and this picture must stand on graphite in both themes.
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.ground);
+    _SkyPainter(
+      nodes: nodes,
+      tuning: SkyTuning.widget,
+      style: SkyStyle.constellation,
+      palette: palette,
+      fadeBottom: false,
+      phase: still,
+      onPlaced: (_) {},
+    ).paint(canvas, size);
+  } finally {
+    still.dispose();
+  }
+  final ui.Picture picture = recorder.endRecording();
+  final ui.Image image = await picture.toImage(
+    (size.width * pixelRatio).round(),
+    (size.height * pixelRatio).round(),
+  );
+  picture.dispose();
+  final ByteData? png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return png?.buffer.asUint8List();
 }
 
 class _SkyPainter extends CustomPainter {

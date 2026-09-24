@@ -699,26 +699,50 @@ impl Suggestion {
         }
     }
 
-    /// The offer, in words.
+    /// The offer, in words, naming a concept by its id's last segment.
+    ///
+    /// Prefer [`Suggestion::say_naming`] wherever the concept's real name is to
+    /// hand: "factors multiples" is a slug with the hyphen taken out, and a
+    /// reader was shown it on the popup until 24 Sep 2026.
     pub fn say(&self) -> String {
+        self.say_naming(&leaf)
+    }
+
+    /// The offer, in words, with `name` saying what a concept is called.
+    ///
+    /// The wire passes the lexicon's title, so a wander reads *"how Factors and
+    /// multiples works"*. Counts agree with their nouns (*1 minute*, never *1
+    /// minutes*), and the offer and its length are joined by the em dash every
+    /// other sentence in the core uses, rather than a hyphen.
+    pub fn say_naming(&self, name: &dyn Fn(&ConceptId) -> String) -> String {
         match self {
             Suggestion::Review { cards, minutes } => {
-                format!("Review {cards} cards - about {minutes} minutes.")
+                format!(
+                    "Review {} \u{2014} about {}.",
+                    counted(*cards as u64, "card", "cards"),
+                    counted(u64::from(*minutes), "minute", "minutes")
+                )
             }
             Suggestion::Watch { title, minutes: Some(minutes), .. } => {
-                format!("Watch \"{title}\" - {minutes} minutes, and you saved it for a reason.")
+                format!(
+                    "Watch \"{title}\" \u{2014} {}, and you saved it for a reason.",
+                    counted(u64::from(*minutes), "minute", "minutes")
+                )
             }
             Suggestion::Watch { title, minutes: None, .. } => {
-                format!("Watch \"{title}\" - you saved it and never came back.")
+                format!("Watch \"{title}\" \u{2014} you saved it and never came back.")
             }
             Suggestion::Read { title, minutes, .. } => {
-                format!("Read \"{title}\" - about {minutes} minutes.")
+                format!(
+                    "Read \"{title}\" \u{2014} about {}.",
+                    counted(u64::from(*minutes), "minute", "minutes")
+                )
             }
             Suggestion::Look { title, .. } => {
                 format!("Look again at \"{title}\".")
             }
             Suggestion::Wander { concept } => {
-                format!("Or just look at how {} works. No reason needed.", leaf(concept))
+                format!("Or just look at how {} works. No reason needed.", name(concept))
             }
         }
     }
@@ -1590,6 +1614,11 @@ fn leaf(concept: &ConceptId) -> String {
     concept.as_str().rsplit('/').next().unwrap_or(concept.as_str()).replace('-', " ")
 }
 
+/// A count and the noun that agrees with it: "1 minute", "5 minutes".
+fn counted(n: u64, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
+}
+
 /// Milliseconds as whole seconds, for a sentence.
 fn seconds(ms: u32) -> u32 {
     ms.div_ceil(1_000)
@@ -2316,6 +2345,37 @@ mod tests {
     }
 
     #[test]
+    fn a_count_agrees_with_its_noun() {
+        // "about 1 minutes" was on the popup until 24 Sep 2026.
+        let one = Suggestion::Review { cards: 1, minutes: 1 };
+        assert_eq!(one.say(), "Review 1 card \u{2014} about 1 minute.");
+        let many = Suggestion::Review { cards: 10, minutes: 5 };
+        assert_eq!(many.say(), "Review 10 cards \u{2014} about 5 minutes.");
+        let read = Suggestion::Read {
+            capture: CaptureId::new("cap-1"),
+            title: "Ratios".to_owned(),
+            minutes: 1,
+        };
+        assert_eq!(read.say(), "Read \"Ratios\" \u{2014} about 1 minute.");
+    }
+
+    #[test]
+    fn a_wander_is_named_by_whoever_knows_the_name() {
+        // The slug is the fallback; the wire passes the lexicon's title.
+        let wander = Suggestion::Wander {
+            concept: ConceptId::new("quant/arithmetic/factors-multiples"),
+        };
+        assert_eq!(
+            wander.say(),
+            "Or just look at how factors multiples works. No reason needed."
+        );
+        assert_eq!(
+            wander.say_naming(&|_| "Factors and multiples".to_owned()),
+            "Or just look at how Factors and multiples works. No reason needed."
+        );
+    }
+
+    #[test]
     fn a_saved_video_is_offered_even_though_nobody_measured_it() {
         // The most commonly abandoned kind of save. Refusing to mention it
         // because its length is unknown would be silly.
@@ -2343,7 +2403,7 @@ mod tests {
         assert_eq!(
             said,
             Some(
-                "Watch \"CAT quant walkthrough\" - you saved it and never came back."
+                "Watch \"CAT quant walkthrough\" \u{2014} you saved it and never came back."
                     .to_owned()
             )
         );

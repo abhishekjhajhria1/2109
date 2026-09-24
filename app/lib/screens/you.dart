@@ -61,6 +61,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/lending.dart';
 import '../core/ai.dart';
 import '../core/opening.dart';
 import '../core/rest.dart';
@@ -77,6 +78,7 @@ import '../design/sky.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
+import '../sheets/connect.dart';
 import '../sheets/exam_day.dart';
 import '../sheets/note.dart';
 import '../sheets/notes.dart';
@@ -322,6 +324,16 @@ class You extends StatelessWidget {
                   const Heading('Your own AI'),
                   const _Assistant(),
                   const SizedBox(height: 34),
+                  // **The other direction** (ADR-0089): not this app asking
+                  // the reader's AI, but the reader's AI app asking about them.
+                  // Directly under it for that reason. Absent from a build
+                  // with no connector host, rather than drawn as a row that
+                  // cannot work.
+                  if (connectHostUrl.isNotEmpty) ...<Widget>[
+                    const Heading('In your AI app'),
+                    _Connectors(connectors: view.connectors),
+                    const SizedBox(height: 34),
+                  ],
                   // **What you make elsewhere on the phone** (ADR-0080).
                   //
                   // Directly above the browser, because the two answer the same
@@ -963,6 +975,11 @@ class _ToneChoice extends StatelessWidget {
 /// here at all, rather than a switch that would do nothing. Nothing is drawn
 /// locked and there is no list of what you cannot have (ADR-0028).
 ///
+/// **Since ADR-0083 Android answers the same**, so the screenshot row is drawn
+/// on no phone at all: a screenshot arrives by share, which needs no switch.
+/// The branch is kept rather than deleted because it is the host that decides
+/// what it can do, and this screen was right to ask.
+///
 /// ## The order is: the log first, the phone second
 ///
 /// The grant is recorded from this screen, which says in words what will
@@ -1042,7 +1059,8 @@ class _CatchingState extends State<_Catching> {
           ),
           // **Allowed here, refused by the phone.** The one state that would
           // otherwise be a feature that looks on and does nothing.
-          if (allowed.screenshot && !(host?.permitted[Catch.screenshot] ?? true))
+          if (allowed.screenshot &&
+              !(host?.permitted[Catch.screenshot] ?? true))
             _Refused(
               said:
                   'Your phone is not allowing this. Turn on Photos and '
@@ -1083,9 +1101,7 @@ class _CatchingState extends State<_Catching> {
   Future<void> _set(String source, bool on) async {
     final CoreHostState? core = CoreHost.maybeActOn(context);
     if (core == null) return;
-    core.act(
-      (Brain brain) => brain.allowCatching(source, on, DateTime.now()),
-    );
+    core.act((Brain brain) => brain.allowCatching(source, on, DateTime.now()));
 
     final Catching? host = _host;
     if (host == null) return;
@@ -1350,6 +1366,48 @@ class _Browser extends StatelessWidget {
             _ => '${paired.length} browsers',
           },
           onTap: () => showBrowser(context),
+        ),
+      ],
+    );
+  }
+}
+
+/// The two connectors (ADR-0089), each its own switch.
+///
+/// The sublines say what each lends, in the reader's words, before anything is
+/// on: a row that only says "off" would ask somebody to open it to find out
+/// what they would be agreeing to.
+class _Connectors extends StatelessWidget {
+  const _Connectors({required this.connectors});
+
+  final ConnectorsView connectors;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Ledger(
+          children: <Widget>[
+            for (final String which in connectorNames)
+              AppRow(
+                flat: true,
+                title: connectorTitle(which),
+                subtitle: connectors.open(which)
+                    ? 'On · an AI app you connected can read it'
+                    : which == 'studied'
+                    ? 'Paths and how you stand · never the course itself'
+                    : 'Your notes, and saved pages by title',
+                onTap: () => showConnector(context, which),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Ask Claude, ChatGPT or another AI app about your studying. Nothing '
+          'is shared until you turn one on, and each is its own switch.',
+          style: Typo.caption.copyWith(color: p.inkFaint),
         ),
       ],
     );

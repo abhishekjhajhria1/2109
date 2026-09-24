@@ -44,12 +44,29 @@ enum LinkKind {
   partOf,
 
   /// `to` is an instance of `from`.
-  exampleOf;
+  exampleOf,
+
+  /// `from` and `to` are in tension — **worth surfacing, not resolving**.
+  ///
+  /// The core has had `EdgeKind::Contradicts` since it was written and
+  /// `map_edges` has always sent the string; this enum did not have the
+  /// variant, so `parse` fell through to `null` and **29 authored edges were
+  /// dropped at the boundary on every launch**. Nothing failed: the drop is
+  /// what the comment below describes as correct behaviour for a kind this
+  /// build has no drawing for, and it had no drawing because nobody noticed it
+  /// was arriving. Found 23 Sep 2026 by counting the content against what the
+  /// map drew.
+  ///
+  /// It is the one relation that is **not** a connection. Two ideas in tension
+  /// are not joined by a road; the ground between them is where the reader has
+  /// to do the work, and the map says so by drawing a break rather than a link.
+  contradicts;
 
   static LinkKind? parse(String? name) => switch (name) {
     'requires' => LinkKind.requires,
     'part_of' => LinkKind.partOf,
     'example_of' => LinkKind.exampleOf,
+    'contradicts' => LinkKind.contradicts,
     // An unknown kind is dropped rather than guessed. A bundle written by a
     // newer build may carry a relation this one has no drawing for, and drawing
     // it as a prerequisite would put a road on the map that nobody laid.

@@ -20,18 +20,24 @@
 library;
 
 import 'dart:async' show unawaited;
+import 'dart:io' show Directory, File, Platform;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'core/answers.dart' show ExamStanding;
+import 'core/glance.dart';
 import 'core/opening.dart';
 import 'core/shot.dart' as edge;
 import 'core/updates.dart' show CatalogEntry;
 import 'core/view.dart';
 import 'design/chrome.dart';
+import 'design/instrument.dart' show Ledger;
+import 'design/kit.dart' show AppRow;
 import 'design/metrics.dart';
+import 'design/sky.dart' show paintSkyPng;
 import 'design/skin.dart';
 import 'design/tokens.dart';
 import 'design/type.dart';
@@ -202,29 +208,34 @@ class _ThemedState extends State<_Themed> {
         child: CoreHost(
           loading: ColoredBox(color: palette.ground),
           failed: (BuildContext context, String reason) => _Failed(reason),
-          child: (BuildContext context, CoreView view) => Shell(
-            destinations: barFor(
-              chosen: view.today.hasChosenExam,
-              arriving: _arriving,
-            ),
-            onGo: (Dest dest) => _visit(context, switch (dest) {
-              Dest.today => 'today',
-              Dest.path => 'path',
-              Dest.atlas => 'map',
-              Dest.you => 'you',
-            }),
-            build: (BuildContext context, Dest dest) => _Shared(
-              child: _Opened(
-                child: _Copied(
-                child: _screen(
-                context,
-                dest,
-                view,
+          child: (BuildContext context, CoreView view) => _SkyGlance(
+            view: view,
+            child: Shell(
+              destinations: barFor(
+                chosen: view.today.hasChosenExam,
                 arriving: _arriving,
-                arrive: (bool still) {
-                  if (still != _arriving) setState(() => _arriving = still);
-                  },
-                ),
+              ),
+              onGo: (Dest dest) => _visit(context, switch (dest) {
+                Dest.today => 'today',
+                Dest.path => 'path',
+                Dest.atlas => 'map',
+                Dest.you => 'you',
+              }),
+              build: (BuildContext context, Dest dest) => _Shared(
+                child: _Opened(
+                  child: _Copied(
+                    child: _screen(
+                      context,
+                      dest,
+                      view,
+                      arriving: _arriving,
+                      arrive: (bool still) {
+                        if (still != _arriving) {
+                          setState(() => _arriving = still);
+                        }
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -233,6 +244,69 @@ class _ThemedState extends State<_Themed> {
       ),
     );
   }
+}
+
+/// Keeps the *Sky* widget's picture in step with the reader's sky (ADR-0078).
+///
+/// **Here, and not in `CoreHost`**, because `core/` draws nothing and this is
+/// drawing: `Glance.sky` decides whether a picture is worth sending, and this
+/// hands it the painter Today uses. After the frame and unawaited, so a widget
+/// on somebody's home screen is never the reason the screen in their hand
+/// waits.
+class _SkyGlance extends StatefulWidget {
+  const _SkyGlance({required this.view, required this.child});
+
+  final CoreView view;
+  final Widget child;
+
+  @override
+  State<_SkyGlance> createState() => _SkyGlanceState();
+}
+
+class _SkyGlanceState extends State<_SkyGlance> {
+  @override
+  void initState() {
+    super.initState();
+    _send();
+  }
+
+  @override
+  void didUpdateWidget(_SkyGlance old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.view, widget.view)) _send();
+  }
+
+  void _send() {
+    final CoreView view = widget.view;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(Glance.sky(view, () => _paint(view)));
+    });
+  }
+
+  /// One picture per theme, because the home screen changes theme while the
+  /// app is not running to repaint it. 2:1 - the 4x2 Android widget, and near
+  /// enough the medium iOS one - at 3x, which the Android side samples down
+  /// before a bitmap has to cross a binder transaction.
+  static Future<({Uint8List light, Uint8List dark})?> _paint(
+    CoreView view,
+  ) async {
+    const Size shot = Size(360, 180);
+    final Uint8List? light = await paintSkyPng(
+      nodes: view.sky,
+      palette: Palette.light,
+      size: shot,
+    );
+    final Uint8List? dark = await paintSkyPng(
+      nodes: view.sky,
+      palette: Palette.dark,
+      size: shot,
+    );
+    if (light == null || dark == null) return null;
+    return (light: light, dark: dark);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Opens a shared screenshot, whenever one arrives.
@@ -345,6 +419,12 @@ class _OpenedState extends State<_Opened> {
           writeNote(context);
         case Opening.capture:
           showCapture(context);
+        case Opening.map:
+          // The Sky widget (ADR-0078). On day one there is no path and no Atlas
+          // in the bar yet, and the picker is the right place to land.
+          final bool chosen =
+              CoreHost.maybeActOn(context)?.view?.today.hasChosenExam ?? false;
+          if (chosen) ShellScope.of(context).go(Dest.atlas);
       }
     });
   }
@@ -425,6 +505,9 @@ class _CopiedState extends State<_Copied> with WidgetsBindingObserver {
     // another device and arrive here in a sync, and asking the view every time
     // is what makes that take effect without anything having to notice.
     if (host.view?.catching.clipboard != true) return;
+    // A launch starting safe reads nothing a grant would have it read
+    // (ADR-0084), until the reader turns it back on.
+    if (host.safe) return;
 
     final String? said = await host.catching.copied();
     if (said == null || !mounted) return;
@@ -446,20 +529,61 @@ class _CopiedState extends State<_Copied> with WidgetsBindingObserver {
 /// A real screen rather than a crash: the reader is told plainly what happened
 /// and what it means, because a blank app teaches nobody anything. Every failure
 /// on the way to a working screen ends here.
-class _Failed extends StatelessWidget {
+///
+/// **And the log can leave from here** (ADR-0084). If the core cannot open,
+/// `brain_export` cannot run either — but the log is JSON Lines, readable
+/// without any of this app's code (I-28), so the file itself is the backup. It
+/// is copied to the same place *Save a backup* in You writes to, and the path
+/// is shown, because a backup nobody can find is not a backup.
+class _Failed extends StatefulWidget {
   const _Failed(this.reason);
 
   final String reason;
 
   @override
+  State<_Failed> createState() => _FailedState();
+}
+
+class _FailedState extends State<_Failed> {
+  String? _saved;
+  String? _unsaved;
+
+  Future<void> _save() async {
+    try {
+      final Directory from = await getApplicationSupportDirectory();
+      final File log = File('${from.path}${Platform.pathSeparator}ops.jsonl');
+      if (!log.existsSync()) {
+        throw StateError('there is no log on this phone yet');
+      }
+      final Directory to =
+          await getExternalStorageDirectory() ??
+          await getApplicationDocumentsDirectory();
+      if (!to.existsSync()) to.createSync(recursive: true);
+      final String stamp = DateTime.now()
+          .toIso8601String()
+          .split('.')
+          .first
+          .replaceAll(':', '-');
+      final File copy = log.copySync(
+        '${to.path}${Platform.pathSeparator}11x-log-$stamp.jsonl',
+      );
+      if (mounted) setState(() => _saved = copy.path);
+    } on Object catch (e) {
+      if (mounted) setState(() => _unsaved = '$e');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
+    final String? saved = _saved;
+    final String? unsaved = _unsaved;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(M.margin),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'The core did not open.',
@@ -472,7 +596,24 @@ class _Failed extends StatelessWidget {
               style: Typo.body.copyWith(color: p.inkSoft),
             ),
             const SizedBox(height: 14),
-            Text(reason, style: Typo.numeral.copyWith(color: p.inkFaint)),
+            Text(
+              widget.reason,
+              style: Typo.numeral.copyWith(color: p.inkFaint),
+            ),
+            const SizedBox(height: 28),
+            Ledger(
+              children: [
+                AppRow(
+                  flat: true,
+                  title: saved == null
+                      ? 'Save the log where you can reach it'
+                      : 'Saved',
+                  subtitle: saved ?? unsaved ?? 'Every op, as plain text',
+                  subtitleLines: 3,
+                  onTap: saved == null ? _save : null,
+                ),
+              ],
+            ),
           ],
         ),
       ),

@@ -26,9 +26,17 @@ a new machine (step 1 says how).
 ```bash
 rustup target add aarch64-linux-android x86_64-linux-android
 
-cargo build -p brain-ffi --release --target aarch64-linux-android
-cargo build -p brain-ffi --release --target x86_64-linux-android
+cargo build -p brain-ffi --profile mobile --target aarch64-linux-android
+cargo build -p brain-ffi --profile mobile --target x86_64-linux-android
 ```
+
+> **`--profile mobile`, never `--release`** (ADR-0084). `mobile` is `release`
+> with `panic = "unwind"`, so the `catch_unwind` around every export actually
+> catches a panic and poisons the handle instead of taking the app down. A
+> library built with `--release` loads, passes every test and aborts on the
+> first panic; `core-freshness.cjs` reads the profile out of the stamp and
+> calls it stale. Measured 23 Sep 2026: unwinding costs arm64 1.73 MB → 2.05 MB.
+
 
 Then copy each artefact to the ABI directory Gradle packages from. The names
 differ on both sides and nothing checks that you matched them up, so this table
@@ -40,12 +48,12 @@ is the whole trap:
 | `x86_64-linux-android` | `app/android/app/src/main/jniLibs/x86_64/libbrain.so` |
 
 ```bash
-cp target/aarch64-linux-android/release/libbrain.so   app/android/app/src/main/jniLibs/arm64-v8a/
-cp target/x86_64-linux-android/release/libbrain.so    app/android/app/src/main/jniLibs/x86_64/
+cp target/aarch64-linux-android/mobile/libbrain.so   app/android/app/src/main/jniLibs/arm64-v8a/
+cp target/x86_64-linux-android/mobile/libbrain.so    app/android/app/src/main/jniLibs/x86_64/
 
 # In the same breath, or the next sweep says these are stale - which is the
 # point. See "The check that would have caught it" below.
-node tools/core-freshness.cjs --record
+node tools/core-freshness.cjs --record --profile mobile
 ```
 
 ### The check that would have caught it

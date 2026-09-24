@@ -12,7 +12,6 @@
 import init, {
   Brain,
   captureSavedOp,
-  cardReviewedOp,
   conceptReadOp,
   noticeShownOp,
   routineSetOp,
@@ -86,6 +85,16 @@ function wake() {
 }
 
 /**
+ * What each exam is called, from the bundle (ADR-0041).
+ *
+ * The one thing about content the core deliberately does not keep: it drops
+ * `exams[].name` and `blurb`, because they are display and nothing it decides
+ * turns on them (`content/README.md`, "one file, two readers"). So the surface
+ * reads them, here, once per wake.
+ */
+let examNames = {};
+
+/**
  * Loads the bundled syllabus into a fresh brain.
  *
  * Content, not user data - it is loaded on every wake and written to nothing
@@ -102,6 +111,9 @@ async function loadContent(brain) {
   try {
     const url = chrome.runtime.getURL("content/gmat-quant.json");
     const bundle = await (await fetch(url)).text();
+    examNames = Object.fromEntries(
+      (JSON.parse(bundle).exams ?? []).map((exam) => [exam.id, exam.name ?? exam.id])
+    );
     const loaded = JSON.parse(brain.loadContent(bundle));
     console.info(
       `[constellation] syllabus: ${loaded.concepts} concepts, ${loaded.edges} edges, ` +
@@ -153,22 +165,37 @@ async function save(extracted) {
   );
 
   await record(brain, pending);
-  await badge(brain);
+  await badge();
 
   // Hand it to the phone while it is still open, if one is paired. Deliberately
   // not awaited: the save is finished either way, and a phone that is asleep
   // must never be able to slow down the button that saved the page.
   reachPhone().catch((error) => console.error("[constellation] phone", error));
 
-  return { ok: true, capture: captureId, words: extracted.words };
+  // **The core's reading time, not the page's arithmetic.** The toast used to
+  // divide the word count by 220 itself - a second answer to a question the
+  // core already answers for the library, and the two would have disagreed
+  // the day the rate changed in one place. `null` for a thing with no length.
+  const kept = JSON.parse(brain.inbox()).find((item) => item.id === captureId);
+  return { ok: true, capture: captureId, words: extracted.words, minutes: kept?.minutes ?? null };
 }
 
-/** Keeps the toolbar badge showing the inbox count. */
-async function badge(brain) {
-  const today = JSON.parse(brain.today(Date.now()));
-  const count = today.inbox_count;
-  await chrome.action.setBadgeText({ text: count > 0 ? String(count) : "" });
-  await chrome.action.setBadgeBackgroundColor({ color: "#D9963E" });
+/**
+ * Keeps the toolbar icon **free of a count**.
+ *
+ * It showed the unread count, in amber, until 23 Sep 2026 - which is the one
+ * thing the product refuses by name on every surface: "a badge count on the
+ * icon - anxiety with no information in it" (the `taste` skill, and
+ * `WHAT-WE-ARE-BUILDING.md` Part 1). A number on the toolbar is looked at every
+ * time the browser is, and an inbox counting up there is a chore somebody was
+ * handed. What is waiting is one click away, in the popup, where the reader
+ * went to ask.
+ *
+ * Still called after every write, so a browser that once drew a count from an
+ * older build clears it on the first save.
+ */
+async function badge() {
+  await chrome.action.setBadgeText({ text: "" });
 }
 
 // ---- the companion, speaking first ----
@@ -619,7 +646,7 @@ async function reachPhone() {
   // and the badge counts what is waiting. Both are rebuilt from the log.
   if (took > 0) {
     await armReminders(brain);
-    await badge(brain);
+    await badge();
   }
   return { paired: true, reached: true, sent, took, at: phone.reachedAt };
 }
@@ -640,6 +667,50 @@ const handlers = {
   async mapNodes() {
     const brain = await wake();
     return JSON.parse(brain.mapNodes(Date.now()));
+  },
+
+  /**
+   * The reader's sky: **every concept on the paths they follow** (ADR-0058).
+   *
+   * `mapNodes` answers only what has been touched - deliberately, the core says
+   * the untouched remainder is the caller's to draw - so a sky drawn from it
+   * alone was three dots in an empty box for a reader's whole first week. The
+   * roadmap already holds every concept in scope with its temperature; merged
+   * with the touched nodes (which carry recall), it is the phone's sky: lit
+   * where the reader has been, a ring everywhere else.
+   */
+  async sky() {
+    const brain = await wake();
+    const now = Date.now();
+    const touched = JSON.parse(brain.mapNodes(now));
+    const road = JSON.parse(brain.roadmap(now));
+    const held = new Set(touched.map((node) => node.id));
+    const steps = [...(road.slipping ?? []), ...(road.ready ?? []), ...(road.blocked ?? [])];
+    // With no path chosen the roadmap has no scope, and the census counts the
+    // whole syllabus instead - so the sky draws what the census counts, not
+    // one star in a void beside a ruler of forty-nine ticks.
+    const scope = steps.length > 0
+      ? steps.map((step) => ({ id: step.concept, state: step.state }))
+      : Object.keys(JSON.parse(brain.titles())).map((id) => ({ id, state: "unlit" }));
+    const rest = scope
+      .filter((node) => !held.has(node.id))
+      .map((node) => ({ ...node, recall: node.state === "unlit" ? 0 : 1 }));
+    return [...touched, ...rest];
+  },
+
+  /** What every concept is called, by the core's lexicon (ADR-0026). */
+  async titles() {
+    const brain = await wake();
+    return JSON.parse(brain.titles());
+  },
+
+  /**
+   * Why the repeatedly-failed cards are failing - the diagnosis the phone has
+   * led Today with since ADR-0038, and the popup had no way to ask for.
+   */
+  async diagnose() {
+    const brain = await wake();
+    return JSON.parse(brain.diagnose(Date.now()));
   },
 
   /**
@@ -727,7 +798,9 @@ const handlers = {
    */
   async exams() {
     const brain = await wake();
-    return JSON.parse(brain.exams());
+    // Each with its name beside it: the popup said "GMAT" where the phone says
+    // "GMAT Focus", because it had only the id to go on.
+    return JSON.parse(brain.exams()).map((exam) => ({ ...exam, name: examNames[exam.id] ?? exam.id }));
   },
 
   /**
@@ -768,7 +841,7 @@ const handlers = {
     // Built by the core, like every other op. This was the one the worker wrote
     // by hand, and a misspelt state would have been a silent no-op forever.
     await record(brain, captureTriagedOp(id("op", now), now, capture, state));
-    await badge(brain);
+    await badge();
     return { ok: true };
   },
 
@@ -794,7 +867,16 @@ const handlers = {
   async grade({ card, grade, tookMs }) {
     const brain = await wake();
     const now = Date.now();
-    await record(brain, cardReviewedOp(id("op", now), now, card, grade, tookMs));
+    // **`reviewOps`, never the bare `cardReviewedOp`.** A syllabus question is
+    // not in the reader's log until they first answer it, and every projection
+    // drops a review of a card it has never heard of. Until 23 Sep 2026 this
+    // wrote the bare review, so every curated card graded here vanished: the
+    // ladder advanced, because it counts the op, while no star lit and nothing
+    // was scheduled - the trap `brain.dart` documents for the phone. The core
+    // decides whether the card needs creating first, and answers one op or
+    // two, in the order they must be recorded (`brain_wire::review_ops`).
+    const pending = JSON.parse(brain.reviewOps(id("op", now), now, card, grade, tookMs));
+    for (const op of pending) await record(brain, JSON.stringify(op));
     return { ok: true };
   },
 
@@ -986,7 +1068,7 @@ const handlers = {
     const outcome = JSON.parse(brain.import(text));
 
     for (const op of outcome.ops) await putOp(op);
-    await badge(brain);
+    await badge();
 
     return {
       added: outcome.added,

@@ -26,7 +26,7 @@ their substance is summarised in
 and 11.
 
 Surviving ADRs still link to them. Those links are dead and the numbers are
-**not** to be reused: 0036 is the next free number.
+**not** to be reused. Numbering continues from the last row of the index below.
 
 ## Index
 
@@ -111,6 +111,13 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0077](0077-what-a-guardian-sees-and-how-they-get-there.md) | What a guardian sees — the payload, and the three answers that settled the rest | Accepted — the payload is built through both boundaries; **no surface and no transport** |
 | [0078](0078-the-ios-half-and-the-surface-nobody-opens.md) | The iOS half, and the one surface nobody chooses to open | Accepted — seven iOS channels written and in the target, Android widget packaged, iOS widget sources written. **Nothing iOS compiled; no widget ever placed** |
 | [0079](0079-a-button-on-the-page.md) | A button on the page, on by default, that never shows a count | Accepted — built with both escapes and the switch that undoes them. **Never seen in a browser** |
-| [0080](0080-catching-what-is-made-elsewhere-on-the-phone.md) | Catching what is made elsewhere on the phone | Accepted — built. First run on a real phone was 21 Sep 2026 and it crashed on launch (`MediaProvider` rejects `LIMIT` in a sort order); fixed, and **it has still never caught a screenshot** |
+| [0080](0080-catching-what-is-made-elsewhere-on-the-phone.md) | Catching what is made elsewhere on the phone | Accepted — built. **The screenshot half is superseded by ADR-0083** and was removed from Android on 23 Sep 2026; the clipboard half stands. First run on a real phone was 21 Sep 2026 and it crashed on launch (`MediaProvider` rejects `LIMIT` in a sort order); fixed, and it has never caught a screenshot |
 | [0081](0081-today-composed-by-the-reader.md) | Today, composed by the reader | Accepted |
 | [0082](0082-the-syllabus-arrives-from-a-page-host.md) | The syllabus arrives from a page host, and the APK carries a seed | Accepted — generator, client, workflow and both invariants built and green. **The published site has never been fetched by a phone** |
+| [0083](0083-a-screenshot-arrives-by-share-like-a-message.md) | A screenshot arrives by share, the way a message does | Accepted — **Android built 23 Sep 2026** (watcher, permission and service removed; *Keep in 11x* in the share sheet's first row; APK builds). **iOS**: the Keep extension's sources and the app's inbox pickup are written, the target is not (`runbooks/run-on-ios.md` §6). Neither has been pressed on a real phone. Supersedes ADR-0080's screenshot half |
+| [0084](0084-a-crash-is-contained-once-and-never-repeated.md) | A crash is contained once, and never repeated | Accepted — **built 23 Sep 2026**: the `mobile` profile, poisoned handles, safe start, `guarded` channels, the export-the-log screen; both `libbrain.so` rebuilt and stamped. The Swift check is in CI and the sweep. Safe start has never been met on a device |
+| [0085](0085-the-first-session-walks-the-graph.md) | The first session walks the graph, and a recalled concept vouches for what it stands on | Proposed |
+| [0086](0086-a-language-is-an-argument-and-the-words-live-in-the-core.md) | A language is an argument, the words live in one catalogue in the core, and each script brings its own type | Proposed — syllabus translation deferred |
+| [0087](0087-ink-paper-and-the-seal.md) | Ink, paper and the seal: every effect shows what just happened | Proposed — until the owner has felt the prototype, `docs/prototypes/ink-paper-seal.html` (built 23 Sep 2026) |
+| [0088](0088-one-sheet-however-deep.md) | One sheet however deep, with the road back across its top | Accepted — **built 24 Sep 2026**: `ConceptTrail`, eight tests through the real shell, the `trail` camera shot. No swipe-back inside the sheet yet (iOS) |
+| [0089](0089-connectors-lend-what-you-studied-to-your-own-ai.md) | Connectors lend what you studied to an AI app you chose, and your notes only by a second grant | Accepted — **built 24-25 Sep 2026**: grants, both answers, sealing, the host (`connect/`), the rows on You, Grok. **Host not deployed**: `node connect/stand-up.cjs` needs the owner's Cloudflare login |

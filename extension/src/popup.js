@@ -13,12 +13,21 @@ import { whenChoices } from "./lib/when.js";
 /** Warmest first — the order the eye should read them in. */
 const TEMPERATURES = ["mastered", "encoded", "seen", "cooling", "unlit"];
 
+// **The phone's words, exactly** - the glossary's five temperatures. The popup
+// said "learned", "slipping" and "untouched" until 24 Sep 2026, which made one
+// learner two vocabularies depending on which device they were looking at.
 const TEMPERATURE_WORDS = {
   mastered: "mastered",
-  encoded: "learned",
+  encoded: "encoded",
   seen: "seen",
-  cooling: "slipping",
-  unlit: "untouched",
+  cooling: "cooling",
+  unlit: "unlit",
+};
+
+/** A temperature's word, capitalised, for the start of a subline. */
+const wordFor = (state) => {
+  const word = TEMPERATURE_WORDS[state] ?? state;
+  return word.charAt(0).toUpperCase() + word.slice(1);
 };
 
 const OFFERS = {
@@ -153,19 +162,28 @@ const KIND_GLYPHS = {
  * chart and near-black in the sky — so one rule keeps it legible in both
  * themes without a second set of tokens.
  */
-function tile(state, glyph) {
+/**
+ * A row's leading mark: a glyph in ink, and **never a colour** (ADR-0053).
+ *
+ * It used to be a saturated square in a temperature, which put `encoded` amber
+ * on a *Review* row that has no temperature at all and spent a real one on a
+ * block large enough that five rows read as five buttons. `state` is accepted
+ * and ignored so every caller keeps working; the temperature, where a row has
+ * one, travels as a pip beside its own word in the subline (see `row`).
+ */
+function tile(_state, glyph) {
   const el = document.createElement("span");
   el.className = "tile";
-  if (state) el.dataset.state = state;
   el.appendChild(svgOf(GLYPHS[glyph] ?? GLYPHS.concept));
   return el;
 }
 
-/** The chevron that says a row goes somewhere. Actionable rows only. */
+/** The arrow that says a row goes somewhere - the phone's ledger mark. */
 function chevron() {
   const el = document.createElement("span");
   el.className = "chev";
-  el.appendChild(svgOf(GLYPHS.chevron, "0 0 8 14"));
+  el.setAttribute("aria-hidden", "true");
+  el.textContent = "\u2192";
   return el;
 }
 
@@ -176,6 +194,14 @@ function pip(state) {
   return el;
 }
 
+/**
+ * One row of a ledger: type between hairlines (ADR-0054).
+ *
+ * `state` is a **temperature** and only rows about a concept have one: it is
+ * drawn as a pip immediately before its own word, so colour never travels
+ * alone (I-35). `glyph` is optional and only the library passes one, because
+ * there the kind of thing saved is worth seeing at a glance.
+ */
 function row({ state, glyph, title, sub, count, onClick }) {
   const el = document.createElement(onClick ? "button" : "div");
   el.className = "row";
@@ -192,14 +218,18 @@ function row({ state, glyph, title, sub, count, onClick }) {
   heading.textContent = title;
   main.appendChild(heading);
 
-  if (sub) {
+  if (sub || state) {
     const detail = document.createElement("div");
     detail.className = "row-s";
-    detail.textContent = sub;
+    if (state) {
+      detail.append(pip(state), document.createTextNode(wordFor(state) + (sub ? " \u00b7 " : "")));
+    }
+    if (sub) detail.append(document.createTextNode(sub));
     main.appendChild(detail);
   }
 
-  el.append(tile(state, glyph), main);
+  if (glyph) el.appendChild(tile(null, glyph));
+  el.appendChild(main);
 
   if (count !== undefined) {
     const tally = document.createElement("span");
@@ -224,34 +254,37 @@ function formatMinutes(total) {
 // ---- Today ----
 
 /**
- * One sentence naming the state of things.
+ * The one display sentence on Today, and it goes to the finding (ADR-0053).
  *
- * Ordered by what deserves attention, not by what is largest: work that is due
- * beats knowledge that is slipping, which beats reading that is waiting. Only
- * one of them is ever said, because a headline that lists everything is a list.
+ * **The core writes it.** The popup used to compose its own from the counts
+ * ("12 cards ready to review") while the phone read `today.headline`, which is
+ * the most specific true thing - something slipping by name, else the next
+ * gateway, else the queue (ADR-0058). One question with two answers is what
+ * I-9 exists to stop; `test/popup.cjs` had been saying so since 20 Sep 2026.
+ *
+ * Where the core has found a missing foundation, that leads instead, in the
+ * phone's own words (`_Lead` in `app/lib/screens/today.dart`): the sentence
+ * this product exists to say. Every name in it is the core's.
  */
-function headline(today) {
+function headline(today, diagnoses = []) {
   const el = $("headline");
-  el.replaceChildren();
+  const sub = $("headline-sub");
+  const worst = diagnoses
+    .filter((d) => d.verdict === "missing_foundation")
+    .sort((a, b) => (b.lapses ?? 0) - (a.lapses ?? 0))[0];
 
-  const say = (strong, rest) => {
-    const em = document.createElement("em");
-    em.textContent = strong;
-    el.append(em, document.createTextNode(rest));
-  };
-
-  if (today.due_cards > 0) {
-    say(plural(today.due_cards, "card", "cards"), ` ready to review — about ${today.due_minutes} minutes.`);
-  } else if (today.slipping > 0) {
-    say(plural(today.slipping, "concept", "concepts"), " starting to slip.");
-  } else if (today.inbox_count > 0) {
-    const time = today.inbox_minutes > 0 ? ` — ${formatMinutes(today.inbox_minutes)} of reading.` : ".";
-    say(plural(today.inbox_count, "thing", "things"), ` waiting${time}`);
-  } else if (today.concepts_known > 0) {
-    say(plural(today.concepts_known, "concept", "concepts"), " holding steady. Nothing due.");
-  } else {
-    el.textContent = "Nothing here yet. Save something worth keeping.";
+  if (worst) {
+    el.textContent = `You keep missing ${conceptName(worst.concept)}.`;
+    const missing = (worst.missing_prerequisites ?? []).length;
+    sub.textContent = missing === 1
+      ? "It stands on something you have not learned yet."
+      : `It stands on ${missing} things you have not learned yet.`;
+    sub.hidden = false;
+    return;
   }
+
+  el.textContent = today.headline || "Nothing here yet. Save something worth keeping.";
+  sub.hidden = true;
 }
 
 /**
@@ -264,44 +297,61 @@ function headline(today) {
 function census(counts) {
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
   $("census-group").hidden = total === 0;
+  const ticks = $("ticks");
+  ticks.replaceChildren();
+  ticks.hidden = total === 0;
   if (total === 0) return;
 
-  const bar = $("census-bar");
   const legend = $("census-legend");
-  bar.replaceChildren();
   legend.replaceChildren();
+
+  // **One tick per concept**, warmest first, standing on the sky's horizon -
+  // the phone's census since the instrument pass (ADR-0054). Past a hundred
+  // and twenty a tick stands for several, because a hairline narrower than a
+  // pixel is not a mark; the legend below still says every count exactly.
+  const per = Math.max(1, Math.ceil(total / 120));
+  for (const state of TEMPERATURES) {
+    const n = counts[state] ?? 0;
+    for (let i = 0; i < Math.ceil(n / per); i++) {
+      const tick = document.createElement("i");
+      tick.dataset.state = state;
+      ticks.appendChild(tick);
+    }
+  }
 
   for (const state of TEMPERATURES) {
     const n = counts[state] ?? 0;
     if (n === 0) continue;
-
-    const segment = document.createElement("div");
-    segment.className = "census-seg";
-    segment.dataset.state = state;
-    segment.style.flexGrow = String(n);
-    segment.title = `${n} ${TEMPERATURE_WORDS[state]}`;
-    bar.appendChild(segment);
-
     const item = document.createElement("li");
     const value = document.createElement("b");
-    value.textContent = n;
+    value.textContent = String(n).padStart(2, "0");
     item.append(pip(state), value, document.createTextNode(` ${TEMPERATURE_WORDS[state]}`));
     legend.appendChild(item);
   }
 }
 
-function renderToday(today) {
-  headline(today);
+/**
+ * Today, drawn.
+ *
+ * `offered` is what the companion's plan already says - its kinds. A summary
+ * row for the same thing stands down, because Today said *"Due for review 10"*
+ * and, two rows later, *"Review 10 cards - about 5 minutes"*: one fact in the
+ * two most expensive places on the screen (the phone's ADR-0043 and ADR-0060
+ * found the same on its own Today, and each thing is said once).
+ */
+function renderToday(today, diagnoses = [], offered = new Set()) {
+  headline(today, diagnoses);
   census(today.census ?? {});
+  $("today-paths").textContent = pathsLabel(today.exams ?? []);
 
   const rows = $("today-rows");
   rows.classList.remove("skeleton");
   rows.replaceChildren();
 
-  if (today.due_cards > 0) {
+  // Verbs, not concepts: none of these rows has a temperature, so none of them
+  // is drawn in one (ADR-0053).
+  if (today.due_cards > 0 && !offered.has("review")) {
     rows.appendChild(row({
-      state: today.slipping > 0 ? "cooling" : "encoded",
-      glyph: "review",
       title: "Due for review",
       sub: `about ${today.due_minutes} min`,
       count: today.due_cards,
@@ -312,17 +362,15 @@ function renderToday(today) {
   if (today.slipping > 0) {
     rows.appendChild(row({
       state: "cooling",
-      glyph: "slipping",
       title: "Slipping away",
       sub: "recall below target",
       count: today.slipping,
     }));
   }
 
-  if (today.inbox_count > 0) {
+  const readingOffered = offered.has("read") || offered.has("watch") || offered.has("look");
+  if (today.inbox_count > 0 && !readingOffered) {
     rows.appendChild(row({
-      state: "seen",
-      glyph: "saved",
       title: "Saved, unread",
       sub: today.inbox_minutes > 0 ? `${formatMinutes(today.inbox_minutes)} of reading` : "length unknown",
       count: today.inbox_count,
@@ -330,22 +378,31 @@ function renderToday(today) {
     }));
   }
 
-  if (rows.childElementCount === 0) {
+  // Caught up only when nothing is due and nothing is waiting - not merely
+  // because the companion is the one saying it.
+  const nothing = today.due_cards === 0 && today.slipping === 0 && today.inbox_count === 0;
+  rows.hidden = rows.childElementCount === 0 && !nothing;
+  if (nothing) {
     rows.appendChild(row({
       title: "Nothing waiting",
       sub: "you are caught up",
     }));
   }
 
-  const next = today.next_to_learn ?? [];
+  // Drop what the headline or the diagnosis just named: one fact in the two
+  // most expensive places on the screen reads as a bug (the phone's ADR-0060,
+  // where "Integers next" sat directly above a row saying "Integers").
+  const named = new Set([today.headline_concept, ...diagnoses.map((d) => d.concept)].filter(Boolean));
+  const next = (today.next_to_learn ?? []).filter((concept) => !named.has(concept));
   $("next-group").hidden = next.length === 0;
   if (next.length > 0) {
     const list = $("next-rows");
     list.replaceChildren();
     for (const concept of next.slice(0, 3)) {
       list.appendChild(row({
-        state: "unlit",
-        glyph: "concept",
+        // Its real temperature: "next" means not yet learned, which includes
+        // something met and not held, not only something never touched.
+        state: stateOf.get(concept) ?? "unlit",
         title: conceptName(concept),
         onClick: () => openWorkings(concept),
       }));
@@ -364,12 +421,28 @@ function renderToday(today) {
 }
 
 /**
- * Concept ids are namespaced slugs (`quant/arithmetic/ratio-proportion`).
- * The last segment is the name; the rest is filing, and filing is not a label.
+ * What a concept is called, **by the core** (ADR-0026: names live there).
+ *
+ * The popup made names from ids until 24 Sep 2026 - "Factors multiples" for
+ * *Factors and multiples* - because the WASM boundary had no door to the
+ * lexicon. It has one now (`titles`), asked once per popup and cached. The
+ * slug is only the fallback for a concept the lexicon does not know, which is
+ * a bundle mistake rather than a name.
  */
+let titles = {};
 function conceptName(id) {
+  if (titles[id]) return titles[id];
   const leaf = id.split("/").pop() ?? id;
   return leaf.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
+/** Each concept's temperature, as the sky last reported it. */
+let stateOf = new Map();
+
+/** Which paths Today is measured against: two names, or a count past two. */
+function pathsLabel(exams) {
+  if (exams.length > 2) return `${exams.length} paths`;
+  return exams.map(examName).join(" + ");
 }
 
 // ---- Library ----
@@ -411,8 +484,9 @@ function renderInbox(items) {
     // so it goes last, where the eye lands after the rest.
     if (item.remind_at !== undefined) parts.push(remindsAt(item.remind_at));
 
+    // A saved page is not a concept, so it has no temperature to show; its
+    // kind is the one thing worth a mark at the leading edge.
     const entry = row({
-      state: "seen",
       glyph: KIND_GLYPHS[item.kind] ?? "article",
       title: item.title || item.url,
       sub: parts.join(" · "),
@@ -601,8 +675,10 @@ function drawSky(canvas, nodes, { density = 2600, scale = 1 } = {}) {
     return [];
   }
 
+  // Touched concepts first, so a cap never drops one the reader has been to.
   const inset = 14 * scale;
-  const placed = nodes.slice(0, 220).map((node) => ({
+  const ordered = [...nodes].sort((a, b) => (a.state === "unlit") - (b.state === "unlit"));
+  const placed = ordered.slice(0, 220).map((node) => ({
     ...node,
     x: inset + hashToUnit(node.id, 3) * (width - inset * 2),
     y: inset + hashToUnit(node.id, 11) * (height - inset * 2),
@@ -633,6 +709,19 @@ function drawSky(canvas, nodes, { density = 2600, scale = 1 } = {}) {
 
   for (const node of placed) {
     const fill = palette[node.state] ?? palette.unlit;
+    // **Unlit is a ring, everything above it a disc** (ADR-0053): the one
+    // distinction on the map that is not a hue, so it survives light mode,
+    // greyscale and a colour vision deficiency - and it is the truer drawing,
+    // an outline of a thing rather than a dimmer copy of it.
+    if (node.state === "unlit") {
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = token("--t-unlit-ring") || fill;
+      ctx.lineWidth = 1.2 * scale;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, Math.max(1.6, node.r * 0.9), 0, Math.PI * 2);
+      ctx.stroke();
+      continue;
+    }
     ctx.fillStyle = fill;
     if (glowing && (node.state === "mastered" || node.state === "encoded")) {
       ctx.shadowColor = fill;
@@ -655,11 +744,14 @@ function renderMap(nodes) {
 
   const legend = $("map-legend");
   legend.replaceChildren();
-  const present = new Set(nodes.map((node) => node.state));
+  const counts = {};
+  for (const node of nodes) counts[node.state] = (counts[node.state] ?? 0) + 1;
   for (const state of TEMPERATURES) {
-    if (!present.has(state)) continue;
+    if (!counts[state]) continue;
     const item = document.createElement("li");
-    item.append(pip(state), document.createTextNode(TEMPERATURE_WORDS[state]));
+    const value = document.createElement("b");
+    value.textContent = String(counts[state]).padStart(2, "0");
+    item.append(pip(state), value, document.createTextNode(` ${TEMPERATURE_WORDS[state]}`));
     legend.appendChild(item);
   }
 
@@ -805,9 +897,13 @@ function renderCard(entry) {
   if (temperature) marker.dataset.state = temperature;
   else delete marker.dataset.state;
 
+  // The concept and its temperature's word, beside the pip that draws it (I-35)
+  // - not a percentage. "Fractions · 0%" was a number about the person, the
+  // thing the phone's You screen stopped drawing (ADR-0040), and for a card
+  // never reviewed it claimed a zero where the truth is "not known yet".
   const lapses = card.lapses > 0 ? ` · missed ${card.lapses}×` : "";
   $("q-concept").textContent =
-    `${conceptName(card.concept)} · ${Math.round(card.recall * 100)}%${lapses}`;
+    `${conceptName(card.concept)} · ${TEMPERATURE_WORDS[temperature ?? "unlit"]}${lapses}`;
   $("q-prompt").textContent = card.prompt;
   $("q-answer").textContent = card.answer;
 
@@ -1020,22 +1116,9 @@ function onReviewKey(event) {
 // on dismissal instead would repeat the same line forever at anyone who never
 // clicks, which is the exact behaviour that makes people turn a companion off.
 
-const PLAN_GLYPHS = {
-  review: "review",
-  watch: "video",
-  read: "article",
-  look: "selection",
-  wander: "concept",
-};
-
-/** The temperature a plan row is drawn at. Work is warm; curiosity is not. */
-const PLAN_STATES = {
-  review: "encoded",
-  watch: "seen",
-  read: "seen",
-  look: "seen",
-  wander: "unlit",
-};
+// The plan's rows used to be drawn in a temperature per kind - "work is warm;
+// curiosity is not" - which is colour meaning something other than how well a
+// concept is held. They are offers, and an offer is ink (ADR-0053).
 
 const TONES = [
   ["plain", "Plain", "States it and stops."],
@@ -1076,11 +1159,9 @@ function renderCompanion(check) {
   said.textContent = check.said ?? "";
 
   for (const step of steps.slice(0, 3)) {
+    // No minutes line: the core's sentence already says how long.
     plan.appendChild(row({
-      state: PLAN_STATES[step.kind] ?? "seen",
-      glyph: PLAN_GLYPHS[step.kind] ?? "concept",
       title: step.said,
-      sub: step.minutes ? `${formatMinutes(step.minutes)}` : undefined,
       onClick: () => followPlan(step),
     }));
   }
@@ -1225,8 +1306,10 @@ const TONE_SAMPLES = {
  * does not read the content bundle, so upper-casing the id is the whole of
  * what it honestly knows. The phone reads the bundle and shows "CAT Quant".
  */
+/** What an exam is called, as the bundle names it; the id until that arrives. */
+let examNames = {};
 function examName(id) {
-  return id.toUpperCase();
+  return examNames[id] ?? id.toUpperCase();
 }
 
 async function saveExams() {
@@ -1956,8 +2039,10 @@ function selectPane(name) {
   for (const pane of document.querySelectorAll(".pane")) {
     pane.classList.toggle("on", pane.id === name);
   }
-  // The sliver belongs to Today; the Map pane draws its own, larger sky.
+  // The sliver belongs to Today; the Map pane draws its own, larger sky - and
+  // the ruler is the sliver's horizon, so it goes with it.
   $("sliver").hidden = name === "map";
+  $("ticks").classList.toggle("off", name === "map");
 
   // A canvas laid out by flex has no size until its pane is shown, so the map
   // can only be drawn once it is visible.
@@ -1965,19 +2050,29 @@ function selectPane(name) {
 }
 
 async function refresh() {
-  const [today, inbox, nodes, check] = await Promise.all([
+  const [today, inbox, nodes, check, named, diagnoses, exams] = await Promise.all([
     ask("today"),
     ask("inbox"),
-    ask("mapNodes"),
+    // The path, not only what has been touched (ADR-0058): every concept on
+    // the paths the reader follows, lit where they have been and a ring
+    // everywhere else. `mapNodes` alone drew three dots in an empty box.
+    ask("sky"),
     ask("checkIn", { minutes: setup.minutes }),
+    Object.keys(titles).length ? Promise.resolve(titles) : ask("titles"),
+    ask("diagnose"),
+    Object.keys(examNames).length ? Promise.resolve(null) : ask("exams"),
   ]);
 
   for (const response of [today, inbox, nodes]) {
     if (response?.error) throw new Error(response.error);
   }
 
+  if (named && !named.error) titles = named;
+  if (Array.isArray(exams)) examNames = Object.fromEntries(exams.map((exam) => [exam.id, exam.name]));
+  stateOf = new Map(nodes.map((node) => [node.id, node.state]));
   lastNodes = nodes;
-  renderToday(today);
+  const offered = new Set((check?.error ? [] : check?.plan ?? []).map((step) => step.kind));
+  renderToday(today, Array.isArray(diagnoses) ? diagnoses : [], offered);
   renderInbox(inbox);
   renderMap(nodes);
 
@@ -2020,11 +2115,14 @@ async function savePage() {
   }
 }
 
-$("today-date").textContent = new Date().toLocaleDateString(undefined, {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
+// "WED 23 SEP", as the phone's eyebrow writes it - built by hand, because a
+// locale's short month is "Sept" in one and "Sep." in another.
+{
+  const d = new Date();
+  $("today-date").textContent =
+    ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()] + " " + d.getDate() + " " +
+    ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
+}
 
 for (const button of document.querySelectorAll(".nav-btn")) {
   button.addEventListener("click", () => selectPane(button.dataset.pane));

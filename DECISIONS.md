@@ -160,6 +160,11 @@ to enable everything.
 
 | Discipline and follow-through | The promise is joined to the record and reported as a **distribution over four weeks, split by weekday** - never a chain. Nothing is consecutive, nothing resets, today is never counted as missed. The escalation when somebody keeps missing is of **specificity, not cruelty**: soft, then concrete about what is being lost, then an offer to make the promise smaller. Genuine harshness stays `Tone::Roast` - opt-in, chosen while calm. | [0035](docs/adr/0035-the-promise-and-the-refusal-of-the-streak.md) |
 
+| Screenshots arrive by share | **The whole-phone watcher goes; a screenshot reaches 11x only because the reader shared it.** Android publishes a Sharing Shortcut, *Keep in 11x*, so the app sits in the share sheet's first row the way a chat does; iOS gets a Share Extension that keeps the image in the App Group inbox without leaving the app it was taken in. `READ_MEDIA_IMAGES`, the `specialUse` service and `Noticing.kt` come out, because Play grants the all-photos permission to photo-core apps only. `CatchingAllowed { Screenshot }` stays in the schema and governs nothing. **Built on Android 23 Sep 2026** (the APK builds; nothing pressed on a phone yet); the iOS extension is sources waiting for its target. | [0083](docs/adr/0083-a-screenshot-arrives-by-share-like-a-message.md) |
+| A crash is contained once | **Phones unwind, the browser still aborts** (a `mobile` Cargo profile); a caught panic poisons the handle and the log decides what is true on reopen; **two early deaths in a row start the app safely**, with nothing a grant would start started and no op written; Kotlin catches `Throwable` at every channel and service; a core that cannot open offers the raw log for export. No crash SDK without its own ADR. **Built 23 Sep 2026** - both `libbrain.so` rebuilt with `--profile mobile` and stamped; safe start has never been met on a device. | [0084](docs/adr/0084-a-crash-is-contained-once-and-never-repeated.md) |
+
+| The extension, brought level with the phone | **Found and fixed 23-24 Sep 2026 with a new camera** (`extension/test/camera.cjs`, the real extension in a real Chrome). Grading in the popup had **never counted** for a syllabus card - the worker wrote the bare review op, which every projection drops - and now records what `reviewOps` returns. The toolbar's unread count is gone (refused on every surface). The popup is on the instrument pass the phone took in ADR-0053/0054: a ledger with no tiles in a temperature, the core's own headline (or the diagnosis), names from the core's lexicon (a new `titles` export on the WASM boundary), the whole followed path as the sky with unlit as rings, a census ruler, the phone's temperature words, and the phone's three typefaces packaged. The core's companion sentences now agree in number (*1 minute*), use the em dash, and name a concept by its title. | ADR-0053, ADR-0054, ADR-0058 |
+
 ### Content sourcing
 
 | Layer | Source |
@@ -328,7 +333,9 @@ the audit found that the tests cannot.*
       part of a Chrome Web Store review and the biggest trust cost at install.
       The tradeoff is real - `activeTab` cannot give you a button that appears
       when you select text - so it needs a decision, not a patch.
-- [ ] **No CI, and the repo is not under version control.** Four commands must
+- [x] ~~**No CI, and the repo is not under version control.**~~ **Paid 12 Sep
+      2026 (ADR-0058)**: git, and `.github/workflows/check.yml` on every push.
+      The original entry, kept as history: Four commands must
       pass before a change lands and nothing enforces that but a person
       remembering. Three docs claimed CI ran them; corrected 29 Aug 2026.
 - [ ] **No LICENSE file.** Not a technical question - it decides whether the
@@ -806,3 +813,20 @@ the audit found that the tests cannot.*
       repeating alarm, registered synchronously at the top level, asking the
       core what is due. Every MV3 constraint above held exactly as written.
 - [ ] Name. (Working name in the code and design system: **Constellation**.)
+- [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
+      yet accepted.** Each needs the owner's yes before code:
+      - **The first session walks the graph** (ADR-0085): day one's review picks
+        its cards by bisecting the path's prerequisite graph (ten questions at
+        most, each an ordinary `CardReviewed`), and a recalled concept
+        *vouches* for what it stands on - which reorders "next" and never
+        lights a star, counts as held, or silences a diagnosis. Adds the word
+        *vouched*, which the glossary must define before a surface draws it.
+      - **A language is an argument** (ADR-0086): every word the product says
+        in one catalogue in the core, the locale passed in like `Now`, type per
+        script fetched from the content host, and a guard so a half-typed
+        Japanese or Korean word never reaches the log. Syllabus translation is
+        deferred by the owner.
+      - **Ink, paper and the seal** (ADR-0087): the visual and interaction pass
+        for Japanese and Korean readers - every effect bound to a moment the
+        reader caused, three new moments (peek, depth by temperature, the solar
+        term in the date). **Proposed until the owner has felt a prototype.**

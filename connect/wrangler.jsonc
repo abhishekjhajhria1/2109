@@ -1,0 +1,25 @@
+// The connector host (ADR-0089 §5): a second Worker, separate from the
+// content host at the repository root, so that nothing here can stop the
+// syllabus being served.
+//
+// Stood up once by hand - see docs/runbooks/connect-an-ai-app.md. The one
+// value that has to be filled in is the KV namespace id, which Cloudflare
+// prints when the namespace is created.
+{
+  "name": "11x-connect",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-09-22",
+
+  // Where sealed copies are kept: slot -> {kind, body, proof, at}. Nothing in
+  // it can be opened without an address, and the addresses are not in it.
+  "kv_namespaces": [
+    {
+      "binding": "COPIES",
+      "id": "PASTE-THE-ID-FROM-wrangler-kv-namespace-create-HERE"
+    }
+  ],
+
+  // **Off, and it must stay off.** A connector's secret is the last part of
+  // the address an AI app calls, so request logs would be a list of keys.
+  "observability": { "enabled": false }
+}
