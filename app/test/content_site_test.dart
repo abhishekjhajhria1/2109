@@ -105,21 +105,23 @@ void main() {
       expect(cache.read(needed), isNotNull, reason: '$needed never arrived');
     }
 
-    // Everything else, then nothing: `version` is the sha256 of the bytes, so a
-    // second pass downloads no body at all.
-    await fetchContent(cache, server: at);
-    expect(cache.names().length, 8, reason: 'the whole syllabus is now held');
+    // A refresh keeps what is held current and **never widens it** (ADR-0055):
+    // until 24 Sep 2026 this pulled the other two bundles too, and a reader
+    // who followed two paths carried the whole library.
+    final int held = cache.names().length;
     expect(
       await fetchContent(cache, server: at),
       0,
-      reason: 'nothing differs, so nothing is fetched twice',
+      reason: 'nothing held differs, so nothing is fetched',
     );
+    expect(cache.names().length, held, reason: 'a refresh adds no bundle');
+    expect(cache.read('hardware.json'), isNull, reason: 'nobody followed it');
 
     // **A bundle, not a row holding one.** The shape that changed in ADR-0082,
     // asserted where it would actually break.
-    final String held = cache.read('hardware.json')!;
-    expect(held, contains('"concepts"'));
-    expect(held, isNot(contains('"body"')));
+    final String body = cache.read('skills.json')!;
+    expect(body, contains('"concepts"'));
+    expect(body, isNot(contains('"body"')));
   });
 
   test('a path the host does not publish leaves the cache alone', () async {

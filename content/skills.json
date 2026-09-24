@@ -644,7 +644,7 @@
         "MVI",
         "single source of truth"
       ],
-      "explanation": "State flows down and events flow up, and there is exactly one place a given piece of state lives. The pattern is worth the ceremony on Android specifically, because the system can destroy and rebuild your UI at any moment - if the screen is a function of state you hold, that is a redraw; if the screen *is* the state, it is a bug you cannot reproduce."
+      "explanation": "State flows down and events flow up, and there is exactly one place a given piece of state lives. The pattern is worth the ceremony on Android specifically, because the system can destroy and rebuild your UI at any moment - if the screen is a function of state you hold, that is a redraw; if the screen is the state, it is a bug you cannot reproduce."
     },
     {
       "id": "tech/andship/viewmodel",

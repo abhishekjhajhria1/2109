@@ -449,7 +449,7 @@
         "icp",
         "target customer"
       ],
-      "explanation": "A description of who you are for, specific enough to disqualify. It is useful when it changes decisions: who to call, what to build next, which support request to ignore. Before you have customers it comes from the problem rather than from demographics, and the honest version names who this is *not* for."
+      "explanation": "A description of who you are for, specific enough to disqualify. It is useful when it changes decisions: who to call, what to build next, which support request to ignore. Before you have customers it comes from the problem rather than from demographics, and the honest version names who this is not for."
     },
     {
       "id": "tech/gtm/positioning",

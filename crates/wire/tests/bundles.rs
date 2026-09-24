@@ -400,3 +400,45 @@ fn no_two_concepts_are_called_the_same_thing() {
         }
     }
 }
+
+#[test]
+fn no_prose_carries_markdown_emphasis() {
+    // `content/README.md`: plain prose, no markup of any kind. Emphasis is the
+    // markup that slips in, because it is how people write for a web page - and
+    // no surface renders it, so a reader on the phone sees `*is*` with its
+    // asterisks. Six had crept into four bundles by 25 Sep 2026.
+    //
+    // Backticks around code (`this`, `git reflog`) are left alone here: they
+    // read the same drawn literally, and there are forty of them on purpose.
+    let emphasis = |text: &str| -> bool {
+        let chars: Vec<char> = text.chars().collect();
+        let opens = chars.windows(2).any(|w| w[0] == '*' && w[1].is_alphabetic());
+        let closes = chars.windows(2).any(|w| w[0].is_alphabetic() && w[1] == '*');
+        opens && closes
+    };
+    for (name, bundle) in shipped() {
+        let rows = |array: &str| {
+            bundle.get(array).and_then(serde_json::Value::as_array).cloned().unwrap_or_default()
+        };
+        for concept in rows("concepts") {
+            if let Some(text) = concept.get("explanation").and_then(serde_json::Value::as_str) {
+                assert!(
+                    !emphasis(text),
+                    "{name}: {} is explained with markup: {text}",
+                    concept["id"]
+                );
+            }
+        }
+        for card in rows("cards") {
+            for key in ["prompt", "answer"] {
+                if let Some(text) = card.get(key).and_then(serde_json::Value::as_str) {
+                    assert!(
+                        !emphasis(text),
+                        "{name}: card {} has markup in its {key}: {text}",
+                        card["id"]
+                    );
+                }
+            }
+        }
+    }
+}

@@ -15,8 +15,8 @@
 ///
 /// ## Three calls (ADR-0055)
 ///
-/// - [fetchContent] — anything newer than what is cached, for every bundle. What
-///   arrives is used on the **next** launch.
+/// - [fetchContent] — anything newer, for every bundle **this phone already
+///   holds** and nothing else. What arrives is used on the **next** launch.
 /// - [fetchCatalog] — every roadmap the host knows, so the picker can offer
 ///   one this build never shipped.
 /// - [fetchPath] — the bundles one path needs, **its own and the ones its
@@ -277,21 +277,40 @@ class ContentCache {
   }
 }
 
-/// Asks the database for anything newer than what is cached.
+/// Asks the host for a newer copy of every bundle **this phone already holds**,
+/// and nothing else.
+///
+/// "Holds" is the cache plus [shipped], the seed the APK carries, which is not
+/// in the cache until a correction to it has arrived once.
+///
+/// ## Why not every bundle the host lists
+///
+/// It was every bundle until 24 Sep 2026, and that quietly undid ADR-0055's
+/// promise that *a phone downloads only what its reader follows*: the first
+/// launch with a network pulled all eight bundles, and the second loaded every
+/// one of them into the core, so a reader who chose GMAT carried fifty other
+/// roadmaps they never asked for. A bundle now arrives when a path that needs
+/// it is followed ([fetchPath]), and is kept current here once it has.
 ///
 /// Answers how many bundles were replaced — for a log line, not for a screen.
 /// Nothing about this is worth interrupting a reader with. Never throws.
 Future<int> fetchContent(
   ContentCache cache, {
+  Iterable<String> shipped = const <String>[],
   ContentServer server = ContentServer.build,
 }) async {
   if (!server.configured) return 0;
+  final Set<String> held = <String>{...cache.names(), ...shipped};
+  if (held.isEmpty) return 0;
   return _session(server, (HttpClient client) async {
     // Name, the sha256 of the exact bytes, and the size — one row per bundle
-    // the host publishes, including ones this build never shipped.
+    // the host publishes. Only the rows this phone holds are taken.
     final Object? listed = await _get(client, server, '/index.json');
     if (listed is! List) return 0;
-    return _take(client, server, cache, listed);
+    return _take(client, server, cache, <Object?>[
+      for (final Object? row in listed)
+        if (row is Map<String, dynamic> && held.contains(row['name'])) row,
+    ]);
   });
 }
 

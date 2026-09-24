@@ -150,8 +150,9 @@ This is the whole loop:
 # 1. Edit or add a bundle.
 $EDITOR content/gmat-quant.json
 
-# 2. Check it before anybody's phone sees it.
+# 2. Check it before anybody's phone sees it. Both - they catch different things.
 node tools/build-content-site.cjs
+cargo test -p brain-wire
 
 # 3. Ship it.
 git add content/
@@ -164,17 +165,36 @@ Cloudflare rebuilds on the push and the syllabus is live in about a minute.
 
 ### What step 2 is actually for
 
-The generator refuses to publish content that would break a phone, and it is
-the only thing that does:
+**Cloudflare deploys on the push whether or not CI is green**, so these two
+commands are the only gate between an edit and every phone.
+
+The generator refuses:
 
 - a bundle that is not valid JSON
 - a concept id that lives in **two** bundles — which would make what a phone
   downloads ambiguous
 - a path id that is not a safe file name, since a path id becomes a URL segment
+- an edge or a path naming a concept no bundle declares — the core would quietly
+  invent a nameless concept for it
+- an edge from a concept to itself, and a loop of `requires` edges (I-6)
 
-It also recomputes the prerequisite closure, so a new edge that crosses bundles
-changes what a path downloads without anybody editing a list. Run it, read the
-last line, then commit.
+It also recomputes what each path downloads: the path's own bundle, the homes
+of the concepts it names, and of everything those stand on through `requires`
+edges. `part_of`, `example_of` and `contradicts` never pull a bundle, so linking
+related ideas across files is free.
+
+`cargo test -p brain-wire` loads every bundle through the real core, which the
+generator does not: it refuses a misspelled weight or format (which the phone
+would refuse too, whole), a blank explanation, two concepts with one title,
+two cards with one id, emphasis markup in prose, and a seed that no longer
+matches `app/content/`.
+
+**Editing `gmat-quant.json`, the seed the APK carries?** Copy it over
+`app/content/gmat-quant.json` as well; the Rust suite fails until they match
+byte for byte.
+
+A guide with a checker you can paste a bundle into, built from this runbook on
+24 Sep 2026, is at https://claude.ai/artifact/2UA6S591QykovNRRc8Y4it.
 
 ### If you add a whole new bundle
 
@@ -239,7 +259,8 @@ after a bad publish has already reached phones.
 
 | | |
 |---|---|
-| `node tools/build-content-site.cjs` | Refuses unpublishable content. In the sweep and in CI |
+| `node tools/build-content-site.cjs` | Refuses unpublishable content: bad JSON, a concept in two bundles, an unsafe path id, a dangling edge, a self-edge, a `requires` loop. In the sweep and in CI |
+| `cargo test -p brain-wire` | Every bundle through the real core: weights, formats, titles, card ids, blank explanations, emphasis markup, the seed |
 | `app/test/content_site_test.dart` | The **real** generated files, over real HTTP, through the real client. The only test that joins the two halves |
 | `crates/wire/tests/bundles.rs` | I-41: the shipped seed is a byte-identical subset of `content/`, and never empty |
 | `app/test/updates_test.dart` | The client's paths, refusals and failure handling |

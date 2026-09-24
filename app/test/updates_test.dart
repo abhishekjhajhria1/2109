@@ -190,6 +190,24 @@ void main() {
     },
   );
 
+  test(
+    'a refresh never downloads a bundle this phone does not hold',
+    () async {
+      // ADR-0055: a phone downloads only what its reader follows. The host
+      // lists `skills.json`; nobody here followed anything that needs it.
+      expect(await fetchContent(cache, server: at), 0);
+      expect(cache.read('skills.json'), isNull);
+      expect(asked, isEmpty, reason: 'holding nothing, there is nothing to ask');
+
+      // The seed is held without being cached, so a correction to it arrives.
+      expect(
+        await fetchContent(cache, shipped: <String>['skills.json'], server: at),
+        1,
+      );
+      expect(cache.versions(), <String, String>{'skills.json': 'v2'});
+    },
+  );
+
   test('a build with no server makes no request at all', () async {
     const ContentServer none = ContentServer('');
     expect(await fetchPath(cache, 'rust', server: none), 0);

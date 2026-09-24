@@ -256,7 +256,7 @@
         "throws",
         "guard let"
       ],
-      "explanation": "An optional encodes the absence of a value in the type, so the compiler makes you handle it. Throwing is for the cases where the caller needs to know *why* it failed; an optional is for when there is nothing more to say than there is no value. Returning nil for an error throws away the reason, and the caller usually needed it."
+      "explanation": "An optional encodes the absence of a value in the type, so the compiler makes you handle it. Throwing is for the cases where the caller needs to know why it failed; an optional is for when there is nothing more to say than there is no value. Returning nil for an error throws away the reason, and the caller usually needed it."
     },
     {
       "id": "tech/ios/views",
@@ -1917,7 +1917,7 @@
       "id": "s-ios-optionals-02",
       "concept": "tech/ios/optionals",
       "prompt": "When should a function throw rather than return an optional?",
-      "answer": "When the caller needs to know *why* it failed. An optional says only that it did."
+      "answer": "When the caller needs to know why it failed. An optional says only that it did."
     },
     {
       "id": "s-ios-views-01",
@@ -2211,7 +2211,7 @@
       "id": "s-llm-tools-01",
       "concept": "tech/llm/tools",
       "prompt": "What makes a good tool description?",
-      "answer": "It says when *not* to use it. Most bad tool calls are a model reaching for the only tool that sounded close."
+      "answer": "It says when not to use it. Most bad tool calls are a model reaching for the only tool that sounded close."
     },
     {
       "id": "s-llm-tools-02",

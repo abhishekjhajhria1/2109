@@ -10,7 +10,7 @@
         "semantic html",
         "markup"
       ],
-      "explanation": "The document, described by what each part *is* rather than by how it looks. A heading, a button, a list and a navigation region are different elements because the browser, the screen reader and the keyboard all behave differently for each. Styling a div into a button loses focus handling, keyboard activation and the announcement, and every one of those has to be rebuilt by hand."
+      "explanation": "The document, described by what each part is rather than by how it looks. A heading, a button, a list and a navigation region are different elements because the browser, the screen reader and the keyboard all behave differently for each. Styling a div into a button loses focus handling, keyboard activation and the announcement, and every one of those has to be rebuilt by hand."
     },
     {
       "id": "tech/frontend/css-box",
