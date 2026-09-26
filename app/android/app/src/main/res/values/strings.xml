@@ -47,12 +47,12 @@
          nothing more; the empty line says what fills it, in the app's own
          words, and the spoken description says what is drawn without a
          number in it. -->
-    <string name="glance_sky_description">Your own sky: what you have learned on your paths, lit.</string>
-    <string name="glance_sky_empty">Open 11x to draw your sky here.</string>
-    <string name="glance_sky_described">Your sky. Lit stars are what you have learned; rings are what is still ahead.</string>
+    <string name="glance_sky_description">Your landscape: a tree for everything on your paths, grown as you learn it.</string>
+    <string name="glance_sky_empty">Open 11x to paint your landscape here.</string>
+    <string name="glance_sky_described">Your landscape. Grown trees are what you have learned, seeds what is still ahead, and the moon how much you could recall.</string>
 
     <!-- The Say widget: one key. -->
     <string name="glance_say_description">One key: say a thought, keep the words.</string>
     <string name="glance_say_it">Say it</string>
-    <string name="glance_sky_label">Sky</string>
+    <string name="glance_sky_label">Landscape</string>
 </resources>

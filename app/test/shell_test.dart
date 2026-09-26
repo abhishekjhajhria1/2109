@@ -292,7 +292,51 @@ void main() {
     expect(_labels(tester), contains('screen:today'));
     handle.dispose();
   });
+
+  testWidgets(
+    "Today's painting stands under the status bar, and the ground comes back as it scrolls away",
+    (WidgetTester tester) async {
+      // ADR-0095: Today's hero is a sky painted up behind the clock, so the
+      // bar's ground stays off it; every other destination keeps its ground,
+      // and so does Today the moment a row would pass under the icons.
+      await _shell(
+        tester,
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? ListView(
+                children: <Widget>[
+                  for (int i = 0; i < 40; i++)
+                    SizedBox(height: 60, child: Text('row $i')),
+                ],
+              )
+            : _Marker(dest: dest),
+      );
+      expect(_statusGround(), findsNothing, reason: 'the painting is there');
+
+      await tester.drag(find.byType(ListView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(_statusGround(), findsOneWidget, reason: 'rows pass under it now');
+
+      await tester.drag(find.byType(ListView), const Offset(0, 1200));
+      await tester.pumpAndSettle();
+      expect(_statusGround(), findsNothing, reason: 'back at the top');
+
+      await tester.tap(find.text('Path'));
+      await tester.pumpAndSettle();
+      expect(_statusGround(), findsOneWidget, reason: 'every other screen');
+    },
+  );
 }
+
+/// The ground the shell lays under the status bar.
+Finder _statusGround() => find.byWidgetPredicate((Widget w) {
+  if (w is! DecoratedBox) return false;
+  final Decoration d = w.decoration;
+  if (d is! BoxDecoration) return false;
+  final Gradient? g = d.gradient;
+  return g is LinearGradient &&
+      g.colors.length == 3 &&
+      g.colors.first == Palette.light.ground;
+});
 
 /// Every label in the semantics tree, in the order a screen reader walks them.
 ///

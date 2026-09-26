@@ -83,7 +83,8 @@ class Glance {
   /// The last sky handed over, as the ids and temperatures it was drawn from.
   static String? _lastSky;
 
-  /// Hands the *Sky* widget a picture of the reader's own sky (ADR-0078).
+  /// Hands the *Sky* widget a picture of the reader's own sky (ADR-0078) -
+  /// their landscape since ADR-0095, painted by `paintScenePng`.
   ///
   /// **A picture, not a payload.** A widget cannot run Flutter, and drawing the
   /// sky natively on two platforms would be two more copies of a drawing that
@@ -114,9 +115,14 @@ class Glance {
   ) async {
     // Recall to one decimal: it decays with the clock, so to the last digit it
     // changes on every reread, and a star's size only moves visibly in tenths.
+    // Since ADR-0095 the picture is the landscape once there is one: its
+    // mountains and its moon change it as well as its trees.
     final String shape = <String>[
       for (final MapNode n in view.sky)
         '${n.id}:${n.heat.name}:${n.recall.toStringAsFixed(1)}',
+      for (final ScenePeak p in view.scene.peaks)
+        '${p.exam}:${p.recall.toStringAsFixed(1)}',
+      'moon:${view.today.recall?.toStringAsFixed(2)}',
     ].join(',');
     if (shape == _lastSky) return;
 

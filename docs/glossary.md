@@ -137,6 +137,23 @@ per piece of today's work (only lit ones exist), and the season's marks. The
 core composes it (`brain_scene`); the surface only holds the drawings. **Not**
 a reward: nothing in it is earned, unlocked, kept or lost for absence.
 
+Since ADR-0095 it is **painted in colour, as an anime background is**, and has
+two kinds of thing in it. The **stage** (sky, far ranges, lake, hills, grass)
+claims nothing about the reader and is coloured by the **Light**. The
+**facts** (mountains, trees, mist, lanterns, clouds, the moon) are each proven
+by the log, and the only colour a fact carries is a temperature.
+
+**Light**
+The hour the scene is painted in: the sun's height from the reader's own clock
+and the date, at 30°N for everybody (`scene::light_at`), named as a **phase** -
+`night`, `dawn`, `golden`, `day`, `dusk`. **Never the reader's location**,
+which 11x does not know. Not "weather" and not "mood".
+
+**Cloud**
+One per five cards due in the scene (ADR-0095), the review button's own count;
+none is a clear sky. Not mist: mist is memory slipping, clouds are work
+waiting.
+
 **Season**
 The solar term an instant falls in - one of the twenty-four steps of the sun's
 longitude kept by the Japanese, Korean and Chinese calendars (*Autumn

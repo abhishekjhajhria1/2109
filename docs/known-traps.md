@@ -2428,3 +2428,38 @@ puts the cursor at the end. A tap on the text itself still reaches the text,
 because it is deeper and wins the gesture. Held by
 `app/test/yours_test.dart::a tap anywhere in a tall field takes the keyboard`,
 checked by removing the fix.
+
+### The landscape is in colour, and `tokens.dart` says colour only means a temperature
+**Looks like:** `design/scene.dart` breaks ADR-0053 - a blue sky, pink dusk,
+slate hills - in the one file that should know better.
+**Actually:** ADR-0095 narrowed the rule for the **stage** of this one picture
+(sky, ranges, lake, hills, grass), whose colour is the hour on the reader's own
+clock. Every **fact** in the scene still carries only a temperature, and the
+stage is kept cool and low in chroma - never green - so the trees stay the
+brightest things on the land.
+**If you change it:** do not let a fact take a stage colour (a lantern's glow is
+cream, never amber, for this reason), and do not bring colour for mood anywhere
+else without an ADR of its own.
+
+### A test of Today never sees the clouds move
+**Looks like:** the scene's drift, falling petals and breathing lanterns are
+untested, and a golden cannot show them.
+**Actually:** deliberate. The scene moves only under an `Ambient(on: true)`,
+which the app installs at its root in `main.dart` and nothing else does - so
+every test and the camera get a still picture drawn at its first instant, and
+`pumpAndSettle` can settle. A ticker that ran whenever it could would hang
+every test that pumps Today.
+**If you change it:** keep motion opt-in. `scene_test.dart`'s *what moves*
+group installs `Ambient` itself to check the layers and the ticker (I-69).
+
+### The status bar's ground is missing on Today
+**Looks like:** the shell's ground under the clock (see the entry on the
+status bar in `shell.dart`) was dropped for one destination.
+**Actually:** Today's hero is a painting that runs up behind the status bar
+(ADR-0095), whose top is dark at every hour and whose icons are light over it
+(an `AnnotatedRegion` on the hero). The ground returns, faded in, before the
+painting's foot reaches the bar, so no row ever passes under the clock
+without it (I-67).
+**If you change it:** the threshold is `SkyTuning.todayHero.height`; move the
+hero's height and the ground follows.
+

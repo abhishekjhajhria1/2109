@@ -816,7 +816,15 @@ pub fn scene(
     now_ms: f64,
     utc_offset_minutes: i16,
 ) -> Result<String, String> {
-    let scene = session.scene(at(now_ms), utc_offset_minutes);
+    scene_json(&session.scene(at(now_ms), utc_offset_minutes))
+}
+
+/// A composed scene as the boundary sends it.
+///
+/// Public so a fixture composed without a log (`examples/landscape.rs`) goes
+/// out in exactly the shape `brain_scene` answers in, rather than a copy of it
+/// that drifts the first time a field is added.
+pub fn scene_json(scene: &brain_core::scene::Scene) -> Result<String, String> {
     encode(&SceneDto {
         season: scene.season.map(|season| season.word()),
         peaks: scene
@@ -847,6 +855,14 @@ pub fn scene(
             written: scene.work.written,
             saved: scene.work.saved,
         },
+        light: LightDto {
+            phase: scene.light.phase.word(),
+            sun: scene.light.sun,
+            across: scene.light.across,
+            hour: scene.light.hour,
+        },
+        due: scene.due,
+        clouds: scene.clouds,
     })
 }
 
@@ -865,6 +881,26 @@ struct SceneDto {
     lanterns: u32,
     /// What lit them.
     work: WorkDto,
+    /// The hour's light (ADR-0095).
+    light: LightDto,
+    /// Cards due now: the review button's own count.
+    due: u32,
+    /// 0 to 6: a cloud per five due, and a clear sky when nothing is.
+    clouds: u32,
+}
+
+/// The light over the scene: the reader's clock and the time of year, never
+/// their place (ADR-0095).
+#[derive(Serialize)]
+struct LightDto {
+    /// `night`, `dawn`, `golden`, `day` or `dusk`.
+    phase: &'static str,
+    /// The sun's height in degrees; negative below the horizon.
+    sun: f64,
+    /// 0 (east, left) to 1 (west, right).
+    across: f64,
+    /// Local hours from midnight.
+    hour: f64,
 }
 
 /// One mountain: one followed path.

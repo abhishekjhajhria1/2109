@@ -525,7 +525,15 @@
     "total": 41
   },
   "scene": {
+    "clouds": 2,
+    "due": 10,
     "lanterns": 0,
+    "light": {
+      "across": 0.7222222222222222,
+      "hour": 15.555555555555555,
+      "phase": "day",
+      "sun": 35.005726147010314
+    },
     "mist": 0.0,
     "peaks": [
       {

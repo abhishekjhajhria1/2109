@@ -1684,7 +1684,7 @@ impl Session {
     /// Every card due now: what is scheduled, then the fresh ones the deck offers.
     ///
     /// One definition for every answer that counts the queue.
-    fn due_now(&self, now: Now) -> Vec<CardId> {
+    pub(crate) fn due_now(&self, now: Now) -> Vec<CardId> {
         let mut due = self.knowledge().due(now);
         due.extend(self.fresh(due.len(), now).into_iter().map(|(card, _)| card));
         due

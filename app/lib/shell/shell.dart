@@ -109,6 +109,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   final List<WidgetBuilder> _sheets = [];
 
+  /// How far Today has scrolled: its top is a painting (ADR-0095), and the
+  /// status bar's ground stays away until the painting has left it. A
+  /// notifier rather than state, so a scroll repaints the ground and not the
+  /// shell.
+  final ValueNotifier<double> _todayScrolled = ValueNotifier<double>(0);
+
   void _go(Dest d) {
     if (d == _current) return;
     setState(() {
@@ -151,6 +157,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _todayScrolled.dispose();
     super.dispose();
   }
 
@@ -235,9 +242,22 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   // screens draw perfectly and only the taps are dead. The
                   // sheets below have always had this `Builder`; the peers did
                   // not.
-                  child: Builder(
-                    builder: (BuildContext c) => widget.build(c, d),
-                  ),
+                  child: d == Dest.today
+                      ? NotificationListener<ScrollNotification>(
+                          onNotification: (ScrollNotification n) {
+                            if (n.depth == 0 &&
+                                n.metrics.axis == Axis.vertical) {
+                              _todayScrolled.value = n.metrics.pixels;
+                            }
+                            return false;
+                          },
+                          child: Builder(
+                            builder: (BuildContext c) => widget.build(c, d),
+                          ),
+                        )
+                      : Builder(
+                          builder: (BuildContext c) => widget.build(c, d),
+                        ),
                 ),
               ),
             ),
@@ -313,6 +333,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       // control still showed through behind the clock at 90%: a
                       // translucent ground under system icons is still two things
                       // drawn in one place.
+                      //
+                      // **Except over Today's painting** (ADR-0095): the hero is
+                      // a sky painted up behind the status bar, whose top is dark
+                      // at every hour and whose icons are light over it. The
+                      // ground comes back as the painting scrolls away, so the
+                      // clock never stands on a passing row.
                       if (mq.padding.top > 0)
                         Positioned(
                           top: 0,
@@ -320,21 +346,47 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           right: 0,
                           height: mq.padding.top + 20,
                           child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  stops: <double>[
-                                    0,
-                                    mq.padding.top / (mq.padding.top + 20),
-                                    1,
-                                  ],
-                                  colors: <Color>[
-                                    p.ground,
-                                    p.ground,
-                                    p.ground.withValues(alpha: 0),
-                                  ],
+                            child: ValueListenableBuilder<double>(
+                              valueListenable: _todayScrolled,
+                              builder:
+                                  (
+                                    BuildContext _,
+                                    double scrolled,
+                                    Widget? ground,
+                                  ) {
+                                    if (_current != Dest.today) return ground!;
+                                    // The painting's foot reaches the bar's ground
+                                    // at its own height less the fade.
+                                    final double gone =
+                                        SkyTuning.todayHero.height - 20;
+                                    final double shown =
+                                        ((scrolled - (gone - 28)) / 28).clamp(
+                                          0.0,
+                                          1.0,
+                                        );
+                                    return shown == 0
+                                        ? const SizedBox.shrink()
+                                        : Opacity(
+                                            opacity: shown,
+                                            child: ground,
+                                          );
+                                  },
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    stops: <double>[
+                                      0,
+                                      mq.padding.top / (mq.padding.top + 20),
+                                      1,
+                                    ],
+                                    colors: <Color>[
+                                      p.ground,
+                                      p.ground,
+                                      p.ground.withValues(alpha: 0),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

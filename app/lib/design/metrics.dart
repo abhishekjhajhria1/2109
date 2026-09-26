@@ -168,7 +168,7 @@ class SkyTuning {
   /// picture rather than a strip, short enough that the finding under it is in
   /// the first viewport on the smallest phone.
   static const SkyTuning todayHero = SkyTuning(
-    height: 188,
+    height: 216,
     scale: 1.0,
     density: 1600,
   );

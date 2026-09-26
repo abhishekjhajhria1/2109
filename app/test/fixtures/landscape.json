@@ -308,6 +308,38 @@
       "shares": 0
     }
   ],
+  "hours": [
+    {
+      "across": 0.125,
+      "hour": 6.0,
+      "phase": "dawn",
+      "sun": -0.5857329998045593
+    },
+    {
+      "across": 0.16249999999999998,
+      "hour": 6.6,
+      "phase": "golden",
+      "sun": 7.188824016839916
+    },
+    {
+      "across": 0.5,
+      "hour": 12.0,
+      "phase": "day",
+      "sun": 58.73113599233354
+    },
+    {
+      "across": 0.875,
+      "hour": 18.0,
+      "phase": "dusk",
+      "sun": -0.6830489439076819
+    },
+    {
+      "across": 1.0,
+      "hour": 21.5,
+      "phase": "night",
+      "sun": -44.36836348899693
+    }
+  ],
   "mapNodes": [
     {
       "id": "quant/algebra/factoring",
@@ -437,7 +469,15 @@
   ],
   "now": 1790398800000.0,
   "scene": {
+    "clouds": 3,
+    "due": 13,
     "lanterns": 4,
+    "light": {
+      "across": 0.40625,
+      "hour": 10.5,
+      "phase": "day",
+      "sun": 52.097257731090174
+    },
     "mist": 0.13636363636363635,
     "peaks": [
       {

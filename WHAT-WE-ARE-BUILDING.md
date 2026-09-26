@@ -879,6 +879,17 @@ Low Power.
 > in ink from `design/scene.dart`. The forest replaced the census ruler on
 > Today; the legend keeps the numbers. Nothing in it is earned or lost for
 > absence (I-65).
+>
+> **The same evening (ADR-0095): painted as an anime background.** The owner
+> asked for it rich and anime-like, which ADR-0094 had declined. The stage
+> (sky, far ranges, a lake holding the mountains, hills, grass) is coloured by
+> the hour on the reader's own clock - the sun's height at 30°N for everybody,
+> never their place - and a cloud per five cards due drifts across it, so a
+> finished review leaves a clear sky. Every fact still carries only a
+> temperature. Clouds drift and petals fall on a phone only (`Ambient`), never
+> in a test or under Reduce Motion. The painting runs up behind the status
+> bar; the home-screen widget paints it too, as a still at noon or night by
+> the home screen's theme, without lanterns or clouds.
 
 **The band on Today** is 84pt — ten percent of an 844pt frame — full-bleed,
 fading into the ground over its last quarter. At that size it cannot be the
@@ -1951,7 +1962,7 @@ surface exists again.
 | **Nothing stores the content it hashes** | `CaptureSaved.content_hash` has a store to point at; the extension still throws the extracted text away after hashing it. **Since 26 Sep 2026 it reads it first** - the core files the save against the concepts it names (ADR-0090) - and still keeps none of it. |
 | **The phone files no saves** — *26 Sep 2026* | Everything the phone keeps is a note, and notes are read against the syllabus when asked, so nothing is lost today. But the phone writes no `CaptureSaved`, so `Brain.fileCapture` has no caller: the first phone path that saves a link must call it, or its saves are the only ones the syllabus cannot find (ADR-0090). |
 | **The extension's popup draws no moon** — *26 Sep 2026* | The core answers `recall` and `season` on `today` for every surface; only the phone draws them (ADR-0092). |
-| **The home-screen widget and the extension still draw the sky, not the scene** — *26 Sep 2026* | Today's hero is a landscape (ADR-0094); the widget (ADR-0078) paints the old sky, so the two no longer match. The core answers the scene for any surface |
+| **The extension's popup still draws the sky, not the scene** — *26 Sep 2026* | Today's hero is a painted landscape (ADR-0094, 0095) and the home-screen widget paints it too; the popup still draws stars. The core answers the scene for any surface |
 | **The owner has not seen the new Atlas on a phone** — *26 Sep 2026* | ADR-0091 rearranged every place. The research that morning proposed an HTML prototype first; it was built in Dart instead and checked by measurement and the camera. |
 | **Content extraction is a density heuristic, not Readability.js** | Worse on SPAs and heavy comment sections. Readability is Apache-2.0 and safe to vendor when quality starts to matter. |
 | **Accessibility: one thing left, and it needs hardware** | `Semantics` exists on the pips, census and map (I-35). Sheets are route scopes with both exclusions and two spoken ways out (I-48, ADR-0059). **This row was wrong for weeks in two directions**: it claimed the popup had no keyboard path, when all three of its overlays take `keydown`, move focus on open, and the markup carries 23 `aria-*` attributes and nine roles; and it claimed the sky ignored Reduce Motion, which `sky.dart` has honoured since it was written. What is genuinely left is the one thing no test here can do: **a real screen reader on a real device.** |

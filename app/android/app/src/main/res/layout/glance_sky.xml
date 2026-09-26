@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The Sky widget (ADR-0078): the reader's own sky, and nothing else.
+  The Sky widget (ADR-0078): the reader's own landscape since ADR-0095, and
+  nothing else.
 
   A picture the app painted with the same painter Today uses, one for each
   theme, so the launcher can switch between them without the app running
-  (`Glance.drawSky`). It claims what the map claims - a star lit at the
-  temperature the core answered, a ring for everything on the path not yet
-  learned - and no number, no name and no count, per the table in glance.dart.
+  (`Glance.drawSky`): noon on a light home screen, night on a dark one,
+  because a kept picture cannot know the hour. It claims what Today's
+  landscape claims - a tree at the temperature the core answered, a seed for
+  everything on the path not yet learned, the moon's recall - and no number,
+  no name and no count. Today's lanterns and the clouds of what is due are
+  left out: both would be false by tomorrow. Before a path is followed it is
+  still the sky of stars.
 
   The one line of text is the empty state: before the app has painted a sky,
   or once the picture is a week old, which is long enough for stars to have

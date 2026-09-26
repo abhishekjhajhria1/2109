@@ -28,6 +28,7 @@ import 'dart:io';
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/territory.dart';
 import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/scene.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/core/view.dart';
@@ -255,6 +256,54 @@ void main() {
           ),
         );
       }
+    }
+  });
+
+  testWidgets('hours', (WidgetTester tester) async {
+    // **The same reader's landscape at five hours of one day** (ADR-0095):
+    // first light, the morning's golden hour, noon, sunset, night. The lights
+    // are the core's own answers for those instants on the fixture's clock
+    // (`hours` in landscape.json), so each frame is a sky the app really
+    // paints at that time, not a colour somebody picked.
+    final Map<String, dynamic> land = _fixture('landscape.json');
+    final SceneView base = SceneView.parse(jsonEncode(land['scene']));
+    final double recall = (land['today']['recall'] as num).toDouble();
+    final List<SceneView> hours = <SceneView>[
+      for (final Object? light in land['hours'] as List<Object?>)
+        SceneView.parse(
+          jsonEncode(<String, Object?>{
+            ...(land['scene'] as Map<String, dynamic>),
+            'light': light,
+          }),
+        ),
+    ];
+    expect(hours, hasLength(5));
+    expect(base.trees, isNotEmpty);
+    for (final bool dark in [false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'hours',
+        child: Column(
+          children: <Widget>[
+            for (final SceneView scene in hours)
+              SizedBox(
+                height: 183,
+                child: SceneCanvas(
+                  scene: scene,
+                  stageTop: 24,
+                  moon: Moon(
+                    lit: recall,
+                    centre: const Offset(412 - 20 - 23, 8 + 23),
+                    radius: 23,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
     }
   });
 

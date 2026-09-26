@@ -14,6 +14,8 @@
 //! | Mist | The share of what they learned that is now slipping. Reviewing clears it |
 //! | A lantern | Work done today: one per five cards answered, one per note written, one per page saved |
 //! | Snow, blossom, leaves, fireflies | The season, from the solar term (ADR-0092) |
+//! | The light | The hour on the reader's own clock, and the time of year (ADR-0095) |
+//! | Clouds | The cards due now: one per five, and the sky clears as they are answered (ADR-0095) |
 //!
 //! # What it refuses
 //!
@@ -29,6 +31,16 @@
 //! A tree's `x` and `depth` are the same two hashes the sky places a star by
 //! (`app/lib/design/sky.dart`, `extension/src/popup.js`), so a concept's tree
 //! grows directly beneath where its star was, and nothing moves when it grows.
+//!
+//! # The light is the reader's clock, never their place
+//!
+//! Since ADR-0095 the scene is painted in colour, as an anime background is,
+//! and the colour of its sky is the hour: dawn, day, the golden hour, dusk,
+//! night. [`light_at`] works the sun's height out from the reader's clock and
+//! the date, at a latitude chosen once for everybody ([`SKY_LATITUDE`]) -
+//! **11x never asks where anyone is**, so a reader in Chennai and one in
+//! Sapporo see the same sun at the same local time, and both see June's long
+//! evenings and December's early dark.
 
 use std::collections::BTreeSet;
 
@@ -55,6 +67,22 @@ pub const MAX_LANTERNS: u32 = 5;
 /// card by card.
 pub const CARDS_PER_LANTERN: u32 = 5;
 
+/// Cards due per cloud (ADR-0095). One card due is one cloud, so a sky with
+/// anything owed is never quite clear.
+pub const CARDS_PER_CLOUD: u32 = 5;
+
+/// At most this many clouds. Past six a sky is overcast, and overcast is
+/// already the whole message.
+pub const MAX_CLOUDS: u32 = 6;
+
+/// The latitude the sky is drawn at, in degrees north (ADR-0095).
+///
+/// **Not the reader's.** Between Delhi (28.6) and Tokyo (35.7), the two places
+/// this product is written for first, and a round number so nobody reads it as
+/// somewhere in particular. It gives June a late dusk and December an early
+/// dark without the app ever knowing where the phone is.
+pub const SKY_LATITUDE: f64 = 30.0;
+
 const DAY_MS: i64 = 86_400_000;
 
 /// The landscape, ready to draw.
@@ -72,6 +100,120 @@ pub struct Scene {
     pub work: Work,
     /// How many lanterns are lit, 0 to [`MAX_LANTERNS`].
     pub lanterns: u32,
+    /// The hour's light (ADR-0095).
+    pub light: Light,
+    /// Cards due now - the same count the review button carries.
+    pub due: u32,
+    /// How many clouds are in the sky, 0 to [`MAX_CLOUDS`]: the due cards.
+    pub clouds: u32,
+}
+
+/// Which part of the day the sky is in (ADR-0095).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Phase {
+    /// The sun well below the horizon.
+    Night,
+    /// Twilight and sunrise, before noon.
+    Dawn,
+    /// The sun low: the hours after sunrise and before sunset.
+    Golden,
+    /// The sun high.
+    Day,
+    /// Sunset and twilight, after noon.
+    Dusk,
+}
+
+impl Phase {
+    /// The word a surface says and draws by.
+    pub fn word(self) -> &'static str {
+        match self {
+            Phase::Night => "night",
+            Phase::Dawn => "dawn",
+            Phase::Golden => "golden",
+            Phase::Day => "day",
+            Phase::Dusk => "dusk",
+        }
+    }
+}
+
+/// The light over the scene: where the sun is on the reader's clock.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Light {
+    /// Which part of the day.
+    pub phase: Phase,
+    /// The sun's height above the horizon in degrees, at [`SKY_LATITUDE`].
+    /// Negative below it.
+    pub sun: f64,
+    /// Where the sun stands across the scene, 0 (east, left) to 1 (west,
+    /// right): the scene looks south, as a northern valley does.
+    pub across: f64,
+    /// The reader's local time, in hours from midnight.
+    pub hour: f64,
+}
+
+impl Default for Light {
+    /// Noon at an equinox: what a scene with no clock is drawn in.
+    fn default() -> Self {
+        Light { phase: Phase::Day, sun: 60.0, across: 0.5, hour: 12.0 }
+    }
+}
+
+/// The light at `now` on a clock `utc_offset_minutes` from UTC (ADR-0095).
+///
+/// The sun's declination comes from the date by the low-precision solar
+/// position (good to about a hundredth of a degree, far finer than a sky is
+/// drawn); its height from the hour, taking noon as 12:00 on the reader's
+/// clock. Real noon is a few minutes either side depending on where in their
+/// timezone somebody lives, which is exactly what this does not know.
+pub fn light_at(now: Now, utc_offset_minutes: i16) -> Light {
+    let ms = now.instant().as_millis();
+    let local = (ms + i64::from(utc_offset_minutes) * 60_000).rem_euclid(DAY_MS);
+    let hour = local as f64 / 3_600_000.0;
+    let hour_angle = (hour - 12.0) * 15.0;
+
+    let latitude = SKY_LATITUDE.to_radians();
+    let declination = declination(ms);
+    let height = latitude.sin() * declination.sin()
+        + latitude.cos() * declination.cos() * hour_angle.to_radians().cos();
+    let sun = height.clamp(-1.0, 1.0).asin().to_degrees();
+
+    let phase = if sun < -8.0 {
+        Phase::Night
+    } else if sun < 4.0 {
+        if hour < 12.0 {
+            Phase::Dawn
+        } else {
+            Phase::Dusk
+        }
+    } else if sun < 14.0 {
+        Phase::Golden
+    } else {
+        Phase::Day
+    };
+
+    Light { phase, sun, across: (0.5 + hour_angle / 240.0).clamp(0.0, 1.0), hour }
+}
+
+/// The sun's declination at `ms`, in radians.
+///
+/// The Astronomical Almanac's low-precision formula: the mean longitude and
+/// anomaly from days since J2000.0, the ecliptic longitude from those, and
+/// the declination from the obliquity.
+fn declination(ms: i64) -> f64 {
+    const J2000_MS: i64 = 946_728_000_000;
+    let n = (ms - J2000_MS) as f64 / DAY_MS as f64;
+    let mean_longitude = (280.460 + 0.985_647_4 * n).rem_euclid(360.0);
+    let anomaly = (357.528 + 0.985_600_3 * n).rem_euclid(360.0).to_radians();
+    let longitude =
+        (mean_longitude + 1.915 * anomaly.sin() + 0.020 * (2.0 * anomaly).sin()).to_radians();
+    let obliquity = (23.439 - 0.000_000_4 * n).to_radians();
+    (obliquity.sin() * longitude.sin()).asin()
+}
+
+/// The clouds for `due` cards: one per [`CARDS_PER_CLOUD`], rounded up, at
+/// most [`MAX_CLOUDS`].
+pub fn clouds_for(due: u32) -> u32 {
+    due.div_ceil(CARDS_PER_CLOUD).min(MAX_CLOUDS)
 }
 
 /// A mountain: one followed path.
@@ -173,7 +315,15 @@ pub fn scene(session: &Session, now: Now, utc_offset_minutes: i16) -> Scene {
         .collect();
 
     let work = work_on_day(session.log().iter(), now, utc_offset_minutes);
-    compose(&paths, &concepts, work, term_at(now.instant()))
+    let due = u32::try_from(session.due_now(now).len()).unwrap_or(u32::MAX);
+    compose(
+        &paths,
+        &concepts,
+        work,
+        term_at(now.instant()),
+        light_at(now, utc_offset_minutes),
+        due,
+    )
 }
 
 /// The scene, from what it is drawn from. Pure: the same inputs give the same
@@ -183,6 +333,8 @@ pub fn compose(
     concepts: &[(ConceptId, Temperature)],
     work: Work,
     term: Option<Term>,
+    light: Light,
+    due: u32,
 ) -> Scene {
     let shown = paths.len().min(MAX_PEAKS);
     let peaks: Vec<Peak> = paths
@@ -246,6 +398,9 @@ pub fn compose(
         mist,
         work,
         lanterns: work.lanterns(),
+        light,
+        due,
+        clouds: clouds_for(due),
     }
 }
 
@@ -333,7 +488,14 @@ mod tests {
     #[test]
     fn day_one_is_mountains_and_seeds_with_no_mist_and_no_lanterns() {
         let concepts = vec![(c("a"), Temperature::Unlit), (c("b"), Temperature::Unlit)];
-        let scene = compose(&[path("frontend", 9, 0.0)], &concepts, Work::default(), None);
+        let scene = compose(
+            &[path("frontend", 9, 0.0)],
+            &concepts,
+            Work::default(),
+            None,
+            Light::default(),
+            0,
+        );
         assert_eq!(scene.peaks.len(), 1);
         assert_eq!(scene.peaks[0].recall, 0.0);
         assert_eq!(scene.trees.len(), 2);
@@ -350,12 +512,16 @@ mod tests {
             &[(c("tech/frontend/html"), Temperature::Unlit)],
             Work::default(),
             None,
+            Light::default(),
+            0,
         );
         let grown = compose(
             &[],
             &[(c("tech/frontend/html"), Temperature::Mastered)],
             Work::default(),
             None,
+            Light::default(),
+            0,
         );
         assert_eq!(seed.trees[0].x, unit("tech/frontend/html", 3));
         assert_eq!(seed.trees[0].depth, unit("tech/frontend/html", 11));
@@ -375,7 +541,7 @@ mod tests {
             (c("e"), Temperature::Seen),
             (c("f"), Temperature::Unlit),
         ];
-        let scene = compose(&[], &concepts, Work::default(), None);
+        let scene = compose(&[], &concepts, Work::default(), None, Light::default(), 0);
         assert_eq!(scene.mist, 0.5, "two of the four learned are slipping");
     }
 
@@ -384,7 +550,7 @@ mod tests {
         let mut concepts: Vec<(ConceptId, Temperature)> =
             (0..200).map(|i| (c(&format!("a-{i:03}")), Temperature::Unlit)).collect();
         concepts.push((c("z-last-by-id"), Temperature::Encoded));
-        let scene = compose(&[], &concepts, Work::default(), None);
+        let scene = compose(&[], &concepts, Work::default(), None, Light::default(), 0);
         assert_eq!(scene.trees.len(), MAX_TREES);
         assert!(scene.trees.iter().any(|t| t.concept == c("z-last-by-id")));
         assert!(
@@ -397,14 +563,16 @@ mod tests {
     fn mountains_are_the_paths_at_most_three_and_clear_of_the_moon() {
         let paths: Vec<PathInput> =
             ["gmat", "frontend", "rust", "go"].iter().map(|exam| path(exam, 40, 0.3)).collect();
-        let scene = compose(&paths, &[], Work::default(), None);
+        let scene = compose(&paths, &[], Work::default(), None, Light::default(), 0);
         assert_eq!(scene.peaks.len(), MAX_PEAKS);
         for peak in &scene.peaks {
             assert!(peak.x <= 0.80, "{} stands under the moon", peak.exam.as_str());
             assert!(peak.form <= 2);
         }
-        let small = compose(&[path("tiny", 9, 0.0)], &[], Work::default(), None);
-        let large = compose(&[path("huge", 120, 0.0)], &[], Work::default(), None);
+        let small =
+            compose(&[path("tiny", 9, 0.0)], &[], Work::default(), None, Light::default(), 0);
+        let large =
+            compose(&[path("huge", 120, 0.0)], &[], Work::default(), None, Light::default(), 0);
         assert!(
             small.peaks[0].height < large.peaks[0].height,
             "a bigger path is a taller peak"
@@ -498,5 +666,72 @@ mod tests {
         let work = work_on_day(ops.iter(), now, ist);
         assert_eq!(work, Work { answered: 1, written: 1, saved: 1 });
         assert_eq!(work.lanterns(), 3);
+    }
+
+    /// Midnight UTC, Saturday 26 September 2026.
+    const SEP_26: i64 = 1_790_380_800_000;
+    const HOUR: i64 = 3_600_000;
+
+    fn light(ms: i64, offset: i16) -> Light {
+        light_at(Now::at(Timestamp::from_millis(ms)), offset)
+    }
+
+    #[test]
+    fn the_declination_is_the_almanacs() {
+        // The autumn equinox of 2026 began at 00:05 UTC on 23 September
+        // (NAOJ); the June solstice at 08:24 UTC on 21 June.
+        let equinox = SEP_26 - 3 * DAY + 5 * 60_000;
+        assert!(declination(equinox).to_degrees().abs() < 0.05);
+        let solstice = 1_782_000_000_000 + 8 * HOUR + 24 * 60_000;
+        assert!((declination(solstice).to_degrees() - 23.44).abs() < 0.05);
+    }
+
+    #[test]
+    fn noon_is_day_and_midnight_is_night() {
+        let noon = light(SEP_26 + 12 * HOUR, 0);
+        assert_eq!(noon.phase, Phase::Day);
+        assert!((noon.sun - 58.8).abs() < 0.5, "90 - 30 - 1.2: {}", noon.sun);
+        assert_eq!(noon.across, 0.5);
+        let midnight = light(SEP_26, 0);
+        assert_eq!(midnight.phase, Phase::Night);
+        assert!(midnight.sun < -55.0);
+    }
+
+    #[test]
+    fn the_sky_is_the_readers_clock_not_the_servers() {
+        // One instant, 12:30 UTC: 18:00 in Delhi, 21:30 in Tokyo, lunch in
+        // London.
+        let at = SEP_26 + 12 * HOUR + 30 * 60_000;
+        assert_eq!(light(at, 330).phase, Phase::Dusk);
+        assert_eq!(light(at, 540).phase, Phase::Night);
+        assert_eq!(light(at, 0).phase, Phase::Day);
+        assert_eq!(light(SEP_26 + 6 * HOUR, 0).phase, Phase::Dawn);
+        assert_eq!(light(SEP_26 + 7 * HOUR, 0).phase, Phase::Golden);
+        assert!(light(SEP_26 + 8 * HOUR, 0).across < 0.5, "the morning sun is in the east");
+        assert!(light(SEP_26 + 16 * HOUR, 0).across > 0.5, "the evening sun is in the west");
+    }
+
+    #[test]
+    fn a_june_evening_is_still_light_when_a_december_one_is_dark() {
+        let june = light(1_782_000_000_000 + 19 * HOUR, 0);
+        let december = light(1_797_811_200_000 + 19 * HOUR, 0);
+        assert_eq!(june.phase, Phase::Dusk);
+        assert_eq!(december.phase, Phase::Night);
+        assert!(
+            light(1_782_000_000_000 + 12 * HOUR, 0).sun
+                > light(1_797_811_200_000 + 12 * HOUR, 0).sun + 45.0,
+            "the June sun stands higher at noon"
+        );
+    }
+
+    #[test]
+    fn a_cloud_is_what_is_due_and_nothing_due_is_a_clear_sky() {
+        assert_eq!(clouds_for(0), 0);
+        assert_eq!(clouds_for(1), 1, "one card due is one cloud");
+        assert_eq!(clouds_for(5), 1);
+        assert_eq!(clouds_for(6), 2);
+        assert_eq!(clouds_for(10_000), MAX_CLOUDS);
+        let scene = compose(&[], &[], Work::default(), None, Light::default(), 12);
+        assert_eq!((scene.due, scene.clouds), (12, 3));
     }
 }

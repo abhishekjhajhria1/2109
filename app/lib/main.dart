@@ -37,6 +37,7 @@ import 'design/chrome.dart';
 import 'design/instrument.dart' show Ledger;
 import 'design/kit.dart' show AppRow;
 import 'design/metrics.dart';
+import 'design/scene.dart' show Ambient, paintScenePng;
 import 'design/sky.dart' show paintSkyPng;
 import 'design/skin.dart';
 import 'design/tokens.dart';
@@ -98,8 +99,15 @@ class ConstellationApp extends StatelessWidget {
       // **The settings host is above the theme**, because the theme is one of
       // the settings. It is also above the core, so a re-read never resets which
       // way the reader is looking at their sky.
-      builder: (BuildContext context, Widget? _) => const _Overlaid(
-        child: SettingsHost(store: FileSettings(), child: _Themed()),
+      //
+      // **The scene may move here, and only here** (ADR-0095): clouds drift
+      // and the season's specks fall on a phone. Every test and the camera
+      // pump screens without this, and get a still picture they can check.
+      builder: (BuildContext context, Widget? _) => const Ambient(
+        on: true,
+        child: _Overlaid(
+          child: SettingsHost(store: FileSettings(), child: _Themed()),
+        ),
       ),
     );
   }
@@ -291,16 +299,18 @@ class _SkyGlanceState extends State<_SkyGlance> {
     CoreView view,
   ) async {
     const Size shot = Size(360, 180);
-    final Uint8List? light = await paintSkyPng(
-      nodes: view.sky,
-      palette: Palette.light,
-      size: shot,
-    );
-    final Uint8List? dark = await paintSkyPng(
-      nodes: view.sky,
-      palette: Palette.dark,
-      size: shot,
-    );
+    // **The landscape, as Today draws it** (ADR-0095), once there is one to
+    // draw; the sky of stars before a path is followed.
+    Future<Uint8List?> paint(Palette palette) => view.scene.isEmpty
+        ? paintSkyPng(nodes: view.sky, palette: palette, size: shot)
+        : paintScenePng(
+            scene: view.scene,
+            recall: view.today.recall,
+            palette: palette,
+            size: shot,
+          );
+    final Uint8List? light = await paint(Palette.light);
+    final Uint8List? dark = await paint(Palette.dark);
     if (light == null || dark == null) return null;
     return (light: light, dark: dark);
   }

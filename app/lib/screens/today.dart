@@ -30,6 +30,7 @@
 /// a thing they know they have.
 library;
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -549,9 +550,13 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final double top = MediaQuery.paddingOf(context).top;
-    final TextStyle eyebrow = Typo.section.copyWith(color: p.inkFaint);
+    // The date and the path stand on the painted sky, whose top is always its
+    // deepest tone - so they are the sky's light, in either theme.
+    final TextStyle eyebrow = Typo.section.copyWith(
+      color: const Color(0xF2FFFFFF),
+      shadows: const <Shadow>[Shadow(color: Color(0x66050A1C), blurRadius: 6)],
+    );
     final List<String> following = view.today.exams
         .map((String exam) => view.examName(exam).toUpperCase())
         .toList(growable: false);
@@ -574,173 +579,177 @@ class _Hero extends StatelessWidget {
       _moonDrop + _moonRadius,
     );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onOpenMap,
-      child: SizedBox(
-        // **Never scaled by the reader's type size.** The sky is a picture, and
-        // two people at different text sizes must see the same one.
-        height: SkyTuning.todayHero.height + top,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // **The sky starts below the date, rather than behind it.** A lit
-            // star landed on "SEP"; a vignette dimmed it to a smudge on the
-            // letters, and then solid ground hid it — and on a first week that
-            // was the reader's only star, which is the one thing this picture
-            // exists to show. Stars are placed by a hash, so the only fix that
-            // holds for everybody is a box the eyebrow is not in.
-            Positioned(
-              top: top + _eyebrowRoom,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: TweenAnimationBuilder<double>(
-                // **The moon moves only when the core's answer moved** - after
-                // a review it waxes by what the review earned, over the same
-                // time and curve the ticks rise on, so the two read as one
-                // consequence. A rebuild with the same share starts nothing,
-                // and under Reduce Motion it is simply at the new share.
-                tween: Tween<double>(end: recall ?? 0),
-                duration: travel(context, D.census),
-                curve: ease,
-                builder: (BuildContext context, double lit, Widget? _) =>
-                    SceneCanvas(
-                      // **The landscape is the path** (ADR-0094): every
-                      // concept a tree at its temperature, each path a
-                      // mountain, what is slipping mist, today's work
-                      // lanterns - composed by the core, drawn here.
-                      scene: view.scene,
-                      moon: recall == null
-                          ? null
-                          : Moon(lit: lit, centre: moonAt, radius: _moonRadius),
-                    ),
-              ),
-            ),
-            // Ground behind the eyebrow, for what drifts: a thread, or a star
-            // swaying up by its few points of breath.
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: top + _eyebrowRoom + 12,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: <double>[
-                        0,
-                        (top + _eyebrowRoom) / (top + _eyebrowRoom + 12),
-                        1,
-                      ],
-                      colors: <Color>[
-                        Skin.of(context).ground,
-                        Skin.of(context).ground,
-                        Skin.of(context).ground.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The status bar sits on the painted sky, whose top is dark at every
+      // hour, so its icons are light over it in either theme. The shell's own
+      // region takes over again as soon as the hero scrolls away.
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Color(0x00000000),
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onOpenMap,
+        child: SizedBox(
+          // **Never scaled by the reader's type size.** The sky is a picture, and
+          // two people at different text sizes must see the same one.
+          height: SkyTuning.todayHero.height + top,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // **The sky starts below the date, rather than behind it.** A lit
+              // star landed on "SEP"; a vignette dimmed it to a smudge on the
+              // letters, and then solid ground hid it — and on a first week that
+              // was the reader's only star, which is the one thing this picture
+              // exists to show. Stars are placed by a hash, so the only fix that
+              // holds for everybody is a box the eyebrow is not in.
+              Positioned.fill(
+                child: TweenAnimationBuilder<double>(
+                  // **The moon moves only when the core's answer moved** - after
+                  // a review it waxes by what the review earned, over the same
+                  // time and curve the ticks rise on, so the two read as one
+                  // consequence. A rebuild with the same share starts nothing,
+                  // and under Reduce Motion it is simply at the new share.
+                  tween: Tween<double>(end: recall ?? 0),
+                  duration: travel(context, D.census),
+                  curve: ease,
+                  builder: (BuildContext context, double lit, Widget? _) =>
+                      SceneCanvas(
+                        // **The landscape is the path** (ADR-0094): every
+                        // concept a tree at its temperature, each path a
+                        // mountain, what is slipping mist, today's work
+                        // lanterns, what is due clouds - composed by the core,
+                        // drawn here, and painted in the hour's light behind the
+                        // date as well as under it (ADR-0095).
+                        scene: view.scene,
+                        stageTop: top + _eyebrowRoom,
+                        moon: recall == null
+                            ? null
+                            : Moon(
+                                lit: lit,
+                                centre: moonAt,
+                                radius: _moonRadius,
+                              ),
+                      ),
                 ),
               ),
-            ),
-            Positioned(
-              top: top + 14,
-              left: 0,
-              right: 0,
-              child: Measured(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: M.margin),
-                  child: LayoutBuilder(
-                    builder: (BuildContext context, BoxConstraints box) {
-                      final String left = _withSeason(
-                        context,
-                        date: date,
-                        season: view.today.season,
-                        path: path,
-                        style: eyebrow,
-                        room: box.maxWidth,
-                      );
-                      return Row(
-                        children: [
-                          Text(
-                            left,
-                            style: eyebrow,
-                            // A pause, not a symbol: read aloud, the middle
-                            // dot is either skipped or named.
-                            semanticsLabel: left.replaceAll(' · ', ', '),
-                          ),
-                          const SizedBox(width: _gap),
-                          Expanded(
-                            child: Text(
-                              path,
-                              textAlign: TextAlign.end,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: eyebrow,
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-            // **The ruler steps aside for the landscape** (ADR-0094). A tick
-            // per concept in its temperature and a tree per concept in its
-            // temperature are two pictures of one count, and two pictures of
-            // one thing fight. The forest is the census now; the legend under
-            // it keeps the numbers, and the landscape's spoken line keeps what
-            // a screen reader heard from the ruler. With no scene - no path,
-            // or a core older than the scene - the ruler is still the horizon.
-            if (view.scene.isEmpty)
+              // A shade at the very top, so the status bar and the date read on
+              // the brightest noon sky: the painting's own zenith, deepened.
               Positioned(
+                top: 0,
                 left: 0,
                 right: 0,
-                bottom: 0,
+                height: top + _eyebrowRoom + 16,
+                child: const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: <Color>[Color(0x40050A1C), Color(0x00050A1C)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: top + 14,
+                left: 0,
+                right: 0,
                 child: Measured(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: M.margin),
-                    child: CensusTicks(census: view.today.census),
+                    child: LayoutBuilder(
+                      builder: (BuildContext context, BoxConstraints box) {
+                        final String left = _withSeason(
+                          context,
+                          date: date,
+                          season: view.today.season,
+                          path: path,
+                          style: eyebrow,
+                          room: box.maxWidth,
+                        );
+                        return Row(
+                          children: [
+                            Text(
+                              left,
+                              style: eyebrow,
+                              // A pause, not a symbol: read aloud, the middle
+                              // dot is either skipped or named.
+                              semanticsLabel: left.replaceAll(' · ', ', '),
+                            ),
+                            const SizedBox(width: _gap),
+                            Expanded(
+                              child: Text(
+                                path,
+                                textAlign: TextAlign.end,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: eyebrow,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-            // What the landscape holds, for somebody who cannot see it -
-            // heard after the date and before the moon, which is the order
-            // a sighted reader's eye takes it in.
-            if (!view.scene.isEmpty)
-              Positioned.fill(
-                top: top + _eyebrowRoom,
-                child: Semantics(
-                  image: true,
-                  label: _sceneSpoken(view.scene, view.today.census),
-                  child: const SizedBox.expand(),
+              // **The ruler steps aside for the landscape** (ADR-0094). A tick
+              // per concept in its temperature and a tree per concept in its
+              // temperature are two pictures of one count, and two pictures of
+              // one thing fight. The forest is the census now; the legend under
+              // it keeps the numbers, and the landscape's spoken line keeps what
+              // a screen reader heard from the ruler. With no scene - no path,
+              // or a core older than the scene - the ruler is still the horizon.
+              if (view.scene.isEmpty)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Measured(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: M.margin),
+                      child: CensusTicks(census: view.today.census),
+                    ),
+                  ),
                 ),
-              ),
-            // What the moon is, for somebody who cannot see it. The picture
-            // says it to everybody else, and the legend says the number.
-            //
-            // **Last in the stack, so it is heard last.** The hero is one
-            // node to a screen reader - it is one tap, to the map - and its
-            // children are read in paint order: the date and season, the
-            // path, the census, then this. Where you are before how much of
-            // it you hold. It draws nothing and takes no touch, so being on
-            // top changes nothing else.
-            if (recall != null)
-              Positioned(
-                top: top + _eyebrowRoom + _moonDrop,
-                left: moonAt.dx - _moonRadius,
-                width: _moonRadius * 2,
-                height: _moonRadius * 2,
-                child: Semantics(
-                  image: true,
-                  label: _moonSpoken(recall),
-                  child: const SizedBox.expand(),
+              // What the landscape holds, for somebody who cannot see it -
+              // heard after the date and before the moon, which is the order
+              // a sighted reader's eye takes it in.
+              if (!view.scene.isEmpty)
+                Positioned.fill(
+                  top: top + _eyebrowRoom,
+                  child: Semantics(
+                    image: true,
+                    label: _sceneSpoken(view.scene, view.today.census),
+                    child: const SizedBox.expand(),
+                  ),
                 ),
-              ),
-          ],
+              // What the moon is, for somebody who cannot see it. The picture
+              // says it to everybody else, and the legend says the number.
+              //
+              // **Last in the stack, so it is heard last.** The hero is one
+              // node to a screen reader - it is one tap, to the map - and its
+              // children are read in paint order: the date and season, the
+              // path, the census, then this. Where you are before how much of
+              // it you hold. It draws nothing and takes no touch, so being on
+              // top changes nothing else.
+              if (recall != null)
+                Positioned(
+                  top: top + _eyebrowRoom + _moonDrop,
+                  left: moonAt.dx - _moonRadius,
+                  width: _moonRadius * 2,
+                  height: _moonRadius * 2,
+                  child: Semantics(
+                    image: true,
+                    label: _moonSpoken(recall),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -812,8 +821,24 @@ class _Hero extends StatelessWidget {
       if (scene.lanterns > 0)
         '${scene.lanterns} ${scene.lanterns == 1 ? 'lantern' : 'lanterns'} '
             "lit for today's work",
+      _skySpoken(scene),
     ];
     return '${parts.join(', ')}.';
+  }
+
+  /// The sky in words: the hour it is painted in, and what its clouds are.
+  static String _skySpoken(SceneView scene) {
+    final String hour = switch (scene.light.phase) {
+      SkyPhase.night => 'a night sky',
+      SkyPhase.dawn => 'a dawn sky',
+      SkyPhase.golden => 'low golden light',
+      SkyPhase.day => 'a day sky',
+      SkyPhase.dusk => 'a dusk sky',
+    };
+    if (scene.clouds == 0) return '$hour, clear: nothing is due';
+    return '$hour with ${scene.clouds} '
+        '${scene.clouds == 1 ? 'cloud' : 'clouds'} for '
+        '${scene.due} ${scene.due == 1 ? 'card' : 'cards'} due';
   }
 
   /// What a screen reader hears for the moon. Rounded to a whole percent, as

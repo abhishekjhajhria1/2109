@@ -130,3 +130,31 @@ fn the_landscape_grows_a_tree_and_lights_a_lantern_for_one_answer() {
     assert_eq!(after["lanterns"], 1, "one card lights one");
     assert_eq!(after["work"]["answered"], 1);
 }
+
+#[test]
+fn the_clouds_are_the_review_buttons_count_and_the_light_is_the_readers_clock() {
+    // ADR-0095: a cloud per five cards due - the same count the review button
+    // carries, because it is the same question - and the sky's colour the
+    // hour on the reader's own clock.
+    let mut session = loaded();
+    record(&mut session, brain_wire::exam_chosen_op("op-gmat", SAT_26_SEP, "gmat"));
+    let at = SAT_26_SEP + HOUR / 2.0;
+    let scene: Value =
+        serde_json::from_str(&brain_wire::scene(&session, at, 330).expect("scene"))
+            .expect("json");
+    let due = today(&session, at)["due_cards"].as_u64().expect("a count");
+    assert!(due > 0, "a first day offers new cards");
+    assert_eq!(scene["due"].as_u64(), Some(due));
+    assert_eq!(
+        scene["clouds"].as_u64(),
+        Some(u64::from(brain_core::scene::clouds_for(due as u32)))
+    );
+
+    // 00:30 UTC is 06:00 in Delhi, first light; 09:30 in Tokyo, full day.
+    assert_eq!(scene["light"]["phase"], "dawn");
+    let tokyo: Value =
+        serde_json::from_str(&brain_wire::scene(&session, at, 540).expect("scene"))
+            .expect("json");
+    assert_eq!(tokyo["light"]["phase"], "day");
+    assert!(tokyo["light"]["sun"].as_f64().expect("degrees") > 30.0);
+}

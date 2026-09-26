@@ -942,7 +942,15 @@
   "titles_note": "Stands in for brain_titles, which is FFI-only and not on the WASM boundary the rest of these fixtures were generated through. Same id-to-title pairs the lexicon loads from the content bundle. The app itself always calls brain_titles - ADR-0026 - and never this.",
   "headline_concept_note": "This one field was added by hand on 12 Sep 2026, and nothing else in this file was. The rest is a literal answer from the real core, written before crates/wire/examples/day_one.rs existed; there is no generator for this state because nobody recorded which seven cards were reviewed to produce it. The value is not a guess: Session::lead sets about to the first entry of next_to_learn for a Next headline, this file already carries both, and they agree. Regenerate the whole file rather than hand-editing it again the moment a generator for a week-in reader exists.",
   "scene": {
+    "clouds": 2,
+    "due": 10,
     "lanterns": 0,
+    "light": {
+      "across": 0.69296875,
+      "hour": 15.0875,
+      "phase": "day",
+      "sun": 41.36031250606184
+    },
     "mist": 0.0,
     "peaks": [
       {

@@ -15,6 +15,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 int _int(Map<String, dynamic> m, String key) => (m[key] as num?)?.toInt() ?? 0;
 
@@ -2195,6 +2196,9 @@ class SceneView {
     this.mist = 0,
     this.lanterns = 0,
     this.work = const SceneWork(),
+    this.light = SceneLight.noon,
+    this.due = 0,
+    this.clouds = 0,
   });
 
   /// Nothing to draw: no path yet, or a core older than the scene.
@@ -2210,6 +2214,7 @@ class SceneView {
     String text(Object? v) => v is String ? v : '';
     int whole(Object? v) => v is num ? v.toInt() : 0;
     final Object? work = d['work'];
+    final Object? light = d['light'];
     return SceneView(
       season: switch (d['season']) {
         final String s when s.isNotEmpty => s,
@@ -2248,6 +2253,25 @@ class SceneView {
               saved: whole(work['saved']),
             )
           : const SceneWork(),
+      light: light is Map<String, dynamic>
+          ? SceneLight(
+              phase: SkyPhase.parse(light['phase']),
+              sun: switch (light['sun']) {
+                final num v => v.toDouble().clamp(-90.0, 90.0),
+                _ => SceneLight.noon.sun,
+              },
+              across: switch (light['across']) {
+                final num v => v.toDouble().clamp(0.0, 1.0),
+                _ => 0.5,
+              },
+              hour: switch (light['hour']) {
+                final num v => v.toDouble().clamp(0.0, 24.0),
+                _ => 12,
+              },
+            )
+          : SceneLight.noon,
+      due: math.max(0, whole(d['due'])),
+      clouds: whole(d['clouds']).clamp(0, 6),
     );
   }
 
@@ -2269,8 +2293,33 @@ class SceneView {
   /// What lit them.
   final SceneWork work;
 
+  /// The hour's light: the reader's clock and the time of year (ADR-0095).
+  final SceneLight light;
+
+  /// Cards due now - the review button's own count.
+  final int due;
+
+  /// 0..6 clouds, a cloud per five due. None is a clear sky.
+  final int clouds;
+
   /// Whether there is a landscape to draw at all.
   bool get isEmpty => peaks.isEmpty && trees.isEmpty;
+
+  /// The same land in another light, with the facts that belong to one
+  /// moment - today's lanterns, what is due now - left out.
+  ///
+  /// For a picture kept after the app closes (the home-screen widget,
+  /// ADR-0095): a saved picture cannot know the hour it is looked at, and
+  /// yesterday's lanterns or this morning's clouds would be a claim about a
+  /// day that has moved on. The trees and the mountains change slowly enough
+  /// to keep.
+  SceneView still(SceneLight light) => SceneView(
+    season: season,
+    peaks: peaks,
+    trees: trees,
+    mist: mist,
+    light: light,
+  );
 }
 
 /// A mountain: one followed path.
@@ -2317,6 +2366,75 @@ class SceneTree {
 
   /// Its temperature: seed, sapling, young pine, full pine, or bare.
   final Heat stage;
+}
+
+/// Which part of the day the scene's sky is in (ADR-0095).
+enum SkyPhase {
+  night('night'),
+  dawn('dawn'),
+  golden('golden'),
+  day('day'),
+  dusk('dusk');
+
+  const SkyPhase(this.word);
+
+  /// The core's word for it.
+  final String word;
+
+  /// The core's word, read; anything else is day, the neutral sky.
+  static SkyPhase parse(Object? word) => SkyPhase.values.firstWhere(
+    (SkyPhase p) => p.word == word,
+    orElse: () => SkyPhase.day,
+  );
+}
+
+/// The light over the scene: where the sun is on the reader's clock, at a
+/// latitude the core chose for everybody - never the reader's (ADR-0095).
+class SceneLight {
+  const SceneLight({
+    required this.phase,
+    required this.sun,
+    required this.across,
+    required this.hour,
+  });
+
+  /// Noon at an equinox: what a scene without a clock is drawn in.
+  static const SceneLight noon = SceneLight(
+    phase: SkyPhase.day,
+    sun: 60,
+    across: 0.5,
+    hour: 12,
+  );
+
+  /// Midnight at an equinox: a kept picture's night.
+  static const SceneLight midnight = SceneLight(
+    phase: SkyPhase.night,
+    sun: -60,
+    across: 1,
+    hour: 0,
+  );
+
+  final SkyPhase phase;
+
+  /// The sun's height in degrees; negative below the horizon.
+  final double sun;
+
+  /// 0 (east, left) to 1 (west, right).
+  final double across;
+
+  /// Local hours from midnight.
+  final double hour;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SceneLight &&
+      other.phase == phase &&
+      other.sun == sun &&
+      other.across == across &&
+      other.hour == hour;
+
+  @override
+  int get hashCode => Object.hash(phase, sun, across, hour);
 }
 
 /// What the reader did today, local time.

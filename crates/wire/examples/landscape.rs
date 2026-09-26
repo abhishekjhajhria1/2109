@@ -143,6 +143,19 @@ fn main() {
     out.insert("now".into(), json!(NOW));
     out.insert("today".into(), parse(brain_wire::today(&session, NOW).expect("today")));
     out.insert("scene".into(), parse(brain_wire::scene(&session, NOW, IST).expect("scene")));
+    // The same day's sky at five hours on the same clock, for the camera's
+    // frames of the light (ADR-0095): first light, the morning's golden hour,
+    // noon, sunset, and night.
+    let midnight = NOW - 10.5 * HOUR;
+    let hours: Vec<Value> = [6.0, 6.6, 12.0, 18.0, 21.5]
+        .iter()
+        .map(|hour| {
+            parse(brain_wire::scene(&session, midnight + hour * HOUR, IST).expect("scene"))
+                ["light"]
+                .clone()
+        })
+        .collect();
+    out.insert("hours".into(), Value::Array(hours));
     out.insert("mapNodes".into(), parse(brain_wire::map_nodes(&session, NOW).expect("nodes")));
     out.insert("exams".into(), parse(brain_wire::exams(&session).expect("exams")));
     println!("{}", serde_json::to_string_pretty(&Value::Object(out)).expect("serialises"));
@@ -209,8 +222,8 @@ fn loaded() -> (
 fn scene_for(fixture: &str) -> String {
     use brain_core::ids::{ConceptId, ExamId};
     use brain_core::projection::Temperature;
-    use brain_core::scene::{compose, PathInput, Work};
-    use brain_core::time::Timestamp;
+    use brain_core::scene::{compose, light_at, PathInput, Work};
+    use brain_core::time::{Now, Timestamp};
 
     let raw = std::fs::read_to_string(fixture).expect("the fixture reads");
     let f: Value = serde_json::from_str(&raw).expect("the fixture parses");
@@ -251,20 +264,13 @@ fn scene_for(fixture: &str) -> String {
     }
     concepts.sort_by(|a, b| a.0.cmp(&b.0));
     concepts.dedup_by(|a, b| a.0 == b.0);
-    let term = brain_core::season::term_at(Timestamp::from_millis(now as i64));
-    let scene = compose(&paths, &concepts, Work::default(), term);
-    serde_json::to_string_pretty(&json!({
-        "season": scene.season.map(|s| s.word()),
-        "peaks": scene.peaks.iter().map(|p| json!({
-            "exam": p.exam.as_str(), "x": p.x, "height": p.height,
-            "recall": p.recall, "form": p.form,
-        })).collect::<Vec<_>>(),
-        "trees": scene.trees.iter().map(|t| json!({
-            "concept": t.concept.as_str(), "x": t.x, "depth": t.depth, "stage": t.stage,
-        })).collect::<Vec<_>>(),
-        "mist": scene.mist,
-        "lanterns": scene.lanterns,
-        "work": { "answered": 0, "written": 0, "saved": 0 },
-    }))
-    .expect("serialises")
+    let instant = Timestamp::from_millis(now as i64);
+    let term = brain_core::season::term_at(instant);
+    let light = light_at(Now::at(instant), IST);
+    let due = f["today"]["due_cards"].as_u64().unwrap_or(0) as u32;
+    let scene = compose(&paths, &concepts, Work::default(), term, light, due);
+    let json: Value =
+        serde_json::from_str(&brain_wire::scene_json(&scene).expect("serialises"))
+            .expect("parses");
+    serde_json::to_string_pretty(&json).expect("serialises")
 }
