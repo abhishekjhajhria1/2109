@@ -127,6 +127,7 @@ void main() {
     // concepts lit. Every number on the screen was computed by the core.
     final CoreView view = CoreView(
       today: TodayView.parse(jsonEncode(weekIn['today'])),
+      scene: SceneView.parse(jsonEncode(weekIn['scene'])),
       exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
       nodes: MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),
       roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
@@ -211,6 +212,52 @@ void main() {
     }
   });
 
+  testWidgets('landscape', (WidgetTester tester) async {
+    // **The scene with everything in it** (ADR-0094): two paths, eight held,
+    // eleven learned, three slipping under a little mist, three only saved
+    // about, and this morning's four lanterns - a real core's answer for a
+    // scripted reader (`cargo run -p brain-wire --example landscape`).
+    final Map<String, dynamic> land = _fixture('landscape.json');
+    final CoreView view = CoreView(
+      today: TodayView.parse(jsonEncode(land['today'])),
+      scene: SceneView.parse(jsonEncode(land['scene'])),
+      exams: ExamStanding.parseAll(jsonEncode(land['exams'])),
+      nodes: MapNode.parseAll(jsonEncode(land['mapNodes'])),
+      roadmap: RoadmapView.parse('{}'),
+      ladder: const <LadderRung>[],
+      titles: const <String, String>{},
+      routine: RoutineView.parse('{}'),
+      kept: null,
+      checkIn: null,
+      outlook: null,
+      opCount: 40,
+      library: LibraryView.parse('{}'),
+      examNames: _examNames,
+      examGroups: _examGroups,
+    );
+    for (final Phone phone in phones) {
+      for (final bool dark in [false, true]) {
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: dark,
+          scale: 1.0,
+          name: 'landscape',
+          child: Shell(
+            destinations: barFor(chosen: true, arriving: false),
+            build: (BuildContext context, Dest dest) => Today(
+              view: view,
+              onOpenMap: () {},
+              onReview: () {},
+              // The fixture's own day: Sat 26 Sep 2026, Autumn Equinox.
+              now: DateTime(2026, 9, 26),
+            ),
+          ),
+        );
+      }
+    }
+  });
+
   testWidgets('day one', (WidgetTester tester) async {
     // **The reader nothing in this file had ever photographed.** Every other
     // shot here is a reader a week in, with three concepts lit and a fixture
@@ -224,6 +271,7 @@ void main() {
     final Territory world = _shippedWorld();
     final CoreView view = CoreView(
       today: TodayView.parse(jsonEncode(dayOne['today'])),
+      scene: SceneView.parse(jsonEncode(dayOne['scene'])),
       // The shipped rows, with the one the reader followed marked.
       exams: <ExamStanding>[
         for (final ExamStanding e in _shippedStandings())
@@ -956,6 +1004,7 @@ CoreView _twoPaths(
   };
   return CoreView(
     today: TodayView.parse(jsonEncode(today)),
+    scene: SceneView.parse(jsonEncode(weekIn['scene'])),
     exams: base.exams,
     nodes: _fullSky(base),
     roadmap: RoadmapView(

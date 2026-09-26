@@ -78,3 +78,55 @@ fn the_term_changes_at_its_instant_whatever_the_time_zone() {
     assert_eq!(today(&session, equinox - 1_000.0)["season"], "White Dew");
     assert_eq!(today(&session, equinox)["season"], "Autumn Equinox");
 }
+
+#[test]
+fn the_landscape_grows_a_tree_and_lights_a_lantern_for_one_answer() {
+    // ADR-0094, through the boundary a phone calls: choosing a path draws its
+    // mountain and a seed per concept; one answer grows one tree and lights
+    // one lantern, on the reader's own day.
+    let mut session = loaded();
+    record(&mut session, brain_wire::exam_chosen_op("op-gmat", SAT_26_SEP, "gmat"));
+    let scene = |session: &Session| -> Value {
+        serde_json::from_str(
+            &brain_wire::scene(session, SAT_26_SEP + HOUR, 330).expect("scene"),
+        )
+        .expect("json")
+    };
+
+    let before = scene(&session);
+    assert_eq!(before["season"], "autumn");
+    assert_eq!(before["peaks"].as_array().expect("peaks").len(), 1);
+    let trees = before["trees"].as_array().expect("trees");
+    assert_eq!(trees.len(), session.scope().len(), "a tree for every concept on the path");
+    assert!(trees.iter().all(|t| t["stage"] == "unlit"), "day one is seeds");
+    assert_eq!(before["lanterns"], 0);
+
+    let concept = session.scope().into_keys().next().expect("gmat covers something");
+    record(
+        &mut session,
+        brain_wire::card_created_op(
+            "op-card",
+            SAT_26_SEP,
+            "mine-1",
+            concept.as_str(),
+            "q",
+            "a",
+        ),
+    );
+    record(
+        &mut session,
+        brain_wire::card_reviewed_op("op-good", SAT_26_SEP, "mine-1", 3, 4_000),
+    );
+
+    let after = scene(&session);
+    let grown: Vec<&Value> = after["trees"]
+        .as_array()
+        .expect("trees")
+        .iter()
+        .filter(|t| t["stage"] != "unlit")
+        .collect();
+    assert_eq!(grown.len(), 1);
+    assert_eq!(grown[0]["concept"], concept.as_str());
+    assert_eq!(after["lanterns"], 1, "one card lights one");
+    assert_eq!(after["work"]["answered"], 1);
+}

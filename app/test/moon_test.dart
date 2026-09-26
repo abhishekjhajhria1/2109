@@ -10,7 +10,7 @@ library;
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
-import 'package:constellation/design/sky.dart';
+import 'package:constellation/design/scene.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/today.dart';
 import 'package:constellation/shell/prefs.dart';
@@ -228,8 +228,8 @@ CoreView _view({double? recall, String? season}) => CoreView(
 );
 
 /// The moon the sky was last handed, or null when it was handed none.
-SkyMoon? _moon(WidgetTester tester) =>
-    tester.widget<SkyView>(find.byType(SkyView)).moon;
+Moon? _moon(WidgetTester tester) =>
+    tester.widget<SceneCanvas>(find.byType(SceneCanvas)).moon;
 
 /// Today on the narrowest phone. **The same tree every time** - no fresh key -
 /// so a second pump is an update of the first, which is what a review

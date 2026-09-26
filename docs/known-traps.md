@@ -2398,3 +2398,16 @@ OF HEAT*, a label that was never true (White Dew began on the 7th). Each Today
 shot is now dated on its fixture's day.
 **If you change it:** regenerate the fixture and move the shot's `now` together,
 or neither.
+
+### A destination that adds the navbar's height floats a navbar too high
+**Looks like:** `MediaQuery.paddingOf(context).bottom + M.navRoom` - the safe
+area plus room for the bar, which is what every mobile tutorial writes.
+**Actually:** the shell has **already** added the bar's height to the bottom
+padding of every destination it draws a bar over (`navBarHeight`, in
+`shell.dart`), precisely so no screen does this. The Atlas did, twice: its
+panel floated about seventy points above the bar with the map showing through
+the gap - the owner's "pop-up and gap" on 26 Sep 2026 - and its label band at
+the foot was reserved a navbar too high. The camera frames the Atlas without a
+shell, so it photographed the gap as normal.
+**If you change it:** read one number, `paddingOf(context).bottom`, and add
+only your own spacing. I-66.

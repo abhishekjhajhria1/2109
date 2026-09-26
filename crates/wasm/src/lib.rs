@@ -257,6 +257,11 @@ impl Brain {
         brain_wire::forgetting(&self.session, now_ms)
     }
 
+    /// See `brain_wire::scene`: the landscape on Today (ADR-0094).
+    pub fn scene(&self, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
+        brain_wire::scene(&self.session, now_ms, utc_offset_minutes)
+    }
+
     /// What is waiting on the reader today: fading, asked for, due, left a while.
     ///
     /// See `brain_wire::to_do`. The browser asks this of its own log rather than

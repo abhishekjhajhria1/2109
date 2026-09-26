@@ -461,6 +461,65 @@ void main() {
     );
   });
 
+  testWidgets('the panel sits just above the bar, and Close puts it away', (
+    WidgetTester tester,
+  ) async {
+    // The owner's "pop-up and gap", 26 Sep 2026: the panel added the navbar's
+    // height to a bottom inset the shell had already grown by the navbar, and
+    // floated about seventy points above it with the map showing through.
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // What the shell hands a destination under a bar: the safe area and the
+    // bar's own height, already added together.
+    const double bar = 34 + 90;
+    final Territory t = _territory();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(412, 915),
+          padding: EdgeInsets.only(bottom: bar),
+          viewPadding: EdgeInsets.only(bottom: bar),
+        ),
+        child: _mount(Palette.light, Atlas(view: _view(t))),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+
+    bool found = false;
+    for (double y = 140; y < 640 && !found; y += 18) {
+      for (double x = 30; x < 390 && !found; x += 18) {
+        await tester.tapAt(Offset(x, y));
+        await tester.pump(const Duration(milliseconds: 600));
+        found = find.text('Everything about this').evaluate().isNotEmpty;
+      }
+    }
+    expect(found, isTrue, reason: 'no star anywhere on the map was tappable');
+
+    // The panel's foot is the last row's foot: 12 points above the bar.
+    final double foot = tester
+        .getBottomLeft(find.text('Everything about this'))
+        .dy;
+    final double gap = (915 - bar) - foot;
+    expect(
+      gap,
+      lessThan(12 + 40),
+      reason: 'the panel floats $gap pt above the bar',
+    );
+    expect(gap, greaterThan(12), reason: 'and never runs under it');
+
+    await tester.tap(find.text('Close'));
+    // Two frames: the cross-fade ends in the first, and the switcher lets go
+    // of the outgoing panel in the next.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Everything about this'), findsNothing);
+    expect(find.text('CURIOUS'), findsOneWidget, reason: 'the map is back');
+  });
+
   testWidgets('a star opens a callout, and the callout is a way in', (
     WidgetTester tester,
   ) async {

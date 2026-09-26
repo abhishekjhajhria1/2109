@@ -870,6 +870,15 @@ Low Power.
 > absent below 1%. And the date carries the **solar term** - *SAT 26 SEP ·
 > AUTUMN EQUINOX* - from a table checked against Japan's National Astronomical
 > Observatory, dropped whole when the line is too narrow.
+>
+> **Later on 26 Sep 2026 (ADR-0094): the sky became a landscape.** Asked for
+> scenery the core builds from what the reader does: a mountain per path, a
+> tree per concept at its temperature (seeds to grown conifers, bare and
+> shedding when slipping), mist for the slipping share, a stone lantern per
+> piece of today's work, the season's marks - composed by `brain_scene`, drawn
+> in ink from `design/scene.dart`. The forest replaced the census ruler on
+> Today; the legend keeps the numbers. Nothing in it is earned or lost for
+> absence (I-65).
 
 **The band on Today** is 84pt — ten percent of an 844pt frame — full-bleed,
 fading into the ground over its last quarter. At that size it cannot be the
@@ -1775,10 +1784,10 @@ the design, not the directory.**
 | Extension | ~6,200 lines of its own, no bundler |
 | Content | 460 concepts, 701 edges, 920 cards across 8 bundles |
 | Ops | **schema v12** (26 Sep 2026: `ConceptDeclared`, ADR-0090) |
-| Boundary | **119 exported `brain_*` C functions** (counted in both built `.so` on 26 Sep 2026, not the source) |
-| ADRs | 86 files (0001-0093, seven deleted on 2 Sep) |
+| Boundary | **120 exported `brain_*` C functions** (counted in both built `.so` on 26 Sep 2026, not the source) |
+| ADRs | 87 files (0001-0094, seven deleted on 2 Sep) |
 | Skills | 11 |
-| Tests | **Re-measured 26 Sep 2026: 949 Rust across 37 binaries, 274 Flutter, 146 goldens, 16 extension harnesses and 32 connector-host checks, 0 failed, all three compiled cores fresh.** Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
+| Tests | **Re-measured 26 Sep 2026: 959 Rust across 37 binaries, 283 Flutter, 150 goldens, 16 extension harnesses and 32 connector-host checks, 0 failed, all three compiled cores fresh.** Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
 
 ### What was deleted on 2 Sep 2026
 
@@ -1942,6 +1951,7 @@ surface exists again.
 | **Nothing stores the content it hashes** | `CaptureSaved.content_hash` has a store to point at; the extension still throws the extracted text away after hashing it. **Since 26 Sep 2026 it reads it first** - the core files the save against the concepts it names (ADR-0090) - and still keeps none of it. |
 | **The phone files no saves** — *26 Sep 2026* | Everything the phone keeps is a note, and notes are read against the syllabus when asked, so nothing is lost today. But the phone writes no `CaptureSaved`, so `Brain.fileCapture` has no caller: the first phone path that saves a link must call it, or its saves are the only ones the syllabus cannot find (ADR-0090). |
 | **The extension's popup draws no moon** — *26 Sep 2026* | The core answers `recall` and `season` on `today` for every surface; only the phone draws them (ADR-0092). |
+| **The home-screen widget and the extension still draw the sky, not the scene** — *26 Sep 2026* | Today's hero is a landscape (ADR-0094); the widget (ADR-0078) paints the old sky, so the two no longer match. The core answers the scene for any surface |
 | **The owner has not seen the new Atlas on a phone** — *26 Sep 2026* | ADR-0091 rearranged every place. The research that morning proposed an HTML prototype first; it was built in Dart instead and checked by measurement and the camera. |
 | **Content extraction is a density heuristic, not Readability.js** | Worse on SPAs and heavy comment sections. Readability is Apache-2.0 and safe to vendor when quality starts to matter. |
 | **Accessibility: one thing left, and it needs hardware** | `Semantics` exists on the pips, census and map (I-35). Sheets are route scopes with both exclusions and two spoken ways out (I-48, ADR-0059). **This row was wrong for weeks in two directions**: it claimed the popup had no keyboard path, when all three of its overlays take `keydown`, move focus on open, and the markup carries 23 `aria-*` attributes and nine roles; and it claimed the sky ignored Reduce Motion, which `sky.dart` has honoured since it was written. What is genuinely left is the one thing no test here can do: **a real screen reader on a real device.** |

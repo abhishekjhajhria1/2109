@@ -95,6 +95,8 @@ fn main() {
         answer(brain_wire::map_nodes(&session, AT).expect("map nodes")),
     );
     out.insert("library".into(), answer(brain_wire::library(&session).expect("library")));
+    // The landscape (ADR-0094): mountains and seeds, nothing grown yet.
+    out.insert("scene".into(), answer(brain_wire::scene(&session, AT, 0).expect("scene")));
 
     println!(
         "{}",

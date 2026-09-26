@@ -2179,3 +2179,153 @@ class NamedConcept {
 ///
 /// The prefix is the core's (`OWN_CONCEPTS`); this only reads it, for drawing.
 bool isOwnConcept(String conceptId) => conceptId.startsWith('yours/');
+
+// ---- The scene on Today (ADR-0094) ----
+
+/// The reader's study as a landscape, composed by the core (`brain_scene`).
+///
+/// **Composed there, drawn here.** Which elements appear, where, and in what
+/// state is the core's answer; the surface only owns how a mountain, a tree or
+/// a lantern looks. So nothing below decides anything - it reads.
+class SceneView {
+  const SceneView({
+    this.season,
+    this.peaks = const <ScenePeak>[],
+    this.trees = const <SceneTree>[],
+    this.mist = 0,
+    this.lanterns = 0,
+    this.work = const SceneWork(),
+  });
+
+  /// Nothing to draw: no path yet, or a core older than the scene.
+  static const SceneView empty = SceneView();
+
+  /// Reads the core's answer. **Anything malformed is the empty scene**, never
+  /// a thrown cast: a picture at the top of Today is not worth a grey screen.
+  factory SceneView.parse(String json) {
+    final Object? d = jsonDecode(json);
+    if (d is! Map<String, dynamic>) return SceneView.empty;
+    double unit(Object? v) => v is num ? v.toDouble().clamp(0.0, 1.0) : 0;
+    // Checked, never cast: `as String` on a number is a thrown cast.
+    String text(Object? v) => v is String ? v : '';
+    int whole(Object? v) => v is num ? v.toInt() : 0;
+    final Object? work = d['work'];
+    return SceneView(
+      season: switch (d['season']) {
+        final String s when s.isNotEmpty => s,
+        _ => null,
+      },
+      peaks: <ScenePeak>[
+        for (final Object? p in (d['peaks'] as List?) ?? const <Object?>[])
+          if (p is Map<String, dynamic>)
+            ScenePeak(
+              exam: text(p['exam']),
+              x: unit(p['x']),
+              height: unit(p['height']),
+              recall: unit(p['recall']),
+              form: whole(p['form']).clamp(0, 2),
+            ),
+      ],
+      trees: <SceneTree>[
+        for (final Object? t in (d['trees'] as List?) ?? const <Object?>[])
+          if (t is Map<String, dynamic>)
+            SceneTree(
+              concept: text(t['concept']),
+              x: unit(t['x']),
+              depth: unit(t['depth']),
+              stage: Heat.parse(switch (t['stage']) {
+                final String stage => stage,
+                _ => null,
+              }),
+            ),
+      ],
+      mist: unit(d['mist']),
+      lanterns: whole(d['lanterns']).clamp(0, 5),
+      work: work is Map<String, dynamic>
+          ? SceneWork(
+              answered: whole(work['answered']),
+              written: whole(work['written']),
+              saved: whole(work['saved']),
+            )
+          : const SceneWork(),
+    );
+  }
+
+  /// `spring`, `summer`, `autumn` or `winter`, or null outside the table.
+  final String? season;
+
+  /// One per followed path, at most three.
+  final List<ScenePeak> peaks;
+
+  /// One per concept on the paths, farthest first - the order they are drawn.
+  final List<SceneTree> trees;
+
+  /// 0..1: what was learned and is slipping, over what was learned.
+  final double mist;
+
+  /// 0..5 lanterns lit for today's work. Only lit ones exist.
+  final int lanterns;
+
+  /// What lit them.
+  final SceneWork work;
+
+  /// Whether there is a landscape to draw at all.
+  bool get isEmpty => peaks.isEmpty && trees.isEmpty;
+}
+
+/// A mountain: one followed path.
+class ScenePeak {
+  const ScenePeak({
+    required this.exam,
+    required this.x,
+    required this.height,
+    required this.recall,
+    required this.form,
+  });
+
+  final String exam;
+
+  /// Where its summit stands across the scene, 0..1.
+  final double x;
+
+  /// 0..1 of the tallest a peak may be: the path's size.
+  final double height;
+
+  /// How much of the path could be recalled now: its ink.
+  final double recall;
+
+  /// 0 a cone, 1 twin summits, 2 a long ridge.
+  final int form;
+}
+
+/// A tree: one concept on a followed path, at its temperature.
+class SceneTree {
+  const SceneTree({
+    required this.concept,
+    required this.x,
+    required this.depth,
+    required this.stage,
+  });
+
+  final String concept;
+
+  /// Across, 0..1 - the star's own `x`, so a tree grows where its star was.
+  final double x;
+
+  /// Into the scene, 0 (far) to 1 (near).
+  final double depth;
+
+  /// Its temperature: seed, sapling, young pine, full pine, or bare.
+  final Heat stage;
+}
+
+/// What the reader did today, local time.
+class SceneWork {
+  const SceneWork({this.answered = 0, this.written = 0, this.saved = 0});
+
+  final int answered;
+  final int written;
+  final int saved;
+
+  bool get isEmpty => answered == 0 && written == 0 && saved == 0;
+}

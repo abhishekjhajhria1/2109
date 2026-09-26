@@ -1,0 +1,150 @@
+# Feature ledger: everything the owner asked for, and where it stands
+
+Compiled on 26 Sep 2026 from **every message the owner has written in every
+session**, 28 Aug to 26 Sep 2026 (205 messages, automated review prompts
+excluded), checked against the code, the ADRs and `WHAT-WE-ARE-BUILDING.md`
+Part 14. Update the status column in the same change that moves a row.
+
+**Status words:**
+**Built** (running in the app or extension, checked on the emulator or in a
+real browser) · **Built, unproven** (in the code and tested, never used on a
+real phone or not deployed) · **Partly** · **Not built** · **Declined** (a
+decision on record, with what was built instead).
+
+## 1. What was asked for
+
+### The product
+
+| Asked for | First asked | Status | Where / what is missing |
+|---|---|---|---|
+| A second brain that is more than an Obsidian clone | 28 Aug | **Built** | Notes, captures, library, search, highlights; the Atlas |
+| A learning roadmap that keeps you on track, plus a mind map | 28 Aug | **Built** | Path (the road), Atlas, roadmaps from the content host |
+| Exam prep: GMAT, GRE, CAT; UPSC later | 28 Aug | **Partly** | GMAT/GRE/CAT quant built; **no UPSC syllabus** (the features work for any subject) |
+| Features revealed as the reader grows into them | 28 Aug | **Built**, then changed | The ladder volunteers features; since 17 Sep nothing is hidden, only not promoted (ADR-0071); *Turn everything on* in You |
+| Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 959 tests |
+| Light and dark themes, minimal | 28 Aug | **Built** | Automatic, Light, Dark in You |
+| A third theme "in between" light and dark | 1 Sep | **Not built** | |
+| Floating glass bottom navbar | 28 Aug | **Built** | Today · Path · Atlas · You |
+| Docs and guides so any developer or AI agent can pick it up | 28 Aug | **Built** | `AGENTS.md`, ADRs, runbooks, 11 skills, this ledger |
+| A short alphanumeric name and a logo | 30 Aug | **Built** | *11x*, the seal |
+| A launch / introduction website, minimal | 6 Sep | **Built** | `site/index.html` |
+
+### Platforms
+
+| Asked for | First asked | Status | Where / what is missing |
+|---|---|---|---|
+| Browser extension first | 28 Aug | **Built** | Save page / selection / video / bookmark, highlights, review, reminders; driven in a real Chrome (16 checks) |
+| Android app | 29 Aug | **Built** | Runs on the emulator; APKs handed over 24 Sep |
+| iOS app | 29 Aug | **Built, unproven** | Written; compiled once for the simulator (13 Sep); never on an iPhone |
+| Tablets, iPad, foldables | 28 Aug | **Partly** | The layout follows window width (the zone ruler); the **two-pane layout is not built** |
+| Desktop and web apps | 17 Sep | **Not built** | |
+| Designed for phones from 2023 on | 17 Sep | **Built** | 64-bit only, Android 13+ (ADR-0075) |
+
+### Capture: getting things into the second brain
+
+| Asked for | First asked | Status | Where / what is missing |
+|---|---|---|---|
+| Save screenshots and read them (OCR) | 31 Aug | **Built** | Share a screenshot to 11x; read on the phone; kept as a note (ADR-0083) |
+| A pop-up the moment a screenshot is taken, phone-wide | 3 Sep | **Declined** | Built, then removed for store policy; screenshots arrive by share instead, like a messaging app (ADR-0083, your call on 23 Sep) |
+| On share: type a note, pick seriousness and when to be reminded | 3 Sep | **Built** | *Ask me later* on a capture (ADR-0066) |
+| Clipboard, with permission | 20 Sep | **Built** | Caught only after a recorded grant (ADR-0080) |
+| Selected text, watch-later videos, reminders from the web | 15 Sep | **Built** | The extension |
+| A floating pill on web pages for quick capture | 20 Sep | **Built, unproven** | ADR-0079; never seen in a browser by a person |
+| Widgets, launcher shortcuts, a Quick Settings tile | 19 Sep | **Built, unproven** | Android widgets, shortcuts and tile packaged (ADR-0076, 0078); iOS widget sources only |
+| A Wispr-Flow-like voice tool, in-house | 29 Aug | **Partly** | *Say it* and *Record the room* exist, but **poor quality, no Hinglish/Hindi**; deferred by you on 26 Sep |
+| Automatic note-taking / call recording | 17 Sep | **Partly** | *Record the room* covers lectures; **call recording not built** (Android restricts it) |
+
+### Studying
+
+| Asked for | First asked | Status | Where / what is missing |
+|---|---|---|---|
+| Flashcards on a topic, to dive deeper | 28 Aug | **Built** | Review with spaced repetition (FSRS-6), 920 cards |
+| "Why am I stuck": what a concept stands on | 29 Aug | **Built** | The diagnosis in review and on Today |
+| Content rewritten in an easy tone (Reddit, web) | 28 Aug | **Built** | Every explanation written for this app |
+| *How Things Work* style learning for the curious | 28 Aug | **Built** | *Curious* in the Atlas (33 concepts) |
+| Roadmaps for tech roles: system design, LLD, HLD, GTM, theory of DSA | 3 Sep | **Built** | 51 roadmaps across 8 bundles |
+| Roadmaps from the GitHub repos you listed (EE, developer roadmap, interview handbooks) | 8 Sep | **Built** | Hardware, skills and study bundles, rewritten |
+| Content served from a server, per path, not in the APK | 4 Sep / 21 Sep | **Built** | The content host on Cloudflare (ADR-0082), fetched by the emulator |
+| Diving deeper without the screen getting clumsy | 24 Sep | **Built** | One sheet with a trail (ADR-0088) |
+| Studying what the reader adds: own topics and cards | 26 Sep | **Built** | ADR-0090 |
+| Keep readers disciplined on what they intend | 4 Sep | **Built** | Promises and what they came to, by weekday (ADR-0035); a *Roast* tone, opt-in |
+| Habitica-style game elements | 30 Aug | **Declined** | Streaks, badges and rewards are refused on record; the honest forms are the promise ledger, the moon and the lanterns |
+
+### Screens
+
+| Asked for | First asked | Status | Where / what is missing |
+|---|---|---|---|
+| The map on Today | 30 Aug | **Built** | Since 26 Sep a landscape: every concept on your path a tree (ADR-0094) |
+| Choose how the map looks (stellar stream, …) | 30 Aug | **Partly** | Two styles in the painter; **no picker in the app** |
+| Atlas like a sci-fi scientist exploring: tap a node, a pop-up, dive deeper | 1 Sep | **Built** | Terrain and Stars lenses, the callout with steps and *Back* |
+| Atlas that means something, not random | 20 Sep | **Built** | Laid out by what stands on what (ADR-0091) |
+| The Atlas pop-up without the gap | 26 Sep | **Built** | Sits on the navbar; *Close*; swipe down |
+| Path as a winding road of topic nodes | 3 Sep | **Built** | The Path screen |
+| You: settings, theme, strictness, share files, **add friend** | 3 Sep | **Partly** | Theme, tone, routine, exam day, backup, compose Today, paired browser, AI keys, connectors: built. **Share files and add friend: not built** |
+| You: share what you learned as a card | 6 Sep | **Built** | *Share your map*, drawn on the phone |
+| Today: study and second-brain tasks that clear when done | 3 Sep | **Built** | What is waiting (ADR-0068), in the reader's own order (ADR-0081) |
+| The reader chooses what Today shows | 20 Sep | **Built** | *What Today shows* in You |
+| Something an anime artist would add to Today | 26 Sep | **Built** | The moon and the season (ADR-0092) |
+| Today as scenery the core composes from what you do | 26 Sep | **Built** | Mountains, a forest of your concepts, mist, lanterns, the season (ADR-0094); **the widget and the extension do not draw it yet** |
+| A look for Japanese and Korean readers | 19 Sep | **Partly** | The seal and the season built; ink/paper effects proposed (ADR-0087); languages proposed (ADR-0086) |
+
+### People, devices and accounts
+
+| Asked for | First asked | Status | Where / what is missing |
+|---|---|---|---|
+| **Add friends; a guardian who can see your progress; groups** | 3 Sep, 17 Sep | **Not built** | Decided on 17 and 19 Sep: someone you choose, removable, sees the *shape* of what you study; **groups are multiway; find each other by QR or code only; sign in with email**. What exists is the core half - the party projection and exactly what a friend may see (ADR-0077). **Missing: the screens, the QR/code exchange, accounts, and a server to carry it** |
+| Phone and browser working together on one network | 28 Aug / 15 Sep | **Built, unproven** | Pairing and sync (ADR-0069); never between two real machines |
+| Tasks sent to the browser from the phone | 15 Sep | **Built** | Both compute *what is waiting* from the same log (ADR-0068) |
+| **Share files between devices on one network** | 28 Aug | **Not built** | The link carries ops, not files |
+| Move heavy work to a bigger machine on the network | 29 Aug | **Not built** | |
+| Accounts, and sync when devices are apart | 29 Aug | **Built, unproven** | The server has accounts and an op relay; **not deployed**. The Supabase project was deleted |
+| Rate limits: explore 300% more in week one; a pro tier | 4 Sep | **Built, unproven** | Written in `db/` (3 roadmaps, 9 in week one); **not live; no billing** |
+| A notice when you are doom-surfing | 15 Sep | **Not built** | The extension shows what is waiting; nothing detects drifting |
+
+### AI
+
+| Asked for | First asked | Status | Where / what is missing |
+|---|---|---|---|
+| A companion engine: watches patterns (with permission), suggests from the second brain, roasts or motivates, personalities | 29 Aug | **Built** | The companion: notices, tones, routine, rapport, archetype (ADR-0015, 0016) |
+| Our own AI model | 28 Aug | **Not built** | Future; the bridge is your own key |
+| Use your own AI key until then (Claude first, then Grok, Gemini…) | 17 Sep, 24 Sep | **Built** | Explain a concept, draft cards; Anthropic, OpenAI, Gemini, OpenRouter, Grok, any OpenAI-shaped address (ADR-0070) |
+| Connect 11x to AI apps; studies and notes as separate permissions | 24 Sep | **Built, unproven** | ADR-0089; **the host is not deployed** (`node connect/stand-up.cjs`) |
+| Speech to text that hears Hinglish, Hindi and English | 26 Sep | **Not built** | Research delivered; deferred by you |
+
+## 2. What 11x has today
+
+**Today** - the landscape (your paths as mountains, your concepts as a forest,
+mist for what is slipping, lanterns for today's work) under the moon, the
+season in the date, the census, one sentence from
+the core, the forgetting floor to the exam, what is next, what is waiting, the
+review button and the capture key; composed in your order.
+**Path** - the road through what you follow, stage by stage.
+**Atlas** - the map of everything (Terrain and Stars), trace what stands on
+what, step through a pop-up, *Curious*, your own topics.
+**You** - your sky, share your map, notes, your own topics, voice, capture from
+anywhere, exam day, promises and what they came to, tone, theme, what Today
+shows, backup, paired browser, AI connectors, your own AI, nights and recall,
+the feature ladder, your paths.
+**Review** - spaced repetition, the diagnosis, cards you wrote asked first.
+**Capture** - share sheet, screenshots read on the phone, clipboard (with
+permission), *ask me later*, Quick Settings tile, shortcuts, widgets.
+**The extension** - save and highlight on any page, review, the sky, reminders,
+the page button, pairing with the phone.
+**Behind them** - one Rust core for every surface, an append-only log, content
+from the host per path, crash containment, 959 + 283 tests and 150 photographs.
+
+## 3. Not built, in one list
+
+1. **Friends, guardian and groups** - screens, QR/code exchange, email sign-in,
+   and a server to carry it. Every product decision is already made.
+2. Share files between devices on one network.
+3. The third, in-between theme.
+4. Choosing the map's style in the app.
+5. Two-pane layouts for tablets and foldables.
+6. Desktop and web apps.
+7. Moving heavy work to a bigger machine.
+8. Doom-surfing notices in the extension.
+9. Hinglish/Hindi speech to text, and call recording.
+10. A UPSC syllabus.
+11. Our own AI model.
+12. Accounts, sync and limits live on a server; billing.

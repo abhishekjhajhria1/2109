@@ -802,6 +802,104 @@ pub fn today(session: &Session, now_ms: f64) -> Result<String, String> {
     })
 }
 
+/// The reader's study as a landscape, for the top of Today (ADR-0094).
+///
+/// **Composed here, drawn there.** The core decides which of the surface's
+/// stored elements appear, where and in what state - a mountain per path, a
+/// tree per concept at its temperature, mist for what is slipping, a lantern
+/// per piece of today's work, the season's marks - and a surface draws them
+/// from its own library. So two surfaces that draw a scene draw the same one.
+///
+/// `utc_offset_minutes` places *today* for the lanterns.
+pub fn scene(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let scene = session.scene(at(now_ms), utc_offset_minutes);
+    encode(&SceneDto {
+        season: scene.season.map(|season| season.word()),
+        peaks: scene
+            .peaks
+            .iter()
+            .map(|peak| PeakDto {
+                exam: peak.exam.as_str().to_owned(),
+                x: peak.x,
+                height: peak.height,
+                recall: peak.recall,
+                form: peak.form,
+            })
+            .collect(),
+        trees: scene
+            .trees
+            .iter()
+            .map(|tree| TreeDto {
+                concept: id_of(&tree.concept),
+                x: tree.x,
+                depth: tree.depth,
+                stage: tree.stage,
+            })
+            .collect(),
+        mist: scene.mist,
+        lanterns: scene.lanterns,
+        work: WorkDto {
+            answered: scene.work.answered,
+            written: scene.work.written,
+            saved: scene.work.saved,
+        },
+    })
+}
+
+/// The landscape on Today. See [`scene`].
+#[derive(Serialize)]
+struct SceneDto {
+    /// `spring`, `summer`, `autumn` or `winter`; null outside the solar-term
+    /// table.
+    season: Option<&'static str>,
+    peaks: Vec<PeakDto>,
+    /// Farthest first, the order they are painted in.
+    trees: Vec<TreeDto>,
+    /// 0 to 1: what was learned and is slipping, over what was learned.
+    mist: f64,
+    /// 0 to 5. Only lit ones exist.
+    lanterns: u32,
+    /// What lit them.
+    work: WorkDto,
+}
+
+/// One mountain: one followed path.
+#[derive(Serialize)]
+struct PeakDto {
+    exam: String,
+    /// 0 (left) to 1 (right), clear of the moon.
+    x: f64,
+    /// 0 to 1 of the tallest a peak may be.
+    height: f64,
+    /// How much of the path could be recalled now: its ink.
+    recall: f64,
+    /// 0 a cone, 1 twin summits, 2 a long ridge.
+    form: u8,
+}
+
+/// One tree: one concept on a followed path.
+#[derive(Serialize)]
+struct TreeDto {
+    concept: String,
+    /// The star's own position, so a tree grows where its star was.
+    x: f64,
+    depth: f64,
+    /// Its temperature, which is how it is drawn.
+    stage: brain_core::projection::Temperature,
+}
+
+/// Today's work, local time.
+#[derive(Serialize)]
+struct WorkDto {
+    answered: u32,
+    written: u32,
+    saved: u32,
+}
+
 /// Where this reader stands with the app, and how long they have stood there.
 ///
 /// `Rapport` and `Archetype` have existed since ADR-0016 and no surface could

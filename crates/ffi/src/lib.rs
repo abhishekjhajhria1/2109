@@ -1861,6 +1861,24 @@ pub unsafe extern "C" fn brain_to_do(
     })
 }
 
+/// The reader's study as a landscape, for the top of Today (ADR-0094).
+///
+/// Takes the offset for the same reason `brain_to_do` does: the lanterns are
+/// today's work, and today is the reader's own.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_scene(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "scene", |brain| {
+        brain_wire::scene(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
 /// What that routine came to: the promise joined to the record.
 ///
 /// Separate from `brain_routine` because this one needs a clock and that one
@@ -3327,6 +3345,11 @@ mod tests {
                 "what is waiting, so the phone and the browser would hand one reader two lists",
                 wasm.to_do(now, 330).expect("w"),
                 take(brain_to_do(ffi, now, 330)),
+            );
+            same(
+                "the landscape, so the phone and the browser would draw two scenes",
+                wasm.scene(now, 330).expect("s"),
+                take(brain_scene(ffi, now, 330)),
             );
             let nights = r#"[{"woke_ms":86400000,"minutes":300}]"#;
             same(

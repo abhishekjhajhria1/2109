@@ -830,8 +830,11 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
         26 +
         Typo.hero(context).fontSize! * 1.3 * k +
         (stacks ? M.touch * k : 0);
-    _chromeBottom =
-        MediaQuery.paddingOf(context).bottom + M.navRoom + M.rowMin * 2 * k;
+    // **The navbar is already in `paddingOf(context).bottom`** - the shell
+    // adds it for every destination it draws a bar over. This used to add
+    // `M.navRoom` again, which framed the map and reserved the foot's
+    // lettering band a whole navbar too high.
+    _chromeBottom = MediaQuery.paddingOf(context).bottom + M.rowMin * 2 * k;
 
     return Stack(
       fit: StackFit.expand,
@@ -927,7 +930,12 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
           left: 0,
           right: 0,
           top: math.max(_chromeTop, size.height / 2 + _drop + 26),
-          bottom: MediaQuery.paddingOf(context).bottom + M.navRoom - 22,
+          // **Just above the bar, the way Today's foot sits** (12pt). This
+          // added `M.navRoom` to a padding the shell had already grown by the
+          // navbar, so the panel floated about seventy points over it with the
+          // map showing through the gap - the owner's "pop-up and gap",
+          // 26 Sep 2026.
+          bottom: MediaQuery.paddingOf(context).bottom + 12,
           child: Measured(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: M.margin),
@@ -998,6 +1006,7 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
                                   )
                                 : _Callout(
                                     key: ValueKey<int>(_selected!),
+                                    onClose: () => _select(null),
                                     view: widget.view,
                                     territory: t,
                                     place: _selected!,
@@ -1097,8 +1106,7 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
     // What the reader has saved or written about, per place (ADR-0090) -
     // the core's count, drawn as a mark, never as a number on the map.
     final Uint8List mine = Uint8List(t.places.length);
-    for (final MapEntry<String, SourceCount> e
-        in widget.view.sources.entries) {
+    for (final MapEntry<String, SourceCount> e in widget.view.sources.entries) {
       final int? at = t.indexOf[e.key];
       if (at != null && e.value.total > 0) mine[at] = 1;
     }
@@ -1541,6 +1549,7 @@ class _Callout extends StatelessWidget {
     required this.onStep,
     required this.onBack,
     required this.onOpen,
+    required this.onClose,
   });
 
   final CoreView view;
@@ -1572,6 +1581,10 @@ class _Callout extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onOpen;
 
+  /// Puts the panel away and lets go of the place. The same as a tap on
+  /// empty map, which nobody guesses; this is the way that can be seen.
+  final VoidCallback onClose;
+
   /// How many neighbours a list offers before it hands over to the full sheet.
   ///
   /// Three. A panel is a junction, not an index: past about this many the
@@ -1586,74 +1599,83 @@ class _Callout extends StatelessWidget {
     final double k = drawScale(context);
     final Color clear = const Color(0x00000000);
 
-    return _Glass(
-      children: <Widget>[
-        Padding(
-          padding: EdgeInsets.fromLTRB(RowRule.padH, 12 * k, 10, 0),
-          child: Row(
-            children: <Widget>[
-              Pip(t, size: M.pip * k),
-              SizedBox(width: 8 * k),
-              Expanded(
-                child: Text(
-                  t.word.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.caption.copyWith(
-                    color: p.inkSoft,
-                    letterSpacing: 1.2,
+    // **A downward swipe puts it away**, as a sheet is put away. Flung, not
+    // dragged: the panel does not follow the finger, so only a deliberate
+    // throw closes it, and a slow drag inside its list still scrolls the list.
+    return GestureDetector(
+      onVerticalDragEnd: (DragEndDetails d) {
+        if ((d.primaryVelocity ?? 0) > 320) onClose();
+      },
+      child: _Glass(
+        children: <Widget>[
+          Padding(
+            padding: EdgeInsets.fromLTRB(RowRule.padH, 12 * k, 10, 0),
+            child: Row(
+              children: <Widget>[
+                Pip(t, size: M.pip * k),
+                SizedBox(width: 8 * k),
+                Expanded(
+                  child: Text(
+                    t.word.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Typo.caption.copyWith(
+                      color: p.inkSoft,
+                      letterSpacing: 1.2,
+                    ),
                   ),
                 ),
+                if (canGoBack) _Step(label: 'Back', onTap: onBack),
+                _Step(label: 'Close', onTap: onClose),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(RowRule.padH, 2, RowRule.padH, 2),
+            child: Text(
+              view.nameOf(territory.places[place].id),
+              style: Typo.title(context).copyWith(color: p.ink),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(RowRule.padH, 0, RowRule.padH, 12 * k),
+            child: Text(
+              _standing(),
+              style: Typo.caption.copyWith(color: p.inkFaint),
+            ),
+          ),
+          if (under.isNotEmpty || over.isNotEmpty) ...<Widget>[
+            RowRule(inset: 0),
+            if (under.isNotEmpty)
+              _List(
+                heading: 'Stands on',
+                places: under,
+                view: view,
+                territory: territory,
+                heatOfPlace: heatOfPlace,
+                onStep: onStep,
+                onMore: onOpen,
               ),
-              if (canGoBack) _Step(label: 'Back', onTap: onBack),
-            ],
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(RowRule.padH, 2, RowRule.padH, 2),
-          child: Text(
-            view.nameOf(territory.places[place].id),
-            style: Typo.title(context).copyWith(color: p.ink),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(RowRule.padH, 0, RowRule.padH, 12 * k),
-          child: Text(
-            _standing(),
-            style: Typo.caption.copyWith(color: p.inkFaint),
-          ),
-        ),
-        if (under.isNotEmpty || over.isNotEmpty) ...<Widget>[
+            if (over.isNotEmpty)
+              _List(
+                heading: 'Opens up',
+                places: over,
+                view: view,
+                territory: territory,
+                heatOfPlace: heatOfPlace,
+                onStep: onStep,
+                onMore: onOpen,
+              ),
+          ],
           RowRule(inset: 0),
-          if (under.isNotEmpty)
-            _List(
-              heading: 'Stands on',
-              places: under,
-              view: view,
-              territory: territory,
-              heatOfPlace: heatOfPlace,
-              onStep: onStep,
-              onMore: onOpen,
-            ),
-          if (over.isNotEmpty)
-            _List(
-              heading: 'Opens up',
-              places: over,
-              view: view,
-              territory: territory,
-              heatOfPlace: heatOfPlace,
-              onStep: onStep,
-              onMore: onOpen,
-            ),
+          AppRow(
+            title: 'Everything about this',
+            fill: clear,
+            fillDown: p.surfaceHover.withValues(alpha: 0.55),
+            onTap: onOpen,
+          ),
         ],
-        RowRule(inset: 0),
-        AppRow(
-          title: 'Everything about this',
-          fill: clear,
-          fillDown: p.surfaceHover.withValues(alpha: 0.55),
-          onTap: onOpen,
-        ),
-      ],
+      ),
     );
   }
 

@@ -1,0 +1,802 @@
+{
+  "about": "A real core five weeks in: GMAT Focus and Frontend followed, eight concepts held, five learned once, three slipping, three only saved about, and this morning six cards, a note and a page. Written by `cargo run -p brain-wire --example landscape`, never by hand.",
+  "exams": [
+    {
+      "chosen": false,
+      "concepts": 10,
+      "id": "analog",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "android",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 9,
+      "id": "android-ship",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "backend",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 48,
+      "id": "cat",
+      "shares": 40
+    },
+    {
+      "chosen": false,
+      "concepts": 10,
+      "id": "circuits",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "cloud",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 11,
+      "id": "control",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 5,
+      "id": "cs",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 5,
+      "id": "data",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "data-eng",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 5,
+      "id": "databases",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 6,
+      "id": "devops",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 10,
+      "id": "diagnosis",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 10,
+      "id": "digital",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 18,
+      "id": "dsa",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 11,
+      "id": "dsp",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "econ",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 10,
+      "id": "embedded",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "fitness",
+      "shares": 0
+    },
+    {
+      "chosen": true,
+      "concepts": 9,
+      "id": "frontend",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 4,
+      "id": "git",
+      "shares": 0
+    },
+    {
+      "chosen": true,
+      "concepts": 41,
+      "id": "gmat",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "go",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 48,
+      "id": "gre",
+      "shares": 40
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "gtm",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 19,
+      "id": "hld",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "information",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "interview",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "ios",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "js-ts",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "linux",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 14,
+      "id": "lld",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "llm",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 5,
+      "id": "ml",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "money",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "net",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 11,
+      "id": "pcb",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 5,
+      "id": "pm",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 11,
+      "id": "power",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "python",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 10,
+      "id": "rf",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "rust",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 5,
+      "id": "security",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 9,
+      "id": "sharp-edges",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 10,
+      "id": "signals",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "speaking",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 8,
+      "id": "statistics",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "testing",
+      "shares": 0
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "ux",
+      "shares": 1
+    },
+    {
+      "chosen": false,
+      "concepts": 7,
+      "id": "writing",
+      "shares": 0
+    }
+  ],
+  "mapNodes": [
+    {
+      "id": "quant/algebra/factoring",
+      "recall": 0.992497553546688,
+      "state": "mastered"
+    },
+    {
+      "id": "quant/algebra/functions",
+      "recall": 0.992497553546688,
+      "state": "mastered"
+    },
+    {
+      "id": "quant/algebra/inequalities",
+      "recall": 0.992497553546688,
+      "state": "mastered"
+    },
+    {
+      "id": "quant/algebra/linear-equations",
+      "recall": 0.992497553546688,
+      "state": "mastered"
+    },
+    {
+      "id": "quant/algebra/quadratics",
+      "recall": 0.992497553546688,
+      "state": "mastered"
+    },
+    {
+      "id": "quant/algebra/sequences",
+      "recall": 0.992497553546688,
+      "state": "mastered"
+    },
+    {
+      "id": "quant/algebra/simultaneous-equations",
+      "recall": 0.946847499382546,
+      "state": "encoded"
+    },
+    {
+      "id": "quant/algebra/variables",
+      "recall": 0.946847499382546,
+      "state": "encoded"
+    },
+    {
+      "id": "quant/algebra/word-problems",
+      "recall": 0.946847499382546,
+      "state": "encoded"
+    },
+    {
+      "id": "quant/arithmetic/absolute-value",
+      "recall": 0.946847499382546,
+      "state": "encoded"
+    },
+    {
+      "id": "quant/arithmetic/averages",
+      "recall": 0.6850324758863973,
+      "state": "cooling"
+    },
+    {
+      "id": "quant/arithmetic/decimals",
+      "recall": 0.6850324758863973,
+      "state": "cooling"
+    },
+    {
+      "id": "quant/arithmetic/divisibility-rules",
+      "recall": 0.6850324758863973,
+      "state": "cooling"
+    },
+    {
+      "id": "quant/arithmetic/exponents",
+      "recall": 0.992049417584375,
+      "state": "encoded"
+    },
+    {
+      "id": "quant/arithmetic/factors-multiples",
+      "recall": 0.9920922990660818,
+      "state": "encoded"
+    },
+    {
+      "id": "quant/arithmetic/fractions",
+      "recall": 0.9921351944257192,
+      "state": "encoded"
+    },
+    {
+      "id": "quant/arithmetic/gcd-lcm",
+      "recall": 0.9921781036716726,
+      "state": "encoded"
+    },
+    {
+      "id": "quant/arithmetic/integers",
+      "recall": 1.0,
+      "state": "seen"
+    },
+    {
+      "id": "quant/arithmetic/mixtures",
+      "recall": 1.0,
+      "state": "seen"
+    },
+    {
+      "id": "quant/arithmetic/number-line",
+      "recall": 1.0,
+      "state": "seen"
+    },
+    {
+      "id": "tech/frontend/a11y",
+      "recall": 0.992497553546688,
+      "state": "mastered"
+    },
+    {
+      "id": "tech/frontend/async",
+      "recall": 0.992497553546688,
+      "state": "mastered"
+    },
+    {
+      "id": "tech/frontend/components",
+      "recall": 0.946847499382546,
+      "state": "encoded"
+    },
+    {
+      "id": "tech/frontend/css-box",
+      "recall": 0.9922210268123344,
+      "state": "encoded"
+    },
+    {
+      "id": "tech/frontend/dom",
+      "recall": 0.9922639638561042,
+      "state": "encoded"
+    }
+  ],
+  "now": 1790398800000.0,
+  "scene": {
+    "lanterns": 4,
+    "mist": 0.13636363636363635,
+    "peaks": [
+      {
+        "exam": "frontend",
+        "form": 1,
+        "height": 0.7660568277525537,
+        "recall": 0.546258621904929,
+        "x": 0.23602
+      },
+      {
+        "exam": "gmat",
+        "form": 2,
+        "height": 0.9007140923349541,
+        "recall": 0.4153620928548974,
+        "x": 0.6187849999999999
+      }
+    ],
+    "season": "autumn",
+    "trees": [
+      {
+        "concept": "quant/arithmetic/percentages",
+        "depth": 0.0128,
+        "stage": "unlit",
+        "x": 0.0488
+      },
+      {
+        "concept": "tech/frontend/dom",
+        "depth": 0.04,
+        "stage": "encoded",
+        "x": 0.4824
+      },
+      {
+        "concept": "quant/stats/counting",
+        "depth": 0.0599,
+        "stage": "unlit",
+        "x": 0.0767
+      },
+      {
+        "concept": "quant/stats/range-deviation",
+        "depth": 0.0601,
+        "stage": "unlit",
+        "x": 0.4353
+      },
+      {
+        "concept": "quant/stats/permutations",
+        "depth": 0.0615,
+        "stage": "unlit",
+        "x": 0.4799
+      },
+      {
+        "concept": "quant/arithmetic/averages",
+        "depth": 0.0671,
+        "stage": "cooling",
+        "x": 0.8167
+      },
+      {
+        "concept": "quant/arithmetic/divisibility-rules",
+        "depth": 0.1326,
+        "stage": "cooling",
+        "x": 0.1734
+      },
+      {
+        "concept": "tech/frontend/html",
+        "depth": 0.1377,
+        "stage": "unlit",
+        "x": 0.9769
+      },
+      {
+        "concept": "quant/arithmetic/gcd-lcm",
+        "depth": 0.1418,
+        "stage": "encoded",
+        "x": 0.1666
+      },
+      {
+        "concept": "quant/arithmetic/factors-multiples",
+        "depth": 0.1469,
+        "stage": "encoded",
+        "x": 0.7605
+      },
+      {
+        "concept": "quant/algebra/sequences",
+        "depth": 0.1487,
+        "stage": "mastered",
+        "x": 0.2647
+      },
+      {
+        "concept": "quant/algebra/word-problems",
+        "depth": 0.1742,
+        "stage": "encoded",
+        "x": 0.4854
+      },
+      {
+        "concept": "quant/arithmetic/ratio-proportion",
+        "depth": 0.2003,
+        "stage": "unlit",
+        "x": 0.5163
+      },
+      {
+        "concept": "quant/algebra/quadratics",
+        "depth": 0.2636,
+        "stage": "mastered",
+        "x": 0.3316
+      },
+      {
+        "concept": "quant/arithmetic/rates",
+        "depth": 0.3222,
+        "stage": "unlit",
+        "x": 0.915
+      },
+      {
+        "concept": "quant/arithmetic/mixtures",
+        "depth": 0.3446,
+        "stage": "seen",
+        "x": 0.2078
+      },
+      {
+        "concept": "quant/stats/combinations",
+        "depth": 0.3474,
+        "stage": "unlit",
+        "x": 0.969
+      },
+      {
+        "concept": "quant/arithmetic/integers",
+        "depth": 0.3672,
+        "stage": "seen",
+        "x": 0.4816
+      },
+      {
+        "concept": "quant/algebra/inequalities",
+        "depth": 0.3884,
+        "stage": "mastered",
+        "x": 0.3716
+      },
+      {
+        "concept": "tech/frontend/a11y",
+        "depth": 0.3944,
+        "stage": "mastered",
+        "x": 0.192
+      },
+      {
+        "concept": "tech/frontend/perf",
+        "depth": 0.4151,
+        "stage": "unlit",
+        "x": 0.0111
+      },
+      {
+        "concept": "quant/arithmetic/primes",
+        "depth": 0.4255,
+        "stage": "unlit",
+        "x": 0.4263
+      },
+      {
+        "concept": "quant/reasoning/data-sufficiency",
+        "depth": 0.4278,
+        "stage": "unlit",
+        "x": 0.0046
+      },
+      {
+        "concept": "quant/arithmetic/exponents",
+        "depth": 0.4465,
+        "stage": "encoded",
+        "x": 0.6137
+      },
+      {
+        "concept": "quant/algebra/functions",
+        "depth": 0.4756,
+        "stage": "mastered",
+        "x": 0.5996
+      },
+      {
+        "concept": "quant/stats/probability",
+        "depth": 0.5349,
+        "stage": "unlit",
+        "x": 0.3133
+      },
+      {
+        "concept": "quant/algebra/simultaneous-equations",
+        "depth": 0.5852,
+        "stage": "encoded",
+        "x": 0.1524
+      },
+      {
+        "concept": "tech/frontend/js",
+        "depth": 0.5867,
+        "stage": "unlit",
+        "x": 0.3603
+      },
+      {
+        "concept": "tech/frontend/layout",
+        "depth": 0.6362,
+        "stage": "unlit",
+        "x": 0.9138
+      },
+      {
+        "concept": "quant/arithmetic/decimals",
+        "depth": 0.6419,
+        "stage": "cooling",
+        "x": 0.5131
+      },
+      {
+        "concept": "quant/arithmetic/remainders",
+        "depth": 0.6463,
+        "stage": "unlit",
+        "x": 0.8087
+      },
+      {
+        "concept": "quant/arithmetic/number-line",
+        "depth": 0.6647,
+        "stage": "seen",
+        "x": 0.3695
+      },
+      {
+        "concept": "quant/arithmetic/percent-change",
+        "depth": 0.6763,
+        "stage": "unlit",
+        "x": 0.0115
+      },
+      {
+        "concept": "tech/frontend/components",
+        "depth": 0.6864,
+        "stage": "encoded",
+        "x": 0.932
+      },
+      {
+        "concept": "quant/arithmetic/absolute-value",
+        "depth": 0.691,
+        "stage": "encoded",
+        "x": 0.7462
+      },
+      {
+        "concept": "quant/algebra/variables",
+        "depth": 0.7072,
+        "stage": "encoded",
+        "x": 0.204
+      },
+      {
+        "concept": "quant/arithmetic/fractions",
+        "depth": 0.7634,
+        "stage": "encoded",
+        "x": 0.7226
+      },
+      {
+        "concept": "quant/arithmetic/weighted-average",
+        "depth": 0.7692,
+        "stage": "unlit",
+        "x": 0.5892
+      },
+      {
+        "concept": "quant/reasoning/estimation",
+        "depth": 0.7748,
+        "stage": "unlit",
+        "x": 0.2044
+      },
+      {
+        "concept": "quant/algebra/factoring",
+        "depth": 0.7928,
+        "stage": "mastered",
+        "x": 0.2864
+      },
+      {
+        "concept": "tech/frontend/css-box",
+        "depth": 0.8199,
+        "stage": "encoded",
+        "x": 0.0815
+      },
+      {
+        "concept": "quant/arithmetic/roots",
+        "depth": 0.8204,
+        "stage": "unlit",
+        "x": 0.8964
+      },
+      {
+        "concept": "tech/frontend/async",
+        "depth": 0.8232,
+        "stage": "mastered",
+        "x": 0.5792
+      },
+      {
+        "concept": "quant/stats/sets",
+        "depth": 0.8547,
+        "stage": "unlit",
+        "x": 0.4011
+      },
+      {
+        "concept": "quant/arithmetic/speed-distance-time",
+        "depth": 0.872,
+        "stage": "unlit",
+        "x": 0.06
+      },
+      {
+        "concept": "quant/arithmetic/work-rate",
+        "depth": 0.9171,
+        "stage": "unlit",
+        "x": 0.1995
+      },
+      {
+        "concept": "quant/arithmetic/prime-factorisation",
+        "depth": 0.9359,
+        "stage": "unlit",
+        "x": 0.2007
+      },
+      {
+        "concept": "quant/stats/mean-median-mode",
+        "depth": 0.9496,
+        "stage": "unlit",
+        "x": 0.8704
+      },
+      {
+        "concept": "quant/arithmetic/odd-even",
+        "depth": 0.9735,
+        "stage": "unlit",
+        "x": 0.6015
+      },
+      {
+        "concept": "quant/algebra/linear-equations",
+        "depth": 0.9928,
+        "stage": "mastered",
+        "x": 0.6992
+      }
+    ],
+    "work": {
+      "answered": 6,
+      "saved": 1,
+      "written": 1
+    }
+  },
+  "today": {
+    "census": {
+      "cooling": 3,
+      "encoded": 11,
+      "mastered": 8,
+      "seen": 3,
+      "unlit": 25
+    },
+    "concepts_known": 25,
+    "due_cards": 13,
+    "due_minutes": 7,
+    "exams": [
+      "frontend",
+      "gmat"
+    ],
+    "headline": "Averages and 2 other things you knew are starting to fade.",
+    "headline_concept": "quant/arithmetic/averages",
+    "headline_kind": "slipping",
+    "inbox_count": 2,
+    "inbox_minutes": 10,
+    "mastered": 0.16,
+    "mix": null,
+    "next_to_learn": [
+      "quant/arithmetic/averages",
+      "quant/arithmetic/decimals",
+      "quant/arithmetic/divisibility-rules"
+    ],
+    "offer": "review_queue",
+    "pacing": null,
+    "recall": 0.4472017891103104,
+    "rest": false,
+    "season": "Autumn Equinox",
+    "sitting": null,
+    "slipping": 3
+  }
+}

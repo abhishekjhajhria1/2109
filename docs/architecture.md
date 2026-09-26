@@ -6,19 +6,19 @@
 > app and the content.
 >
 > `crates/core`, `wire`, `link`, `store`, `wasm`, `ffi` and `server` are **built
-> and tested** — **949 Rust tests across 37 binaries, green on 26 Sep 2026**,
+> and tested** — **959 Rust tests across 37 binaries, green on 26 Sep 2026**,
 > with clippy silent at `-D warnings` and every compiled core fresh. The
 > extension's sixteen harnesses pass, and `browser.cjs` drives it in **a real
 > Chrome** (16 checks). The Flutter app is in `app/`: `flutter analyze` is clean,
-> **274 tests pass and all 146 goldens match**. The 26 Sep changes - the moon,
-> the season, the queue scoped to the paths, a reader's own cards - were driven
+> **283 tests pass and all 150 goldens match**. The 26 Sep changes - the moon,
+> the landscape, the season, the queue scoped to the paths, a reader's own cards - were driven
 > on the Android emulator against the real core. The whole product is described
 > in [`../WHAT-WE-ARE-BUILDING.md`](../WHAT-WE-ARE-BUILDING.md).
 >
 > The diagram below may still describe the deleted state; it is corrected here
 > only as far as this sweep actually measured.
 >
-> `crates/ffi` exports **119** C functions (counted in both built `libbrain.so`),
+> `crates/ffi` exports **120** C functions (counted in both built `libbrain.so`),
 > every one declared in `include/brain.h` and held to it by
 > `crates/ffi/tests/header.rs`. **Its consumer is the Flutter app.** Note the
 > removed iOS export-retention test at the top of that file before building any

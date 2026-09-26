@@ -1,5 +1,5 @@
 {
-  "about": "GMAT chosen, seven cards reviewed. Written by the real core, not by hand.",
+  "about": "GMAT chosen, seven cards reviewed. Written by the real core, not by hand. Its scene was composed by the core from these answers (`cargo run -p brain-wire --example landscape -- --scene-for app/test/fixtures/week-in.json`).",
   "now": 1788341715000,
   "today": {
     "headline": "Integers next: 38 concepts stand on it.",
@@ -940,5 +940,272 @@
     "quant/reasoning/estimation": "Estimation"
   },
   "titles_note": "Stands in for brain_titles, which is FFI-only and not on the WASM boundary the rest of these fixtures were generated through. Same id-to-title pairs the lexicon loads from the content bundle. The app itself always calls brain_titles - ADR-0026 - and never this.",
-  "headline_concept_note": "This one field was added by hand on 12 Sep 2026, and nothing else in this file was. The rest is a literal answer from the real core, written before crates/wire/examples/day_one.rs existed; there is no generator for this state because nobody recorded which seven cards were reviewed to produce it. The value is not a guess: Session::lead sets about to the first entry of next_to_learn for a Next headline, this file already carries both, and they agree. Regenerate the whole file rather than hand-editing it again the moment a generator for a week-in reader exists."
+  "headline_concept_note": "This one field was added by hand on 12 Sep 2026, and nothing else in this file was. The rest is a literal answer from the real core, written before crates/wire/examples/day_one.rs existed; there is no generator for this state because nobody recorded which seven cards were reviewed to produce it. The value is not a guess: Session::lead sets about to the first entry of next_to_learn for a Next headline, this file already carries both, and they agree. Regenerate the whole file rather than hand-editing it again the moment a generator for a week-in reader exists.",
+  "scene": {
+    "lanterns": 0,
+    "mist": 0.0,
+    "peaks": [
+      {
+        "exam": "gmat",
+        "form": 2,
+        "height": 0.9007140923349541,
+        "recall": 0.10711517951509382,
+        "x": 0.45757
+      }
+    ],
+    "season": "autumn",
+    "trees": [
+      {
+        "concept": "quant/arithmetic/percentages",
+        "depth": 0.0128,
+        "stage": "unlit",
+        "x": 0.0488
+      },
+      {
+        "concept": "quant/stats/counting",
+        "depth": 0.0599,
+        "stage": "unlit",
+        "x": 0.0767
+      },
+      {
+        "concept": "quant/stats/range-deviation",
+        "depth": 0.0601,
+        "stage": "unlit",
+        "x": 0.4353
+      },
+      {
+        "concept": "quant/stats/permutations",
+        "depth": 0.0615,
+        "stage": "unlit",
+        "x": 0.4799
+      },
+      {
+        "concept": "quant/arithmetic/averages",
+        "depth": 0.0671,
+        "stage": "unlit",
+        "x": 0.8167
+      },
+      {
+        "concept": "quant/arithmetic/divisibility-rules",
+        "depth": 0.1326,
+        "stage": "unlit",
+        "x": 0.1734
+      },
+      {
+        "concept": "quant/arithmetic/gcd-lcm",
+        "depth": 0.1418,
+        "stage": "unlit",
+        "x": 0.1666
+      },
+      {
+        "concept": "quant/arithmetic/factors-multiples",
+        "depth": 0.1469,
+        "stage": "encoded",
+        "x": 0.7605
+      },
+      {
+        "concept": "quant/algebra/sequences",
+        "depth": 0.1487,
+        "stage": "unlit",
+        "x": 0.2647
+      },
+      {
+        "concept": "quant/algebra/word-problems",
+        "depth": 0.1742,
+        "stage": "unlit",
+        "x": 0.4854
+      },
+      {
+        "concept": "quant/arithmetic/ratio-proportion",
+        "depth": 0.2003,
+        "stage": "unlit",
+        "x": 0.5163
+      },
+      {
+        "concept": "quant/algebra/quadratics",
+        "depth": 0.2636,
+        "stage": "unlit",
+        "x": 0.3316
+      },
+      {
+        "concept": "quant/arithmetic/rates",
+        "depth": 0.3222,
+        "stage": "unlit",
+        "x": 0.915
+      },
+      {
+        "concept": "quant/arithmetic/mixtures",
+        "depth": 0.3446,
+        "stage": "unlit",
+        "x": 0.2078
+      },
+      {
+        "concept": "quant/stats/combinations",
+        "depth": 0.3474,
+        "stage": "unlit",
+        "x": 0.969
+      },
+      {
+        "concept": "quant/arithmetic/integers",
+        "depth": 0.3672,
+        "stage": "encoded",
+        "x": 0.4816
+      },
+      {
+        "concept": "quant/algebra/inequalities",
+        "depth": 0.3884,
+        "stage": "unlit",
+        "x": 0.3716
+      },
+      {
+        "concept": "quant/arithmetic/primes",
+        "depth": 0.4255,
+        "stage": "unlit",
+        "x": 0.4263
+      },
+      {
+        "concept": "quant/reasoning/data-sufficiency",
+        "depth": 0.4278,
+        "stage": "unlit",
+        "x": 0.0046
+      },
+      {
+        "concept": "quant/arithmetic/exponents",
+        "depth": 0.4465,
+        "stage": "unlit",
+        "x": 0.6137
+      },
+      {
+        "concept": "quant/algebra/functions",
+        "depth": 0.4756,
+        "stage": "unlit",
+        "x": 0.5996
+      },
+      {
+        "concept": "quant/stats/probability",
+        "depth": 0.5349,
+        "stage": "unlit",
+        "x": 0.3133
+      },
+      {
+        "concept": "quant/algebra/simultaneous-equations",
+        "depth": 0.5852,
+        "stage": "unlit",
+        "x": 0.1524
+      },
+      {
+        "concept": "quant/arithmetic/decimals",
+        "depth": 0.6419,
+        "stage": "unlit",
+        "x": 0.5131
+      },
+      {
+        "concept": "quant/arithmetic/remainders",
+        "depth": 0.6463,
+        "stage": "unlit",
+        "x": 0.8087
+      },
+      {
+        "concept": "quant/arithmetic/number-line",
+        "depth": 0.6647,
+        "stage": "unlit",
+        "x": 0.3695
+      },
+      {
+        "concept": "quant/arithmetic/percent-change",
+        "depth": 0.6763,
+        "stage": "unlit",
+        "x": 0.0115
+      },
+      {
+        "concept": "quant/arithmetic/absolute-value",
+        "depth": 0.691,
+        "stage": "unlit",
+        "x": 0.7462
+      },
+      {
+        "concept": "quant/algebra/variables",
+        "depth": 0.7072,
+        "stage": "unlit",
+        "x": 0.204
+      },
+      {
+        "concept": "quant/arithmetic/fractions",
+        "depth": 0.7634,
+        "stage": "mastered",
+        "x": 0.7226
+      },
+      {
+        "concept": "quant/arithmetic/weighted-average",
+        "depth": 0.7692,
+        "stage": "unlit",
+        "x": 0.5892
+      },
+      {
+        "concept": "quant/reasoning/estimation",
+        "depth": 0.7748,
+        "stage": "unlit",
+        "x": 0.2044
+      },
+      {
+        "concept": "quant/algebra/factoring",
+        "depth": 0.7928,
+        "stage": "unlit",
+        "x": 0.2864
+      },
+      {
+        "concept": "quant/arithmetic/roots",
+        "depth": 0.8204,
+        "stage": "unlit",
+        "x": 0.8964
+      },
+      {
+        "concept": "quant/stats/sets",
+        "depth": 0.8547,
+        "stage": "unlit",
+        "x": 0.4011
+      },
+      {
+        "concept": "quant/arithmetic/speed-distance-time",
+        "depth": 0.872,
+        "stage": "unlit",
+        "x": 0.06
+      },
+      {
+        "concept": "quant/arithmetic/work-rate",
+        "depth": 0.9171,
+        "stage": "unlit",
+        "x": 0.1995
+      },
+      {
+        "concept": "quant/arithmetic/prime-factorisation",
+        "depth": 0.9359,
+        "stage": "unlit",
+        "x": 0.2007
+      },
+      {
+        "concept": "quant/stats/mean-median-mode",
+        "depth": 0.9496,
+        "stage": "unlit",
+        "x": 0.8704
+      },
+      {
+        "concept": "quant/arithmetic/odd-even",
+        "depth": 0.9735,
+        "stage": "unlit",
+        "x": 0.6015
+      },
+      {
+        "concept": "quant/algebra/linear-equations",
+        "depth": 0.9928,
+        "stage": "unlit",
+        "x": 0.6992
+      }
+    ],
+    "work": {
+      "answered": 0,
+      "saved": 0,
+      "written": 0
+    }
+  }
 }

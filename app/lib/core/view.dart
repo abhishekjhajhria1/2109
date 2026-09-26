@@ -235,6 +235,7 @@ class CoreView {
     this.toDo = ToDoView.none,
     this.sources = const <String, SourceCount>{},
     this.yours = const <OwnConcept>[],
+    this.scene = SceneView.empty,
   });
 
   /// What of the reader's own stands behind each concept - saves filed
@@ -244,6 +245,10 @@ class CoreView {
 
   /// The concepts the reader named for themselves, oldest first (ADR-0090).
   final List<OwnConcept> yours;
+
+  /// The reader's study as a landscape, composed by the core (ADR-0094).
+  /// Empty before a path is chosen, and in every test that does not set it.
+  final SceneView scene;
 
   /// Roadmaps the database lists that this phone does not hold (ADR-0055) —
   /// offered in the picker beside the ones that shipped, and fetched the moment
@@ -1084,6 +1089,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       weightFit: WeightFitView.parse(brain.weightFitProgress()),
       sources: parseSourceCounts(brain.sourceCounts()),
       yours: yours,
+      scene: SceneView.parse(brain.scene(now)),
       // A roadmap only the catalogue knows is still named, shelved and
       // described — by the catalogue, until its own bundle arrives and wins.
       examNames: <String, String>{

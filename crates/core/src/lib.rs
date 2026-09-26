@@ -103,6 +103,7 @@ pub mod projection;
 pub mod prose;
 pub mod rest;
 pub mod roadmap;
+pub mod scene;
 pub mod search;
 pub mod season;
 pub mod session;

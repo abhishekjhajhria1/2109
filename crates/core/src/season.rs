@@ -55,6 +55,47 @@ impl Term {
     pub fn longitude(self) -> u16 {
         u16::from(self.index) * 15
     }
+
+    /// Which of the four seasons the term belongs to.
+    ///
+    /// As the same calendar counts them: each season opens on its *Start of*
+    /// term - Start of Spring at 315°, of Summer at 45°, of Autumn at 135°, of
+    /// Winter at 225° - and holds six terms. So the Autumn Equinox is mid
+    /// autumn rather than its first day, which is how a Japanese almanac draws
+    /// it and why the scene on Today can put leaves in the air in September.
+    pub fn season(self) -> Season {
+        match self.index {
+            3..=8 => Season::Summer,
+            9..=14 => Season::Autumn,
+            15..=20 => Season::Winter,
+            _ => Season::Spring,
+        }
+    }
+}
+
+/// One of the four seasons, as the solar terms divide the year (ADR-0094).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Season {
+    /// Start of Spring to Grain Rain.
+    Spring,
+    /// Start of Summer to Major Heat.
+    Summer,
+    /// Start of Autumn to Frost's Descent.
+    Autumn,
+    /// Start of Winter to Major Cold.
+    Winter,
+}
+
+impl Season {
+    /// The word a surface keys its drawing by.
+    pub fn word(self) -> &'static str {
+        match self {
+            Season::Spring => "spring",
+            Season::Summer => "summer",
+            Season::Autumn => "autumn",
+            Season::Winter => "winter",
+        }
+    }
 }
 
 /// The term `at` falls in, or `None` outside the table.

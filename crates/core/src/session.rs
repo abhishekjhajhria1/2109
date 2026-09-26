@@ -1847,6 +1847,12 @@ impl Session {
         self.projections.meter.within(purpose, now, allowance)
     }
 
+    /// The reader's study as a landscape, for the top of Today (ADR-0094).
+    /// See [`crate::scene`] for what each element is.
+    pub fn scene(&self, now: Now, utc_offset_minutes: i16) -> crate::scene::Scene {
+        crate::scene::scene(self, now, utc_offset_minutes)
+    }
+
     /// How much of what the chosen paths cover could be recalled right now,
     /// 0 to 1 - the moon on Today (ADR-0092).
     ///

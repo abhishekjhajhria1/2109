@@ -85,217 +85,6 @@ class PlacedStar {
   final double radius;
 }
 
-/// The moon over Today's sky (ADR-0092).
-///
-/// **Its lit share is a number the core answers**: how much of what the
-/// reader's paths cover they could recall right now, weighted by exam weight
-/// (`TodayView.recall`). It is new on day one, waxes with every answer, and
-/// wanes between them because memory does - 満ち欠け, waxing and waning, which
-/// is the product's whole subject in one shape. It is never the real moon: in
-/// a sky where every star is data, a moon that was not would be the one mark
-/// that lies.
-///
-/// Drawn the way a manga artist draws one, which is the reason it can live on
-/// both themes: a hairline limb, **screentone** on the side in shadow - ink
-/// dots on a 45° grid, the printed way to make a tone with nothing but ink -
-/// and the lit side clean. On paper the lit side is the whitest thing on the
-/// page; in the sky it is moonlight, and it glows, because stars glow in the
-/// sky and never on paper.
-class SkyMoon {
-  const SkyMoon({
-    required this.lit,
-    required this.centre,
-    required this.radius,
-  });
-
-  /// The lit share, 0..1. Waxing, lit from the right, as the moon is seen
-  /// from India and Japan.
-  final double lit;
-
-  /// Where it stands, in the sky's own coordinates.
-  final Offset centre;
-
-  /// Its radius in points. **Not scaled by the reader's type size** - it is
-  /// part of the picture (see the library comment).
-  final double radius;
-
-  @override
-  bool operator ==(Object other) =>
-      other is SkyMoon &&
-      other.lit == lit &&
-      other.centre == centre &&
-      other.radius == radius;
-
-  @override
-  int get hashCode => Object.hash(lit, centre, radius);
-}
-
-/// The lit part of a moon at [lit], as a path: the right limb, then back up
-/// the terminator, which is half an ellipse whose width is `r · |1 − 2·lit|`.
-///
-/// That width is what makes the *area* come out right rather than only the
-/// silhouette: the right half-disc less (or plus) half the ellipse is exactly
-/// `lit` of the whole, so 25% looks like a quarter of the moon because it is.
-Path moonLit(Offset c, double r, double lit) {
-  if (lit <= 0.004) return Path();
-  final Rect disc = Rect.fromCircle(center: c, radius: r);
-  if (lit >= 0.996) return Path()..addOval(disc);
-  final double a = r * (1 - 2 * lit);
-  return Path()
-    ..moveTo(c.dx, c.dy - r)
-    ..arcTo(disc, -math.pi / 2, math.pi, false)
-    ..arcTo(
-      Rect.fromCenter(
-        center: c,
-        width: math.max(0.02, 2 * a.abs()),
-        height: 2 * r,
-      ),
-      math.pi / 2,
-      // A crescent's terminator bulges towards the light; a gibbous one away.
-      a > 0 ? -math.pi : math.pi,
-      false,
-    )
-    ..close();
-}
-
-/// Draws [moon] as the sky does.
-void _paintMoon(Canvas canvas, SkyMoon moon, Palette palette) {
-  final Offset c = moon.centre;
-  final double r = moon.radius;
-  final Rect disc = Rect.fromCircle(center: c, radius: r);
-  final Path whole = Path()..addOval(disc);
-  final Path lit = moonLit(c, r, moon.lit);
-  final bool anyLit = moon.lit > 0.004;
-
-  // The disc stands on ground: nothing behind the moon shows through it.
-  canvas.drawCircle(c, r, Paint()..color = palette.ground);
-
-  // Moonlight, in the sky only. The glow is the lit shape blurred, drawn
-  // before anything else so the disc's own edge stays crisp over it.
-  final Color light = palette.isDark
-      ? Color.lerp(palette.ground, palette.ink, 0.84)!
-      : palette.surface;
-  if (anyLit && palette.glow > 0) {
-    canvas.drawPath(
-      lit,
-      Paint()
-        ..color = light.withValues(alpha: 0.30 * palette.glow)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.42),
-    );
-  }
-
-  // The side in shadow, in screentone.
-  canvas.save();
-  canvas.clipPath(
-    anyLit ? Path.combine(PathOperation.difference, whole, lit) : whole,
-  );
-  final Paint dot = Paint()
-    ..isAntiAlias = true
-    ..color = palette.inkFaint.withValues(alpha: palette.isDark ? 0.55 : 0.62);
-  const double pitch = 3.1;
-  final double dotR = palette.isDark ? 0.62 : 0.58;
-  final int n = (r / pitch).ceil() + 2;
-  const double k = math.sqrt1_2;
-  for (int u = -n; u <= n; u++) {
-    for (int v = -n; v <= n; v++) {
-      // The grid turned 45°, as a sheet of tone is laid.
-      final Offset at = c + Offset((u - v) * pitch * k, (u + v) * pitch * k);
-      if ((at - c).distanceSquared < (r + 1) * (r + 1)) {
-        canvas.drawCircle(at, dotR, dot);
-      }
-    }
-  }
-  canvas.restore();
-
-  // The limb: a hairline round the whole disc, so a new moon is still a moon.
-  //
-  // **Over the light on paper, under it in the sky.** On paper the lit side
-  // is the page's own white a few points off the ground, and without a pen
-  // line round it a crescent is a gap in the dots rather than a shape - so
-  // the line goes on top, as a manga artist inks the edge of a moon. In the
-  // sky moonlight is its own edge, and a grey line over it would dull the
-  // one bright thing in the picture.
-  final Paint limb = Paint()
-    ..isAntiAlias = true
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 0.9
-    ..color = palette.isDark
-        ? palette.inkFaint.withValues(alpha: 0.9)
-        : palette.inkSoft.withValues(alpha: 0.8);
-  if (palette.isDark || !anyLit) canvas.drawCircle(c, r - 0.45, limb);
-
-  if (!anyLit) return;
-  canvas.drawPath(lit, Paint()..color = light);
-  if (!palette.isDark) canvas.drawCircle(c, r - 0.45, limb);
-
-  // A few craters on the lit side, as rings - the line a pen makes, and the
-  // difference between a moon and a pie chart. Fixed, like the real moon's.
-  canvas.save();
-  canvas.clipPath(lit);
-  final Paint crater = Paint()
-    ..isAntiAlias = true
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 0.8
-    ..color = palette.isDark
-        ? palette.ground.withValues(alpha: 0.16)
-        : palette.rule;
-  for (final (double dx, double dy, double size) in _craters) {
-    canvas.drawCircle(c + Offset(dx * r, dy * r), size * r, crater);
-  }
-  canvas.restore();
-}
-
-/// Where the craters sit, as fractions of the radius: `(x, y, size)`.
-const List<(double, double, double)> _craters = <(double, double, double)>[
-  (0.34, -0.30, 0.17),
-  (0.52, 0.22, 0.11),
-  (-0.16, 0.36, 0.13),
-  (0.08, -0.02, 0.07),
-  (-0.42, -0.26, 0.08),
-];
-
-/// The moon's key in the legend: a crescent, always the same one.
-///
-/// **A symbol, not a small copy of tonight's moon.** At legend size a copy
-/// cannot hold its share - eleven percent of eight points is a sliver under a
-/// point wide - and what is left is a grey ring, which is the one shape that
-/// means *unlit* everywhere else in this app. A fixed crescent says *moon* at
-/// any size; the number beside it says how much.
-class MoonPip extends StatelessWidget {
-  const MoonPip({super.key, required this.size});
-
-  /// Its diameter.
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette palette = Skin.of(context);
-    return SizedBox.square(
-      dimension: size,
-      child: CustomPaint(painter: _MoonPipPainter(palette)),
-    );
-  }
-}
-
-class _MoonPipPainter extends CustomPainter {
-  _MoonPipPainter(this.palette);
-
-  final Palette palette;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawPath(
-      moonLit(size.center(Offset.zero), size.shortestSide / 2, 0.34),
-      Paint()
-        ..isAntiAlias = true
-        ..color = palette.inkSoft,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_MoonPipPainter old) => old.palette != palette;
-}
-
 /// Draws a sky, and stops when nothing is watching.
 class SkyView extends StatefulWidget {
   const SkyView({
@@ -305,12 +94,7 @@ class SkyView extends StatefulWidget {
     this.style = SkyStyle.constellation,
     this.fadeBottom = false,
     this.onStarTapped,
-    this.moon,
   });
-
-  /// The moon, on Today only (ADR-0092). Null everywhere else, and on Today
-  /// before a path is chosen.
-  final SkyMoon? moon;
 
   /// Every concept this reader has touched. **Empty is a real answer** — day
   /// one has no stars, and the painter draws an empty sky rather than an empty
@@ -425,7 +209,6 @@ class _SkyViewState extends State<SkyView> with SingleTickerProviderStateMixin {
           style: still ? SkyStyle.constellation : widget.style,
           palette: palette,
           fadeBottom: widget.fadeBottom,
-          moon: widget.moon,
           phase: _phase,
           onPlaced: (List<PlacedStar> placed) => _placed = placed,
         ),
@@ -501,7 +284,6 @@ class _SkyPainter extends CustomPainter {
     required this.fadeBottom,
     required this.phase,
     required this.onPlaced,
-    this.moon,
   }) : super(repaint: phase);
 
   final List<MapNode> nodes;
@@ -509,7 +291,6 @@ class _SkyPainter extends CustomPainter {
   final SkyStyle style;
   final Palette palette;
   final bool fadeBottom;
-  final SkyMoon? moon;
   final ValueNotifier<double> phase;
   final void Function(List<PlacedStar>) onPlaced;
 
@@ -521,7 +302,6 @@ class _SkyPainter extends CustomPainter {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1;
   final Paint _dust = Paint()..isAntiAlias = true;
-  final Paint _knockout = Paint()..isAntiAlias = true;
 
   /// An unlit concept is drawn as an outline rather than a disc.
   ///
@@ -559,8 +339,6 @@ class _SkyPainter extends CustomPainter {
     // as four bright things in a field, which is what they are.
     _paintDust(canvas, size);
     if (nodes.isEmpty) {
-      final SkyMoon? m = moon;
-      if (m != null) _paintMoon(canvas, m, palette);
       if (fadeBottom) _paintFade(canvas, size);
       onPlaced(const []);
       return;
@@ -611,27 +389,8 @@ class _SkyPainter extends CustomPainter {
       }
     }
 
-    // The moon, over the threads and under the stars (ADR-0092). Under them
-    // because a star is a thing that can be tapped and the moon is not: a
-    // star the moon hid would be a concept the map had quietly dropped.
-    final SkyMoon? m = moon;
-    if (m != null) _paintMoon(canvas, m, palette);
-
     for (final PlacedStar star in placed) {
       final Color fill = palette.of(_heatToken(star.node.heat));
-
-      // A star that falls on the moon is cut out of it first - a ring of
-      // ground around it, the way a manga artist clears tone from behind a
-      // figure - so a ring stays a ring on the dots and a lit star does not
-      // sink into moonlight.
-      if (m != null &&
-          (star.at - m.centre).distance < m.radius + star.radius + 1.5) {
-        canvas.drawCircle(
-          star.at,
-          star.radius + 1.8,
-          _knockout..color = palette.ground,
-        );
-      }
 
       // Unlit is a ring, and every temperature above it is a disc. See [_ring].
       if (star.node.heat == Heat.unlit) {
@@ -760,6 +519,5 @@ class _SkyPainter extends CustomPainter {
       old.style != style ||
       old.palette != palette ||
       old.fadeBottom != fadeBottom ||
-      old.tuning != tuning ||
-      old.moon != moon;
+      old.tuning != tuning;
 }

@@ -39,7 +39,7 @@ import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
-import '../design/sky.dart';
+import '../design/scene.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
@@ -125,7 +125,11 @@ class Today extends StatelessWidget {
                       // Only on a launch that started safe (ADR-0084) —
                       // absent every other day, which is nearly all of them.
                       const _Safe(),
-                      _Legend(census: today.census, recall: today.recall),
+                      _Legend(
+                        census: today.census,
+                        recall: today.recall,
+                        lanterns: view.scene.lanterns,
+                      ),
                       const SizedBox(height: 22),
                       // **The one display voice on the screen.** Which sentence
                       // gets it is decided in one place, because two things set
@@ -601,18 +605,15 @@ class _Hero extends StatelessWidget {
                 duration: travel(context, D.census),
                 curve: ease,
                 builder: (BuildContext context, double lit, Widget? _) =>
-                    SkyView(
-                      // The path, not only what has been touched (ADR-0058).
-                      nodes: view.sky,
-                      tuning: SkyTuning.todayHero,
-                      fadeBottom: true,
+                    SceneCanvas(
+                      // **The landscape is the path** (ADR-0094): every
+                      // concept a tree at its temperature, each path a
+                      // mountain, what is slipping mist, today's work
+                      // lanterns - composed by the core, drawn here.
+                      scene: view.scene,
                       moon: recall == null
                           ? null
-                          : SkyMoon(
-                              lit: lit,
-                              centre: moonAt,
-                              radius: _moonRadius,
-                            ),
+                          : Moon(lit: lit, centre: moonAt, radius: _moonRadius),
                     ),
               ),
             ),
@@ -687,17 +688,37 @@ class _Hero extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Measured(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: M.margin),
-                  child: CensusTicks(census: view.today.census),
+            // **The ruler steps aside for the landscape** (ADR-0094). A tick
+            // per concept in its temperature and a tree per concept in its
+            // temperature are two pictures of one count, and two pictures of
+            // one thing fight. The forest is the census now; the legend under
+            // it keeps the numbers, and the landscape's spoken line keeps what
+            // a screen reader heard from the ruler. With no scene - no path,
+            // or a core older than the scene - the ruler is still the horizon.
+            if (view.scene.isEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Measured(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: M.margin),
+                    child: CensusTicks(census: view.today.census),
+                  ),
                 ),
               ),
-            ),
+            // What the landscape holds, for somebody who cannot see it -
+            // heard after the date and before the moon, which is the order
+            // a sighted reader's eye takes it in.
+            if (!view.scene.isEmpty)
+              Positioned.fill(
+                top: top + _eyebrowRoom,
+                child: Semantics(
+                  image: true,
+                  label: _sceneSpoken(view.scene, view.today.census),
+                  child: const SizedBox.expand(),
+                ),
+              ),
             // What the moon is, for somebody who cannot see it. The picture
             // says it to everybody else, and the legend says the number.
             //
@@ -762,6 +783,39 @@ class _Hero extends StatelessWidget {
     return widthOf(both) + _gap + widthOf(path) <= room ? both : date;
   }
 
+  /// What a screen reader hears for the landscape: what has grown, what is
+  /// slipping, and today's lanterns - the facts the picture is drawn from.
+  static String _sceneSpoken(SceneView scene, Map<Heat, int> census) {
+    final int trees = scene.trees.length;
+    final int grown = scene.trees
+        .where((SceneTree t) => t.stage != Heat.unlit)
+        .length;
+    final int bare = scene.trees
+        .where((SceneTree t) => t.stage == Heat.cooling)
+        .length;
+    final int peaks = scene.peaks.length;
+    // The census in words, as the ruler used to say it - the counts behind
+    // the trees, whatever the cap on how many are drawn.
+    final String counted = <String>[
+      for (final Heat h in censusOrder)
+        if ((census[h] ?? 0) > 0)
+          '${census[h]} ${heatToken(h).word.toLowerCase()}',
+    ].join(', ');
+    final List<String> parts = <String>[
+      'Your landscape: ${peaks == 1 ? 'one mountain for your path' : '$peaks mountains for your paths'}',
+      grown == 0
+          ? '$trees seeds, nothing grown yet'
+          : '$grown of $trees trees grown',
+      if (counted.isNotEmpty) counted,
+      if (bare > 0) '$bare bare and losing leaves, slipping',
+      if (scene.mist > 0) 'mist in the valley',
+      if (scene.lanterns > 0)
+        '${scene.lanterns} ${scene.lanterns == 1 ? 'lantern' : 'lanterns'} '
+            "lit for today's work",
+    ];
+    return '${parts.join(', ')}.';
+  }
+
   /// What a screen reader hears for the moon. Rounded to a whole percent, as
   /// the legend draws it, so the two never disagree.
   static String _moonSpoken(double recall) {
@@ -813,7 +867,15 @@ class _Safe extends StatelessWidget {
 /// The words under the horizon: each temperature present, counted, with its
 /// pip — **the word travels with the colour** (I-35).
 class _Legend extends StatelessWidget {
-  const _Legend({required this.census, required this.recall});
+  const _Legend({
+    required this.census,
+    required this.recall,
+    this.lanterns = 0,
+  });
+
+  /// Today's lanterns (ADR-0094), keyed after the moon: absent at none, like
+  /// the lanterns themselves.
+  final int lanterns;
 
   final Map<Heat, int> census;
 
@@ -848,6 +910,18 @@ class _Legend extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   '${padded(percent)}% RECALL',
+                  style: Typo.instrument.copyWith(color: p.inkSoft),
+                ),
+              ],
+            ),
+          if (lanterns > 0)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                LanternPip(size: 11 * drawScale(context)),
+                const SizedBox(width: 6),
+                Text(
+                  '${padded(lanterns)} TODAY',
                   style: Typo.instrument.copyWith(color: p.inkSoft),
                 ),
               ],

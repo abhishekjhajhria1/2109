@@ -1601,6 +1601,10 @@ class Brain {
   /// The concepts the reader named for themselves.
   String yours(DateTime now) => _at('brain_yours', now);
 
+  /// The reader's study as a landscape, for the top of Today (ADR-0094).
+  /// Local, because its lanterns are today's work and today is the reader's.
+  String scene(DateTime now) => _atLocal('brain_scene', now);
+
   /// Releases the handle. After this the object is unusable.
   /// Whether a caught panic has stopped this handle (ADR-0084).
   ///

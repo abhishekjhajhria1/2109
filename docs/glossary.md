@@ -129,6 +129,14 @@ lit share of the moon on Today and keyed `NN% RECALL`. Waxes with an answer,
 wanes between answers; nothing in it is consecutive. **Not the real moon** and
 never drawn as one. See ADR-0092.
 
+**Scene**
+Today's landscape (ADR-0094): a mountain per followed path, a **tree per
+concept at its temperature** (seed, sapling, young conifer, grown conifer, bare
+and shedding), mist for the slipping share of what was learned, a **lantern**
+per piece of today's work (only lit ones exist), and the season's marks. The
+core composes it (`brain_scene`); the surface only holds the drawings. **Not**
+a reward: nothing in it is earned, unlocked, kept or lost for absence.
+
 **Season**
 The solar term an instant falls in - one of the twenty-four steps of the sun's
 longitude kept by the Japanese, Korean and Chinese calendars (*Autumn

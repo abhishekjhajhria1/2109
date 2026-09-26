@@ -356,6 +356,11 @@ char *brain_kept(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes)
  * nothing then, rather than announcing an empty list. */
 char *brain_to_do(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
 
+/* The reader's study as a landscape: a mountain per path, a tree per concept at
+ * its temperature, mist for what is slipping, a lantern per piece of today's
+ * work, and the season. ADR-0094. */
+char *brain_scene(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
+
 /* Who is in the party, alphabetically, and how much of the graph they may see.
  *
  * Carries no liveness. Whether somebody showed up today is a day-resolution
