@@ -832,6 +832,32 @@ async function main() {
   check("a save carries the core's reading time back to the page",
     typeof measured.minutes === "number" && measured.minutes > 0, JSON.stringify(measured));
 
+  // ---- a save is filed against the syllabus (ADR-0090) ----
+  //
+  // The op for "something was saved about this concept" has been in the
+  // schema since it was written and nothing wrote it, so a page about
+  // integers lit nothing and was found from nothing. The text is read by the
+  // core and not kept - only which concepts it named. Permutations, because
+  // nothing earlier in this run touched it, and a save never demotes a
+  // concept already held deeper than seen.
+  const filedBefore = (await send(chrome, { cmd: "diagnostics" })).opsStored;
+  const filed = await send(chrome, {
+    cmd: "save",
+    extracted: {
+      url: "https://example.test/permutations", title: "Permutations, slowly",
+      kind: "article", contentHash: "hash-permutations", words: 700,
+      text: "Permutations count arrangements. Permutations care about order.",
+    },
+  });
+  check("a page naming a concept saves as before", filed.ok === true, JSON.stringify(filed));
+  const filedAfter = (await send(chrome, { cmd: "diagnostics" })).opsStored;
+  check("and is filed against it - the capture, and one touch for what it names",
+    filedAfter >= filedBefore + 2, `${filedBefore} -> ${filedAfter}`);
+  const litByReading = await send(chrome, { cmd: "sky" });
+  check("so the concept it names is lit as seen",
+    litByReading.some((n) => n.id === "quant/stats/permutations" && n.state === "seen"),
+    JSON.stringify(litByReading.find((n) => n.id === "quant/stats/permutations")));
+
   fs.rmSync(scratch, { recursive: true, force: true });
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);

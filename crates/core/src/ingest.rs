@@ -24,8 +24,10 @@
 //! Which is the same boundary the microphone has. A recogniser turns signal
 //! into words; the core turns words into knowledge. Voice, OCR and the browser
 //! extension all converge on the same next step - [`crate::lexicon`] - and
-//! that convergence is why a photograph of a textbook lights the same stars a
-//! captured web page would.
+//! that convergence is why a photograph of a textbook, kept as a note, is
+//! found from the same concepts a captured web page is filed against
+//! (ADR-0090). Only the web page lights a star: a note is read against the
+//! syllabus when asked, and never files itself.
 //!
 //! # Determinism
 //!

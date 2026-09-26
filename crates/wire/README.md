@@ -48,6 +48,15 @@ Then add the one-line adapter in **both** `brain-wasm` and `brain-ffi` — and i
 `brain-ffi`, the declaration in `include/brain.h` too, or `tests/header.rs`
 fails.
 
+## Modules
+
+- `lib.rs` - everything that predates the split below.
+- `ai.rs` - the reader's own key: requests built without the key, answers
+  checked (ADR-0070), and drafted cards (ADR-0090).
+- `link.rs` - the phone and the browser on one network (ADR-0069).
+- `sources.rs` - what a reader adds: a concept of their own, a save filed
+  against what it names, and what speaks of each concept (ADR-0090).
+
 ## Traps
 
 - **An adapter must never shape a reply.** If you find yourself writing
@@ -65,10 +74,17 @@ fails.
 
 ## Tests
 
-This crate has no tests of its own, deliberately. It is exercised through both
-adapters — 27 tests in `brain-wasm`, 8 in `brain-ffi`, plus the extension's
-`smoke.cjs` and `worker.cjs` against the real WASM build. A test here would
-duplicate those and could pass while both surfaces were broken.
+Mostly end to end, in `tests/`: each file drives a whole feature through the
+builders and queries a surface calls (`what_the_reader_adds.rs` for ADR-0090,
+`your_own_key.rs` for ADR-0070, and so on). Modules with rules of their own
+carry unit tests beside them (`sources.rs`). Both adapters are then compared
+byte for byte by `the_c_and_wasm_boundaries_return_identical_bytes` in
+`brain-ffi`, and the extension's `smoke.cjs` and `worker.cjs` run the real WASM
+build.
+
+`examples/` print literal answers for the Dart fixtures: `a_note`,
+`what_the_reader_adds`. A fixture in `app/test/` is pasted from one of these,
+never typed.
 
 ## Related
 

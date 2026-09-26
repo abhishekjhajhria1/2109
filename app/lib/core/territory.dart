@@ -29,6 +29,13 @@ library;
 
 import 'package:flutter/foundation.dart' show immutable;
 
+/// The district every topic a reader named for themselves is filed in.
+///
+/// The core mints their ids under `yours/` and the surface under
+/// `yours/topics/`, so the two-segment rule that files every other concept
+/// puts all of them here (ADR-0090).
+const String ownDistrict = 'yours/topics';
+
 /// A typed relation between two places.
 ///
 /// Only [requires] constrains learning order, and only [requires] contributes to
@@ -300,6 +307,12 @@ class Territory {
       indexOf: indexOf,
       byDistrict: byDistrict,
     );
+    // **The reader's own topics** (ADR-0090) are one district no exam covers,
+    // so no exam can name it. It is named for whose it is - the one district
+    // on the map a curator did not draw.
+    if (byDistrict.containsKey(ownDistrict)) {
+      named[ownDistrict] = 'Your own topics';
+    }
 
     final Map<String, List<int>> byRegion = <String, List<int>>{};
     for (int d = 0; d < districtKeys.length; d++) {

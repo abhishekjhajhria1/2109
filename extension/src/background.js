@@ -165,6 +165,27 @@ async function save(extracted) {
   );
 
   await record(brain, pending);
+
+  // **Filed against the syllabus** (ADR-0090). The core reads the title and
+  // the text against every concept's name and answers one `ConceptTouched`
+  // per concept the page speaks of - at most six, strongest first, often none.
+  // The text is read and not kept; only which concepts it named is. So a page
+  // about Bayes is found from Bayes, and the star it names is lit as seen.
+  // A filing that fails leaves the save exactly as it was, which is why it is
+  // caught here rather than failing the button.
+  try {
+    const filed = JSON.parse(
+      brain.captureTouchedOps(
+        id("op", now),
+        now,
+        captureId,
+        `${extracted.title}\n${extracted.text ?? ""}`
+      )
+    );
+    for (const op of filed) await record(brain, JSON.stringify(op));
+  } catch (error) {
+    console.warn("[constellation] the save was kept and not filed:", error);
+  }
   await badge();
 
   // Hand it to the phone while it is still open, if one is paired. Deliberately

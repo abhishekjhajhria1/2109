@@ -278,12 +278,22 @@ class CensusTicks extends StatelessWidget {
 /// The words under a census ruler: each temperature present, counted, with its
 /// pip — **the word travels with the colour** (I-35).
 class CensusLegend extends StatelessWidget {
-  const CensusLegend({super.key, required this.census, this.per = 1});
+  const CensusLegend({
+    super.key,
+    required this.census,
+    this.per = 1,
+    this.after = const <Widget>[],
+  });
 
   final Map<Heat, int> census;
 
   /// How many concepts one tick stands for, said when it is more than one.
   final int per;
+
+  /// Entries a screen keys beneath the counts - on Today, the moon's share
+  /// (ADR-0092). Drawn in the same run so they wrap with the counts rather
+  /// than under them.
+  final List<Widget> after;
 
   @override
   Widget build(BuildContext context) {
@@ -315,6 +325,7 @@ class CensusLegend extends StatelessWidget {
             ),
           if (per > 1)
             Text('ONE TICK = $per', style: style.copyWith(color: p.inkFaint)),
+          ...after,
         ],
       ),
     );

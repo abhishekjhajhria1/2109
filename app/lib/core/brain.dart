@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 11;
+const int expectedSchema = 12;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -178,6 +178,47 @@ typedef _GoalOpD =
       double,
       Pointer<Utf8>,
       double,
+    );
+
+/// `(handle, a, b, c, now)` — an AI call about a concept, drawn from a note or
+/// from nothing (a null `b`), and where it is going. ADR-0090.
+typedef _ThreeTextAtC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
+    );
+typedef _ThreeTextAtD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
+    );
+
+/// `(handle, op_id, at_ms, card, concept, prompt, answer)` — a card.
+typedef _CardOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _CardOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
     );
 
 /// `(handle, a, b)` — a query that takes two strings and no clock.
@@ -522,6 +563,57 @@ class Brain {
   /// A call for a sentence or two about something saved.
   String aiCaptureNote(String capture, String endpointJson, DateTime now) =>
       _twoTextAt('brain_ai_capture_note', capture, endpointJson, now);
+
+  /// A call drafting cards about [concept] — from [note] when one is given,
+  /// from the syllabus's own explanation when not (ADR-0090).
+  ///
+  /// Throws [BrainError] when there is nothing to draft from, which is said
+  /// before anything is sent rather than after a model has guessed.
+  String aiDraftCards(
+    String concept,
+    String? note,
+    String endpointJson,
+    DateTime now,
+  ) {
+    final Pointer<Utf8> a = concept.toNativeUtf8();
+    final Pointer<Utf8> b = note == null ? nullptr : note.toNativeUtf8();
+    final Pointer<Utf8> c = endpointJson.toNativeUtf8();
+    try {
+      return _take(
+        'brain_ai_draft_cards',
+        _lib.lookupFunction<_ThreeTextAtC, _ThreeTextAtD>(
+          'brain_ai_draft_cards',
+        )(_handle, a, b, c, now.millisecondsSinceEpoch.toDouble()),
+      );
+    } finally {
+      calloc.free(a);
+      if (b != nullptr) calloc.free(b);
+      calloc.free(c);
+    }
+  }
+
+  /// Drafted cards, every pair checked. Nothing here is a card yet.
+  String aiDrafts(String concept, String dialect, int status, String body) {
+    final Pointer<Utf8> a = concept.toNativeUtf8();
+    final Pointer<Utf8> b = dialect.toNativeUtf8();
+    final Pointer<Utf8> c = body.toNativeUtf8();
+    try {
+      return _take(
+        'brain_ai_drafts',
+        _lib.lookupFunction<_ReplyC, _ReplyD>('brain_ai_drafts')(
+          _handle,
+          a,
+          b,
+          status,
+          c,
+        ),
+      );
+    } finally {
+      calloc.free(a);
+      calloc.free(b);
+      calloc.free(c);
+    }
+  }
 
   /// What the provider answered, read and checked.
   ///
@@ -1416,6 +1508,98 @@ class Brain {
     }
     return ops.length;
   }
+
+  // ---- what the reader adds (ADR-0090) ----
+
+  /// Writes a card the reader made — typed, or drafted and kept — and answers
+  /// its id.
+  ///
+  /// `mine-` and a time-sortable suffix, so the queue asks a reader's own cards
+  /// oldest first by nothing more than their ids.
+  String createCard({
+    required String concept,
+    required String prompt,
+    required String answer,
+    required DateTime at,
+  }) {
+    final String card = 'mine-${mintOpId()}';
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> id = card.toNativeUtf8();
+    final Pointer<Utf8> about = concept.toNativeUtf8();
+    final Pointer<Utf8> q = prompt.toNativeUtf8();
+    final Pointer<Utf8> a = answer.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_card_created_op',
+          _lib.lookupFunction<_CardOpC, _CardOpD>('brain_card_created_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            id,
+            about,
+            q,
+            a,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(id);
+      calloc.free(about);
+      calloc.free(q);
+      calloc.free(a);
+    }
+    return card;
+  }
+
+  /// Names a concept of the reader's own and answers its id.
+  ///
+  /// Minted here under `yours/topics/`, with the name folded into it so the id
+  /// reads as something in a log export, and a time-sortable tail so two
+  /// topics with one name are still two.
+  String declareConcept(String title, DateTime at) {
+    final String slug = title
+        .toLowerCase()
+        .replaceAll(RegExp('[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final String head = slug.length > 32 ? slug.substring(0, 32) : slug;
+    final String concept =
+        'yours/topics/${head.isEmpty ? 'topic' : head}-${mintOpId()}';
+    append(_twoTextOp('brain_concept_declared_op', concept, title, at));
+    return concept;
+  }
+
+  /// Renames a concept of the reader's own.
+  void renameConcept(String concept, String title, DateTime at) =>
+      append(_twoTextOp('brain_concept_declared_op', concept, title, at));
+
+  /// Files a save against the concepts [text] speaks of, and answers how many.
+  ///
+  /// The text is read by the core and not kept; only which concepts it named
+  /// is written.
+  int fileCapture(String capture, String text, DateTime at) {
+    final List<Map<String, dynamic>> ops = committedOps(
+      _twoTextOp('brain_capture_touched_ops', capture, text, at),
+    );
+    for (final Map<String, dynamic> op in ops) {
+      append(jsonEncode(op));
+    }
+    return ops.length;
+  }
+
+  /// Everything the reader kept or wrote that speaks of [concept].
+  String sourcesOf(String concept) => _withText('brain_sources_of', concept);
+
+  /// Saves and notes behind each concept, for the map.
+  String sourceCounts() => _plain('brain_source_counts');
+
+  /// The concepts one note names.
+  String conceptsInNote(String noteId) =>
+      _withText('brain_concepts_in_note', noteId);
+
+  /// The concepts the reader named for themselves.
+  String yours(DateTime now) => _at('brain_yours', now);
 
   /// Releases the handle. After this the object is unusable.
   /// Whether a caught panic has stopped this handle (ADR-0084).

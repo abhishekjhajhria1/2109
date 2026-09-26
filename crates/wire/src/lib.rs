@@ -763,6 +763,7 @@ pub fn append(session: &mut Session, pending_json: &str) -> Result<String, Strin
 
 pub mod ai;
 pub mod link;
+pub mod sources;
 
 /// Everything a home screen needs, in one call.
 ///
@@ -796,6 +797,8 @@ pub fn today(session: &Session, now_ms: f64) -> Result<String, String> {
             .map(|mix| MixDto { lead: mix.lead.as_str().to_owned(), said: mix.said.clone() }),
         pacing: agenda.pacing.as_ref().map(|pacing| pacing.said.clone()),
         sitting: agenda.sitting,
+        recall: session.within_recall(now),
+        season: brain_core::season::term_at(now.instant()).map(|term| term.name()),
     })
 }
 
@@ -2082,16 +2085,6 @@ fn reviewed_op(
     serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
 }
 
-/// Builds a `CardCreated` op.
-///
-/// The door that did not exist. Every projection over review history was
-/// built and tested, the scheduler was fitted to real curves, and no surface
-/// could put a single card into a log - so the review queue was structurally
-/// empty for every reader who ever installed this.
-///
-/// `concept` may be one the graph has never heard of. Arriving at an idea
-/// from outside the syllabus is a thing this product deliberately allows, and
-/// refusing the card would be the app telling somebody their own question was
 /// Turns an edited note into the ops that bring it up to date.
 ///
 /// **This is what makes an editor possible without the surface knowing what a
@@ -2405,6 +2398,16 @@ fn edge_kind(name: &str) -> Result<EdgeKind, String> {
     }
 }
 
+/// Builds a `CardCreated` op.
+///
+/// The door that did not exist. Every projection over review history was
+/// built and tested, the scheduler was fitted to real curves, and no surface
+/// could put a single card into a log - so the review queue was structurally
+/// empty for every reader who ever installed this.
+///
+/// `concept` may be one the graph has never heard of. Arriving at an idea
+/// from outside the syllabus is a thing this product deliberately allows, and
+/// refusing the card would be the app telling somebody their own question was
 /// not on the list.
 pub fn card_created_op(
     op_id: &str,
@@ -3385,6 +3388,14 @@ struct TodayDto {
     /// How many cards into a sitting this reader stays sharp. Null until the
     /// calibration has its evidence (I-29).
     sitting: Option<u32>,
+    /// How much of what the paths cover could be recalled right now, 0 to 1,
+    /// weighted by exam weight - the moon on Today (ADR-0092). Only answered
+    /// cards count; a save is exposure, not recall. Null with no path.
+    recall: Option<f64>,
+    /// The solar term this instant falls in, by its English name - *Autumn
+    /// Equinox* (ADR-0092). From a table checked against Japan's National
+    /// Astronomical Observatory, never estimated; null outside it.
+    season: Option<&'static str>,
 }
 
 /// The lead path, and the sentence that explains it.

@@ -89,6 +89,7 @@ import '../sheets/share.dart';
 import '../sheets/assistant.dart';
 import '../sheets/listen.dart';
 import '../sheets/speak.dart';
+import '../sheets/yours.dart';
 import '../shell/prefs.dart';
 
 /// The fourth destination. Present from day one, once an exam is chosen.
@@ -430,6 +431,19 @@ class _Writing extends StatelessWidget {
               title: view.notes.isEmpty ? 'Write something' : 'All notes',
               subtitle: _about(view),
               onTap: () => showNotes(context),
+            ),
+            // **What no syllabus here holds** (ADR-0090): the reader's own
+            // topics, each holding the cards they wrote about it.
+            AppRow(
+              flat: true,
+              title: view.yours.isEmpty
+                  ? 'A topic of your own'
+                  : 'Your own topics',
+              subtitle: view.yours.isEmpty
+                  ? 'For what no syllabus here holds'
+                  : '${view.yours.length} '
+                        '${view.yours.length == 1 ? "topic" : "topics"}',
+              onTap: () => showYours(context),
             ),
             // **The one thing a phone can do that a browser cannot.** Typing on
             // a phone is bad enough to lose a thought on the way to the

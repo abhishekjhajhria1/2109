@@ -45,6 +45,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/shell.dart';
 import '../shell/sheet.dart';
+import 'card.dart';
 import 'concept.dart';
 import 'notes.dart';
 
@@ -86,6 +87,11 @@ class _NoteSheetState extends State<NoteSheet> {
   /// The core's own answer for this note, refreshed after every save. Null
   /// until the first read, and for a note that does not exist.
   NotePage? _page;
+
+  /// The concepts this note names, as last saved - the core reading the note
+  /// against the syllabus and the reader's own topics (ADR-0090). Nothing is
+  /// written to make it so; it is the note, read again.
+  List<NamedConcept> _named = const <NamedConcept>[];
 
   /// What was last written, so an unchanged save can be skipped before it costs
   /// a call rather than after.
@@ -164,6 +170,20 @@ class _NoteSheetState extends State<NoteSheet> {
     final Brain? brain = _host?.brain;
     if (brain == null) return;
     _page = NotePage.parse(brain.notePage(widget.noteId));
+    _named = NamedConcept.parseAll(brain.conceptsInNote(widget.noteId));
+  }
+
+  /// Opens the card maker on this note, saving first so the drafts and the
+  /// topics are drawn from what is on the page rather than what was.
+  void _makeCards() {
+    _save();
+    final String title = _title.text.trim();
+    showCardMaker(
+      context,
+      note: widget.noteId,
+      candidates: _named,
+      suggested: title.isEmpty ? null : title,
+    );
   }
 
   void _touched() {
@@ -252,8 +272,40 @@ class _NoteSheetState extends State<NoteSheet> {
               onTap: _done,
               chevron: false,
             ),
+            // What turns writing into practice (ADR-0090). Offered once there
+            // is something written to practise.
+            if (page != null && page.words > 0)
+              AppRow(
+                flat: true,
+                title: 'Make cards from this',
+                subtitle: _named.isEmpty
+                    ? 'About a topic of your own'
+                    : 'About ${_named.first.title}'
+                          '${_named.length > 1 ? ' or ${_named.length - 1} more' : ''}',
+                onTap: _makeCards,
+                chevron: false,
+              ),
           ],
         ),
+        // **Where this note sits on the map**: every concept it names, each a
+        // door to that concept's page. The core's reading, refreshed on save.
+        if (_named.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 26),
+          const Heading('On your map'),
+          Ledger(
+            children: <Widget>[
+              for (final NamedConcept c in _named)
+                AppRow(
+                  flat: true,
+                  title: c.title,
+                  subtitle: isOwnConcept(c.concept)
+                      ? 'Your own topic'
+                      : 'Named in this note',
+                  onTap: () => _follow(() => showConcept(context, c.concept)),
+                ),
+            ],
+          ),
+        ],
         if (page != null) ...<Widget>[
           if (page.tags.isNotEmpty) ...<Widget>[
             const SizedBox(height: 26),

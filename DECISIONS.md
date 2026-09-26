@@ -812,7 +812,11 @@ the audit found that the tests cannot.*
       willing to be spoken to (`RoutineSet`) instead of what to say. One
       repeating alarm, registered synchronously at the top level, asking the
       core what is due. Every MV3 constraint above held exactly as written.
-- [ ] Name. (Working name in the code and design system: **Constellation**.)
+- [x] Name. **11x**, chosen by the owner on 21 Sep 2026 (`c0999f9`, *11x, as a
+      seal pressed on paper*). The code, the Dart package and the Android
+      application id still say `constellation`, deliberately: renaming an
+      application id makes a different app to the Play Store. Say 11x in
+      anything a reader sees; leave identifiers alone.
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
       yet accepted.** Each needs the owner's yes before code:
       - **The first session walks the graph** (ADR-0085): day one's review picks
@@ -830,3 +834,7 @@ the audit found that the tests cannot.*
         for Japanese and Korean readers - every effect bound to a moment the
         reader caused, three new moments (peek, depth by temperature, the solar
         term in the date). **Proposed until the owner has felt a prototype.**
+        **One of the three is built**: the solar term in the date, on the
+        owner's request on 26 Sep 2026 for the top of Today, with a moon whose
+        lit share is what the reader could recall (ADR-0092). The peek and
+        depth by temperature are still only proposed.

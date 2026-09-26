@@ -2328,3 +2328,73 @@ queue - and was checked by putting the bare builder back.
 graded, and a census reading *"49 untouched"* beside them.
 **See:** `extension/src/background.js` (`grade`), `crates/wire/src/lib.rs`
 (`review_ops`).
+
+### `Knowledge::recall` says 1.0 for a concept nobody has answered anything about
+**Looks like:** the right function for "how much of this does the reader
+remember". It is the mean retrievability of a concept's cards, it is what the
+temperature reads, and for a concept with a reviewed card it gives exactly the
+number you want.
+**Actually:** for a concept with **no answered card** it returns `1.0`, by
+design - "so callers never have to special-case emptiness" - which is right for
+*is this slipping* (nothing is) and exactly wrong for *could the reader recall
+it*. A concept only **seen** - a page saved about it, its Workings read - comes
+out fully remembered. Harmless while opening Workings was the only such touch;
+since ADR-0090 files every save against up to six concepts, two saved pages
+made an 80% moon, and the exam outlook told a reader who had kept three links
+that they *hold* six things, now and on the day.
+**If you change it:** ask `Knowledge::recalled`, which answers `None` when
+nothing has been answered, for anything that sums or shows how much is
+remembered. `recall` stays for the one question it is right for. I-61.
+**See:** `crates/core/src/projection/knowledge.rs`, `Session::within_recall`,
+`Session::outlook`, ADR-0092 §6.
+
+### The review queue introduced every reader to GMAT first
+**Looks like:** the intake is careful - met concepts first, then the graph's
+learning order, then id, all total so every surface agrees - and on a GMAT
+fixture it is exactly right.
+**Actually:** it ranked **every card loaded**, and every phone carries the GMAT
+bundle as its seed. `quant/...` sorts ahead of `tech/...`, so a reader following
+Frontend was asked *"Is zero even, odd, or neither?"* ten times over while
+Today's headline said *HTML and semantics next*. The roadmap, census and sky
+were scoped to the reader's paths; the queue was the one thing that was not,
+and no test had a second path loaded.
+**If you change it:** a test of anything scoped to a path needs **two bundles
+loaded and the other one chosen** - `wire/tests/exam_scope.rs::a_reader_following_frontend_is_asked_frontend_and_nothing_from_gmat`
+is the shape. I-63, ADR-0093.
+**Caught by:** the emulator, 26 Sep 2026, checking that one answer waxes the
+moon - it could not, because the answer was about the wrong path.
+
+### A name on the Atlas could run straight through a star
+**Looks like:** the collision list above - chrome first, then names in priority
+order - means nothing is drawn over anything.
+**Actually:** it held names apart from names and from chrome, and **never from
+the pins**. With the old sunflower's spacing nobody noticed; once districts
+were packed by their links (ADR-0091), *Factors and multiples* ran through
+*Integers*, and *Integers* lost its own name. Every lit or traced pin now
+reserves its ground first, and a name tries below, right, left and above before
+it is dropped.
+**If you change it:** `TerrainPainter.named` records every name laid, and
+`app/test/atlas_test.dart::no name is drawn across a star the reader knows`
+checks them against the lit pins at four zooms. I-64.
+
+### `wasm-pack` in Git Bash is a broken npm shim
+**Looks like:** `wasm-pack build ...` exactly as the ship-check writes it.
+**Actually:** on this Windows machine the `wasm-pack` on Git Bash's `PATH` is
+npm's shim, which runs a script at `npm/node_modules/node/bin/node` that fails
+with `line 1: This: command not found` before building anything - and the
+freshness check then reports the extension's core stale, which reads like a
+build problem rather than a launcher one.
+**If you change it:** call the binary directly:
+`"$(npm root -g)/wasm-pack/binary/wasm-pack.exe" build --target web ...`
+(and `--target nodejs` for the harnesses' build).
+
+### A Today golden dated on any other day than its fixture's photographs a false season
+**Looks like:** the camera fixes the date the eyebrow shows so a golden does
+not fail every morning, and any fixed date will do.
+**Actually:** since ADR-0092 the eyebrow carries the **season the core answered
+for the fixture's own instant**. The week-in fixture was answered on 2 Sep 2026
+(End of Heat) and the shot said 10 Sep - which would have printed *10 SEP · END
+OF HEAT*, a label that was never true (White Dew began on the 7th). Each Today
+shot is now dated on its fixture's day.
+**If you change it:** regenerate the fixture and move the shot's `now` together,
+or neither.

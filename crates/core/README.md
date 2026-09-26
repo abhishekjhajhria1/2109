@@ -34,8 +34,10 @@ them, and how forgetting is modelled.
 | `graph` | The concept DAG: typed edges, cycle refusal, learning order. |
 | `syllabus` | Per-exam overlays, weighting, cross-exam overlap. |
 | `roadmap` | What to study next. Where graph, syllabus and knowledge meet. |
-| `projection::knowledge` | The five temperatures, the review queue, prerequisite diagnosis, and `workings` - one thing explained at this reader's warmth. |
-| `projection::library` | Captures, triage, highlights, queue time. |
+| `season` | Which of the twenty-four solar terms an instant is in, from a generated table checked against Japan's observatory - never a formula, `None` outside it. ADR-0092. |
+| `projection::knowledge` | The five temperatures, the review queue, prerequisite diagnosis, and `workings` - one thing explained at this reader's warmth. **`recall` answers 1.0 for a concept with nothing answered; `recalled` answers `None`** - ask `recalled` for anything that shows how much is remembered (I-61, known-traps). |
+| `projection::library` | Captures, triage, highlights, queue time - and which saves speak of which concept, folded from `ConceptTouched { via: Capture }` (ADR-0090). |
+| `projection::yours` | The concepts a reader named for themselves, under `yours/` only. `Session` merges them into its graph and lexicon, so everything downstream treats them as concepts (ADR-0090). |
 | `projection::readiness` | The disclosure ladder, as a rule table rather than control flow. |
 | `projection::companion` | What is worth saying and when, plus what to do with the next N minutes. Writes its own sentences, and calibrates to the user. ADR-0015, ADR-0016. |
 
@@ -69,6 +71,12 @@ any sequence of grades.
 
 ## Traps
 
+- **A card nobody has answered has no memory state, so `Knowledge::due` cannot
+  see it.** Curated cards enter the log together with their first answer, so for
+  them this never mattered; a card the *reader* wrote enters alone and, until
+  ADR-0090, was written and never asked. `Session::fresh` now offers
+  `Knowledge::unasked` first. Anything new that writes a `CardCreated` without a
+  review is relying on that path.
 - **`Knowledge::apply` ends in a wildcard arm.** Deliberate - most ops belong to
   other projections. The compiler still catches renamed fields in the arms above.
 - **`due()` sorts with `total_cmp`, not `partial_cmp`.** A NaN under

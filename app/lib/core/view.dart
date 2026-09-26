@@ -233,7 +233,17 @@ class CoreView {
     this.catalog = const <CatalogEntry>[],
     this.waiting = const <String>{},
     this.toDo = ToDoView.none,
+    this.sources = const <String, SourceCount>{},
+    this.yours = const <OwnConcept>[],
   });
+
+  /// What of the reader's own stands behind each concept - saves filed
+  /// against it, notes that name it (ADR-0090). Absent concepts have nothing.
+  /// Defaulted so a screen can be photographed without a log.
+  final Map<String, SourceCount> sources;
+
+  /// The concepts the reader named for themselves, oldest first (ADR-0090).
+  final List<OwnConcept> yours;
 
   /// Roadmaps the database lists that this phone does not hold (ADR-0055) —
   /// offered in the picker beside the ones that shipped, and fetched the moment
@@ -490,6 +500,19 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   Map<String, String> _examGroups = const <String, String>{};
   Map<String, String> _examBlurbs = const <String, String>{};
   Territory _territory = Territory.empty;
+
+  /// The world as content shipped it, before the reader's own topics join it,
+  /// and the decoded halves it was built from - kept so a new topic of the
+  /// reader's own can be put on the map without decoding the bundles again.
+  Territory _shippedWorld = Territory.empty;
+  List<Object?> _worldConcepts = const <Object?>[];
+  List<Object?> _worldEdges = const <Object?>[];
+  List<Object?> _worldExams = const <Object?>[];
+
+  /// Which of the reader's own topics [_territory] holds, as one string, so it
+  /// is rebuilt only when that list changes - the Atlas re-lays the whole
+  /// world when the territory changes identity, and must not after a review.
+  String _ownOnMap = '';
 
   /// The content cache, held so a followed path can be fetched into it.
   ContentCache? _cache;
@@ -750,11 +773,16 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       // reader of a format the core already owns — see ADR-0037. It is asked
       // for *after* `loadContent`, because until then the core has no graph to
       // describe.
-      _territory = Territory.from(
-        concepts: bundles.concepts,
-        edges: (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[],
-        exams: bundles.exams,
+      _worldConcepts = bundles.concepts;
+      _worldEdges = (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[];
+      _worldExams = bundles.exams;
+      _shippedWorld = Territory.from(
+        concepts: _worldConcepts,
+        edges: _worldEdges,
+        exams: _worldExams,
       );
+      _territory = _shippedWorld;
+      _ownOnMap = '';
 
       if (!mounted) {
         brain.close();
@@ -888,11 +916,16 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       _examNames = bundles.examNames;
       _examGroups = bundles.examGroups;
       _examBlurbs = bundles.examBlurbs;
-      _territory = Territory.from(
-        concepts: bundles.concepts,
-        edges: (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[],
-        exams: bundles.exams,
+      _worldConcepts = bundles.concepts;
+      _worldEdges = (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[];
+      _worldExams = bundles.exams;
+      _shippedWorld = Territory.from(
+        concepts: _worldConcepts,
+        edges: _worldEdges,
+        exams: _worldExams,
       );
+      _territory = _shippedWorld;
+      _ownOnMap = '';
     } on Object {
       return;
     }
@@ -962,6 +995,31 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     });
   }
 
+  /// Puts the reader's own topics on the map (ADR-0090), rebuilding the
+  /// territory only when the list of them has changed.
+  ///
+  /// They join as concepts like any other - ids under `yours/topics/`, which
+  /// the territory files as one district of their own - so the Atlas lays
+  /// them out, lights them and traces them with no special case anywhere.
+  void _placeOwn(List<OwnConcept> yours) {
+    final String key = <String>[
+      for (final OwnConcept c in yours) '${c.concept}=${c.title}',
+    ].join('\n');
+    if (key == _ownOnMap) return;
+    _ownOnMap = key;
+    _territory = yours.isEmpty
+        ? _shippedWorld
+        : Territory.from(
+            concepts: <Object?>[
+              ..._worldConcepts,
+              for (final OwnConcept c in yours)
+                <String, Object?>{'id': c.concept, 'title': c.title},
+            ],
+            edges: _worldEdges,
+            exams: _worldExams,
+          );
+  }
+
   /// Refreshes every projection. Never partial.
   ///
   /// A poisoned handle (ADR-0084) is replaced rather than read: every answer it
@@ -985,6 +1043,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final TodayView today = TodayView.parse(brain.today(now));
     final List<ExamStanding> exams = ExamStanding.parseAll(brain.exams());
     bool held(String id) => exams.any((ExamStanding e) => e.id == id);
+    final List<OwnConcept> yours = OwnConcept.parseAll(brain.yours(now));
+    _placeOwn(yours);
     final CoreView next = CoreView(
       today: today,
       exams: exams,
@@ -1022,6 +1082,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       composition: CompositionView.parse(brain.composition()),
       fit: FitView.parse(brain.fitProgress()),
       weightFit: WeightFitView.parse(brain.weightFitProgress()),
+      sources: parseSourceCounts(brain.sourceCounts()),
+      yours: yours,
       // A roadmap only the catalogue knows is still named, shelved and
       // described — by the catalogue, until its own bundle arrives and wins.
       examNames: <String, String>{

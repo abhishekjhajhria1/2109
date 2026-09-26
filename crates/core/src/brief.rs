@@ -88,6 +88,10 @@ pub enum Origin {
     /// A stretch the user marked by hand. Still untrusted: the *selection* was
     /// the user's, the words in it were the page's.
     Highlight,
+    /// One of the reader's notes. Still untrusted: a note holds whatever was
+    /// pasted or caught into it - a clipboard, a screenshot's text - as often
+    /// as what the reader typed.
+    Note,
 }
 
 impl Origin {
@@ -98,6 +102,7 @@ impl Origin {
             Origin::Scan => "scanned_text",
             Origin::Transcript => "transcript",
             Origin::Highlight => "highlight",
+            Origin::Note => "reader_note",
         }
     }
 }
@@ -676,7 +681,13 @@ mod tests {
 
     #[test]
     fn a_fence_is_labelled_with_where_it_came_from() {
-        for origin in [Origin::SavedPage, Origin::Scan, Origin::Transcript, Origin::Highlight] {
+        for origin in [
+            Origin::SavedPage,
+            Origin::Scan,
+            Origin::Transcript,
+            Origin::Highlight,
+            Origin::Note,
+        ] {
             let fenced = Untrusted::new(origin, "x").fenced();
             assert!(fenced.starts_with(&format!("<{}", origin.label())));
             assert!(fenced.contains("trust=\"none\""), "the label says what it is worth");

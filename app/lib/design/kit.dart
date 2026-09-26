@@ -556,88 +556,110 @@ class _WritingState extends State<Writing> {
     final bool multi = widget.rows > 1;
     final bool overlaid = Overlay.maybeOf(context) != null;
 
-    return Squircle(
-      radius: R.field,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          // **A well, not a panel.** `surfaceSunk` is the token for exactly
-          // this and the field used `surface` — which reads correctly on a
-          // screen, where the ground is darker, and vanishes inside a sheet,
-          // where the ground *is* `surface`. A white field on a white sheet is
-          // a text box nobody can see, and it only appeared once something took
-          // text inside a sheet.
-          color: p.surfaceSunk,
-          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
-          borderRadius: BorderRadius.circular(R.field),
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: multi ? 14 : 0,
+    // **The whole well takes a tap, not only the line of text in it.** The
+    // editable is as tall as what is typed, so in an empty three-row field it
+    // is one line at the top of a box three rows high, and a tap anywhere
+    // below that line hit nothing: the field looked ready and would not take
+    // the keyboard. Found on the emulator on 26 Sep 2026, filling a card's
+    // answer. A tap on the text itself still goes to the text, which wins the
+    // gesture because it is deeper; this catches only the ground around it.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _focusWell,
+      child: Squircle(
+        radius: R.field,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            // **A well, not a panel.** `surfaceSunk` is the token for exactly
+            // this and the field used `surface` — which reads correctly on a
+            // screen, where the ground is darker, and vanishes inside a sheet,
+            // where the ground *is* `surface`. A white field on a white sheet is
+            // a text box nobody can see, and it only appeared once something took
+            // text inside a sheet.
+            color: p.surfaceSunk,
+            border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
+            borderRadius: BorderRadius.circular(R.field),
           ),
-          child: ConstrainedBox(
-            // The same minimum every row honours, so a field cannot become a
-            // target smaller than a fingertip at the smallest type size.
-            constraints: BoxConstraints(
-              minHeight: multi
-                  ? MediaQuery.textScalerOf(
-                          context,
-                        ).scale(style.fontSize ?? 16) *
-                        (style.height ?? 1.4) *
-                        widget.rows
-                  : M.touch,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: multi ? 14 : 0,
             ),
-            child: Stack(
-              alignment: multi ? Alignment.topLeft : Alignment.centerLeft,
-              children: [
-                if (empty)
-                  IgnorePointer(
-                    child: Text(
-                      widget.hint,
-                      style: style.copyWith(color: p.inkFaint),
-                      maxLines: multi ? 3 : 1,
-                      overflow: TextOverflow.ellipsis,
+            child: ConstrainedBox(
+              // The same minimum every row honours, so a field cannot become a
+              // target smaller than a fingertip at the smallest type size.
+              constraints: BoxConstraints(
+                minHeight: multi
+                    ? MediaQuery.textScalerOf(
+                            context,
+                          ).scale(style.fontSize ?? 16) *
+                          (style.height ?? 1.4) *
+                          widget.rows
+                    : M.touch,
+              ),
+              child: Stack(
+                alignment: multi ? Alignment.topLeft : Alignment.centerLeft,
+                children: [
+                  if (empty)
+                    IgnorePointer(
+                      child: Text(
+                        widget.hint,
+                        style: style.copyWith(color: p.inkFaint),
+                        maxLines: multi ? 3 : 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
+                  EditableText(
+                    controller: widget.controller,
+                    focusNode: _focus,
+                    style: style,
+                    cursorColor: p.ink,
+                    backgroundCursorColor: p.inkFaint,
+                    onChanged: widget.onChanged,
+                    textInputAction: multi ? null : widget.action,
+                    keyboardType: multi
+                        ? TextInputType.multiline
+                        : TextInputType.text,
+                    maxLines: multi ? null : 1,
+                    textCapitalization: widget.capitalization,
+                    autofocus: widget.autofocus,
+                    selectionColor: p.link,
+                    // Without these, selecting text on a phone offers no handles
+                    // and no menu, which reads as a field that cannot be edited
+                    // rather than as a missing feature.
+                    //
+                    // **Only when there is an `Overlay` to draw them in.** The
+                    // handles live in one, this app installs no `Navigator` and so
+                    // gets none for free, and an `EditableText` that asks for
+                    // handles without one asserts the moment it takes focus. The
+                    // app root provides one; a screen mounted bare by a test or by
+                    // the camera does not, and degrades to a field with no handles
+                    // rather than to a crash.
+                    selectionControls: overlaid
+                        ? cupertinoTextSelectionHandleControls
+                        : null,
+                    showSelectionHandles: overlaid,
+                    enableInteractiveSelection: true,
+                    rendererIgnoresPointer: false,
                   ),
-                EditableText(
-                  controller: widget.controller,
-                  focusNode: _focus,
-                  style: style,
-                  cursorColor: p.ink,
-                  backgroundCursorColor: p.inkFaint,
-                  onChanged: widget.onChanged,
-                  textInputAction: multi ? null : widget.action,
-                  keyboardType: multi
-                      ? TextInputType.multiline
-                      : TextInputType.text,
-                  maxLines: multi ? null : 1,
-                  textCapitalization: widget.capitalization,
-                  autofocus: widget.autofocus,
-                  selectionColor: p.link,
-                  // Without these, selecting text on a phone offers no handles
-                  // and no menu, which reads as a field that cannot be edited
-                  // rather than as a missing feature.
-                  //
-                  // **Only when there is an `Overlay` to draw them in.** The
-                  // handles live in one, this app installs no `Navigator` and so
-                  // gets none for free, and an `EditableText` that asks for
-                  // handles without one asserts the moment it takes focus. The
-                  // app root provides one; a screen mounted bare by a test or by
-                  // the camera does not, and degrades to a field with no handles
-                  // rather than to a crash.
-                  selectionControls: overlaid
-                      ? cupertinoTextSelectionHandleControls
-                      : null,
-                  showSelectionHandles: overlaid,
-                  enableInteractiveSelection: true,
-                  rendererIgnoresPointer: false,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// Focuses the field from a tap on the ground around its text, with the
+  /// cursor at the end - where somebody tapping below what they wrote means
+  /// to carry on.
+  void _focusWell() {
+    final TextEditingController c = widget.controller;
+    if (!c.selection.isValid) {
+      c.selection = TextSelection.collapsed(offset: c.text.length);
+    }
+    _focus.requestFocus();
   }
 }
 

@@ -543,6 +543,29 @@ impl Knowledge {
         self.mean_retrievability(&reviewed, now)
     }
 
+    /// Mean recall probability across a concept's live **answered** cards at
+    /// `now`, or `None` when none has been answered yet.
+    ///
+    /// [`Knowledge::recall`] answers `1.0` for that case so a caller asking
+    /// "is this slipping" never has to special-case emptiness. A caller asking
+    /// "how much of this could the reader recall" must not get that answer: a
+    /// concept only seen - a page saved about it, its Workings opened - has
+    /// nothing the forgetting curve can speak for, and counting it as fully
+    /// recalled would be the most flattering possible wrong number.
+    pub fn recalled(&self, concept: &ConceptId, now: Now) -> Option<f64> {
+        let state = self.concepts.get(concept)?;
+        let reviewed: Vec<&CardState> = state
+            .cards
+            .iter()
+            .filter_map(|card| self.cards.get(card))
+            .filter(|card| !card.suspended && card.reps > 0)
+            .collect();
+        if reviewed.is_empty() {
+            return None;
+        }
+        Some(self.mean_retrievability(&reviewed, now))
+    }
+
     /// The parameters this projection actually schedules with.
     ///
     /// The single owner. A surface that wants to show an interval must ask
@@ -661,6 +684,20 @@ impl Knowledge {
             schedule,
             is_new: true,
         }
+    }
+
+    /// Cards in the log that have never been answered, oldest id first.
+    ///
+    /// Every curated card enters the log in the same gesture as its first
+    /// answer (see [`crate::deck`]), so what is here is what the *reader* made:
+    /// written by hand, or drafted by their own AI and kept. Suspended cards are
+    /// left out - a card taken out of rotation before it was ever asked is a
+    /// decision, not a backlog. ADR-0090.
+    pub fn unasked(&self) -> Vec<(&CardId, &CardState)> {
+        self.cards
+            .iter()
+            .filter(|(_, card)| !card.suspended && card.reps == 0 && card.memory.is_none())
+            .collect()
     }
 
     /// Whether the log has ever heard of this card.

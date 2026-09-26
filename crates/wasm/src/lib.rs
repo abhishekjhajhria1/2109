@@ -295,6 +295,74 @@ impl Brain {
         brain_wire::ai::capture_note(&self.session, capture, endpoint_json, now_ms)
     }
 
+    /// A call drafting cards about a concept. See `brain_wire::ai::draft_cards`.
+    /// `note` is `undefined` to draft from the syllabus's own explanation.
+    #[wasm_bindgen(js_name = aiDraftCards)]
+    pub fn ai_draft_cards(
+        &self,
+        concept: &str,
+        note: Option<String>,
+        endpoint_json: &str,
+        now_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::ai::draft_cards(
+            &self.session,
+            concept,
+            note.as_deref(),
+            endpoint_json,
+            now_ms,
+        )
+    }
+
+    /// Reads drafted cards. See `brain_wire::ai::drafts`.
+    #[wasm_bindgen(js_name = aiDrafts)]
+    pub fn ai_drafts(
+        &self,
+        concept: &str,
+        dialect: &str,
+        status: u16,
+        body: &str,
+    ) -> Result<String, String> {
+        brain_wire::ai::drafts(&self.session, concept, dialect, status, body)
+    }
+
+    /// The ops filing a save against what its text speaks of (ADR-0090). See
+    /// `brain_wire::sources::capture_touched_ops`. The text is not kept.
+    #[wasm_bindgen(js_name = captureTouchedOps)]
+    pub fn capture_touched_ops(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        capture: &str,
+        text: &str,
+    ) -> Result<String, String> {
+        brain_wire::sources::capture_touched_ops(&self.session, op_id, at_ms, capture, text)
+    }
+
+    /// What the reader kept and wrote about one concept. See
+    /// `brain_wire::sources::sources_of`.
+    #[wasm_bindgen(js_name = sourcesOf)]
+    pub fn sources_of(&self, concept: &str) -> Result<String, String> {
+        brain_wire::sources::sources_of(&self.session, concept)
+    }
+
+    /// Saves and notes behind each concept. See `brain_wire::sources::source_counts`.
+    #[wasm_bindgen(js_name = sourceCounts)]
+    pub fn source_counts(&self) -> Result<String, String> {
+        brain_wire::sources::source_counts(&self.session)
+    }
+
+    /// The concepts one note names. See `brain_wire::sources::concepts_in_note`.
+    #[wasm_bindgen(js_name = conceptsInNote)]
+    pub fn concepts_in_note(&self, note: &str) -> Result<String, String> {
+        brain_wire::sources::concepts_in_note(&self.session, note)
+    }
+
+    /// The reader's own concepts. See `brain_wire::sources::yours`.
+    pub fn yours(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::sources::yours(&self.session, now_ms)
+    }
+
     /// Reads a provider's answer. See `brain_wire::ai::answer`.
     #[wasm_bindgen(js_name = aiAnswer)]
     pub fn ai_answer(
@@ -803,6 +871,17 @@ pub fn card_created_op(
     answer: &str,
 ) -> Result<String, String> {
     brain_wire::card_created_op(op_id, at_ms, card_id, concept, prompt, answer)
+}
+
+/// Builds the op of the same name. See `brain_wire::sources::concept_declared_op`.
+#[wasm_bindgen(js_name = conceptDeclaredOp)]
+pub fn concept_declared_op(
+    op_id: &str,
+    at_ms: f64,
+    concept: &str,
+    title: &str,
+) -> Result<String, String> {
+    brain_wire::sources::concept_declared_op(op_id, at_ms, concept, title)
 }
 
 /// Builds the op of the same name. See `brain_wire::concept_read_op`.

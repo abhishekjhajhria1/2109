@@ -47,6 +47,7 @@ pub mod party;
 pub mod readiness;
 pub mod shape;
 pub mod usage;
+pub mod yours;
 
 /// Every projection, kept in step.
 ///
@@ -85,6 +86,8 @@ pub struct Projections {
     /// The shape the reader asked this app to take - what it may notice
     /// elsewhere on the phone, and what Today draws.
     pub shape: shape::Shape,
+    /// The concepts the reader named for themselves (ADR-0090).
+    pub yours: yours::Yours,
 }
 
 impl Projection for Projections {
@@ -103,6 +106,7 @@ impl Projection for Projections {
         self.party.apply(op);
         self.usage.apply(op);
         self.shape.apply(op);
+        self.yours.apply(op);
     }
 }
 
@@ -118,3 +122,4 @@ pub use party::{Partner, Party};
 pub use readiness::{Readiness, Rung, Trigger, LADDER};
 pub use shape::{Shape, DEFAULT_BANDS};
 pub use usage::Usage;
+pub use yours::{Declared, Yours};

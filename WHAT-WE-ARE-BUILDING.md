@@ -859,6 +859,17 @@ Low Power.
 > **Update, 11 Sep 2026 (ADR-0054).** Today's sky is now the top of the screen,
 > 188pt, with the census standing on its horizon as ticks. It is still one
 > gesture, a tap, for the reason below: it is a picture of the map, not the map.
+>
+> **Update, 26 Sep 2026 (ADR-0092): a moon and the season.** The owner asked
+> for what *"a Japanese anime artist might have added"*. The sky now has a
+> moon, drawn as manga draws one - screentone on the side in shadow, a clean
+> lit side, an inked limb - whose **lit share is how much of the path the
+> reader could recall right now** (`within_recall`, weighted by exam weight,
+> answered cards only). New on day one, waxing with each answer, waning
+> between them; never the real moon. The legend keys it `☽ 11% RECALL`,
+> absent below 1%. And the date carries the **solar term** - *SAT 26 SEP ·
+> AUTUMN EQUINOX* - from a table checked against Japan's National Astronomical
+> Observatory, dropped whole when the line is too narrow.
 
 **The band on Today** is 84pt — ten percent of an 844pt frame — full-bleed,
 fading into the ground over its last quarter. At that size it cannot be the
@@ -1164,6 +1175,14 @@ functions of the syllabus:
 | **Inside a district** — concepts sharing the first two id segments | A sunflower, `r ∝ √k` at the golden angle, ordered by prerequisite depth. So **distance from the middle is depth**: foundations at the centre, advanced work at the rim |
 | **Districts inside a region**, and **regions on the plane** | Spiral packing, largest first, taking the first spot that touches nothing already placed. The region spiral is squeezed horizontally so the world is roughly the shape of a phone |
 | **The land itself** | Five contour lines through a Gaussian density field, cut by marching squares, over a graticule that doubles as the reader pulls back |
+
+> **Superseded in part, 26 Sep 2026 (ADR-0091).** Inside a district the
+> sunflower's angle meant nothing, so links were random chords. It is now a
+> **radial tree**: each place hangs from the deepest thing it stands on, in its
+> foundation's slice. Districts and regions are placed **beside the ones they
+> share links with**, not by size, and each district is turned to face them.
+> Crossings 1,419 → 420; links beyond nine spacings are drawn faint; and no
+> name is drawn across a lit place (I-64).
 
 The layout is built once, cached, and **identical to the last float between two
 builds of the same content** (I-43). That is the property the hashed sky bought
@@ -1755,11 +1774,11 @@ the design, not the directory.**
 | App | ~33,700 lines of Dart, plus 2,300 of Kotlin and 1,800 of Swift across eight platform channels |
 | Extension | ~6,200 lines of its own, no bundler |
 | Content | 460 concepts, 701 edges, 920 cards across 8 bundles |
-| Ops | schema v10 |
-| Boundary | **102 exported `brain_*` C functions** (counted from the built `.so`, not the source) |
-| ADRs | 75 |
+| Ops | **schema v12** (26 Sep 2026: `ConceptDeclared`, ADR-0090) |
+| Boundary | **119 exported `brain_*` C functions** (counted in both built `.so` on 26 Sep 2026, not the source) |
+| ADRs | 86 files (0001-0093, seven deleted on 2 Sep) |
 | Skills | 11 |
-| Tests | **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
+| Tests | **Re-measured 26 Sep 2026: 949 Rust across 37 binaries, 274 Flutter, 146 goldens, 16 extension harnesses and 32 connector-host checks, 0 failed, all three compiled cores fresh.** Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
 
 ### What was deleted on 2 Sep 2026
 
@@ -1798,6 +1817,13 @@ surface exists again.
 - The server over real HTTP: signup, login, ops push and pull with persistence
   across a restart, content with `If-None-Match` answering 304 (10,649 bytes on
   a miss, 0 on a hit).
+- **26 Sep 2026, on the Android emulator against the real core:** a Frontend
+  reader's Today on *SAT 26 SEP · AUTUMN EQUINOX* with a new moon; one card
+  answered and the moon at an 11% crescent, the legend reading `11% RECALL`
+  and TalkBack reading the moon after the date and census; a topic of the
+  reader's own declared, a card written and kept (a low tap in the answer box
+  took focus), and the review asking that card first; and - after ADR-0093 -
+  the first question a Frontend reader is asked being about HTML, not GMAT.
 - **I-9 measured: bit-identical.** A fixed five-review chain run natively and
   through WASM, compared to 1e-12. Drift exactly zero — which also proves the
   JSON boundary is lossless for `f64`.
@@ -1913,7 +1939,10 @@ surface exists again.
 | ~~Nothing surfaces the diagnosis~~ | **Fixed 6 Sep 2026, and it was the worst hole in the project.** `Session::diagnose` computes the sentence this product exists to say, was exported to WASM only, and **had no FFI export at all** — so the phone could not ask. It is now on Today, above Review, and verified on a device from a seeded log (ADR-0038). |
 | ~~No goal date~~ | **Stale when read on 12 Sep 2026.** `GoalSet` is asked for by `app/lib/sheets/exam_day.dart`, minted through `brain_goal_set_op`, and read by You and by the fade line; `brain_outlook` answers `has_date: true` once it is set. Nothing about this row was true any more. |
 | ~~Duplicate detection unreachable~~ | **Reachable 12 Sep 2026 (ADR-0061).** `duplicates_of_hash` is on both boundaries and the extension asks before it writes, so a re-save is a sentence rather than a second row. `duplicates_of` could never have fixed it: it takes a capture that already exists, which is one capture too late. |
-| **Nothing stores the content it hashes** | `CaptureSaved.content_hash` has a store to point at; the extension still throws the extracted text away after hashing it. |
+| **Nothing stores the content it hashes** | `CaptureSaved.content_hash` has a store to point at; the extension still throws the extracted text away after hashing it. **Since 26 Sep 2026 it reads it first** - the core files the save against the concepts it names (ADR-0090) - and still keeps none of it. |
+| **The phone files no saves** — *26 Sep 2026* | Everything the phone keeps is a note, and notes are read against the syllabus when asked, so nothing is lost today. But the phone writes no `CaptureSaved`, so `Brain.fileCapture` has no caller: the first phone path that saves a link must call it, or its saves are the only ones the syllabus cannot find (ADR-0090). |
+| **The extension's popup draws no moon** — *26 Sep 2026* | The core answers `recall` and `season` on `today` for every surface; only the phone draws them (ADR-0092). |
+| **The owner has not seen the new Atlas on a phone** — *26 Sep 2026* | ADR-0091 rearranged every place. The research that morning proposed an HTML prototype first; it was built in Dart instead and checked by measurement and the camera. |
 | **Content extraction is a density heuristic, not Readability.js** | Worse on SPAs and heavy comment sections. Readability is Apache-2.0 and safe to vendor when quality starts to matter. |
 | **Accessibility: one thing left, and it needs hardware** | `Semantics` exists on the pips, census and map (I-35). Sheets are route scopes with both exclusions and two spoken ways out (I-48, ADR-0059). **This row was wrong for weeks in two directions**: it claimed the popup had no keyboard path, when all three of its overlays take `keydown`, move focus on open, and the markup carries 23 `aria-*` attributes and nine roles; and it claimed the sky ignored Reduce Motion, which `sky.dart` has honoured since it was written. What is genuinely left is the one thing no test here can do: **a real screen reader on a real device.** |
 | ~~No empty state has been designed~~ | **Wrong when written, and fixed on the half that was true (12 Sep 2026, ADR-0060).** Every empty state is designed and commented - `arrival.dart` from what the core answers on an empty log, You's honest empty sky, Path's absent band. What was true is that **no camera had ever pointed at day one**: the fixture existed, one key of it was read, and Today, Path and You were shot only as a reader a week in. Day one now has a generator and nine photographs, and the first thing they showed was a duplicated headline nobody had seen. |
@@ -1943,7 +1972,7 @@ has decided what makes two notes look like they are about the same thing.
 | 5 | The party — roster row, friend's graph, share-sheet image | a server that answers liveness for two paired accounts, and the screens. The core is built |
 | 6 | Aliases in the content bundle | nothing. The field is read; no bundle uses it yet |
 | 7 | Two panes at 840pt | a shell state machine: selection lives in the left pane, the right pane never navigates |
-| 8 | The study desk, three panes | 7, **plus a core change** — the desk's right column is the passage you first met a concept in, and `Library` does not index captures by concept |
+| 8 | The study desk, three panes | 7. ~~plus a core change~~ **`Library` indexes captures by concept since 26 Sep 2026** (`Library::about`, ADR-0090) |
 | 9 | The AI route — transport, system prompt, server proxy | nothing in the core. The shape it must fit is built |
 | 10 | The remaining twenty FSRS weights | a real optimiser under the same step-budget rule |
 | 11 | ~~Roadmap and mindmap map lenses~~ | **Terrain and Helix shipped 5 Sep 2026** (ADR-0036). The roadmap lens is the Path screen and is not owed twice |

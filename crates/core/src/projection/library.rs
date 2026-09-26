@@ -10,8 +10,10 @@
 //! precisely when their true size is invisible, so time is the unit here and
 //! count is the afterthought. See ADR-0006.
 
-use crate::ids::{CaptureId, HighlightId};
-use crate::op::{CaptureKind, HighlightColour, Op, OpKind, TextAnchor, TriageState};
+use crate::ids::{CaptureId, ConceptId, HighlightId};
+use crate::op::{
+    CaptureKind, HighlightColour, Op, OpKind, TextAnchor, TouchSource, TriageState,
+};
 use crate::projection::knowledge::Temperature;
 use crate::projection::Projection;
 use crate::time::Timestamp;
@@ -120,6 +122,16 @@ pub struct Library {
     highlights: BTreeMap<HighlightId, Highlight>,
     /// Content hash to the captures carrying it, for duplicate detection.
     by_content: BTreeMap<String, BTreeSet<CaptureId>>,
+    /// Which saves speak of each concept (ADR-0090).
+    ///
+    /// Folded from `ConceptTouched { via: Capture }`, the op that has meant
+    /// "something was saved about it" since the schema was written and that no
+    /// surface wrote until the saves were read against the syllabus. Kept both
+    /// ways round, because a concept's page asks "what did I save about this"
+    /// and a saved page's row asks "what is this about".
+    about: BTreeMap<ConceptId, BTreeSet<CaptureId>>,
+    /// The same pairs, by capture.
+    mentions: BTreeMap<CaptureId, BTreeSet<ConceptId>>,
 }
 
 impl Projection for Library {
@@ -200,6 +212,13 @@ impl Projection for Library {
                 }
             }
 
+            OpKind::ConceptTouched {
+                concept, via: TouchSource::Capture { capture }, ..
+            } => {
+                self.about.entry(concept.clone()).or_default().insert(capture.clone());
+                self.mentions.entry(capture.clone()).or_default().insert(concept.clone());
+            }
+
             OpKind::HighlightRemoved { highlight } => {
                 // Removed from the projection, never from the log. The original
                 // HighlightAdded op stays forever - invariant I-1.
@@ -216,6 +235,41 @@ impl Projection for Library {
 }
 
 impl Library {
+    /// Everything saved that speaks of `concept`, newest first.
+    ///
+    /// Only saves that exist: a touch can in principle arrive for a capture
+    /// this log has not seen yet, mid-sync, and a row for nothing would be a
+    /// row that opens nothing.
+    pub fn about(&self, concept: &ConceptId) -> Vec<&Item> {
+        let mut items: Vec<&Item> = self
+            .about
+            .get(concept)
+            .into_iter()
+            .flatten()
+            .filter_map(|capture| self.items.get(capture))
+            .collect();
+        items.sort_by(|a, b| {
+            b.saved_at.cmp(&a.saved_at).then_with(|| a.capture.cmp(&b.capture))
+        });
+        items
+    }
+
+    /// The concepts one save speaks of, in id order.
+    pub fn concepts_of(&self, capture: &CaptureId) -> Vec<&ConceptId> {
+        self.mentions.get(capture).into_iter().flatten().collect()
+    }
+
+    /// How many saves speak of each concept that any save speaks of.
+    pub fn about_counts(&self) -> BTreeMap<&ConceptId, usize> {
+        self.about
+            .iter()
+            .map(|(concept, captures)| {
+                (concept, captures.iter().filter(|c| self.items.contains_key(*c)).count())
+            })
+            .filter(|(_, n)| *n > 0)
+            .collect()
+    }
+
     /// Items in one triage state, newest first.
     ///
     /// Newest first because an inbox read oldest-first is a guilt list. The

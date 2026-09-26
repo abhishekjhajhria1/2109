@@ -162,6 +162,24 @@ class AiAnswer {
   final int tokensOut;
 }
 
+/// One card a model drafted, before the reader has kept it.
+class Draft {
+  const Draft({required this.prompt, required this.answer});
+
+  /// Every draft in the core's checked list. A row missing either side is
+  /// skipped rather than drawn half empty.
+  static List<Draft> parseAll(Object? rows) => <Draft>[
+    for (final Object? row in (rows as List<Object?>?) ?? const <Object?>[])
+      if (row is Map<String, dynamic> &&
+          (row['prompt'] as String?)?.isNotEmpty == true &&
+          (row['answer'] as String?)?.isNotEmpty == true)
+        Draft(prompt: row['prompt'] as String, answer: row['answer'] as String),
+  ];
+
+  final String prompt;
+  final String answer;
+}
+
 /// Something a reader can act on: a sentence, never a stack trace.
 class AiTrouble implements Exception {
   const AiTrouble(this.said);
@@ -425,20 +443,74 @@ class Assistant {
 
     final Map<String, dynamic> request =
         made['request'] as Map<String, dynamic>;
-    final AiAnswer answer = await _post(brain, setup, request, purpose, key);
+    final AiAnswer answer = await _post(
+      request,
+      key,
+      (int status, String body) => AiAnswer.parse(
+        brain.aiAnswer(purpose, setup.dialect, status, body),
+      ),
+    );
 
     spent(purpose, answer.tokensIn, answer.tokensOut);
     await _remember(purpose, subject, answer.said);
     return answer;
   }
 
-  /// The one place this app opens a connection to a model.
-  Future<AiAnswer> _post(
+  /// Up to four cards about [concept], drafted by the reader's own AI from
+  /// [note] — or, with no note, from the syllabus's own explanation.
+  ///
+  /// **Drafts, never cards** (ADR-0090). Nothing is written here; the screen
+  /// shows each one and writes only what the reader keeps. Not cached: a
+  /// second ask is somebody wanting different questions, and handing back the
+  /// same four would be the app not listening.
+  Future<List<Draft>> draft(
     Brain brain,
-    AiSetup setup,
+    String concept, {
+    String? note,
+    required void Function(String purpose, int tokensIn, int tokensOut) spent,
+  }) async {
+    final AiSetup? setup = _setup;
+    if (setup == null) {
+      throw const AiTrouble('Choose a provider and paste a key first.');
+    }
+
+    final String call;
+    try {
+      call = brain.aiDraftCards(concept, note, setup.endpoint, DateTime.now());
+    } on BrainError catch (e) {
+      throw AiTrouble(e.message);
+    }
+    final Map<String, dynamic> made = jsonDecode(call) as Map<String, dynamic>;
+    final String purpose = (made['purpose'] as String?) ?? 'generate_cards';
+
+    final String key = (await _secrets.get(_keyName)) ?? '';
+    if (key.isEmpty) {
+      throw const AiTrouble('There is no key saved. Add one to ask.');
+    }
+
+    final Map<String, dynamic> read = await _post(
+      made['request'] as Map<String, dynamic>,
+      key,
+      (int status, String body) =>
+          jsonDecode(brain.aiDrafts(concept, setup.dialect, status, body))
+              as Map<String, dynamic>,
+    );
+    spent(
+      purpose,
+      (read['tokens_in'] as num?)?.toInt() ?? 0,
+      (read['tokens_out'] as num?)?.toInt() ?? 0,
+    );
+    return Draft.parseAll(read['cards']);
+  }
+
+  /// The one place this app opens a connection to a model.
+  ///
+  /// [reading] is the core's reader for this kind of call, handed the status
+  /// and body exactly as they came back.
+  Future<T> _post<T>(
     Map<String, dynamic> request,
-    String purpose,
     String key,
+    T Function(int status, String body) reading,
   ) async {
     final HttpClient client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 20);
@@ -463,9 +535,7 @@ class Assistant {
       final String body = await got.transform(utf8.decoder).join();
 
       try {
-        return AiAnswer.parse(
-          brain.aiAnswer(purpose, setup.dialect, got.statusCode, body),
-        );
+        return reading(got.statusCode, body);
       } on BrainError catch (e) {
         throw AiTrouble(e.message);
       }

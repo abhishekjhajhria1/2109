@@ -79,8 +79,27 @@ const double contourReach = _spacing * 1.9;
 /// The brighter ground of a district, same rule.
 const double shoreReach = _spacing * 1.3;
 
+/// How long a road may run before it is drawn faint (ADR-0091).
+///
+/// Nine spacings: past the neighbouring district and into the one beyond. A
+/// road that long crosses ground that is not its own, and at full weight it
+/// would be the loudest line on the map for no better reason than distance.
+const double farRoad = _spacing * 9;
+
 /// Clear ground between two districts, and between two regions.
 const double _pad = 13;
+
+/// The least a ring of a district's tree steps out from the one inside it.
+const double _ring = _spacing * 0.3;
+
+/// The least any two places in a district are apart, centre to centre.
+///
+/// A quarter more than [_spacing]. Chosen by measuring the shipped syllabus
+/// (ADR-0091): at exactly the spacing the trees stay truest and dots nearly
+/// touch at the whole-world zoom; at half again, places slide far enough off
+/// their foundations' slices to give back a third of the crossings the tree
+/// removed. This is the middle, and the old sunflower's own gap is close by.
+const double _touch = _spacing * 1.25;
 
 /// One place, laid out on the plane.
 ///
@@ -214,22 +233,28 @@ class Starfield {
 abstract final class Cartography {
   /// The 2D world.
   ///
-  /// Three nested placements, each deterministic:
+  /// Three nested placements, each deterministic (ADR-0091):
   ///
-  /// 1. **Inside a district**, places go on a sunflower — `r ∝ √k`, `θ = k·φ`.
-  ///    The places arrive already sorted by depth, so radius *is* depth, and
-  ///    the golden angle keeps the ring spacing even without ever producing the
-  ///    spokes a rational angle would.
-  /// 2. **Districts inside their region**, and **regions on the plane**, are
-  ///    packed by walking an Archimedean spiral out from the origin and taking
-  ///    the first position that touches nothing already placed. Largest first,
-  ///    which is what makes the packing tight rather than merely valid.
-  /// 3. Everything is then translated so a region's districts sit around the
-  ///    region's own centre.
+  /// 1. **Inside a district, a radial tree.** Each place hangs from the
+  ///    deepest thing it stands on in the same district; a foundation owns a
+  ///    slice of the circle in proportion to what stands on it, and what
+  ///    stands on it sits one ring further out *inside that slice*. So a
+  ///    prerequisite link is a short spoke outward rather than a chord across
+  ///    the district, and distance from the middle is still depth. A district
+  ///    with no link inside it has no tree to draw and keeps the sunflower.
+  /// 2. **Districts beside the districts they share links with**, and regions
+  ///    beside the regions they share links with. The most-connected goes
+  ///    first; each next one is the one most connected to what is already down,
+  ///    placed at the free spot nearest the pull of its neighbours. Size only
+  ///    breaks ties. Until 26 Sep 2026 this was size alone, which put algebra
+  ///    wherever it fitted and drew its links to arithmetic across the map.
+  /// 3. **Each district is turned** so the places with links outside it face
+  ///    the districts those links go to - a rotation about its own centre, so
+  ///    nothing it was packed against moves.
   ///
-  /// The result reads as an archipelago: dense continents of related work with
-  /// open ground between them, and the open ground is real — it is content that
-  /// does not exist rather than a gap a spring failed to close.
+  /// The result still reads as an archipelago, and it is still the same world
+  /// every time: every step is a sort with a total order or a closed-form
+  /// placement, and nothing holds a velocity or a clock.
   static Chart chart(Territory t) {
     if (t.isEmpty) return Chart.empty;
 
@@ -237,16 +262,31 @@ abstract final class Cartography {
     final Float32List x = Float32List(n);
     final Float32List y = Float32List(n);
 
-    // 1. Districts: a sunflower each, in their own local frame.
-    final List<double> districtRadius = <double>[
-      for (final District d in t.districts) _reach(d.places.length),
-    ];
+    // Which district each place is in, and every link counted once per pair of
+    // districts - the pull that decides who sits beside whom.
+    final List<int> districtOf = <int>[for (final Place p in t.places) p.district];
+
+    // 1. Districts: a radial tree each (or a sunflower), in their own frame.
     final List<List<Offset>> local = <List<Offset>>[
-      for (int i = 0; i < t.districts.length; i++)
-        _sunflower(t.districts[i].places.length, districtRadius[i]),
+      for (int d = 0; d < t.districts.length; d++) _district(t, d),
+    ];
+    final List<double> districtRadius = <double>[
+      for (int d = 0; d < t.districts.length; d++)
+        _extent(local[d], t.districts[d].places.length),
     ];
 
-    // 2. Districts inside their region, largest first so the packing closes up.
+    final Map<int, Map<int, int>> districtPull = <int, Map<int, int>>{};
+    for (final Link l in t.links) {
+      final int a = districtOf[l.from];
+      final int b = districtOf[l.to];
+      if (a == b) continue;
+      (districtPull[a] ??= <int, int>{})[b] =
+          (districtPull[a]?[b] ?? 0) + 1;
+      (districtPull[b] ??= <int, int>{})[a] =
+          (districtPull[b]?[a] ?? 0) + 1;
+    }
+
+    // 2. Districts inside their region, most-connected first.
     final List<Offset> districtAt = List<Offset>.filled(
       t.districts.length,
       Offset.zero,
@@ -258,61 +298,57 @@ abstract final class Cartography {
     final List<double> regionRadius = List<double>.filled(t.regions.length, 0);
 
     for (int r = 0; r < t.regions.length; r++) {
-      final List<int> order = t.regions[r].districts.toList()
-        ..sort((int a, int b) {
-          final int bySize = districtRadius[b].compareTo(districtRadius[a]);
-          return bySize != 0
-              ? bySize
-              : t.districts[a].key.compareTo(t.districts[b].key);
-        });
-      final List<Offset> placed = <Offset>[];
-      final List<double> radii = <double>[];
-      for (final int d in order) {
-        final Offset at = _pack(districtRadius[d], placed, radii, 1);
-        districtAt[d] = at;
-        placed.add(at);
-        radii.add(districtRadius[d]);
-      }
+      final List<int> members = t.regions[r].districts;
+      _place(
+        members: members,
+        radius: districtRadius,
+        pull: districtPull,
+        key: (int d) => t.districts[d].key,
+        at: districtAt,
+        squeeze: 1,
+      );
       // The region's own reach, measured rather than assumed: a region of one
       // district is exactly that district, and nothing is padded into
       // existence.
       double reach = 0;
-      for (int i = 0; i < placed.length; i++) {
-        reach = math.max(reach, placed[i].distance + radii[i]);
+      for (final int d in members) {
+        reach = math.max(reach, districtAt[d].distance + districtRadius[d]);
       }
       regionRadius[r] = reach;
     }
 
-    // 3. Regions on the plane, same packing.
-    final List<int> regionOrder =
-        <int>[for (int r = 0; r < t.regions.length; r++) r]
-          ..sort((int a, int b) {
-            final int bySize = regionRadius[b].compareTo(regionRadius[a]);
-            return bySize != 0
-                ? bySize
-                : t.regions[a].key.compareTo(t.regions[b].key);
-          });
-    final List<Offset> placedRegions = <Offset>[];
-    final List<double> regionRadii = <double>[];
-    for (final int r in regionOrder) {
-      // **Regions pack into a portrait ellipse, not a circle.** A square world
-      // fitted to a phone fills the width and leaves half the screen empty
-      // above and below it — the map opened looking like a diagram on a page
-      // rather than like a place. Squeezing the top-level spiral horizontally
-      // makes the world roughly the shape of the window it is read in, so
-      // "show me everything" and "fill the screen" stop being opposites.
-      //
-      // It is a constant, not the device's aspect: the world must be the same
-      // world on every screen or the map stops being memorable.
-      final Offset at = _pack(
-        regionRadius[r],
-        placedRegions,
-        regionRadii,
-        0.85,
-      );
-      regionAt[r] = at;
-      placedRegions.add(at);
-      regionRadii.add(regionRadius[r]);
+    // 3. Regions on the plane, the same way, pulled by the links between them.
+    final Map<int, Map<int, int>> regionPull = <int, Map<int, int>>{};
+    for (final Link l in t.links) {
+      final int a = t.districts[districtOf[l.from]].region;
+      final int b = t.districts[districtOf[l.to]].region;
+      if (a == b) continue;
+      (regionPull[a] ??= <int, int>{})[b] = (regionPull[a]?[b] ?? 0) + 1;
+      (regionPull[b] ??= <int, int>{})[a] = (regionPull[b]?[a] ?? 0) + 1;
+    }
+    // **Regions pack into a portrait ellipse, not a circle.** A square world
+    // fitted to a phone fills the width and leaves half the screen empty above
+    // and below it. Squeezing the spiral horizontally makes the world roughly
+    // the shape of the window it is read in. A constant, not the device's
+    // aspect: the world must be the same world on every screen.
+    _place(
+      members: <int>[for (int r = 0; r < t.regions.length; r++) r],
+      radius: regionRadius,
+      pull: regionPull,
+      key: (int r) => t.regions[r].key,
+      at: regionAt,
+      squeeze: 0.85,
+    );
+
+    for (int r = 0; r < t.regions.length; r++) {
+      for (final int d in t.regions[r].districts) {
+        districtAt[d] = districtAt[d] + regionAt[r];
+      }
+    }
+
+    // 4. Each district turned to face the districts its outside links reach.
+    for (int d = 0; d < t.districts.length; d++) {
+      local[d] = _facing(t, d, local[d], districtAt);
     }
 
     // Fold the three frames into one world coordinate per place.
@@ -322,9 +358,7 @@ abstract final class Cartography {
     double maxY = -double.infinity;
 
     for (int r = 0; r < t.regions.length; r++) {
-      final Offset origin = regionAt[r];
       for (final int d in t.regions[r].districts) {
-        districtAt[d] = districtAt[d] + origin;
         final List<int> ps = t.districts[d].places;
         for (int k = 0; k < ps.length; k++) {
           final Offset at = districtAt[d] + local[d][k];
@@ -598,39 +632,463 @@ abstract final class Cartography {
     ];
   }
 
-  /// The first spot on an outward spiral where a circle of [radius] touches
-  /// nothing.
+  /// One district's places in its own frame, in the order [District.places]
+  /// lists them.
   ///
-  /// Deterministic, and it terminates: the step is a fraction of the smallest
-  /// thing being placed, so the spiral cannot walk past a gap it would have fit
-  /// in, and the loop is bounded rather than trusting that it always finds one.
-  static Offset _pack(
+  /// ## The tree
+  ///
+  /// A district's `requires` links make a graph, not a tree: a concept can
+  /// stand on two things. Each place hangs from **the deepest thing it stands
+  /// on inside this district** (the lowest id on a tie), which is the step a
+  /// reader takes last before reaching it - and depth strictly increases along
+  /// every prerequisite, so the result is a forest and cannot loop.
+  ///
+  /// Every node gets a slice of the circle in proportion to the leaves under
+  /// it, and sits at the middle of its slice on the ring for its level. That
+  /// is the standard radial layout (Eades, 1992), chosen for the one property
+  /// this map needs: **a child is always inside its parent's slice**, so the
+  /// link between them is a spoke and never crosses a sibling's.
+  ///
+  /// ## The rings
+  ///
+  /// Each ring is at least [_spacing] beyond the last, and far enough out that
+  /// the two closest neighbours on it are [_spacing] apart as a chord. Places
+  /// on different rings are separated by the rings; places on one ring by the
+  /// chord. So nothing overlaps, by construction rather than by relaxation.
+  ///
+  /// A single foundation sits in the middle. Several stand on the first ring,
+  /// because a district with three places to start from has no one middle.
+  static List<Offset> _district(Territory t, int d) {
+    final List<int> members = t.districts[d].places;
+    final int m = members.length;
+    if (m == 1) return const <Offset>[Offset.zero];
+
+    // Local index of each member, by place index.
+    final Map<int, int> slot = <int, int>{
+      for (int k = 0; k < m; k++) members[k]: k,
+    };
+
+    // The parent of each member: its deepest in-district prerequisite.
+    final List<int> parent = List<int>.filled(m, -1);
+    bool linked = false;
+    for (final Link l in t.links) {
+      if (l.kind != LinkKind.requires) continue;
+      final int? child = slot[l.to];
+      final int? under = slot[l.from];
+      if (child == null || under == null) continue;
+      linked = true;
+      final int held = parent[child];
+      if (held == -1) {
+        parent[child] = under;
+        continue;
+      }
+      final Place candidate = t.places[members[under]];
+      final Place current = t.places[members[held]];
+      final bool deeper =
+          candidate.depth > current.depth ||
+          (candidate.depth == current.depth &&
+              candidate.id.compareTo(current.id) < 0);
+      if (deeper) parent[child] = under;
+    }
+
+    // Nothing inside this district stands on anything else inside it: there
+    // is no tree to draw, and a ring of unrelated places would claim a shape
+    // the content does not have. The sunflower, as before, in id order.
+    if (!linked) return _sunflower(m, _reach(m));
+
+    final List<List<int>> children = List<List<int>>.generate(
+      m,
+      (_) => <int>[],
+    );
+    final List<int> roots = <int>[];
+    for (int k = 0; k < m; k++) {
+      if (parent[k] == -1) {
+        roots.add(k);
+      } else {
+        children[parent[k]].add(k);
+      }
+    }
+    int byId(int a, int b) =>
+        t.places[members[a]].id.compareTo(t.places[members[b]].id);
+    roots.sort(byId);
+    for (final List<int> c in children) {
+      c.sort(byId);
+    }
+
+    // Each node's level, by a walk from the roots in order - iterative, so a
+    // long chain is a loop rather than a deep recursion.
+    final List<int> level = List<int>.filled(m, 0);
+    final List<int> order = <int>[];
+    final List<int> stack = <int>[...roots.reversed];
+    while (stack.isNotEmpty) {
+      final int k = stack.removeLast();
+      order.add(k);
+      for (final int c in children[k].reversed) {
+        level[c] = level[k] + 1;
+        stack.add(c);
+      }
+    }
+    // Leaves under each node, children before parents.
+    final List<int> leaves = List<int>.filled(m, 0);
+    for (final int k in order.reversed) {
+      int sum = 0;
+      for (final int c in children[k]) {
+        sum += leaves[c];
+      }
+      leaves[k] = children[k].isEmpty ? 1 : sum;
+    }
+
+    // Slices: the roots share the whole turn, each child its parent's slice.
+    final List<double> angle = List<double>.filled(m, 0);
+    final List<double> from = List<double>.filled(m, 0);
+    final List<double> span = List<double>.filled(m, 0);
+    int total = 0;
+    for (final int r in roots) {
+      total += leaves[r];
+    }
+    double cursor = -math.pi / 2;
+    for (final int r in roots) {
+      from[r] = cursor;
+      span[r] = 2 * math.pi * leaves[r] / total;
+      cursor += span[r];
+    }
+    for (final int k in order) {
+      angle[k] = from[k] + span[k] / 2;
+      double inner = from[k];
+      for (final int c in children[k]) {
+        from[c] = inner;
+        span[c] = span[k] * leaves[c] / leaves[k];
+        inner += span[c];
+      }
+    }
+
+    // Rings: **equal area per place**, the sunflower's own density, so a
+    // district drawn as a tree is no larger than it was drawn as a sunflower -
+    // ring L sits where the places before it and half of its own would fill a
+    // disc. Then two floors: a ring is always a clear step beyond the last,
+    // and wide enough that its two closest neighbours do not touch.
+    int deepest = 0;
+    for (final int lv in level) {
+      if (lv > deepest) deepest = lv;
+    }
+    final List<int> perLevel = List<int>.filled(deepest + 1, 0);
+    for (final int lv in level) {
+      perLevel[lv]++;
+    }
+    final List<double> ring = List<double>.filled(deepest + 1, 0);
+    int before = 0;
+    for (int lv = 0; lv <= deepest; lv++) {
+      if (lv == 0 && roots.length == 1) {
+        before += perLevel[lv];
+        continue;
+      }
+      final List<double> here = <double>[
+        for (int k = 0; k < m; k++)
+          if (level[k] == lv) _turn(angle[k]),
+      ]..sort();
+      double need = _spacing * math.sqrt(before + perLevel[lv] / 2);
+      need = math.max(need, lv == 0 ? _spacing * 0.8 : ring[lv - 1] + _ring);
+      if (here.length > 1) {
+        double closest = 2 * math.pi;
+        for (int i = 0; i < here.length; i++) {
+          final double next = i + 1 < here.length
+              ? here[i + 1]
+              : here[0] + 2 * math.pi;
+          closest = math.min(closest, next - here[i]);
+        }
+        // A chord of at least [_touch]: 2r * sin(gap / 2) >= touch.
+        final double half = math.sin(math.min(closest, math.pi) / 2);
+        if (half > 0) need = math.max(need, _touch / (2 * half));
+      }
+      ring[lv] = need;
+      before += perLevel[lv];
+    }
+
+    // **A chain curls instead of running straight out.** An only child sits
+    // at its parent's angle, so a chain of eight is a spoke eight rings long
+    // and the district is twice the size it needs to be. Where a place would
+    // sit closer to its parent than [_touch], it turns along its ring - the
+    // same way every time, so a chain becomes an arm of a spiral, which is the
+    // shape a sunflower gave it for free - by exactly the angle that makes the
+    // gap [_touch].
+    for (final int k in order) {
+      final int up = parent[k];
+      if (up == -1) continue;
+      final double r1 = ring[level[up]];
+      final double r2 = ring[level[k]];
+      if (r1 == 0 || r2 == 0) continue;
+      final double straight = (r2 - r1).abs();
+      if (straight >= _touch) continue;
+      final double cosine =
+          (r1 * r1 + r2 * r2 - _touch * _touch) / (2 * r1 * r2);
+      final double swing = math.acos(cosine.clamp(-1.0, 1.0));
+      final double delta = angle[k] - angle[up];
+      if (delta.abs() < swing) angle[k] = angle[up] + swing;
+    }
+
+    // **Nothing too close, by construction.** Every place, in the order the
+    // tree was walked, checks the places already down; one nearer than
+    // [_touch] to any of them slides along its own ring - a little either way,
+    // alternating, nearest first - to the first clear ground. A ring with no
+    // clear ground left is stepped out by [_ring] and tried again. The order
+    // and the steps are fixed, so this is still a construction.
+    final List<Offset> out = List<Offset>.filled(m, Offset.zero);
+    final List<double> radiusOf = <double>[
+      for (int k = 0; k < m; k++) ring[level[k]],
+    ];
+    final List<int> down = <int>[];
+    bool clearAt(Offset at) {
+      for (final int o in down) {
+        if ((out[o] - at).distanceSquared < _touch * _touch) return false;
+      }
+      return true;
+    }
+
+    for (final int k in order) {
+      Offset? found;
+      for (int tries = 0; found == null && tries < 6; tries++) {
+        final double r = radiusOf[k] + tries * _ring;
+        if (r == 0) {
+          final Offset middle = Offset.zero;
+          if (clearAt(middle)) found = middle;
+          continue;
+        }
+        for (int step = 0; step <= 60 && found == null; step++) {
+          final double shift = (step + 1) ~/ 2 * 0.05 * (step.isOdd ? 1 : -1);
+          final Offset at = Offset.fromDirection(angle[k] + shift, r);
+          if (clearAt(at)) found = at;
+        }
+      }
+      out[k] =
+          found ??
+          Offset.fromDirection(angle[k], radiusOf[k] + 6 * _ring);
+      down.add(k);
+    }
+    return out;
+  }
+
+  /// An angle folded into one turn, so a ring's neighbours can be sorted.
+  static double _turn(double a) {
+    const double full = 2 * math.pi;
+    final double folded = a % full;
+    return folded < 0 ? folded + full : folded;
+  }
+
+  /// How far a district reaches: its outermost place, and the ground that
+  /// place itself occupies.
+  static double _extent(List<Offset> local, int count) {
+    if (count <= 1) return _spacing * 0.9;
+    double far = 0;
+    for (final Offset o in local) {
+      far = math.max(far, o.distance);
+    }
+    return far + _spacing * 0.35;
+  }
+
+  /// Puts [members] down one at a time, each beside what it is pulled to.
+  ///
+  /// The first is the one with the most links to the others; every next one is
+  /// the one with the most links to what is already down, at the free spot
+  /// nearest the weighted middle of those neighbours. One with no links to
+  /// anything placed goes where the spiral from the origin first finds room,
+  /// which is exactly the packing this replaced. Ties break by size, then by
+  /// key, so every step has one answer.
+  static void _place({
+    required List<int> members,
+    required List<double> radius,
+    required Map<int, Map<int, int>> pull,
+    required String Function(int) key,
+    required List<Offset> at,
+    required double squeeze,
+  }) {
+    int weightTo(int a, Iterable<int> others) {
+      final Map<int, int>? row = pull[a];
+      if (row == null) return 0;
+      int sum = 0;
+      for (final int b in others) {
+        sum += row[b] ?? 0;
+      }
+      return sum;
+    }
+
+    // More pull wins, then the larger, then the lower key.
+    bool beats(int a, int wa, int b, int wb) {
+      if (wa != wb) return wa > wb;
+      if (radius[a] != radius[b]) return radius[a] > radius[b];
+      return key(a).compareTo(key(b)) < 0;
+    }
+
+    final List<int> down = <int>[];
+    final List<Offset> placed = <Offset>[];
+    final List<double> radii = <double>[];
+    final List<int> left = members.toList();
+
+    while (left.isNotEmpty) {
+      int pick = left.first;
+      int pickWeight = -1;
+      for (final int c in left) {
+        final int w = down.isEmpty
+            ? weightTo(c, members.where((int o) => o != c))
+            : weightTo(c, down);
+        if (pickWeight < 0 || beats(c, w, pick, pickWeight)) {
+          pick = c;
+          pickWeight = w;
+        }
+      }
+      left.remove(pick);
+
+      final Offset spot = _spot(
+        radius[pick],
+        placed,
+        radii,
+        squeeze,
+        neighbours: <(Offset, int)>[
+          if (pickWeight > 0)
+            for (final int o in down)
+              if ((pull[pick]?[o] ?? 0) > 0) (at[o], pull[pick]![o]!),
+        ],
+      );
+      at[pick] = spot;
+      down.add(pick);
+      placed.add(spot);
+      radii.add(radius[pick]);
+    }
+
+    // Centred on its own middle, so the circle a caller draws around the
+    // group is the group's and not the first member's.
+    if (members.isEmpty) return;
+    double left0 = double.infinity;
+    double top0 = double.infinity;
+    double right0 = -double.infinity;
+    double bottom0 = -double.infinity;
+    for (final int c in members) {
+      left0 = math.min(left0, at[c].dx - radius[c]);
+      top0 = math.min(top0, at[c].dy - radius[c]);
+      right0 = math.max(right0, at[c].dx + radius[c]);
+      bottom0 = math.max(bottom0, at[c].dy + radius[c]);
+    }
+    final Offset middle = Offset((left0 + right0) / 2, (top0 + bottom0) / 2);
+    for (final int c in members) {
+      at[c] = at[c] - middle;
+    }
+  }
+
+  /// How many free spots the spiral offers before one is chosen.
+  ///
+  /// Enough to go most of the way round what is already down, so a district
+  /// can land on the side its neighbours are on; few enough that it is still
+  /// the edge of the pack and never a spot out in the sea.
+  static const int _offers = 48;
+
+  /// Where a circle of [radius] goes, given what is already down and who is
+  /// pulling on it.
+  ///
+  /// **Compact first, then close.** The spiral from the origin is what keeps
+  /// the pack tight - the free spots it finds are the edge of what is already
+  /// placed - so candidates come only from there. Among the first [_offers]
+  /// of them, the one chosen is nearest its neighbours by link weight, with a
+  /// little weight on staying near the middle so a chain of districts curls
+  /// up rather than running off in a line. With no neighbours it is simply
+  /// the first free spot, which is the packing ADR-0036 described.
+  static Offset _spot(
     double radius,
     List<Offset> placed,
     List<double> radii,
-    double squeeze,
-  ) {
+    double squeeze, {
+    required List<(Offset, int)> neighbours,
+  }) {
     if (placed.isEmpty) return Offset.zero;
+    bool clear(Offset at) {
+      for (int i = 0; i < placed.length; i++) {
+        final double need = radius + radii[i] + _pad;
+        if ((at - placed[i]).distanceSquared < need * need) return false;
+      }
+      return true;
+    }
+
+    int pulled = 0;
+    for (final (Offset _, int w) in neighbours) {
+      pulled += w;
+    }
+
     const double turn = 0.32;
     const double growth = 2.3;
-    for (int step = 1; step < 4000; step++) {
+    Offset? best;
+    double bestScore = double.infinity;
+    int offered = 0;
+    for (int step = 1; step < 8000 && offered < _offers; step++) {
       final double t = step * turn;
       final Offset at = Offset(
         math.cos(t) * growth * t * squeeze,
         math.sin(t) * growth * t,
       );
-      bool clear = true;
-      for (int i = 0; i < placed.length; i++) {
-        final double need = radius + radii[i] + _pad;
-        if ((at - placed[i]).distanceSquared < need * need) {
-          clear = false;
-          break;
-        }
+      if (!clear(at)) continue;
+      if (pulled == 0) return at;
+      offered++;
+      double score = at.distance * 0.35 * pulled;
+      for (final (Offset o, int w) in neighbours) {
+        score += (at - o).distance * w;
       }
-      if (clear) return at;
+      if (score < bestScore) {
+        best = at;
+        bestScore = score;
+      }
     }
     // Unreachable with a growing spiral and finite circles, but a map that
     // silently drops a district would be worse than one that stacks two.
-    return Offset.fromDirection(placed.length * _golden, growth * 4000 * turn);
+    return best ??
+        Offset.fromDirection(placed.length * _golden, growth * 8000 * turn);
+  }
+
+  /// A district's places turned about its centre, so the ones with links
+  /// outside it face the districts those links reach.
+  ///
+  /// The angle is the one that brings the summed direction of those places
+  /// round onto the summed direction of the districts at the other end. A
+  /// district with no outside links, or whose places are balanced all round,
+  /// is left as it is: a rotation with nothing to point at would be arbitrary.
+  static List<Offset> _facing(
+    Territory t,
+    int d,
+    List<Offset> local,
+    List<Offset> districtAt,
+  ) {
+    final List<int> members = t.districts[d].places;
+    final Map<int, int> slot = <int, int>{
+      for (int k = 0; k < members.length; k++) members[k]: k,
+    };
+    double ax = 0;
+    double ay = 0;
+    double bx = 0;
+    double by = 0;
+    for (final Link l in t.links) {
+      final int? a = slot[l.from];
+      final int? b = slot[l.to];
+      if ((a == null) == (b == null)) continue;
+      final int mine = a ?? b!;
+      final int other = a == null ? l.from : l.to;
+      final int there = t.places[other].district;
+      final Offset p = local[mine];
+      if (p.distance > 0) {
+        ax += p.dx / p.distance;
+        ay += p.dy / p.distance;
+      }
+      final Offset toward = districtAt[there] - districtAt[d];
+      if (toward.distance > 0) {
+        bx += toward.dx / toward.distance;
+        by += toward.dy / toward.distance;
+      }
+    }
+    if (math.sqrt(ax * ax + ay * ay) < 0.5 ||
+        math.sqrt(bx * bx + by * by) < 0.5) {
+      return local;
+    }
+    final double turn = math.atan2(by, bx) - math.atan2(ay, ax);
+    final double c = math.cos(turn);
+    final double s = math.sin(turn);
+    return <Offset>[
+      for (final Offset o in local)
+        Offset(o.dx * c - o.dy * s, o.dx * s + o.dy * c),
+    ];
   }
 }

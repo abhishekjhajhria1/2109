@@ -54,6 +54,9 @@ done
 # that had simply never built the wasm. `wiring` resolves every import in
 # `background.js`, one of which is `../vendor/brain/brain.js`; `ai` requires
 # the nodejs bundle outright and dies with MODULE_NOT_FOUND.
+# Windows / Git Bash: the `wasm-pack` on PATH is a broken npm shim ("line 1:
+# This: command not found"). Use "$(npm root -g)/wasm-pack/binary/wasm-pack.exe"
+# in place of `wasm-pack` in both builds below - see docs/known-traps.md.
 (cd crates/wasm && wasm-pack build --target web \
    --out-dir ../../extension/vendor/brain --out-name brain --release)
 node extension/test/vendor.cjs

@@ -97,6 +97,8 @@ class TodayView {
     this.sitting,
     this.headlineKind = 'queue',
     this.headlineConcept,
+    this.recall,
+    this.season,
   });
 
   factory TodayView.parse(String json) {
@@ -132,8 +134,29 @@ class TodayView {
       // reading it as anything else would drop the count from both places.
       headlineKind: (m['headline_kind'] as String?) ?? 'queue',
       headlineConcept: m['headline_concept'] as String?,
+      recall: switch (m['recall']) {
+        final num r => r.toDouble().clamp(0.0, 1.0),
+        _ => null,
+      },
+      season: switch (m['season']) {
+        final String s when s.isNotEmpty => s,
+        _ => null,
+      },
     );
   }
+
+  /// How much of what the paths cover could be recalled right now, 0..1,
+  /// weighted by exam weight: **the moon's lit share** (ADR-0092).
+  ///
+  /// Only answered cards count, so it is 0 on day one and after any number of
+  /// saves, and it falls between reviews because memory does. Null with no
+  /// path, and from a core older than the moon — both draw no moon at all.
+  final double? recall;
+
+  /// The solar term now, by its English name — *Autumn Equinox* (ADR-0092).
+  /// From the core's table, checked against Japan's observatory; null outside
+  /// it, and then the date stands alone rather than beside a guess.
+  final String? season;
 
   /// Which kind of sentence [headline] is: `empty`, `rest`, `slipping`,
   /// `next`, `queue` or `inbox` (ADR-0058). Read only to decide whether the
@@ -313,8 +336,7 @@ class WeightFitView {
   final bool ready;
 
   /// How many more reviews are wanted. Zero once there are enough.
-  int get moreReviews =>
-      reviews >= reviewsNeeded ? 0 : reviewsNeeded - reviews;
+  int get moreReviews => reviews >= reviewsNeeded ? 0 : reviewsNeeded - reviews;
 
   /// How many more cards are wanted. Zero once there are enough.
   int get moreCards => cards >= cardsNeeded ? 0 : cardsNeeded - cards;
@@ -2021,3 +2043,139 @@ class Heard {
 
 /// A polished transcript, which the core sends as a JSON string.
 String parsePolished(String json) => (jsonDecode(json) as String?) ?? '';
+
+// ---- What the reader adds (ADR-0090) ----
+
+/// One save that speaks of a concept.
+class SavedSource {
+  const SavedSource({
+    required this.capture,
+    required this.title,
+    required this.url,
+    required this.kind,
+  });
+
+  final String capture;
+  final String title;
+  final String url;
+  final String kind;
+
+  /// What to call it on a row: its title, or its address when it has none.
+  String get name => title.isEmpty ? url : title;
+}
+
+/// One note that speaks of a concept.
+class WrittenSource {
+  const WrittenSource({required this.note, this.title, this.opening});
+
+  final String note;
+  final String? title;
+  final String? opening;
+
+  /// Title, then opening line, then *Untitled* — the rule [NoteRow] follows.
+  String get name => title ?? opening ?? 'Untitled';
+}
+
+/// Everything the reader kept or wrote that speaks of one concept.
+class SourcesView {
+  const SourcesView({required this.saved, required this.notes});
+
+  static const SourcesView none = SourcesView(
+    saved: <SavedSource>[],
+    notes: <WrittenSource>[],
+  );
+
+  factory SourcesView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return SourcesView(
+      saved: <SavedSource>[
+        for (final Object? row in (m['saved'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            SavedSource(
+              capture: _str(row, 'capture'),
+              title: _str(row, 'title'),
+              url: _str(row, 'url'),
+              kind: _str(row, 'kind'),
+            ),
+      ],
+      notes: <WrittenSource>[
+        for (final Object? row in (m['notes'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            WrittenSource(
+              note: _str(row, 'note'),
+              title: _maybe(row, 'title'),
+              opening: _maybe(row, 'opening'),
+            ),
+      ],
+    );
+  }
+
+  final List<SavedSource> saved;
+  final List<WrittenSource> notes;
+
+  bool get isEmpty => saved.isEmpty && notes.isEmpty;
+}
+
+/// How much of the reader's own material stands behind one concept.
+class SourceCount {
+  const SourceCount({required this.saved, required this.notes});
+
+  final int saved;
+  final int notes;
+
+  int get total => saved + notes;
+}
+
+/// Concept id to what stands behind it. Concepts with nothing are absent.
+Map<String, SourceCount> parseSourceCounts(String json) =>
+    <String, SourceCount>{
+      for (final MapEntry<String, dynamic> e in _obj(json).entries)
+        if (e.value is Map<String, dynamic>)
+          e.key: SourceCount(
+            saved: _int(e.value as Map<String, dynamic>, 'saved'),
+            notes: _int(e.value as Map<String, dynamic>, 'notes'),
+          ),
+    };
+
+/// A concept the reader named for themselves.
+class OwnConcept {
+  const OwnConcept({
+    required this.concept,
+    required this.title,
+    required this.cards,
+    required this.heat,
+  });
+
+  static List<OwnConcept> parseAll(String json) => <OwnConcept>[
+    for (final Map<String, dynamic> row in _rows(json))
+      OwnConcept(
+        concept: _str(row, 'concept'),
+        title: _str(row, 'title'),
+        cards: _int(row, 'cards'),
+        heat: Heat.parse(row['state'] as String?),
+      ),
+  ];
+
+  final String concept;
+  final String title;
+  final int cards;
+  final Heat heat;
+}
+
+/// A concept a note names, with its title.
+class NamedConcept {
+  const NamedConcept({required this.concept, required this.title});
+
+  static List<NamedConcept> parseAll(String json) => <NamedConcept>[
+    for (final Map<String, dynamic> row in _rows(json))
+      NamedConcept(concept: _str(row, 'concept'), title: _str(row, 'title')),
+  ];
+
+  final String concept;
+  final String title;
+}
+
+/// Whether a concept is one the reader named, rather than one content ships.
+///
+/// The prefix is the core's (`OWN_CONCEPTS`); this only reads it, for drawing.
+bool isOwnConcept(String conceptId) => conceptId.startsWith('yours/');

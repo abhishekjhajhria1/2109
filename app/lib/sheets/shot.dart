@@ -10,8 +10,16 @@
 /// is about, what it touches, what is missing to understand it, and which lines
 /// were the app's own chrome. This screen only arranges the answer.
 ///
-/// **Reading is not keeping.** No op is written until *Save* is pressed, which
+/// **Reading is not keeping.** No op is written until *Keep* is pressed, which
 /// is rule 4 in `AGENTS.md`: a share is permission to look, not to store.
+///
+/// **And until 26 Sep 2026 there was no Keep.** The sheet read the page, named
+/// what it was about and what was missing under it, and offered no way to hold
+/// on to any of it - a shared screenshot was read and then gone. It is kept now
+/// the way a caught clipboard is: as a note holding the text, quoted because
+/// the words were read rather than written, and opened so the reader can make
+/// cards from it at once (ADR-0090). The image itself is not kept, and the row
+/// says so.
 library;
 
 import 'package:flutter/widgets.dart';
@@ -26,6 +34,9 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
+import '../shell/shell.dart';
+import 'concept.dart';
+import 'note.dart';
 
 /// Opens the sheet for a shared image.
 void showShot(BuildContext context, String uri) {
@@ -112,9 +123,10 @@ class _ShotSheetState extends State<ShotSheet> {
             const SizedBox(height: 8),
             Text(
               // Absence said plainly. A screenshot of a photograph is a
-              // perfectly ordinary thing to share and not a failure.
-              'It can still be kept — it just will not be sorted by what it '
-              'says.',
+              // perfectly ordinary thing to share and not a failure - and this
+              // app keeps words, not images, so there is nothing to offer.
+              'This app keeps what an image says, and this one says nothing it '
+              'could read.',
               style: Typo.caption.copyWith(color: p.inkFaint),
             ),
           ],
@@ -142,7 +154,9 @@ class _ShotSheetState extends State<ShotSheet> {
                 flat: true,
                 title: r.about!.title,
                 subtitle: _standing(r),
-                chevron: false,
+                // A place to go: its page explains it, and offers the reader's
+                // own AI on it (ADR-0070).
+                onTap: () => showConcept(context, r.about!.concept),
               ),
             ],
           ),
@@ -153,7 +167,20 @@ class _ShotSheetState extends State<ShotSheet> {
           // at; the app's job is to say what would make it easier, not to
           // decide they may not read it.
           const _Label('You may want these first'),
-          _Names(names: r.missing.map((Touched t) => t.title).toList()),
+          // **Rows, because each is somewhere to go.** A question somebody is
+          // stuck on, and the foundation under it they never learned, one tap
+          // apart - with that foundation's own explanation on the other side.
+          Ledger(
+            children: [
+              for (final Touched t in r.missing)
+                AppRow(
+                  flat: true,
+                  title: t.title,
+                  subtitle: 'Not ready yet',
+                  onTap: () => showConcept(context, t.concept),
+                ),
+            ],
+          ),
         ],
         if (r.touched.length > 1) ...[
           const SizedBox(height: 22),
@@ -187,8 +214,60 @@ class _ShotSheetState extends State<ShotSheet> {
             style: Typo.caption.copyWith(color: p.inkFaint),
           ),
         ],
+        const SizedBox(height: 22),
+        Ledger(
+          children: [
+            AppRow(
+              flat: true,
+              chevron: false,
+              title: 'Keep it as a note',
+              subtitle: 'The text, in your notes · the image is not kept',
+              onTap: () => _keep(r),
+            ),
+            AppRow(
+              flat: true,
+              chevron: false,
+              title: 'Not this one',
+              subtitle: 'Forgotten. Nothing is written down',
+              onTap: () => ShellScope.of(context).dismissTop(),
+            ),
+          ],
+        ),
       ],
     );
+  }
+
+  /// Keeps the page's words as a note, and opens it.
+  ///
+  /// **The same path a caught clipboard takes** - a note, then the text through
+  /// `saveNote`, so the core does the parsing - with each paragraph quoted,
+  /// because a note is where the reader's own writing lives and these words
+  /// were the page's. Everything a note can do then works on it: it is
+  /// searchable, it is read against the syllabus, and cards can be made from
+  /// it the moment it opens.
+  void _keep(ShotReading r) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+    final List<String> paragraphs = r.paragraphs.isNotEmpty
+        ? r.paragraphs
+        : <String>[r.text];
+    final String text = paragraphs
+        .where((String para) => para.trim().isNotEmpty)
+        .map((String para) => '> ${para.trim().replaceAll('\n', ' ')}')
+        .join('\n\n');
+    if (text.isEmpty) return;
+
+    String? made;
+    host.act((Brain brain) {
+      final DateTime now = DateTime.now();
+      final String note = brain.createNote(now);
+      brain.saveNote(noteId: note, text: text, at: now);
+      made = note;
+    });
+
+    ShellScope.of(context).dismissTop();
+    final String? id = made;
+    if (id != null) showNote(context, id);
   }
 
   /// When the core had no sentence, say the shape rather than inventing one.

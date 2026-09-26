@@ -190,6 +190,27 @@ impl ConceptGraph {
         self.ids.iter()
     }
 
+    /// This graph with more concepts in it, each standing alone.
+    ///
+    /// How a reader's own concepts join the curated ones (ADR-0090): they carry
+    /// no curated edge, so adding them cannot create a prerequisite cycle and
+    /// the rebuild cannot fail. Should it ever, the graph comes back unchanged
+    /// rather than empty - losing the reader's additions from one screen is a
+    /// smaller wrong than losing the syllabus from all of them.
+    pub fn with_concepts<'a>(&self, extra: impl IntoIterator<Item = &'a ConceptId>) -> Self {
+        let mut builder = ConceptGraph::builder();
+        for concept in &self.ids {
+            builder.concept(concept.clone());
+        }
+        for (from, kind, to) in self.edges() {
+            builder.edge(from.clone(), kind, to.clone());
+        }
+        for concept in extra {
+            builder.concept(concept.clone());
+        }
+        builder.build().unwrap_or_else(|_| self.clone())
+    }
+
     /// Every edge, as `(from, kind, to)`.
     ///
     /// Exists so that a caller holding both edge stores can put them together.

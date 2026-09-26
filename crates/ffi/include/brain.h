@@ -841,6 +841,45 @@ char *brain_ai_answer(BrainHandle *handle, const char *purpose, const char *dial
 char *brain_ai_call_made_op(BrainHandle *handle, const char *op_id, double at_ms,
                             const char *purpose, uint32_t tokens_in, uint32_t tokens_out);
 
+/* A call drafting at most four cards about `concept`, from the note `note` or,
+ * when `note` is NULL, from the syllabus's own explanation. Same shape as
+ * brain_ai_explain; hand what comes back to brain_ai_drafts, not
+ * brain_ai_answer. NULL when there is nothing to draft from. ADR-0090. */
+char *brain_ai_draft_cards(BrainHandle *handle, const char *concept, const char *note,
+                           const char *endpoint_json, double now_ms);
+
+/* Reads drafted cards: {concept, cards: [{prompt, answer}], tokens_in,
+ * tokens_out}, every pair checked. Nothing here is a card until the reader
+ * keeps it through brain_card_created_op. */
+char *brain_ai_drafts(BrainHandle *handle, const char *concept, const char *dialect,
+                      uint16_t status, const char *body);
+
+/* ---- What the reader adds (ADR-0090) ---- */
+
+/* The ConceptDeclared op naming a concept of the reader's own, or renaming it.
+ * `concept` is minted by the caller under "yours/"; anything else is refused. */
+char *brain_concept_declared_op(BrainHandle *handle, const char *op_id, double at_ms,
+                                const char *concept, const char *title);
+
+/* A JSON array of ConceptTouched ops filing capture `capture` against the
+ * concepts `text` speaks of - at most six, strongest first, possibly none.
+ * The text is read and never kept. */
+char *brain_capture_touched_ops(BrainHandle *handle, const char *op_id, double at_ms,
+                                const char *capture, const char *text);
+
+/* {concept, saved: [{capture, title, url, kind, saved_at}], notes: [{note,
+ * title, opening, edited_at}]}: what the reader kept and wrote about it. */
+char *brain_sources_of(BrainHandle *handle, const char *concept);
+
+/* {concept id: {saved, notes}} for every concept anything speaks of. */
+char *brain_source_counts(BrainHandle *handle);
+
+/* [{concept, title}]: the concepts one note names. */
+char *brain_concepts_in_note(BrainHandle *handle, const char *note_id);
+
+/* [{concept, title, since, cards, state}]: the reader's own concepts. */
+char *brain_yours(BrainHandle *handle, double now_ms);
+
 #ifdef __cplusplus
 }
 #endif

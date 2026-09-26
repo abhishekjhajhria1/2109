@@ -30,6 +30,7 @@ import 'package:constellation/core/territory.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/cartography.dart';
 import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/lenses.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/design/type.dart';
 import 'package:constellation/screens/atlas.dart';
@@ -206,6 +207,125 @@ void main() {
     }
   });
 
+  // ---- What ADR-0091 changed, held by numbers measured on the shipped
+  // syllabus. Each bound sits between what the tree layout draws and what the
+  // sunflower drew, so a change that quietly brings the old picture back
+  // fails here rather than in somebody's eyes a month later. ----
+
+  test('a place sits beside the thing it stands on', () {
+    // The sunflower put a concept wherever its id sorted, so a prerequisite
+    // was a chord across the district: a median of 71 world units. The tree
+    // puts it outward from its foundation - about 43.
+    final Territory t = _territory();
+    final Chart chart = Cartography.chart(t);
+    final List<double> lengths = <double>[
+      for (final Link l in t.links)
+        if (t.places[l.from].district == t.places[l.to].district)
+          (chart.at(l.from) - chart.at(l.to)).distance,
+    ]..sort();
+    expect(lengths, isNotEmpty);
+    expect(lengths[lengths.length ~/ 2], lessThan(55));
+  });
+
+  test('links inside a district rarely cross each other', () {
+    // 649 crossings under the sunflower; about 150 as a tree. Each crossing is
+    // a place where a reader following one road can take the wrong one.
+    final Territory t = _territory();
+    final Chart chart = Cartography.chart(t);
+    final List<Link> inside = <Link>[
+      for (final Link l in t.links)
+        if (t.places[l.from].district == t.places[l.to].district) l,
+    ];
+    int crossings = 0;
+    for (int i = 0; i < inside.length; i++) {
+      for (int j = i + 1; j < inside.length; j++) {
+        final Link a = inside[i];
+        final Link b = inside[j];
+        if (t.places[a.from].district != t.places[b.from].district) continue;
+        if (_crosses(
+          chart.at(a.from),
+          chart.at(a.to),
+          chart.at(b.from),
+          chart.at(b.to),
+        )) {
+          crossings++;
+        }
+      }
+    }
+    expect(crossings, lessThan(250));
+  });
+
+  test('districts that share links are drawn near each other', () {
+    // Packed by size alone, algebra landed wherever it fitted and its links to
+    // arithmetic ran across the map: 35,000 world units of road between
+    // districts in all. Pulled by their links, about 20,000.
+    final Territory t = _territory();
+    final Chart chart = Cartography.chart(t);
+    double across = 0;
+    for (final Link l in t.links) {
+      if (t.places[l.from].district == t.places[l.to].district) continue;
+      across += (chart.at(l.from) - chart.at(l.to)).distance;
+    }
+    expect(across, lessThan(27000));
+  });
+
+  test('no two places in a district are drawn on top of each other', () {
+    final Territory t = _territory();
+    final Chart chart = Cartography.chart(t);
+    for (final District d in t.districts) {
+      for (int i = 0; i < d.places.length; i++) {
+        for (int j = i + 1; j < d.places.length; j++) {
+          final double apart =
+              (chart.at(d.places[i]) - chart.at(d.places[j])).distance;
+          expect(
+            apart,
+            greaterThan(30),
+            reason:
+                '${t.places[d.places[i]].id} and ${t.places[d.places[j]].id}',
+          );
+        }
+      }
+    }
+  });
+
+  test('the world is not much larger than the sunflower drew it', () {
+    // A radial tree is famously wasteful of area, and the first version of
+    // this one drew the world three times the size. Chains curl, rings are
+    // equal-area, and the pack stays compact; about 1.15x.
+    final Chart chart = Cartography.chart(_territory());
+    expect(
+      chart.bounds.width * chart.bounds.height,
+      lessThan(1612 * 2630 * 1.3),
+    );
+  });
+
+  test("the reader's own topics are one district of their own, named", () {
+    // ADR-0090: a topic the reader named is a concept like any other, so it
+    // joins the map through the same door - and lands where no curator's
+    // district is, under the one name on the map a curator did not write.
+    final ({List<Object?> concepts, List<Object?> edges, List<Object?> exams})
+    bundle = _shipped();
+    final Territory t = Territory.from(
+      concepts: <Object?>[
+        ...bundle.concepts,
+        <String, Object?>{'id': 'yours/topics/venn-k1', 'title': 'Venn'},
+        <String, Object?>{'id': 'yours/topics/sets-k2', 'title': 'Sets'},
+      ],
+      edges: bundle.edges,
+      exams: bundle.exams,
+    );
+    final District own = t.districts.firstWhere(
+      (District d) => d.key == ownDistrict,
+    );
+    expect(own.places, hasLength(2));
+    expect(own.name, 'Your own topics');
+    expect(t.regions.map((Region r) => r.key), contains('yours'));
+    final Chart chart = Cartography.chart(t);
+    for (final int i in own.places) {
+      expect(chart.x[i].isFinite && chart.y[i].isFinite, isTrue);
+    }
+  });
+
   test('depth grows outward from the middle of a district', () {
     // The single fact the picture claims and the only one a reader has to
     // learn: the centre of a cluster is where you start. If the sort ever comes
@@ -286,6 +406,59 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(tester.takeException(), isNull);
     expect(find.byType(Atlas), findsOneWidget);
+  });
+
+  testWidgets('no name is drawn across a star the reader knows', (
+    WidgetTester tester,
+  ) async {
+    // ADR-0091. Packing districts by their links put lit places close enough
+    // that a name laid below one ran through the next - "Factors and
+    // multiples" straight through Integers, which then lost its own name. The
+    // camera caught it once, at one zoom; this holds at every one it is asked.
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final Territory t = _territory();
+    await tester.pumpWidget(_mount(Palette.light, Atlas(view: _view(t))));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+
+    final TerrainPainter painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((CustomPaint c) => c.painter)
+        .whereType<TerrainPainter>()
+        .first;
+
+    // Closer, onto the lit knot, at each zoom where places are named - the
+    // notable ones from 0.62, every one from 1.6. The camera is the screen's
+    // own notifier; moving it is what a pinch does.
+    final ValueNotifier<MapCamera> camera =
+        painter.camera as ValueNotifier<MapCamera>;
+    final int first = painter.placed
+        .firstWhere(
+          (({int place, Offset at, double r}) p) =>
+              painter.data.heat[p.place] != Temperature.unlit.index,
+        )
+        .place;
+    int placeNames = 0;
+    for (final double zoom in <double>[0.8, 1.2, 1.7, 2.4]) {
+      camera.value = camera.value.copyWith(
+        origin: Offset(painter.chart.x[first], painter.chart.y[first]),
+        zoom: zoom,
+      );
+      await tester.pump();
+      _noNameCrossesALitPlace(painter);
+      placeNames += painter.named
+          .where((({int key, Rect box}) n) => n.key >= 0)
+          .length;
+    }
+    expect(
+      placeNames,
+      greaterThan(0),
+      reason: 'places were named, so the check had something to check',
+    );
   });
 
   testWidgets('a star opens a callout, and the callout is a way in', (
@@ -487,6 +660,25 @@ void main() {
 
 /// The chrome a destination is drawn inside, plus the one thing `WidgetsApp`
 /// would have supplied and a bare `pumpWidget` does not.
+/// The rule, checked against whatever the painter laid on its last frame.
+void _noNameCrossesALitPlace(TerrainPainter painter) {
+  final List<({int place, Offset at, double r})> known = painter.placed
+      .where(
+        (({int place, Offset at, double r}) p) =>
+            painter.data.heat[p.place] != Temperature.unlit.index,
+      )
+      .toList();
+  for (final ({int key, Rect box}) name in painter.named) {
+    for (final ({int place, Offset at, double r}) pin in known) {
+      expect(
+        name.box.overlaps(Rect.fromCircle(center: pin.at, radius: pin.r)),
+        isFalse,
+        reason: 'name ${name.key} crosses lit place ${pin.place}',
+      );
+    }
+  }
+}
+
 Widget _mount(Palette palette, Widget screen) => Directionality(
   textDirection: TextDirection.ltr,
   child: Chrome(
@@ -545,4 +737,14 @@ CoreView _view(Territory t) {
 String _title(String id) {
   final String last = id.split('/').last.replaceAll('-', ' ');
   return last.isEmpty ? id : last[0].toUpperCase() + last.substring(1);
+}
+
+/// Whether two segments cross at a point inside both. Segments that share an
+/// end - two roads out of one town - do not cross.
+bool _crosses(Offset a, Offset b, Offset c, Offset d) {
+  if (a == c || a == d || b == c || b == d) return false;
+  double side(Offset p, Offset q, Offset r) =>
+      (q.dx - p.dx) * (r.dy - p.dy) - (q.dy - p.dy) * (r.dx - p.dx);
+  return (side(a, b, c) > 0) != (side(a, b, d) > 0) &&
+      (side(c, d, a) > 0) != (side(c, d, b) > 0);
 }

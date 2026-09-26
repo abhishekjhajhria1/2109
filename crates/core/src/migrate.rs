@@ -232,7 +232,17 @@ pub const STEPS: &[Step] = &[
         to: 11,
         change: Change::Widens,
         apply: nothing,
-        reason: "ConnectorAllowed, the per-connector grant for an AI app the                  reader connected reading what they studied or what they wrote                  (ADR-0089)",
+        reason: "ConnectorAllowed, the per-connector grant for an AI app the \
+                 reader connected reading what they studied or what they wrote \
+                 (ADR-0089)",
+    },
+    Step {
+        from: 11,
+        to: 12,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "ConceptDeclared, a concept the reader named for themselves so \
+                 their own cards have somewhere to live (ADR-0090)",
     },
 ];
 

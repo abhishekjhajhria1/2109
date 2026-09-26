@@ -198,8 +198,11 @@ void main() {
                 onOpenMap: () {},
                 onReview: () {},
                 // Fixed, or the eyebrow's date makes a golden that fails
-                // every morning.
-                now: DateTime(2026, 9, 10),
+                // every morning - and **the fixture's own day**, 2 Sep 2026:
+                // the season beside the date is the core's answer for that
+                // instant, and any other day would photograph a label that was
+                // never true (ADR-0092).
+                now: DateTime(2026, 9, 2),
               ),
             ),
           );
@@ -271,7 +274,8 @@ void main() {
             view: view,
             onOpenMap: () {},
             onReview: () {},
-            now: DateTime(2026, 9, 10),
+            // Day one's own instant, 4 Sep 2025, for the season (ADR-0092).
+            now: DateTime(2025, 9, 4),
           ),
         ),
       );
@@ -795,7 +799,8 @@ void main() {
             view: two,
             onOpenMap: () {},
             onReview: () {},
-            now: DateTime(2026, 9, 10),
+            // The week-in fixture's own day, for the season (ADR-0092).
+            now: DateTime(2026, 9, 2),
           ),
         ),
         drive: (WidgetTester t) async {

@@ -49,6 +49,16 @@ use crate::syllabus::{SyllabusSet, Weight};
 use crate::time::Now;
 use std::collections::BTreeMap;
 
+/// The most concepts one save is filed against (ADR-0090).
+///
+/// Enough for a page genuinely about a cluster of ideas - a chapter on
+/// probability names conditional probability, Bayes, independence and a few
+/// more - and few enough that one long article cannot light a constellation.
+const SPOKEN_OF: usize = 6;
+
+/// How much of a note's opening a source row carries, in characters.
+const NOTE_OPENING: usize = 90;
+
 /// How many failures make a card worth diagnosing rather than just repeating.
 ///
 /// Matches the disclosure ladder's rung 6, so the feature is offered at exactly
@@ -134,10 +144,19 @@ pub struct Session {
     /// projections would have seen history out of order, so they are rebuilt.
     /// `None` until anything has been folded. See ADR-0067.
     folded_through: Option<(crate::time::Timestamp, u8, crate::ids::OpId)>,
+    /// The graph every query reads: the curated one, plus the concepts this
+    /// reader named for themselves (ADR-0090). Rebuilt from [`Self::curated`]
+    /// and the `yours` projection whenever either changes, never edited.
     graph: ConceptGraph,
+    /// The graph exactly as content shipped it.
+    curated: ConceptGraph,
     deck: CardDeck,
     syllabus: SyllabusSet,
+    /// What every concept is called, including the reader's own. Rebuilt the
+    /// same way as [`Self::graph`].
     lexicon: Lexicon,
+    /// The lexicon exactly as content shipped it.
+    curated_lexicon: Lexicon,
     prose: Prose,
     studying: Vec<ExamId>,
 }
@@ -160,9 +179,12 @@ impl Session {
             // empty graph, constructed here.
             #[allow(clippy::expect_used)]
             graph: ConceptGraph::builder().build().expect("an empty graph is acyclic"),
+            #[allow(clippy::expect_used)]
+            curated: ConceptGraph::builder().build().expect("an empty graph is acyclic"),
             deck: CardDeck::new(),
             syllabus: SyllabusSet::new(),
             lexicon: Lexicon::new(),
+            curated_lexicon: Lexicon::new(),
             prose: Prose::new(),
             studying: Vec::new(),
         }
@@ -173,7 +195,8 @@ impl Session {
     /// Content, not user data - it arrives with the app rather than through the
     /// log. Replacing it is how a syllabus update reaches an existing user.
     pub fn with_graph(mut self, graph: ConceptGraph) -> Self {
-        self.graph = graph;
+        self.curated = graph;
+        self.merge_own();
         self
     }
 
@@ -199,7 +222,8 @@ impl Session {
     /// every concept falls back to a readable form of its own id and nothing
     /// matches in prose. See [`crate::lexicon`] and ADR-0026.
     pub fn with_lexicon(mut self, lexicon: Lexicon) -> Self {
-        self.lexicon = lexicon;
+        self.curated_lexicon = lexicon;
+        self.merge_own();
         self
     }
 
@@ -371,11 +395,15 @@ impl Session {
             return;
         }
 
+        let named = arriving.iter().any(|op| matches!(op.kind, OpKind::ConceptDeclared { .. }));
         for op in &arriving {
             self.projections.apply(op);
         }
         if let Some(last) = arriving.last() {
             self.folded_through = Some((last.at, last.kind.fold_rank(), last.id.clone()));
+        }
+        if named {
+            self.merge_own();
         }
     }
 
@@ -398,6 +426,7 @@ impl Session {
 
         self.projections = rebuilt;
         self.folded_through = through;
+        self.merge_own();
     }
 
     // ---- getting the log out and back in ----
@@ -516,7 +545,8 @@ impl Session {
     /// temperatures stay exactly as they were. New concepts simply begin unlit,
     /// which is the truth about them.
     pub fn set_graph(&mut self, graph: ConceptGraph) {
-        self.graph = graph;
+        self.curated = graph;
+        self.merge_own();
     }
 
     /// The same, for the syllabus set.
@@ -541,6 +571,34 @@ impl Session {
 
     /// Replaces what concepts are called, as a syllabus update would.
     pub fn set_lexicon(&mut self, lexicon: Lexicon) {
+        self.curated_lexicon = lexicon;
+        self.merge_own();
+    }
+
+    /// Puts the reader's own concepts beside the curated ones (ADR-0090).
+    ///
+    /// Into the graph as concepts standing alone - anything they stand on is an
+    /// `EdgeAsserted`, which [`Knowledge`] already folds - and into the lexicon
+    /// under the title the reader gave them, so their own topic is found in
+    /// their own notes the same way *Bayes' theorem* is.
+    ///
+    /// Rebuilt whole from the two content copies rather than patched, so a
+    /// rename leaves no trace of the old title and a content reload cannot
+    /// drop what the reader added.
+    fn merge_own(&mut self) {
+        let yours = &self.projections.yours;
+        if yours.is_empty() {
+            // Nearly every reader, and every load before they name anything:
+            // copies, not rebuilds.
+            self.graph = self.curated.clone();
+            self.lexicon = self.curated_lexicon.clone();
+            return;
+        }
+        self.graph = self.curated.with_concepts(yours.all().map(|(concept, _)| concept));
+        let mut lexicon = self.curated_lexicon.clone();
+        for (concept, declared) in yours.all() {
+            lexicon.insert(concept.clone(), declared.title.clone());
+        }
         self.lexicon = lexicon;
     }
 
@@ -1029,16 +1087,50 @@ impl Session {
     /// wait. Questions about concepts already met still arrive - those are
     /// closer to review than to intake, and holding them back would slow the
     /// very consolidation the pause exists to make room for. ADR-0056.
+    ///
+    /// # The reader's own cards come first
+    ///
+    /// A card somebody wrote - by hand, or drafted by their own AI and kept -
+    /// is in the log from the moment it is made, but it has never been
+    /// answered, so it has no memory state and [`Knowledge::due`] cannot see
+    /// it. Until ADR-0090 it could not see it here either, because this drew
+    /// only from the curated deck: **a card a reader wrote was written and
+    /// never asked.** They go first now, oldest id first, ahead of anything
+    /// curated - they are the one new material somebody chose - and they are
+    /// not held back by the weekly pacing, for the same reason. The backlog
+    /// ration still applies to them: a card you wrote does not jump a queue of
+    /// things you are about to lose.
     fn fresh(&self, waiting: usize, now: Now) -> Vec<(CardId, DeckCard)> {
         let room = NEW_CARD_CEILING.saturating_sub(waiting).min(NEW_CARDS_AT_ONCE);
-        if room == 0 || self.deck.is_empty() {
+        if room == 0 {
             return Vec::new();
         }
 
         let knowledge = self.knowledge();
+        let mut chosen: Vec<(CardId, DeckCard)> = knowledge
+            .unasked()
+            .into_iter()
+            .take(room)
+            .map(|(card, state)| {
+                (
+                    card.clone(),
+                    DeckCard {
+                        concept: state.concept.clone(),
+                        prompt: state.prompt.clone(),
+                        answer: state.answer.clone(),
+                    },
+                )
+            })
+            .collect();
+        let room = room - chosen.len();
+        if room == 0 || self.deck.is_empty() {
+            return chosen;
+        }
+
         let order = self.learning_rank();
         let unplaced = order.len();
         let paced = self.pacing(now).is_some();
+        let scope = self.scope();
 
         let mut candidates: Vec<(bool, usize, &CardId, &DeckCard)> = self
             .deck
@@ -1050,6 +1142,16 @@ impl Session {
                 (!met, rank, card, entry)
             })
             .filter(|(unmet, ..)| !(paced && *unmet))
+            // **Nothing is introduced from a path nobody chose** (ADR-0093).
+            // The deck is everything loaded - the seed every phone carries
+            // and each followed path's bundle - and ranking all of it put
+            // `quant/...` ahead of `tech/...` for every reader on every path.
+            // A concept the reader has already met stays askable wherever it
+            // lives: that question is a review, not an introduction. Before
+            // any path is chosen there is nothing to be off, so all of it is.
+            .filter(|(unmet, _, _, entry)| {
+                !*unmet || scope.is_empty() || scope.contains_key(&entry.concept)
+            })
             .collect();
 
         // Met-first, then learning order, then id. Every key is total, so the
@@ -1057,11 +1159,13 @@ impl Session {
         // which is invariant I-2 and I-9 in one sort.
         candidates.sort_unstable_by(|a, b| (a.0, a.1, a.2).cmp(&(b.0, b.1, b.2)));
 
-        candidates
-            .into_iter()
-            .take(room)
-            .map(|(_, _, card, entry)| (card.clone(), entry.clone()))
-            .collect()
+        chosen.extend(
+            candidates
+                .into_iter()
+                .take(room)
+                .map(|(_, _, card, entry)| (card.clone(), entry.clone())),
+        );
+        chosen
     }
 
     /// Every concept's position in the curated learning order.
@@ -1743,6 +1847,43 @@ impl Session {
         self.projections.meter.within(purpose, now, allowance)
     }
 
+    /// How much of what the chosen paths cover could be recalled right now,
+    /// 0 to 1 - the moon on Today (ADR-0092).
+    ///
+    /// The mean probability of recall across the whole scope, weighted by
+    /// exam weight for the reason [`Outlook::covered`] is: an exam does not
+    /// test its topics equally, and an unweighted share is wrong in the
+    /// reassuring direction. It is the outlook's own sum asked at `now`
+    /// rather than on the day, so it needs no exam date - a roadmap with no
+    /// sitting still has a moon.
+    ///
+    /// **Only what the forgetting curve can speak for counts.** A concept
+    /// adds its recall once a card about it has been answered, and nothing
+    /// before that ([`Knowledge::recalled`]). A page saved about it is
+    /// exposure; the reader cannot yet be said to recall any of it, and a
+    /// moon that waxed because somebody kept a link would be a moon that lies.
+    ///
+    /// Moves on both sides of the clock: a review raises it, and every hour
+    /// without one lowers it, because that is what memory does. Nothing about
+    /// it is consecutive, so there is nothing in it to break.
+    ///
+    /// `None` with nothing in scope - a moon over no path is about nothing.
+    pub fn within_recall(&self, now: Now) -> Option<f64> {
+        let scope = self.scope();
+        let knowledge = self.knowledge();
+        let mut total = 0.0;
+        let mut recalled = 0.0;
+        for (concept, weight) in &scope {
+            let factor = weight.factor();
+            total += factor;
+            recalled += factor * knowledge.recalled(concept, now).unwrap_or(0.0);
+        }
+        if total <= 0.0 {
+            return None;
+        }
+        Some((recalled / total).clamp(0.0, 1.0))
+    }
+
     /// What the exam looks like from here.
     ///
     /// # It projects decay, and refuses to predict behaviour
@@ -1800,17 +1941,23 @@ impl Session {
             let factor = weight.factor();
             outlook.weight_total += factor;
 
-            let temperature = knowledge.temperature(concept, now);
-            if temperature == Temperature::Unlit {
-                outlook.untouched += 1;
-                continue;
-            }
-
-            // `recall` is the mean retrievability of the concept's reviewed
+            // `recalled` is the mean retrievability of the concept's answered
             // cards, so asking it at the exam date is the decay curve run
             // forward with no reviews in between - exactly the floor.
-            let held_now = knowledge.recall(concept, now);
-            let held_then = knowledge.recall(concept, then);
+            //
+            // **Nothing answered is nothing held** (ADR-0092). This read
+            // `recall`, which answers 1.0 for a concept with no answered card:
+            // a page saved about a concept, or its Workings opened, counted as
+            // held today *and on the day*, for ever. Harmless while the only
+            // such touch was opening Workings; since saves are filed against
+            // the syllabus (ADR-0090) it would have told a reader who kept
+            // three pages that they hold six things.
+            let (Some(held_now), Some(held_then)) =
+                (knowledge.recalled(concept, now), knowledge.recalled(concept, then))
+            else {
+                outlook.untouched += 1;
+                continue;
+            };
             outlook.weight_holding += factor * held_then;
 
             if held_now >= HOLDING {
@@ -2011,6 +2158,109 @@ impl Session {
         arrival
     }
 
+    // ---- what speaks of what (ADR-0090) ------------------------------------
+
+    /// The concepts a stretch of text speaks of, strongest first, at most
+    /// [`SPOKEN_OF`].
+    ///
+    /// What a save is filed against. Strongest by total matched words, then by
+    /// which was named first, then by id - the same order [`Session::arrival`]
+    /// picks a screenshot's subject by, so a page and a photograph of it are
+    /// filed the same way. Exact names only: a near miss is a suggestion for
+    /// the bundle and never a match (ADR-0031).
+    ///
+    /// **Capped, and on purpose.** A long article names dozens of things in
+    /// passing, and filing it against every one of them would light a
+    /// constellation from a single save - a map that says you have met forty
+    /// ideas because you kept one page is a map that lies.
+    pub fn spoken_of(&self, text: &str) -> Vec<ConceptId> {
+        let mut weight: BTreeMap<ConceptId, (usize, usize)> = BTreeMap::new();
+        for mention in self.lexicon.scan(text) {
+            let seen = weight.entry(mention.concept).or_insert((0, mention.start));
+            seen.0 += mention.words;
+            seen.1 = seen.1.min(mention.start);
+        }
+        let mut ranked: Vec<(ConceptId, (usize, usize))> = weight.into_iter().collect();
+        ranked.sort_by(|a, b| {
+            b.1 .0.cmp(&a.1 .0).then_with(|| a.1 .1.cmp(&b.1 .1)).then_with(|| a.0.cmp(&b.0))
+        });
+        ranked.into_iter().take(SPOKEN_OF).map(|(concept, _)| concept).collect()
+    }
+
+    /// Everything the reader kept or wrote that speaks of `concept`.
+    ///
+    /// Saves are what was filed against it when they were kept; notes are read
+    /// **now**, against today's names, because a note's text is in the log and
+    /// can be read again - so a note written before a bundle named the concept
+    /// is found the day the bundle arrives, and nothing had to be written to
+    /// make that true.
+    pub fn sources_of(&self, concept: &ConceptId) -> Sources {
+        let saved = self.library().about(concept).into_iter().cloned().collect();
+        let mut notes: Vec<NoteSource> = self
+            .notes()
+            .pages()
+            .into_iter()
+            .filter(|page| self.names_in_note(page).contains(concept))
+            .map(|page| NoteSource {
+                note: page.note.clone(),
+                title: page.title.clone(),
+                opening: page.opening(NOTE_OPENING),
+                edited: page.edited,
+            })
+            .collect();
+        notes.sort_by(|a, b| b.edited.cmp(&a.edited).then_with(|| a.note.cmp(&b.note)));
+        Sources { saved, notes }
+    }
+
+    /// How many saves and notes speak of each concept any of them speaks of.
+    ///
+    /// One pass for the whole map, so the Atlas can mark every place that has
+    /// something of the reader's behind it without asking once per place.
+    pub fn source_counts(&self) -> BTreeMap<ConceptId, SourceCount> {
+        let mut counts: BTreeMap<ConceptId, SourceCount> = BTreeMap::new();
+        for (concept, n) in self.library().about_counts() {
+            counts.entry(concept.clone()).or_default().saved = n;
+        }
+        for page in self.notes().pages() {
+            for concept in self.names_in_note(page) {
+                counts.entry(concept).or_default().notes += 1;
+            }
+        }
+        counts
+    }
+
+    /// The concepts one note names, in id order - its title and its text.
+    pub fn concepts_in_note(&self, note: &crate::ids::NoteId) -> Vec<ConceptId> {
+        self.notes().page(note).map(|page| self.names_in_note(page)).unwrap_or_default()
+    }
+
+    fn names_in_note(&self, page: &Page) -> Vec<ConceptId> {
+        let mut text = page.title.clone().unwrap_or_default();
+        text.push('\n');
+        text.push_str(&page.plain());
+        let mut named = self.lexicon.concepts_in(&text);
+        named.sort();
+        named.dedup();
+        named
+    }
+
+    /// The concepts this reader named for themselves, oldest first.
+    pub fn yours(&self) -> Vec<(ConceptId, crate::projection::Declared)> {
+        let mut all: Vec<(ConceptId, crate::projection::Declared)> = self
+            .projections
+            .yours
+            .all()
+            .map(|(concept, declared)| (concept.clone(), declared.clone()))
+            .collect();
+        all.sort_by(|a, b| a.1.since.cmp(&b.1.since).then_with(|| a.0.cmp(&b.0)));
+        all
+    }
+
+    /// Whether this is a concept anything here knows: shipped or declared.
+    pub fn knows(&self, concept: &ConceptId) -> bool {
+        self.graph.contains(concept)
+    }
+
     // ---- finding things again ----------------------------------------------
 
     /// Search everything the reader has saved, written or marked.
@@ -2209,6 +2459,37 @@ pub struct Alias {
     pub why: Why,
 }
 
+/// Everything the reader kept or wrote that speaks of one concept (ADR-0090).
+#[derive(Clone, Default, PartialEq, Debug)]
+pub struct Sources {
+    /// Saves filed against the concept, newest first.
+    pub saved: Vec<crate::projection::Item>,
+    /// Notes whose title or text names it, most recently edited first.
+    pub notes: Vec<NoteSource>,
+}
+
+/// One note that speaks of a concept.
+#[derive(Clone, PartialEq, Debug)]
+pub struct NoteSource {
+    /// Which note.
+    pub note: crate::ids::NoteId,
+    /// Its title, if it has one.
+    pub title: Option<String>,
+    /// Its first words, for a row with no title.
+    pub opening: Option<String>,
+    /// When it last changed.
+    pub edited: crate::time::Timestamp,
+}
+
+/// How much of the reader's own material stands behind one concept.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub struct SourceCount {
+    /// Saves filed against it.
+    pub saved: usize,
+    /// Notes that name it.
+    pub notes: usize,
+}
+
 /// What a captured screenshot or photograph is, for this reader.
 ///
 /// Facts only, and every one of them traceable to something already in the log:
@@ -2327,7 +2608,8 @@ pub struct Outlook {
     pub at_risk: usize,
     /// Already below the line today.
     pub cold: usize,
-    /// In scope and never started.
+    /// In scope with nothing answered yet: never started, or only seen - a
+    /// page saved about it, its Workings read. Nothing the curve can speak for.
     pub untouched: usize,
     /// Exam weight of everything at risk, so a surface can say whether what is
     /// slipping is the part that matters.
@@ -4171,6 +4453,82 @@ mod tests {
         assert_eq!(outlook.at_risk, 0, "nothing is at risk from an exam already sat");
     }
 
+    // ---- The moon (ADR-0092) ------------------------------------------------
+
+    #[test]
+    fn the_moon_is_new_before_anything_is_answered_and_absent_with_no_path() {
+        assert_eq!(Fixture::new().session.within_recall(now(0)), Some(0.0));
+        let nowhere = Session::new().with_graph(graph()).with_syllabus(syllabus());
+        assert_eq!(nowhere.within_recall(now(0)), None, "no path, no moon");
+    }
+
+    #[test]
+    fn a_saved_page_or_an_opened_page_does_not_light_the_moon() {
+        // `Knowledge::recall` answers 1.0 for a concept with nothing answered,
+        // which is right for "is it slipping" and exactly wrong here: this
+        // reader saved a page on ratio and read the Workings for fractions,
+        // and cannot yet be said to recall either.
+        let session = Fixture::new()
+            .on(
+                0,
+                OpKind::ConceptTouched {
+                    concept: c("ratio"),
+                    depth: TouchDepth::Seen,
+                    via: TouchSource::Capture { capture: CaptureId::new("cap-1") },
+                },
+            )
+            .on(
+                0,
+                OpKind::ConceptTouched {
+                    concept: c("fractions"),
+                    depth: TouchDepth::Seen,
+                    via: TouchSource::Workings,
+                },
+            )
+            .session;
+        assert_eq!(session.within_recall(now(0)), Some(0.0));
+    }
+
+    #[test]
+    fn a_saved_page_is_not_held_now_or_on_the_day() {
+        // The same flaw in the outlook, where it was a sentence: "you hold 1
+        // thing now, 1 on the day" for a reader who had only kept a link.
+        let session = Fixture::new()
+            .on(0, goal("gmat", 200))
+            .on(
+                1,
+                OpKind::ConceptTouched {
+                    concept: c("ratio"),
+                    depth: TouchDepth::Seen,
+                    via: TouchSource::Capture { capture: CaptureId::new("cap-1") },
+                },
+            )
+            .session;
+        let outlook = session.outlook(now(2));
+        assert_eq!((outlook.holding, outlook.at_risk), (0, 0));
+        assert_eq!(outlook.untouched, 3, "seen is not held");
+        assert_eq!(outlook.covered(), 0.0);
+        assert!(outlook.curve.iter().all(|(_, held)| *held == 0), "{:?}", outlook.curve);
+    }
+
+    #[test]
+    fn the_moon_waxes_with_an_answer_wanes_with_time_and_weighs_by_the_exam() {
+        let session = Fixture::new()
+            .on(1, card("card-1", "ratio"))
+            .on(1, review("card-1", Grade::Good))
+            .session;
+
+        // Answered just now, so ratio counts nearly whole - and ratio is Core
+        // (8) out of Core + Core + Common (20), not one concept in three.
+        let fresh = session.within_recall(now(1)).expect("a path");
+        assert!((fresh - 8.0 / 20.0).abs() < 0.01, "weighted by the exam: {fresh}");
+
+        // Nothing studied for two months: the same answer has faded.
+        let later = session.within_recall(now(60)).expect("a path");
+        assert!(later < fresh, "memory decays and the moon with it: {later} < {fresh}");
+        assert!(later > 0.0, "faded, not gone");
+    }
+
     #[test]
     fn the_queue_is_left_alone_when_there_is_no_exam_to_value_it_against() {
         // Reordering somebody's queue by a horizon they never named would be
@@ -4314,5 +4672,224 @@ mod tests {
             (recall - 0.652_932_796_379_620_8).abs() < 1e-15,
             "parity fixture moved: {recall:.17}. If this was deliberate, update              the expected value in extension/test/smoke.cjs in the same change."
         );
+    }
+
+    // ---- What the reader adds, and what speaks of what (ADR-0090) -----------
+
+    fn declared(concept: &str, title: &str) -> OpKind {
+        OpKind::ConceptDeclared { concept: c(concept), title: title.into() }
+    }
+
+    fn deck_of(ids: &[(&str, &str)]) -> crate::deck::CardDeck {
+        let mut deck = crate::deck::CardDeck::new();
+        for (id, concept) in ids {
+            deck.insert(
+                CardId::new(*id),
+                crate::deck::DeckCard {
+                    concept: c(concept),
+                    prompt: "q".into(),
+                    answer: "a".into(),
+                },
+            );
+        }
+        deck
+    }
+
+    #[test]
+    fn a_card_the_reader_wrote_is_asked() {
+        // The defect this fixes: a `CardCreated` with no review has no memory
+        // state, so `Knowledge::due` skipped it, and the fresh-card path drew
+        // only from the curated deck. A card somebody wrote was written and
+        // never asked, forever, with every test green.
+        let fixture = Fixture::new().on(0, card("mine-1", "ratio"));
+        let queue = fixture.session.due_cards(now(0));
+        assert_eq!(queue.len(), 1, "{queue:?}");
+        assert_eq!(queue[0].card, CardId::new("mine-1"));
+        assert!(queue[0].is_new);
+        assert_eq!(fixture.session.agenda(now(0)).due.len(), 1, "and Today counts it");
+    }
+
+    #[test]
+    fn a_card_the_reader_wrote_comes_before_curated_first_sights() {
+        let mut fixture = Fixture::new().on(0, card("mine-1", "speed"));
+        fixture.session.set_deck(deck_of(&[("k-fractions", "fractions")]));
+        let queue = fixture.session.due_cards(now(0));
+        let order: Vec<&str> = queue.iter().map(|d| d.card.as_str()).collect();
+        assert_eq!(order, vec!["mine-1", "k-fractions"]);
+    }
+
+    // ---- New questions come from the paths followed (ADR-0093) -------------
+
+    #[test]
+    fn a_path_is_never_introduced_to_questions_from_a_path_nobody_chose() {
+        // Found on the phone on 26 Sep 2026: a reader following Frontend was
+        // asked "Is zero even, odd, or neither?" ten times over, because the
+        // intake ranked the whole loaded deck and `quant/...` sorts before
+        // `tech/...`. Every one of the fifty paths that is not GMAT got GMAT.
+        let mut fixture = Fixture::new();
+        fixture
+            .session
+            .set_deck(deck_of(&[("k-fractions", "fractions"), ("k-elsewhere", "elsewhere")]));
+        let queue = fixture.session.due_cards(now(0));
+        let asked: Vec<&str> = queue.iter().map(|d| d.card.as_str()).collect();
+        assert_eq!(asked, vec!["k-fractions"], "gmat covers fractions, not `elsewhere`");
+    }
+
+    #[test]
+    fn something_already_met_off_the_path_is_still_asked_after_the_path() {
+        // Reading about it yesterday makes a question about it a review, not
+        // an introduction - so the rule is "never met and not on a path",
+        // not "not on a path".
+        let mut fixture = Fixture::new().on(
+            0,
+            OpKind::ConceptTouched {
+                concept: c("elsewhere"),
+                depth: TouchDepth::Seen,
+                via: TouchSource::Workings,
+            },
+        );
+        fixture
+            .session
+            .set_deck(deck_of(&[("k-fractions", "fractions"), ("k-elsewhere", "elsewhere")]));
+        let asked: Vec<String> = fixture
+            .session
+            .due_cards(now(0))
+            .into_iter()
+            .map(|d| d.card.as_str().to_owned())
+            .collect();
+        assert!(asked.contains(&"k-elsewhere".to_owned()), "{asked:?}");
+        assert!(asked.contains(&"k-fractions".to_owned()), "{asked:?}");
+    }
+
+    #[test]
+    fn with_no_path_chosen_the_whole_deck_is_still_askable() {
+        // No scope is not an empty scope: before a path exists there is
+        // nothing to be off, and refusing every question would be a blank
+        // review screen for a reader who has not decided yet.
+        let session = Session::new()
+            .with_graph(graph())
+            .with_syllabus(syllabus())
+            .with_deck(deck_of(&[("k-elsewhere", "elsewhere")]));
+        assert_eq!(session.due_cards(now(0)).len(), 1);
+    }
+
+    #[test]
+    fn a_card_the_reader_wrote_leaves_the_new_pile_once_answered() {
+        let fixture =
+            Fixture::new().on(0, card("mine-1", "ratio")).on(0, review("mine-1", Grade::Good));
+        let queue = fixture.session.due_cards(now(0));
+        assert!(queue.is_empty(), "answered today, due later: {queue:?}");
+        assert!(fixture.session.knowledge().unasked().is_empty());
+    }
+
+    #[test]
+    fn a_suspended_card_is_not_asked_even_if_never_answered() {
+        let fixture = Fixture::new()
+            .on(0, card("mine-1", "ratio"))
+            .on(0, OpKind::CardSuspended { card: CardId::new("mine-1") });
+        assert!(fixture.session.due_cards(now(0)).is_empty());
+    }
+
+    #[test]
+    fn a_declared_concept_joins_the_graph_and_the_lexicon() {
+        let fixture = Fixture::new().on(0, declared("yours/topics/venn-k1", "Three-set Venn"));
+        let session = &fixture.session;
+        let venn = c("yours/topics/venn-k1");
+        assert!(session.knows(&venn));
+        assert_eq!(session.lexicon().title(&venn), "Three-set Venn");
+        // Found in prose by the name the reader gave it, the same way a curated
+        // title is - which is what files their own notes against it.
+        assert_eq!(session.spoken_of("tonight: three-set venn, then ratios"), vec![venn]);
+    }
+
+    #[test]
+    fn a_declared_concept_survives_a_content_reload() {
+        // Content arrives with the app and is replaced wholesale on update. The
+        // reader's own concepts come from the log, so a reload must put them
+        // back beside whatever the new bundle holds.
+        let mut fixture = Fixture::new().on(0, declared("yours/topics/venn-k1", "Venn"));
+        fixture.session.set_graph(graph());
+        fixture.session.set_lexicon(Lexicon::new());
+        assert!(fixture.session.knows(&c("yours/topics/venn-k1")));
+        assert_eq!(fixture.session.lexicon().title(&c("yours/topics/venn-k1")), "Venn");
+    }
+
+    #[test]
+    fn renaming_a_declared_concept_forgets_the_old_name() {
+        let fixture = Fixture::new()
+            .on(0, declared("yours/topics/venn-k1", "Venn"))
+            .on(1, declared("yours/topics/venn-k1", "Euler diagrams"));
+        let session = &fixture.session;
+        assert_eq!(session.lexicon().title(&c("yours/topics/venn-k1")), "Euler diagrams");
+        assert!(session.spoken_of("a venn diagram").is_empty(), "the old name still matched");
+        assert_eq!(session.yours().len(), 1);
+    }
+
+    #[test]
+    fn a_declaration_outside_the_prefix_changes_nothing() {
+        let mut lexicon = Lexicon::new();
+        lexicon.insert(c("ratio"), "Ratio");
+        let fixture =
+            Fixture { session: Fixture::new().session.with_lexicon(lexicon), next: 0 }
+                .on(0, declared("ratio", "Something the curator never wrote"));
+        assert_eq!(fixture.session.lexicon().title(&c("ratio")), "Ratio");
+        assert!(fixture.session.yours().is_empty());
+    }
+
+    #[test]
+    fn a_save_filed_against_a_concept_is_found_from_it() {
+        let fixture = Fixture::new()
+            .on(
+                0,
+                OpKind::CaptureSaved {
+                    capture: CaptureId::new("cap-1"),
+                    url: "https://example.com/ratios".into(),
+                    title: "Ratios, properly".into(),
+                    kind: CaptureKind::Article,
+                    content_hash: "h".into(),
+                    words: 900,
+                    seconds: None,
+                },
+            )
+            .on(
+                0,
+                OpKind::ConceptTouched {
+                    concept: c("ratio"),
+                    depth: TouchDepth::Seen,
+                    via: TouchSource::Capture { capture: CaptureId::new("cap-1") },
+                },
+            );
+        let sources = fixture.session.sources_of(&c("ratio"));
+        assert_eq!(sources.saved.len(), 1);
+        assert_eq!(sources.saved[0].title, "Ratios, properly");
+        assert!(fixture.session.sources_of(&c("speed")).saved.is_empty());
+        assert_eq!(fixture.session.source_counts().get(&c("ratio")).map(|n| n.saved), Some(1));
+        assert_eq!(
+            fixture.session.knowledge().temperature(&c("ratio"), now(0)),
+            Temperature::Seen,
+            "saving something about a concept is exposure, which is Seen"
+        );
+    }
+
+    #[test]
+    fn spoken_of_ranks_by_weight_and_stops_at_the_cap() {
+        let mut lexicon = Lexicon::new();
+        for (id, title) in [
+            ("a", "alpha"),
+            ("b", "beta"),
+            ("g", "gamma"),
+            ("d", "delta"),
+            ("e", "epsilon"),
+            ("z", "zeta"),
+            ("h", "eta"),
+            ("t", "theta"),
+        ] {
+            lexicon.insert(c(id), title);
+        }
+        let session = Session::new().with_lexicon(lexicon);
+        let said = session.spoken_of("theta alpha beta gamma delta epsilon zeta eta theta");
+        assert_eq!(said.len(), SPOKEN_OF);
+        assert_eq!(said[0], c("t"), "named twice, so strongest: {said:?}");
+        assert_eq!(said[1], c("a"), "then whichever was named first");
     }
 }

@@ -293,3 +293,28 @@ fn the_plan_a_reader_is_given_survives_a_reload_of_the_content() {
     assert_eq!(session.scope().len(), before);
     assert!(!session.roadmap(now()).is_empty());
 }
+
+#[test]
+fn a_reader_following_frontend_is_asked_frontend_and_nothing_from_gmat() {
+    // Reproduced from the phone on 26 Sep 2026 (ADR-0093). Every phone carries
+    // the GMAT bundle as its seed; a Frontend reader also has the roadmaps
+    // bundle. The intake ranked both decks together, and `quant/...` sorts
+    // ahead of `tech/...`, so the first ten questions were GMAT arithmetic.
+    let mut session = loaded();
+    let roadmaps = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../content/roadmaps.json"
+    ))
+    .expect("content/roadmaps.json exists");
+    brain_wire::load_content(&mut session, &roadmaps).expect("the roadmaps bundle loads");
+    choose(&mut session, "frontend");
+
+    let scope = session.scope();
+    let queue = json(&brain_wire::due_cards(&session, AT).expect("a queue"));
+    let asked = queue.as_array().expect("an array");
+    assert!(!asked.is_empty(), "frontend ships cards, so something is asked");
+    for card in asked {
+        let concept = ConceptId::new(card["concept"].as_str().expect("a concept"));
+        assert!(scope.contains_key(&concept), "{concept:?} is not on the Frontend path");
+    }
+}

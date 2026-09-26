@@ -2518,6 +2518,172 @@ pub unsafe extern "C" fn brain_ai_call_made_op(
     })
 }
 
+// ---- What the reader adds (ADR-0090) ----
+
+/// Builds the op naming a concept of the reader's own. See
+/// `brain_wire::sources::concept_declared_op`.
+///
+/// # Safety
+/// `handle` must be live, and every string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_concept_declared_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    concept: *const c_char,
+    title: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let concept = borrow(concept).map(str::to_owned);
+    let title = borrow(title).map(str::to_owned);
+    answering(handle, "concept_declared_op", move |_| {
+        brain_wire::sources::concept_declared_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &concept.ok_or("concept was null or not valid UTF-8")?,
+            &title.ok_or("title was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The ops filing one save against what its text speaks of. See
+/// `brain_wire::sources::capture_touched_ops`. The text is read, never kept.
+///
+/// # Safety
+/// `handle` must be live, and every string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_capture_touched_ops(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    capture: *const c_char,
+    text: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let capture = borrow(capture).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "capture_touched_ops", move |brain| {
+        brain_wire::sources::capture_touched_ops(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &capture.ok_or("capture was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Everything the reader kept or wrote that speaks of one concept.
+///
+/// # Safety
+/// `handle` must be live; `concept` must be NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_sources_of(
+    handle: *mut Brain,
+    concept: *const c_char,
+) -> *mut c_char {
+    let concept = borrow(concept).map(str::to_owned);
+    answering(handle, "sources_of", move |brain| {
+        brain_wire::sources::sources_of(
+            &brain.session,
+            &concept.ok_or("concept was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// How many saves and notes stand behind each concept, for the map.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_source_counts(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "source_counts", |brain| {
+        brain_wire::sources::source_counts(&brain.session)
+    })
+}
+
+/// The concepts one note names.
+///
+/// # Safety
+/// `handle` must be live; `note_id` must be NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_concepts_in_note(
+    handle: *mut Brain,
+    note_id: *const c_char,
+) -> *mut c_char {
+    let note_id = borrow(note_id).map(str::to_owned);
+    answering(handle, "concepts_in_note", move |brain| {
+        brain_wire::sources::concepts_in_note(
+            &brain.session,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Every concept the reader named for themselves.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_yours(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "yours", move |brain| brain_wire::sources::yours(&brain.session, now_ms))
+}
+
+/// A call drafting cards about a concept. See `brain_wire::ai::draft_cards`.
+///
+/// `note` may be null: the drafts are then drawn from the syllabus's own
+/// explanation of the concept.
+///
+/// # Safety
+/// `handle` must be live; every non-null string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_draft_cards(
+    handle: *mut Brain,
+    concept: *const c_char,
+    note: *const c_char,
+    endpoint_json: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let concept = borrow(concept).map(str::to_owned);
+    let note = borrow(note).map(str::to_owned);
+    let endpoint = borrow(endpoint_json).map(str::to_owned);
+    answering(handle, "ai_draft_cards", move |brain| {
+        brain_wire::ai::draft_cards(
+            &brain.session,
+            &concept.ok_or("concept was null or not valid UTF-8")?,
+            note.as_deref(),
+            &endpoint.ok_or("endpoint_json was null or not valid UTF-8")?,
+            now_ms,
+        )
+    })
+}
+
+/// Reads a provider's drafted cards. See `brain_wire::ai::drafts`.
+///
+/// # Safety
+/// `handle` must be live, and every string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_drafts(
+    handle: *mut Brain,
+    concept: *const c_char,
+    dialect: *const c_char,
+    status: u16,
+    body: *const c_char,
+) -> *mut c_char {
+    let concept = borrow(concept).map(str::to_owned);
+    let dialect = borrow(dialect).map(str::to_owned);
+    let body = borrow(body).map(str::to_owned);
+    answering(handle, "ai_drafts", move |brain| {
+        brain_wire::ai::drafts(
+            &brain.session,
+            &concept.ok_or("concept was null or not valid UTF-8")?,
+            &dialect.ok_or("dialect was null or not valid UTF-8")?,
+            status,
+            &body.ok_or("body was null or not valid UTF-8")?,
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2993,6 +3159,82 @@ mod tests {
                 take(brain_studied(ffi, now)),
             );
             same("what was written", written, take(brain_written(ffi, now)));
+
+            // ADR-0090. A save filed against a concept on the phone and not in
+            // the browser is a page that lights a star on one screen only, and
+            // a reader's own card asked on one device and not the other is the
+            // defect this ADR fixed, back again through a boundary.
+            let content = r#"{"format":1,"about":"x","concepts":[
+                {"id":"prob/bayes","title":"Bayes' theorem","aliases":[]}],
+                "edges":[],"cards":[],"exams":[]}"#;
+            wasm.load_content(content).expect("loads");
+            take(brain_load_content(ffi, c(content).as_ptr())).expect("loads");
+            let declared =
+                brain_wasm::concept_declared_op("op-y", now, "yours/topics/venn-k1", "Venn")
+                    .expect("y");
+            same(
+                "a concept of the reader's own",
+                declared.clone(),
+                take(brain_concept_declared_op(
+                    ffi,
+                    c("op-y").as_ptr(),
+                    now,
+                    c("yours/topics/venn-k1").as_ptr(),
+                    c("Venn").as_ptr(),
+                )),
+            );
+            let card = brain_wasm::card_created_op(
+                "op-k",
+                now,
+                "mine-1",
+                "yours/topics/venn-k1",
+                "Where do three circles overlap?",
+                "The triple intersection.",
+            )
+            .expect("k");
+            for op in [&declared, &card] {
+                wasm.append(op).expect("appends");
+                take(brain_append(ffi, c(op).as_ptr())).expect("appends");
+            }
+            let filed = wasm
+                .capture_touched_ops("op-f", now, "cap-1", "Bayes, and then Bayes again")
+                .expect("f");
+            assert!(
+                filed.contains("prob/bayes"),
+                "nothing filed agrees about nothing: {filed}"
+            );
+            same(
+                "what a save is filed against",
+                filed.clone(),
+                take(brain_capture_touched_ops(
+                    ffi,
+                    c("op-f").as_ptr(),
+                    now,
+                    c("cap-1").as_ptr(),
+                    c("Bayes, and then Bayes again").as_ptr(),
+                )),
+            );
+            for op in serde_json::from_str::<Vec<serde_json::Value>>(&filed).expect("ops") {
+                let op = op.to_string();
+                wasm.append(&op).expect("appends");
+                take(brain_append(ffi, c(&op).as_ptr())).expect("appends");
+            }
+            same("the reader's own", wasm.yours(now).expect("y"), take(brain_yours(ffi, now)));
+            same(
+                "what speaks of a concept",
+                wasm.sources_of("prob/bayes").expect("s"),
+                take(brain_sources_of(ffi, c("prob/bayes").as_ptr())),
+            );
+            same(
+                "what stands behind each place on the map",
+                wasm.source_counts().expect("s"),
+                take(brain_source_counts(ffi)),
+            );
+            same(
+                "the queue, now holding a card the reader wrote",
+                wasm.due_cards(now).expect("d"),
+                take(brain_due_cards(ffi, now)),
+            );
 
             // The phone runs the C half of pairing and the browser the WASM half,
             // so a digit that differs between them is two screens that never

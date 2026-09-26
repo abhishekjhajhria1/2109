@@ -31,6 +31,9 @@ import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'ask.dart';
+import 'card.dart';
+import 'note.dart';
+import 'remind.dart';
 
 /// Opens [conceptId] — in the trail it was tapped from, if there is one.
 ///
@@ -475,6 +478,10 @@ class _ConceptSheetState extends State<ConceptSheet> {
   /// the syllabus rather than an effect.
   WorkingsView? _workings;
 
+  /// What the reader kept and wrote that speaks of this concept (ADR-0090).
+  /// [SourcesView.none] where there is no core, and on a concept nothing names.
+  SourcesView _sources = SourcesView.none;
+
   String? _failed;
   bool _fetched = false;
 
@@ -495,6 +502,12 @@ class _ConceptSheetState extends State<ConceptSheet> {
       if (json != null) _view = ConceptView.parse(json);
       final String? deep = answers.workings;
       if (deep != null) _workings = WorkingsView.parse(deep);
+      if (widget.read == null) {
+        final String? mine = CoreHost.maybeActOn(
+          context,
+        )?.brain?.sourcesOf(widget.conceptId);
+        if (mine != null) _sources = SourcesView.parse(mine);
+      }
     } on Object catch (e) {
       _failed = '$e';
     }
@@ -569,6 +582,51 @@ class _ConceptSheetState extends State<ConceptSheet> {
           subject: v.concept,
           offer: 'Explain this to me',
         ),
+        // **Turning it into something to practise** (ADR-0090). The reader's
+        // own question about the thing in front of them, which joins their
+        // reviews ahead of anything new from the syllabus.
+        Ledger(
+          children: [
+            AppRow(
+              flat: true,
+              chevron: false,
+              title: 'Make a card about this',
+              subtitle: v.cards > 0
+                  ? 'Your own question, beside the ${v.cards} here'
+                  : 'Your own question, asked in your reviews',
+              onTap: () => showCardMaker(context, concept: v.concept),
+            ),
+          ],
+        ),
+        // **What of the reader's own speaks of this** - pages saved about it
+        // and notes that name it. The syllabus says what the idea is; this
+        // says where the reader has already met it. Absent, never empty.
+        if (!_sources.isEmpty) ...[
+          const SizedBox(height: 26),
+          const _Label('What you kept and wrote'),
+          Ledger(
+            children: [
+              for (final SavedSource saved in _sources.saved)
+                AppRow(
+                  flat: true,
+                  title: saved.name,
+                  subtitle: _savedLine(saved),
+                  onTap: () => showRemind(
+                    context,
+                    capture: saved.capture,
+                    title: saved.name,
+                  ),
+                ),
+              for (final WrittenSource note in _sources.notes)
+                AppRow(
+                  flat: true,
+                  title: note.name,
+                  subtitle: 'Your note',
+                  onTap: () => showNote(context, note.note),
+                ),
+            ],
+          ),
+        ],
         if (v.builtOn.isNotEmpty) ...[
           const SizedBox(height: 26),
           const _Label('Built on'),
@@ -632,6 +690,18 @@ class _ConceptSheetState extends State<ConceptSheet> {
     if (v.cards > 0)
       Figure(value: '${v.cards}', label: v.due > 0 ? '${v.due} due' : 'cards'),
   ];
+
+  /// A saved page's second line: what kind of thing, and where from.
+  static String _savedLine(SavedSource saved) {
+    final String host = Uri.tryParse(saved.url)?.host ?? '';
+    final String kind = switch (saved.kind) {
+      'video' => 'Saved video',
+      'pdf' => 'Saved PDF',
+      'screenshot' => 'Saved screenshot',
+      _ => 'Saved page',
+    };
+    return host.isEmpty ? kind : '$kind · $host';
+  }
 
   /// Days as a reader would say them. The number is the core's; only the word
   /// around it is composed, the same latitude the minutes on Today take.

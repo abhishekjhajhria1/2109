@@ -1094,6 +1094,15 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
       recall[at] = node.recall;
     }
 
+    // What the reader has saved or written about, per place (ADR-0090) -
+    // the core's count, drawn as a mark, never as a number on the map.
+    final Uint8List mine = Uint8List(t.places.length);
+    for (final MapEntry<String, SourceCount> e
+        in widget.view.sources.entries) {
+      final int? at = t.indexOf[e.key];
+      if (at != null && e.value.total > 0) mine[at] = 1;
+    }
+
     final LensData data = LensData(
       territory: t,
       heat: heat,
@@ -1102,6 +1111,7 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
       selected: _selected,
       palette: p,
       labels: _labels!,
+      mine: mine,
     );
 
     if (_lens == Lens.terrain) {

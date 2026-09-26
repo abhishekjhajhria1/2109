@@ -255,6 +255,23 @@ pub enum OpKind {
         /// Which relationship is being retracted.
         kind: EdgeKind,
     },
+    /// The reader named a concept of their own (ADR-0090).
+    ///
+    /// Something they are studying that no syllabus holds - a coaching class's
+    /// chapter, a topic from a book - so the cards they write about it have
+    /// somewhere to live. **Only under [`OWN_CONCEPTS`]**: a declaration of any
+    /// other id is ignored by every projection, because a reader renaming a
+    /// curated concept would be editing content through their log, and content
+    /// is loaded, never logged (ADR-0021).
+    ///
+    /// Declaring an id again renames it; the last declaration wins, and the
+    /// first is kept forever like everything else.
+    ConceptDeclared {
+        /// The new concept, minted at the edge under [`OWN_CONCEPTS`].
+        concept: ConceptId,
+        /// What the reader called it.
+        title: String,
+    },
 
     // ---- Learning ----
     /// A review item was created.
@@ -638,7 +655,8 @@ impl OpKind {
 
             OpKind::ConceptTouched { .. }
             | OpKind::EdgeAsserted { .. }
-            | OpKind::EdgeRetracted { .. } => Category::Knowledge,
+            | OpKind::EdgeRetracted { .. }
+            | OpKind::ConceptDeclared { .. } => Category::Knowledge,
 
             OpKind::CardCreated { .. }
             | OpKind::CardReviewed { .. }
@@ -694,9 +712,13 @@ impl OpKind {
     /// kind that brings something into being has to say so.
     pub fn fold_rank(&self) -> u8 {
         match self {
+            // A concept of the reader's own is usually declared in the same
+            // gesture as the first card about it. Both bring something into
+            // being, so neither is ordered behind the other's follow-ups.
             OpKind::CaptureSaved { .. }
             | OpKind::NoteCreated { .. }
-            | OpKind::CardCreated { .. } => 0,
+            | OpKind::CardCreated { .. }
+            | OpKind::ConceptDeclared { .. } => 0,
 
             // A highlight is created, but always inside a capture, so it ranks
             // with what acts on one. Adding and removing the same highlight in
@@ -758,6 +780,18 @@ impl OpKind {
                 | OpKind::PartnerReleased { .. }
         )
     }
+}
+
+/// Where a reader's own concepts live (ADR-0090).
+///
+/// A prefix no syllabus uses, so a concept a reader declared can never collide
+/// with one a bundle ships, and the Atlas files every one of them in one
+/// district of their own: `yours/topics`.
+pub const OWN_CONCEPTS: &str = "yours/";
+
+/// Whether a concept is one a reader declared, rather than one content ships.
+pub fn is_own_concept(concept: &ConceptId) -> bool {
+    concept.as_str().starts_with(OWN_CONCEPTS)
 }
 
 /// What kind of thing a capture is.

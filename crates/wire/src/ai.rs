@@ -436,6 +436,175 @@ pub fn capture_note(
     })
 }
 
+/// The most drafted cards one call may bring back (ADR-0090).
+///
+/// Four is a sitting's worth about one idea. More is a deck somebody did not
+/// write and will not recognise as theirs, which is the failure mode of every
+/// "generate flashcards" button that has ever shipped.
+pub const DRAFTS: usize = 4;
+
+/// Tokens for four short question-and-answer pairs and the JSON around them.
+const DRAFT_TOKENS: u32 = 900;
+
+/// The job for drafting cards.
+///
+/// The format is asked for exactly because it is checked exactly: anything that
+/// is not an array of pairs is refused on the way back, never repaired.
+const DRAFT_JOB: &str = "Write at most four review questions about the concept named above, \
+for this learner to answer from memory later. Each question should test understanding - a \
+why, a how, a when-it-fails - not a definition read back. Each answer is one or two sentences \
+and is true without the question. When material is given, ask only about what it says. Reply \
+with nothing but a JSON array of objects, each with a \"prompt\" and an \"answer\".";
+
+/// A call that drafts cards about one concept - from one of the reader's notes
+/// when `note` is given, and from the syllabus's own explanation otherwise.
+///
+/// **Drafts, never cards.** Nothing a model says reaches the log until the
+/// reader keeps it: the surface shows each draft, the reader edits or drops
+/// it, and only what they keep is written, through `card_created_op`, exactly
+/// like a card they typed. Rule 4 in `AGENTS.md`, and ADR-0070 section 3.
+pub fn draft_cards(
+    session: &Session,
+    concept: &str,
+    note: Option<&str>,
+    endpoint_json: &str,
+    now_ms: f64,
+) -> Result<String, String> {
+    let endpoint = endpoint(endpoint_json)?;
+    let id = ConceptId::new(concept);
+    if !session.knows(&id) {
+        return Err(format!("{concept} is not a concept this reader has"));
+    }
+
+    let title = session.lexicon().title(&id);
+    let job = format!("The concept: {title}.\n\n{DRAFT_JOB}");
+    let mut ask = Ask::new(AiPurpose::GenerateCards, session.brief(Some(&id), at(now_ms)), job);
+
+    match note {
+        Some(note) => {
+            let page = session
+                .notes()
+                .page(&brain_core::ids::NoteId::new(note))
+                .ok_or_else(|| format!("{note} is not one of this reader's notes"))?;
+            let text = page.plain();
+            if text.trim().is_empty() {
+                return Err("that note has nothing in it to ask about yet".to_owned());
+            }
+            ask = ask.reading(Untrusted::new(Origin::Note, text));
+        }
+        None => match session.explanation(&id) {
+            Some(reference) => ask = ask.grounded_in(reference),
+            // A concept with no paragraph and no note would be a model asked to
+            // invent a syllabus. Refused before a request exists.
+            None => {
+                return Err(format!(
+                    "there is nothing written about {title} to ask from yet - open a note \
+                     about it first"
+                ))
+            }
+        },
+    }
+
+    encode(&CallDto {
+        purpose: AiPurpose::GenerateCards,
+        request: request(&endpoint, &ask, session, DRAFT_TOKENS),
+    })
+}
+
+/// Drafts that passed, and what they cost.
+#[derive(Serialize)]
+struct DraftsDto {
+    concept: String,
+    cards: Vec<DraftDto>,
+    tokens_in: u32,
+    tokens_out: u32,
+}
+
+#[derive(Serialize)]
+struct DraftDto {
+    prompt: String,
+    answer: String,
+}
+
+/// Reads a provider's answer to [`draft_cards`].
+///
+/// The reply must hold a JSON array of `{prompt, answer}`; prose around it is
+/// tolerated because models add it, and nothing else is. **Every pair goes
+/// through `Proposed::check`**, the layer that does not care what the model was
+/// persuaded to say: an empty or overlong side drops that pair, and a reply
+/// with no usable pair is refused with a sentence, not shown as an empty list.
+pub fn drafts(
+    session: &Session,
+    concept: &str,
+    dialect: &str,
+    status: u16,
+    body: &str,
+) -> Result<String, String> {
+    let dialect: Dialect = serde_json::from_value(Value::String(dialect.to_owned()))
+        .map_err(|_| format!("{dialect} is not a dialect: anthropic or openai"))?;
+    if !(200..300).contains(&status) {
+        return Err(refusal(status, body));
+    }
+    let reply: Value = serde_json::from_str(body)
+        .map_err(|e| format!("the provider's answer was not JSON: {e}"))?;
+    if let Some(message) = error_message(&reply) {
+        return Err(format!("the provider answered with an error: {message}"));
+    }
+
+    let id = ConceptId::new(concept);
+    let (text, tokens_in, tokens_out) = read(dialect, &reply);
+    let cards: Vec<DraftDto> = pairs(&text)
+        .into_iter()
+        .filter(|(prompt, answer)| {
+            Proposed::Card {
+                concept: id.clone(),
+                prompt: prompt.clone(),
+                answer: answer.clone(),
+            }
+            .check(session.graph(), &[])
+            .is_ok()
+        })
+        .take(DRAFTS)
+        .map(|(prompt, answer)| DraftDto { prompt, answer })
+        .collect();
+
+    if cards.is_empty() {
+        return Err("the answer held no question this app could keep - try again, or write \
+                    one yourself"
+            .to_owned());
+    }
+    encode(&DraftsDto { concept: concept.to_owned(), cards, tokens_in, tokens_out })
+}
+
+/// Every `{prompt, answer}` pair in the first JSON array in `text`.
+///
+/// From the first `[` to the last `]`, because a model asked for nothing but
+/// JSON still sometimes says "Here are your cards:" first, or fences the array
+/// in a code block. `question` is read as a prompt for the same reason. Nothing
+/// is invented: a pair missing either side is dropped.
+fn pairs(text: &str) -> Vec<(String, String)> {
+    let (Some(start), Some(end)) = (text.find('['), text.rfind(']')) else {
+        return Vec::new();
+    };
+    if end <= start {
+        return Vec::new();
+    }
+    let Ok(Value::Array(rows)) = serde_json::from_str::<Value>(&text[start..=end]) else {
+        return Vec::new();
+    };
+    rows.iter()
+        .filter_map(|row| {
+            let side = |names: &[&str]| {
+                names
+                    .iter()
+                    .find_map(|name| row.get(*name).and_then(Value::as_str))
+                    .map(|s| s.trim().to_owned())
+            };
+            Some((side(&["prompt", "question"])?, side(&["answer"])?))
+        })
+        .collect()
+}
+
 // ---- what came back ----
 
 /// What a surface may show, and what it cost.

@@ -44,7 +44,8 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueListenable, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, visibleForTesting;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -142,10 +143,19 @@ class LensData {
     required this.selected,
     required this.palette,
     required this.labels,
+    this.mine = const <int>[],
   });
 
   /// The world.
   final Territory territory;
+
+  /// Per place, whether the reader has saved or written something that speaks
+  /// of it (ADR-0090) - non-zero where they have. Empty when nothing was
+  /// passed, which reads as nothing anywhere.
+  final List<int> mine;
+
+  /// Whether the reader has material of their own on [place].
+  bool hasMine(int place) => place < mine.length && mine[place] != 0;
 
   /// One [Temperature] index per place. **Unlit is the default and it is the
   /// honest one** — a place the core has never mentioned is a place the reader
@@ -296,6 +306,12 @@ class TerrainPainter extends CustomPainter {
   final List<({int place, Offset at, double r})> placed =
       <({int place, Offset at, double r})>[];
 
+  /// Where every name landed on the last paint: `key` is a place's index, or
+  /// `-district - 1` for a district's name. Read by tests, because "no name
+  /// crosses a star the reader knows" is a claim about every zoom and a camera
+  /// photographs one.
+  final List<({int key, Rect box})> named = <({int key, Rect box})>[];
+
   final Paint _fill = Paint()..isAntiAlias = true;
   final Paint _road = Paint()
     ..isAntiAlias = true
@@ -345,6 +361,7 @@ class TerrainPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     placed.clear();
+    named.clear();
     if (size.isEmpty || data.territory.isEmpty) return;
 
     final Territory t = data.territory;
@@ -523,6 +540,7 @@ class TerrainPainter extends CustomPainter {
     // Traced roads are drawn in a second pass so they sit over everything
     // else — a highlight under the thing it is highlighting is not a highlight.
     final Path plain = Path();
+    final Path far = Path();
     final Path traced = Path();
 
     for (final Link l in t.links) {
@@ -533,7 +551,16 @@ class TerrainPainter extends CustomPainter {
           tracing && data.tie[l.from] != Tie.none && data.tie[l.to] != Tie.none;
       final Offset sa = to(a.dx, a.dy);
       final Offset sb = to(b.dx, b.dy);
-      (lit ? traced : plain)
+      // **A long road is not a more important road** (ADR-0091). The eye reads
+      // a line across the whole map as the loudest thing on it, and a link to
+      // a district three regions away is no more important than one next door
+      // - so beyond [farRoad] it is drawn faint, and in full when traced.
+      final bool distant = (a - b).distance > farRoad;
+      (lit
+            ? traced
+            : distant
+            ? far
+            : plain)
         ..moveTo(sa.dx, sa.dy)
         ..lineTo(sb.dx, sb.dy);
     }
@@ -550,10 +577,11 @@ class TerrainPainter extends CustomPainter {
     // is zero until the reader has come down far enough for a link between two
     // places to be a thing they could follow rather than a scratch between two
     // specks.
-    _road.color = p.inkFaint.withValues(
-      alpha: (tracing ? 0.12 : (p.isDark ? 0.22 : 0.30)) * presence,
-    );
+    final double near = (tracing ? 0.12 : (p.isDark ? 0.22 : 0.30)) * presence;
+    _road.color = p.inkFaint.withValues(alpha: near);
     if (presence > 0) canvas.drawPath(plain, _road);
+    _road.color = p.inkFaint.withValues(alpha: near * 0.35);
+    if (presence > 0) canvas.drawPath(far, _road);
 
     if (tracing) {
       _road
@@ -627,6 +655,17 @@ class TerrainPainter extends CustomPainter {
         canvas.drawCircle(at, r, _fill);
       }
 
+      // **Something of the reader's own is here** (ADR-0090): a saved page, a
+      // note. A small ink mark beside the pin, like a footnote number - ink,
+      // never a hue, because every hue on this map is a temperature and this
+      // is not one. It dims with its place when something else is traced.
+      if (data.hasMine(i)) {
+        _fill
+          ..color = p.ink.withValues(alpha: 0.75 * alpha)
+          ..maskFilter = null;
+        canvas.drawCircle(at + Offset(r + 3.2, -(r + 3.2)), 1.9, _fill);
+      }
+
       if (tie == Tie.self) {
         // The selection ring is ink, and it is a ring rather than a larger dot:
         // growing the dot would make the map claim the concept is better known
@@ -686,7 +725,24 @@ class TerrainPainter extends CustomPainter {
       );
     }
 
-    bool lay(TextPainter painter, Offset topLeft) {
+    // **And no name runs through a star the reader knows** (ADR-0091). The
+    // same rule again, against the pins: every lit or traced place holds its
+    // own ground before any name is laid, so a label that would cross one is
+    // the label that goes. Until the districts were packed by their links the
+    // places sat far enough apart that nobody noticed this was missing; packed,
+    // "Factors and multiples" ran straight through Integers and Integers lost
+    // its name. An unlit ring does not reserve - there are hundreds, and at the
+    // closest zoom a name over a ring is the price of every place having one.
+    // A place's own name sits below its pin, clear of the reservation.
+    for (final ({int place, Offset at, double r}) spot in placed) {
+      final int i = spot.place;
+      if (data.heat[i] == Temperature.unlit.index && data.tie[i] == Tie.none) {
+        continue;
+      }
+      taken.add(Rect.fromCircle(center: spot.at, radius: spot.r + 2));
+    }
+
+    bool lay(int key, TextPainter painter, Offset topLeft) {
       final Rect box = Rect.fromLTWH(
         topLeft.dx,
         topLeft.dy,
@@ -707,6 +763,7 @@ class TerrainPainter extends CustomPainter {
         if (held.overlaps(box)) return false;
       }
       taken.add(box);
+      named.add((key: key, box: box));
       painter.paint(canvas, topLeft);
       return true;
     }
@@ -726,6 +783,7 @@ class TerrainPainter extends CustomPainter {
         final TextPainter painter = data.labels.of(-d - 1, name);
         final Offset at = to(centre.dx, centre.dy);
         lay(
+          -d - 1,
           painter,
           at -
               Offset(
@@ -789,7 +847,21 @@ class TerrainPainter extends CustomPainter {
       final String title = data.labels.textFor(i);
       if (title.isEmpty || title.contains('/')) continue;
       final TextPainter painter = data.labels.of(i, title);
-      lay(painter, spot.at - Offset(painter.width / 2, -spot.r - 5));
+      final double w = painter.width;
+      final double h = painter.height;
+      final double gap = spot.r + 5;
+      // Below first, the map's own habit; then to the right, the left and
+      // above - the order a cartographer tries before giving a name up. Three
+      // lit places in a knot used to leave two of them nameless, because below
+      // was the only place a name was ever offered.
+      for (final Offset topLeft in <Offset>[
+        spot.at - Offset(w / 2, -gap),
+        spot.at + Offset(gap, -h / 2),
+        spot.at - Offset(gap + w, h / 2),
+        spot.at - Offset(w / 2, gap + h),
+      ]) {
+        if (lay(i, painter, topLeft)) break;
+      }
     }
   }
 

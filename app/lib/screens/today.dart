@@ -37,6 +37,7 @@ import '../core/view.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
+import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/sky.dart';
 import '../design/tokens.dart';
@@ -124,7 +125,7 @@ class Today extends StatelessWidget {
                       // Only on a launch that started safe (ADR-0084) —
                       // absent every other day, which is nearly all of them.
                       const _Safe(),
-                      _Legend(census: today.census),
+                      _Legend(census: today.census, recall: today.recall),
                       const SizedBox(height: 22),
                       // **The one display voice on the screen.** Which sentence
                       // gets it is decided in one place, because two things set
@@ -236,6 +237,7 @@ class Today extends StatelessWidget {
                       heat: _heatOf(view, concept),
                       opens: _entry(view, concept)?.unlocks ?? 0,
                       which: _which(view, concept),
+                      yours: view.sources[concept]?.total ?? 0,
                     ),
                 ],
               ),
@@ -507,6 +509,15 @@ class _Hero extends StatelessWidget {
   /// and its line, and a little air, so no star is ever placed under a word.
   static const double _eyebrowRoom = 40;
 
+  /// The moon's radius (ADR-0092). A quarter of the sky's own height, which is
+  /// what makes it the one thing in the picture the eye goes to first - the
+  /// way a moon is drawn in a frame, not the way it is measured in the sky -
+  /// and small enough that it covers under a twentieth of the stars.
+  static const double _moonRadius = 23;
+
+  /// How far the moon's top stands below where the stars begin.
+  static const double _moonDrop = 8;
+
   static const List<String> _days = <String>[
     'MON',
     'TUE',
@@ -540,6 +551,24 @@ class _Hero extends StatelessWidget {
     final List<String> following = view.today.exams
         .map((String exam) => view.examName(exam).toUpperCase())
         .toList(growable: false);
+    final String path = following.length > 2
+        // What this sky is being measured against. Past two it is a count,
+        // because five names in capitals is a line nobody reads.
+        ? '${following.length} PATHS'
+        : following.join(' + ');
+    final String date =
+        '${_days[day.weekday - 1]} ${day.day} ${_months[day.month - 1]}';
+    final double? recall = view.today.recall;
+
+    // **The moon stands in the column the words stand in**, its limb on the
+    // margin the path's name ends at, so on a tablet it does not drift to the
+    // edge of a window the eyebrow never reaches.
+    final double width = MediaQuery.sizeOf(context).width;
+    final double columnRight = (width + measuredWidth(context)) / 2 - M.margin;
+    final Offset moonAt = Offset(
+      columnRight - _moonRadius,
+      _moonDrop + _moonRadius,
+    );
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -562,11 +591,29 @@ class _Hero extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: SkyView(
-                // The path, not only what has been touched (ADR-0058).
-                nodes: view.sky,
-                tuning: SkyTuning.todayHero,
-                fadeBottom: true,
+              child: TweenAnimationBuilder<double>(
+                // **The moon moves only when the core's answer moved** - after
+                // a review it waxes by what the review earned, over the same
+                // time and curve the ticks rise on, so the two read as one
+                // consequence. A rebuild with the same share starts nothing,
+                // and under Reduce Motion it is simply at the new share.
+                tween: Tween<double>(end: recall ?? 0),
+                duration: travel(context, D.census),
+                curve: ease,
+                builder: (BuildContext context, double lit, Widget? _) =>
+                    SkyView(
+                      // The path, not only what has been touched (ADR-0058).
+                      nodes: view.sky,
+                      tuning: SkyTuning.todayHero,
+                      fadeBottom: true,
+                      moon: recall == null
+                          ? null
+                          : SkyMoon(
+                              lit: lit,
+                              centre: moonAt,
+                              radius: _moonRadius,
+                            ),
+                    ),
               ),
             ),
             // Ground behind the eyebrow, for what drifts: a thread, or a star
@@ -604,29 +651,38 @@ class _Hero extends StatelessWidget {
               child: Measured(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: M.margin),
-                  child: Row(
-                    children: [
-                      Text(
-                        '${_days[day.weekday - 1]} ${day.day} '
-                        '${_months[day.month - 1]}',
+                  child: LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints box) {
+                      final String left = _withSeason(
+                        context,
+                        date: date,
+                        season: view.today.season,
+                        path: path,
                         style: eyebrow,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          // What this sky is being measured against. Past two
-                          // it is a count, because five names in capitals is a
-                          // line nobody reads.
-                          following.length > 2
-                              ? '${following.length} PATHS'
-                              : following.join(' + '),
-                          textAlign: TextAlign.end,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: eyebrow,
-                        ),
-                      ),
-                    ],
+                        room: box.maxWidth,
+                      );
+                      return Row(
+                        children: [
+                          Text(
+                            left,
+                            style: eyebrow,
+                            // A pause, not a symbol: read aloud, the middle
+                            // dot is either skipped or named.
+                            semanticsLabel: left.replaceAll(' · ', ', '),
+                          ),
+                          const SizedBox(width: _gap),
+                          Expanded(
+                            child: Text(
+                              path,
+                              textAlign: TextAlign.end,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: eyebrow,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -642,10 +698,79 @@ class _Hero extends StatelessWidget {
                 ),
               ),
             ),
+            // What the moon is, for somebody who cannot see it. The picture
+            // says it to everybody else, and the legend says the number.
+            //
+            // **Last in the stack, so it is heard last.** The hero is one
+            // node to a screen reader - it is one tap, to the map - and its
+            // children are read in paint order: the date and season, the
+            // path, the census, then this. Where you are before how much of
+            // it you hold. It draws nothing and takes no touch, so being on
+            // top changes nothing else.
+            if (recall != null)
+              Positioned(
+                top: top + _eyebrowRoom + _moonDrop,
+                left: moonAt.dx - _moonRadius,
+                width: _moonRadius * 2,
+                height: _moonRadius * 2,
+                child: Semantics(
+                  image: true,
+                  label: _moonSpoken(recall),
+                  child: const SizedBox.expand(),
+                ),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  /// Between the date and the path's name.
+  static const double _gap = 12;
+
+  /// The date, with the solar term beside it **when the whole line fits**
+  /// (ADR-0092).
+  ///
+  /// The term is the first thing to go: the path's name says what the sky is
+  /// measured against, and the term is only the season it is measured in. It
+  /// goes whole rather than being cut to "AWAKENING OF IN...", because a
+  /// season with its last word missing is not a shorter season, it is a
+  /// broken label.
+  static String _withSeason(
+    BuildContext context, {
+    required String date,
+    required String? season,
+    required String path,
+    required TextStyle style,
+    required double room,
+  }) {
+    if (season == null) return date;
+    final String both = '$date · ${season.toUpperCase()}';
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    double widthOf(String text) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final double w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    return widthOf(both) + _gap + widthOf(path) <= room ? both : date;
+  }
+
+  /// What a screen reader hears for the moon. Rounded to a whole percent, as
+  /// the legend draws it, so the two never disagree.
+  static String _moonSpoken(double recall) {
+    final int percent = (recall * 100).round();
+    return percent == 0
+        ? 'A new moon: nothing on your path has been answered yet, so there '
+              'is nothing yet to recall.'
+        : 'The moon is $percent percent lit: you could recall about '
+              '$percent percent of what your path covers, right now.';
   }
 }
 
@@ -688,22 +813,49 @@ class _Safe extends StatelessWidget {
 /// The words under the horizon: each temperature present, counted, with its
 /// pip — **the word travels with the colour** (I-35).
 class _Legend extends StatelessWidget {
-  const _Legend({required this.census});
+  const _Legend({required this.census, required this.recall});
 
   final Map<Heat, int> census;
 
+  /// The moon's share (ADR-0092), keyed last as a small moon and a percent.
+  /// **Absent below one percent**: a new moon on day one is a picture of a
+  /// beginning, and "00% RECALL" under it would be a zero said out loud.
+  final double? recall;
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (BuildContext context, BoxConstraints box) => CensusLegend(
-      census: census,
-      // Measured at the same width the ruler above was, so when one tick
-      // stands for several the legend says how many.
-      per: Ticks.per(
-        box.maxWidth,
-        census.values.fold<int>(0, (int a, int b) => a + b),
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double? r = recall;
+    final int percent = r == null ? 0 : (r * 100).round();
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) => CensusLegend(
+        census: census,
+        // Measured at the same width the ruler above was, so when one tick
+        // stands for several the legend says how many.
+        per: Ticks.per(
+          box.maxWidth,
+          census.values.fold<int>(0, (int a, int b) => a + b),
+        ),
+        after: <Widget>[
+          if (r != null && percent >= 1)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                // A little larger than a star's pip, because this one is a
+                // shape rather than a hue, and a crescent at six points is a
+                // comma.
+                MoonPip(size: 9 * drawScale(context)),
+                const SizedBox(width: 6),
+                Text(
+                  '${padded(percent)}% RECALL',
+                  style: Typo.instrument.copyWith(color: p.inkSoft),
+                ),
+              ],
+            ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// What would still be held on each day to the exam, if the reader stopped.
@@ -958,11 +1110,19 @@ class _NextRow extends StatelessWidget {
     required this.heat,
     required this.opens,
     this.which,
+    this.yours = 0,
   });
 
   final String concept;
   final String name;
   final Heat heat;
+
+  /// How many of the reader's own saves and notes speak of it (ADR-0090).
+  ///
+  /// **The shortest way into something new is what you already kept about
+  /// it.** A next step the reader has two saved pages on is not a cold start,
+  /// and the row says so - a count the log proves, never a nudge.
+  final int yours;
 
   /// How many concepts it opens up.
   final int opens;
@@ -985,6 +1145,7 @@ class _NextRow extends StatelessWidget {
       // five Path uses, so the two screens never disagree about a gateway.
       if (opens >= 5) 'opens $opens',
       ?which,
+      if (yours > 0) yours == 1 ? '1 of yours on it' : '$yours of yours on it',
     ].join(' · ');
     return AppRow(
       flat: true,

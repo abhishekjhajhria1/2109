@@ -548,7 +548,9 @@
     ],
     "offer": "map",
     "pacing": null,
+    "recall": 0.0,
     "rest": false,
+    "season": "End of Heat",
     "sitting": null,
     "slipping": 0
   }

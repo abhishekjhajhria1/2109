@@ -86,6 +86,15 @@ alternatives: Workings says what an idea stands on and what runs on it, an
 Explanation says what it is. Most Concepts have none, and that is not a defect.
 Plain prose, no markup. See ADR-0034.
 
+**Own concept**
+A Concept the **reader** named, for something they study that no syllabus
+holds - a coaching class's chapter, a book's idea. Declared by a
+`ConceptDeclared` op and only ever under the id prefix `yours/`; a declaration
+of any other id is ignored, so a reader cannot rename a curated Concept through
+their log. Once declared it is a Concept like any other: it carries Cards, a
+Temperature, a place on the Atlas. **Not a Note**, and not a free-text topic.
+See ADR-0090.
+
 ## Learning state
 
 **Card**
@@ -103,6 +112,29 @@ decay since last successful recall.
 **Decay**
 The FSRS-modelled prediction that a user has forgotten a Concept. Drives the
 review queue and dims nodes in the graph view.
+
+**Recall** and **recalled**
+Two answers to "how likely is this to be remembered", and **mixing them up
+makes a flattering number**. `Knowledge::recall` answers 1.0 for a Concept with
+no answered Card, which is right for *is it slipping* (nothing is).
+`Knowledge::recalled` answers nothing for it, which is right for *how much could
+be remembered* - a Concept only Seen (a saved page, a Workings read) has nothing
+the forgetting curve can speak for. The moon and the exam outlook read
+`recalled` (I-61, ADR-0092).
+
+**Within recall** (the moon)
+How much of what the followed paths cover could be recalled right now: the mean
+of `recalled` across the scope, weighted by exam weight, 0 to 1. Drawn as the
+lit share of the moon on Today and keyed `NN% RECALL`. Waxes with an answer,
+wanes between answers; nothing in it is consecutive. **Not the real moon** and
+never drawn as one. See ADR-0092.
+
+**Season**
+The solar term an instant falls in - one of the twenty-four steps of the sun's
+longitude kept by the Japanese, Korean and Chinese calendars (*Autumn
+Equinox*, *White Dew*). From a table checked against Japan's National
+Astronomical Observatory, never a formula; absent outside it. It turns over at
+an instant, not on a date. See ADR-0092.
 
 **Roadmap**
 A user's personal ordered traversal of the Concept DAG, filtered by their chosen
