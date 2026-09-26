@@ -2411,3 +2411,20 @@ the foot was reserved a navbar too high. The camera frames the Atlas without a
 shell, so it photographed the gap as normal.
 **If you change it:** read one number, `paddingOf(context).bottom`, and add
 only your own spacing. I-66.
+
+### A multi-line field only takes a tap on its first line
+**Looks like:** `Writing(rows: 3)` draws a well three rows tall, so the whole
+well is the field.
+**Actually:** the `EditableText` inside it is only as tall as what is typed.
+Empty, it is one line at the top of the well, and a tap anywhere below that
+line hit nothing: the field looked ready and would not take the keyboard.
+Found on the emulator on 26 Sep 2026, trying to type a card's answer
+(ADR-0090); the note editor's body had the same dead ground below the last
+line. A widget test that uses `enterText` never sees it, because `enterText`
+focuses the field without tapping.
+**If you change it:** keep the `GestureDetector` around the well
+(`_WritingState._focusWell` in `design/kit.dart`), which focuses the field and
+puts the cursor at the end. A tap on the text itself still reaches the text,
+because it is deeper and wins the gesture. Held by
+`app/test/yours_test.dart::a tap anywhere in a tall field takes the keyboard`,
+checked by removing the fix.
