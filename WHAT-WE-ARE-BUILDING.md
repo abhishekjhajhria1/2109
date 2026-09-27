@@ -1634,7 +1634,12 @@ app look poorly designed.
 
 ## Part 11 — The party (ADR-0033)
 
-Designed and folded into the core; the screens are not built.
+Designed and folded into the core; **built end to end on 26 Sep 2026
+(ADR-0096)** and waiting only on the owner to deploy the host
+(`docs/runbooks/study-with-someone.md`): sign in with an emailed code, meet by
+a QR or an eight-character code (one person, a guardian, a group), a box sealed
+on the phone for each partner, their landscape on a sheet you go to, *here
+today* and nothing finer. The rules below all still hold.
 
 - **Server-mediated, so there is no `PartnerSeen` op.** An append-only record of
   somebody else's study habits would sit in your archive export forever with no
@@ -1798,7 +1803,7 @@ the design, not the directory.**
 | Boundary | **120 exported `brain_*` C functions** (counted in both built `.so` on 26 Sep 2026, not the source) |
 | ADRs | 87 files (0001-0094, seven deleted on 2 Sep) |
 | Skills | 11 |
-| Tests | **Re-measured 26 Sep 2026: 959 Rust across 37 binaries, 283 Flutter, 150 goldens, 16 extension harnesses and 32 connector-host checks, 0 failed, all three compiled cores fresh.** Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
+| Tests | **Re-measured 26 Sep 2026, evening: 985 Rust across 38 binaries, 311 Flutter, 172 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** Earlier that day: 959 Rust, 283 Flutter, 150 goldens. Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
 
 ### What was deleted on 2 Sep 2026
 

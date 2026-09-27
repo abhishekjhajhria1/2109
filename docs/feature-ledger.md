@@ -21,7 +21,7 @@ decision on record, with what was built instead).
 | A learning roadmap that keeps you on track, plus a mind map | 28 Aug | **Built** | Path (the road), Atlas, roadmaps from the content host |
 | Exam prep: GMAT, GRE, CAT; UPSC later | 28 Aug | **Partly** | GMAT/GRE/CAT quant built; **no UPSC syllabus** (the features work for any subject) |
 | Features revealed as the reader grows into them | 28 Aug | **Built**, then changed | The ladder volunteers features; since 17 Sep nothing is hidden, only not promoted (ADR-0071); *Turn everything on* in You |
-| Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 959 tests |
+| Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 985 tests |
 | Light and dark themes, minimal | 28 Aug | **Built** | Automatic, Light, Dark in You |
 | A third theme "in between" light and dark | 1 Sep | **Not built** | |
 | Floating glass bottom navbar | 28 Aug | **Built** | Today · Path · Atlas · You |
@@ -93,7 +93,7 @@ decision on record, with what was built instead).
 
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
-| **Add friends; a guardian who can see your progress; groups** | 3 Sep, 17 Sep | **Not built** | Decided on 17 and 19 Sep: someone you choose, removable, sees the *shape* of what you study; **groups are multiway; find each other by QR or code only; sign in with email**. What exists is the core half - the party projection and exactly what a friend may see (ADR-0077). **Missing: the screens, the QR/code exchange, accounts, and a server to carry it** |
+| **Add friends; a guardian who can see your progress; groups** | 3 Sep, 17 Sep | **Built, unproven** | *Studying with you* on You: sign in with an emailed code, meet by a QR or an eight-character code - for one person, a guardian, or a group (multi-way) - choose what they see, see their landscape and the day they were last here, stop whenever (ADR-0096). Sealed end to end; run on the emulator against the host locally. **Not deployed**: `node party/stand-up.cjs` with a free Brevo key |
 | Phone and browser working together on one network | 28 Aug / 15 Sep | **Built, unproven** | Pairing and sync (ADR-0069); never between two real machines |
 | Tasks sent to the browser from the phone | 15 Sep | **Built** | Both compute *what is waiting* from the same log (ADR-0068) |
 | **Share files between devices on one network** | 28 Aug | **Not built** | The link carries ops, not files |
@@ -132,12 +132,12 @@ permission), *ask me later*, Quick Settings tile, shortcuts, widgets.
 **The extension** - save and highlight on any page, review, the sky, reminders,
 the page button, pairing with the phone.
 **Behind them** - one Rust core for every surface, an append-only log, content
-from the host per path, crash containment, 959 + 283 tests and 150 photographs.
+from the host per path, crash containment, 985 + 311 tests and 172 photographs.
 
 ## 3. Not built, in one list
 
-1. **Friends, guardian and groups** - screens, QR/code exchange, email sign-in,
-   and a server to carry it. Every product decision is already made.
+1. ~~Friends, guardian and groups~~ - built 26 Sep 2026 (ADR-0096); waiting on
+   the owner to deploy the host.
 2. Share files between devices on one network.
 3. The third, in-between theme.
 4. Choosing the map's style in the app.

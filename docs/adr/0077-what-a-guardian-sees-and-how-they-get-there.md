@@ -1,8 +1,9 @@
 # ADR-0077: What a guardian sees — the payload, and the three answers that settled the rest
 
 - **Status:** Accepted — the payload is built: `core::shared`, the wire, both
-  boundaries, 14 tests. **No surface and no transport**, which is the whole of
-  what remains
+  boundaries, 14 tests. **The surface and the transport are
+  [ADR-0096](0096-studying-with-someone-codes-sealed-boxes-and-a-free-host.md)**
+  (26 Sep 2026): codes and QR, sealed boxes, and a host on Cloudflare
 - **Date:** 2026-09-20
 - **Deciders:** the user, answering the three questions this had been blocked on
   since 17 Sep — *"nothing beyond QR and codes, group is multiway, people can

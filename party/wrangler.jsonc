@@ -1,0 +1,35 @@
+// The party host (ADR-0096): a third Worker, separate from the content host at
+// the repository root and from the connector host, so that nothing here can
+// stop the syllabus being served or an AI app being answered.
+//
+// Stood up once by `node party/stand-up.cjs`, which fills in the database id
+// and the sender's address and sets the mail key as a secret. See
+// docs/runbooks/study-with-someone.md.
+{
+  "name": "11x-party",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-09-22",
+
+  // Who is in whose party, and the sealed boxes. Cloudflare D1, free tier:
+  // five million reads and a hundred thousand writes a day, which is a very
+  // large number of readers opening 11x.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "11x-party",
+      "database_id": "PASTE-THE-ID-FROM-wrangler-d1-create-HERE"
+    }
+  ],
+
+  "vars": {
+    // `brevo` (free, no domain needed), `resend`, or `log` with DEV=1 only.
+    // The service's key is the secret MAIL_KEY, never here.
+    "MAIL": "brevo",
+    // The address sign-in codes come from: one you verified with the mail
+    // service. Filled in by stand-up.cjs.
+    "MAIL_FROM": ""
+  },
+
+  // **Off, and it must stay off.** Requests carry sign-in tokens.
+  "observability": { "enabled": false }
+}

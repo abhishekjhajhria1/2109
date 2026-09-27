@@ -25,7 +25,9 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:constellation/core/ai.dart' show Secrets;
 import 'package:constellation/core/answers.dart';
+import 'package:constellation/core/party.dart';
 import 'package:constellation/core/territory.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/scene.dart';
@@ -42,6 +44,8 @@ import 'package:constellation/sheets/concept.dart';
 import 'package:constellation/sheets/connect.dart';
 import 'package:constellation/sheets/note.dart';
 import 'package:constellation/sheets/notes.dart';
+import 'package:constellation/sheets/partner.dart';
+import 'package:constellation/sheets/party.dart';
 import 'package:constellation/sheets/roadmaps.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
@@ -50,6 +54,7 @@ import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/party.dart';
 import '../fonts.dart';
 
 /// A device to photograph at. Logical points, plus the insets a real phone has.
@@ -684,6 +689,126 @@ void main() {
             },
           );
         }
+      }
+    }
+  });
+
+  testWidgets('party', (WidgetTester tester) async {
+    // **Studying with someone** (ADR-0096): signed out, and signed in with a
+    // code shown as the QR the core drew. The QR is the one read back by
+    // OpenCV in `crates/link/src/qr.rs`, so the photograph is of a code that
+    // scans.
+    final Map<String, dynamic> land = _fixture('landscape.json');
+    final List<String> rows = <String>[
+      for (final Object? r
+          in (land['qr'] as Map<String, dynamic>)['rows'] as List<Object?>)
+        r! as String,
+    ];
+    final DateTime now = DateTime(2026, 9, 26, 10, 30);
+    final FakeCore core = FakeCore()..grain = 'shape';
+    final Directory dir = Directory.systemTemp.createTempSync('party-out-');
+    final Party out = (await tester.runAsync(
+      () async => Party.load(
+        await Secrets.open(dir),
+        host: 'https://party.example',
+        wire: FakeWire(),
+      ),
+    ))!;
+    final (Party signed, FakeWire _) = (await tester.runAsync(
+      () => signedInParty(core, now),
+    ))!;
+    final Invitation code = Invitation(
+      code: '7K2M9QXD',
+      shown: '7K2M-9QXD',
+      link: 'https://11x-party.jhajhria2112.workers.dev/j/7K2M9QXD',
+      kind: 'pair',
+      circle: null,
+      expires: DateTime(2026, 9, 27, 10, 30),
+    );
+    for (final (String name, Widget sheet) in <(String, Widget)>[
+      ('party', PartySheet(party: out, core: core, now: now)),
+      (
+        'party-code',
+        PartySheet(
+          party: signed,
+          core: core,
+          grain: 'shape',
+          now: now,
+          invitation: code,
+          qr: (String _) => rows,
+        ),
+      ),
+    ]) {
+      for (final Phone phone in phones) {
+        for (final bool dark in [false, true]) {
+          for (final double scale in <double>[1.0, 2.0]) {
+            late BuildContext inner;
+            await _shoot(
+              tester,
+              phone: phone,
+              dark: dark,
+              scale: scale,
+              name: name,
+              child: Shell(
+                destinations: const <Dest>[Dest.today],
+                build: (BuildContext context, Dest _) {
+                  inner = context;
+                  return const SizedBox.expand();
+                },
+              ),
+              drive: (WidgetTester tester) async {
+                showSheet(inner, (BuildContext _) => sheet);
+                await tester.pumpAndSettle();
+              },
+            );
+          }
+        }
+      }
+    }
+  });
+
+  testWidgets('partner', (WidgetTester tester) async {
+    // **Somebody you study with** (ADR-0096): their shape in ink, and their
+    // shape with its warmth - drawn by the core from what the fixture's reader
+    // shares, under the viewer's own light.
+    final Map<String, dynamic> land = _fixture('landscape.json');
+    final DateTime now = DateTime(2026, 9, 26, 10, 30);
+    for (final String grain in <String>['shape', 'warmth']) {
+      final SceneView scene = SceneView.parse(
+        jsonEncode(land[grain == 'shape' ? 'partnerShape' : 'partnerWarmth']),
+      );
+      for (final bool dark in [false, true]) {
+        late BuildContext inner;
+        await _shoot(
+          tester,
+          phone: phones.first,
+          dark: dark,
+          scale: 1.0,
+          name: 'partner-$grain',
+          child: Shell(
+            destinations: const <Dest>[Dest.today],
+            build: (BuildContext context, Dest _) {
+              inner = context;
+              return const SizedBox.expand();
+            },
+          ),
+          drive: (WidgetTester tester) async {
+            showSheet(
+              inner,
+              (BuildContext _) => PartnerSheet(
+                partner: 'asha',
+                name: 'Asha',
+                person: Person.parse(ashaAnswer(seen: '2026-09-26')),
+                scene: scene,
+                grain: 'shape',
+                theirGrain: grain,
+                now: now,
+                onRelease: () async => null,
+              ),
+            );
+            await tester.pumpAndSettle();
+          },
+        );
       }
     }
   });

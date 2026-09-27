@@ -2463,3 +2463,24 @@ without it (I-67).
 **If you change it:** the threshold is `SkyTuning.todayHero.height`; move the
 hero's height and the ground follows.
 
+
+### `dart format lib` rewraps files nobody touched
+**Looks like:** the tidy thing to run before committing Dart.
+**Actually:** much of `app/lib` and `app/test` was formatted by an older
+formatter, and the current one rewraps dozens of lines in files unrelated to a
+change - on 26 Sep 2026 it did so twice, into eleven and then twenty-five
+files. Committed, that is a diff nobody can review and a history nobody can
+blame through.
+**If you change it:** format only the files you changed, by name
+(`dart format lib/sheets/party.dart`), and check `git status` for strays before
+committing.
+
+### A party code opened from a link is only put in front of the reader
+**Looks like:** `elevenx://join/<code>` should join straight away - the reader
+tapped a link, after all.
+**Actually:** a link can be opened by anything, and joining shares what a
+reader studies with a stranger. So opening the link only fills in *Enter their
+code* and looks it up; nothing joins until the reader taps *Study with…* on
+the sheet (ADR-0096).
+**If you change it:** keep the tap. The link is a convenience for typing, never
+consent.

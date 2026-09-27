@@ -156,6 +156,26 @@ fn main() {
         })
         .collect();
     out.insert("hours".into(), Value::Array(hours));
+
+    // The same reader as a partner sees them (ADR-0096): their shape, and
+    // their shape with its warmth, drawn by the core for a phone that holds
+    // the same syllabus - for the camera's frames of a partner's sheet.
+    for (grain, key) in [("shape", "partnerShape"), ("warmth", "partnerWarmth")] {
+        let op = brain_wire::sharing_allowed_op(&next(), NOW, grain).expect("op");
+        brain_wire::append(&mut session, &op).expect("records");
+        let shared = brain_wire::shared(&session, NOW).expect("shared");
+        let scene =
+            brain_wire::party::partner_scene(&session, &shared, NOW, IST).expect("a scene");
+        out.insert(key.into(), parse(scene));
+    }
+    // And the QR a phone shows for a code, as the core draws it.
+    out.insert(
+        "qr".into(),
+        parse(
+            brain_wire::party::qr("https://11x-party.jhajhria2112.workers.dev/j/7K2M9QXD")
+                .expect("qr"),
+        ),
+    );
     out.insert("mapNodes".into(), parse(brain_wire::map_nodes(&session, NOW).expect("nodes")));
     out.insert("exams".into(), parse(brain_wire::exams(&session).expect("exams")));
     println!("{}", serde_json::to_string_pretty(&Value::Object(out)).expect("serialises"));

@@ -253,6 +253,24 @@ the type name had to be short - the product never says "to-do".
 
 ## The party
 
+**Box**
+What a reader shares (`brain_shared`), sealed on their phone for exactly one
+partner and dropped on the party host, which cannot open it (ADR-0096). Not a
+"message" and not "sync": nothing but the shape travels, and never the log.
+
+**Party code**
+Eight characters, Crockford base 32 with a check character, that two readers
+meet by - typed, or scanned as the QR the core draws. For one person, a
+guardian, or a group. There is no other way to find anybody. ADR-0096.
+
+**Guardian**
+A partner who sees a reader's shape and shares nothing back - a parent, a
+mentor. Made by a *guardian* code, which the one being looked after shows.
+
+**Group** (`circle` in the host's database)
+A code for many: everyone who enters it is linked with everyone already in it,
+both ways. Each person still sets their own grain; there is no group grain.
+
 **Party**
 The people a reader has pinned. Uncapped, **alphabetical and nothing else**, and
 absent from the screen entirely when it is empty — there is no empty state and no

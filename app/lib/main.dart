@@ -51,6 +51,7 @@ import 'sheets/capture.dart';
 import 'sheets/caught.dart';
 import 'sheets/listen.dart';
 import 'sheets/notes.dart' show writeNote;
+import 'sheets/party.dart' show showParty;
 import 'sheets/shot.dart';
 import 'sheets/speak.dart';
 import 'screens/you.dart';
@@ -409,11 +410,12 @@ class _OpenedState extends State<_Opened> {
   }
 
   Future<void> _pending() async {
-    final Opening? what = await pendingOpening();
+    final Opened? what = await pendingOpening();
     if (what != null && mounted) _open(what);
   }
 
-  void _open(Opening what) {
+  void _open(Opened opened) {
+    final Opening what = opened.what;
     if (!mounted) return;
     // After the frame, for the same reason a share is: an intent can land while
     // the tree is still building, and pushing a sheet during a build is a
@@ -435,6 +437,11 @@ class _OpenedState extends State<_Opened> {
           final bool chosen =
               CoreHost.maybeActOn(context)?.view?.today.hasChosenExam ?? false;
           if (chosen) ShellScope.of(context).go(Dest.atlas);
+        case Opening.join:
+          // A party code's link, opened by this phone's camera (ADR-0096):
+          // the code is put in front of the reader, and nothing joins until
+          // they say yes.
+          showParty(context, code: opened.code);
       }
     });
   }

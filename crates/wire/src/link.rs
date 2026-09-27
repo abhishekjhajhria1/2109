@@ -362,11 +362,11 @@ fn secret(hex: &str) -> Result<Secret, String> {
     Ok(Secret::from_bytes(key("device secret", hex)?))
 }
 
-fn key(what: &'static str, hex: &str) -> Result<[u8; KEY_LEN], String> {
+pub(crate) fn key(what: &'static str, hex: &str) -> Result<[u8; KEY_LEN], String> {
     from_hex(what, hex).map_err(|e| e.to_string())
 }
 
-fn sealing_nonce(hex: &str) -> Result<[u8; NONCE_LEN], String> {
+pub(crate) fn sealing_nonce(hex: &str) -> Result<[u8; NONCE_LEN], String> {
     from_hex("sealing nonce", hex).map_err(|e| e.to_string())
 }
 

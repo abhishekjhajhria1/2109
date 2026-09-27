@@ -878,6 +878,142 @@ pub unsafe extern "C" fn brain_lend_open(
     })
 }
 
+/// A reader's party key from its secret (ADR-0096). See
+/// `brain_wire::party::party_key`.
+///
+/// # Safety
+/// `handle` must be live; the string must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_party_key(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    answering(handle, "party_key", move |_| {
+        brain_wire::party::party_key(&secret.ok_or("secret_hex was null or not valid UTF-8")?)
+    })
+}
+
+/// Seals what the reader shares for one partner. See
+/// `brain_wire::party::party_seal`.
+///
+/// # Safety
+/// `handle` must be live; every string must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_party_seal(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+    their_public_hex: *const c_char,
+    nonce_hex: *const c_char,
+    text: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    let theirs = borrow(their_public_hex).map(str::to_owned);
+    let nonce = borrow(nonce_hex).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "party_seal", move |_| {
+        brain_wire::party::party_seal(
+            &secret.ok_or("secret_hex was null or not valid UTF-8")?,
+            &theirs.ok_or("their_public_hex was null or not valid UTF-8")?,
+            &nonce.ok_or("nonce_hex was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Opens a box a partner sealed for this reader. See
+/// `brain_wire::party::party_open`.
+///
+/// # Safety
+/// `handle` must be live; every string must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_party_open(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+    their_public_hex: *const c_char,
+    sealed_base64: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    let theirs = borrow(their_public_hex).map(str::to_owned);
+    let sealed = borrow(sealed_base64).map(str::to_owned);
+    answering(handle, "party_open", move |_| {
+        brain_wire::party::party_open(
+            &secret.ok_or("secret_hex was null or not valid UTF-8")?,
+            &theirs.ok_or("their_public_hex was null or not valid UTF-8")?,
+            &sealed.ok_or("sealed_base64 was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// A party code as somebody typed it, read. See
+/// `brain_wire::party::party_code`.
+///
+/// # Safety
+/// `handle` must be live; the string must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_party_code(
+    handle: *mut Brain,
+    typed: *const c_char,
+) -> *mut c_char {
+    let typed = borrow(typed).map(str::to_owned);
+    answering(handle, "party_code", move |_| {
+        brain_wire::party::party_code(&typed.ok_or("typed was null or not valid UTF-8")?)
+    })
+}
+
+/// A new party code from five random bytes. The host's half; here so the two
+/// boundaries stay twins.
+///
+/// # Safety
+/// `handle` must be live; the string must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_party_code_mint(
+    handle: *mut Brain,
+    random_hex: *const c_char,
+) -> *mut c_char {
+    let random = borrow(random_hex).map(str::to_owned);
+    answering(handle, "party_code_mint", move |_| {
+        brain_wire::party::party_code_mint(
+            &random.ok_or("random_hex was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// A QR code's rows for `text`. See `brain_wire::party::qr`.
+///
+/// # Safety
+/// `handle` must be live; the string must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_qr(handle: *mut Brain, text: *const c_char) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "qr", move |_| {
+        brain_wire::party::qr(&text.ok_or("text was null or not valid UTF-8")?)
+    })
+}
+
+/// A partner's landscape from what they shared, in this reader's light. See
+/// `brain_wire::party::partner_scene`.
+///
+/// # Safety
+/// `handle` must be live; the string must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_partner_scene(
+    handle: *mut Brain,
+    shared_json: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let shared = borrow(shared_json).map(str::to_owned);
+    answering(handle, "partner_scene", move |brain| {
+        brain_wire::party::partner_scene(
+            &brain.session,
+            &shared.ok_or("shared_json was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
 /// The phone's commitment to its pairing nonce. `{"public": hex, "commit": hex}`.
 ///
 /// # Safety
@@ -3303,6 +3439,74 @@ mod tests {
                 "an opened copy",
                 brain_wasm::lend_open(&secret, &body).expect("o"),
                 take(brain_lend_open(ffi, c(&secret).as_ptr(), c(&body).as_ptr())),
+            );
+            // ADR-0096. The phone seals through C and a partner's phone opens
+            // through C too, but the host mints codes through WASM - so a code
+            // the host makes must read the same on the phone.
+            let party_secret = "03".repeat(32);
+            let partner_secret = "05".repeat(32);
+            let partner_public = brain_wasm::party_key(&partner_secret).expect("k");
+            let partner_public =
+                partner_public.split('"').nth(3).expect("a public key").to_owned();
+            same(
+                "a party key",
+                brain_wasm::party_key(&party_secret).expect("k"),
+                take(brain_party_key(ffi, c(&party_secret).as_ptr())),
+            );
+            let boxed = take(brain_party_seal(
+                ffi,
+                c(&party_secret).as_ptr(),
+                c(&partner_public).as_ptr(),
+                c(&lend_nonce).as_ptr(),
+                c("{\"grain\":\"shape\"}").as_ptr(),
+            ))
+            .expect("the C boundary sealed");
+            same(
+                "a box for one partner",
+                brain_wasm::party_seal(
+                    &party_secret,
+                    &partner_public,
+                    &lend_nonce,
+                    "{\"grain\":\"shape\"}",
+                )
+                .expect("s"),
+                Some(boxed.clone()),
+            );
+            let sealed = boxed.split('"').nth(3).expect("sealed").to_owned();
+            let party_public = brain_wasm::party_key(&party_secret).expect("k");
+            let party_public = party_public.split('"').nth(3).expect("a public key").to_owned();
+            same(
+                "an opened box",
+                brain_wasm::party_open(&partner_secret, &party_public, &sealed).expect("o"),
+                take(brain_party_open(
+                    ffi,
+                    c(&partner_secret).as_ptr(),
+                    c(&party_public).as_ptr(),
+                    c(&sealed).as_ptr(),
+                )),
+            );
+            same(
+                "a minted code",
+                brain_wasm::party_code_mint("5a13c702ff").expect("m"),
+                take(brain_party_code_mint(ffi, c("5a13c702ff").as_ptr())),
+            );
+            let minted = brain_wasm::party_code_mint("5a13c702ff").expect("m");
+            let typed = minted.split('"').nth(7).expect("shown").to_lowercase();
+            same(
+                "a typed code",
+                brain_wasm::party_code(&typed).expect("t"),
+                take(brain_party_code(ffi, c(&typed).as_ptr())),
+            );
+            same(
+                "a QR code",
+                brain_wasm::qr("https://example.test/j/7K2M9QXD").expect("q"),
+                take(brain_qr(ffi, c("https://example.test/j/7K2M9QXD").as_ptr())),
+            );
+            let theirs = wasm.shared(now).expect("s");
+            same(
+                "a partner's landscape",
+                wasm.partner_scene(&theirs, now, 330).expect("p"),
+                take(brain_partner_scene(ffi, c(&theirs).as_ptr(), now, 330)),
             );
             same(
                 "a pairing commitment",

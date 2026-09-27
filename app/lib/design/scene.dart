@@ -1022,6 +1022,23 @@ class ScenePainter extends CustomPainter {
       0.55,
     )!;
 
+    // A partner's tree with no warmth shared (ADR-0096): a tree, drawn in ink
+    // and nothing else, because no temperature travelled and colour here
+    // would claim one.
+    if (!t.known) {
+      _conifer(
+        canvas,
+        r,
+        16 * s * vary,
+        8.4 * s,
+        2,
+        lean,
+        trunk,
+        Color.lerp(look.hillNear, const Color(0xFFFFFFFF), 0.34)!,
+      );
+      return;
+    }
+
     if (t.stage != Heat.unlit) {
       // Its shadow on the grass, away from the light.
       canvas.drawOval(

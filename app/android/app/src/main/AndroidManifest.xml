@@ -141,6 +141,15 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="image/*"/>
             </intent-filter>
+            <!-- A party code, from the page another phone's QR opens
+                 (ADR-0096): elevenx://join/7K2M9QXD. Opening it only puts the
+                 code in front of the reader; nothing joins until they say yes. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="elevenx" android:host="join"/>
+            </intent-filter>
         </activity>
         <!-- Where Android sends somebody who asks *why* this app wants their
              sleep. Required from Android 14: without it the health permission

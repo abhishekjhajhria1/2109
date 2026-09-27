@@ -262,6 +262,18 @@ impl Brain {
         brain_wire::scene(&self.session, now_ms, utc_offset_minutes)
     }
 
+    /// See `brain_wire::party::partner_scene`: a partner's landscape from what
+    /// they shared, in this reader's light (ADR-0096).
+    #[wasm_bindgen(js_name = partnerScene)]
+    pub fn partner_scene(
+        &self,
+        shared_json: &str,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+    ) -> Result<String, String> {
+        brain_wire::party::partner_scene(&self.session, shared_json, now_ms, utc_offset_minutes)
+    }
+
     /// What is waiting on the reader today: fading, asked for, due, left a while.
     ///
     /// See `brain_wire::to_do`. The browser asks this of its own log rather than
@@ -725,6 +737,52 @@ pub fn lend_seal(secret_hex: &str, nonce_hex: &str, copy: &str) -> Result<String
 #[wasm_bindgen(js_name = lendOpen)]
 pub fn lend_open(secret_hex: &str, body_base64: &str) -> Result<String, String> {
     brain_wire::link::lend_open(secret_hex, body_base64)
+}
+
+/// A reader's party key. See `brain_wire::party::party_key` (ADR-0096).
+#[wasm_bindgen(js_name = partyKey)]
+pub fn party_key(secret_hex: &str) -> Result<String, String> {
+    brain_wire::party::party_key(secret_hex)
+}
+
+/// Seals for one partner. See `brain_wire::party::party_seal`.
+#[wasm_bindgen(js_name = partySeal)]
+pub fn party_seal(
+    secret_hex: &str,
+    their_public_hex: &str,
+    nonce_hex: &str,
+    text: &str,
+) -> Result<String, String> {
+    brain_wire::party::party_seal(secret_hex, their_public_hex, nonce_hex, text)
+}
+
+/// Opens a partner's box. See `brain_wire::party::party_open`.
+#[wasm_bindgen(js_name = partyOpen)]
+pub fn party_open(
+    secret_hex: &str,
+    their_public_hex: &str,
+    sealed_base64: &str,
+) -> Result<String, String> {
+    brain_wire::party::party_open(secret_hex, their_public_hex, sealed_base64)
+}
+
+/// A typed party code, read. See `brain_wire::party::party_code`.
+#[wasm_bindgen(js_name = partyCode)]
+pub fn party_code(typed: &str) -> Result<String, String> {
+    brain_wire::party::party_code(typed)
+}
+
+/// A new party code: what the host mints. See
+/// `brain_wire::party::party_code_mint`.
+#[wasm_bindgen(js_name = partyCodeMint)]
+pub fn party_code_mint(random_hex: &str) -> Result<String, String> {
+    brain_wire::party::party_code_mint(random_hex)
+}
+
+/// A QR code's rows. See `brain_wire::party::qr`.
+#[wasm_bindgen(js_name = qr)]
+pub fn qr(text: &str) -> Result<String, String> {
+    brain_wire::party::qr(text)
 }
 
 /// The phone's commitment. See `brain_wire::link::commit`.

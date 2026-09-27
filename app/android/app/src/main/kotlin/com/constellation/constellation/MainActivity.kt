@@ -74,6 +74,22 @@ class MainActivity : FlutterActivity() {
         const val KEEP_SHORTCUT = "keep"
         const val KEEP_CATEGORY = "com.constellation.constellation.category.KEEP"
 
+        /**
+         * The wire word for an intent: a party code opened from its link
+         * (ADR-0096) - `elevenx://join/7K2M9QXD`, which is what the party
+         * host's page sends a phone's camera to - or an action's word.
+         */
+        fun openingOf(intent: Intent?): String? {
+            val data = intent?.data
+            if (intent?.action == Intent.ACTION_VIEW && data?.scheme == "elevenx" && data.host == "join") {
+                val code = data.lastPathSegment ?: return null
+                // A code is eight characters, maybe with a dash: anything else
+                // is not ours to open, whatever link it came in on.
+                return if (Regex("^[0-9A-Za-z-]{8,10}$").matches(code)) "join:$code" else null
+            }
+            return opening(intent?.action)
+        }
+
         /** The wire word for an action, or null when the intent was not one. */
         fun opening(action: String?): String? = when (action) {
             SAY -> "say"
@@ -121,7 +137,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         shared = imageFrom(intent)
-        opened = opening(intent.action)
+        opened = openingOf(intent)
         publishKeep()
     }
 
@@ -170,7 +186,7 @@ class MainActivity : FlutterActivity() {
         // An opening carries no payload — only an intention — so it is reported
         // and not held. The app is already on screen; there is nothing to wait
         // for.
-        opening(intent.action)?.let { what ->
+        openingOf(intent)?.let { what ->
             opened = what
             openings?.invokeMethod("opened", what)
         }

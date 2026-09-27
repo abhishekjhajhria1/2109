@@ -91,6 +91,13 @@ typedef _TextLocalC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Int16);
 typedef _TextLocalD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, int);
 
+// A string, a clock and the reader's offset: a partner's landscape, drawn in
+// this reader's own light (ADR-0096).
+typedef _TextAtLocalC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Int16);
+typedef _TextAtLocalD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, int);
+
 // Two strings and a clock: an AI call, which takes what it is about and where
 // it is going. **Neither is a key** - see `core/ai.dart` and ADR-0070.
 typedef _TwoTextAtC =
@@ -741,6 +748,68 @@ class Brain {
 
   /// Who the reader studies alongside, and what they have agreed to share.
   String party() => _plain('brain_party');
+
+  // ---- the party (ADR-0096) ----
+
+  /// What the reader lets the people they study with see, or the literal
+  /// `null` while they share nothing (ADR-0077). Sealed once per partner
+  /// before it leaves the phone.
+  String shared(DateTime now) => _at('brain_shared', now);
+
+  /// Records somebody joining the reader's party, by what the reader calls them.
+  void pinPartner(String partner, String name, DateTime at) =>
+      append(_twoTextOp('brain_partner_pinned_op', partner, name, at));
+
+  /// Records somebody leaving it. A retraction, never an erasure.
+  void releasePartner(String partner, DateTime at) =>
+      append(_buildOp('brain_partner_released_op', partner, at));
+
+  /// Records how much the party may see: `nothing`, `shape` or `warmth`.
+  void allowSharing(String grain, DateTime at) =>
+      append(_buildOp('brain_sharing_allowed_op', grain, at));
+
+  /// `{public, fingerprint}` for this reader's party secret.
+  String partyKey(String secretHex) => _withText('brain_party_key', secretHex);
+
+  /// `{sealed}`: [text] sealed for one partner.
+  String partySeal(
+    String secretHex,
+    String theirPublicHex,
+    String nonceHex,
+    String text,
+  ) => _fourText('brain_party_seal', secretHex, theirPublicHex, nonceHex, text);
+
+  /// What a partner sealed for this reader, opened. Throws when it will not
+  /// open.
+  String partyOpen(String secretHex, String theirPublicHex, String sealed) =>
+      _threeText('brain_party_open', secretHex, theirPublicHex, sealed);
+
+  /// `{code, shown}` for a code as typed. Throws, with a sentence to show,
+  /// when it is not a code or has a typo.
+  String partyCode(String typed) => _withText('brain_party_code', typed);
+
+  /// `{size, rows}`: a QR code for [text].
+  String qr(String text) => _withText('brain_qr', text);
+
+  /// A partner's landscape from what they shared, in this reader's light.
+  String partnerScene(String sharedJson, DateTime now) {
+    final Pointer<Utf8> arg = sharedJson.toNativeUtf8();
+    try {
+      return _take(
+        'brain_partner_scene',
+        _lib.lookupFunction<_TextAtLocalC, _TextAtLocalD>(
+          'brain_partner_scene',
+        )(
+          _handle,
+          arg,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+        ),
+      );
+    } finally {
+      calloc.free(arg);
+    }
+  }
 
   /// How many review outcomes there are to fit a curve against, and how many
   /// are needed — `{"have":n,"needed":n}`.

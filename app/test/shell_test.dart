@@ -23,6 +23,7 @@ import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -323,6 +324,30 @@ void main() {
       await tester.tap(find.text('Path'));
       await tester.pumpAndSettle();
       expect(_statusGround(), findsOneWidget, reason: 'every other screen');
+    },
+  );
+  testWidgets(
+    "the status bar is light over Today's painting and the theme's own everywhere else",
+    (WidgetTester tester) async {
+      // Found on the emulator, 26 Sep 2026: Android keeps the last style it is
+      // told, so the light icons Today's sky asks for stayed white over the
+      // light page of every other screen until the shell stated its own.
+      await _shell(
+        tester,
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? const AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle.light,
+                child: SizedBox.expand(),
+              )
+            : _Marker(dest: dest),
+      );
+      Brightness? icons() => tester.binding.renderViews.first.debugLayer
+          ?.find<SystemUiOverlayStyle>(const Offset(20, 10))
+          ?.statusBarIconBrightness;
+      expect(icons(), Brightness.light, reason: 'over the painted sky');
+      await tester.tap(find.text('Path'));
+      await tester.pumpAndSettle();
+      expect(icons(), Brightness.dark, reason: 'a light page, dark icons');
     },
   );
 }

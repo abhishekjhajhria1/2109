@@ -468,6 +468,430 @@
     }
   ],
   "now": 1790398800000.0,
+  "partnerShape": {
+    "clouds": 0,
+    "due": 0,
+    "lanterns": 0,
+    "light": {
+      "across": 0.40625,
+      "hour": 10.5,
+      "phase": "day",
+      "sun": 52.097257731090174
+    },
+    "mist": 0.0,
+    "peaks": [
+      {
+        "exam": "gmat",
+        "form": 2,
+        "height": 0.9007140923349541,
+        "recall": 0.35,
+        "x": 0.20585666666666663
+      },
+      {
+        "exam": "cat",
+        "form": 0,
+        "height": 0.915178403330762,
+        "recall": 0.35,
+        "x": 0.41804
+      },
+      {
+        "exam": "gre",
+        "form": 1,
+        "height": 0.915178403330762,
+        "recall": 0.35,
+        "x": 0.6560533333333334
+      }
+    ],
+    "season": "autumn",
+    "trees": [
+      {
+        "concept": "tech/frontend/dom",
+        "depth": 0.04,
+        "stage": null,
+        "x": 0.4824
+      },
+      {
+        "concept": "quant/arithmetic/averages",
+        "depth": 0.0671,
+        "stage": null,
+        "x": 0.8167
+      },
+      {
+        "concept": "quant/arithmetic/divisibility-rules",
+        "depth": 0.1326,
+        "stage": null,
+        "x": 0.1734
+      },
+      {
+        "concept": "quant/arithmetic/gcd-lcm",
+        "depth": 0.1418,
+        "stage": null,
+        "x": 0.1666
+      },
+      {
+        "concept": "quant/arithmetic/factors-multiples",
+        "depth": 0.1469,
+        "stage": null,
+        "x": 0.7605
+      },
+      {
+        "concept": "quant/algebra/sequences",
+        "depth": 0.1487,
+        "stage": null,
+        "x": 0.2647
+      },
+      {
+        "concept": "quant/algebra/word-problems",
+        "depth": 0.1742,
+        "stage": null,
+        "x": 0.4854
+      },
+      {
+        "concept": "quant/algebra/quadratics",
+        "depth": 0.2636,
+        "stage": null,
+        "x": 0.3316
+      },
+      {
+        "concept": "quant/arithmetic/mixtures",
+        "depth": 0.3446,
+        "stage": null,
+        "x": 0.2078
+      },
+      {
+        "concept": "quant/arithmetic/integers",
+        "depth": 0.3672,
+        "stage": null,
+        "x": 0.4816
+      },
+      {
+        "concept": "quant/algebra/inequalities",
+        "depth": 0.3884,
+        "stage": null,
+        "x": 0.3716
+      },
+      {
+        "concept": "tech/frontend/a11y",
+        "depth": 0.3944,
+        "stage": null,
+        "x": 0.192
+      },
+      {
+        "concept": "quant/arithmetic/exponents",
+        "depth": 0.4465,
+        "stage": null,
+        "x": 0.6137
+      },
+      {
+        "concept": "quant/algebra/functions",
+        "depth": 0.4756,
+        "stage": null,
+        "x": 0.5996
+      },
+      {
+        "concept": "quant/algebra/simultaneous-equations",
+        "depth": 0.5852,
+        "stage": null,
+        "x": 0.1524
+      },
+      {
+        "concept": "quant/arithmetic/decimals",
+        "depth": 0.6419,
+        "stage": null,
+        "x": 0.5131
+      },
+      {
+        "concept": "quant/arithmetic/number-line",
+        "depth": 0.6647,
+        "stage": null,
+        "x": 0.3695
+      },
+      {
+        "concept": "tech/frontend/components",
+        "depth": 0.6864,
+        "stage": null,
+        "x": 0.932
+      },
+      {
+        "concept": "quant/arithmetic/absolute-value",
+        "depth": 0.691,
+        "stage": null,
+        "x": 0.7462
+      },
+      {
+        "concept": "quant/algebra/variables",
+        "depth": 0.7072,
+        "stage": null,
+        "x": 0.204
+      },
+      {
+        "concept": "quant/arithmetic/fractions",
+        "depth": 0.7634,
+        "stage": null,
+        "x": 0.7226
+      },
+      {
+        "concept": "quant/algebra/factoring",
+        "depth": 0.7928,
+        "stage": null,
+        "x": 0.2864
+      },
+      {
+        "concept": "tech/frontend/css-box",
+        "depth": 0.8199,
+        "stage": null,
+        "x": 0.0815
+      },
+      {
+        "concept": "tech/frontend/async",
+        "depth": 0.8232,
+        "stage": null,
+        "x": 0.5792
+      },
+      {
+        "concept": "quant/algebra/linear-equations",
+        "depth": 0.9928,
+        "stage": null,
+        "x": 0.6992
+      }
+    ],
+    "work": {
+      "answered": 0,
+      "saved": 0,
+      "written": 0
+    }
+  },
+  "partnerWarmth": {
+    "clouds": 0,
+    "due": 0,
+    "lanterns": 0,
+    "light": {
+      "across": 0.40625,
+      "hour": 10.5,
+      "phase": "day",
+      "sun": 52.097257731090174
+    },
+    "mist": 0.13636363636363635,
+    "peaks": [
+      {
+        "exam": "gmat",
+        "form": 2,
+        "height": 0.9007140923349541,
+        "recall": 0.35,
+        "x": 0.20585666666666663
+      },
+      {
+        "exam": "cat",
+        "form": 0,
+        "height": 0.915178403330762,
+        "recall": 0.35,
+        "x": 0.41804
+      },
+      {
+        "exam": "gre",
+        "form": 1,
+        "height": 0.915178403330762,
+        "recall": 0.35,
+        "x": 0.6560533333333334
+      }
+    ],
+    "season": "autumn",
+    "trees": [
+      {
+        "concept": "tech/frontend/dom",
+        "depth": 0.04,
+        "stage": "encoded",
+        "x": 0.4824
+      },
+      {
+        "concept": "quant/arithmetic/averages",
+        "depth": 0.0671,
+        "stage": "cooling",
+        "x": 0.8167
+      },
+      {
+        "concept": "quant/arithmetic/divisibility-rules",
+        "depth": 0.1326,
+        "stage": "cooling",
+        "x": 0.1734
+      },
+      {
+        "concept": "quant/arithmetic/gcd-lcm",
+        "depth": 0.1418,
+        "stage": "encoded",
+        "x": 0.1666
+      },
+      {
+        "concept": "quant/arithmetic/factors-multiples",
+        "depth": 0.1469,
+        "stage": "encoded",
+        "x": 0.7605
+      },
+      {
+        "concept": "quant/algebra/sequences",
+        "depth": 0.1487,
+        "stage": "mastered",
+        "x": 0.2647
+      },
+      {
+        "concept": "quant/algebra/word-problems",
+        "depth": 0.1742,
+        "stage": "encoded",
+        "x": 0.4854
+      },
+      {
+        "concept": "quant/algebra/quadratics",
+        "depth": 0.2636,
+        "stage": "mastered",
+        "x": 0.3316
+      },
+      {
+        "concept": "quant/arithmetic/mixtures",
+        "depth": 0.3446,
+        "stage": "seen",
+        "x": 0.2078
+      },
+      {
+        "concept": "quant/arithmetic/integers",
+        "depth": 0.3672,
+        "stage": "seen",
+        "x": 0.4816
+      },
+      {
+        "concept": "quant/algebra/inequalities",
+        "depth": 0.3884,
+        "stage": "mastered",
+        "x": 0.3716
+      },
+      {
+        "concept": "tech/frontend/a11y",
+        "depth": 0.3944,
+        "stage": "mastered",
+        "x": 0.192
+      },
+      {
+        "concept": "quant/arithmetic/exponents",
+        "depth": 0.4465,
+        "stage": "encoded",
+        "x": 0.6137
+      },
+      {
+        "concept": "quant/algebra/functions",
+        "depth": 0.4756,
+        "stage": "mastered",
+        "x": 0.5996
+      },
+      {
+        "concept": "quant/algebra/simultaneous-equations",
+        "depth": 0.5852,
+        "stage": "encoded",
+        "x": 0.1524
+      },
+      {
+        "concept": "quant/arithmetic/decimals",
+        "depth": 0.6419,
+        "stage": "cooling",
+        "x": 0.5131
+      },
+      {
+        "concept": "quant/arithmetic/number-line",
+        "depth": 0.6647,
+        "stage": "seen",
+        "x": 0.3695
+      },
+      {
+        "concept": "tech/frontend/components",
+        "depth": 0.6864,
+        "stage": "encoded",
+        "x": 0.932
+      },
+      {
+        "concept": "quant/arithmetic/absolute-value",
+        "depth": 0.691,
+        "stage": "encoded",
+        "x": 0.7462
+      },
+      {
+        "concept": "quant/algebra/variables",
+        "depth": 0.7072,
+        "stage": "encoded",
+        "x": 0.204
+      },
+      {
+        "concept": "quant/arithmetic/fractions",
+        "depth": 0.7634,
+        "stage": "encoded",
+        "x": 0.7226
+      },
+      {
+        "concept": "quant/algebra/factoring",
+        "depth": 0.7928,
+        "stage": "mastered",
+        "x": 0.2864
+      },
+      {
+        "concept": "tech/frontend/css-box",
+        "depth": 0.8199,
+        "stage": "encoded",
+        "x": 0.0815
+      },
+      {
+        "concept": "tech/frontend/async",
+        "depth": 0.8232,
+        "stage": "mastered",
+        "x": 0.5792
+      },
+      {
+        "concept": "quant/algebra/linear-equations",
+        "depth": 0.9928,
+        "stage": "mastered",
+        "x": 0.6992
+      }
+    ],
+    "work": {
+      "answered": 0,
+      "saved": 0,
+      "written": 0
+    }
+  },
+  "qr": {
+    "rows": [
+      "111111100011001000111001001111111",
+      "100000100010100110001010101000001",
+      "101110101001001100100110101011101",
+      "101110101111000100100000101011101",
+      "101110101001101111101111101011101",
+      "100000101110110001100100101000001",
+      "111111101010101010101010101111111",
+      "000000001101100010100111100000000",
+      "101111100010110011010011001111100",
+      "000100001110010001111111001101111",
+      "010110110110111111000010011010110",
+      "110010010001110101100110001011111",
+      "111110111110001110011111110111011",
+      "110011010000110101101101001100111",
+      "010110100010000110101000011010010",
+      "000111001111000100100101011101100",
+      "011010111110001111000011100110001",
+      "011011000101011000011011111101101",
+      "101101100111101100100000110110110",
+      "110001001111010000010110100111111",
+      "101101101110010100111001110011010",
+      "110110001001000110001111101000001",
+      "100010110000110001101110100111010",
+      "100000011111111010100101010101110",
+      "100100111100011011010010111110010",
+      "000000001000100001111111100010111",
+      "111111100001011111000001101010110",
+      "100000101011011101111101100011101",
+      "101110101000111110011110111111011",
+      "101110101100110101110001100011111",
+      "101110101110001110101100111101100",
+      "100000100111010100001111010011100",
+      "111111101011100101010001110101010"
+    ],
+    "size": 33
+  },
   "scene": {
     "clouds": 3,
     "due": 13,

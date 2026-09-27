@@ -2242,6 +2242,9 @@ class SceneView {
                 final String stage => stage,
                 _ => null,
               }),
+              // Null is a partner's shape with no warmth shared (ADR-0096):
+              // no temperature travelled, so none may be drawn.
+              known: t['stage'] is String,
             ),
       ],
       mist: unit(d['mist']),
@@ -2354,6 +2357,7 @@ class SceneTree {
     required this.x,
     required this.depth,
     required this.stage,
+    this.known = true,
   });
 
   final String concept;
@@ -2366,6 +2370,48 @@ class SceneTree {
 
   /// Its temperature: seed, sapling, young pine, full pine, or bare.
   final Heat stage;
+
+  /// Whether [stage] is a fact. Always for the reader's own trees; never for a
+  /// partner who shares their shape and not its warmth, whose trees are drawn
+  /// in ink with no colour at all.
+  final bool known;
+}
+
+/// Who is in the reader's party and how much of their graph the party may
+/// see, from the log (ADR-0033, ADR-0096). Names are what this reader calls
+/// them. Alphabetical, as the core answers, and never re-sorted here.
+class PartyView {
+  const PartyView({
+    this.partners = const <({String id, String name})>[],
+    this.grain = 'nothing',
+  });
+
+  static const PartyView none = PartyView();
+
+  factory PartyView.parse(String json) {
+    final Object? d = jsonDecode(json);
+    if (d is! Map<String, dynamic>) return none;
+    return PartyView(
+      partners: <({String id, String name})>[
+        for (final Object? p in (d['partners'] as List?) ?? const <Object?>[])
+          if (p is Map<String, dynamic> &&
+              p['id'] is String &&
+              p['name'] is String)
+            (id: p['id'] as String, name: p['name'] as String),
+      ],
+      grain: switch (d['grain']) {
+        final String g when g == 'shape' || g == 'warmth' => g,
+        _ => 'nothing',
+      },
+    );
+  }
+
+  final List<({String id, String name})> partners;
+
+  /// `nothing`, `shape` or `warmth`.
+  final String grain;
+
+  bool get isEmpty => partners.isEmpty;
 }
 
 /// Which part of the day the scene's sky is in (ADR-0095).

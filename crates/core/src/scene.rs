@@ -244,6 +244,10 @@ pub struct Tree {
     pub depth: f64,
     /// How it is drawn: its temperature.
     pub stage: Temperature,
+    /// Whether [`Tree::stage`] is known. Always, for the reader's own; for a
+    /// partner who shares their shape and not its warmth (ADR-0077), never -
+    /// and then the stage is not a claim and must not be drawn as one.
+    pub known: bool,
 }
 
 /// What the reader did today, local time.
@@ -376,6 +380,7 @@ pub fn compose(
             x: unit(concept.as_str(), 3),
             depth: unit(concept.as_str(), 11),
             stage: *stage,
+            known: true,
         })
         .collect();
     trees.sort_by(|a, b| a.depth.total_cmp(&b.depth).then_with(|| a.concept.cmp(&b.concept)));
@@ -402,6 +407,76 @@ pub fn compose(
         due,
         clouds: clouds_for(due),
     }
+}
+
+/// A partner's landscape, from what they let the party see (ADR-0096).
+///
+/// `met` is their shared payload's concepts: each with its temperature at
+/// `warmth`, and with none at `shape`, which carries no temperature at all.
+/// So their forest is only what they have met - the payload names nothing
+/// else - each tree standing where it stands in the reader's own landscape,
+/// because the two are placed by the same hash.
+///
+/// **What is not in it**: no lanterns and no clouds (their day and their
+/// queue are not in the payload, and must not be), no moon, and mountains
+/// whose ink claims nothing - a mountain is a path of the reader's syllabus
+/// that holds some of what they met, drawn at one tone, because how much of
+/// it they could recall is not something they shared. The light is the
+/// reader's own hour: their landscape, seen from here.
+pub fn partner(
+    met: &[(ConceptId, Option<Temperature>)],
+    paths: &[PathInput],
+    term: Option<Term>,
+    light: Light,
+) -> Scene {
+    let known: Vec<(ConceptId, Temperature)> = met
+        .iter()
+        .map(|(concept, heat)| (concept.clone(), heat.unwrap_or(Temperature::Encoded)))
+        .collect();
+    let mut scene = compose(paths, &known, Work::default(), term, light, 0);
+    for tree in &mut scene.trees {
+        tree.known = met.iter().any(|(c, heat)| *c == tree.concept && heat.is_some());
+    }
+    if met.iter().all(|(_, heat)| heat.is_none()) {
+        scene.mist = 0.0;
+    }
+    for peak in &mut scene.peaks {
+        peak.recall = PARTNER_INK;
+    }
+    scene
+}
+
+/// The one tone a partner's mountains are drawn at: a path they are on, with
+/// no claim about how much of it they hold.
+pub const PARTNER_INK: f64 = 0.35;
+
+/// The paths of the reader's syllabus a partner's concepts fall on, most
+/// shared first and the smaller path on a tie, at most [`MAX_PEAKS`] - the
+/// mountains of their landscape.
+pub fn partner_paths(session: &Session, met: &[ConceptId]) -> Vec<PathInput> {
+    let set: BTreeSet<&ConceptId> = met.iter().collect();
+    let mut paths: Vec<(usize, PathInput)> = session
+        .syllabus()
+        .exams()
+        .filter_map(|exam| {
+            let syllabus = session.syllabus().get(exam)?;
+            let overlap = syllabus.concepts().filter(|c| set.contains(c)).count();
+            (overlap > 0).then(|| {
+                (
+                    overlap,
+                    PathInput { exam: exam.clone(), size: syllabus.len(), recall: PARTNER_INK },
+                )
+            })
+        })
+        .collect();
+    // Most of what they met first; on a tie, the path it is more of - the
+    // same concepts are all of a small path and part of a large one.
+    paths.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| a.1.size.cmp(&b.1.size))
+            .then_with(|| a.1.exam.cmp(&b.1.exam))
+    });
+    paths.into_iter().take(MAX_PEAKS).map(|(_, path)| path).collect()
 }
 
 /// What was done on the reader's local day that holds `now`.
@@ -721,6 +796,37 @@ mod tests {
             light(1_782_000_000_000 + 12 * HOUR, 0).sun
                 > light(1_797_811_200_000 + 12 * HOUR, 0).sun + 45.0,
             "the June sun stands higher at noon"
+        );
+    }
+
+    #[test]
+    fn a_partners_forest_is_what_they_met_and_a_shape_claims_no_warmth() {
+        let shape = [(c("a"), None), (c("b"), None)];
+        let scene = partner(&shape, &[path("gmat", 40, 0.9)], None, Light::default());
+        assert_eq!(scene.trees.len(), 2, "only what they met");
+        assert!(scene.trees.iter().all(|t| !t.known), "a shape carries no temperature");
+        assert_eq!(scene.mist, 0.0, "nor any mist");
+        assert_eq!((scene.lanterns, scene.clouds, scene.due), (0, 0, 0), "nor their day");
+        assert_eq!(scene.peaks[0].recall, PARTNER_INK, "a mountain claims nothing");
+
+        let warmth =
+            [(c("a"), Some(Temperature::Mastered)), (c("b"), Some(Temperature::Cooling))];
+        let scene = partner(&warmth, &[], None, Light::default());
+        assert!(scene.trees.iter().all(|t| t.known));
+        assert_eq!(scene.mist, 0.5, "one of the two learned is slipping");
+        let own = compose(
+            &[],
+            &[(c("a"), Temperature::Unlit)],
+            Work::default(),
+            None,
+            Light::default(),
+            0,
+        );
+        let theirs = partner(&[(c("a"), None)], &[], None, Light::default());
+        assert_eq!(
+            (own.trees[0].x, own.trees[0].depth),
+            (theirs.trees[0].x, theirs.trees[0].depth),
+            "their tree stands where the reader's would"
         );
     }
 

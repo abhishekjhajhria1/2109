@@ -45,7 +45,11 @@ enum Opening {
 
   /// The Atlas — what the *Sky* widget opens (ADR-0078). A picture of the map
   /// on the home screen, tapped, should land on the map.
-  map;
+  map,
+
+  /// Somebody's party code - the link in a QR another phone showed, opened by
+  /// this phone's camera (ADR-0096). The wire word is `join:` and the code.
+  join;
 
   /// From the wire word, or null for anything unrecognised. A newer launcher
   /// shortcut arriving at an older build lands here rather than crashing.
@@ -55,14 +59,24 @@ enum Opening {
     'write' => Opening.write,
     'capture' => Opening.capture,
     'map' => Opening.map,
+    final String w when w.startsWith('join:') && w.length > 5 => Opening.join,
     _ => null,
   };
+
+  /// The code a `join:` opening carries, as it arrived - the core reads it.
+  static String? codeOf(String? wire) =>
+      wire != null && wire.startsWith('join:') ? wire.substring(5) : null;
 }
 
+/// What the app was opened to do, and the code when it was a party code.
+typedef Opened = ({Opening what, String? code});
+
 /// What the app was opened to do, if anything. **Asking clears it.**
-Future<Opening?> pendingOpening() async {
+Future<Opened?> pendingOpening() async {
   try {
-    return Opening.named(await _channel.invokeMethod<String>('pending'));
+    final String? wire = await _channel.invokeMethod<String>('pending');
+    final Opening? what = Opening.named(wire);
+    return what == null ? null : (what: what, code: Opening.codeOf(wire));
   } on MissingPluginException {
     // No host channel — a test, the camera, or a platform without any of this.
     // An app nobody can shortcut into still runs.
@@ -73,11 +87,12 @@ Future<Opening?> pendingOpening() async {
 }
 
 /// Called when a shortcut or the tile is used while the app is already open.
-void onOpening(void Function(Opening what) handler) {
+void onOpening(void Function(Opened what) handler) {
   _channel.setMethodCallHandler((MethodCall call) async {
     if (call.method != 'opened') return null;
-    final Opening? what = Opening.named(call.arguments as String?);
-    if (what != null) handler(what);
+    final String? wire = call.arguments as String?;
+    final Opening? what = Opening.named(wire);
+    if (what != null) handler((what: what, code: Opening.codeOf(wire)));
     return null;
   });
 }

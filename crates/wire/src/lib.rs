@@ -763,6 +763,7 @@ pub fn append(session: &mut Session, pending_json: &str) -> Result<String, Strin
 
 pub mod ai;
 pub mod link;
+pub mod party;
 pub mod sources;
 
 /// Everything a home screen needs, in one call.
@@ -845,7 +846,10 @@ pub fn scene_json(scene: &brain_core::scene::Scene) -> Result<String, String> {
                 concept: id_of(&tree.concept),
                 x: tree.x,
                 depth: tree.depth,
-                stage: tree.stage,
+                // Null when the temperature is not known - a partner who
+                // shares their shape and not its warmth (ADR-0096) - so a
+                // surface cannot draw a guess as a claim.
+                stage: tree.known.then_some(tree.stage),
             })
             .collect(),
         mist: scene.mist,
@@ -924,8 +928,8 @@ struct TreeDto {
     /// The star's own position, so a tree grows where its star was.
     x: f64,
     depth: f64,
-    /// Its temperature, which is how it is drawn.
-    stage: brain_core::projection::Temperature,
+    /// Its temperature, which is how it is drawn; null when not known.
+    stage: Option<brain_core::projection::Temperature>,
 }
 
 /// Today's work, local time.
@@ -4217,11 +4221,11 @@ pub fn calibration(session: &Session) -> Result<String, String> {
     })
 }
 
-fn encode<T: Serialize>(value: &T) -> Result<String, String> {
+pub(crate) fn encode<T: Serialize>(value: &T) -> Result<String, String> {
     serde_json::to_string(value).map_err(|e| format!("could not encode response: {e}"))
 }
 
-fn at(now_ms: f64) -> Now {
+pub(crate) fn at(now_ms: f64) -> Now {
     Now::at(Timestamp::from_millis(now_ms as i64))
 }
 

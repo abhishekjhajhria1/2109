@@ -6,13 +6,14 @@
 > app and the content.
 >
 > `crates/core`, `wire`, `link`, `store`, `wasm`, `ffi` and `server` are **built
-> and tested** — **959 Rust tests across 37 binaries, green on 26 Sep 2026**,
+> and tested** — **985 Rust tests across 38 binaries, green on 26 Sep 2026**,
 > with clippy silent at `-D warnings` and every compiled core fresh. The
 > extension's sixteen harnesses pass, and `browser.cjs` drives it in **a real
 > Chrome** (16 checks). The Flutter app is in `app/`: `flutter analyze` is clean,
-> **283 tests pass and all 150 goldens match**. The 26 Sep changes - the moon,
-> the landscape, the season, the queue scoped to the paths, a reader's own cards - were driven
-> on the Android emulator against the real core. The whole product is described
+> **311 tests pass and all 172 goldens match**. The 26 Sep changes - the moon,
+> the painted landscape, the season, the queue scoped to the paths, a reader's own cards, and
+> studying with someone against the party host run locally - were driven
+> on the Android emulator against the real core. The party host passes 44 checks. The whole product is described
 > in [`../WHAT-WE-ARE-BUILDING.md`](../WHAT-WE-ARE-BUILDING.md).
 >
 > The diagram below may still describe the deleted state; it is corrected here
@@ -68,6 +69,7 @@ nothing on the far side of a seam holds a decision.
 | Answers → decisions | `Session` | the bridge asks; it never decides | — |
 | Decisions → disk | `crates/store` | one op per line, JSON, appended | 37 op kinds, schema 9 |
 | Device ↔ server | HTTP | pull after a cursor, push an outbox | 11 routes |
+| Phone ↔ party host | HTTPS | sign-in by a mailed code, party codes, and boxes sealed for one partner each - never the log | ADR-0096, `party/` |
 | Device ↔ device | LAN | sealed pages of committed ops, a cursor into each log, keys pinned by comparing six digits | ADR-0069, built — the phone listens, the browser calls |
 
 A bridge function that is more than one `brain_wire::` call, or a wire function

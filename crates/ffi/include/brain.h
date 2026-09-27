@@ -680,6 +680,36 @@ char *brain_lend_seal(BrainHandle *handle, const char *secret_hex, const char *n
  * so the two boundaries stay twins. */
 char *brain_lend_open(BrainHandle *handle, const char *secret_hex, const char *body_base64);
 
+/* The party (ADR-0096). A reader's key from its 32-byte secret:
+ * {"public": hex, "fingerprint": "1234 5678 9012"}. */
+char *brain_party_key(BrainHandle *handle, const char *secret_hex);
+
+/* Seals what brain_shared answered for one partner: {"sealed": base64}.
+ * nonce_hex is 24 fresh random bytes every time. */
+char *brain_party_seal(BrainHandle *handle, const char *secret_hex,
+                       const char *their_public_hex, const char *nonce_hex,
+                       const char *text);
+
+/* Opens a box a partner sealed for this reader, answering what they sealed. */
+char *brain_party_open(BrainHandle *handle, const char *secret_hex,
+                       const char *their_public_hex, const char *sealed_base64);
+
+/* A party code as typed: {"code": "7K2M9QXD", "shown": "7K2M-9QXD"}, or an
+ * error that says whether it was the wrong shape or a typo. */
+char *brain_party_code(BrainHandle *handle, const char *typed);
+
+/* A new party code from five random bytes. The host's half. */
+char *brain_party_code_mint(BrainHandle *handle, const char *random_hex);
+
+/* A QR code for text: {"size": n, "rows": ["1010...", ...]}, 1 dark. */
+char *brain_qr(BrainHandle *handle, const char *text);
+
+/* A partner's landscape from what they shared, in this reader's light:
+ * brain_scene's shape, no lanterns or clouds, and a null stage for every tree
+ * when only the shape was shared. */
+char *brain_partner_scene(BrainHandle *handle, const char *shared_json, double now_ms,
+                          int16_t utc_offset_minutes);
+
 /* The phone's commitment to its 32-byte pairing nonce, made before it has seen
  * the browser's. {"public": hex, "commit": hex}. */
 char *brain_link_commit(BrainHandle *handle, const char *listener_secret_hex,

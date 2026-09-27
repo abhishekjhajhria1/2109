@@ -60,12 +60,21 @@ void main() {
 
     test('a shortcut that started the app is read on the way in', () async {
       platform(<String, Object?>{'pending': 'room'});
-      expect(await pendingOpening(), Opening.room);
+      expect((await pendingOpening())?.what, Opening.room);
+    });
+
+    test('a party code opened from its link carries the code', () async {
+      // ADR-0096: elevenx://join/7K2M9QXD, reported as `join:` and the code.
+      platform(<String, Object?>{'pending': 'join:7K2M-9QXD'});
+      final Opened? got = await pendingOpening();
+      expect(got?.what, Opening.join);
+      expect(got?.code, '7K2M-9QXD');
+      expect(Opening.named('join:'), isNull, reason: 'a join with no code');
     });
 
     test('one arriving while the app is open is delivered', () async {
       final List<Opening> opened = <Opening>[];
-      onOpening(opened.add);
+      onOpening((Opened o) => opened.add(o.what));
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
       await messenger.handlePlatformMessage(
@@ -81,7 +90,7 @@ void main() {
 
     test('and one this build does not know is dropped, not thrown', () async {
       final List<Opening> opened = <Opening>[];
-      onOpening(opened.add);
+      onOpening((Opened o) => opened.add(o.what));
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
       await messenger.handlePlatformMessage(

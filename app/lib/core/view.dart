@@ -24,10 +24,11 @@ import 'ai.dart';
 import 'answers.dart';
 import 'brain.dart';
 import 'catching.dart';
-import 'lending.dart';
 import 'glance.dart';
 import 'launches.dart';
+import 'lending.dart';
 import 'link.dart';
+import 'party.dart';
 import 'territory.dart';
 import 'updates.dart';
 
@@ -236,6 +237,7 @@ class CoreView {
     this.sources = const <String, SourceCount>{},
     this.yours = const <OwnConcept>[],
     this.scene = SceneView.empty,
+    this.party = PartyView.none,
   });
 
   /// What of the reader's own stands behind each concept - saves filed
@@ -276,6 +278,9 @@ class CoreView {
   /// Which connectors an AI app the reader connected may read (ADR-0089).
   /// Defaulted to neither, which is what a fresh log answers.
   final ConnectorsView connectors;
+
+  /// Who the reader studies with, and what the party may see (ADR-0096).
+  final PartyView party;
 
   /// What Today draws, and what the composer offers (ADR-0082). Defaulted to
   /// the standard composition, so a screen drawn before the first reply — or
@@ -540,6 +545,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// beside [_assistant], from the same keyring, and null until then.
   Lender? _lender;
 
+  /// The party: who the reader studies with, from this phone (ADR-0096).
+  /// Opened from the keyring beside the connectors.
+  Party? _party;
+
   /// Launches that died early, counted beside the log (ADR-0084).
   Launches? _launches;
 
@@ -592,6 +601,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // photo library in Android's settings while we are not running, and a
     // switch still drawn as on would be this app lying about what it can see.
     if (state == AppLifecycleState.resumed) unawaited(catching.look());
+
+    // **Whenever 11x opens** is when a box goes out and the day is marked
+    // (ADR-0096): coming back to the app is opening it.
+    if (state == AppLifecycleState.resumed && !_safe) unawaited(_syncParty());
 
     final LinkListener? link = _link;
     if (link == null) return;
@@ -779,7 +792,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       // for *after* `loadContent`, because until then the core has no graph to
       // describe.
       _worldConcepts = bundles.concepts;
-      _worldEdges = (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[];
+      _worldEdges =
+          (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[];
       _worldExams = bundles.exams;
       _shippedWorld = Territory.from(
         concepts: _worldConcepts,
@@ -827,6 +841,18 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
           if (!_safe) {
             unawaited(ready.publish(BrainLending(brain), DateTime.now()));
           }
+        }),
+      );
+
+      // The party, from the same keyring (ADR-0096). **After the first frame
+      // and never on a safe start**, like the connectors: the roster draws
+      // from the log with no network, and the exchange - boxes out, boxes in,
+      // who is here today - fills in when the host answers.
+      unawaited(
+        Party.open(dir).then((Party ready) {
+          if (!mounted) return;
+          setState(() => _party = ready);
+          if (!_safe) unawaited(_syncParty());
         }),
       );
 
@@ -922,7 +948,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       _examGroups = bundles.examGroups;
       _examBlurbs = bundles.examBlurbs;
       _worldConcepts = bundles.concepts;
-      _worldEdges = (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[];
+      _worldEdges =
+          (jsonDecode(brain.mapEdges()) as List?) ?? const <Object?>[];
       _worldExams = bundles.exams;
       _shippedWorld = Territory.from(
         concepts: _worldConcepts,
@@ -1090,6 +1117,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       sources: parseSourceCounts(brain.sourceCounts()),
       yours: yours,
       scene: SceneView.parse(brain.scene(now)),
+      party: PartyView.parse(brain.party()),
       // A roadmap only the catalogue knows is still named, shelved and
       // described — by the catalogue, until its own bundle arrives and wins.
       examNames: <String, String>{
@@ -1172,6 +1200,45 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final Lender? lender = _lender;
     if (brain == null || lender == null) return;
     await lender.turnOff(BrainLending(brain), connector, DateTime.now());
+    if (mounted) _reread();
+  }
+
+  /// The party, or null before the keyring has been opened (ADR-0096).
+  Party? get party => _party;
+
+  /// Runs [work] against the party and the core, then rereads everything:
+  /// the one path by which the party writes an op - a partner pinned or
+  /// released - so a screen showing the roster is never behind the log.
+  Future<T?> withParty<T>(
+    Future<T> Function(Party party, PartyCore core) work,
+  ) async {
+    final Brain? brain = _brain;
+    final Party? party = _party;
+    if (brain == null || party == null) return null;
+    final T result;
+    try {
+      result = await work(party, BrainParty(brain));
+    } on BrainPoisoned {
+      _reopen();
+      return null;
+    }
+    if (mounted) _reread();
+    return result;
+  }
+
+  /// Sets how much the party may see, and brings the host up to date with
+  /// it at once - so turning sharing off takes the boxes back now, not at the
+  /// next launch.
+  Future<void> share(String grain) async {
+    act((Brain brain) => brain.allowSharing(grain, DateTime.now()));
+    await _syncParty();
+  }
+
+  Future<void> _syncParty() async {
+    final Party? party = _party;
+    final Brain? brain = _brain;
+    if (party == null || brain == null || !party.signedIn) return;
+    await party.sync(BrainParty(brain), DateTime.now());
     if (mounted) _reread();
   }
 

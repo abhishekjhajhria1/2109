@@ -69,6 +69,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/catching.dart';
 import '../core/link.dart';
+import '../core/party.dart';
 import '../core/view.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
@@ -82,6 +83,8 @@ import '../sheets/connect.dart';
 import '../sheets/exam_day.dart';
 import '../sheets/note.dart';
 import '../sheets/notes.dart';
+import '../sheets/party.dart' show showParty;
+import '../sheets/partner.dart' show showPartner;
 import '../sheets/roadmaps.dart';
 import '../sheets/browser.dart';
 import '../sheets/compose.dart';
@@ -236,6 +239,11 @@ class You extends StatelessWidget {
                       ),
                     ],
                   ),
+                  // **The people you study with** (ADR-0096), under the map
+                  // that leaves the app - the other way it reaches a person.
+                  // Absent from a build with no party server, rather than a
+                  // row that cannot work.
+                  _Party(view: view),
                   const SizedBox(height: 34),
                   // **The address for the writing half.** It lived on Today
                   // as well, under the queue, until the instrument pass
@@ -386,6 +394,67 @@ class You extends StatelessWidget {
     if (total <= 0) return 'Your sky fills in as concepts come into scope.';
     final int held = (roadmap.mastery * total).round().clamp(0, total);
     return '$held of $total held';
+  }
+}
+
+/// Who the reader studies with, alphabetically, and the way to study with
+/// somebody new (ADR-0096).
+///
+/// **A partner row is two fields and no more** (I-40): what the reader calls
+/// them, and the day they were last here. Their landscape is a place the
+/// reader goes to, a tap away, never drawn on a screen they open anyway. The
+/// door - *Study with someone* - is drawn with nobody in the list too: a verb
+/// that is a place, like *Write something*, not an empty state asking to be
+/// filled.
+class _Party extends StatelessWidget {
+  const _Party({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final Party? party = CoreHost.maybeActOn(context)?.party;
+    if (party == null || !party.configured) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: party,
+      builder: (BuildContext context, Widget? _) {
+        final DateTime now = DateTime.now();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const SizedBox(height: 34),
+            const Heading('Studying with you'),
+            Ledger(
+              children: <Widget>[
+                for (final ({String id, String name}) partner
+                    in view.party.partners)
+                  AppRow(
+                    flat: true,
+                    title: partner.name,
+                    subtitle: _subline(party.person(partner.id), now),
+                    onTap: () => showPartner(context, partner.id, partner.name),
+                  ),
+                AppRow(
+                  flat: true,
+                  title: 'Study with someone',
+                  subtitle: party.signedIn
+                      ? 'Show your code, or enter theirs'
+                      : 'Sign in with your email, then share a code',
+                  onTap: () => showParty(context),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  static String? _subline(Person? person, DateTime now) {
+    if (person == null) return null;
+    if (!person.sharesWithMe) return 'Shares nothing with you';
+    final String here = presence(person.seen, now);
+    return here.isEmpty ? null : here;
   }
 }
 
