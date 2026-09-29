@@ -321,7 +321,7 @@ async function considerSpeaking() {
   await chrome.notifications.create(`companion-${Date.now()}`, {
     type: "basic",
     iconUrl: chrome.runtime.getURL("icons/128.png"),
-    title: "Constellation",
+    title: "11x",
     message: line,
     silent: true,
     requireInteraction: false,
