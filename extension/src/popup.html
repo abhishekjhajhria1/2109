@@ -278,6 +278,38 @@
             </p>
           </section>
 
+          <!-- ── Drifting (ADR-0099) ────────────────────────────────────────
+               Its own question, never folded into the one above: that one
+               promises "nothing about which sites you visit", and this is
+               exactly that - so it is asked for in its own words. -->
+          <section class="part">
+            <span class="label">Tell you when you drift?</span>
+            <div class="choices" id="drift-choices" role="radiogroup"
+                 aria-label="Drifting"></div>
+            <div id="drift-set" hidden>
+              <label class="dial wide">
+                <span>where</span>
+                <input id="drift-places" type="text" autocomplete="off"
+                       spellcheck="false" placeholder="youtube.com, reddit.com">
+              </label>
+              <div class="dials">
+                <label class="dial">
+                  <span>after</span>
+                  <select id="drift-minutes"></select>
+                </label>
+              </div>
+              <div class="choices">
+                <button class="choice" id="drift-save" type="button">Save</button>
+              </div>
+            </div>
+            <p class="sub" id="drift-note">
+              Only the sites you write here, and only which of them is in
+              front — never the page, never any other site. After that long in
+              one sitting it tells you what is slipping, once. How long you
+              spent is never kept.
+            </p>
+          </section>
+
           <section class="part">
             <span class="label">Your phone</span>
             <div class="choices" id="phone-choices"></div>

@@ -233,6 +233,20 @@ async function main() {
     await sleep(1200);
     await shoot(popup, "popup-workings", { width: 372, height: 600, dark });
     await popup.run("document.getElementById('workings-close')?.click()");
+
+    // Noticing a drift (ADR-0099): the setting, opened to name places, and
+    // scrolled to - it sits below the fold of the setup screen.
+    await popup.run("document.getElementById('companion-tune')?.click()");
+    await sleep(900);
+    await popup.run(
+      "(() => { document.querySelector('#drift-choices [data-value=yes]')?.click();" +
+        " document.getElementById('drift-places').value = 'youtube.com, reddit.com';" +
+        " document.getElementById('drift-choices').scrollIntoView({ block: 'start' }); })()"
+    );
+    await sleep(600);
+    await shoot(popup, "popup-drift", { width: 372, height: 600, dark });
+    await popup.run("location.reload()");
+    await sleep(1500);
   }
 
   // ---- the page -----------------------------------------------------------

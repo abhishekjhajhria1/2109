@@ -244,6 +244,14 @@ pub const STEPS: &[Step] = &[
         reason: "ConceptDeclared, a concept the reader named for themselves so \
                  their own cards have somewhere to live (ADR-0090)",
     },
+    Step {
+        from: 12,
+        to: 13,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "DriftingAllowed, the places the reader says they drift to and \
+                 the minutes before the browser may tell them (ADR-0099)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

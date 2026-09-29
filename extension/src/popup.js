@@ -1244,6 +1244,10 @@ const setup = {
   hour: 19,
   minutes: 25,
   watching: false,
+  // Where the reader drifts (ADR-0099), as the core last answered it, and
+  // whether the form to name places is open.
+  drifting: { granted: false, places: [], minutes: 30 },
+  naming: false,
   exams: [],
   chosen: [],
 };
@@ -1308,6 +1312,51 @@ function renderSetup() {
   choice(watching, "yes", "Yes", "Idle to active, nothing else.", setup.watching, () =>
     setWatching(true)
   );
+
+  // Drifting: "Yes" opens the form, and nothing is granted until the reader
+  // has named at least one place and pressed Save - a grant with no place in
+  // it would be a grant for nothing. "No" withdraws at once.
+  const drifting = $("drift-choices");
+  drifting.replaceChildren();
+  const on = setup.drifting.granted;
+  choice(drifting, "no", "No", "It never looks.", !on && !setup.naming, () => setDrifting(false));
+  choice(
+    drifting,
+    "yes",
+    "Yes",
+    on ? `${setup.drifting.places.join(", ")}, after ${formatMinutes(setup.drifting.minutes)}` : "Only where you say.",
+    on || setup.naming,
+    () => {
+      setup.naming = true;
+      renderSetup();
+      $("drift-places").focus();
+    },
+  );
+  $("drift-set").hidden = !(on || setup.naming);
+}
+
+async function setDrifting(granted) {
+  setup.naming = false;
+  if (!granted) {
+    const result = await ask("setDrifting", { granted: false, places: [], minutes: setup.drifting.minutes });
+    if (result?.error) fault(`Could not save that: ${result.error}`);
+    else setup.drifting = result;
+    renderSetup();
+    return;
+  }
+  // Commas, spaces or new lines between them; the core decides what is a place.
+  const places = $("drift-places").value.split(/[s,]+/).filter(Boolean);
+  const minutes = Number($("drift-minutes").value) || 30;
+  const result = await ask("setDrifting", { granted: true, places, minutes });
+  if (result?.error) {
+    fault(`Could not save that: ${result.error}`);
+    setup.naming = true;
+    renderSetup();
+    return;
+  }
+  setup.drifting = result;
+  $("drift-places").value = result.places.join(", ");
+  renderSetup();
 }
 
 const TONE_SAMPLES = {
@@ -1455,6 +1504,17 @@ function fillDials() {
     option.textContent = formatMinutes(span);
     minutes.appendChild(option);
   }
+
+  // The wait before a drift is mentioned: ten minutes to two hours, which is
+  // what the core accepts (ADR-0099).
+  const wait = $("drift-minutes");
+  wait.replaceChildren();
+  for (const span of [15, 20, 30, 45, 60, 90]) {
+    const option = document.createElement("option");
+    option.value = String(span);
+    option.textContent = formatMinutes(span);
+    wait.appendChild(option);
+  }
 }
 
 async function openSetup() {
@@ -1469,6 +1529,13 @@ async function openSetup() {
   setup.minutes = routine.minutes ?? 25;
   setup.tone = routine.tone ?? "plain";
   setup.watching = Boolean(routine.watching);
+  const drifting = await ask("drifting");
+  if (drifting && !drifting.error) setup.drifting = drifting;
+  setup.naming = false;
+  $("drift-places").value = setup.drifting.places.join(", ");
+  $("drift-minutes").value = String(
+    [15, 20, 30, 45, 60, 90].includes(setup.drifting.minutes) ? setup.drifting.minutes : 30,
+  );
 
   const exams = await ask("exams");
   setup.exams = Array.isArray(exams) ? exams : [];
@@ -2191,6 +2258,8 @@ $("import-file").addEventListener("change", async (event) => {
   event.target.value = "";
   await importArchive(file);
 });
+
+$("drift-save").addEventListener("click", () => setDrifting(true));
 
 $("routine-hour").addEventListener("change", async (event) => {
   setup.hour = Number(event.target.value);

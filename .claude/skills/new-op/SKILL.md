@@ -9,7 +9,7 @@ The op log is append-only and every stored op is forever. A schema change is
 therefore a promise, not an edit, and this is the highest-friction change in the
 codebase - which is why the order below matters.
 
-**Read `DECISIONS.md` ADR-0001 and ADR-0014 before starting.** Not optional: the
+**Read ADR-0001 and ADR-0014 in `docs/adr/` before starting.** Not optional: the
 distinction between widening and rewriting is the whole design, and getting it
 wrong corrupts logs that already exist.
 
@@ -27,7 +27,8 @@ their meaning is worth a slightly redundant enum.
 
 ## The order
 
-1. **Write the ADR first.** `DECISIONS.md`, next number in sequence. What
+1. **Write the ADR first.** `docs/adr/`, next number in sequence, from
+   `0000-template.md`, and a row in `docs/adr/README.md`. What
    changes, why, and what was rejected. ADRs are immutable once written; a
    schema change without one is a change nobody can explain in a year.
 
@@ -51,14 +52,18 @@ their meaning is worth a slightly redundant enum.
    without failing anything.
 
 7. **The surfaces**, only if they need to write or read it:
-   `crates/wasm` + `extension/src/` for the browser. **There is no app** - it
-   was deleted on 2 Sep 2026 - so this step is one surface, for now.
+   `crates/wasm` + `extension/src/` for the browser, `crates/ffi` +
+   `app/lib/core/` for the phone. The app was deleted on 2 Sep 2026 and rebuilt
+   on 2-3 Sep; this skill said "there is no app" until 29 Sep 2026.
 
-8. **The surface's own schema check.** The deleted app held
-   `Brain.expectedSchema` and bumped it to match `SCHEMA_VERSION`. Rebuild that
-   the day a surface exists again: two build systems that know nothing about
-   each other mean this check is the only thing standing between a forgotten
-   core rebuild and a subtly wrong schedule.
+8. **The phone's schema guard - every time, whichever surface the op is for.**
+   `expectedSchema` in `app/lib/core/brain.dart` must equal `SCHEMA_VERSION`,
+   and the two `libbrain.so` must be rebuilt (`--profile mobile`) and stamped
+   (`node tools/core-freshness.cjs --record --profile mobile`) in the same
+   change: the bump moves the number the guard compares, so a browser-only op
+   still stops the phone opening until both sides agree. Two build systems that
+   know nothing about each other mean this check is the only thing standing
+   between a forgotten core rebuild and a subtly wrong schedule.
 
 9. **A new C export?** Then also `crates/ffi/src/lib.rs` and
    `crates/ffi/include/brain.h`. **The `keep.c` step is currently missing and

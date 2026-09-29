@@ -409,6 +409,26 @@ source either phone catches is the clipboard**: a screenshot is *shared*, which
 is capturing from the first tap, and the screenshot grant in old logs governs
 nothing.
 
+**Drift** *(ADR-0099)*
+Time spent, in one sitting, on a site the reader named as where they lose
+evenings - and the one notice that says what is slipping once it has gone on
+longer than they chose. Behind its own grant (`DriftingAllowed`), never
+`WatchingAllowed`. Browser only. **Not a record**: the time lives in the
+browser for the sitting and is gone; nothing about it is an op.
+
+**Drift place**
+A host the reader typed for Drift (`youtube.com`), normalised by the core; it
+matches its own subdomains and nothing else. **Not a `Place`**, which is a
+screen of this app (`PlaceVisited`, ADR-0057). Say *drift place* when the two
+could be confused.
+
+**Sitting** *(of a Drift)*
+Continuous time on any of the reader's drift places while the browser is in
+front and the machine is in use; three minutes away from all of them, idle or
+lock ends it. At most one notice a sitting and three a day. **Not a study
+session** (`SessionStarted`), and not the review *sitting* Today's agenda
+measures - that one is cards answered before attention drops.
+
 **Band**
 One section of Today that the reader can keep or drop — *noticed*, *missing*,
 *fading*, *asked*, *waiting*, *next*, *curiosity*. **Not every section**: the

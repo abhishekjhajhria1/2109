@@ -58,6 +58,7 @@
 )]
 
 use brain_core::blocks::{self, Block, Change};
+use brain_core::drift;
 use brain_core::fsrs::{Budget, Effort, Grade};
 use brain_core::ids::{
     BlockId, CaptureId, CardId, ConceptId, ExamId, HighlightId, NoteId, OpId, PartnerId, Seq,
@@ -3297,6 +3298,108 @@ pub fn connectors(session: &Session) -> Result<String, String> {
 struct ConnectorsDto {
     studied: bool,
     notes: bool,
+}
+
+/// Builds the op that allows, changes or withdraws noticing a drift - ADR-0099.
+///
+/// `places_json` is a JSON list of what the reader typed, in any shape a
+/// person pastes (`https://www.YouTube.com/feed`); each is normalised by
+/// `drift::place` and a duplicate is kept once. **Refused, not repaired**, when
+/// granting with no place that is a host, with more than twelve, or with a
+/// wait outside 10 to 120 minutes: the reader chose those words and those
+/// minutes, and a surface that sent something else should hear about it rather
+/// than record a setting nobody chose. Withdrawing needs none of it.
+pub fn drifting_allowed_op(
+    op_id: &str,
+    at_ms: f64,
+    granted: bool,
+    places_json: &str,
+    minutes: u32,
+) -> Result<String, String> {
+    let typed: Vec<String> =
+        serde_json::from_str(places_json).map_err(|e| format!("places: {e}"))?;
+    let mut places: Vec<String> = Vec::new();
+    for word in &typed {
+        match drift::place(word) {
+            Some(place) if !places.contains(&place) => places.push(place),
+            Some(_) => {}
+            None if granted => return Err(format!("{word:?} is not a web address")),
+            None => {}
+        }
+    }
+    if granted {
+        if places.is_empty() {
+            return Err("name at least one place".to_owned());
+        }
+        if places.len() > drift::MOST_PLACES {
+            return Err(format!("at most {} places", drift::MOST_PLACES));
+        }
+        if !(drift::FEWEST_MINUTES..=drift::MOST_MINUTES).contains(&minutes) {
+            return Err(format!(
+                "minutes must be {} to {}",
+                drift::FEWEST_MINUTES,
+                drift::MOST_MINUTES
+            ));
+        }
+    }
+    build(op_id, at_ms, OpKind::DriftingAllowed { granted, places, minutes })
+}
+
+/// Where the reader drifts and when to say so: `{granted, places, minutes}`,
+/// with `granted: false`, no places and the default wait when never set or
+/// withdrawn. ADR-0099.
+pub fn drifting(session: &Session) -> Result<String, String> {
+    let set = session.shape().drifting();
+    encode(&DriftingDto {
+        granted: set.is_some(),
+        places: set.map(|d| d.places.clone()).unwrap_or_default(),
+        minutes: set.map_or(drift::DEFAULT_MINUTES, |d| d.minutes),
+    })
+}
+
+/// What [`drifting`] answers.
+#[derive(Serialize)]
+struct DriftingDto {
+    granted: bool,
+    places: Vec<String>,
+    minutes: u32,
+}
+
+/// Whether the browser may time a tab on this host at all - ADR-0099.
+///
+/// False until an op names a place this host is. **Ask before timing**, and
+/// never keep a host this said no to: that is rule 4 of `AGENTS.md`, and I-75.
+pub fn may_notice_drift(session: &Session, host: &str) -> bool {
+    session.shape().may_notice_drift(host)
+}
+
+/// What to tell a reader `minutes` into a sitting on `host`, or `null`.
+///
+/// `{said, place, concept}` once the sitting has reached the reader's own wait
+/// on one of their places; `concept` is what is slipping, when something is,
+/// so a click can go to it. The minutes are an argument: nothing is recorded.
+pub fn drift_notice(
+    session: &Session,
+    host: &str,
+    minutes: u32,
+    now_ms: f64,
+) -> Result<String, String> {
+    let Some(notice) = session.drift_notice(host, minutes, at(now_ms)) else {
+        return Ok("null".to_owned());
+    };
+    encode(&DriftNoticeDto {
+        said: notice.said,
+        place: notice.place,
+        concept: notice.concept.as_ref().map(id_of),
+    })
+}
+
+/// What [`drift_notice`] answers.
+#[derive(Serialize)]
+struct DriftNoticeDto {
+    said: String,
+    place: String,
+    concept: Option<String>,
 }
 
 /// What an AI app the reader connected may read about what they studied, or

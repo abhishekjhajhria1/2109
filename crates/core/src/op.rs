@@ -559,6 +559,29 @@ pub enum OpKind {
         granted: bool,
     },
 
+    // ---- Where the reader says they drift (ADR-0099) ----
+    /// The reader allowed, changed or withdrew the browser noticing time spent
+    /// on the places they named as where they drift.
+    ///
+    /// **Its own grant, never [`OpKind::WatchingAllowed`].** The browser asks
+    /// for that one in the words "idle to active, nothing else", and letting it
+    /// also mean "which sites you are on" is the widening ADR-0057 forbids.
+    ///
+    /// **The whole setting, superseding the last**, as [`OpKind::RoutineSet`]
+    /// is: which places, and after how long. Absence is off, as with every
+    /// consent here. The time spent on a place is never an op - it lives in the
+    /// browser for one sitting and then is gone (ADR-0099 section 3).
+    DriftingAllowed {
+        /// Whether the browser may notice at all.
+        granted: bool,
+        /// Hosts the reader named, as the core normalised them
+        /// (`youtube.com`): lowercase, no scheme, no path, no `www.`. A host
+        /// matches its own subdomains. At most twelve.
+        places: Vec<String>,
+        /// Minutes on those places in one sitting before a notice may come.
+        minutes: u32,
+    },
+
     // ---- The shape of Today (ADR-0081) ----
     /// The reader said which bands they want on Today, in which order.
     ///
@@ -679,6 +702,9 @@ impl OpKind {
             // A consent, like the four above it: the reader saying what may
             // be done with what is theirs.
             | OpKind::ConnectorAllowed { .. }
+            // And so is this: where the reader says they drift, and that the
+            // browser may tell them.
+            | OpKind::DriftingAllowed { .. }
             | OpKind::TodayComposed { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
@@ -746,6 +772,7 @@ impl OpKind {
             | OpKind::AdaptingAllowed { .. }
             | OpKind::CatchingAllowed { .. }
             | OpKind::ConnectorAllowed { .. }
+            | OpKind::DriftingAllowed { .. }
             | OpKind::TodayComposed { .. }
             | OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }

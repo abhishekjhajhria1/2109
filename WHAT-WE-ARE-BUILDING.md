@@ -1799,7 +1799,7 @@ the design, not the directory.**
 | App | ~33,700 lines of Dart, plus 2,300 of Kotlin and 1,800 of Swift across eight platform channels |
 | Extension | ~6,200 lines of its own, no bundler |
 | Content | 1,005 concepts, 1,454 edges, 2,557 cards across 16 bundles and 72 roadmaps (28 Sep 2026: UPSC, MBBS pre-clinical, engineering, careers - ADR-0097); 545 concepts carry an example and a hook, 230 a diagram |
-| Ops | **schema v12** (26 Sep 2026: `ConceptDeclared`, ADR-0090) |
+| Ops | **schema v13** (29 Sep 2026: `DriftingAllowed`, ADR-0099) |
 | Boundary | **120 exported `brain_*` C functions** (counted in both built `.so` on 26 Sep 2026, not the source) |
 | ADRs | 90 files (0001-0097, seven deleted on 2 Sep) |
 | Skills | 11 |

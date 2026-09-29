@@ -122,6 +122,31 @@ impl Brain {
         brain_wire::connectors(&self.session)
     }
 
+    /// Where the reader drifts and when to say so. See
+    /// `brain_wire::drifting`. ADR-0099.
+    pub fn drifting(&self) -> Result<String, String> {
+        brain_wire::drifting(&self.session)
+    }
+
+    /// Whether a tab on this host may be timed at all. **Ask before timing**:
+    /// rule 4 of `AGENTS.md`, and I-75. ADR-0099.
+    #[wasm_bindgen(js_name = mayNoticeDrift)]
+    pub fn may_notice_drift(&self, host: &str) -> bool {
+        brain_wire::may_notice_drift(&self.session, host)
+    }
+
+    /// What to say `minutes` into a sitting on `host`, or `null`. See
+    /// `brain_wire::drift_notice`. ADR-0099.
+    #[wasm_bindgen(js_name = driftNotice)]
+    pub fn drift_notice(
+        &self,
+        host: &str,
+        minutes: u32,
+        now_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::drift_notice(&self.session, host, minutes, now_ms)
+    }
+
     /// What a connected AI app may read about what was studied, or `null`.
     /// See `brain_wire::studied`. ADR-0089.
     pub fn studied(&self, now_ms: f64) -> Result<String, String> {
@@ -1039,6 +1064,18 @@ pub fn connector_allowed_op(
     granted: bool,
 ) -> Result<String, String> {
     brain_wire::connector_allowed_op(op_id, at_ms, connector, granted)
+}
+
+/// Builds the op of the same name. See `brain_wire::drifting_allowed_op`.
+#[wasm_bindgen(js_name = driftingAllowedOp)]
+pub fn drifting_allowed_op(
+    op_id: &str,
+    at_ms: f64,
+    granted: bool,
+    places_json: &str,
+    minutes: u32,
+) -> Result<String, String> {
+    brain_wire::drifting_allowed_op(op_id, at_ms, granted, places_json, minutes)
 }
 
 /// Builds the op of the same name. See `brain_wire::today_composed_op`.

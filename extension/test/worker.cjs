@@ -188,10 +188,14 @@ function makeChrome() {
   });
 
   const log = { alarms: [], notifications: [], badges: [], menus: [], messages: [], tabs: [] };
+  // What is in front, for noticing a drift (ADR-0099): a test moves these and
+  // fires the listeners, the way Chrome would.
+  const front = { url: "https://example.test/a", focused: true, idle: "active" };
 
   return {
     listeners,
     log,
+    front,
     api: {
       runtime: {
         onMessage: on("message"),
@@ -217,7 +221,14 @@ function makeChrome() {
         },
         onAlarm: on("alarm"),
       },
-      idle: { onStateChanged: on("idle") },
+      idle: {
+        onStateChanged: on("idle"),
+        queryState: async () => front.idle,
+      },
+      windows: {
+        getLastFocused: async () => ({ id: 1, focused: front.focused }),
+        onFocusChanged: on("focus"),
+      },
       commands: { onCommand: on("command") },
       contextMenus: {
         create: (menu) => log.menus.push(menu),
@@ -233,7 +244,9 @@ function makeChrome() {
         setBadgeBackgroundColor: async () => {},
       },
       tabs: {
-        query: async () => [{ id: 1, url: "https://example.test/a", title: "A" }],
+        query: async () => [{ id: 1, url: front.url, title: "A" }],
+        onActivated: on("tabActivated"),
+        onUpdated: on("tabUpdated"),
         sendMessage: async (id, message) => log.messages.push({ id, message }),
         create: ({ url }) => log.tabs.push(url),
       },
@@ -857,6 +870,119 @@ async function main() {
   check("so the concept it names is lit as seen",
     litByReading.some((n) => n.id === "quant/stats/permutations" && n.state === "seen"),
     JSON.stringify(litByReading.find((n) => n.id === "quant/stats/permutations")));
+
+  // ---- noticing a drift, only where the reader names (ADR-0099) ----
+  //
+  // Time is the harness's: `Date.now` is moved by hand, and each look is a
+  // tab event fired the way Chrome fires one. Nothing here waits on a clock.
+  {
+    const realNow = Date.now;
+    let clock = realNow();
+    Date.now = () => clock;
+    const look = async () => {
+      for (const fn of chrome.listeners.tabActivated ?? []) fn({ tabId: 1 });
+      // The look is fire-and-forget in the worker; let it land.
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    };
+    const drifts = () => chrome.log.notifications.filter((n) => n.id.startsWith("drift-"));
+    const minutesOf = async (n) => {
+      for (let minute = 0; minute < n; minute += 1) {
+        clock += 60_000;
+        await look();
+      }
+    };
+    try {
+      check("the tab and focus listeners registered at the top level",
+        (chrome.listeners.tabActivated ?? []).length === 1 &&
+          (chrome.listeners.tabUpdated ?? []).length === 1 &&
+          (chrome.listeners.focus ?? []).length === 1);
+
+      chrome.front.url = "https://www.youtube.com/watch?v=1";
+      await minutesOf(40);
+      check("with nothing allowed, forty minutes on a feed says nothing", drifts().length === 0);
+      check("and no drift alarm is running", !chrome.log.alarms.some((a) => a.name === "drift"));
+
+      const refused = await send(chrome, {
+        cmd: "setDrifting", granted: true, places: ["youtube"], minutes: 30,
+      });
+      check("a place that is not a web address is refused, and says so",
+        typeof refused.error === "string", JSON.stringify(refused));
+
+      const set = await send(chrome, {
+        cmd: "setDrifting", granted: true,
+        places: ["https://www.YouTube.com/feed", "reddit.com"], minutes: 15,
+      });
+      check("allowing records the places as the core wrote them",
+        set.granted === true && set.places.join() === "youtube.com,reddit.com" && set.minutes === 15,
+        JSON.stringify(set));
+      check("and starts looking every minute",
+        chrome.log.alarms.some((a) => a.name === "drift" && a.options.periodInMinutes === 1));
+
+      // Somewhere the reader did not name: timed never, however long.
+      chrome.front.url = "https://en.wikipedia.org/wiki/Ratio";
+      await minutesOf(40);
+      check("a site the reader did not name is never timed", drifts().length === 0);
+
+      // One of theirs: nothing before fifteen minutes, one notice after.
+      chrome.front.url = "https://m.youtube.com/shorts/x";
+      await look();
+      await minutesOf(14);
+      check("nothing before the reader's own fifteen minutes", drifts().length === 0);
+      await minutesOf(1);
+      const said = drifts();
+      check("then one notice, in 11x's name, naming the place as the reader wrote it",
+        said.length === 1 && said[0].options.title === "11x" &&
+          said[0].options.message.includes("on youtube.com"),
+        JSON.stringify(said.map((n) => n.options.message)));
+
+      await minutesOf(30);
+      check("once a sitting: thirty more minutes is not a second notice", drifts().length === 1);
+
+      // A real break, then back: a new sitting, which may be spoken to again.
+      chrome.front.focused = false;
+      await minutesOf(5);
+      chrome.front.focused = true;
+      await minutesOf(16);
+      check("after a break of more than three minutes, a new sitting", drifts().length === 2);
+
+      // A laptop asleep for an hour is not an hour on a feed.
+      chrome.front.focused = false;
+      await minutesOf(4);
+      chrome.front.focused = true;
+      await look();
+      clock += 60 * 60_000;
+      await look();
+      check("an hour asleep between two looks is not an hour on a feed", drifts().length === 2);
+
+      // The third notice today, and then the day is full.
+      await minutesOf(16);
+      chrome.front.focused = false;
+      await minutesOf(5);
+      chrome.front.focused = true;
+      await minutesOf(20);
+      check("at most three a day, whatever the sittings", drifts().length === 3,
+        `${drifts().length} notices`);
+
+      // A click goes to what is fading, because that is what the notice led with.
+      const [clicked] = chrome.listeners.notification ?? [];
+      const opened = chrome.log.tabs.length;
+      clicked?.(said[0].id);
+      check("clicking it opens what is fading",
+        chrome.log.tabs.length === opened + 1 && chrome.log.tabs.at(-1).endsWith("src/fading.html"));
+
+      // Withdrawing: the alarm stops, and nothing is said again.
+      const off = await send(chrome, { cmd: "setDrifting", granted: false, places: [], minutes: 15 });
+      check("withdrawing is one answer", off.granted === false, JSON.stringify(off));
+      check("and the looking stops", !chrome.log.alarms.some((a) => a.name === "drift"));
+      clock += 24 * 60 * 60_000;
+      const before = drifts().length;
+      await minutesOf(60);
+      check("the next day, an hour on a feed after withdrawing says nothing",
+        drifts().length === before);
+    } finally {
+      Date.now = realNow;
+    }
+  }
 
   fs.rmSync(scratch, { recursive: true, force: true });
 

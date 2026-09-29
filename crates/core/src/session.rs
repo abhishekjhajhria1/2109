@@ -28,6 +28,7 @@
 use crate::archive::{self, ArchiveError, Manifest};
 use crate::brief::{Brief, LEAN_ON};
 use crate::deck::{CardDeck, DeckCard};
+use crate::drift;
 use crate::fsrs::{Budget, Effort, FitAll, Fitted, Params};
 use crate::graph::ConceptGraph;
 use crate::ids::{CardId, ConceptId, ExamId, Seq};
@@ -1646,6 +1647,51 @@ impl Session {
             examined_by,
             verdict,
         }
+    }
+
+    /// What to tell a reader who has spent `minutes` of one sitting on a place
+    /// they said they drift to, or `None` (ADR-0099).
+    ///
+    /// **Nothing unless the reader named this host and allowed it** - the same
+    /// question [`crate::projection::Shape::may_notice_drift`] answers - and
+    /// nothing before the wait they chose. Then one sentence, leading with the
+    /// concept slipping fastest and the due cards that would hold it; failing
+    /// that, what is due; failing that, the time alone. `minutes` is an
+    /// argument and goes nowhere: no op is written here or by the caller.
+    pub fn drift_notice(&self, host: &str, minutes: u32, now: Now) -> Option<drift::Notice> {
+        let shape = self.shape();
+        let wait = shape.drifting()?.minutes;
+        let place = shape.drift_place(host)?.to_owned();
+        if minutes < wait {
+            return None;
+        }
+        let worst = self.forgetting(now).into_iter().next().map(|(concept, _)| concept);
+        let stake = match &worst {
+            Some(concept) => drift::Stake::Slipping {
+                name: self.lexicon().title(concept),
+                cards: self
+                    .due_cards(now)
+                    .iter()
+                    .filter(|card| &card.concept == concept && !card.is_new)
+                    .count(),
+            },
+            None => {
+                let agenda = self.agenda(now);
+                if agenda.due.is_empty() {
+                    drift::Stake::Nothing
+                } else {
+                    drift::Stake::Due {
+                        cards: agenda.due.len(),
+                        minutes: agenda.review_minutes,
+                    }
+                }
+            }
+        };
+        Some(drift::Notice {
+            said: drift::say(&place, minutes, &stake, self.companion().tone()),
+            concept: worst,
+            place,
+        })
     }
 
     /// What is slipping, worst first.

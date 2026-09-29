@@ -274,7 +274,11 @@ const popupCss = fs.readFileSync(path.join(ROOT, "src/popup.css"), "utf8");
 // hand-maintained version of this list is the version that goes stale exactly
 // when someone adds the overlay that needed it.
 const hiddenClasses = new Set([".sky", ".veil"]);
-for (const [, attrs] of popupHtml.matchAll(/<\w+([^>]*\shidden[\s/>][^>]*)>/g)) {
+// `(?=...)`, not a character class: consuming the `>` after a bare `hidden`
+// let `[^>]*` run on into the NEXT tag, so the classes of whatever followed a
+// hidden element were counted as hidden too (found 29 Sep 2026, when a hidden
+// div was followed by a `.dial`).
+for (const [, attrs] of popupHtml.matchAll(/<\w+([^>]*\shidden(?=[\s/>])[^>]*)>/g)) {
   const classes = /class="([^"]+)"/.exec(attrs);
   for (const name of classes ? classes[1].split(/\s+/) : []) hiddenClasses.add(`.${name}`);
 }

@@ -8,6 +8,9 @@
 //!   screenshot or the clipboard made elsewhere on the phone (ADR-0080).
 //! - **What it may lend** - [`Shape::may_connect`], the per-connector grant for
 //!   an AI app the reader connected (ADR-0089).
+//! - **Where it may notice a drift** - [`Shape::may_notice_drift`], the places
+//!   the reader named and the minutes before the browser may say so
+//!   (ADR-0099).
 //! - **What Today draws** - [`Shape::bands`], the reader's own composition of
 //!   the screen (ADR-0081).
 //!
@@ -24,6 +27,7 @@
 //! needed a `Now`. Keeping it that way is what lets `bands()` be called during
 //! a draw without the projection rules being bent (I-4).
 
+use crate::drift;
 use crate::op::{Band, Catch, Connector, Feature, Op, OpKind};
 use crate::projection::{Projection, Readiness};
 use std::collections::BTreeMap;
@@ -65,6 +69,20 @@ pub struct Shape {
     /// a reader who has never chosen should follow the default *as it changes*
     /// in later builds, and one who chose should not.
     composed: Option<Vec<Band>>,
+
+    /// Where the reader says they drift, if they have allowed it. `None` is
+    /// never asked or withdrawn - both mean the browser looks at nothing.
+    drifting: Option<Drifting>,
+}
+
+/// Where the reader drifts, and after how long they want to be told
+/// (ADR-0099).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Drifting {
+    /// Hosts, normalised by [`crate::drift::place`]. Never empty.
+    pub places: Vec<String>,
+    /// Minutes on them in one sitting before a notice may come.
+    pub minutes: u32,
 }
 
 impl Projection for Shape {
@@ -92,6 +110,24 @@ impl Projection for Shape {
                     }
                 }
                 self.composed = Some(wanted);
+            }
+
+            // The whole setting, superseding the last. **Normalised again
+            // here**, because an op can arrive from an import or another
+            // device's older build: a place the core would not have built is
+            // dropped rather than trusted, and a grant left with no place in
+            // it is no grant at all.
+            OpKind::DriftingAllowed { granted, places, minutes } => {
+                let mut kept: Vec<String> = Vec::new();
+                for place in places.iter().filter_map(|p| drift::place(p)) {
+                    if !kept.contains(&place) && kept.len() < drift::MOST_PLACES {
+                        kept.push(place);
+                    }
+                }
+                self.drifting = (*granted && !kept.is_empty()).then(|| Drifting {
+                    places: kept,
+                    minutes: (*minutes).clamp(drift::FEWEST_MINUTES, drift::MOST_MINUTES),
+                });
             }
 
             _ => {}
@@ -131,6 +167,32 @@ impl Shape {
     /// `connect.rs`, which asks this first.
     pub fn may_connect(&self, connector: Connector) -> bool {
         self.connectors.get(&connector).copied().unwrap_or(false)
+    }
+
+    /// Where the reader drifts and when to say so, if they allowed it.
+    pub fn drifting(&self) -> Option<&Drifting> {
+        self.drifting.as_ref()
+    }
+
+    /// Whether the browser may time this tab's host at all.
+    ///
+    /// **False until an op names a place the host is**, and a host that is
+    /// not one of the reader's places is never timed, kept or compared again
+    /// (ADR-0099 section 2). A surface that times a tab without this returning
+    /// true is breaking rule 4 of `AGENTS.md`.
+    pub fn may_notice_drift(&self, host: &str) -> bool {
+        self.drift_place(host).is_some()
+    }
+
+    /// Which of the reader's places this host is, if any - the name a notice
+    /// uses, so `m.youtube.com` is spoken of as the reader wrote it.
+    pub fn drift_place(&self, host: &str) -> Option<&str> {
+        self.drifting
+            .as_ref()?
+            .places
+            .iter()
+            .find(|place| drift::matches(place, host))
+            .map(String::as_str)
     }
 
     /// The bands the reader wants, in draw order.
@@ -244,6 +306,75 @@ mod tests {
         fn readiness(&self) -> Readiness {
             Readiness::rebuild(&self.ops)
         }
+    }
+
+    fn drifting(granted: bool, places: &[&str], minutes: u32) -> OpKind {
+        OpKind::DriftingAllowed {
+            granted,
+            places: places.iter().map(|p| (*p).to_owned()).collect(),
+            minutes,
+        }
+    }
+
+    #[test]
+    fn no_place_is_noticed_until_the_reader_names_it() {
+        // I-75: nothing is timed without the op, and nothing but the places in
+        // it - watching granted in August does not mean this (ADR-0057).
+        let quiet = Ops::default().push(0, OpKind::WatchingAllowed { granted: true }).shape();
+        assert!(!quiet.may_notice_drift("youtube.com"));
+        assert_eq!(quiet.drifting(), None);
+
+        let named = Ops::default().push(0, drifting(true, &["youtube.com"], 30)).shape();
+        assert!(named.may_notice_drift("www.youtube.com"));
+        assert!(named.may_notice_drift("m.youtube.com"));
+        assert!(!named.may_notice_drift("reddit.com"), "only what was named");
+        assert!(!named.may_notice_drift("notyoutube.com"));
+        assert_eq!(named.drift_place("m.youtube.com"), Some("youtube.com"));
+    }
+
+    #[test]
+    fn a_later_setting_replaces_the_whole_of_the_last() {
+        let changed = Ops::default()
+            .push(0, drifting(true, &["youtube.com", "reddit.com"], 30))
+            .push(1, drifting(true, &["x.com"], 45))
+            .shape();
+        assert!(!changed.may_notice_drift("youtube.com"), "not merged: replaced");
+        assert!(changed.may_notice_drift("x.com"));
+        assert_eq!(changed.drifting().map(|d| d.minutes), Some(45));
+
+        let withdrawn = Ops::default()
+            .push(0, drifting(true, &["youtube.com"], 30))
+            .push(1, drifting(false, &["youtube.com"], 30))
+            .shape();
+        assert!(!withdrawn.may_notice_drift("youtube.com"), "withdrawing is one op");
+        assert_eq!(withdrawn.drifting(), None);
+    }
+
+    #[test]
+    fn an_op_the_core_would_not_have_built_is_not_trusted() {
+        // From an import or an older device: bad places dropped, duplicates
+        // folded, the wait clamped, and a grant with nothing left in it is none.
+        let odd = Ops::default()
+            .push(
+                0,
+                drifting(
+                    true,
+                    &["https://www.YouTube.com/feed", "youtube.com", "localhost", "?"],
+                    1,
+                ),
+            )
+            .shape();
+        let d = odd.drifting().expect("one good place");
+        assert_eq!(d.places, vec!["youtube.com".to_owned()]);
+        assert_eq!(d.minutes, crate::drift::FEWEST_MINUTES);
+
+        let empty = Ops::default().push(0, drifting(true, &["not a host"], 30)).shape();
+        assert_eq!(empty.drifting(), None);
+
+        let many: Vec<String> = (0..20).map(|i| format!("site{i}.com")).collect();
+        let many: Vec<&str> = many.iter().map(String::as_str).collect();
+        let capped = Ops::default().push(0, drifting(true, &many, 30)).shape();
+        assert_eq!(capped.drifting().map(|d| d.places.len()), Some(crate::drift::MOST_PLACES));
     }
 
     #[test]

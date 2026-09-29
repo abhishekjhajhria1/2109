@@ -126,11 +126,12 @@ actually finished.
 4. **Nothing is captured without an explicit user action.** See `DECISIONS.md`.
    This is a trust commitment, not a preference. Consent to use any signal is
    itself an op — `WatchingAllowed`, `ObservingAllowed`, `CatchingAllowed`,
-   `ConnectorAllowed` — so
+   `ConnectorAllowed`, `DriftingAllowed` — so
    that it defaults to off, can be withdrawn, and is auditable a year later. A
    manifest permission means the API *can* be called; only the op means the user
    agreed it *should* be. Never read a signal without checking the core's
-   answer: `Companion::may_watch`, `Shape::may_catch`, `Shape::may_connect`.
+   answer: `Companion::may_watch`, `Shape::may_catch`, `Shape::may_connect`,
+   `Shape::may_notice_drift`.
    See ADR-0015.
 
    **The one place this is nearly broken, and is not**: since ADR-0080 the app

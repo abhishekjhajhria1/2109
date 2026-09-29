@@ -101,7 +101,7 @@ decision on record, with what was built instead).
 | Move heavy work to a bigger machine on the network | 29 Aug | **Not built** | |
 | Accounts, and sync when devices are apart | 29 Aug | **Built, unproven** | The server has accounts and an op relay; **not deployed**. The Supabase project was deleted |
 | Rate limits: explore 300% more in week one; a pro tier | 4 Sep | **Built, unproven** | Written in `db/` (3 roadmaps, 9 in week one); **not live; no billing** |
-| A notice when you are doom-surfing | 15 Sep | **Not built** | The extension shows what is waiting; nothing detects drifting |
+| A notice when you are doom-surfing | 15 Sep | **Built, unproven** | *Tell you when you drift?* in the extension: the reader names the sites and the minutes; one notice a sitting, leading with what is slipping, in their tone; nothing kept (ADR-0099). Driven through the real worker and core; not yet used by a person. Browser only - the phone has no such signal |
 
 ### AI
 
@@ -145,7 +145,7 @@ from the host per path, crash containment, 997 + 322 tests and 200 photographs.
 5. Two-pane layouts for tablets and foldables.
 6. Desktop and web apps.
 7. Moving heavy work to a bigger machine.
-8. Doom-surfing notices in the extension.
+8. ~~Doom-surfing notices in the extension~~ - ADR-0099, 29 Sep 2026.
 9. Hinglish/Hindi speech to text, and call recording.
 10. ~~A UPSC syllabus~~ - written 28 Sep 2026 (ADR-0097), with MBBS
     pre-clinical, engineering and careers; waiting on the host to publish it.

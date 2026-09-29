@@ -17,6 +17,7 @@ import init, {
   routineSetOp,
   toneChosenOp,
   watchingAllowedOp,
+  driftingAllowedOp,
   suggestionFollowedOp,
   goalSetOp,
   examChosenOp,
@@ -36,6 +37,7 @@ import init, {
 import { allOps, putOp, getMeta, setMeta, wipeOps, countOps } from "./lib/db.js";
 import * as ai from "./lib/ai.js";
 import { id } from "./lib/ulid.js";
+import * as drift from "./lib/drift.js";
 
 /** Resolves to a brain with every stored op already replayed into it. */
 let waking = null;
@@ -452,6 +454,10 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     reachPhone().catch((error) => console.error("[constellation] phone", error));
     return;
   }
+  if (alarm.name === DRIFT_ALARM) {
+    lookSoon();
+    return;
+  }
   if (alarm.name.startsWith(REMINDER_PREFIX)) {
     deliverReminder(captureOf(alarm.name)).catch((error) =>
       console.error("[constellation] reminder", error),
@@ -482,6 +488,12 @@ chrome.notifications.onClicked.addListener((notificationId) => {
     openCapture(captureOf(notificationId)).catch((error) =>
       console.error("[constellation] reminder click", error),
     );
+    return;
+  }
+  // A drift notice leads with what is slipping, so a click opens what is.
+  if (notificationId.startsWith("drift-")) {
+    chrome.notifications.clear(notificationId);
+    chrome.tabs.create({ url: chrome.runtime.getURL("src/fading.html") });
   }
 });
 
@@ -526,6 +538,9 @@ async function waitingOnYou(brain, nowMs) {
 // not what you are doing - just that you are here. Gated on the op, so a user
 // who never agreed is never observed even though the permission is held.
 chrome.idle.onStateChanged.addListener((state) => {
+  // A drift's sitting ends on idle or lock and may resume on active. Asked
+  // first, and gated on its own grant inside - not on watching (ADR-0099).
+  lookSoon();
   if (state !== "active") return;
 
   wake()
@@ -535,6 +550,91 @@ chrome.idle.onStateChanged.addListener((state) => {
     })
     .catch((error) => console.error("[constellation] idle", error));
 });
+
+// ---- noticing a drift (ADR-0099) ----
+//
+// The reader names the places they drift to and how long is too long; the
+// core holds that as `DriftingAllowed` and answers two questions - may this
+// host be timed at all, and what to say once it has been long enough. What
+// lives here is a clock for one sitting and the looking itself.
+//
+// **The core is asked before anything is kept.** A front tab whose host the
+// core says no to is `null` from the first line of `lookForDrift` on: it is
+// never stored, never compared again, never counted (I-75). And nothing about
+// a sitting is ever an op - it lives under `drift` in this browser's storage
+// until the sitting ends.
+
+const DRIFT_ALARM = "drift";
+
+/** The host in front, if the browser is in front and the machine is in use. */
+async function hostInFront() {
+  const idle = await chrome.idle.queryState(120);
+  if (idle !== "active") return null;
+  const window = await chrome.windows.getLastFocused().catch(() => null);
+  if (!window?.focused) return null;
+  const [tab] = await chrome.tabs.query({ active: true, windowId: window.id });
+  return drift.hostOf(tab?.url);
+}
+
+/** One look: time the sitting if the reader's own place is in front, and speak once. */
+async function lookForDrift() {
+  const brain = await wake();
+  const setting = JSON.parse(brain.drifting());
+  if (!setting.granted) {
+    // Withdrawn, or never allowed: forget the sitting and stop looking.
+    await setMeta("drift", null);
+    await chrome.alarms.clear(DRIFT_ALARM);
+    return;
+  }
+  const host = await hostInFront();
+  const place = host && brain.mayNoticeDrift(host) ? host : null;
+  const now = Date.now();
+  const sitting = drift.observe(await getMeta("drift"), place, now);
+  await setMeta("drift", drift.running(sitting) ? sitting : null);
+  if (!place || sitting.spoke) return;
+
+  const notice = JSON.parse(brain.driftNotice(place, drift.minutes(sitting), now));
+  if (!notice) return;
+  const day = new Date(now).toDateString();
+  const said = await getMeta("driftSaid");
+  if (!drift.roomToday(said, day)) return;
+
+  // Spent when shown, as the companion's word is: somebody who reads it and
+  // swipes it away has heard it, and hearing it again this sitting is nagging.
+  await setMeta("drift", { ...sitting, spoke: true });
+  await setMeta("driftSaid", drift.spent(said, day));
+  await chrome.notifications.create(`drift-${now}`, {
+    type: "basic",
+    iconUrl: chrome.runtime.getURL("icons/128.png"),
+    title: "11x",
+    message: notice.said,
+    silent: true,
+    requireInteraction: false,
+  });
+}
+
+/** Keeps the looking going while the reader has it on, and stops it when not. */
+async function armDrift(brain) {
+  if (JSON.parse(brain.drifting()).granted) {
+    await chrome.alarms.create(DRIFT_ALARM, { periodInMinutes: 1, delayInMinutes: 1 });
+  } else {
+    await chrome.alarms.clear(DRIFT_ALARM);
+  }
+}
+
+const lookSoon = () =>
+  lookForDrift().catch((error) => console.error("[constellation] drift", error));
+
+// Registered at the top level, as every listener here must be. Each one is a
+// moment the front tab may have changed; each only looks, and `lookForDrift`
+// stops at its first line for a reader who never allowed it.
+chrome.tabs.onActivated.addListener(lookSoon);
+chrome.tabs.onUpdated.addListener((_, change) => {
+  if (change.url) lookSoon();
+});
+chrome.windows.onFocusChanged.addListener(lookSoon);
+// Idle and lock end a sitting; that look is made from the one idle listener
+// below, so an idle change is heard once.
 
 // ---- the phone on the same network (ADR-0069) ----
 //
@@ -1071,6 +1171,30 @@ const handlers = {
     return { ok: true };
   },
 
+  /** Where the reader drifts and when to say so (ADR-0099). */
+  async drifting() {
+    const brain = await wake();
+    return JSON.parse(brain.drifting());
+  },
+
+  /**
+   * Records the reader's answer about drifting: the places they typed, the
+   * wait, or withdrawing. The core normalises the places and refuses a setting
+   * nobody could have chosen; the alarm follows the answer, and withdrawing
+   * forgets the sitting at once.
+   */
+  async setDrifting({ granted, places, minutes }) {
+    const brain = await wake();
+    const now = Date.now();
+    await record(
+      brain,
+      driftingAllowedOp(id("op", now), now, Boolean(granted), JSON.stringify(places ?? []), minutes | 0),
+    );
+    if (!granted) await setMeta("drift", null);
+    await armDrift(brain);
+    return JSON.parse(brain.drifting());
+  },
+
   /**
    * The whole log, as a file the user can keep.
    *
@@ -1427,7 +1551,10 @@ function armEverything() {
     .then((state) => (state.phone ? armTheReach() : undefined))
     .catch((error) => console.error("[constellation] phone", error));
   wake()
-    .then((brain) => armReminders(brain))
+    .then(async (brain) => {
+      await armReminders(brain);
+      await armDrift(brain);
+    })
     .catch((error) => console.error("[constellation] reminders", error));
 }
 
