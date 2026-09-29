@@ -163,6 +163,13 @@ and the date, at 30°N for everybody (`scene::light_at`), named as a **phase** -
 `night`, `dawn`, `golden`, `day`, `dusk`. **Never the reader's location**,
 which 11x does not know. Not "weather" and not "mood".
 
+**Dusk** (the theme)
+The third palette, between Light and Dark (ADR-0098): a graphite ground lifted
+off black, ink that is never pure white, stars at half glow. A way of looking,
+kept in `settings.json`, never an op. **Not the `dusk` Light**, which is the
+hour the landscape is painted in and follows the reader's clock whatever the
+theme.
+
 **Cloud**
 One per five cards due in the scene (ADR-0095), the review button's own count;
 none is a clear sky. Not mist: mist is memory slipping, clouds are work

@@ -10,7 +10,7 @@
 > with clippy silent at `-D warnings` and every compiled core fresh. The
 > extension's sixteen harnesses pass, and `browser.cjs` drives it in **a real
 > Chrome** (16 checks). The Flutter app is in `app/`: `flutter analyze` is clean,
-> **317 tests pass and all 196 goldens match**. ADR-0097's lesson page (29 Sep) is in the camera and **has not been on a device**: the emulator would not start that day (`WHPX ... hr=80070005`, see the Android runbook). The 26 Sep changes - the moon,
+> **322 tests pass and all 200 goldens match**. ADR-0097's lesson page (29 Sep) is in the camera and **has not been on a device**: the emulator would not start that day (`WHPX ... hr=80070005`, see the Android runbook). The 26 Sep changes - the moon,
 > the painted landscape, the season, the queue scoped to the paths, a reader's own cards, and
 > studying with someone against the party host run locally - were driven
 > on the Android emulator against the real core. The party host passes 44 checks. The whole product is described

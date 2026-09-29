@@ -23,7 +23,7 @@ decision on record, with what was built instead).
 | Features revealed as the reader grows into them | 28 Aug | **Built**, then changed | The ladder volunteers features; since 17 Sep nothing is hidden, only not promoted (ADR-0071); *Turn everything on* in You |
 | Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 997 tests |
 | Light and dark themes, minimal | 28 Aug | **Built** | Automatic, Light, Dark in You |
-| A third theme "in between" light and dark | 1 Sep | **Not built** | |
+| A third theme "in between" light and dark | 1 Sep | **Built, unproven** | *Dusk* in You, the design book's in-between in graphite (ADR-0098); in the camera, not yet on a device. Phone only - the extension follows the OS |
 | Floating glass bottom navbar | 28 Aug | **Built** | Today · Path · Atlas · You |
 | Docs and guides so any developer or AI agent can pick it up | 28 Aug | **Built** | `AGENTS.md`, ADRs, runbooks, 11 skills, this ledger |
 | A short alphanumeric name and a logo | 30 Aug | **Built** | *11x*, the seal |
@@ -76,7 +76,7 @@ decision on record, with what was built instead).
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
 | The map on Today | 30 Aug | **Built** | Since 26 Sep a landscape: every concept on your path a tree (ADR-0094) |
-| Choose how the map looks (stellar stream, …) | 30 Aug | **Partly** | Two styles in the painter; **no picker in the app** |
+| Choose how the map looks (stellar stream, …) | 30 Aug | **Built** | *The sky* in You: Constellation or Stellar stream, drawn in You's portrait. This row said there was no picker; there was one. Today is a landscape now (ADR-0094) and has no style of its own |
 | Atlas like a sci-fi scientist exploring: tap a node, a pop-up, dive deeper | 1 Sep | **Built** | Terrain and Stars lenses, the callout with steps and *Back* |
 | Atlas that means something, not random | 20 Sep | **Built** | Laid out by what stands on what (ADR-0091) |
 | The Atlas pop-up without the gap | 26 Sep | **Built** | Sits on the navbar; *Close*; swipe down |
@@ -133,15 +133,15 @@ permission), *ask me later*, Quick Settings tile, shortcuts, widgets.
 **The extension** - save and highlight on any page, review, the sky, reminders,
 the page button, pairing with the phone.
 **Behind them** - one Rust core for every surface, an append-only log, content
-from the host per path, crash containment, 997 + 317 tests and 196 photographs.
+from the host per path, crash containment, 997 + 322 tests and 200 photographs.
 
 ## 3. Not built, in one list
 
 1. ~~Friends, guardian and groups~~ - built 26 Sep 2026 (ADR-0096); waiting on
    the owner to deploy the host.
 2. Share files between devices on one network.
-3. The third, in-between theme.
-4. Choosing the map's style in the app.
+3. ~~The third, in-between theme~~ - Dusk, 29 Sep 2026 (ADR-0098).
+4. ~~Choosing the map's style in the app~~ - it was there all along (*The sky*, in You).
 5. Two-pane layouts for tablets and foldables.
 6. Desktop and web apps.
 7. Moving heavy work to a bigger machine.

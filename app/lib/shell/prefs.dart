@@ -45,6 +45,11 @@ enum ThemeChoice {
 
   light('Light'),
 
+  /// The in-between (ADR-0098): a lifted graphite ground for a dim room, where
+  /// paper is punishing and black is harsh. Never chosen by `Automatic` - the
+  /// phone only ever says light or dark.
+  dusk('Dusk'),
+
   dark('Dark');
 
   const ThemeChoice(this.label);
@@ -54,6 +59,7 @@ enum ThemeChoice {
 
   static ThemeChoice parse(String? wire) => switch (wire) {
     'light' => ThemeChoice.light,
+    'dusk' => ThemeChoice.dusk,
     'dark' => ThemeChoice.dark,
     _ => ThemeChoice.system,
   };
@@ -94,6 +100,7 @@ class Settings {
   /// The palette to draw, given what the phone says.
   Palette paletteFor(Brightness platform) => switch (theme) {
     ThemeChoice.light => Palette.light,
+    ThemeChoice.dusk => Palette.dusk,
     ThemeChoice.dark => Palette.dark,
     ThemeChoice.system =>
       platform == Brightness.dark ? Palette.dark : Palette.light,
@@ -260,24 +267,54 @@ class Segmented<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: p.rule, width: M.hair * 2),
-        ),
-      ),
-      child: Row(
-        children: [
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        // **One row while every word fits its share of it, one word a line
+        // once any does not.** Four themes at 200% type on a 360pt phone left
+        // about seventy points a word, and *Automatic* came out as *Autom…*:
+        // a control whose options cannot be read is not a choice. Measured
+        // with the reader's own text scale, so it stacks exactly when it must.
+        final TextScaler scaler = MediaQuery.textScalerOf(context);
+        final TextStyle style = weighted(Typo.label, 600);
+        final double share = box.maxWidth / options.length - 8;
+        final bool fits = options.every((T o) {
+          final TextPainter tp = TextPainter(
+            text: TextSpan(text: label(o), style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final bool ok = tp.width <= share;
+          tp.dispose();
+          return ok;
+        });
+        final List<Widget> segments = <Widget>[
           for (final T option in options)
-            Expanded(
-              child: _Segment(
-                label: label(option),
-                selected: option == selected,
-                onTap: () => onChanged(option),
-              ),
+            _Segment(
+              label: label(option),
+              selected: option == selected,
+              onTap: () => onChanged(option),
+              stacked: !fits,
             ),
-        ],
-      ),
+        ];
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: p.rule, width: M.hair * 2),
+            ),
+          ),
+          child: fits
+              ? Row(
+                  children: <Widget>[
+                    for (final Widget s in segments) Expanded(child: s),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: segments,
+                ),
+        );
+      },
     );
   }
 }
@@ -299,7 +336,7 @@ class SkyStylePicker extends StatelessWidget {
   }
 }
 
-/// Light, dark, or whatever the phone says.
+/// Light, dusk, dark, or whatever the phone says.
 class ThemePicker extends StatelessWidget {
   const ThemePicker({super.key});
 
@@ -321,11 +358,15 @@ class _Segment extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.stacked = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// One option a line, read from the start of the line like any list.
+  final bool stacked;
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +380,7 @@ class _Segment extends StatelessWidget {
         child: AnimatedContainer(
           duration: travel(context, D.destination),
           curve: ease,
-          alignment: Alignment.center,
+          alignment: stacked ? Alignment.centerLeft : Alignment.center,
           constraints: const BoxConstraints(minHeight: M.touch),
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           // The rule sits on the row's hairline, a step heavier, so the chosen
@@ -356,7 +397,7 @@ class _Segment extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
+            textAlign: stacked ? TextAlign.start : TextAlign.center,
             style: weighted(
               Typo.label,
               selected ? 600 : 500,

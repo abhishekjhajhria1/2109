@@ -8,9 +8,10 @@
 ///
 /// If you are adding a colour and it does not mean a temperature, use ink.
 ///
-/// Values are transcribed from `extension/src/popup.css`, which is the palette
-/// as it actually ships on the surface that exists today. Two surfaces reading
-/// two hex tables is how they drift.
+/// Light and dark are transcribed from `extension/src/popup.css`, which is the
+/// palette as it actually ships in the browser. Two surfaces reading two hex
+/// tables is how they drift. Dusk (ADR-0098) is the phone's alone: the popup
+/// follows the OS and has no toggle to choose it from.
 library;
 
 import 'dart:ui' show Color;
@@ -45,7 +46,8 @@ enum Temperature {
   final String word;
 }
 
-/// One theme's worth of colour. Two const instances, [light] and [dark].
+/// One theme's worth of colour. Three const instances, [light], [dusk] and
+/// [dark].
 ///
 /// Dark is **the sky**; light is **the chart of the sky**, not an inversion of
 /// it. The sky renders the sequence as emitted light and the chart renders it
@@ -140,6 +142,39 @@ class Palette {
     isDark: true,
   );
 
+  /// Graphite at dusk (ADR-0098): the in-between the design book names *Dusk*.
+  ///
+  /// **Not dark turned down.** Pure black is harsh at night and paper is
+  /// punishing in a dim room; this is a ground lifted well off black with the
+  /// contrast range narrowed at both ends - ink is never pure white - where the
+  /// stars have begun to glow ([glow] 0.5) but have not taken over. The design
+  /// book drew it in blue slate before ADR-0054 took the hue out of every
+  /// neutral, so the neutrals here are graphite like the other two and the
+  /// temperatures sit between Light's ink and Dark's light.
+  static const Palette dusk = Palette(
+    ground: Color(0xFF1C1D20),
+    surface: Color(0xFF26282C),
+    surfaceSunk: Color(0xFF151618),
+    surfaceHover: Color(0xFF2D2F34),
+    rule: Color(0xFF36383D),
+    ruleSoft: Color(0xFF2A2C30),
+    ink: Color(0xFFE0E1E4),
+    inkSoft: Color(0xFFA4A6AC),
+    inkFaint: Color(0xFF7C7E85),
+    unlit: Color(0xFF46484E),
+    seen: Color(0xFFC4704E),
+    encoded: Color(0xFFD09A4F),
+    mastered: Color(0xFF4DBA9D),
+    cooling: Color(0xFFA8698A),
+    link: Color(0x1FE0E1E4),
+    land: Color(0xFF222327),
+    landRise: Color(0xFF2B2D31),
+    glass: Color(0xC7212225),
+    glassEdge: Color(0x17FFFFFF),
+    glow: 0.5,
+    isDark: true,
+  );
+
   /// The page. Everything sits on this.
   final Color ground;
 
@@ -214,13 +249,15 @@ class Palette {
   /// The hairline that keeps a glass layer from bleeding into what it covers.
   final Color glassEdge;
 
-  /// 1 in dark, 0 in light. **Stars glow in the sky and do not glow on paper** —
-  /// a glow on paper is a smudge. Read as a multiplier, so the drawing code
+  /// 1 in dark, 0.5 at dusk, 0 in light. **Stars glow in the sky and do not
+  /// glow on paper** — a glow on paper is a smudge. Read as a multiplier, so the drawing code
   /// stays one branch-free expression.
   final double glow;
 
-  /// Whether this is the sky. Used only where the two themes genuinely differ
-  /// in kind rather than in value — a glow, a ring on a near-black panel.
+  /// Whether this is the sky. Used only where the themes genuinely differ in
+  /// kind rather than in value — a glow, a ring on a near-black panel. Dusk is
+  /// the sky too: its ground is dark, so it wants light status-bar icons and a
+  /// rule round its panels exactly as night does.
   final bool isDark;
 
   /// The fill for one temperature.

@@ -1000,6 +1000,121 @@ void main() {
     }
   });
 
+  testWidgets('dusk', (WidgetTester tester) async {
+    // **The in-between theme** (ADR-0098), which no reader reaches by accident:
+    // `Automatic` only ever lands on light or dark, so every one of these is a
+    // screen somebody chose. One of each kind of surface - the landscape, the
+    // map, a settings page, a lesson - rather than the whole camera a third
+    // time; the palette is one set of tokens and these are the places it meets
+    // something other than a panel of text.
+    final Map<String, dynamic> land = _fixture('landscape.json');
+    final CoreView scenic = CoreView(
+      today: TodayView.parse(jsonEncode(land['today'])),
+      scene: SceneView.parse(jsonEncode(land['scene'])),
+      exams: ExamStanding.parseAll(jsonEncode(land['exams'])),
+      nodes: MapNode.parseAll(jsonEncode(land['mapNodes'])),
+      roadmap: RoadmapView.parse('{}'),
+      ladder: const <LadderRung>[],
+      titles: const <String, String>{},
+      routine: RoutineView.parse('{}'),
+      kept: null,
+      checkIn: null,
+      outlook: null,
+      opCount: 40,
+      library: LibraryView.parse('{}'),
+      examNames: _examNames,
+      examGroups: _examGroups,
+    );
+    await _shoot(
+      tester,
+      phone: phones.first,
+      dark: true,
+      scale: 1.0,
+      name: 'landscape',
+      palette: Palette.dusk,
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        build: (BuildContext context, Dest dest) => Today(
+          view: scenic,
+          onOpenMap: () {},
+          onReview: () {},
+          now: DateTime(2026, 9, 26),
+        ),
+      ),
+    );
+
+    final Territory world = _shippedWorld();
+    final CoreView base = _weekView(weekIn, territory: world);
+    final CoreView view = _weekView(
+      weekIn,
+      nodes: _fullSky(base),
+      territory: world,
+    );
+    await _shoot(
+      tester,
+      phone: phones.first,
+      dark: true,
+      scale: 1.0,
+      name: 'atlas',
+      palette: Palette.dusk,
+      child: SettingsHost(child: Atlas(view: view)),
+    );
+
+    // **The picker that offers it, at 200% on the narrow phone**: four words
+    // that no longer fit one row, so they stack - scrolled to, because at this
+    // size it is well below the fold.
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: true,
+      scale: 2.0,
+      name: 'theme',
+      palette: Palette.dusk,
+      child: SettingsHost(child: You(view: view)),
+      drive: (WidgetTester t) async {
+        await t.scrollUntilVisible(find.text('Automatic'), 300);
+        await t.ensureVisible(find.text('Automatic'));
+        await t.drag(find.byType(Scrollable).first, const Offset(0, 160));
+        await t.pumpAndSettle();
+      },
+    );
+
+    final Map<String, dynamic> lesson = _fixture('lesson.json');
+    ({String? concept, String? workings}) read(String id) {
+      final Object? c = (lesson['concept'] as Map<String, dynamic>)[id];
+      return (concept: c == null ? null : jsonEncode(c), workings: null);
+    }
+
+    late BuildContext inner;
+    await _shoot(
+      tester,
+      phone: phones.first,
+      dark: true,
+      scale: 1.0,
+      name: 'lesson-flow',
+      palette: Palette.dusk,
+      child: Shell(
+        destinations: const <Dest>[Dest.today],
+        build: (BuildContext context, Dest _) {
+          inner = context;
+          return const SizedBox.expand();
+        },
+      ),
+      drive: (WidgetTester tester) async {
+        ShellScope.of(inner).pushSheet(
+          (BuildContext _) => ConceptTrail(
+            start: 'lesson/polity/bill-to-act',
+            view: _weekView(weekIn),
+            read: read,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byType(DrawingView));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
   testWidgets('following, adapting and observing', (WidgetTester tester) async {
     // **The states ADR-0055 to 0057 added, which nothing photographed.** Each is
     // reached the way a reader reaches it — the ask by pressing Start, the run
@@ -1477,7 +1592,11 @@ Future<void> _shoot(
   required String name,
   required Widget child,
   Future<void> Function(WidgetTester)? drive,
+  Palette? palette,
 }) async {
+  // Light or dark by the flag; Dusk only when a shot asks for it by name
+  // (ADR-0098), because `Automatic` never lands on it.
+  final Palette paint = palette ?? (dark ? Palette.dark : Palette.light);
   await tester.binding.setSurfaceSize(phone.size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1497,7 +1616,7 @@ Future<void> _shoot(
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Chrome(
-          palette: dark ? Palette.dark : Palette.light,
+          palette: paint,
           // **A fresh subtree per shot.** `pumpWidget` reuses the element tree
           // when the widget types match, so a stateful screen carries its state
           // from one photograph into the next: the answer revealed for the 85%
@@ -1519,7 +1638,9 @@ Future<void> _shoot(
     await tester.pumpAndSettle();
   }
 
-  final String tint = dark ? 'dark' : 'light';
+  final String tint = identical(paint, Palette.dusk)
+      ? 'dusk'
+      : (dark ? 'dark' : 'light');
   final String pct = (scale * 100).round().toString();
   await expectLater(
     find.byType(Chrome),
