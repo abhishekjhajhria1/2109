@@ -37,11 +37,11 @@ Two things did **not** come back, and their absence is load-bearing:
   decision any more; the design book (`docs/prototypes/design-book.html`) and
   the screens themselves are the record.
 - **Seven ADRs are gone** - 0009, 0010, 0024, 0025, 0028, 0032, 0033 - and the
-  rebuilt code still cites three of them (`ADR-0010` in `review.dart`,
-  `ADR-0024` and `ADR-0025` elsewhere). **Those references do not resolve.**
-  The decisions behind them are described in
-  [`WHAT-WE-ARE-BUILDING.md`](WHAT-WE-ARE-BUILDING.md); if you settle one again,
-  write it a new ADR rather than reinstating a number.
+  rebuilt code still cites them in about forty comments. **Since 29 Sep 2026
+  they resolve through the index**: `docs/adr/README.md` points each dead
+  number at a section of ADR-0100, which records the decision as the code has
+  it today. New code cites ADR-0100's section, never the old number; if you
+  settle one again, write it a new ADR rather than reinstating a number.
 
 Everything deleted is in `../constellation-surfaces-removed-2026-09-02.zip`, and
 `WHAT-WE-ARE-BUILDING.md` describes all of it in one file - read that before
@@ -51,7 +51,7 @@ that were already made.
 **Verifying app work:** the whole sweep is in the `ship-check` skill and it is
 longer than these three - read it rather than this paragraph. In short:
 `flutter analyze`, then `flutter test` (assertions), then
-`flutter test test/shots/shots.dart` (the camera - 200 golden screenshots at two
+`flutter test test/shots/shots.dart` (the camera - 204 golden screenshots at two
 device widths, both themes, three type sizes). The camera is deliberately not
 collected by `flutter test`; a camera has no business failing the suite.
 
