@@ -86,7 +86,7 @@ decision on record, with what was built instead).
 | Today: study and second-brain tasks that clear when done | 3 Sep | **Built** | What is waiting (ADR-0068), in the reader's own order (ADR-0081) |
 | The reader chooses what Today shows | 20 Sep | **Built** | *What Today shows* in You |
 | Something an anime artist would add to Today | 26 Sep | **Built** | The moon and the season (ADR-0092) |
-| Today as scenery the core composes from what you do | 26 Sep | **Built** | Mountains, a forest of your concepts, mist, lanterns, the season (ADR-0094); the home-screen widget draws it too since ADR-0095. **The extension's popup does not yet** |
+| Today as scenery the core composes from what you do | 26 Sep | **Built** | Mountains, a forest of your concepts, mist, lanterns, the season (ADR-0094); the home-screen widget draws it too since ADR-0095, and the extension's popup since 29 Sep (a port of the phone's painter, photographed in a real Chrome) |
 | A rich landscape, in the manner of anime backgrounds | 26 Sep | **Built** | Painted in the hour's light on your own clock (dawn, golden hour, day, dusk, night), a cloud per five cards due that clears as you review, a lake holding the mountains, drifting clouds and falling petals on the phone (ADR-0095) |
 | A look for Japanese and Korean readers | 19 Sep | **Partly** | The seal and the season built; ink/paper effects proposed (ADR-0087); languages proposed (ADR-0086) |
 

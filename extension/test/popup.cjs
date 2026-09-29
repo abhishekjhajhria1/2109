@@ -231,11 +231,15 @@ function load() {
     // The one rewrite, and the same one `worker.cjs` makes: `vm` has no module
     // loader, so the single import is replaced by the real function, loaded
     // here for real rather than faked.
-    .replace(/^import \{ whenChoices \} from "\.\/lib\/when\.js";$/m, "");
+    .replace(/^import \{ whenChoices \} from "\.\/lib\/when\.js";$/m, "")
+    // And the landscape's painter (ADR-0094), a module of pure functions:
+    // inlined whole with its `export`s dropped, so the popup calls the shipped
+    // painter rather than a stand-in.
+    .replace(/^import \{[^}]*\} from "\.\/lib\/scene\.js";$/m, "");
 
   const context = vm.createContext(sandbox);
   vm.runInContext(
-    `const whenChoices = ${whenChoicesSource()};\n${src}`,
+    `const whenChoices = ${whenChoicesSource()};\n${sceneSource()}\n${src}`,
     context,
     { filename: "popup.js" },
   );
@@ -246,6 +250,13 @@ function load() {
   const probe = (expression) => vm.runInContext(expression, context);
 
   return { sandbox, root, byId, sent, probe };
+}
+
+/** `lib/scene.js` as a script: the same file, its `export` keywords removed. */
+function sceneSource() {
+  return fs
+    .readFileSync(path.join(__dirname, "..", "src", "lib", "scene.js"), "utf8")
+    .replace(/^export /gm, "");
 }
 
 /** The real `whenChoices`, as source, so the popup runs the shipped one. */

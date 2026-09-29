@@ -4,7 +4,9 @@
   boundaries and Today, photographed in both themes, and run on the emulator
   against the real core. **§4 (drawn in ink) superseded by
   [ADR-0095](0095-the-landscape-is-painted-in-the-hours-light.md)** the same
-  day: the owner asked for the anime background this ADR declined
+  day: the owner asked for the anime background this ADR declined. **The
+  extension's popup draws it since 29 Sep 2026** (`extension/src/lib/scene.js`,
+  a port of the phone's painter held to it by `extension/test/scene.cjs`)
 - **Date:** 2026-09-26
 - **Deciders:** the owner (*"make it look like a scenery - pre-store elements
   to make scenery, and let the Rust core make scenery each time as per the

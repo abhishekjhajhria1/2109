@@ -160,6 +160,9 @@ jobs:
       # The popup's own wiring, against a fake chrome.
       - name: Popup
         run: node extension/test/popup.cjs
+      # The landscape's painter, held to the phone's colours and shapes.
+      - name: Landscape
+        run: node extension/test/scene.cjs
 
       # The two tests that actually run the extension need the core built, and
       # for want of that neither had ever run in CI. On 15 Sep 2026 that gap was

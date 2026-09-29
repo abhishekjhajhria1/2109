@@ -37,8 +37,8 @@ node tools/build-content-site.cjs
 # The app
 cd app && flutter analyze && flutter test && cd ..
 
-# The extension: nine harnesses that need nothing built ...
-for t in palette page duration when ulid todo fading highlight popup; do
+# The extension: ten harnesses that need nothing built ...
+for t in palette page duration when ulid todo fading highlight popup scene; do
   node extension/test/$t.cjs || break
 done
 

@@ -1,4 +1,5 @@
 import { whenChoices } from "./lib/when.js";
+import { hashToUnit, paintScene, readScene, toHex } from "./lib/scene.js";
 // The popup. Renders what the service worker knows; decides nothing itself.
 //
 // Everything shown here comes from one `today` call, one `inbox` call and one
@@ -612,15 +613,6 @@ async function triage(capture, state) {
 // id, so a node keeps its position between openings. A map whose stars move is
 // not a map.
 
-function hashToUnit(text, salt) {
-  let hash = 2166136261 ^ salt;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return ((hash >>> 0) % 10000) / 10000;
-}
-
 /**
  * Matches the drawing buffer to the element's real size and pixel density.
  *
@@ -788,7 +780,32 @@ function starAt(x, y) {
   return best;
 }
 
-const drawSliver = (nodes) => drawSky($("sliver"), nodes, { density: 2400, scale: 1 });
+/**
+ * Today's picture: **the landscape once a path is followed, the sky before**,
+ * exactly as the phone's Today and its home-screen widget choose (ADR-0094).
+ *
+ * The scene is the core's (`brain.scene`, in the reader's own clock) and the
+ * painter is a port of the phone's (`lib/scene.js`); the moon's lit share is
+ * the recall `today` answers. Still, never moving - motion is the phone's.
+ */
+function drawSliver(nodes) {
+  const canvas = $("sliver");
+  if (!lastScene || lastScene.peaks.length === 0) {
+    drawSky(canvas, nodes, { density: 2400, scale: 1 });
+    return;
+  }
+  const fitted = fit(canvas);
+  if (!fitted) return;
+  const { ctx, width, height } = fitted;
+  const palette = { ground: toHex(token("--ground")) };
+  for (const state of TEMPERATURES) palette[state] = toHex(token(`--t-${state}`));
+  const radius = Math.min(15, height * 0.14);
+  const moon = typeof lastRecall === "number"
+    ? { lit: Math.max(0, Math.min(1, lastRecall)), x: width - 14 - radius, y: 8 + radius, r: radius }
+    : null;
+  ctx.clearRect(0, 0, width, height);
+  paintScene(ctx, lastScene, { width, height, palette, moon });
+}
 
 // ---- Review ----
 
@@ -2029,6 +2046,10 @@ function onWorkingsKey(event) {
 
 let lastNodes = [];
 
+/** The core's landscape and the moon's share, as `refresh` last read them. */
+let lastScene = null;
+let lastRecall = null;
+
 /** Where the Map's stars are, as the last paint left them. */
 let atlasStars = [];
 
@@ -2050,7 +2071,7 @@ function selectPane(name) {
 }
 
 async function refresh() {
-  const [today, inbox, nodes, check, named, diagnoses, exams] = await Promise.all([
+  const [today, inbox, nodes, check, named, diagnoses, exams, scene] = await Promise.all([
     ask("today"),
     ask("inbox"),
     // The path, not only what has been touched (ADR-0058): every concept on
@@ -2061,6 +2082,8 @@ async function refresh() {
     Object.keys(titles).length ? Promise.resolve(titles) : ask("titles"),
     ask("diagnose"),
     Object.keys(examNames).length ? Promise.resolve(null) : ask("exams"),
+    // The landscape (ADR-0094). Allowed to fail: a sky is drawn in its place.
+    ask("scene"),
   ]);
 
   for (const response of [today, inbox, nodes]) {
@@ -2071,6 +2094,8 @@ async function refresh() {
   if (Array.isArray(exams)) examNames = Object.fromEntries(exams.map((exam) => [exam.id, exam.name]));
   stateOf = new Map(nodes.map((node) => [node.id, node.state]));
   lastNodes = nodes;
+  lastScene = scene && !scene.error ? readScene(scene) : null;
+  lastRecall = typeof today?.recall === "number" ? today.recall : null;
   const offered = new Set((check?.error ? [] : check?.plan ?? []).map((step) => step.kind));
   renderToday(today, Array.isArray(diagnoses) ? diagnoses : [], offered);
   renderInbox(inbox);

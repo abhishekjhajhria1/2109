@@ -685,6 +685,15 @@ const handlers = {
     return JSON.parse(brain.inbox());
   },
 
+  /**
+   * Today's landscape (ADR-0094): what the core composes from the log, in the
+   * light of the reader's own clock - the offset only, never their place.
+   */
+  async scene() {
+    const brain = await wake();
+    return JSON.parse(brain.scene(Date.now(), -new Date().getTimezoneOffset()));
+  },
+
   async mapNodes() {
     const brain = await wake();
     return JSON.parse(brain.mapNodes(Date.now()));

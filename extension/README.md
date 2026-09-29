@@ -33,6 +33,7 @@ is waiting.
 | `src/fading.html/css/js` | What is fading, opened by clicking a companion notification. Reuses `popup.css` for tokens and type; adds only the blocks a full tab needs. |
 | `src/lib/db.js` | IndexedDB. A filing cabinet with no opinions. The phone link keeps its key and its two cursors here as well, never in the op log: a log is exported and merged onto other devices, and a secret in it would be a secret in every backup (ADR-0069). |
 | `src/lib/extract.js` | Readable-content heuristic and hashing. |
+| `src/lib/scene.js` | Today's landscape (ADR-0094): a port of `app/lib/design/scene.dart` that draws what `brain.scene` composes, still, in the popup's sliver. **The phone's painter is the authority**; `test/scene.cjs` reads its colours and its land straight out of the Dart source so the two cannot drift quietly. |
 | `src/lib/ulid.js` | Id minting. Happens here because it needs randomness, and counts upward within a millisecond so one device's ops fold in the order they were made. |
 | `src/lib/when.js` | When "tonight" and the rest are. Pure, and `now` is an argument, so the awkward hours are testable. |
 | `icons/` | Generated. Run `node tools/make-logo.cjs` from the repo root; do not hand-edit. |
