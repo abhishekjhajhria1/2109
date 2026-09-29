@@ -143,6 +143,13 @@ char *brain_inbox(BrainHandle *handle);
  * could reach that, so the same article saved twice became two of it. */
 char *brain_duplicates_of_hash(BrainHandle *handle, const char *content_hash);
 
+/* What a share from another app becomes (ADR-0102): {"kind": "link", "op",
+ * "capture", "title", "url", "video"} with a CaptureSaved op to append,
+ * {"kind": "duplicate", "capture", "title"}, {"kind": "text", "text"} to keep
+ * as a note, or {"kind": "nothing"}. subject may be null. Appends nothing. */
+char *brain_keep_shared(BrainHandle *handle, const char *op_id, double at_ms,
+                        const char *capture, const char *text, const char *subject);
+
 /* Concepts and their temperatures, for drawing the map. Only concepts the user
  * has touched - the untouched remainder of a syllabus is yours to draw from
  * your own copy. */

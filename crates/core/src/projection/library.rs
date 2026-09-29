@@ -343,6 +343,16 @@ impl Library {
             .unwrap_or_default()
     }
 
+    /// The saved thing at exactly this address, if any.
+    ///
+    /// A link shared from another app has no body to hash (ADR-0102), so the
+    /// address is the only thing a second share of it can be recognised by.
+    /// Exact, not normalised: two addresses differing in a query string are
+    /// two things as far as anybody can prove from here.
+    pub fn with_url(&self, url: &str) -> Option<&Item> {
+        self.items.values().find(|item| item.url == url)
+    }
+
     /// Captures sharing content with something already saved.
     ///
     /// Matched on content hash rather than URL, so the same article saved from a

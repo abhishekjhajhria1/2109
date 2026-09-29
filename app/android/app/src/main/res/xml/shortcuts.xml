@@ -58,11 +58,12 @@
       below, and the two strings must match exactly - a mismatch is silent, and
       the app is then one of forty in the list rather than one of the row.
 
-      `image/*` only, for now. Text and links from a browser would be a
-      widening with its own question about what a shared link becomes.
+      Images, and since ADR-0102 text: a link from a browser or a video app is
+      kept as a capture and filed; words with no link are offered as a note.
     -->
     <share-target android:targetClass="com.constellation.constellation.MainActivity">
         <data android:mimeType="image/*" />
+        <data android:mimeType="text/plain" />
         <category android:name="com.constellation.constellation.category.KEEP" />
     </share-target>
 </shortcuts>

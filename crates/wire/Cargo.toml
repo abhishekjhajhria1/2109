@@ -10,3 +10,4 @@ brain-core = { path = "../core" }
 brain-link = { path = "../link" }
 serde = { workspace = true }
 serde_json = "1"
+sha2 = { version = "0.10", default-features = false }

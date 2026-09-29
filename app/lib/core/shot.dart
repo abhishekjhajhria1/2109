@@ -49,11 +49,43 @@ Future<String?> readShot(String uri) async {
   }
 }
 
-/// Called when a share arrives while the app is already open.
-void onSharedShot(void Function(String uri) handler) {
+/// Words or a link shared from another app: the text, and the subject when the
+/// sending app gave one (a browser gives the page title). ADR-0102.
+typedef SharedText = ({String text, String subject});
+
+/// The words or link the app was opened with, if a text share opened it.
+/// **Asking clears it**, as [pendingShot] does.
+Future<SharedText?> pendingText() async {
+  try {
+    return _textOf(await _channel.invokeMethod<Object?>('pendingText'));
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+/// Reads the map `MainActivity` sends. Checked, never cast.
+SharedText? _textOf(Object? raw) {
+  if (raw is! Map) return null;
+  final Object? text = raw['text'];
+  final Object? subject = raw['subject'];
+  if (text is! String || text.trim().isEmpty) return null;
+  return (text: text, subject: subject is String ? subject : '');
+}
+
+/// Called when a share arrives while the app is already open: a screenshot to
+/// [handler], words or a link to [onText].
+void onSharedShot(
+  void Function(String uri) handler, {
+  void Function(SharedText shared)? onText,
+}) {
   _channel.setMethodCallHandler((MethodCall call) async {
     if (call.method == 'shared' && call.arguments is String) {
       handler(call.arguments as String);
+    } else if (call.method == 'sharedText') {
+      final SharedText? shared = _textOf(call.arguments);
+      if (shared != null) onText?.call(shared);
     }
     return null;
   });

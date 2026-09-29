@@ -2384,6 +2384,64 @@ pub fn capture_saved_op(
     serde_json::to_string(&op).map_err(|e| format!("could not encode op: {e}"))
 }
 
+/// What a share from another app becomes (ADR-0102), decided by the core.
+///
+/// `{"kind": "link", "op": {...}, "capture", "title", "url", "video"}` for a
+/// link not kept before - the op is a `CaptureSaved` ready to append, its
+/// content hash the SHA-256 of the address exactly as the extension hashes a
+/// bookmark; `{"kind": "duplicate", "capture", "title"}` for a link already
+/// kept, so a second share adds nothing; `{"kind": "text", "text"}` for words
+/// with no link, which the surface keeps as a note; `{"kind": "nothing"}` for
+/// an empty share. Nothing is appended here: the surface appends the op, which
+/// keeps the one write path every other op has.
+pub fn keep_shared(
+    session: &Session,
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+    text: &str,
+    subject: &str,
+) -> Result<String, String> {
+    use brain_core::inbound::{self, Inbound};
+    use sha2::{Digest, Sha256};
+    let answer = match inbound::read(text, subject) {
+        Inbound::Nothing => serde_json::json!({ "kind": "nothing" }),
+        Inbound::Text(text) => serde_json::json!({ "kind": "text", "text": text }),
+        Inbound::Link { url, title, kind } => {
+            if let Some(item) = session.library().with_url(&url) {
+                serde_json::json!({
+                    "kind": "duplicate",
+                    "capture": item.capture.as_str(),
+                    "title": item.title,
+                })
+            } else {
+                let hash: String = Sha256::digest(url.as_bytes())
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect();
+                let word = match kind {
+                    CaptureKind::Video => "video",
+                    _ => "bookmark",
+                };
+                let op = capture_saved_op(
+                    op_id, at_ms, capture_id, &url, &title, word, &hash, 0, None,
+                )?;
+                let op: serde_json::Value =
+                    serde_json::from_str(&op).map_err(|e| format!("could not read op: {e}"))?;
+                serde_json::json!({
+                    "kind": "link",
+                    "op": op,
+                    "capture": capture_id,
+                    "title": title,
+                    "url": url,
+                    "video": word == "video",
+                })
+            }
+        }
+    };
+    Ok(answer.to_string())
+}
+
 /// Builds a `CardReviewed` op.
 ///
 /// The single most important op in the system, and the one a surface is most

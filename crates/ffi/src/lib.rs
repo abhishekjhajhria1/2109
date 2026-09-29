@@ -1328,6 +1328,39 @@ pub unsafe extern "C" fn brain_inbox(handle: *mut Brain) -> *mut c_char {
     answering(handle, "inbox", |brain| brain_wire::inbox(&brain.session))
 }
 
+/// What a share from another app becomes (ADR-0102). See
+/// `brain_wire::keep_shared`: a link's `CaptureSaved` op ready to append, a
+/// duplicate, text to keep as a note, or nothing.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_keep_shared(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    capture: *const c_char,
+    text: *const c_char,
+    subject: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let capture = borrow(capture).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    // A share with no subject is ordinary; null is read as none.
+    let subject = borrow(subject).map(str::to_owned).unwrap_or_default();
+
+    answering(handle, "keep_shared", move |brain| {
+        brain_wire::keep_shared(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &capture.ok_or("capture was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+            &subject,
+        )
+    })
+}
+
 /// Everything already saved carrying this exact content.
 ///
 /// # Safety
@@ -3235,6 +3268,19 @@ mod tests {
                 "what is already saved, so one device would make a duplicate the other refuses",
                 dupes,
                 take(brain_duplicates_of_hash(ffi, c("hash-2").as_ptr())),
+            );
+            same(
+                "a link shared from another app, so two devices would not keep it differently",
+                wasm.keep_shared("op-k", now, "cap-k", "Read this: https://a.test/x", "")
+                    .expect("k"),
+                take(brain_keep_shared(
+                    ffi,
+                    c("op-k").as_ptr(),
+                    now,
+                    c("cap-k").as_ptr(),
+                    c("Read this: https://a.test/x").as_ptr(),
+                    std::ptr::null(),
+                )),
             );
             same("the map", wasm.map_nodes(now).expect("m"), take(brain_map_nodes(ffi, now)));
             same(

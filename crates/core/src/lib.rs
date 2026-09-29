@@ -95,6 +95,7 @@ pub mod drift;
 pub mod fsrs;
 pub mod graph;
 pub mod ids;
+pub mod inbound;
 pub mod ingest;
 pub mod lexicon;
 pub mod log;

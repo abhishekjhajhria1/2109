@@ -307,6 +307,27 @@ typedef _OpC =
 typedef _OpD =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, Pointer<Utf8>);
 
+/// `(handle, op_id, at_ms, capture, text, subject)` — what a share from
+/// another app becomes (ADR-0102). See [Brain.keepShared].
+typedef _KeepSharedC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _KeepSharedD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+
 /// `(handle, op_id, at_ms, a, b)` — an op builder that names two things: a
 /// note and its title, or a note and one of its blocks.
 typedef _TwoTextOpC =
@@ -1642,6 +1663,36 @@ class Brain {
   /// Renames a concept of the reader's own.
   void renameConcept(String concept, String title, DateTime at) =>
       append(_twoTextOp('brain_concept_declared_op', concept, title, at));
+
+  /// What a share from another app becomes, as the core decides (ADR-0102):
+  /// `{"kind": "link" | "duplicate" | "text" | "nothing", ...}`.
+  ///
+  /// **Appends nothing.** A link comes back with its `CaptureSaved` op for
+  /// the caller to append, so every write still goes through [append].
+  String keepShared(String text, String subject, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> capture = 'cap-${mintOpId()}'.toNativeUtf8();
+    final Pointer<Utf8> body = text.toNativeUtf8();
+    final Pointer<Utf8> about = subject.toNativeUtf8();
+    try {
+      return _take(
+        'brain_keep_shared',
+        _lib.lookupFunction<_KeepSharedC, _KeepSharedD>('brain_keep_shared')(
+          _handle,
+          opId,
+          at.millisecondsSinceEpoch.toDouble(),
+          capture,
+          body,
+          about,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(capture);
+      calloc.free(body);
+      calloc.free(about);
+    }
+  }
 
   /// Files a save against the concepts [text] speaks of, and answers how many.
   ///

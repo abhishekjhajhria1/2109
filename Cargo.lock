@@ -126,6 +126,7 @@ dependencies = [
  "brain-link",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

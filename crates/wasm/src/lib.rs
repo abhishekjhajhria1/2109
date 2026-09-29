@@ -260,6 +260,20 @@ impl Brain {
         brain_wire::duplicates_of_hash(&self.session, content_hash)
     }
 
+    /// What a share from another app becomes. See `brain_wire::keep_shared`.
+    /// ADR-0102.
+    #[wasm_bindgen(js_name = keepShared)]
+    pub fn keep_shared(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        capture_id: &str,
+        text: &str,
+        subject: &str,
+    ) -> Result<String, String> {
+        brain_wire::keep_shared(&self.session, op_id, at_ms, capture_id, text, subject)
+    }
+
     /// Concepts and their temperatures, for drawing the map.
     ///
     /// See `brain_wire::map_nodes`.

@@ -128,6 +128,12 @@ class MainActivity : FlutterActivity() {
     /** The image the app was opened with, if it was opened by a share. */
     private var shared: Uri? = null
 
+    /**
+     * The words or link the app was opened with (ADR-0102), with the subject
+     * the sending app gave - a browser sends the page title there.
+     */
+    private var sharedText: Map<String, String>? = null
+
     /** What the app was opened to *do*, if a shortcut or the tile opened it. */
     private var opened: String? = null
 
@@ -137,6 +143,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         shared = imageFrom(intent)
+        sharedText = textFrom(intent)
         opened = openingOf(intent)
         publishKeep()
     }
@@ -191,9 +198,35 @@ class MainActivity : FlutterActivity() {
             openings?.invokeMethod("opened", what)
         }
 
+        textFrom(intent)?.let { text ->
+            sharedText = text
+            channel?.invokeMethod("sharedText", text)
+            return
+        }
         val uri = imageFrom(intent) ?: return
         shared = uri
         channel?.invokeMethod("shared", uri.toString())
+    }
+
+    /**
+     * A link or words shared from another app (ADR-0102). The share is the
+     * explicit action: the reader chose 11x in the system's sheet. What the
+     * text *is* - a link, a video, a note - is the core's call, not this one.
+     */
+    private fun textFrom(intent: Intent?): Map<String, String>? {
+        if (intent == null || intent.action != Intent.ACTION_SEND) return null
+        if (intent.type?.startsWith("text/") != true) return null
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        if (text.isNullOrBlank()) return null
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: ""
+        if (intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) == KEEP_SHORTCUT) {
+            try {
+                getSystemService(ShortcutManager::class.java)?.reportShortcutUsed(KEEP_SHORTCUT)
+            } catch (_: Throwable) {
+                // Ranking is a courtesy.
+            }
+        }
+        return mapOf("text" to text, "subject" to subject)
     }
 
     /**
@@ -270,6 +303,13 @@ class MainActivity : FlutterActivity() {
                 "pending" -> {
                     result.success(shared?.toString())
                     shared = null
+                }
+
+                // Words or a link the app was opened with, if a text share
+                // opened it. Asking clears it, as `pending` does.
+                "pendingText" -> {
+                    result.success(sharedText)
+                    sharedText = null
                 }
 
                 "read" -> {

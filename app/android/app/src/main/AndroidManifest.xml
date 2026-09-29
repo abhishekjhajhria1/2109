@@ -141,6 +141,14 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="image/*"/>
             </intent-filter>
+            <!-- A link or words shared from a browser, a video app or a chat
+                 (ADR-0102). The same explicit action as a screenshot: the
+                 reader chose 11x in the system's sheet. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
             <!-- A party code, from the page another phone's QR opens
                  (ADR-0096): elevenx://join/7K2M9QXD. Opening it only puts the
                  code in front of the reader; nothing joins until they say yes. -->

@@ -41,14 +41,29 @@ import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'note.dart';
 
-/// Offers what was on the clipboard.
-void showCaught(BuildContext context, String text) {
-  showSheet(context, (BuildContext _) => CaughtSheet(text: text));
+/// Offers what was on the clipboard, or words shared from another app
+/// ([heading] then says so).
+void showCaught(
+  BuildContext context,
+  String text, {
+  String heading = 'Keep what you copied?',
+}) {
+  showSheet(
+    context,
+    (BuildContext _) => CaughtSheet(text: text, heading: heading),
+  );
 }
 
 /// The offer.
 class CaughtSheet extends StatelessWidget {
-  const CaughtSheet({super.key, required this.text});
+  const CaughtSheet({
+    super.key,
+    required this.text,
+    this.heading = 'Keep what you copied?',
+  });
+
+  /// The question at the top: the clipboard's, or a share's (ADR-0102).
+  final String heading;
 
   /// The copied text, exactly as the phone handed it over. **Never trimmed,
   /// cleaned or reformatted here** — what is kept has to be what was shown,
@@ -74,7 +89,7 @@ class CaughtSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Heading('Keep what you copied?'),
+        Heading(heading),
         Text(
           shown,
           style: Typo.body.copyWith(color: p.ink),

@@ -45,6 +45,7 @@ decision on record, with what was built instead).
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
 | Save screenshots and read them (OCR) | 31 Aug | **Built** | Share a screenshot to 11x; read on the phone; kept as a note (ADR-0083) |
+| Share a link or words to 11x from any app on the phone | 29 Sep | **Built, unproven** | A link is kept on the share (a video for YouTube and Vimeo), filed against the concepts it names, with a receipt and *Remind me later*; words go to the note offer (ADR-0102). Until then the phone accepted only images |
 | A pop-up the moment a screenshot is taken, phone-wide | 3 Sep | **Declined** | Built, then removed for store policy; screenshots arrive by share instead, like a messaging app (ADR-0083, your call on 23 Sep) |
 | On share: type a note, pick seriousness and when to be reminded | 3 Sep | **Built** | *Ask me later* on a capture (ADR-0066) |
 | Clipboard, with permission | 20 Sep | **Built** | Caught only after a recorded grant (ADR-0080) |

@@ -49,6 +49,7 @@ import 'screens/review.dart';
 import 'screens/today.dart';
 import 'sheets/capture.dart';
 import 'sheets/caught.dart';
+import 'sheets/kept.dart' show keepShared;
 import 'sheets/listen.dart';
 import 'sheets/notes.dart' show writeNote;
 import 'sheets/party.dart' show showParty;
@@ -344,7 +345,7 @@ class _SharedState extends State<_Shared> {
   @override
   void initState() {
     super.initState();
-    edge.onSharedShot(_open);
+    edge.onSharedShot(_open, onText: _openText);
   }
 
   @override
@@ -358,6 +359,17 @@ class _SharedState extends State<_Shared> {
   Future<void> _pending() async {
     final String? uri = await edge.pendingShot();
     if (uri != null && mounted) _open(uri);
+    final edge.SharedText? text = await edge.pendingText();
+    if (text != null && mounted) _openText(text);
+  }
+
+  /// A link or words from another app (ADR-0102), after the frame for the
+  /// same reason a screenshot waits for one.
+  void _openText(edge.SharedText shared) {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) keepShared(context, shared.text, shared.subject);
+    });
   }
 
   void _open(String uri) {
