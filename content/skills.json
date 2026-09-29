@@ -10,7 +10,45 @@
         "network layers",
         "TCP/IP stack"
       ],
-      "explanation": "A network is built in layers so that each one can be replaced without the others noticing. Your code speaks HTTP, which rides on TCP, which rides on IP, which rides on whatever the cable or radio is doing. The value is not the diagram - it is that a failure belongs to exactly one layer, and knowing which one is most of debugging."
+      "explanation": "A network is built in layers so that each one can be replaced without the others noticing. Your code speaks HTTP, which rides on TCP, which rides on IP, which rides on whatever the cable or radio is doing. The value is not the diagram - it is that a failure belongs to exactly one layer, and knowing which one is most of debugging.",
+      "example": "Posting a parcel: you write the address (HTTP), the courier company guarantees delivery and resends lost boxes (TCP), the national postal network routes it city to city (IP), and trucks, trains and planes carry it (the link layer). When a parcel is late, the first job is finding which of those layers failed.",
+      "hook": "Each layer rides on the one below; a failure belongs to exactly one of them.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "A web request down the layers",
+        "nodes": [
+          {
+            "id": "app",
+            "label": "Application: HTTP"
+          },
+          {
+            "id": "transport",
+            "label": "Transport: TCP"
+          },
+          {
+            "id": "network",
+            "label": "Network: IP"
+          },
+          {
+            "id": "link",
+            "label": "Link: wifi, Ethernet"
+          }
+        ],
+        "edges": [
+          {
+            "from": "app",
+            "to": "transport"
+          },
+          {
+            "from": "transport",
+            "to": "network"
+          },
+          {
+            "from": "network",
+            "to": "link"
+          }
+        ]
+      }
     },
     {
       "id": "tech/net/ip",
@@ -22,7 +60,9 @@
         "IPv4",
         "IPv6"
       ],
-      "explanation": "An IP address names an interface, not a machine, and the subnet mask splits it into a network part and a host part. That split is what lets a router decide 'this is local' or 'this goes to the gateway' without knowing anything about the wider internet. CIDR notation like /24 is just how many leading bits are the network."
+      "explanation": "An IP address names an interface, not a machine, and the subnet mask splits it into a network part and a host part. That split is what lets a router decide 'this is local' or 'this goes to the gateway' without knowing anything about the wider internet. CIDR notation like /24 is just how many leading bits are the network.",
+      "example": "A hostel's address '12 MG Road, Room 204': the street part says which building, the room part which door. An address like 192.168.1.37/24 works the same way: the first 24 bits, 192.168.1, are the network, and 37 is the device on it. A router sees 192.168.1.50 and knows it is next door, not across the internet.",
+      "hook": "The mask splits network from host; /24 means the first 24 bits are the network."
     },
     {
       "id": "tech/net/dns",
@@ -33,7 +73,53 @@
         "nameserver",
         "TTL"
       ],
-      "explanation": "DNS turns a name into an address by asking a chain of servers, each of which either knows or knows who to ask. Answers are cached with a TTL, which is why a changed record can take hours to be believed everywhere. Most 'the site is down' reports that resolve themselves were a stale cache."
+      "explanation": "DNS turns a name into an address by asking a chain of servers, each of which either knows or knows who to ask. Answers are cached with a TTL, which is why a changed record can take hours to be believed everywhere. Most 'the site is down' reports that resolve themselves were a stale cache.",
+      "example": "Typing a website name, your laptop asks a resolver, which asks the root servers, then the servers for '.com', then the site's own name server, and gets an address. Everyone along the way remembers the answer for a set time. That is why after a site moves servers, some people see the new one and others the old for hours.",
+      "hook": "Names become addresses through a chain of servers, and every answer is cached for its TTL.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Resolving a name",
+        "nodes": [
+          {
+            "id": "laptop",
+            "label": "Your device"
+          },
+          {
+            "id": "resolver",
+            "label": "Resolver (cache)"
+          },
+          {
+            "id": "root",
+            "label": "Root server"
+          },
+          {
+            "id": "tld",
+            "label": ".com server"
+          },
+          {
+            "id": "auth",
+            "label": "Site's name server"
+          }
+        ],
+        "edges": [
+          {
+            "from": "laptop",
+            "to": "resolver"
+          },
+          {
+            "from": "resolver",
+            "to": "root"
+          },
+          {
+            "from": "root",
+            "to": "tld"
+          },
+          {
+            "from": "tld",
+            "to": "auth"
+          }
+        ]
+      }
     },
     {
       "id": "tech/net/tcp-udp",
@@ -44,7 +130,9 @@
         "handshake",
         "packet loss"
       ],
-      "explanation": "TCP gives you an ordered, reliable stream by acknowledging and retransmitting, and pays for it in round trips and head-of-line blocking. UDP gives you none of that and gets out of the way. Video calls and games choose UDP because a late packet is worse than a lost one."
+      "explanation": "TCP gives you an ordered, reliable stream by acknowledging and retransmitting, and pays for it in round trips and head-of-line blocking. UDP gives you none of that and gets out of the way. Video calls and games choose UDP because a late packet is worse than a lost one.",
+      "example": "A registered letter must arrive and be signed for, and the post office will send it again if lost; that is TCP. Shouting across a busy railway platform is UDP: some words are lost, but repeating them would only be more confusing. A video call drops a late frame rather than freezing to wait for it.",
+      "hook": "TCP: reliable, ordered, slower. UDP: no guarantees, no waiting."
     },
     {
       "id": "tech/net/http",
@@ -55,7 +143,9 @@
         "headers",
         "REST over HTTP"
       ],
-      "explanation": "HTTP is a request with a method, a path and headers, answered by a status and a body. Almost everything people call a web framework is arranging those four things. Knowing that idempotent methods can be retried safely and others cannot is the part that changes how you design."
+      "explanation": "HTTP is a request with a method, a path and headers, answered by a status and a body. Almost everything people call a web framework is arranging those four things. Knowing that idempotent methods can be retried safely and others cannot is the part that changes how you design.",
+      "example": "Ordering at a canteen counter: you say what you want and which item (method and path), add details like 'less sugar' (headers), and get back either your tea or 'sold out' (status and body). Asking the same 'what is on the menu' twice is harmless; placing the same order twice gets you two teas.",
+      "hook": "Method, path, headers in; status and body out. Only idempotent requests are safe to retry."
     },
     {
       "id": "tech/net/tls",
@@ -67,7 +157,9 @@
         "certificates",
         "certificate authority"
       ],
-      "explanation": "TLS does two separate jobs: it encrypts the connection, and it proves the server is who the name says. The second is the one people skip - a padlock means the certificate chains to an authority your device already trusts, not that the site is honest. Expired certificates are the most common outage nobody plans for."
+      "explanation": "TLS does two separate jobs: it encrypts the connection, and it proves the server is who the name says. The second is the one people skip - a padlock means the certificate chains to an authority your device already trusts, not that the site is honest. Expired certificates are the most common outage nobody plans for.",
+      "example": "The padlock in a browser means two things: nobody on the café wifi can read your traffic, and the certificate proves the site owns that name. It does not prove the site is honest; a fake shop can have a valid padlock. And when a big company forgets to renew its certificate, its site goes down for everyone at once.",
+      "hook": "TLS encrypts and proves the name, not the honesty; renew certificates before they expire."
     },
     {
       "id": "tech/net/latency",
@@ -78,7 +170,35 @@
         "round trip time",
         "throughput"
       ],
-      "explanation": "Bandwidth is how much fits down the pipe; latency is how long the first bit takes to arrive. They are independent, and latency is the one you cannot buy your way out of - light through fibre across an ocean is tens of milliseconds and always will be. This is why round trips, not payload size, dominate a slow page."
+      "explanation": "Bandwidth is how much fits down the pipe; latency is how long the first bit takes to arrive. They are independent, and latency is the one you cannot buy your way out of - light through fibre across an ocean is tens of milliseconds and always will be. This is why round trips, not payload size, dominate a slow page.",
+      "example": "A wider highway (bandwidth) lets more trucks travel at once, but does not shorten the drive from Delhi to Mumbai (latency). A web page that needs twenty round trips to a server in the US feels slow on the fastest fibre plan, because each trip across the ocean takes over a hundred milliseconds there and back.",
+      "hook": "Bandwidth is how much fits; latency is how long the first byte takes, and money cannot shrink it.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two different kinds of fast",
+        "columns": [
+          "",
+          "Bandwidth",
+          "Latency"
+        ],
+        "rows": [
+          [
+            "Measures",
+            "Bits per second",
+            "Time for one trip"
+          ],
+          [
+            "Limited by",
+            "The link's capacity",
+            "Distance and hops"
+          ],
+          [
+            "Buying more helps?",
+            "Yes",
+            "Barely"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/net/nat",
@@ -89,7 +209,9 @@
         "port forwarding",
         "private IP"
       ],
-      "explanation": "NAT lets many private addresses share one public one by rewriting ports on the way out and remembering the mapping. A side effect is that unsolicited inbound traffic has nowhere to go, which is most of why home networks feel safe. Firewalls make that a policy rather than an accident."
+      "explanation": "NAT lets many private addresses share one public one by rewriting ports on the way out and remembering the mapping. A side effect is that unsolicited inbound traffic has nowhere to go, which is most of why home networks feel safe. Firewalls make that a policy rather than an accident.",
+      "example": "A hostel has one landline number for everyone. When you call out, the warden notes who dialled; when that person calls back, the warden knows whose room to connect. A stranger calling the hostel with no reference is simply not put through. Your home router does this for every device sharing one public address.",
+      "hook": "NAT shares one public address and remembers who asked; unsolicited traffic has nowhere to go."
     },
     {
       "id": "tech/linux/tree",
@@ -100,7 +222,53 @@
         "/etc",
         "mount"
       ],
-      "explanation": "There are no drive letters - everything hangs off a single root, and devices and disks are mounted into it at a path. Once that clicks, /etc, /var, /usr and /home stop being arbitrary and start being a place for configuration, changing data, installed software and people."
+      "explanation": "There are no drive letters - everything hangs off a single root, and devices and disks are mounted into it at a path. Once that clicks, /etc, /var, /usr and /home stop being arbitrary and start being a place for configuration, changing data, installed software and people.",
+      "example": "A new phone's SD card appears in Windows as drive D:, but in Linux it shows up as a folder, perhaps /media/sdcard, inside the one tree that starts at /. Settings live in /etc, logs and caches in /var, installed programs in /usr, and your own files in /home/yourname.",
+      "hook": "One tree from /; disks are mounted in as folders.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "Main folders under /",
+        "nodes": [
+          {
+            "id": "root",
+            "label": "/"
+          },
+          {
+            "id": "etc",
+            "label": "/etc: configuration"
+          },
+          {
+            "id": "var",
+            "label": "/var: logs, changing data"
+          },
+          {
+            "id": "usr",
+            "label": "/usr: installed software"
+          },
+          {
+            "id": "home",
+            "label": "/home: people's files"
+          }
+        ],
+        "edges": [
+          {
+            "from": "root",
+            "to": "etc"
+          },
+          {
+            "from": "root",
+            "to": "var"
+          },
+          {
+            "from": "root",
+            "to": "usr"
+          },
+          {
+            "from": "root",
+            "to": "home"
+          }
+        ]
+      }
     },
     {
       "id": "tech/linux/permissions",
@@ -111,7 +279,9 @@
         "file permissions",
         "sudo"
       ],
-      "explanation": "Every file has an owner, a group, and read/write/execute bits for owner, group and everyone else. That is the whole model, and the numbers people memorise - 644, 755 - are just those bits in octal. Most 'permission denied' is a directory's execute bit, which means 'may traverse' rather than 'may run'."
+      "explanation": "Every file has an owner, a group, and read/write/execute bits for owner, group and everyone else. That is the whole model, and the numbers people memorise - 644, 755 - are just those bits in octal. Most 'permission denied' is a directory's execute bit, which means 'may traverse' rather than 'may run'.",
+      "example": "A script set to 755 can be read and run by anyone but changed only by its owner: 7 is read, write and run (4+2+1), 5 is read and run (4+1). A shared folder where others get 'permission denied' opening files they can read usually lacks the execute bit on the folder itself, which means 'may enter'.",
+      "hook": "Owner, group, others; read 4, write 2, execute 1. On a folder, execute means 'may enter'."
     },
     {
       "id": "tech/linux/processes",
@@ -123,7 +293,9 @@
         "SIGTERM",
         "process id"
       ],
-      "explanation": "A process is a running program with an id, a parent and an environment. Signals are how the system talks to it: TERM asks it to stop and can be caught, KILL cannot be caught and gives it no chance to clean up. Reaching for KILL first is how half-written files happen."
+      "explanation": "A process is a running program with an id, a parent and an environment. Signals are how the system talks to it: TERM asks it to stop and can be caught, KILL cannot be caught and gives it no chance to clean up. Reaching for KILL first is how half-written files happen.",
+      "example": "Closing a word processor politely lets it ask 'save changes?' and write the file; pulling the power plug does not. SIGTERM is the polite request and the program can finish its work; SIGKILL is the plug. Reaching for kill -9 first is how you get half-written files and corrupted databases.",
+      "hook": "TERM asks and can be handled; KILL cannot be caught. Ask first."
     },
     {
       "id": "tech/linux/pipes",
@@ -134,7 +306,9 @@
         "stderr",
         "redirection"
       ],
-      "explanation": "Every process gets three streams - input, output and errors - and the shell lets you rewire them. A pipe connects one program's output to the next one's input, which is why small tools compose into something specific without any of them knowing about each other."
+      "explanation": "Every process gets three streams - input, output and errors - and the shell lets you rewire them. A pipe connects one program's output to the next one's input, which is why small tools compose into something specific without any of them knowing about each other.",
+      "example": "'cat access.log | grep 404 | wc -l' counts not-found errors: cat reads the file, grep keeps lines with 404, and wc counts them. None of the three knows about the others; each reads input and writes output. Adding '2> errors.txt' sends error messages to a file instead of the screen.",
+      "hook": "Every program has stdin, stdout and stderr; pipes join one output to the next input."
     },
     {
       "id": "tech/linux/texttools",
@@ -146,7 +320,9 @@
         "cut",
         "sort"
       ],
-      "explanation": "grep selects lines, sed edits them, awk splits them into fields and does arithmetic, sort and uniq count things. Together they answer questions about a log file in one line that would otherwise be a script, and they are on every machine you will ever ssh into."
+      "explanation": "grep selects lines, sed edits them, awk splits them into fields and does arithmetic, sort and uniq count things. Together they answer questions about a log file in one line that would otherwise be a script, and they are on every machine you will ever ssh into.",
+      "example": "To find which IP addresses hit a server most, one line does it: awk prints the first field of each log line, sort groups them, uniq -c counts each, and sort -rn puts the biggest first. What would be a small program is a sentence, and it works on any server you ssh into.",
+      "hook": "grep picks lines, sed edits, awk splits fields, sort | uniq -c counts."
     },
     {
       "id": "tech/linux/env",
@@ -157,7 +333,9 @@
         "export",
         "shell profile"
       ],
-      "explanation": "Environment variables are inherited by child processes, which is how configuration reaches a program without a config file. PATH is the list of directories searched for a command name, in order, and 'command not found' on something you just installed is almost always PATH rather than the install."
+      "explanation": "Environment variables are inherited by child processes, which is how configuration reaches a program without a config file. PATH is the list of directories searched for a command name, in order, and 'command not found' on something you just installed is almost always PATH rather than the install.",
+      "example": "You install a tool, type its name, and get 'command not found'. The tool is installed in /home/you/.local/bin, which is not in your PATH, the list of folders the shell searches. Adding that folder to PATH fixes it. An API key set as an environment variable reaches every program started from that shell.",
+      "hook": "Children inherit the environment; 'command not found' after installing is nearly always PATH."
     },
     {
       "id": "tech/linux/packages",
@@ -168,7 +346,9 @@
         "brew",
         "package manager"
       ],
-      "explanation": "A package manager installs software with its dependencies and remembers what it put where, which is the part that makes removal possible. The distinction worth holding is between the system's manager, which owns shared libraries, and a language's manager, which owns your project - mixing them is how machines rot."
+      "explanation": "A package manager installs software with its dependencies and remembers what it put where, which is the part that makes removal possible. The distinction worth holding is between the system's manager, which owns shared libraries, and a language's manager, which owns your project - mixing them is how machines rot.",
+      "example": "apt install python3 puts Python where the system expects it and remembers every file, so apt remove can clean up. Installing a project's libraries with pip into that same system Python can break tools the system itself uses. A virtual environment keeps the project's packages separate from the system's.",
+      "hook": "System manager for the system, language manager for your project; do not mix them."
     },
     {
       "id": "tech/linux/services",
@@ -179,7 +359,9 @@
         "systemctl",
         "service logs"
       ],
-      "explanation": "A long-running program that should start at boot, restart on failure and log somewhere findable is a service, and on most modern Linux that means a unit file read by systemd. Writing one is mostly declaring what to run, what it depends on, and what should happen when it dies."
+      "explanation": "A long-running program that should start at boot, restart on failure and log somewhere findable is a service, and on most modern Linux that means a unit file read by systemd. Writing one is mostly declaring what to run, what it depends on, and what should happen when it dies.",
+      "example": "A college's attendance server should start when the machine boots, restart if it crashes at 3 a.m., and log where the admin can find it. A short systemd unit file declares the command to run, that it needs the network first, and 'Restart=on-failure'. The admin checks it with systemctl status and journalctl.",
+      "hook": "A unit file says what to run, what it needs, and what to do when it dies."
     },
     {
       "id": "tech/rust/ownership",
@@ -189,7 +371,9 @@
         "move semantics",
         "drop"
       ],
-      "explanation": "Every value has exactly one owner, and when the owner goes out of scope the value is freed. That single rule removes garbage collection and use-after-free at the same time, and it is why Rust feels unfamiliar for about a week - you are being asked to say who is responsible for each thing, which most languages let you leave vague."
+      "explanation": "Every value has exactly one owner, and when the owner goes out of scope the value is freed. That single rule removes garbage collection and use-after-free at the same time, and it is why Rust feels unfamiliar for about a week - you are being asked to say who is responsible for each thing, which most languages let you leave vague.",
+      "example": "A library book can be checked out by one person at a time, and when they leave town the library takes it back. A Rust value has exactly one owner, and when the owner's scope ends the value is freed. Giving it to a function hands it over; you cannot use it afterwards unless it is given back.",
+      "hook": "One owner; when the owner goes, the value goes."
     },
     {
       "id": "tech/rust/borrowing",
@@ -199,7 +383,35 @@
         "references in Rust",
         "lifetimes"
       ],
-      "explanation": "Instead of moving a value you can lend a reference to it, and the compiler enforces one rule: many readers or one writer, never both. A lifetime is just the compiler's name for how long a borrow is valid, and most lifetime errors are really the question 'is this reference outliving the thing it points at?'"
+      "explanation": "Instead of moving a value you can lend a reference to it, and the compiler enforces one rule: many readers or one writer, never both. A lifetime is just the compiler's name for how long a borrow is valid, and most lifetime errors are really the question 'is this reference outliving the thing it points at?'",
+      "example": "Many students may read the same notice on a board at once, but only one person may rewrite it, and only while nobody is reading. Rust's rule is the same: any number of shared references, or exactly one mutable reference. A lifetime error is the compiler asking whether a reference could outlive the value it points to.",
+      "hook": "Many readers or one writer, never both at once.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "The borrowing rule",
+        "columns": [
+          "",
+          "Shared &T",
+          "Mutable &mut T"
+        ],
+        "rows": [
+          [
+            "How many at once",
+            "Any number",
+            "Exactly one"
+          ],
+          [
+            "Can change the value",
+            "No",
+            "Yes"
+          ],
+          [
+            "Alongside the other kind",
+            "No",
+            "No"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/rust/enums",
@@ -210,7 +422,9 @@
         "pattern matching",
         "Option"
       ],
-      "explanation": "A Rust enum holds data, so a value can be one of several shapes and the compiler forces you to handle each. Matching is exhaustive, which means adding a variant turns every place that has to change into a compile error rather than a bug found later."
+      "explanation": "A Rust enum holds data, so a value can be one of several shapes and the compiler forces you to handle each. Matching is exhaustive, which means adding a variant turns every place that has to change into a compile error rather than a bug found later.",
+      "example": "An order in a food app is Placed, Cooking, OutForDelivery(rider name) or Delivered(time). A Rust enum holds exactly one of those, with its data. Add a new state, Cancelled(reason), and every match that shows an order's status fails to compile until you decide what it should show.",
+      "hook": "An enum is one of several shapes; match must handle every one."
     },
     {
       "id": "tech/rust/result",
@@ -220,7 +434,9 @@
         "error handling in Rust",
         "the question mark operator"
       ],
-      "explanation": "Errors are values of type Result, not exceptions, so a function's signature tells you whether it can fail. The question mark operator returns early on an error, which keeps the happy path readable without hiding that the failure exists."
+      "explanation": "Errors are values of type Result, not exceptions, so a function's signature tells you whether it can fail. The question mark operator returns early on an error, which keeps the happy path readable without hiding that the failure exists.",
+      "example": "Reading a config file can succeed with the contents or fail because the file is missing. In Rust the function returns Result<String, io::Error>, so the caller cannot forget the failure exists. Writing read_config()? passes any error straight up to the caller and keeps going with the contents otherwise.",
+      "hook": "Failure is in the return type; ? passes errors up and keeps the happy path clean."
     },
     {
       "id": "tech/rust/traits",
@@ -230,7 +446,9 @@
         "trait bounds",
         "impl Trait"
       ],
-      "explanation": "A trait is a set of behaviours a type can implement, and it is how Rust does polymorphism without inheritance. The important consequence is that you can implement your own trait for someone else's type, so behaviour is added at the edge rather than baked into a class hierarchy."
+      "explanation": "A trait is a set of behaviours a type can implement, and it is how Rust does polymorphism without inheritance. The important consequence is that you can implement your own trait for someone else's type, so behaviour is added at the edge rather than baked into a class hierarchy.",
+      "example": "Anything that can be charged, a phone, a laptop, an electric scooter, fits the idea 'Chargeable' without sharing a parent class. In Rust, a trait Chargeable with a charge() method can be implemented for each, including for types from another library, and a function can accept anything Chargeable.",
+      "hook": "Traits are shared behaviour, added to any type, without inheritance."
     },
     {
       "id": "tech/rust/concurrency",
@@ -240,7 +458,9 @@
         "fearless concurrency",
         "data races"
       ],
-      "explanation": "Because the compiler already tracks who owns and who borrows, it can refuse a program that shares mutable state across threads unsafely. Threads become an ordinary tool rather than a specialism - the class of bug that makes concurrency frightening is a compile error."
+      "explanation": "Because the compiler already tracks who owns and who borrows, it can refuse a program that shares mutable state across threads unsafely. Threads become an ordinary tool rather than a specialism - the class of bug that makes concurrency frightening is a compile error.",
+      "example": "Two threads adding to the same counter without a lock can lose updates in most languages, and the bug appears once a week in production. In Rust, sharing a plain mutable counter between threads does not compile; you are made to wrap it in a Mutex or an atomic first.",
+      "hook": "The borrow checker turns data races into compile errors."
     },
     {
       "id": "tech/rust/cargo",
@@ -251,7 +471,9 @@
         "Cargo.toml",
         "workspace"
       ],
-      "explanation": "Cargo is the build tool, test runner, dependency manager and doc generator in one, and a crate is the unit it moves around. Because there is one obvious answer for each of those jobs, Rust projects look alike, which is worth more than any individual feature."
+      "explanation": "Cargo is the build tool, test runner, dependency manager and doc generator in one, and a crate is the unit it moves around. Because there is one obvious answer for each of those jobs, Rust projects look alike, which is worth more than any individual feature.",
+      "example": "Cloning any Rust project from GitHub, the same three commands work: cargo build, cargo test, cargo doc. Dependencies are listed in Cargo.toml and fetched automatically. Because every project uses the same tool the same way, a newcomer is productive on day one.",
+      "hook": "One tool builds, tests, fetches and documents, so every Rust project feels the same."
     },
     {
       "id": "tech/rust/iterators",
@@ -261,7 +483,9 @@
         "zero cost abstraction",
         "map filter collect"
       ],
-      "explanation": "Chains of map, filter and collect compile down to roughly the loop you would have written by hand. This is the concrete meaning of 'zero-cost abstraction': the readable version is not the slow version, so there is no tax for expressing intent clearly."
+      "explanation": "Chains of map, filter and collect compile down to roughly the loop you would have written by hand. This is the concrete meaning of 'zero-cost abstraction': the readable version is not the slow version, so there is no tax for expressing intent clearly.",
+      "example": "Summing the squares of the even marks in a list reads as marks.iter().filter(|m| *m % 2 == 0).map(|m| m * m).sum(). It reads like a sentence, and the compiled code runs as fast as a hand-written loop with an if and a running total. Clear code costs nothing extra here.",
+      "hook": "Readable iterator chains compile to the loop you would have written."
     },
     {
       "id": "tech/go/goroutines",
@@ -271,7 +495,9 @@
         "go keyword",
         "lightweight threads"
       ],
-      "explanation": "A goroutine is a function running concurrently, and it costs a couple of kilobytes rather than a thread. That price is the design: you are meant to start thousands without thinking about it, so concurrency becomes a way of structuring a program rather than an optimisation."
+      "explanation": "A goroutine is a function running concurrently, and it costs a couple of kilobytes rather than a thread. That price is the design: you are meant to start thousands without thinking about it, so concurrency becomes a way of structuring a program rather than an optimisation.",
+      "example": "A web crawler fetching ten thousand pages can start a goroutine for each: go fetch(url). Each costs only a few kilobytes to start, so ten thousand is fine, where ten thousand operating-system threads would exhaust memory. The Go runtime schedules them onto a handful of real threads.",
+      "hook": "Goroutines are cheap enough to start by the thousand."
     },
     {
       "id": "tech/go/channels",
@@ -281,7 +507,9 @@
         "select statement",
         "CSP"
       ],
-      "explanation": "A channel passes values between goroutines and blocks until both sides are ready, which turns coordination into ordinary reads and writes. The slogan is to share memory by communicating rather than communicating by sharing memory - the value moves, so no lock is needed."
+      "explanation": "A channel passes values between goroutines and blocks until both sides are ready, which turns coordination into ordinary reads and writes. The slogan is to share memory by communicating rather than communicating by sharing memory - the value moves, so no lock is needed.",
+      "example": "A kitchen passes finished plates to waiters through a serving window instead of both groups grabbing from a shared table. A Go channel is that window: one goroutine sends a value, another receives it, and the send waits until someone is ready. No lock is needed because the plate itself changes hands.",
+      "hook": "Share memory by communicating, not communicate by sharing memory."
     },
     {
       "id": "tech/go/interfaces-go",
@@ -291,7 +519,9 @@
         "duck typing in Go",
         "structural typing"
       ],
-      "explanation": "A type satisfies an interface just by having the right methods - it never declares that it does. So interfaces get defined by the consumer, next to the code that needs them, and stay as small as that need, which is why Go interfaces tend to have one or two methods."
+      "explanation": "A type satisfies an interface just by having the right methods - it never declares that it does. So interfaces get defined by the consumer, next to the code that needs them, and stay as small as that need, which is why Go interfaces tend to have one or two methods.",
+      "example": "A function that saves a report only needs something with a Write method. Defining a one-method interface right beside that function lets it accept a file, a network connection or a buffer in tests, none of which ever declared that they implement it. They just have the method.",
+      "hook": "Having the methods is enough; define small interfaces where they are used."
     },
     {
       "id": "tech/go/errors-go",
@@ -301,7 +531,9 @@
         "errors.Is",
         "if err != nil"
       ],
-      "explanation": "Go returns errors rather than throwing them, so every call site either handles the failure or explicitly passes it up. It is verbose and it is deliberate: the path where things go wrong is written out in the same place as the path where they go right."
+      "explanation": "Go returns errors rather than throwing them, so every call site either handles the failure or explicitly passes it up. It is verbose and it is deliberate: the path where things go wrong is written out in the same place as the path where they go right.",
+      "example": "Every call that can fail in Go returns an error beside its result: f, err := os.Open(name), followed by if err != nil { return err }. Reviewers see at each line what happens when things go wrong. It is wordy, and it means no failure path is hidden in an exception thrown three layers down.",
+      "hook": "Errors are values returned and checked at every call."
     },
     {
       "id": "tech/go/slices",
@@ -312,7 +544,9 @@
         "append",
         "backing array"
       ],
-      "explanation": "A slice is a view onto an array with a length and a capacity, which is why appending sometimes reallocates and sometimes does not - and why two slices can share backing memory and surprise you. Maps are unordered by design, and iterating one gives a different order each run on purpose."
+      "explanation": "A slice is a view onto an array with a length and a capacity, which is why appending sometimes reallocates and sometimes does not - and why two slices can share backing memory and surprise you. Maps are unordered by design, and iterating one gives a different order each run on purpose.",
+      "example": "Taking a slice b := a[0:2] of a list and then appending to b can silently overwrite a[2], because both share the same backing array while there is spare capacity. Looping over a map prints its keys in a different order each run, on purpose, so nobody writes code that depends on an order that was never promised.",
+      "hook": "Slices can share memory; maps have no order, deliberately."
     },
     {
       "id": "tech/go/context",
@@ -322,7 +556,9 @@
         "cancellation",
         "deadlines"
       ],
-      "explanation": "A Context carries a deadline and a cancellation signal down through a call tree, so when a request is abandoned everything working on it can stop. Passing it as the first argument is the convention that makes timeouts composable rather than something each layer invents."
+      "explanation": "A Context carries a deadline and a cancellation signal down through a call tree, so when a request is abandoned everything working on it can stop. Passing it as the first argument is the convention that makes timeouts composable rather than something each layer invents.",
+      "example": "A user searches a travel site and closes the tab after two seconds. With a Context passed through every call, cancelling the request signals the database query and the calls to airline APIs to stop too, instead of finishing work for a page nobody will see.",
+      "hook": "Pass ctx first; cancellation and deadlines flow down the whole call tree."
     },
     {
       "id": "tech/go/toolchain",
@@ -333,7 +569,9 @@
         "go modules",
         "gofmt"
       ],
-      "explanation": "Build, test, format and vet ship with the language, and gofmt has exactly one style with no options. Removing formatting as a topic of discussion is a real feature: every Go file looks the same, so diffs are about behaviour."
+      "explanation": "Build, test, format and vet ship with the language, and gofmt has exactly one style with no options. Removing formatting as a topic of discussion is a real feature: every Go file looks the same, so diffs are about behaviour.",
+      "example": "In many teams, code review comments argue about braces and spacing. In Go, gofmt formats every file one way with no options, so those comments disappear and reviews are about behaviour. go test and go vet ship with the language, so every project runs the same commands.",
+      "hook": "One formatter, no options: style stops being a topic."
     },
     {
       "id": "tech/go/structs-go",
@@ -344,7 +582,9 @@
         "embedding",
         "pointer receiver"
       ],
-      "explanation": "Go has no classes: a struct holds data and methods are functions with a receiver. Embedding gives you composition that reads like inheritance without being it, and the receiver being a value or a pointer decides whether a method can mutate."
+      "explanation": "Go has no classes: a struct holds data and methods are functions with a receiver. Embedding gives you composition that reads like inheritance without being it, and the receiver being a value or a pointer decides whether a method can mutate.",
+      "example": "A Student struct holds a name and marks, and a method func (s *Student) AddMark(m int) can change the marks because it has a pointer receiver. A method with a value receiver gets a copy, so its changes vanish. Embedding a Person struct inside Student gives Student Person's fields and methods without inheritance.",
+      "hook": "Structs hold data; pointer receivers can mutate, value receivers get a copy."
     },
     {
       "id": "life/interview/clarify",
@@ -354,7 +594,53 @@
         "restating the problem",
         "requirements gathering in interviews"
       ],
-      "explanation": "Almost every interview question is underspecified on purpose, and starting to solve immediately is the most common way strong candidates fail. Two minutes establishing the input size, the edge cases and what 'done' means changes the problem, and it is also the thing the interviewer is actually scoring."
+      "explanation": "Almost every interview question is underspecified on purpose, and starting to solve immediately is the most common way strong candidates fail. Two minutes establishing the input size, the edge cases and what 'done' means changes the problem, and it is also the thing the interviewer is actually scoring.",
+      "example": "Asked to 'find duplicates in a list', a strong candidate asks: how big is the list, does it fit in memory, are the items numbers or strings, and should I return the duplicates or just say whether any exist? Each answer changes the best solution, and asking shows the interviewer exactly the habit they are scoring.",
+      "hook": "Two minutes of questions before any code: size, edge cases, and what 'done' means.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Before you start solving",
+        "nodes": [
+          {
+            "id": "input",
+            "label": "What is the input, how big?"
+          },
+          {
+            "id": "edge",
+            "label": "Which edge cases?"
+          },
+          {
+            "id": "output",
+            "label": "What exactly to return?"
+          },
+          {
+            "id": "restate",
+            "label": "Restate the problem"
+          },
+          {
+            "id": "solve",
+            "label": "Then solve"
+          }
+        ],
+        "edges": [
+          {
+            "from": "input",
+            "to": "edge"
+          },
+          {
+            "from": "edge",
+            "to": "output"
+          },
+          {
+            "from": "output",
+            "to": "restate"
+          },
+          {
+            "from": "restate",
+            "to": "solve"
+          }
+        ]
+      }
     },
     {
       "id": "life/interview/aloud",
@@ -363,7 +649,9 @@
         "thinking aloud",
         "narrating your reasoning"
       ],
-      "explanation": "An interviewer cannot grade silence. Saying what you are considering and why you are rejecting it turns a wrong answer into a visible process, and it is the only way partial credit reaches them. It feels unnatural because it is - it is a performance of thinking, practised separately from the thinking."
+      "explanation": "An interviewer cannot grade silence. Saying what you are considering and why you are rejecting it turns a wrong answer into a visible process, and it is the only way partial credit reaches them. It feels unnatural because it is - it is a performance of thinking, practised separately from the thinking.",
+      "example": "Two candidates both get the wrong answer. One sat silent for twenty minutes; the other said 'a hash map gives O(n) but I'm worried about memory, so let me try sorting first'. The interviewer can credit the second one's reasoning. Practise it like a skill: solve a problem while talking to an empty room.",
+      "hook": "Silence cannot be graded; narrate what you consider and why you reject it."
     },
     {
       "id": "life/interview/story",
@@ -373,7 +661,45 @@
         "behavioural interview",
         "tell me about a time"
       ],
-      "explanation": "Behavioural rounds want a situation, what you did, and what happened - in that order and in about two minutes. Most answers fail by spending the whole time on context and never reaching the action or the outcome. Three or four rehearsed stories cover almost every question that gets asked."
+      "explanation": "Behavioural rounds want a situation, what you did, and what happened - in that order and in about two minutes. Most answers fail by spending the whole time on context and never reaching the action or the outcome. Three or four rehearsed stories cover almost every question that gets asked.",
+      "example": "Asked about a conflict, one candidate spends three minutes on the company's history and never says what they did. Another says in two minutes: our release was slipping (situation), I split the team's work and took the hardest bug myself (action), and we shipped two days late instead of two weeks (result).",
+      "hook": "Situation, action, result, in about two minutes; rehearse three or four stories.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "A behavioural answer",
+        "nodes": [
+          {
+            "id": "sit",
+            "label": "Situation, briefly"
+          },
+          {
+            "id": "task",
+            "label": "What you had to do"
+          },
+          {
+            "id": "act",
+            "label": "What you did"
+          },
+          {
+            "id": "res",
+            "label": "What happened"
+          }
+        ],
+        "edges": [
+          {
+            "from": "sit",
+            "to": "task"
+          },
+          {
+            "from": "task",
+            "to": "act"
+          },
+          {
+            "from": "act",
+            "to": "res"
+          }
+        ]
+      }
     },
     {
       "id": "life/interview/tradeoffs",
@@ -383,7 +709,9 @@
         "design trade-offs",
         "naming constraints"
       ],
-      "explanation": "There is rarely a correct answer, and saying 'this is faster to write but costs memory, and here is why I would take that here' scores better than either option alone. It is also the honest description of engineering, which is why senior interviews are almost entirely this."
+      "explanation": "There is rarely a correct answer, and saying 'this is faster to write but costs memory, and here is why I would take that here' scores better than either option alone. It is also the honest description of engineering, which is why senior interviews are almost entirely this.",
+      "example": "Asked whether to cache user profiles, 'yes, caching is faster' scores less than 'caching cuts load on the database, but profiles change often, so I would cache for a minute and accept slightly stale names'. Naming what you gain, what you pay, and why that price is acceptable here is what senior interviews look for.",
+      "hook": "Say what you gain, what it costs, and why it is worth it here."
     },
     {
       "id": "life/interview/verify",
@@ -393,7 +721,9 @@
         "walking through an example",
         "testing your answer"
       ],
-      "explanation": "Walking a small example through your solution before saying you are done catches most off-by-one errors, and doing it unprompted signals how you work. The candidates who do this are a small minority and it is remembered."
+      "explanation": "Walking a small example through your solution before saying you are done catches most off-by-one errors, and doing it unprompted signals how you work. The candidates who do this are a small minority and it is remembered.",
+      "example": "Before saying 'done', a candidate walks the array [3, 1, 3] through their duplicate-finder out loud and notices the loop stops one element early. Catching it themselves looks very different from the interviewer catching it. Few candidates test their own answer unprompted, and interviewers remember the ones who do.",
+      "hook": "Walk a tiny example through your code before you say you are done."
     },
     {
       "id": "life/interview/questions",
@@ -402,7 +732,9 @@
         "questions to ask the interviewer",
         "reverse interview"
       ],
-      "explanation": "The end of an interview is the one part you control entirely, and 'no questions' reads as no interest. Asking what the first three months look like, or what the team finds hardest, gets you information you actually need and demonstrates you were evaluating them too."
+      "explanation": "The end of an interview is the one part you control entirely, and 'no questions' reads as no interest. Asking what the first three months look like, or what the team finds hardest, gets you information you actually need and demonstrates you were evaluating them too.",
+      "example": "At the end of a campus interview, asking 'what does a new graduate's first three months look like here?' or 'what is the hardest problem your team is stuck on?' tells you whether you want the job, and tells them you are thinking seriously about it. Saying 'no questions' wastes the one part you control.",
+      "hook": "Always ask something you genuinely need to know."
     },
     {
       "id": "life/interview/offer",
@@ -412,7 +744,9 @@
         "salary negotiation",
         "the offer"
       ],
-      "explanation": "An offer is the moment your leverage is highest and it never returns. Asking what the range is, and being willing to sit through the pause after a number, is worth more per minute than anything else in the process - and it is a conversation, not a confrontation."
+      "explanation": "An offer is the moment your leverage is highest and it never returns. Asking what the range is, and being willing to sit through the pause after a number, is worth more per minute than anything else in the process - and it is a conversation, not a confrontation.",
+      "example": "An offer arrives for 12 lakh. Asking 'is there flexibility on the base, given my other offer?' and then staying quiet while they think often moves it, sometimes by a lakh or more. The company expects the conversation. Once you accept, that leverage is gone for good.",
+      "hook": "Your leverage peaks at the offer; ask, then wait through the pause."
     },
     {
       "id": "life/econ/scarcity",
@@ -422,7 +756,9 @@
         "constraints",
         "trade-offs in economics"
       ],
-      "explanation": "Economics starts from the fact that wants exceed means, so every choice is a choice against something. That is not a moral claim, it is an accounting one, and it is why 'we should do both' is usually a way of not deciding."
+      "explanation": "Economics starts from the fact that wants exceed means, so every choice is a choice against something. That is not a moral claim, it is an accounting one, and it is why 'we should do both' is usually a way of not deciding.",
+      "example": "A student with 30 days before an exam cannot master all 40 topics. Choosing to go deep on 25 means consciously leaving 15 shallow. 'I will do everything properly' is not a plan; it is a way of avoiding the choice, and the choice gets made anyway by whatever runs out first.",
+      "hook": "Wants exceed means, so every yes is a no to something else."
     },
     {
       "id": "life/econ/opportunity",
@@ -432,7 +768,9 @@
         "the road not taken",
         "sunk cost"
       ],
-      "explanation": "The cost of something is the best thing you gave up to get it, not the money that changed hands. A free afternoon spent on one project costs the other project, and most bad decisions look fine until that is written down."
+      "explanation": "The cost of something is the best thing you gave up to get it, not the money that changed hands. A free afternoon spent on one project costs the other project, and most bad decisions look fine until that is written down.",
+      "example": "A free concert ticket still costs something: the evening you could have spent revising, or the 1,500 rupees you would have earned tutoring that night. Its opportunity cost is the best alternative you gave up. A job paying 5,000 more a month but adding two hours of commute a day may cost more than it pays.",
+      "hook": "The real cost is the best thing you gave up."
     },
     {
       "id": "life/econ/marginal",
@@ -442,7 +780,9 @@
         "the next unit",
         "marginal cost"
       ],
-      "explanation": "Decisions are almost never all-or-nothing; they are about one more or one less. Whether to study one more hour depends on what that hour adds, not on the average value of studying, and confusing the two is why sunk costs feel so persuasive."
+      "explanation": "Decisions are almost never all-or-nothing; they are about one more or one less. Whether to study one more hour depends on what that hour adds, not on the average value of studying, and confusing the two is why sunk costs feel so persuasive.",
+      "example": "You have studied eight hours and are deciding on a ninth. The right question is what this ninth hour adds, tired as you are, not how valuable studying is on average. Likewise, 500 rupees already spent on a bad movie ticket is gone either way; whether to stay should depend only on the next two hours.",
+      "hook": "Decide on the next unit, not the average; sunk costs are gone either way."
     },
     {
       "id": "life/econ/supply-demand",
@@ -452,7 +792,35 @@
         "price signals",
         "equilibrium price"
       ],
-      "explanation": "Price is where what sellers will supply meets what buyers will buy, and it moves when either curve moves. The useful habit is asking which curve a piece of news shifts - a shortage and a surge in popularity look identical in the price and are opposite in cause."
+      "explanation": "Price is where what sellers will supply meets what buyers will buy, and it moves when either curve moves. The useful habit is asking which curve a piece of news shifts - a shortage and a surge in popularity look identical in the price and are opposite in cause.",
+      "example": "Tomato prices jump from 30 to 100 rupees a kilo. It could be heavy rain destroying crops, supply falling, or a festival raising demand. Both push the price up, but the causes and the fixes are opposite. Asking which curve moved tells you whether prices will fall once the harvest recovers.",
+      "hook": "Price is where supply meets demand; ask which curve moved.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Same price rise, different causes",
+        "columns": [
+          "",
+          "Supply falls",
+          "Demand rises"
+        ],
+        "rows": [
+          [
+            "Example",
+            "Rain ruins the crop",
+            "Festival season"
+          ],
+          [
+            "Price",
+            "Up",
+            "Up"
+          ],
+          [
+            "Quantity sold",
+            "Down",
+            "Up"
+          ]
+        ]
+      }
     },
     {
       "id": "life/econ/elasticity",
@@ -462,7 +830,35 @@
         "price sensitivity",
         "elastic demand"
       ],
-      "explanation": "Elasticity is how much quantity responds to a change in price. Where demand is inelastic - insulin, cigarettes, a commute - sellers can raise prices without losing volume, which is where both profits and regulation concentrate."
+      "explanation": "Elasticity is how much quantity responds to a change in price. Where demand is inelastic - insulin, cigarettes, a commute - sellers can raise prices without losing volume, which is where both profits and regulation concentrate.",
+      "example": "If the price of a particular chips brand doubles, most people switch brands: demand is elastic. If the price of insulin doubles, diabetics still buy it: demand is inelastic. That is why governments regulate the price of essential medicines and not of snacks.",
+      "hook": "Elastic: buyers walk away. Inelastic: they pay whatever it costs.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Elastic and inelastic demand",
+        "columns": [
+          "",
+          "Elastic",
+          "Inelastic"
+        ],
+        "rows": [
+          [
+            "Price rises 10%",
+            "Quantity falls a lot",
+            "Quantity barely falls"
+          ],
+          [
+            "Typical goods",
+            "Brands, luxuries",
+            "Medicine, fuel, salt"
+          ],
+          [
+            "Seller's power",
+            "Low",
+            "High"
+          ]
+        ]
+      }
     },
     {
       "id": "life/econ/incentives",
@@ -473,7 +869,9 @@
         "unintended consequences",
         "Goodhart's law"
       ],
-      "explanation": "People respond to what is rewarded, including in ways nobody intended - paying for bugs found produces bugs written. Any rule worth making is worth asking what somebody clever and self-interested would do with it."
+      "explanation": "People respond to what is rewarded, including in ways nobody intended - paying for bugs found produces bugs written. Any rule worth making is worth asking what somebody clever and self-interested would do with it.",
+      "example": "A city paid a bounty for every dead rat brought in, hoping to reduce rats; people began breeding rats for the reward. A company rewarding testers per bug found can find developers and testers quietly cooperating on bugs. Every rule is worth testing by asking what a clever, self-interested person would do with it.",
+      "hook": "People do what is rewarded, including what you did not intend."
     },
     {
       "id": "life/econ/inflation",
@@ -483,7 +881,9 @@
         "real vs nominal",
         "purchasing power"
       ],
-      "explanation": "Inflation means the same money buys less, so a number without a date is not a quantity. Wages, returns and prices all have to be compared in real terms, and the reason people feel poorer during a boom is usually that they are comparing nominal figures."
+      "explanation": "Inflation means the same money buys less, so a number without a date is not a quantity. Wages, returns and prices all have to be compared in real terms, and the reason people feel poorer during a boom is usually that they are comparing nominal figures.",
+      "example": "Your salary rose from 40,000 to 42,000, a 5% raise, while prices rose 6%. In real terms you are poorer: you can buy less than last year. A savings account paying 3% during 6% inflation loses about 3% of its value a year. Always compare money across years in real terms.",
+      "hook": "A number without a date is not a quantity; compare in real terms."
     },
     {
       "id": "life/econ/advantage",
@@ -493,7 +893,35 @@
         "specialisation",
         "gains from trade"
       ],
-      "explanation": "Two parties gain from trade even when one is better at everything, as long as their relative costs differ - each should do what they give up least to do. It is the least intuitive idea in economics and the one that explains most of why specialisation exists."
+      "explanation": "Two parties gain from trade even when one is better at everything, as long as their relative costs differ - each should do what they give up least to do. It is the least intuitive idea in economics and the one that explains most of why specialisation exists.",
+      "example": "A senior doctor types faster than her assistant, but her hour is worth far more seeing patients. If she types her own letters, she gives up consultations; the assistant gives up little. Both gain if she sees patients and he types, even though she is better at both jobs. Each does what costs them least to give up.",
+      "hook": "Trade pays when relative costs differ, even if one side is better at everything.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Doctor and assistant, per hour",
+        "columns": [
+          "",
+          "Doctor",
+          "Assistant"
+        ],
+        "rows": [
+          [
+            "Letters typed",
+            "10",
+            "8"
+          ],
+          [
+            "Patients seen",
+            "6",
+            "0"
+          ],
+          [
+            "Gives up least by",
+            "Seeing patients",
+            "Typing letters"
+          ]
+        ]
+      }
     },
     {
       "id": "life/speaking/one-idea",
@@ -503,7 +931,9 @@
         "the single message",
         "talk thesis"
       ],
-      "explanation": "A listener leaves with roughly one thing, so the decision is which one. Everything else in the talk is support for it, and material that supports nothing is what makes a talk feel long regardless of its length."
+      "explanation": "A listener leaves with roughly one thing, so the decision is which one. Everything else in the talk is support for it, and material that supports nothing is what makes a talk feel long regardless of its length.",
+      "example": "After a college seminar, ask a friend what the speaker said and they will remember one thing, if you are lucky. A talk titled 'Why your study plan fails' should leave everyone with 'you plan hours, but you should plan topics'. Every slide either supports that or should be cut.",
+      "hook": "Pick the one thing they should leave with; cut what does not serve it."
     },
     {
       "id": "life/speaking/opening",
@@ -513,7 +943,9 @@
         "first thirty seconds",
         "the hook"
       ],
-      "explanation": "The opening decides whether people listen or open a laptop, and thanking the organisers spends it on nothing. Starting with the problem, a number, or the thing you are about to disprove buys the rest of the talk."
+      "explanation": "The opening decides whether people listen or open a laptop, and thanking the organisers spends it on nothing. Starting with the problem, a number, or the thing you are about to disprove buys the rest of the talk.",
+      "example": "'Good morning, thank you to the organisers for having me' spends the audience's full attention on nothing. 'Most of you will forget 70% of today's lecture by next week' opens with a problem everyone owns, and they listen to hear how to avoid it.",
+      "hook": "Open with the problem, a number, or the claim you will overturn."
     },
     {
       "id": "life/speaking/structure",
@@ -523,7 +955,9 @@
         "signposting",
         "rule of three"
       ],
-      "explanation": "A reader can go back; a listener cannot. So the structure has to be stated, signposted and repeated - three things, then each one named as you reach it - which feels heavy-handed to write and is invisible to hear."
+      "explanation": "A reader can go back; a listener cannot. So the structure has to be stated, signposted and repeated - three things, then each one named as you reach it - which feels heavy-handed to write and is invisible to hear.",
+      "example": "'I will cover three mistakes: planning hours, rereading notes, and skipping sleep. First, planning hours...' sounds repetitive written down, but a listener cannot flip back a page. Saying the map, naming each stop as you reach it, and summarising at the end keeps them with you.",
+      "hook": "Tell them the structure, signpost each part, and repeat it at the end."
     },
     {
       "id": "life/speaking/slides",
@@ -533,7 +967,9 @@
         "death by PowerPoint",
         "visual aids"
       ],
-      "explanation": "People cannot read and listen at once, so a slide of sentences means they stop hearing you. A slide should hold one image, one number, or a few words - anything you would read aloud belongs in your mouth rather than on the wall."
+      "explanation": "People cannot read and listen at once, so a slide of sentences means they stop hearing you. A slide should hold one image, one number, or a few words - anything you would read aloud belongs in your mouth rather than on the wall.",
+      "example": "A slide full of sentences makes the room read instead of listen, and they finish before you do. A slide showing one number, '70% forgotten in a week', with you saying the explanation, holds attention on you. If you would read it aloud, it belongs in your mouth, not on the slide.",
+      "hook": "One image, one number, or a few words per slide; say the rest."
     },
     {
       "id": "life/speaking/pace",
@@ -543,7 +979,9 @@
         "the pause",
         "speaking speed"
       ],
-      "explanation": "Nerves speed everyone up, so slowing down is a deliberate act rather than a natural state. A pause after a point is the only punctuation speech has, and the silence that feels endless to you is about a second to the room."
+      "explanation": "Nerves speed everyone up, so slowing down is a deliberate act rather than a natural state. A pause after a point is the only punctuation speech has, and the silence that feels endless to you is about a second to the room.",
+      "example": "A nervous student rushes through a ten-minute presentation in six. Slowing down, and pausing for a full second after each key point, feels agonisingly long to the speaker. To the audience it sounds confident, and the pause is when they absorb what was just said.",
+      "hook": "Slow down on purpose; a pause is the only punctuation speech has."
     },
     {
       "id": "life/speaking/questions-room",
@@ -553,7 +991,9 @@
         "handling questions",
         "I do not know"
       ],
-      "explanation": "Saying 'I do not know, but here is how I would find out' costs nothing and bluffing costs everything, because a room usually contains someone who does know. The answer is also more useful than a guess."
+      "explanation": "Saying 'I do not know, but here is how I would find out' costs nothing and bluffing costs everything, because a room usually contains someone who does know. The answer is also more useful than a guess.",
+      "example": "After a talk on exam strategy, someone asks about a statistic you do not know. 'I am not sure of the exact figure; I would check the official report, and I can send it to you after' is respected. A confident wrong number, with the one expert in the room shaking their head, undoes the whole talk.",
+      "hook": "'I don't know, here is how I'd find out' beats a bluff every time."
     },
     {
       "id": "life/speaking/nerves",
@@ -563,7 +1003,9 @@
         "nerves",
         "arousal reappraisal"
       ],
-      "explanation": "The physical signs of fear and excitement are the same, and which one you are experiencing is partly a label you apply. Telling yourself you are excited works better than trying to calm down, because it does not require the signal to go away."
+      "explanation": "The physical signs of fear and excitement are the same, and which one you are experiencing is partly a label you apply. Telling yourself you are excited works better than trying to calm down, because it does not require the signal to go away.",
+      "example": "Before a viva, your heart races and your hands feel shaky, exactly as they would before a match you were excited to play. Telling yourself 'I am excited' works better than 'calm down', because it gives the racing heart a useful name instead of asking it to stop.",
+      "hook": "Fear and excitement feel the same; call it excitement."
     },
     {
       "id": "life/fitness/overload",
@@ -572,7 +1014,9 @@
         "progressive overload",
         "training progression"
       ],
-      "explanation": "Muscle and endurance adapt to a demand slightly beyond what you can currently meet, which means the load has to keep rising. Doing the same workout for a year is maintenance, and almost every plateau is a programme that stopped increasing."
+      "explanation": "Muscle and endurance adapt to a demand slightly beyond what you can currently meet, which means the load has to keep rising. Doing the same workout for a year is maintenance, and almost every plateau is a programme that stopped increasing.",
+      "example": "Doing 10 push-ups a day for a year keeps you at 10 push-ups. Adding one more rep every few days, or slowing each rep, keeps demanding a little more than you can do, and that is what makes the body adapt. A plateau almost always means the programme stopped increasing.",
+      "hook": "Keep asking slightly more than you can currently do."
     },
     {
       "id": "life/fitness/balance",
@@ -582,7 +1026,9 @@
         "calories in calories out",
         "deficit"
       ],
-      "explanation": "Weight follows energy in versus energy out over weeks, and no arrangement of foods changes that arithmetic. What food choice changes is how easy the balance is to hold, which is the part worth optimising."
+      "explanation": "Weight follows energy in versus energy out over weeks, and no arrangement of foods changes that arithmetic. What food choice changes is how easy the balance is to hold, which is the part worth optimising.",
+      "example": "Two friends, one eating rice and one eating rotis, both lose weight if they eat fewer calories than they burn over weeks. The arithmetic does not care about the food. What food choice changes is how hungry you feel while keeping the deficit, which decides whether you can stick with it.",
+      "hook": "Weight follows energy in versus energy out; food choice changes how easy that is."
     },
     {
       "id": "life/fitness/protein",
@@ -592,7 +1038,9 @@
         "satiety",
         "muscle retention"
       ],
-      "explanation": "Protein is the macronutrient that both preserves muscle in a deficit and keeps you full, which is why it does more work per gram than any diet rule. Roughly 1.6 grams per kilogram of bodyweight is where the evidence flattens out."
+      "explanation": "Protein is the macronutrient that both preserves muscle in a deficit and keeps you full, which is why it does more work per gram than any diet rule. Roughly 1.6 grams per kilogram of bodyweight is where the evidence flattens out.",
+      "example": "A 60 kg student aiming for about 1.6 grams of protein per kilogram needs roughly 96 grams a day: for instance eggs at breakfast, dal and paneer at lunch, and chicken or soya in the evening. Protein keeps muscle while losing fat and keeps you full longer than the same calories of biscuits.",
+      "hook": "About 1.6 g per kg of body weight: keeps muscle and keeps you full."
     },
     {
       "id": "life/fitness/sleep",
@@ -602,7 +1050,9 @@
         "recovery",
         "sleep debt"
       ],
-      "explanation": "Sleep is when adaptation happens, and short sleep reliably reduces strength, raises appetite and worsens decisions the next day. It is the highest-leverage change most people can make and the one most often traded away for training time."
+      "explanation": "Sleep is when adaptation happens, and short sleep reliably reduces strength, raises appetite and worsens decisions the next day. It is the highest-leverage change most people can make and the one most often traded away for training time.",
+      "example": "After a night of five hours' sleep, the same gym session feels heavier, snacks are harder to resist, and decisions are worse. Recovery and muscle repair happen mostly while you sleep. Cutting sleep to fit in an early workout usually undoes the benefit of the workout.",
+      "hook": "Adaptation happens during sleep; do not trade it for training time."
     },
     {
       "id": "life/fitness/zone2",
@@ -613,7 +1063,35 @@
         "easy cardio",
         "conversational pace"
       ],
-      "explanation": "Most endurance gains come from a lot of easy work, not from a little hard work, and the common mistake is training every session at a moderate pace that is too hard to be easy and too easy to be hard. Easy should feel conversational."
+      "explanation": "Most endurance gains come from a lot of easy work, not from a little hard work, and the common mistake is training every session at a moderate pace that is too hard to be easy and too easy to be hard. Easy should feel conversational.",
+      "example": "Most people jog every run at a moderately hard pace: too hard to recover from, too easy to push fitness hard. Endurance improves more from lots of easy running at a pace where you can still talk in full sentences, plus a little truly hard work, than from every run being medium.",
+      "hook": "Easy means conversational; do most of your work easy.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Three kinds of session",
+        "columns": [
+          "",
+          "How it feels",
+          "Role"
+        ],
+        "rows": [
+          [
+            "Easy",
+            "You can talk in sentences",
+            "Most of your training"
+          ],
+          [
+            "Moderate",
+            "Only a few words",
+            "Common trap: too often"
+          ],
+          [
+            "Hard",
+            "Cannot talk",
+            "Small, planned doses"
+          ]
+        ]
+      }
     },
     {
       "id": "life/fitness/consistency",
@@ -623,7 +1101,9 @@
         "adherence",
         "showing up"
       ],
-      "explanation": "A programme you follow for two years beats a better one you abandon in six weeks, and almost every dramatic plan is chosen for how it feels to start rather than how it feels in month five. The right question is what you would still be doing next year."
+      "explanation": "A programme you follow for two years beats a better one you abandon in six weeks, and almost every dramatic plan is chosen for how it feels to start rather than how it feels in month five. The right question is what you would still be doing next year.",
+      "example": "A new year's plan of gym every day at 6 a.m. lasts three weeks. Three 30-minute sessions a week that fit around college still happens in October. Over a year the modest plan wins by a mile, because the best programme is the one you are still doing.",
+      "hook": "The plan you will still follow next year beats the perfect one you drop."
     },
     {
       "id": "life/fitness/load",
@@ -634,7 +1114,9 @@
         "deload",
         "rest days"
       ],
-      "explanation": "Most injuries are a sudden jump in volume rather than an inherent fault in a movement, so increases should be gradual and pain that changes how you move is a stop signal. Time lost to an injury dwarfs anything gained by the session that caused it."
+      "explanation": "Most injuries are a sudden jump in volume rather than an inherent fault in a movement, so increases should be gradual and pain that changes how you move is a stop signal. Time lost to an injury dwarfs anything gained by the session that caused it.",
+      "example": "A student who runs 5 km a week signs up for a marathon and jumps to 30 km the next week, and gets shin pain. The run itself was not dangerous; the sudden jump was. Raising weekly volume by around 10% at a time, and stopping when pain changes how you move, avoids months lost to injury.",
+      "hook": "Injuries come from sudden jumps; raise load gradually."
     },
     {
       "id": "tech/andship/architecture",
@@ -644,7 +1126,31 @@
         "MVI",
         "single source of truth"
       ],
-      "explanation": "State flows down and events flow up, and there is exactly one place a given piece of state lives. The pattern is worth the ceremony on Android specifically, because the system can destroy and rebuild your UI at any moment - if the screen is a function of state you hold, that is a redraw; if the screen is the state, it is a bug you cannot reproduce."
+      "explanation": "State flows down and events flow up, and there is exactly one place a given piece of state lives. The pattern is worth the ceremony on Android specifically, because the system can destroy and rebuild your UI at any moment - if the screen is a function of state you hold, that is a redraw; if the screen is the state, it is a bug you cannot reproduce.",
+      "example": "A food app's cart screen reads its state, the items and total, from one ViewModel, and sends events like 'remove item' back up. When Android destroys the screen on rotation, it simply redraws from that state. If the screen itself held the list, rotating the phone would lose the cart.",
+      "hook": "State flows down, events flow up, and each piece of state lives in one place.",
+      "diagram": {
+        "kind": "cycle",
+        "caption": "Unidirectional data flow",
+        "nodes": [
+          {
+            "id": "state",
+            "label": "State in the ViewModel"
+          },
+          {
+            "id": "ui",
+            "label": "UI draws the state"
+          },
+          {
+            "id": "event",
+            "label": "User event sent up"
+          },
+          {
+            "id": "update",
+            "label": "ViewModel updates state"
+          }
+        ]
+      }
     },
     {
       "id": "tech/andship/viewmodel",
@@ -654,7 +1160,9 @@
         "configuration change",
         "saved state"
       ],
-      "explanation": "A rotation, a theme switch or a font-size change destroys and recreates your Activity, and anything held in it goes with it. A ViewModel outlives that, and saved state outlives the process being killed in the background - two different problems that look identical until you test the second one."
+      "explanation": "A rotation, a theme switch or a font-size change destroys and recreates your Activity, and anything held in it goes with it. A ViewModel outlives that, and saved state outlives the process being killed in the background - two different problems that look identical until you test the second one.",
+      "example": "A student filling a long form rotates their phone, and the form empties: the Activity was recreated and its data went with it. Keeping the form data in a ViewModel survives rotation. If Android kills the app in the background while they answer a call, only saved state brings the typed text back.",
+      "hook": "ViewModel survives rotation; saved state survives the process being killed."
     },
     {
       "id": "tech/andship/navigation",
@@ -664,7 +1172,9 @@
         "back stack",
         "deep links"
       ],
-      "explanation": "Android has a hardware-level expectation about back that no other platform has, and getting it wrong is the fastest way to feel broken. The back stack is a real structure the system reasons about - deep links push onto it, and a screen that swallows back or exits the app from the middle of a flow is the single most common review complaint."
+      "explanation": "Android has a hardware-level expectation about back that no other platform has, and getting it wrong is the fastest way to feel broken. The back stack is a real structure the system reasons about - deep links push onto it, and a screen that swallows back or exits the app from the middle of a flow is the single most common review complaint.",
+      "example": "A user opens a product from a notification, presses back, and lands on the phone's home screen instead of the shop's home page. The deep link should have built a sensible back stack underneath. Apps that exit from the middle of a checkout on back are the most common complaint in Play reviews.",
+      "hook": "Back must go where the user expects; deep links build a back stack too."
     },
     {
       "id": "tech/andship/di",
@@ -675,7 +1185,9 @@
         "Dagger",
         "constructor injection"
       ],
-      "explanation": "Handing a class what it needs, instead of letting it reach out and construct things, is what makes it testable - and on Android the alternative is a graph of singletons that quietly depends on Application being alive. A framework mostly saves you writing the wiring; the discipline works without one."
+      "explanation": "Handing a class what it needs, instead of letting it reach out and construct things, is what makes it testable - and on Android the alternative is a graph of singletons that quietly depends on Application being alive. A framework mostly saves you writing the wiring; the discipline works without one.",
+      "example": "A weather screen that creates its own network client inside itself can only be tested with a real internet connection. Passing the client in, from outside, lets a test hand it a fake one that returns 'sunny, 32 degrees' instantly. A DI framework only saves writing that wiring by hand.",
+      "hook": "Hand a class what it needs instead of letting it build it; tests get easy."
     },
     {
       "id": "tech/andship/background",
@@ -685,7 +1197,9 @@
         "background work",
         "foreground service"
       ],
-      "explanation": "Anything that must finish even if the user leaves is deferrable work, and modern Android will not let you just start a thread and hope. WorkManager takes a job with constraints - charging, unmetered network - and runs it when the system agrees, which is a negotiation rather than a command."
+      "explanation": "Anything that must finish even if the user leaves is deferrable work, and modern Android will not let you just start a thread and hope. WorkManager takes a job with constraints - charging, unmetered network - and runs it when the system agrees, which is a negotiation rather than a command.",
+      "example": "An exam app should upload a student's answers even if they close the app. Starting a thread and hoping fails when Android kills the process. WorkManager takes the upload with constraints, such as 'only on wifi', and runs it when the system allows, even after a reboot.",
+      "hook": "Work that must finish goes to WorkManager, with constraints, not a loose thread."
     },
     {
       "id": "tech/andship/jank",
@@ -696,7 +1210,35 @@
         "sixteen milliseconds",
         "dropped frames"
       ],
-      "explanation": "At 60Hz you have about 16 milliseconds per frame and at 120Hz about 8, and anything on the main thread that takes longer is a dropped frame the user feels as jank. Most of it is not clever algorithms - it is layout, allocation in a draw loop, and doing file or database work where it does not belong."
+      "explanation": "At 60Hz you have about 16 milliseconds per frame and at 120Hz about 8, and anything on the main thread that takes longer is a dropped frame the user feels as jank. Most of it is not clever algorithms - it is layout, allocation in a draw loop, and doing file or database work where it does not belong.",
+      "example": "A news app's list stutters while scrolling because each row loads its thumbnail from disk on the main thread. At 60 frames a second there are about 16 milliseconds per frame, and a 30-millisecond disk read skips two frames. Moving the read off the main thread makes scrolling smooth.",
+      "hook": "About 16 ms per frame at 60 Hz, 8 at 120; keep disk and heavy work off the main thread.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "The frame budget",
+        "columns": [
+          "",
+          "Frame time",
+          "Common cause of a miss"
+        ],
+        "rows": [
+          [
+            "60 Hz display",
+            "About 16.7 ms",
+            "Disk or database on main thread"
+          ],
+          [
+            "90 Hz display",
+            "About 11 ms",
+            "Deep layouts"
+          ],
+          [
+            "120 Hz display",
+            "About 8.3 ms",
+            "Allocation while drawing"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/andship/testing-android",
@@ -706,7 +1248,9 @@
         "instrumented tests",
         "testing on the JVM"
       ],
-      "explanation": "The tests worth having are the ones that run in seconds on a machine with no emulator, which means the logic has to be reachable without Android classes. Instrumented tests are for what genuinely needs the framework, and treating them as the default is how a suite becomes too slow to run."
+      "explanation": "The tests worth having are the ones that run in seconds on a machine with no emulator, which means the logic has to be reachable without Android classes. Instrumented tests are for what genuinely needs the framework, and treating them as the default is how a suite becomes too slow to run.",
+      "example": "A team's tests all run on an emulator and take twenty minutes, so developers stop running them. Moving the price-calculation logic out of Activities into plain Kotlin classes lets those tests run in seconds on a laptop. Only screens and system features still need the emulator.",
+      "hook": "Keep logic free of Android classes so most tests run in seconds without a device."
     },
     {
       "id": "tech/andship/a11y-android",
@@ -717,7 +1261,9 @@
         "content description",
         "touch target"
       ],
-      "explanation": "Every tappable thing needs a label a screen reader can say and a target big enough to hit, and the whole interface has to survive the system font being doubled. It is also the cheapest quality signal there is: an app that handles 200% text handles a lot of other things too."
+      "explanation": "Every tappable thing needs a label a screen reader can say and a target big enough to hit, and the whole interface has to survive the system font being doubled. It is also the cheapest quality signal there is: an app that handles 200% text handles a lot of other things too.",
+      "example": "Set a phone's font size to the largest and open a banking app: buttons cut off, labels overlap, the 'Pay' button slides off-screen. Turn on TalkBack and an icon-only button is announced as 'unlabelled button'. Content descriptions, 48dp touch targets and layouts that grow with text fix both.",
+      "hook": "Label everything, make targets 48dp, and survive 200% text."
     },
     {
       "id": "tech/andship/play",
@@ -727,7 +1273,53 @@
         "release tracks",
         "staged rollout"
       ],
-      "explanation": "A release build is signed, shrunk and split by architecture, and the store wants a listing, a privacy declaration and a review before anybody sees it. The part that surprises people is that the first submission is slow and the rollout is staged - so the day you plan to launch is not the day you upload."
+      "explanation": "A release build is signed, shrunk and split by architecture, and the store wants a listing, a privacy declaration and a review before anybody sees it. The part that surprises people is that the first submission is slow and the rollout is staged - so the day you plan to launch is not the day you upload.",
+      "example": "A team plans to 'launch on Monday' and uploads on Monday. The first review takes days, the release then rolls out to 10% of users first, and the full launch is the following week. Signing, shrinking, the privacy form and the store listing all need finishing before any of that begins.",
+      "hook": "Sign, shrink, declare, list, then a slow first review and a staged rollout: upload early.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "From code to the Play Store",
+        "nodes": [
+          {
+            "id": "build",
+            "label": "Release build, signed"
+          },
+          {
+            "id": "listing",
+            "label": "Listing and privacy form"
+          },
+          {
+            "id": "review",
+            "label": "Play review"
+          },
+          {
+            "id": "staged",
+            "label": "Staged rollout"
+          },
+          {
+            "id": "full",
+            "label": "Everyone"
+          }
+        ],
+        "edges": [
+          {
+            "from": "build",
+            "to": "listing"
+          },
+          {
+            "from": "listing",
+            "to": "review"
+          },
+          {
+            "from": "review",
+            "to": "staged"
+          },
+          {
+            "from": "staged",
+            "to": "full"
+          }
+        ]
+      }
     }
   ],
   "edges": [
