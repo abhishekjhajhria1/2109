@@ -10,7 +10,61 @@
         "electromagnetic spectrum",
         "colour of light"
       ],
-      "explanation": "Light travels as a wave, and its wavelength is what the eye reads as colour. Red is long, violet is short, and the range we can see is a narrow slice of a spectrum that runs from radio waves to gamma rays. Nothing about that slice is special except that we evolved eyes for the part the sun sends most of."
+      "explanation": "Light travels as a wave, and its wavelength is what the eye reads as colour. Red is long, violet is short, and the range we can see is a narrow slice of a spectrum that runs from radio waves to gamma rays. Nothing about that slice is special except that we evolved eyes for the part the sun sends most of.",
+      "example": "Tune a radio from 91.1 to 104.8 and you are choosing a wavelength. Microwaves heating your dal, the light from a tubelight and an X-ray at the clinic are the same kind of wave with different lengths. Your eye picks up only the band between red and violet, which is why a rainbow stops at both ends.",
+      "hook": "Same wave, different length: radio, microwave, light, X-ray. Red is long, violet is short.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "The spectrum, long waves to short",
+        "nodes": [
+          {
+            "id": "radio",
+            "label": "Radio"
+          },
+          {
+            "id": "micro",
+            "label": "Microwave"
+          },
+          {
+            "id": "ir",
+            "label": "Infrared (heat)"
+          },
+          {
+            "id": "visible",
+            "label": "Visible: red to violet"
+          },
+          {
+            "id": "uv",
+            "label": "Ultraviolet"
+          },
+          {
+            "id": "xray",
+            "label": "X-ray and gamma"
+          }
+        ],
+        "edges": [
+          {
+            "from": "radio",
+            "to": "micro"
+          },
+          {
+            "from": "micro",
+            "to": "ir"
+          },
+          {
+            "from": "ir",
+            "to": "visible"
+          },
+          {
+            "from": "visible",
+            "to": "uv"
+          },
+          {
+            "from": "uv",
+            "to": "xray"
+          }
+        ]
+      }
     },
     {
       "id": "world/light/scattering",
@@ -20,7 +74,45 @@
         "blue sky",
         "red sunset"
       ],
-      "explanation": "Air molecules scatter short wavelengths far more strongly than long ones — roughly sixteen times more for blue than red. So blue light bounces around the sky and reaches your eye from every direction, while red carries straight through. At sunset the light travels through much more air, the blue is scattered away before it arrives, and what is left is red."
+      "explanation": "Air molecules scatter short wavelengths far more strongly than long ones — roughly sixteen times more for blue than red. So blue light bounces around the sky and reaches your eye from every direction, while red carries straight through. At sunset the light travels through much more air, the blue is scattered away before it arrives, and what is left is red.",
+      "example": "At noon on a clear day the sky overhead is deep blue, but an evening drive home ends with an orange sun low over the road. The noon light crossed a thin layer of air; the evening light slid through far more of it, and the blue had been scattered off to the side long before it reached you.",
+      "hook": "Blue bounces, red goes straight. More air at sunset, so only red gets through.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Why the sunset is red",
+        "nodes": [
+          {
+            "id": "sun",
+            "label": "White sunlight"
+          },
+          {
+            "id": "air",
+            "label": "Long path through air"
+          },
+          {
+            "id": "blue",
+            "label": "Blue scattered away"
+          },
+          {
+            "id": "red",
+            "label": "Red reaches the eye"
+          }
+        ],
+        "edges": [
+          {
+            "from": "sun",
+            "to": "air"
+          },
+          {
+            "from": "air",
+            "to": "blue"
+          },
+          {
+            "from": "blue",
+            "to": "red"
+          }
+        ]
+      }
     },
     {
       "id": "world/light/reflection",
@@ -30,7 +122,9 @@
         "mirrors",
         "angle of incidence"
       ],
-      "explanation": "A mirror is a very flat surface that sends light off at the angle it arrived, keeping the arrangement of rays intact. A white wall reflects just as much light, but its surface is rough at the scale of a wavelength, so the rays leave in every direction and the picture is destroyed. Flatness, not shininess, is what makes an image."
+      "explanation": "A mirror is a very flat surface that sends light off at the angle it arrived, keeping the arrangement of rays intact. A white wall reflects just as much light, but its surface is rough at the scale of a wavelength, so the rays leave in every direction and the picture is destroyed. Flatness, not shininess, is what makes an image.",
+      "example": "A steel plate from the kitchen shows your face, but a white-washed wall that is just as bright does not. Scratch the plate with sandpaper and the face disappears, although it still shines. The light still bounces off; it just leaves in every direction, so no picture survives the trip.",
+      "hook": "Flat makes an image; shiny only makes it bright."
     },
     {
       "id": "world/light/lenses",
@@ -41,7 +135,9 @@
         "focal length",
         "glasses"
       ],
-      "explanation": "Light bends when it passes between materials it travels through at different speeds. A lens is a shaped piece of glass that bends every ray by just enough to bring them back together at one point. Your eye does this with a lens it can squeeze; a camera does it by moving glass back and forth."
+      "explanation": "Light bends when it passes between materials it travels through at different speeds. A lens is a shaped piece of glass that bends every ray by just enough to bring them back together at one point. Your eye does this with a lens it can squeeze; a camera does it by moving glass back and forth.",
+      "example": "A magnifying glass held over paper in the sun makes a bright spot that can char it. The curved glass bends every ray a little so they all meet at one point. Move the glass up or down and the spot blurs: that distance is the focus your eye adjusts every time you look up from your phone.",
+      "hook": "A lens bends every ray just enough to meet at one point."
     },
     {
       "id": "world/heat/motion",
@@ -51,7 +147,9 @@
         "kinetic energy",
         "absolute zero"
       ],
-      "explanation": "Temperature measures how fast the particles in something are jiggling. Heat is that jiggling moving from one place to another, and it always moves from more to less unless you spend energy to push it the other way. Cold is not a substance and cannot flow; it is the absence of that jiggling."
+      "explanation": "Temperature measures how fast the particles in something are jiggling. Heat is that jiggling moving from one place to another, and it always moves from more to less unless you spend energy to push it the other way. Cold is not a substance and cannot flow; it is the absence of that jiggling.",
+      "example": "Hold a steel tumbler of hot chai and your hand warms; hold a cold bottle from the fridge and your hand cools. In both cases heat moved one way only, from the hotter thing to the colder one. The bottle did not send cold into your hand; your hand gave its heat to the bottle.",
+      "hook": "Heat is jiggling, and it only runs downhill: hot to cold. Cold never flows."
     },
     {
       "id": "world/heat/phase",
@@ -62,7 +160,53 @@
         "phase change",
         "latent heat"
       ],
-      "explanation": "Adding heat to ice at zero degrees does not make it warmer — it makes it liquid. The energy goes into breaking the arrangement rather than into speed, which is why a pan of boiling water stays at a hundred degrees no matter how high the flame. That hidden cost is also what makes sweat and refrigeration work."
+      "explanation": "Adding heat to ice at zero degrees does not make it warmer — it makes it liquid. The energy goes into breaking the arrangement rather than into speed, which is why a pan of boiling water stays at a hundred degrees no matter how high the flame. That hidden cost is also what makes sweat and refrigeration work.",
+      "example": "Turn the gas to full under a pot of boiling water and it boils harder, but a thermometer still reads 100 degrees. The extra heat is spent turning water into steam, not making it hotter. The same hidden cost is why sweat cools you: drying off takes heat out of your skin.",
+      "hook": "At a change of state, heat buys a new form, not a higher temperature.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Heat added to ice",
+        "nodes": [
+          {
+            "id": "ice",
+            "label": "Ice warms to 0°C"
+          },
+          {
+            "id": "melt",
+            "label": "Melts, stays at 0°C"
+          },
+          {
+            "id": "water",
+            "label": "Water warms to 100°C"
+          },
+          {
+            "id": "boil",
+            "label": "Boils, stays at 100°C"
+          },
+          {
+            "id": "steam",
+            "label": "Steam"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ice",
+            "to": "melt"
+          },
+          {
+            "from": "melt",
+            "to": "water"
+          },
+          {
+            "from": "water",
+            "to": "boil"
+          },
+          {
+            "from": "boil",
+            "to": "steam"
+          }
+        ]
+      }
     },
     {
       "id": "world/heat/fridge",
@@ -72,7 +216,35 @@
         "heat pump",
         "air conditioning"
       ],
-      "explanation": "A fridge does not make cold. It moves heat from inside to outside, using a fluid that is made to evaporate in the cold part — absorbing heat — and then compressed until it condenses in the coils at the back, releasing it. A fridge with its door open heats the room, because the pump's own energy ends up as heat too."
+      "explanation": "A fridge does not make cold. It moves heat from inside to outside, using a fluid that is made to evaporate in the cold part — absorbing heat — and then compressed until it condenses in the coils at the back, releasing it. A fridge with its door open heats the room, because the pump's own energy ends up as heat too.",
+      "example": "Put your hand near the grille at the back of a refrigerator and it is warm. That warmth is the heat taken out of the milk and vegetables inside, pumped outside and dumped into the kitchen. Leave the door open to cool a hot room and the room gets warmer, because the motor's own work adds heat too.",
+      "hook": "A fridge is a heat pump: it carries heat out the back, it never makes cold.",
+      "diagram": {
+        "kind": "cycle",
+        "caption": "The refrigeration cycle",
+        "nodes": [
+          {
+            "id": "evap",
+            "label": "Fluid evaporates inside"
+          },
+          {
+            "id": "absorb",
+            "label": "Absorbs heat from food"
+          },
+          {
+            "id": "compress",
+            "label": "Compressor squeezes it"
+          },
+          {
+            "id": "condense",
+            "label": "Condenses at the back"
+          },
+          {
+            "id": "release",
+            "label": "Releases heat to the room"
+          }
+        ]
+      }
     },
     {
       "id": "world/heat/insulation",
@@ -83,7 +255,45 @@
         "convection",
         "thermos"
       ],
-      "explanation": "Heat crosses a gap three ways: by touching, by moving air, and by radiating. Good insulation attacks all three — still air trapped in fibres stops the first two, and a shiny layer reflects the third. This is why a duvet works because of the air in it rather than the material, and why compressing it ruins it."
+      "explanation": "Heat crosses a gap three ways: by touching, by moving air, and by radiating. Good insulation attacks all three — still air trapped in fibres stops the first two, and a shiny layer reflects the third. This is why a duvet works because of the air in it rather than the material, and why compressing it ruins it.",
+      "example": "A fluffy razai keeps you warm on a winter night, but the same razai pressed flat under a heavy trunk barely works. The cotton itself does little; the still air trapped between its fibres does the insulating. A flask of tea stays hot for hours because its vacuum stops conduction and its silvered wall reflects the heat back.",
+      "hook": "Trap still air and add a shine: that stops touching, moving air and radiating.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "How heat crosses a gap",
+        "nodes": [
+          {
+            "id": "heat",
+            "label": "Heat crossing a gap"
+          },
+          {
+            "id": "cond",
+            "label": "Conduction: touching"
+          },
+          {
+            "id": "conv",
+            "label": "Convection: moving air"
+          },
+          {
+            "id": "rad",
+            "label": "Radiation: glowing"
+          }
+        ],
+        "edges": [
+          {
+            "from": "heat",
+            "to": "cond"
+          },
+          {
+            "from": "heat",
+            "to": "conv"
+          },
+          {
+            "from": "heat",
+            "to": "rad"
+          }
+        ]
+      }
     },
     {
       "id": "world/motion/inertia",
@@ -93,7 +303,9 @@
         "Newton's first law",
         "seatbelts"
       ],
-      "explanation": "Things keep doing what they were doing unless something pushes them. That is the whole of it, and it is unintuitive because on Earth friction is always pushing, so everything appears to stop on its own. Most of what feels like a force — being thrown forward when a bus brakes — is just you continuing while something else changes."
+      "explanation": "Things keep doing what they were doing unless something pushes them. That is the whole of it, and it is unintuitive because on Earth friction is always pushing, so everything appears to stop on its own. Most of what feels like a force — being thrown forward when a bus brakes — is just you continuing while something else changes.",
+      "example": "When a crowded bus brakes hard, the standing passengers lurch forward. Nobody pushed them. Their bodies were moving at the bus's speed and simply kept going when the bus stopped. When it starts again with a jerk they fall back, because their bodies were at rest and wanted to stay there.",
+      "hook": "Things keep doing what they were doing until something makes them stop."
     },
     {
       "id": "world/motion/momentum",
@@ -103,7 +315,35 @@
         "collisions",
         "crumple zones"
       ],
-      "explanation": "Momentum is mass times velocity, and in any collision the total is unchanged. What differs between a survivable crash and a fatal one is the time taken to shed it: crumple zones, airbags and helmets all work by extending the stop, which lowers the force for the same change in momentum."
+      "explanation": "Momentum is mass times velocity, and in any collision the total is unchanged. What differs between a survivable crash and a fatal one is the time taken to shed it: crumple zones, airbags and helmets all work by extending the stop, which lowers the force for the same change in momentum.",
+      "example": "A cricketer catching a fast ball pulls the hands back as it lands. The ball still stops, but it stops over a longer time, so the force on the palms is smaller and it stings less. A car's crumple zone and a helmet's foam do the same job for a much larger momentum.",
+      "hook": "Same stop, longer time, smaller force: that is why fielders pull their hands back.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Stopping the same ball",
+        "columns": [
+          "",
+          "Stiff hands",
+          "Hands pulled back"
+        ],
+        "rows": [
+          [
+            "Change in momentum",
+            "The same",
+            "The same"
+          ],
+          [
+            "Time to stop",
+            "Very short",
+            "Longer"
+          ],
+          [
+            "Force on the palms",
+            "Large",
+            "Smaller"
+          ]
+        ]
+      }
     },
     {
       "id": "world/motion/rotation",
@@ -114,7 +354,9 @@
         "gyroscope",
         "centre of mass"
       ],
-      "explanation": "A spinning object resists having its axis tilted, which is why a moving bicycle is easy to balance and a stationary one is not. It is also why a figure skater speeds up when they pull their arms in — the spin is conserved, so making themselves smaller must make them faster."
+      "explanation": "A spinning object resists having its axis tilted, which is why a moving bicycle is easy to balance and a stationary one is not. It is also why a figure skater speeds up when they pull their arms in — the spin is conserved, so making themselves smaller must make them faster.",
+      "example": "A child on a moving cycle wobbles less the faster they pedal; stopped, they fall over at once. The spinning wheels resist being tipped. On a spinning office chair, pull your arms and legs in and you spin faster; stretch them out and you slow down, because the spin you started with has to be kept.",
+      "hook": "Spin resists tipping, and pulling in makes it faster."
     },
     {
       "id": "world/motion/pressure",
@@ -125,7 +367,9 @@
         "Bernoulli",
         "how planes fly"
       ],
-      "explanation": "Air pushes on everything from all sides, and a difference in that push is a force. A wing is shaped and angled so that air leaves it deflected downward; the wing is pushed up by exactly as much. The common explanation about air travelling further over the top is wrong, and predicts the wrong lift."
+      "explanation": "Air pushes on everything from all sides, and a difference in that push is a force. A wing is shaped and angled so that air leaves it deflected downward; the wing is pushed up by exactly as much. The common explanation about air travelling further over the top is wrong, and predicts the wrong lift.",
+      "example": "Hold your hand out of a moving car's window, flat, then tilt the front edge up a little. The air pushes your hand upward. The tilted palm is throwing air downward, and the air pushes back on your hand just as hard. A plane's wing does the same thing, shaped to do it smoothly.",
+      "hook": "A wing throws air down, so the air pushes the wing up."
     },
     {
       "id": "world/life/cells",
@@ -135,7 +379,53 @@
         "membrane",
         "mitochondria"
       ],
-      "explanation": "Every living thing is made of cells, and almost everything a body does is something cells are doing collectively. A cell is not a bag of chemicals but a machine with parts — a membrane that decides what enters, instructions in the middle, and factories that read them."
+      "explanation": "Every living thing is made of cells, and almost everything a body does is something cells are doing collectively. A cell is not a bag of chemicals but a machine with parts — a membrane that decides what enters, instructions in the middle, and factories that read them.",
+      "example": "Think of a cell as a small factory with a security gate. The gate, the membrane, checks what comes in and goes out. The office, the nucleus, keeps the instructions. The workshops, ribosomes, read copies of those instructions and build proteins. A cut on your finger heals because millions of these factories switch on together.",
+      "hook": "A cell is a factory: a gate, an office of instructions, and workshops that build.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "Parts of a cell",
+        "nodes": [
+          {
+            "id": "cell",
+            "label": "Cell"
+          },
+          {
+            "id": "membrane",
+            "label": "Membrane: the gate"
+          },
+          {
+            "id": "nucleus",
+            "label": "Nucleus: instructions"
+          },
+          {
+            "id": "ribosome",
+            "label": "Ribosomes: build proteins"
+          },
+          {
+            "id": "mito",
+            "label": "Mitochondria: power"
+          }
+        ],
+        "edges": [
+          {
+            "from": "cell",
+            "to": "membrane"
+          },
+          {
+            "from": "cell",
+            "to": "nucleus"
+          },
+          {
+            "from": "cell",
+            "to": "ribosome"
+          },
+          {
+            "from": "cell",
+            "to": "mito"
+          }
+        ]
+      }
     },
     {
       "id": "world/life/dna",
@@ -146,7 +436,9 @@
         "heredity",
         "mutation"
       ],
-      "explanation": "DNA is a long instruction for building proteins, written in four letters. You get one copy from each parent, which is why traits reappear across generations without being blends. Most of the sequence does not code for anything, and the parts that do are a small fraction of the whole."
+      "explanation": "DNA is a long instruction for building proteins, written in four letters. You get one copy from each parent, which is why traits reappear across generations without being blends. Most of the sequence does not code for anything, and the parts that do are a small fraction of the whole.",
+      "example": "Two brown-eyed parents can have a blue-eyed child. Each parent carried one hidden instruction for blue alongside the one for brown, and each passed on one of their two copies. The child received the blue copy from both, so blue showed. Nothing was blended; whole instructions were shuffled and dealt.",
+      "hook": "One copy from each parent, dealt whole like cards, never mixed like paint."
     },
     {
       "id": "world/life/immunity",
@@ -156,7 +448,35 @@
         "antibodies",
         "vaccines"
       ],
-      "explanation": "The immune system keeps a library of shapes it has met and can manufacture something that sticks to each one. Meeting a threat the first time is slow because the library entry has to be written; the second time is fast because it already exists. That gap is the whole reason infection is dangerous once and not twice."
+      "explanation": "The immune system keeps a library of shapes it has met and can manufacture something that sticks to each one. Meeting a threat the first time is slow because the library entry has to be written; the second time is fast because it already exists. That gap is the whole reason infection is dangerous once and not twice.",
+      "example": "The first time a child gets chickenpox they are ill for a week while the body works out how to fight it. Years later the virus arrives again and nothing happens, because the answer is already on file. A vaccine writes that file entry in advance, using a harmless copy of the shape.",
+      "hook": "First meeting: slow, the answer is being written. Second meeting: fast, it is on file.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Meeting a germ twice",
+        "columns": [
+          "",
+          "First time",
+          "Second time"
+        ],
+        "rows": [
+          [
+            "Response starts",
+            "After days",
+            "Within hours"
+          ],
+          [
+            "Why",
+            "The antibody is being made",
+            "Memory cells already have it"
+          ],
+          [
+            "Usual result",
+            "You fall ill",
+            "You barely notice"
+          ]
+        ]
+      }
     },
     {
       "id": "world/life/sleep",
@@ -166,7 +486,9 @@
         "sleep stages",
         "memory consolidation"
       ],
-      "explanation": "Sleep is not the brain switching off; parts of it are more active than when awake. It is when memory is sorted and consolidated and when the brain clears waste that builds up during the day. Losing it degrades judgement long before it makes you feel tired, which is why people are poor at estimating their own impairment."
+      "explanation": "Sleep is not the brain switching off; parts of it are more active than when awake. It is when memory is sorted and consolidated and when the brain clears waste that builds up during the day. Losing it degrades judgement long before it makes you feel tired, which is why people are poor at estimating their own impairment.",
+      "example": "A student who sleeps five hours before an exam often feels fine and still makes mistakes they would never make rested. Tiredness is a poor gauge of how impaired you are. The revision they did the evening before also sticks less, because much of the sorting that makes memories last happens during sleep.",
+      "hook": "Sleep is when the day's learning is filed. Skip it and the filing never happens."
     },
     {
       "id": "world/earth/seasons",
@@ -176,7 +498,40 @@
         "axial tilt",
         "solstice"
       ],
-      "explanation": "Seasons come from the tilt of the Earth's axis, not from distance to the sun. When your hemisphere leans toward the sun, light arrives more directly and spends more hours in the sky. The Earth is in fact slightly closer to the sun during the northern winter, which settles the question."
+      "explanation": "Seasons come from the tilt of the Earth's axis, not from distance to the sun. When your hemisphere leans toward the sun, light arrives more directly and spends more hours in the sky. The Earth is in fact slightly closer to the sun during the northern winter, which settles the question.",
+      "example": "Shine a torch straight down at a table and you get a small bright circle; tilt it and the same light spreads into a larger, dimmer oval. In June the north leans toward the sun, so sunlight falls more directly and days are longer. In December the same sunlight arrives at a slant and for fewer hours.",
+      "hook": "Tilt, not distance: direct sun and long days make summer.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "The northern hemisphere",
+        "columns": [
+          "",
+          "June",
+          "December"
+        ],
+        "rows": [
+          [
+            "Leans",
+            "Toward the sun",
+            "Away from the sun"
+          ],
+          [
+            "Sunlight arrives",
+            "More directly",
+            "At a slant"
+          ],
+          [
+            "Day length",
+            "Long",
+            "Short"
+          ],
+          [
+            "Season",
+            "Summer",
+            "Winter"
+          ]
+        ]
+      }
     },
     {
       "id": "world/earth/tides",
@@ -186,7 +541,9 @@
         "tidal force",
         "spring tide"
       ],
-      "explanation": "The moon pulls harder on the near side of the Earth than the far side, and the difference stretches the oceans into a bulge on both sides. The Earth turns under those bulges, which is why most coasts get two high tides a day rather than one."
+      "explanation": "The moon pulls harder on the near side of the Earth than the far side, and the difference stretches the oceans into a bulge on both sides. The Earth turns under those bulges, which is why most coasts get two high tides a day rather than one.",
+      "example": "Fishing boats in Mumbai plan their day around the tide table, and it shows two high tides and two low tides roughly every day, each about fifty minutes later than the day before. The two bulges of the ocean stay lined up with the moon while the Earth turns under them.",
+      "hook": "Two bulges, one turning Earth: two high tides a day."
     },
     {
       "id": "world/earth/moon",
@@ -196,7 +553,9 @@
         "the far side of the moon",
         "moon phases"
       ],
-      "explanation": "The moon rotates exactly once per orbit, so the same side always faces us. That is not a coincidence: the same tidal stretching that raises our oceans acted on the moon's rock for a very long time and slowed its spin until it matched. The far side is not dark — it gets the same sunlight, just never while facing us."
+      "explanation": "The moon rotates exactly once per orbit, so the same side always faces us. That is not a coincidence: the same tidal stretching that raises our oceans acted on the moon's rock for a very long time and slowed its spin until it matched. The far side is not dark — it gets the same sunlight, just never while facing us.",
+      "example": "Walk in a circle around a friend while always facing them. You turn round once exactly as you complete the circle, and they never see your back. The moon does the same around the Earth. Its far side is lit by the sun as often as the near side; we just never see it.",
+      "hook": "One spin per orbit, so the same face always looks at us."
     },
     {
       "id": "world/earth/quakes",
@@ -207,7 +566,31 @@
         "fault lines",
         "magnitude"
       ],
-      "explanation": "The Earth's surface is broken into plates that grind past each other. They mostly stick, strain builds, and then they slip suddenly — that slip is the earthquake. Because the strain accumulates over decades, long quiet stretches on an active fault are a reason for concern rather than comfort."
+      "explanation": "The Earth's surface is broken into plates that grind past each other. They mostly stick, strain builds, and then they slip suddenly — that slip is the earthquake. Because the strain accumulates over decades, long quiet stretches on an active fault are a reason for concern rather than comfort.",
+      "example": "Push a heavy almirah across a floor and at first nothing moves while you push harder and harder, then it jerks forward all at once. Plates on a fault behave the same way: they stick while strain builds for years, then slip in seconds. The longer the quiet, the more strain may be stored.",
+      "hook": "Stick, strain, slip: a quiet fault is loading, not resting.",
+      "diagram": {
+        "kind": "cycle",
+        "caption": "The earthquake cycle",
+        "nodes": [
+          {
+            "id": "stick",
+            "label": "Plates stick"
+          },
+          {
+            "id": "strain",
+            "label": "Strain builds for years"
+          },
+          {
+            "id": "slip",
+            "label": "Sudden slip: the quake"
+          },
+          {
+            "id": "reset",
+            "label": "Stress drops"
+          }
+        ]
+      }
     },
     {
       "id": "world/made/bridges",
@@ -218,7 +601,35 @@
         "arch",
         "suspension"
       ],
-      "explanation": "Every structure is a way of getting a load into the ground. An arch turns downward weight into outward push, so it needs something to push against. A suspension bridge hangs the deck from cables in tension and pushes the load through towers. Both are ways of routing force, and a structure fails where the route is thinnest."
+      "explanation": "Every structure is a way of getting a load into the ground. An arch turns downward weight into outward push, so it needs something to push against. A suspension bridge hangs the deck from cables in tension and pushes the load through towers. Both are ways of routing force, and a structure fails where the route is thinnest.",
+      "example": "Lean two playing cards against each other on a table and they collapse outward, unless you put a book at each foot to push back. That is an arch: weight becomes a sideways push that needs support. A rope bridge over a stream works the other way, hanging the path from ropes pulled tight between two anchors.",
+      "hook": "Arches push, cables pull; every bridge is a road for force into the ground.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two ways to carry a load",
+        "columns": [
+          "",
+          "Arch",
+          "Suspension"
+        ],
+        "rows": [
+          [
+            "Main force",
+            "Compression (push)",
+            "Tension (pull)"
+          ],
+          [
+            "Needs",
+            "Solid ground to push on",
+            "Anchors and tall towers"
+          ],
+          [
+            "Good for",
+            "Short, heavy spans",
+            "Very long spans"
+          ]
+        ]
+      }
     },
     {
       "id": "world/made/gps",
@@ -228,7 +639,45 @@
         "satellite navigation",
         "trilateration"
       ],
-      "explanation": "Each satellite broadcasts the time. Your phone hears several, and the differences in arrival time say how far each is; four distances fix a position and the clock error together. The satellites' clocks run measurably differently from ours because of speed and gravity, and uncorrected that error would put you kilometres out within a day."
+      "explanation": "Each satellite broadcasts the time. Your phone hears several, and the differences in arrival time say how far each is; four distances fix a position and the clock error together. The satellites' clocks run measurably differently from ours because of speed and gravity, and uncorrected that error would put you kilometres out within a day.",
+      "example": "In a cab app the car icon moves along the road in real time. Your phone is hearing time signals from several satellites at once. A signal that arrives a tiny bit later came from further away, and four such distances pin down where you are. Without correcting the satellite clocks, the car would drift off the road within hours.",
+      "hook": "Time from four satellites gives four distances, and four distances give a place.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "From satellite clocks to a dot on the map",
+        "nodes": [
+          {
+            "id": "time",
+            "label": "Satellites broadcast time"
+          },
+          {
+            "id": "hear",
+            "label": "Phone hears four or more"
+          },
+          {
+            "id": "delay",
+            "label": "Delay gives each distance"
+          },
+          {
+            "id": "fix",
+            "label": "Distances fix the position"
+          }
+        ],
+        "edges": [
+          {
+            "from": "time",
+            "to": "hear"
+          },
+          {
+            "from": "hear",
+            "to": "delay"
+          },
+          {
+            "from": "delay",
+            "to": "fix"
+          }
+        ]
+      }
     },
     {
       "id": "world/made/noise",
@@ -238,7 +687,45 @@
         "destructive interference",
         "headphones"
       ],
-      "explanation": "Sound is a pressure wave. If you play a second wave that is the exact opposite — high where the first is low — they sum to nothing. Headphones listen with a microphone, compute the opposite, and play it. It works far better on steady low sounds like engines than on speech, because predicting the next instant of a voice is much harder."
+      "explanation": "Sound is a pressure wave. If you play a second wave that is the exact opposite — high where the first is low — they sum to nothing. Headphones listen with a microphone, compute the opposite, and play it. It works far better on steady low sounds like engines than on speech, because predicting the next instant of a voice is much harder.",
+      "example": "Noise-cancelling earphones on a flight silence the steady roar of the engines almost completely, yet you still hear the announcement. The engine hum is regular, so the earphones can predict it and play its exact opposite. A voice changes every instant, and there is no time to compute its mirror image.",
+      "hook": "Play the opposite wave and the two cancel. Steady hums cancel best.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "How the earphones cancel noise",
+        "nodes": [
+          {
+            "id": "mic",
+            "label": "Microphone hears noise"
+          },
+          {
+            "id": "flip",
+            "label": "Chip computes opposite"
+          },
+          {
+            "id": "play",
+            "label": "Speaker plays it"
+          },
+          {
+            "id": "quiet",
+            "label": "Waves cancel: quiet"
+          }
+        ],
+        "edges": [
+          {
+            "from": "mic",
+            "to": "flip"
+          },
+          {
+            "from": "flip",
+            "to": "play"
+          },
+          {
+            "from": "play",
+            "to": "quiet"
+          }
+        ]
+      }
     },
     {
       "id": "world/made/battery",
@@ -249,7 +736,35 @@
         "charge cycles",
         "electrochemistry"
       ],
-      "explanation": "A battery is a chemical reaction held apart. One side wants to give up electrons and the other wants them, and the only route between is through your device. Charging pushes the reaction backwards. Batteries age because that reversal is never perfect and a little of the material is lost each time."
+      "explanation": "A battery is a chemical reaction held apart. One side wants to give up electrons and the other wants them, and the only route between is through your device. Charging pushes the reaction backwards. Batteries age because that reversal is never perfect and a little of the material is lost each time.",
+      "example": "A new phone lasts a whole day; after two years the same full charge lasts until afternoon. Every charge pushes the chemical reaction backwards, and each time a little of the material fails to go back where it came from. The battery is not empty sooner because it is broken; there is simply less of it working.",
+      "hook": "Discharge lets the reaction run; charging pushes it back, and a little is lost each time.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two directions of one reaction",
+        "columns": [
+          "",
+          "Discharging",
+          "Charging"
+        ],
+        "rows": [
+          [
+            "Reaction",
+            "Runs forward",
+            "Pushed backward"
+          ],
+          [
+            "Electrons flow",
+            "Through your phone",
+            "From the charger"
+          ],
+          [
+            "Energy",
+            "Released",
+            "Stored"
+          ]
+        ]
+      }
     },
     {
       "id": "world/made/touchscreen",
@@ -259,7 +774,9 @@
         "capacitive sensing",
         "multitouch"
       ],
-      "explanation": "A phone screen carries a fine grid holding a small electric charge. A finger is conductive and slightly changes the charge where it touches, and the phone reads which crossing changed. That is why gloves usually fail and why a screen can be operated by a sausage, and why water on the screen produces phantom touches."
+      "explanation": "A phone screen carries a fine grid holding a small electric charge. A finger is conductive and slightly changes the charge where it touches, and the phone reads which crossing changed. That is why gloves usually fail and why a screen can be operated by a sausage, and why water on the screen produces phantom touches.",
+      "example": "In winter you pull off one glove to answer a call, because the gloved finger does nothing on the screen. The screen is looking for a change in a tiny electric charge, and skin is conductive while wool is not. A wet screen jumps about for the same reason: water is conductive too.",
+      "hook": "The screen feels charge, not pressure: skin works, gloves do not, water confuses it."
     },
     {
       "id": "world/money/interest",
@@ -269,7 +786,35 @@
         "compound interest",
         "APR"
       ],
-      "explanation": "Interest is the price of having money now rather than later. It compounds, which means growth applies to previous growth, and that is why long-run outcomes are so much larger than intuition suggests — and why debt at a high rate is so hard to escape. The same mechanism runs in both directions."
+      "explanation": "Interest is the price of having money now rather than later. It compounds, which means growth applies to previous growth, and that is why long-run outcomes are so much larger than intuition suggests — and why debt at a high rate is so hard to escape. The same mechanism runs in both directions.",
+      "example": "Put 10,000 rupees in a fixed deposit at 7% a year and leave it. After ten years it is about 19,700, not 17,000, because each year's interest also earns interest. The same arithmetic runs against you on a credit card at 36% a year, where an unpaid bill roughly doubles in a little over two years.",
+      "hook": "Interest on interest: slow at first, then steep, in savings and in debt alike.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "10,000 rupees at 7% for ten years",
+        "columns": [
+          "",
+          "Simple interest",
+          "Compound interest"
+        ],
+        "rows": [
+          [
+            "Interest earned on",
+            "The first 10,000 only",
+            "Everything so far"
+          ],
+          [
+            "After 10 years",
+            "17,000",
+            "About 19,700"
+          ],
+          [
+            "Grows",
+            "In a straight line",
+            "Faster every year"
+          ]
+        ]
+      }
     },
     {
       "id": "world/money/inflation",
@@ -279,7 +824,9 @@
         "purchasing power",
         "price index"
       ],
-      "explanation": "Inflation is money losing purchasing power, which is not the same as things becoming more valuable. It is usually described as too much money chasing too few goods, and it redistributes quietly: it helps people who owe fixed amounts and hurts people holding cash or fixed incomes."
+      "explanation": "Inflation is money losing purchasing power, which is not the same as things becoming more valuable. It is usually described as too much money chasing too few goods, and it redistributes quietly: it helps people who owe fixed amounts and hurts people holding cash or fixed incomes.",
+      "example": "A plate of samosas that cost 10 rupees a few years ago costs 20 today. The samosa is the same; the rupee buys less. Someone with a fixed home loan of 20 lakh gains, because their fixed repayments shrink in real terms, while a retired person living on a fixed pension quietly loses.",
+      "hook": "Prices rising means money shrinking: good for fixed debts, bad for fixed incomes."
     },
     {
       "id": "world/money/insurance",
@@ -290,7 +837,45 @@
         "premium",
         "deductible"
       ],
-      "explanation": "Insurance moves a rare, ruinous loss into a small certain one. It works because the insurer holds many uncorrelated risks and can predict the total even though no single case is predictable. That is also its failure mode: risks that all happen at once, like a flood or a pandemic, are the ones insurance handles worst."
+      "explanation": "Insurance moves a rare, ruinous loss into a small certain one. It works because the insurer holds many uncorrelated risks and can predict the total even though no single case is predictable. That is also its failure mode: risks that all happen at once, like a flood or a pandemic, are the ones insurance handles worst.",
+      "example": "Ten thousand families each pay 5,000 rupees a year for health cover. In any year a few of them need an operation costing lakhs, which no single family could easily pay, and the pooled money covers it. The insurer cannot know which families, but it can predict roughly how many, which is all it needs.",
+      "hook": "Swap a rare ruinous loss for a small sure payment, pooled across many.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "How pooling works",
+        "nodes": [
+          {
+            "id": "many",
+            "label": "Many people pay a premium"
+          },
+          {
+            "id": "pool",
+            "label": "Money pooled"
+          },
+          {
+            "id": "few",
+            "label": "A few suffer a loss"
+          },
+          {
+            "id": "pay",
+            "label": "The pool pays them"
+          }
+        ],
+        "edges": [
+          {
+            "from": "many",
+            "to": "pool"
+          },
+          {
+            "from": "pool",
+            "to": "pay"
+          },
+          {
+            "from": "few",
+            "to": "pay"
+          }
+        ]
+      }
     },
     {
       "id": "world/money/queues",
@@ -300,7 +885,9 @@
         "why queues form",
         "utilisation"
       ],
-      "explanation": "A queue forms whenever arrivals are irregular and service takes time, even when there is capacity on average. Waiting explodes as utilisation approaches full, which is why a system run at ninety-five percent has far worse waits than one at eighty, and why slack is a feature rather than waste."
+      "explanation": "A queue forms whenever arrivals are irregular and service takes time, even when there is capacity on average. Waiting explodes as utilisation approaches full, which is why a system run at ninety-five percent has far worse waits than one at eighty, and why slack is a feature rather than waste.",
+      "example": "A railway ticket counter that serves 60 people an hour, with 45 arriving, has short lines most of the time. Let arrivals rise to 57 an hour and the line stretches out the door, although the counter is not yet full. Arrivals come in bunches, and with no spare capacity a bunch never clears before the next.",
+      "hook": "Near full means long waits. Spare capacity is what keeps a queue short."
     },
     {
       "id": "world/signal/information",
@@ -311,7 +898,9 @@
         "entropy",
         "Shannon"
       ],
-      "explanation": "Information is measured by how much it reduces uncertainty. A message you could have predicted carries none. This is why text compresses so well and random noise does not, and why the length of the shortest description of something is a reasonable definition of how complex it is."
+      "explanation": "Information is measured by how much it reduces uncertainty. A message you could have predicted carries none. This is why text compresses so well and random noise does not, and why the length of the shortest description of something is a reasonable definition of how complex it is.",
+      "example": "A message saying 'the sun rose this morning' tells you nothing, because you knew it would. A message saying which of 64 exam halls you are seated in tells you a lot, because it could have been any of them. Information is the uncertainty a message removes, which is why surprising news is the informative kind.",
+      "hook": "What you could have guessed carries no information."
     },
     {
       "id": "world/signal/compression",
@@ -322,7 +911,35 @@
         "lossy and lossless",
         "codec"
       ],
-      "explanation": "Lossless compression finds patterns and stores them once — nothing is discarded and the original comes back exactly. Lossy compression throws away what people are unlikely to notice, which is why a photograph can shrink enormously and a spreadsheet cannot. No method can compress everything; making some inputs shorter necessarily makes others longer."
+      "explanation": "Lossless compression finds patterns and stores them once — nothing is discarded and the original comes back exactly. Lossy compression throws away what people are unlikely to notice, which is why a photograph can shrink enormously and a spreadsheet cannot. No method can compress everything; making some inputs shorter necessarily makes others longer.",
+      "example": "A ZIP file of your notes opens back into exactly the same notes: nothing was lost, only repetition was stored once. A photo sent on WhatsApp comes back smaller and slightly blurry, because the app threw away detail your eye would barely miss. Your bank statement could never be squeezed that way, because every digit matters.",
+      "hook": "Lossless keeps everything and stores repeats once; lossy throws away what you will not miss.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two kinds of compression",
+        "columns": [
+          "",
+          "Lossless",
+          "Lossy"
+        ],
+        "rows": [
+          [
+            "Original comes back",
+            "Exactly",
+            "Approximately"
+          ],
+          [
+            "Works by",
+            "Storing patterns once",
+            "Dropping unnoticed detail"
+          ],
+          [
+            "Used for",
+            "Documents, ZIP, code",
+            "Photos, music, video"
+          ]
+        ]
+      }
     },
     {
       "id": "world/signal/encryption",
@@ -333,7 +950,9 @@
         "cipher",
         "keys"
       ],
-      "explanation": "Modern encryption relies on operations that are easy one way and impractical to reverse without a key. The remarkable part is that two strangers can agree a shared secret over a line everybody is listening to. In practice systems are almost never broken by defeating the mathematics — they are broken at the ends, where keys and people are."
+      "explanation": "Modern encryption relies on operations that are easy one way and impractical to reverse without a key. The remarkable part is that two strangers can agree a shared secret over a line everybody is listening to. In practice systems are almost never broken by defeating the mathematics — they are broken at the ends, where keys and people are.",
+      "example": "Paying by UPI in a café on public wifi is safe even though anyone on that wifi could record the traffic. Your phone and the bank agree a secret key over that open connection using mathematics that is easy one way and impractical to undo. Fraud still happens, but through a shared PIN or a fake link, not through broken maths.",
+      "hook": "Easy to lock, impractical to unlock without the key; the weak point is the people holding it."
     },
     {
       "id": "world/signal/errors",
@@ -344,7 +963,9 @@
         "parity",
         "redundancy"
       ],
-      "explanation": "Every real channel corrupts some of what crosses it. Adding structured redundancy lets the receiver notice damage, and enough of it lets them repair it without asking again. It is why a scratched disc still plays and why a barcode reads at an angle — the extra is not waste, it is the repair kit."
+      "explanation": "Every real channel corrupts some of what crosses it. Adding structured redundancy lets the receiver notice damage, and enough of it lets them repair it without asking again. It is why a scratched disc still plays and why a barcode reads at an angle — the extra is not waste, it is the repair kit.",
+      "example": "A scratched cricket-match DVD still plays, and a crumpled QR code on a restaurant table still opens the menu. Both carry extra, carefully arranged copies of their data. When part is damaged, the reader works out what was there from what survives, without asking for it again.",
+      "hook": "Extra, structured data is a repair kit, not waste."
     }
   ],
   "edges": [

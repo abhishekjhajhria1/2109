@@ -10,7 +10,9 @@
         "semantic html",
         "markup"
       ],
-      "explanation": "The document, described by what each part is rather than by how it looks. A heading, a button, a list and a navigation region are different elements because the browser, the screen reader and the keyboard all behave differently for each. Styling a div into a button loses focus handling, keyboard activation and the announcement, and every one of those has to be rebuilt by hand."
+      "explanation": "The document, described by what each part is rather than by how it looks. A heading, a button, a list and a navigation region are different elements because the browser, the screen reader and the keyboard all behave differently for each. Styling a div into a button loses focus handling, keyboard activation and the announcement, and every one of those has to be rebuilt by hand.",
+      "example": "A food-delivery site draws its 'Place order' control as a styled div. It looks like a button, but pressing Tab skips it, Enter does nothing, and a blind user's screen reader never announces it. A real button element gets all three free. The page was not broken for the designer, only for everyone using it another way.",
+      "hook": "Say what it is, not how it looks: a real button, heading or list works for everyone."
     },
     {
       "id": "tech/frontend/css-box",
@@ -20,7 +22,45 @@
         "box sizing",
         "margin collapse"
       ],
-      "explanation": "Every element is a rectangle with content, padding, border and margin around it, and layout is those rectangles interacting. Two behaviours cause most of the confusion: width means the content box unless box-sizing says otherwise, so padding makes things wider than the number you wrote; and vertical margins between siblings collapse into one rather than adding."
+      "explanation": "Every element is a rectangle with content, padding, border and margin around it, and layout is those rectangles interacting. Two behaviours cause most of the confusion: width means the content box unless box-sizing says otherwise, so padding makes things wider than the number you wrote; and vertical margins between siblings collapse into one rather than adding.",
+      "example": "A card set to width: 300px with 20px of padding and a 1px border ends up 342 pixels wide, and breaks a row that had room for exactly three cards. Adding box-sizing: border-box makes the 300 include padding and border, so three cards fit again.",
+      "hook": "Width is the content box unless you say border-box; vertical margins collapse.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "The box model, inside to outside",
+        "nodes": [
+          {
+            "id": "content",
+            "label": "Content"
+          },
+          {
+            "id": "padding",
+            "label": "Padding"
+          },
+          {
+            "id": "border",
+            "label": "Border"
+          },
+          {
+            "id": "margin",
+            "label": "Margin"
+          }
+        ],
+        "edges": [
+          {
+            "from": "content",
+            "to": "padding"
+          },
+          {
+            "from": "padding",
+            "to": "border"
+          },
+          {
+            "from": "border",
+            "to": "margin"
+          }
+        ]
+      }
     },
     {
       "id": "tech/frontend/layout",
@@ -30,7 +70,35 @@
         "css grid",
         "flex"
       ],
-      "explanation": "Two layout systems with different jobs. Flexbox distributes space along one axis and wraps, which is what you want for a row of controls or a stack that should share space. Grid places items into rows and columns you defined in advance, which is what you want for a page. Reaching for grid one dimension at a time is the usual sign of the wrong choice."
+      "explanation": "Two layout systems with different jobs. Flexbox distributes space along one axis and wraps, which is what you want for a row of controls or a stack that should share space. Grid places items into rows and columns you defined in advance, which is what you want for a page. Reaching for grid one dimension at a time is the usual sign of the wrong choice.",
+      "example": "A shopping app's bottom bar with Home, Search, Cart and Profile sharing space evenly is a job for flexbox: one row, items stretching to fill. A news homepage with a header, a main column, a sidebar and a footer placed on a fixed plan is a job for grid: rows and columns laid out first, items dropped into cells.",
+      "hook": "Flexbox for one direction; grid for rows and columns together.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Flexbox and grid",
+        "columns": [
+          "",
+          "Flexbox",
+          "Grid"
+        ],
+        "rows": [
+          [
+            "Dimensions",
+            "One axis",
+            "Rows and columns"
+          ],
+          [
+            "Space decided by",
+            "The content",
+            "The layout you define"
+          ],
+          [
+            "Good for",
+            "A toolbar, a stack",
+            "A whole page"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/frontend/js",
@@ -40,7 +108,9 @@
         "closure",
         "hoisting"
       ],
-      "explanation": "The language the browser runs, and three of its features explain most of its surprises. Closures keep the variables a function referred to alive for as long as the function is; `this` is decided by how a function is called rather than where it is written, except in arrow functions which capture it; and almost everything is an object, including functions."
+      "explanation": "The language the browser runs, and three of its features explain most of its surprises. Closures keep the variables a function referred to alive for as long as the function is; `this` is decided by how a function is called rather than where it is written, except in arrow functions which capture it; and almost everything is an object, including functions.",
+      "example": "A counter button built with a closure keeps its own count between clicks, even though the function that created it finished long ago. The same method passed as a click handler suddenly loses 'this', because it is now called by the browser, not by its object. An arrow function keeps the 'this' of where it was written.",
+      "hook": "Closures remember; 'this' depends on how you call, except in arrow functions."
     },
     {
       "id": "tech/frontend/dom",
@@ -50,7 +120,9 @@
         "event delegation",
         "event bubbling"
       ],
-      "explanation": "The live tree the browser builds from the document, and the event system that walks it. An event travels down to the target and back up, which is what makes delegation possible: one listener on a parent handles children that do not exist yet. Touching the DOM is expensive relative to touching JavaScript objects, and most rendering advice is a consequence of that."
+      "explanation": "The live tree the browser builds from the document, and the event system that walks it. An event travels down to the target and back up, which is what makes delegation possible: one listener on a parent handles children that do not exist yet. Touching the DOM is expensive relative to touching JavaScript objects, and most rendering advice is a consequence of that.",
+      "example": "A to-do list adds a new item every time the user types one. Attaching a click listener to each item means remembering to add one for every new row. One listener on the list itself catches clicks as they bubble up from any item, including rows added later: event delegation.",
+      "hook": "Events travel down to the target and bubble back up; listen once on the parent."
     },
     {
       "id": "tech/frontend/async",
@@ -61,7 +133,31 @@
         "async await",
         "microtask"
       ],
-      "explanation": "The browser has one thread for your code and the rendering, so anything slow and synchronous stops the page. Asynchronous work hands control back and is resumed from a queue, and there are two queues: microtasks, which are drained completely after the current work, and macrotasks, which get one turn per loop. That difference decides ordering more often than people expect."
+      "explanation": "The browser has one thread for your code and the rendering, so anything slow and synchronous stops the page. Asynchronous work hands control back and is resumed from a queue, and there are two queues: microtasks, which are drained completely after the current work, and macrotasks, which get one turn per loop. That difference decides ordering more often than people expect.",
+      "example": "A page runs a huge loop to sort ten thousand products on the main thread, and for two seconds nothing responds, not even scrolling. Breaking the work up, or moving it off the main thread, keeps the page alive. A promise's then-callback runs before a setTimeout scheduled earlier, because microtasks are drained first.",
+      "hook": "One thread: long work freezes the page. Microtasks run before the next macrotask.",
+      "diagram": {
+        "kind": "cycle",
+        "caption": "One turn of the event loop",
+        "nodes": [
+          {
+            "id": "task",
+            "label": "Run one macrotask"
+          },
+          {
+            "id": "micro",
+            "label": "Drain all microtasks"
+          },
+          {
+            "id": "render",
+            "label": "Render if needed"
+          },
+          {
+            "id": "next",
+            "label": "Take the next macrotask"
+          }
+        ]
+      }
     },
     {
       "id": "tech/frontend/components",
@@ -71,7 +167,9 @@
         "derived state",
         "props"
       ],
-      "explanation": "Splitting the interface into pieces that own their own markup and state. The discipline that makes it work is deciding what is genuinely state and what is derived from it: anything you can compute should be computed, because a stored copy is a second source of truth that will disagree. Identity matters too, which is what keys in a list are for."
+      "explanation": "Splitting the interface into pieces that own their own markup and state. The discipline that makes it work is deciding what is genuinely state and what is derived from it: anything you can compute should be computed, because a stored copy is a second source of truth that will disagree. Identity matters too, which is what keys in a list are for.",
+      "example": "A cart stores both the list of items and a separate 'total' field. Someone removes an item and forgets to update the total, and the checkout shows the wrong amount. Computing the total from the items every time removes the second source of truth, and the bug with it.",
+      "hook": "Store the least state you can; compute the rest."
     },
     {
       "id": "tech/frontend/a11y",
@@ -82,7 +180,9 @@
         "screen reader",
         "aria"
       ],
-      "explanation": "Building so the interface works for people not using it the way you are: with a keyboard, with a screen reader, at 200% text, without colour vision. Most of it is free if the markup is honest, which is why semantics comes first. The cheapest test is to put the mouse down and try to complete the task with the keyboard alone."
+      "explanation": "Building so the interface works for people not using it the way you are: with a keyboard, with a screen reader, at 200% text, without colour vision. Most of it is free if the markup is honest, which is why semantics comes first. The cheapest test is to put the mouse down and try to complete the task with the keyboard alone.",
+      "example": "Put your mouse in a drawer and try to book a train ticket with only the keyboard. If you cannot reach the date picker, or cannot tell which field you are in, neither can many real users. Zoom the page to 200% and see if the 'Pay' button still appears. These two checks catch most accessibility failures.",
+      "hook": "Mouse in the drawer: if the keyboard alone cannot finish the task, it is broken."
     },
     {
       "id": "tech/frontend/perf",
@@ -93,7 +193,45 @@
         "reflow",
         "repaint"
       ],
-      "explanation": "Making the browser do less work per frame. The frame budget is about 16 milliseconds and it is spent on style, layout, paint and composite; the cheapest changes are the ones that skip the first stages, which is why transform and opacity animate smoothly and width does not. Layout thrashing is the classic mistake: reading a measured value after writing forces the browser to lay out again, in a loop."
+      "explanation": "Making the browser do less work per frame. The frame budget is about 16 milliseconds and it is spent on style, layout, paint and composite; the cheapest changes are the ones that skip the first stages, which is why transform and opacity animate smoothly and width does not. Layout thrashing is the classic mistake: reading a measured value after writing forces the browser to lay out again, in a loop.",
+      "example": "A menu that slides in by animating its width stutters on a mid-range phone, because every frame forces the browser to lay out the page again. Animating transform: translateX instead lets the graphics chip move a finished picture, and the slide becomes smooth at 60 frames a second.",
+      "hook": "About 16 ms per frame; animate transform and opacity, never width or top.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "The rendering pipeline",
+        "nodes": [
+          {
+            "id": "style",
+            "label": "Style"
+          },
+          {
+            "id": "layout",
+            "label": "Layout"
+          },
+          {
+            "id": "paint",
+            "label": "Paint"
+          },
+          {
+            "id": "composite",
+            "label": "Composite"
+          }
+        ],
+        "edges": [
+          {
+            "from": "style",
+            "to": "layout"
+          },
+          {
+            "from": "layout",
+            "to": "paint"
+          },
+          {
+            "from": "paint",
+            "to": "composite"
+          }
+        ]
+      }
     },
     {
       "id": "tech/backend/http",
@@ -103,7 +241,40 @@
         "http methods",
         "status codes"
       ],
-      "explanation": "A request-response protocol where the method and the status code carry the meaning. The methods make promises: GET has no side effects, PUT and DELETE can be repeated safely, POST cannot. Those promises are why caches, proxies and retry logic can act on your traffic without knowing anything about your application."
+      "explanation": "A request-response protocol where the method and the status code carry the meaning. The methods make promises: GET has no side effects, PUT and DELETE can be repeated safely, POST cannot. Those promises are why caches, proxies and retry logic can act on your traffic without knowing anything about your application.",
+      "example": "Refreshing a product page is harmless, but refreshing the payment confirmation page makes the browser warn you about resubmitting. The first was a GET, which promises no side effects; the second was a POST, which does not. Proxies, caches and retry logic rely on those promises without knowing anything about your shop.",
+      "hook": "GET is safe, PUT and DELETE can repeat, POST cannot; the status code carries the outcome.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "What each method promises",
+        "columns": [
+          "",
+          "Side effects",
+          "Safe to repeat"
+        ],
+        "rows": [
+          [
+            "GET",
+            "None",
+            "Yes"
+          ],
+          [
+            "PUT",
+            "Replaces a resource",
+            "Yes"
+          ],
+          [
+            "DELETE",
+            "Removes a resource",
+            "Yes"
+          ],
+          [
+            "POST",
+            "Creates or acts",
+            "No"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/backend/rest",
@@ -113,7 +284,9 @@
         "restful",
         "api versioning"
       ],
-      "explanation": "Shaping an API around resources and the operations HTTP already defines, so that the protocol does the work instead of a verb in every path. The value is predictability rather than purity: a caller who knows one endpoint can guess the next. Versioning exists because a public interface is a promise, and the moment you break it you need a way to keep the old promise too."
+      "explanation": "Shaping an API around resources and the operations HTTP already defines, so that the protocol does the work instead of a verb in every path. The value is predictability rather than purity: a caller who knows one endpoint can guess the next. Versioning exists because a public interface is a promise, and the moment you break it you need a way to keep the old promise too.",
+      "example": "Once a developer learns that GET /orders/42 returns order 42, they correctly guess that GET /orders lists orders and DELETE /orders/42 cancels one. An API with endpoints like /getOrderDetails and /cancelOrderNow makes them read the docs for every call. When the shape must change, /v2/orders keeps old apps working.",
+      "hook": "Resources as nouns, HTTP methods as verbs, and a version for every broken promise."
     },
     {
       "id": "tech/backend/auth",
@@ -124,7 +297,35 @@
         "jwt",
         "oauth"
       ],
-      "explanation": "Authentication establishes who somebody is; authorisation decides what they may do. Sessions are the mechanism for carrying the first across requests, and the design question is where the truth lives. A signed token that carries its own claims is fast and stateless, which is precisely why it cannot be revoked before it expires."
+      "explanation": "Authentication establishes who somebody is; authorisation decides what they may do. Sessions are the mechanism for carrying the first across requests, and the design question is where the truth lives. A signed token that carries its own claims is fast and stateless, which is precisely why it cannot be revoked before it expires.",
+      "example": "Logging into a banking site proves who you are: authentication. Being allowed to view your own account but not someone else's is authorisation. A login token that carries 'user 7, valid for 24 hours' inside it lets servers check it without a database, but a stolen token works until it expires.",
+      "hook": "Authentication: who you are. Authorisation: what you may do. Stateless tokens cannot be revoked early.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two ways to keep someone logged in",
+        "columns": [
+          "",
+          "Server session",
+          "Signed token"
+        ],
+        "rows": [
+          [
+            "Truth lives",
+            "In the server's store",
+            "Inside the token"
+          ],
+          [
+            "Each request",
+            "Looks up the session",
+            "Checks the signature"
+          ],
+          [
+            "Log out everywhere now",
+            "Easy",
+            "Hard until expiry"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/backend/validation",
@@ -134,7 +335,9 @@
         "sanitisation",
         "trust boundary"
       ],
-      "explanation": "Deciding where the untrusted world stops. Anything arriving from a client is a claim rather than a fact, including from your own app, because the client is a thing an attacker controls. Validation rejects what does not meet the rules; sanitisation changes data to make it safe in a particular context. Confusing them produces mangled data that is still unsafe somewhere else."
+      "explanation": "Deciding where the untrusted world stops. Anything arriving from a client is a claim rather than a fact, including from your own app, because the client is a thing an attacker controls. Validation rejects what does not meet the rules; sanitisation changes data to make it safe in a particular context. Confusing them produces mangled data that is still unsafe somewhere else.",
+      "example": "A signup form checks in the browser that age is a number, but an attacker sends the request directly with age set to a script. The server must check again, because the browser is theirs. Rejecting bad input is validation; turning a name into safe HTML before showing it is sanitisation, and it depends on where it is shown.",
+      "hook": "Everything from the client is a claim; validate at the boundary, escape at the output."
     },
     {
       "id": "tech/backend/persistence",
@@ -144,7 +347,9 @@
         "n+1 query",
         "orm"
       ],
-      "explanation": "Getting data in and out of a store without losing it or reading it wrong. A transaction exists so that several writes either all happen or none do, which is what stops a partial failure leaving a contradiction on disk. The common performance failure is the opposite of interesting: one query per row in a loop, where one query for the whole set would do."
+      "explanation": "Getting data in and out of a store without losing it or reading it wrong. A transaction exists so that several writes either all happen or none do, which is what stops a partial failure leaving a contradiction on disk. The common performance failure is the opposite of interesting: one query per row in a loop, where one query for the whole set would do.",
+      "example": "Transferring 500 rupees means taking it from one account and adding it to another. If the server crashes between the two writes, money vanishes. Wrapping both in one transaction means they both happen or neither does. Listing a hundred orders with one query per order to fetch its customer makes 101 queries where 2 would do.",
+      "hook": "Transactions: all or nothing. Avoid one query per row in a loop."
     },
     {
       "id": "tech/backend/background",
@@ -154,7 +359,9 @@
         "worker",
         "at least once"
       ],
-      "explanation": "Moving work out of the request so the response can be fast and so a failure can be retried. The moment work is asynchronous, delivery becomes at-least-once in practice, which means every job has to be safe to run twice. Building for that up front is much cheaper than discovering it from duplicate emails."
+      "explanation": "Moving work out of the request so the response can be fast and so a failure can be retried. The moment work is asynchronous, delivery becomes at-least-once in practice, which means every job has to be safe to run twice. Building for that up front is much cheaper than discovering it from duplicate emails.",
+      "example": "After signup, an app queues a welcome email instead of sending it during the request. If the mail server is down, the job retries later. But if the job crashes after sending and before marking itself done, it runs again and the user gets two emails. Recording 'sent to this user' and checking it first makes the job safe to repeat.",
+      "hook": "Background jobs run at least once, so make every job safe to run twice."
     },
     {
       "id": "tech/backend/testing",
@@ -165,7 +372,35 @@
         "mocking",
         "flaky test"
       ],
-      "explanation": "Deciding what to hold still so a failure means something. Doubles make tests fast and deterministic and hide exactly the things that break in production: the real serialisation, the real schema, the real timeout. A flaky test is worse than a missing one because it teaches the team to ignore red, which is the only signal the suite has."
+      "explanation": "Deciding what to hold still so a failure means something. Doubles make tests fast and deterministic and hide exactly the things that break in production: the real serialisation, the real schema, the real timeout. A flaky test is worse than a missing one because it teaches the team to ignore red, which is the only signal the suite has.",
+      "example": "All tests pass because the database is faked, and the release fails because the real column was renamed. A test that fails one run in ten teaches the team to click 'rerun' and stop reading red. A few tests against a real database, and a zero-tolerance policy for flakes, keep failures meaningful.",
+      "hook": "Fakes are fast and blind to real breakage; a flaky test is worse than none.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Kinds of test",
+        "columns": [
+          "",
+          "Speed",
+          "Catches"
+        ],
+        "rows": [
+          [
+            "Unit, with doubles",
+            "Very fast",
+            "Logic mistakes"
+          ],
+          [
+            "Integration, real parts",
+            "Slower",
+            "Schema and wiring breaks"
+          ],
+          [
+            "End to end",
+            "Slowest",
+            "Whole-journey failures"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/devops/linux",
@@ -176,7 +411,9 @@
         "signals",
         "shell"
       ],
-      "explanation": "Processes, files and the conventions that let small programs compose. Exit codes are the interface: zero means success and everything else is a failure, which is what shell chaining, CI steps and orchestrators all read. Signals are the other half, and the difference between a graceful stop and a kill is whether the process was given a chance to answer one."
+      "explanation": "Processes, files and the conventions that let small programs compose. Exit codes are the interface: zero means success and everything else is a failure, which is what shell chaining, CI steps and orchestrators all read. Signals are the other half, and the difference between a graceful stop and a kill is whether the process was given a chance to answer one.",
+      "example": "A deploy script runs 'build && test && upload'. If the tests fail, their exit code is non-zero and the upload never runs. When a server is stopped for maintenance, it first receives SIGTERM and can finish its current requests; SIGKILL, sent if it ignores that, ends it mid-sentence.",
+      "hook": "Exit 0 means success; SIGTERM asks politely, SIGKILL does not ask."
     },
     {
       "id": "tech/devops/containers",
@@ -187,7 +424,45 @@
         "dockerfile",
         "image layers"
       ],
-      "explanation": "A process with its own view of the filesystem, network and process table, using kernel features rather than a virtual machine. It isolates dependencies and namespaces, not the kernel, which is why a container is cheap and why it is not a security boundary on its own. The image is layers, so ordering instructions from least to most frequently changed is what makes rebuilds fast."
+      "explanation": "A process with its own view of the filesystem, network and process table, using kernel features rather than a virtual machine. It isolates dependencies and namespaces, not the kernel, which is why a container is cheap and why it is not a security boundary on its own. The image is layers, so ordering instructions from least to most frequently changed is what makes rebuilds fast.",
+      "example": "A developer's app works on their laptop but fails on the server because of a different library version. Packaging it in a container brings the exact files along. Putting 'install dependencies' before 'copy my code' in the image means changing one line of code reuses the cached dependency layer and rebuilds in seconds.",
+      "hook": "A container isolates files and processes, not the kernel; order layers from stable to changing.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Image layers, least to most often changed",
+        "nodes": [
+          {
+            "id": "base",
+            "label": "Base image"
+          },
+          {
+            "id": "sys",
+            "label": "System packages"
+          },
+          {
+            "id": "deps",
+            "label": "App dependencies"
+          },
+          {
+            "id": "code",
+            "label": "Your code"
+          }
+        ],
+        "edges": [
+          {
+            "from": "base",
+            "to": "sys"
+          },
+          {
+            "from": "sys",
+            "to": "deps"
+          },
+          {
+            "from": "deps",
+            "to": "code"
+          }
+        ]
+      }
     },
     {
       "id": "tech/devops/ci",
@@ -197,7 +472,53 @@
         "ci pipeline",
         "build pipeline"
       ],
-      "explanation": "Running the same checks on every change, in a clean environment, so that green means something. Reproducibility is the property that matters: pinned dependencies, a fixed base image and no network reaching for a moving target. Building the artefact once and promoting the same bytes through environments is what makes staging evidence about production."
+      "explanation": "Running the same checks on every change, in a clean environment, so that green means something. Reproducibility is the property that matters: pinned dependencies, a fixed base image and no network reaching for a moving target. Building the artefact once and promoting the same bytes through environments is what makes staging evidence about production.",
+      "example": "A pull request passes CI on Monday and the same commit fails on Tuesday because a dependency released a new version overnight. Pinning versions makes green mean the same thing every day. Building the app once and moving that exact file from testing to production ensures you ship what you tested.",
+      "hook": "Pin everything, build once, promote the same bytes.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "A pipeline",
+        "nodes": [
+          {
+            "id": "push",
+            "label": "Push a change"
+          },
+          {
+            "id": "build",
+            "label": "Build once"
+          },
+          {
+            "id": "test",
+            "label": "Test"
+          },
+          {
+            "id": "stage",
+            "label": "Deploy to staging"
+          },
+          {
+            "id": "prod",
+            "label": "Promote the same build"
+          }
+        ],
+        "edges": [
+          {
+            "from": "push",
+            "to": "build"
+          },
+          {
+            "from": "build",
+            "to": "test"
+          },
+          {
+            "from": "test",
+            "to": "stage"
+          },
+          {
+            "from": "stage",
+            "to": "prod"
+          }
+        ]
+      }
     },
     {
       "id": "tech/devops/iac",
@@ -207,7 +528,9 @@
         "terraform",
         "drift"
       ],
-      "explanation": "Describing infrastructure as a file that can be reviewed, versioned and applied. Declarative beats scripted because the file states the desired end state and the tool works out the steps, which makes it safe to run twice. Drift, where reality no longer matches the file, is dangerous even when nothing is broken, because the next apply will either undo somebody's fix or fail in a way nobody expected."
+      "explanation": "Describing infrastructure as a file that can be reviewed, versioned and applied. Declarative beats scripted because the file states the desired end state and the tool works out the steps, which makes it safe to run twice. Drift, where reality no longer matches the file, is dangerous even when nothing is broken, because the next apply will either undo somebody's fix or fail in a way nobody expected.",
+      "example": "An engineer fixes a production outage by changing a firewall rule by hand in the cloud console. Weeks later someone applies the infrastructure file, which still has the old rule, and the outage returns. The file describes what should exist; the hand fix was drift, and it needed to go into the file.",
+      "hook": "Declare the end state in code; a hand change is drift waiting to be undone."
     },
     {
       "id": "tech/devops/monitoring",
@@ -217,7 +540,9 @@
         "on call",
         "symptom based alerting"
       ],
-      "explanation": "Knowing whether the thing is working, and being told when it is not. The bar for an alert is that a person must act now, so an alert nobody acts on is training people to ignore alerts. Alerting on symptoms, meaning what users experience, survives an architecture change; alerting on causes generates noise the moment a cause stops mattering."
+      "explanation": "Knowing whether the thing is working, and being told when it is not. The bar for an alert is that a person must act now, so an alert nobody acts on is training people to ignore alerts. Alerting on symptoms, meaning what users experience, survives an architecture change; alerting on causes generates noise the moment a cause stops mattering.",
+      "example": "A team gets forty alerts a night about CPU spikes that fix themselves, so they start muting the channel, and miss the one night checkout actually failed. Alerting on what users experience, like payment errors above 1% for five minutes, pages a person only when a person must act.",
+      "hook": "Alert on symptoms users feel, and only when someone must act now."
     },
     {
       "id": "tech/devops/deploy",
@@ -228,7 +553,53 @@
         "rolling deploy",
         "expand migrate contract"
       ],
-      "explanation": "Getting a change into production without an outage. Rolling replaces instances gradually and briefly runs two versions at once; blue-green keeps a whole second environment and switches, which makes rollback instant and costs double the capacity. Schema changes are the hard case: the database has to be compatible with both versions at once, which forces expand, migrate, contract."
+      "explanation": "Getting a change into production without an outage. Rolling replaces instances gradually and briefly runs two versions at once; blue-green keeps a whole second environment and switches, which makes rollback instant and costs double the capacity. Schema changes are the hard case: the database has to be compatible with both versions at once, which forces expand, migrate, contract.",
+      "example": "Renaming a database column in the same release as the code that uses it breaks the old servers still running during the rollout. The safe way takes three releases: add the new column, move the data and make code write both, then remove the old column once nothing reads it.",
+      "hook": "Rolling or blue-green for code; expand, migrate, contract for schemas.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Changing a schema without an outage",
+        "nodes": [
+          {
+            "id": "expand",
+            "label": "Expand: add new column"
+          },
+          {
+            "id": "both",
+            "label": "Code writes both"
+          },
+          {
+            "id": "migrate",
+            "label": "Backfill old rows"
+          },
+          {
+            "id": "switch",
+            "label": "Code reads new only"
+          },
+          {
+            "id": "contract",
+            "label": "Contract: drop old"
+          }
+        ],
+        "edges": [
+          {
+            "from": "expand",
+            "to": "both"
+          },
+          {
+            "from": "both",
+            "to": "migrate"
+          },
+          {
+            "from": "migrate",
+            "to": "switch"
+          },
+          {
+            "from": "switch",
+            "to": "contract"
+          }
+        ]
+      }
     },
     {
       "id": "tech/db/model",
@@ -239,7 +610,9 @@
         "schema design",
         "denormalisation"
       ],
-      "explanation": "Deciding what the tables are. Normalisation is the discipline of storing each fact once, which is what prevents two rows disagreeing after an update. Denormalising trades that for read speed and is defensible when the duplicated value is genuinely immutable, or when one writer owns it and can keep the copies in step."
+      "explanation": "Deciding what the tables are. Normalisation is the discipline of storing each fact once, which is what prevents two rows disagreeing after an update. Denormalising trades that for read speed and is defensible when the duplicated value is genuinely immutable, or when one writer owns it and can keep the copies in step.",
+      "example": "An online store copies the customer's address into every order row. A customer moves house and updates their profile, but half their old orders still point parcels to the old flat. Storing the address once and referring to it stays correct; copying it into each order is right only if the order should keep the address it shipped to.",
+      "hook": "Store each fact once; copy it only when the copy is meant never to change."
     },
     {
       "id": "tech/db/sql",
@@ -250,7 +623,9 @@
         "left join",
         "group by"
       ],
-      "explanation": "A declarative language: you say what you want and the planner decides how. The two things that surprise people are both about order. A WHERE on the right-hand table of a LEFT JOIN filters after the join and quietly turns it into an inner join, and HAVING filters after grouping while WHERE filters before, so they are not interchangeable."
+      "explanation": "A declarative language: you say what you want and the planner decides how. The two things that surprise people are both about order. A WHERE on the right-hand table of a LEFT JOIN filters after the join and quietly turns it into an inner join, and HAVING filters after grouping while WHERE filters before, so they are not interchangeable.",
+      "example": "A report of all customers with their orders from this month uses a LEFT JOIN, then adds 'WHERE orders.date >= this month'. Customers with no orders this month vanish, because their order columns are null and fail the WHERE. Moving that condition into the ON clause keeps every customer and shows empty orders.",
+      "hook": "WHERE filters before grouping, HAVING after; a WHERE on the right table undoes a LEFT JOIN."
     },
     {
       "id": "tech/db/indexing",
@@ -260,7 +635,9 @@
         "composite index",
         "query plan"
       ],
-      "explanation": "A separate ordered structure that lets the database find rows without reading the table. A composite index is sorted by the first column, then the second, which is why it serves a query on the leading column and not one on the second alone. Every index is a copy that must be updated on every write, so the cost is paid on writes and on disk."
+      "explanation": "A separate ordered structure that lets the database find rows without reading the table. A composite index is sorted by the first column, then the second, which is why it serves a query on the leading column and not one on the second alone. Every index is a copy that must be updated on every write, so the cost is paid on writes and on disk.",
+      "example": "A phone book sorted by surname then first name finds 'Sharma, Priya' instantly, and all Sharmas together, but is no help finding everyone named Priya. A composite index on (surname, first_name) works the same way. And every new entry must be slotted into the book in order, which is why each index slows writes.",
+      "hook": "A composite index serves its leading column first; every index costs on every write."
     },
     {
       "id": "tech/db/transactions",
@@ -271,7 +648,35 @@
         "read committed",
         "database deadlock"
       ],
-      "explanation": "A group of statements that succeed or fail together, with an isolation level deciding what concurrent transactions can see. The levels are a ladder of anomalies allowed rather than a quality setting: read committed still permits the same query to return different rows twice in one transaction. Deadlocks are almost always two transactions taking the same locks in different orders."
+      "explanation": "A group of statements that succeed or fail together, with an isolation level deciding what concurrent transactions can see. The levels are a ladder of anomalies allowed rather than a quality setting: read committed still permits the same query to return different rows twice in one transaction. Deadlocks are almost always two transactions taking the same locks in different orders.",
+      "example": "Two people book the last seat on a bus at the same moment. Both read 'one seat left', both write a booking, and the bus is oversold. A strict isolation level or a lock on the seat row makes one wait for the other. Two transfers that lock accounts A then B, and B then A, can wait for each other forever: a deadlock.",
+      "hook": "Isolation levels choose which anomalies you allow; take locks in the same order everywhere.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "What each isolation level still allows",
+        "columns": [
+          "",
+          "Non-repeatable read",
+          "Phantom rows"
+        ],
+        "rows": [
+          [
+            "Read committed",
+            "Allowed",
+            "Allowed"
+          ],
+          [
+            "Repeatable read",
+            "Prevented",
+            "May be allowed"
+          ],
+          [
+            "Serializable",
+            "Prevented",
+            "Prevented"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/db/nosql",
@@ -282,7 +687,35 @@
         "key value store",
         "mongodb"
       ],
-      "explanation": "Stores that give up some of the relational contract for something else. A document store buys a flexible shape and a whole-record read, and gives up joins and constraints, which means the application now owns the integrity the database used to enforce. A key-value store buys speed and predictable scaling, and gives up asking any question you did not design a key for."
+      "explanation": "Stores that give up some of the relational contract for something else. A document store buys a flexible shape and a whole-record read, and gives up joins and constraints, which means the application now owns the integrity the database used to enforce. A key-value store buys speed and predictable scaling, and gives up asking any question you did not design a key for.",
+      "example": "A shopping app keeps each user's cart as one document, read and written whole in one fast call. But asking 'which products are in the most carts' has no quick answer, because nothing was designed for that question. A key-value cache answers 'give me session 81f2' instantly and can answer nothing else.",
+      "hook": "You trade joins and constraints for shape or speed; the app now owns integrity.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Three kinds of store",
+        "columns": [
+          "",
+          "Gives",
+          "Gives up"
+        ],
+        "rows": [
+          [
+            "Relational",
+            "Joins, constraints, ad-hoc queries",
+            "Some scaling ease"
+          ],
+          [
+            "Document",
+            "Flexible whole records",
+            "Joins, enforced integrity"
+          ],
+          [
+            "Key-value",
+            "Very fast lookups",
+            "Any query not by key"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/cs/memory",
@@ -292,7 +725,35 @@
         "cache locality",
         "allocation"
       ],
-      "explanation": "Where values live and how long they last. The stack is a pointer that moves up and down with calls, so allocation is nearly free and lifetimes are tied to the frame; the heap can outlive a call and costs a real allocator. The other half is locality: memory arrives in cache lines, so laying data out in the order you will read it often beats a smarter algorithm."
+      "explanation": "Where values live and how long they last. The stack is a pointer that moves up and down with calls, so allocation is nearly free and lifetimes are tied to the frame; the heap can outlive a call and costs a real allocator. The other half is locality: memory arrives in cache lines, so laying data out in the order you will read it often beats a smarter algorithm.",
+      "example": "Reading a big table row by row in the order it is stored is much faster than jumping around it, even though the same number of cells are read. Memory arrives in cache lines of 64 bytes, and reading in order uses every byte fetched. A local variable lives on the stack and vanishes when the function returns; an object that must outlive it goes on the heap.",
+      "hook": "Stack: cheap, dies with the call. Heap: lives longer, costs more. Read memory in order.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Stack and heap",
+        "columns": [
+          "",
+          "Stack",
+          "Heap"
+        ],
+        "rows": [
+          [
+            "Allocation",
+            "Move a pointer",
+            "Ask an allocator"
+          ],
+          [
+            "Lifetime",
+            "Until the call returns",
+            "Until freed or collected"
+          ],
+          [
+            "Typical use",
+            "Local variables",
+            "Objects that outlive a call"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/cs/os",
@@ -302,7 +763,35 @@
         "thread",
         "context switch"
       ],
-      "explanation": "A process is an isolated address space; threads inside it share that space and have their own stacks. Sharing memory is why threads are fast to communicate and why they can corrupt each other. A context switch costs microseconds of bookkeeping and rather more in cache that no longer holds what the next thread wants."
+      "explanation": "A process is an isolated address space; threads inside it share that space and have their own stacks. Sharing memory is why threads are fast to communicate and why they can corrupt each other. A context switch costs microseconds of bookkeeping and rather more in cache that no longer holds what the next thread wants.",
+      "example": "A browser runs each tab as a separate process, so one crashing page does not take the others down. Inside one tab, several threads share memory, which makes them fast to cooperate and able to corrupt each other's data. Switching between many threads also wastes time refilling the processor's cache.",
+      "hook": "Processes are isolated; threads share memory, which is both their speed and their danger.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Processes and threads",
+        "columns": [
+          "",
+          "Process",
+          "Thread"
+        ],
+        "rows": [
+          [
+            "Memory",
+            "Its own",
+            "Shared with its process"
+          ],
+          [
+            "A crash affects",
+            "Itself",
+            "The whole process"
+          ],
+          [
+            "Communicating",
+            "Slower, explicit",
+            "Fast, needs locks"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/cs/networking",
@@ -313,7 +802,35 @@
         "tls",
         "handshake"
       ],
-      "explanation": "Getting bytes between machines that can lose them. TCP adds ordering, retransmission and flow control on top of a network that guarantees none of it, and the cost is a handshake and head-of-line blocking. UDP gives you the unreliability directly, which is the right trade when late data is worthless anyway."
+      "explanation": "Getting bytes between machines that can lose them. TCP adds ordering, retransmission and flow control on top of a network that guarantees none of it, and the cost is a handshake and head-of-line blocking. UDP gives you the unreliability directly, which is the right trade when late data is worthless anyway.",
+      "example": "Downloading a file uses TCP: every byte must arrive, in order, so lost pieces are resent. A live cricket stream or a video call uses UDP-based protocols, because a frame that arrives late is useless; it is better to skip it than to freeze while it is resent.",
+      "hook": "TCP: reliable and ordered, at a cost. UDP: fast and lossy, when late data is worthless.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "TCP and UDP",
+        "columns": [
+          "",
+          "TCP",
+          "UDP"
+        ],
+        "rows": [
+          [
+            "Delivery",
+            "Guaranteed, in order",
+            "Best effort"
+          ],
+          [
+            "Setup",
+            "Handshake first",
+            "None"
+          ],
+          [
+            "Good for",
+            "Files, web pages",
+            "Calls, live video, games"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/cs/encoding",
@@ -324,7 +841,9 @@
         "character encoding",
         "grapheme"
       ],
-      "explanation": "Text is bytes plus an agreement about what they mean, and Unicode makes that agreement layered: code points, encoded as bytes, rendered as grapheme clusters. Length is ambiguous because those three counts differ, and any code that assumes one byte is one character breaks on the first accented letter, then differently on the first emoji."
+      "explanation": "Text is bytes plus an agreement about what they mean, and Unicode makes that agreement layered: code points, encoded as bytes, rendered as grapheme clusters. Length is ambiguous because those three counts differ, and any code that assumes one byte is one character breaks on the first accented letter, then differently on the first emoji.",
+      "example": "A form that allows a 10-character name cuts 'Priyā' in half in one database and accepts it in another, because one counts bytes and the other counts characters, and ā takes two bytes in UTF-8. The same field may reject a single emoji that counts as two characters in JavaScript.",
+      "hook": "Text is bytes plus an agreement; decide which 'length' you mean."
     },
     {
       "id": "tech/cs/compilers",
@@ -335,7 +854,35 @@
         "undefined behaviour",
         "undefined behavior"
       ],
-      "explanation": "Turning source into something that runs, either ahead of time or while it runs. A JIT can see the actual types and hot paths of this particular execution, which is information no ahead-of-time compiler has; it pays for it with warm-up. Undefined behaviour is the other half of the bargain: the compiler assumes it cannot happen and optimises accordingly, which is why the symptom appears somewhere else entirely."
+      "explanation": "Turning source into something that runs, either ahead of time or while it runs. A JIT can see the actual types and hot paths of this particular execution, which is information no ahead-of-time compiler has; it pays for it with warm-up. Undefined behaviour is the other half of the bargain: the compiler assumes it cannot happen and optimises accordingly, which is why the symptom appears somewhere else entirely.",
+      "example": "A Java app runs slowly for its first minute and then speeds up: the JIT compiler watched which code ran most and compiled it for this machine and this data. In C, reading past the end of an array is undefined behaviour, and the compiler may assume it never happens, so the crash shows up in some unrelated function.",
+      "hook": "JIT: learns from the run, pays in warm-up. Undefined behaviour: the bug appears far from its cause.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two ways to compile",
+        "columns": [
+          "",
+          "Ahead of time",
+          "Just in time"
+        ],
+        "rows": [
+          [
+            "Compiles",
+            "Before running",
+            "While running"
+          ],
+          [
+            "Knows",
+            "Only the source",
+            "The actual hot paths and types"
+          ],
+          [
+            "Cost",
+            "Longer builds",
+            "Warm-up time"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/ml/data",
@@ -345,7 +892,53 @@
         "train test split",
         "leakage"
       ],
-      "explanation": "Everything downstream is decided here. Leakage is any information about the answer reaching the model that will not exist at prediction time, and it is usually accidental: a column derived from the target, a duplicate row across the split, or a scaler fitted before the split. It produces excellent offline numbers and a model that fails in production, which is the worst possible failure shape."
+      "explanation": "Everything downstream is decided here. Leakage is any information about the answer reaching the model that will not exist at prediction time, and it is usually accidental: a column derived from the target, a duplicate row across the split, or a scaler fitted before the split. It produces excellent offline numbers and a model that fails in production, which is the worst possible failure shape.",
+      "example": "A model predicting which loan applicants will default scores 99% in testing because one column, 'collections agency assigned', is only filled in after a default. At decision time that column is always empty, and the model is useless. Checking every feature for 'would I know this at prediction time?' prevents it.",
+      "hook": "If the model could not know it at prediction time, it must not see it in training.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "Common sources of leakage",
+        "nodes": [
+          {
+            "id": "leak",
+            "label": "Leakage"
+          },
+          {
+            "id": "target",
+            "label": "Column derived from target"
+          },
+          {
+            "id": "dupes",
+            "label": "Duplicates across the split"
+          },
+          {
+            "id": "prep",
+            "label": "Preprocessing before split"
+          },
+          {
+            "id": "future",
+            "label": "Future data in the past"
+          }
+        ],
+        "edges": [
+          {
+            "from": "leak",
+            "to": "target"
+          },
+          {
+            "from": "leak",
+            "to": "dupes"
+          },
+          {
+            "from": "leak",
+            "to": "prep"
+          },
+          {
+            "from": "leak",
+            "to": "future"
+          }
+        ]
+      }
     },
     {
       "id": "tech/ml/fitting",
@@ -356,7 +949,35 @@
         "bias variance",
         "generalisation"
       ],
-      "explanation": "Learning the pattern rather than the sample. A model too simple to represent the relationship is biased and wrong the same way everywhere; one flexible enough to fit the noise has variance and is wrong differently on every sample. The learning curve tells them apart: both errors high and converged is underfitting, a large gap between train and validation is overfitting."
+      "explanation": "Learning the pattern rather than the sample. A model too simple to represent the relationship is biased and wrong the same way everywhere; one flexible enough to fit the noise has variance and is wrong differently on every sample. The learning curve tells them apart: both errors high and converged is underfitting, a large gap between train and validation is overfitting.",
+      "example": "A student who memorises last year's answer key scores full marks on those questions and fails the real exam: overfitting. One who learns only 'the answer is usually C' does equally badly on both: underfitting. The gap between practice and exam score tells you which problem you have.",
+      "hook": "Both errors high: underfit. Big train-validation gap: overfit.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Reading the learning curve",
+        "columns": [
+          "",
+          "Training error",
+          "Validation error"
+        ],
+        "rows": [
+          [
+            "Underfitting",
+            "High",
+            "High, close to training"
+          ],
+          [
+            "Good fit",
+            "Low",
+            "Low, close to training"
+          ],
+          [
+            "Overfitting",
+            "Very low",
+            "Much higher"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/ml/evaluation",
@@ -367,7 +988,30 @@
         "f1",
         "confusion matrix"
       ],
-      "explanation": "Choosing a number that means what you want. Accuracy is misleading whenever the classes are unbalanced, because predicting the majority every time scores well and is useless. Precision and recall separate the two ways of being wrong, and which you care about is a product decision. Cross-validation is about the reliability of the estimate rather than the model."
+      "explanation": "Choosing a number that means what you want. Accuracy is misleading whenever the classes are unbalanced, because predicting the majority every time scores well and is useless. Precision and recall separate the two ways of being wrong, and which you care about is a product decision. Cross-validation is about the reliability of the estimate rather than the model.",
+      "example": "A fraud detector that says 'not fraud' for every transaction is 99.9% accurate when fraud is rare, and catches nothing. Recall asks how many real frauds it caught; precision asks how many of its alarms were real. A hospital screening test wants high recall; a spam filter that hides email wants high precision.",
+      "hook": "Accuracy lies on imbalanced data; choose between precision and recall on purpose.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two ways to be wrong",
+        "columns": [
+          "",
+          "Question",
+          "Hurt by"
+        ],
+        "rows": [
+          [
+            "Precision",
+            "Of my alarms, how many were right?",
+            "False alarms"
+          ],
+          [
+            "Recall",
+            "Of the real cases, how many did I find?",
+            "Misses"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/ml/regularisation",
@@ -379,7 +1023,9 @@
         "early stopping",
         "dropout"
       ],
-      "explanation": "Deliberately limiting a model so it cannot fit the noise. L2 shrinks all weights towards zero and keeps them; L1 can drive them exactly to zero, which makes it a feature selector as well. Early stopping is the same idea applied to time: stop while the model still generalises, before it starts memorising."
+      "explanation": "Deliberately limiting a model so it cannot fit the noise. L2 shrinks all weights towards zero and keeps them; L1 can drive them exactly to zero, which makes it a feature selector as well. Early stopping is the same idea applied to time: stop while the model still generalises, before it starts memorising.",
+      "example": "A model predicting flat rents from 200 features fits the training listings perfectly and guesses wildly on new ones. L1 regularisation drives most feature weights to exactly zero, leaving area, location and floor as what matters. Stopping training when validation error starts rising does the same job over time.",
+      "hook": "Limit the model so it cannot fit noise: L2 shrinks, L1 zeroes, early stopping halts."
     },
     {
       "id": "tech/ml/deployment",
@@ -389,7 +1035,9 @@
         "model drift",
         "mlops"
       ],
-      "explanation": "A model in production is a system, not a file. Training-serving skew is the gap between how a feature was computed offline and how it is computed live, and it is the most common cause of a model that scored well and performs badly. Even with the code frozen, the world moves under it, which is why monitoring inputs matters as much as monitoring outputs."
+      "explanation": "A model in production is a system, not a file. Training-serving skew is the gap between how a feature was computed offline and how it is computed live, and it is the most common cause of a model that scored well and performs badly. Even with the code frozen, the world moves under it, which is why monitoring inputs matters as much as monitoring outputs.",
+      "example": "A recommendation model computed 'hours since last purchase' offline in UTC, while the live service computed it in IST. Nobody changed the model, yet its predictions shifted by five and a half hours' worth. Months later, shoppers' habits change during a festival season, and a model that was right in March drifts by October.",
+      "hook": "Compute features the same way online and offline, and watch the inputs, not just the outputs."
     },
     {
       "id": "tech/sec/threat",
@@ -399,7 +1047,45 @@
         "threat modelling",
         "attack surface"
       ],
-      "explanation": "Asking who would attack this, what they want, and what they can reach. It is a design activity rather than a checklist, and its output is a short list of things worth defending against. Not having been breached is not evidence of anything, because most breaches are found long after they happen and some are never found at all."
+      "explanation": "Asking who would attack this, what they want, and what they can reach. It is a design activity rather than a checklist, and its output is a short list of things worth defending against. Not having been breached is not evidence of anything, because most breaches are found long after they happen and some are never found at all.",
+      "example": "Securing a college attendance app starts with who would attack it: students wanting to mark themselves present, not foreign spies. What do they want? Fake attendance. What can they reach? The app's API. That short list points to one real defence, server-side checks on location or timing, instead of a hundred generic ones.",
+      "hook": "Who attacks, what they want, what they can reach: defend that short list.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "A quick threat model",
+        "nodes": [
+          {
+            "id": "who",
+            "label": "Who would attack?"
+          },
+          {
+            "id": "want",
+            "label": "What do they want?"
+          },
+          {
+            "id": "reach",
+            "label": "What can they reach?"
+          },
+          {
+            "id": "defend",
+            "label": "Defend the likely paths"
+          }
+        ],
+        "edges": [
+          {
+            "from": "who",
+            "to": "want"
+          },
+          {
+            "from": "want",
+            "to": "reach"
+          },
+          {
+            "from": "reach",
+            "to": "defend"
+          }
+        ]
+      }
     },
     {
       "id": "tech/sec/injection",
@@ -410,7 +1096,9 @@
         "parameterised query",
         "cross site scripting"
       ],
-      "explanation": "Data being read as instructions. It is prevented by keeping the two apart, which for SQL means parameterised queries and never string concatenation. Escaping is a second-best defence because the correct escape depends on where the value lands: HTML, an attribute, a URL and JavaScript all have different rules, and the wrong one is no defence."
+      "explanation": "Data being read as instructions. It is prevented by keeping the two apart, which for SQL means parameterised queries and never string concatenation. Escaping is a second-best defence because the correct escape depends on where the value lands: HTML, an attribute, a URL and JavaScript all have different rules, and the wrong one is no defence.",
+      "example": "A login query built as \"SELECT ... WHERE name = '\" + name + \"'\" lets someone type ' OR '1'='1 as their name and log in as anyone. A parameterised query sends the name as data, never as SQL, so that text is just a strange name. Escaping for HTML would not have helped, because SQL has different rules.",
+      "hook": "Keep data and instructions apart: parameters, never string-building."
     },
     {
       "id": "tech/sec/authz",
@@ -422,7 +1110,9 @@
         "idor",
         "rbac"
       ],
-      "explanation": "Checking that this user may do this thing to this object. The check that gets missed is the object-level one: the endpoint verifies you are logged in and not that the record belongs to you, which is why changing an id in a URL is the first thing anyone tries. Hiding a control in the UI is not access control, because the request can be made without the UI."
+      "explanation": "Checking that this user may do this thing to this object. The check that gets missed is the object-level one: the endpoint verifies you are logged in and not that the record belongs to you, which is why changing an id in a URL is the first thing anyone tries. Hiding a control in the UI is not access control, because the request can be made without the UI.",
+      "example": "An online report card shows /report/1042 for your child. Changing it to /report/1043 shows another child's marks, because the server only checked that you were logged in, not that 1043 was yours. Hiding the link does not help; anyone can type the address. The server must check ownership of each record.",
+      "hook": "Check that this user may touch this object, on the server, every time."
     },
     {
       "id": "tech/sec/secrets",
@@ -434,7 +1124,35 @@
         "salt",
         "secrets management"
       ],
-      "explanation": "Storing things that must stay secret, and the fact that password hashing is not general-purpose hashing. SHA-256 is fast, which is exactly wrong here: bcrypt and argon2 are deliberately slow and memory-hard so that guessing at scale costs real money. A salt makes each hash unique so one precomputed table cannot break every account at once."
+      "explanation": "Storing things that must stay secret, and the fact that password hashing is not general-purpose hashing. SHA-256 is fast, which is exactly wrong here: bcrypt and argon2 are deliberately slow and memory-hard so that guessing at scale costs real money. A salt makes each hash unique so one precomputed table cannot break every account at once.",
+      "example": "A leaked database stores passwords hashed with SHA-256. An attacker's graphics card tries billions of guesses a second and cracks most of them in hours. Hashed with bcrypt or argon2, each guess takes a noticeable fraction of a second, and a unique salt per user means one precomputed table cannot crack them all.",
+      "hook": "Passwords need slow, salted hashes like argon2 or bcrypt, never a fast hash.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Hashing a password",
+        "columns": [
+          "",
+          "Fast hash (SHA-256)",
+          "Password hash (argon2)"
+        ],
+        "rows": [
+          [
+            "Speed",
+            "Billions per second",
+            "Deliberately slow"
+          ],
+          [
+            "Memory",
+            "Tiny",
+            "Deliberately large"
+          ],
+          [
+            "Mass guessing",
+            "Cheap",
+            "Expensive"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/sec/supply",
@@ -445,7 +1163,9 @@
         "transitive dependency",
         "dependency confusion"
       ],
-      "explanation": "Your code is a small fraction of what you ship. A lockfile pins the exact versions and hashes so that the build is the same tomorrow and so that a republished package cannot change under you. Transitive dependencies are the dangerous ones because nobody chose them, nobody reads them, and they run with the same permissions as everything else."
+      "explanation": "Your code is a small fraction of what you ship. A lockfile pins the exact versions and hashes so that the build is the same tomorrow and so that a republished package cannot change under you. Transitive dependencies are the dangerous ones because nobody chose them, nobody reads them, and they run with the same permissions as everything else.",
+      "example": "A project uses one small date library, which itself pulls in twelve other packages nobody on the team has heard of. One of those is taken over and republished with code that steals environment variables. A lockfile with exact versions and hashes means the build keeps using the known-good copy instead of the new one.",
+      "hook": "Pin versions and hashes; the dependencies nobody chose are the ones to worry about."
     },
     {
       "id": "tech/git/model",
@@ -455,7 +1175,45 @@
         "commit",
         "git branch"
       ],
-      "explanation": "Git stores snapshots, addressed by the hash of their contents. A commit is a snapshot of the whole tree plus its parents and a message; a branch is a file containing one commit id, which is why creating and deleting branches is instant. Almost every confusing Git behaviour makes sense once you know that moving a branch is writing forty bytes."
+      "explanation": "Git stores snapshots, addressed by the hash of their contents. A commit is a snapshot of the whole tree plus its parents and a message; a branch is a file containing one commit id, which is why creating and deleting branches is instant. Almost every confusing Git behaviour makes sense once you know that moving a branch is writing forty bytes.",
+      "example": "Creating a branch called 'experiment' in a large project takes no time at all, because Git writes one small file containing a single commit ID. Each commit is a snapshot of every file plus a pointer to its parent. Moving a branch is changing that one pointer, which is why a reset can feel instant and alarming.",
+      "hook": "Commits are snapshots named by hashes; a branch is a pointer to one commit.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "What Git stores",
+        "nodes": [
+          {
+            "id": "branch",
+            "label": "Branch: a name"
+          },
+          {
+            "id": "commit",
+            "label": "Commit: message, parents"
+          },
+          {
+            "id": "tree",
+            "label": "Tree: a folder snapshot"
+          },
+          {
+            "id": "blob",
+            "label": "Blob: file contents"
+          }
+        ],
+        "edges": [
+          {
+            "from": "branch",
+            "to": "commit"
+          },
+          {
+            "from": "commit",
+            "to": "tree"
+          },
+          {
+            "from": "tree",
+            "to": "blob"
+          }
+        ]
+      }
     },
     {
       "id": "tech/git/history",
@@ -466,7 +1224,35 @@
         "force push",
         "interactive rebase"
       ],
-      "explanation": "History is data and can be rewritten. Merge records that two lines came together and keeps both; rebase replays your commits onto a new base and produces new commits with new ids. That is the whole danger of force-pushing a shared branch: everyone else's copy now refers to commits that are no longer on it."
+      "explanation": "History is data and can be rewritten. Merge records that two lines came together and keeps both; rebase replays your commits onto a new base and produces new commits with new ids. That is the whole danger of force-pushing a shared branch: everyone else's copy now refers to commits that are no longer on it.",
+      "example": "You rebase your feature branch onto the latest main and force-push it. Your teammate, who had pulled your branch yesterday, now has commits that no longer exist on the server, and their next pull is a tangle. Merge keeps both histories and never rewrites; rebase is safe on branches nobody else uses.",
+      "hook": "Rebase rewrites commits; never force-push a branch others have pulled.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Merge and rebase",
+        "columns": [
+          "",
+          "Merge",
+          "Rebase"
+        ],
+        "rows": [
+          [
+            "History",
+            "Kept, with a merge commit",
+            "Rewritten as a straight line"
+          ],
+          [
+            "Commit IDs",
+            "Unchanged",
+            "New IDs"
+          ],
+          [
+            "Safe on shared branches",
+            "Yes",
+            "No"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/git/recovery",
@@ -476,7 +1262,35 @@
         "git reset",
         "recover lost commit"
       ],
-      "explanation": "Almost nothing committed is ever really lost. The reflog records every position a branch has held locally, including ones no longer reachable from any branch, which is what recovers a bad reset or a deleted branch. The three resets differ only in how far they undo: the branch pointer, the index, and the working tree."
+      "explanation": "Almost nothing committed is ever really lost. The reflog records every position a branch has held locally, including ones no longer reachable from any branch, which is what recovers a bad reset or a deleted branch. The three resets differ only in how far they undo: the branch pointer, the index, and the working tree.",
+      "example": "A student runs 'git reset --hard' and loses a day of commits. 'git reflog' lists every position the branch has been at, including an hour ago, and resetting to that entry brings everything back. A soft reset only moves the branch; mixed also clears the staging area; hard also overwrites the files.",
+      "hook": "Committed work is almost never lost: check the reflog.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "The three resets",
+        "columns": [
+          "",
+          "Moves the branch",
+          "Also resets"
+        ],
+        "rows": [
+          [
+            "--soft",
+            "Yes",
+            "Nothing else"
+          ],
+          [
+            "--mixed (default)",
+            "Yes",
+            "The staging area"
+          ],
+          [
+            "--hard",
+            "Yes",
+            "Staging area and files"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/git/collab",
@@ -486,7 +1300,9 @@
         "code review",
         "pull request"
       ],
-      "explanation": "The parts of Git that are about other people. A commit message's first line is read in a list of a hundred, so it should say what changed and why in a clause. Reviewing the diff rather than the final state is what lets a reviewer see the decision being made, which is the only part they can usefully disagree with."
+      "explanation": "The parts of Git that are about other people. A commit message's first line is read in a list of a hundred, so it should say what changed and why in a clause. Reviewing the diff rather than the final state is what lets a reviewer see the decision being made, which is the only part they can usefully disagree with.",
+      "example": "Scrolling a history of a hundred commits, 'fix' tells you nothing, while 'Stop double-charging when payment is retried' tells you what changed and why. A reviewer who reads the diff sees the decision, such as switching a retry to be idempotent, and can question it; reading the final file alone hides that choice.",
+      "hook": "First line: what changed and why, in one clause. Review the diff, not the result."
     },
     {
       "id": "tech/pm/problem",
@@ -495,7 +1311,9 @@
         "problem statement",
         "problem framing"
       ],
-      "explanation": "A request stated as a solution has already thrown away the information you need: what the person was trying to do, and why the current way fails. Restating it as a problem gives you back the range of possible answers. A problem statement is testable when you can say what would change, for whom, and how you would notice."
+      "explanation": "A request stated as a solution has already thrown away the information you need: what the person was trying to do, and why the current way fails. Restating it as a problem gives you back the range of possible answers. A problem statement is testable when you can say what would change, for whom, and how you would notice.",
+      "example": "A shop owner asks for 'a WhatsApp button on the website'. Asking why reveals the real problem: customers abandon checkout because they cannot ask whether an item fits. The button is one answer; a size chart or live chat might serve better. The problem is testable: fewer abandoned carts on clothing, measured weekly.",
+      "hook": "Turn the requested solution back into the problem: what, for whom, and how you would notice."
     },
     {
       "id": "tech/pm/discovery",
@@ -505,7 +1323,35 @@
         "user interview",
         "customer interview"
       ],
-      "explanation": "Finding out what is actually true, before building. Asking whether somebody would use a thing gets you a prediction about a hypothetical, which people are bad at and polite about; asking what they did last time it happened gets you evidence. Patterns become real when they repeat across people who do not know each other, which is usually sooner than people expect and later than one interview."
+      "explanation": "Finding out what is actually true, before building. Asking whether somebody would use a thing gets you a prediction about a hypothetical, which people are bad at and polite about; asking what they did last time it happened gets you evidence. Patterns become real when they repeat across people who do not know each other, which is usually sooner than people expect and later than one interview.",
+      "example": "Asked 'would you use an app to track your study hours?', most students say yes. Asked 'what did you do last time you lost track of study time?', most say they did nothing. The first answer is politeness about a hypothetical; the second is evidence about behaviour.",
+      "hook": "Ask what they did last time, not what they would do.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two kinds of interview question",
+        "columns": [
+          "",
+          "Would you...?",
+          "Last time, what did you...?"
+        ],
+        "rows": [
+          [
+            "Gets",
+            "A prediction",
+            "A fact"
+          ],
+          [
+            "People are",
+            "Optimistic and polite",
+            "Specific"
+          ],
+          [
+            "Useful as evidence",
+            "Rarely",
+            "Yes"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/pm/prioritise",
@@ -516,7 +1362,9 @@
         "rice",
         "roadmap"
       ],
-      "explanation": "Deciding what not to do. A scoring framework does not produce the answer; it makes the assumptions explicit so that a disagreement is about a number rather than about taste. The hard half of a roadmap is the list of things deliberately declined, because without it every priority is provisional and everything stays half-started."
+      "explanation": "Deciding what not to do. A scoring framework does not produce the answer; it makes the assumptions explicit so that a disagreement is about a number rather than about taste. The hard half of a roadmap is the list of things deliberately declined, because without it every priority is provisional and everything stays half-started.",
+      "example": "A team scores features by reach, impact, confidence and effort. The score does not decide for them, but when two people disagree it shows that one thinks a feature reaches 10,000 users and the other 500, which can be checked. The roadmap also lists what they will not build this quarter, so no half-built work lingers.",
+      "hook": "A framework makes assumptions arguable; the 'not doing' list is half the roadmap."
     },
     {
       "id": "tech/pm/metrics",
@@ -526,7 +1374,9 @@
         "primary metric",
         "counter metric"
       ],
-      "explanation": "A number that changes a decision. A good primary metric moves when you do something good, resists being gamed, and is close enough to the work to give feedback this month. A counter-metric exists because every metric can be improved destructively, and naming the thing you refuse to sacrifice is what stops that."
+      "explanation": "A number that changes a decision. A good primary metric moves when you do something good, resists being gamed, and is close enough to the work to give feedback this month. A counter-metric exists because every metric can be improved destructively, and naming the thing you refuse to sacrifice is what stops that.",
+      "example": "A food app decides to grow orders per user. A team could spam notifications and raise orders briefly while users uninstall. Naming uninstalls as a counter-metric, a number not allowed to worsen, stops that. The main metric also needs to move within weeks, or it cannot guide this month's work.",
+      "hook": "A metric that changes a decision, and a counter-metric that stops you gaming it."
     },
     {
       "id": "tech/pm/experiments",
@@ -536,7 +1386,9 @@
         "a/b test",
         "statistical significance"
       ],
-      "explanation": "Comparing two versions on a live audience, honestly. The sample size has to be decided in advance because stopping when the result looks good turns randomness into a finding. A non-significant result is not evidence that nothing happened; it usually means the effect, if there is one, is smaller than this test could see."
+      "explanation": "Comparing two versions on a live audience, honestly. The sample size has to be decided in advance because stopping when the result looks good turns randomness into a finding. A non-significant result is not evidence that nothing happened; it usually means the effect, if there is one, is smaller than this test could see.",
+      "example": "An A/B test on a new checkout button is checked every morning and stopped the first day the new version looks 3% better. That 'win' is often luck, and checking daily multiplies the chances of catching some. Fixing the sample size in advance, and running until it is reached, keeps the result honest.",
+      "hook": "Decide the sample size first; peeking and stopping early manufactures wins."
     },
     {
       "id": "tech/data/questions",
@@ -545,7 +1397,53 @@
         "defining the question",
         "denominator"
       ],
-      "explanation": "Deciding what is being asked before writing any SQL. That means the population, the time window, and what a single row of the answer would represent. The denominator is usually harder than the numerator and is where most disagreements about a number turn out to live: two people counting different people will never reconcile their percentages."
+      "explanation": "Deciding what is being asked before writing any SQL. That means the population, the time window, and what a single row of the answer would represent. The denominator is usually harder than the numerator and is where most disagreements about a number turn out to live: two people counting different people will never reconcile their percentages.",
+      "example": "'What is our repeat purchase rate?' gets two answers: 40% and 25%. One analyst divided repeat buyers by all buyers this year; the other divided by everyone who signed up. The population and the denominator were never agreed. Writing 'one row is one customer who bought in 2025' first ends the argument.",
+      "hook": "Before SQL: which population, which time window, what one row means.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Framing a data question",
+        "nodes": [
+          {
+            "id": "pop",
+            "label": "Who: the population"
+          },
+          {
+            "id": "window",
+            "label": "When: the time window"
+          },
+          {
+            "id": "row",
+            "label": "What one row means"
+          },
+          {
+            "id": "denom",
+            "label": "The denominator"
+          },
+          {
+            "id": "sql",
+            "label": "Then write the query"
+          }
+        ],
+        "edges": [
+          {
+            "from": "pop",
+            "to": "window"
+          },
+          {
+            "from": "window",
+            "to": "row"
+          },
+          {
+            "from": "row",
+            "to": "denom"
+          },
+          {
+            "from": "denom",
+            "to": "sql"
+          }
+        ]
+      }
     },
     {
       "id": "tech/data/cleaning",
@@ -555,7 +1453,9 @@
         "missing data",
         "duplicates"
       ],
-      "explanation": "Every cleaning step is a decision that changes the answer. Dropping rows with nulls silently changes the population, and if the missingness is related to the thing being measured it biases the result rather than tidying it. A duplicate row is usually a join fanning out or a pipeline running twice, and deduplicating without finding out which hides the real problem."
+      "explanation": "Every cleaning step is a decision that changes the answer. Dropping rows with nulls silently changes the population, and if the missingness is related to the thing being measured it biases the result rather than tidying it. A duplicate row is usually a join fanning out or a pipeline running twice, and deduplicating without finding out which hides the real problem.",
+      "example": "A survey on stress has many empty answers for 'hours worked'. Dropping those rows looks tidy, but people working the longest hours were the ones too busy to answer, so the remaining data understates stress. A table with each order appearing twice is usually a join that multiplied rows; deleting duplicates hides the broken join.",
+      "hook": "Every cleaning step changes the answer; find out why rows are missing or doubled first."
     },
     {
       "id": "tech/data/stats",
@@ -565,7 +1465,9 @@
         "correlation",
         "percentiles"
       ],
-      "explanation": "Describing data without overstating it. The mean is misleading for skewed distributions and for anything with a long tail, which is most human behaviour, so a median and a couple of percentiles usually say more. Correlation says two things move together and nothing about direction, cause or a third thing driving both."
+      "explanation": "Describing data without overstating it. The mean is misleading for skewed distributions and for anything with a long tail, which is most human behaviour, so a median and a couple of percentiles usually say more. Correlation says two things move together and nothing about direction, cause or a third thing driving both.",
+      "example": "Ten employees earn 30,000 a month and the founder earns 30 lakh. The average salary is about 3 lakh, which describes nobody. The median, 30,000, describes almost everyone. Ice cream sales and drowning deaths rise together, not because one causes the other, but because both rise in summer.",
+      "hook": "Use medians and percentiles for skewed data; correlation says nothing about cause."
     },
     {
       "id": "tech/data/viz",
@@ -575,7 +1477,35 @@
         "charts",
         "visualization"
       ],
-      "explanation": "A chart is an argument, and the encoding decides what it argues. Bar length is read as magnitude, so a truncated axis on a bar chart exaggerates a difference; a line chart of a trend has no such obligation. The first question to ask of your own chart is what somebody would conclude from it in three seconds, because that is what they will do."
+      "explanation": "A chart is an argument, and the encoding decides what it argues. Bar length is read as magnitude, so a truncated axis on a bar chart exaggerates a difference; a line chart of a trend has no such obligation. The first question to ask of your own chart is what somebody would conclude from it in three seconds, because that is what they will do.",
+      "example": "A bar chart shows two phones' battery life as 20 and 22 hours, with the axis starting at 19, so one bar looks three times taller. Readers conclude it is three times better. Bars must start at zero because length is read as amount; a line chart of a trend over time can zoom in without lying.",
+      "hook": "Bars start at zero; ask what someone concludes in three seconds.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Choosing a chart",
+        "columns": [
+          "",
+          "Shows",
+          "Axis must start at zero?"
+        ],
+        "rows": [
+          [
+            "Bar",
+            "Comparing amounts",
+            "Yes"
+          ],
+          [
+            "Line",
+            "Change over time",
+            "No"
+          ],
+          [
+            "Scatter",
+            "Relationship of two values",
+            "No"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/data/cohorts",
@@ -584,7 +1514,35 @@
         "cohort analysis",
         "survivorship bias"
       ],
-      "explanation": "Grouping people by when they arrived, and watching each group over time. A total mixes new and old users and hides both: a product getting worse while growing looks flat. Survivorship bias is the same problem inside a table, where the rows still present are the ones that did not leave, so any average over them describes the survivors and nobody else."
+      "explanation": "Grouping people by when they arrived, and watching each group over time. A total mixes new and old users and hides both: a product getting worse while growing looks flat. Survivorship bias is the same problem inside a table, where the rows still present are the ones that did not leave, so any average over them describes the survivors and nobody else.",
+      "example": "An app's total active users stay flat all year, so it looks stable. Splitting users by the month they joined shows each new group leaving faster than the last, hidden by strong marketing bringing in more new users. Averaging only users still active describes the survivors, not the people the product is losing.",
+      "hook": "Group by when they arrived; totals and survivor averages hide who left.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "A retention table, % still active",
+        "columns": [
+          "Joined",
+          "After 1 month",
+          "After 3 months"
+        ],
+        "rows": [
+          [
+            "January",
+            "60%",
+            "40%"
+          ],
+          [
+            "February",
+            "55%",
+            "32%"
+          ],
+          [
+            "March",
+            "48%",
+            "25%"
+          ]
+        ]
+      }
     }
   ],
   "edges": [

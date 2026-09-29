@@ -11,7 +11,9 @@
         "potential difference",
         "charge"
       ],
-      "explanation": "Current is charge moving past a point each second; voltage is the energy each unit of charge gains or loses between two points. Voltage is always between two places, never at one, which is why a node has no voltage until you name what you are measuring it against - and why most first measurements are wrong in the same way, with a probe returned to the wrong ground."
+      "explanation": "Current is charge moving past a point each second; voltage is the energy each unit of charge gains or loses between two points. Voltage is always between two places, never at one, which is why a node has no voltage until you name what you are measuring it against - and why most first measurements are wrong in the same way, with a probe returned to the wrong ground.",
+      "example": "Think of a water tank on a roof. The height of the water above the tap is like voltage, the push; how many litres flow out each second is like current. Asking 'how high is the water' only makes sense once you say measured from where: the tap, the ground, the floor below. Voltage is the same, always between two points.",
+      "hook": "Current is flow; voltage is push, and push is always measured between two points."
     },
     {
       "id": "ee/circuits/ohm",
@@ -22,7 +24,9 @@
         "resistor",
         "conductance"
       ],
-      "explanation": "For a resistor, current is proportional to the voltage across it and the constant of proportionality is resistance. It is less a law of nature than a description of one component that happens to be linear: diodes, transistors and filament lamps are not, and treating any of them as a resistor is where the first wrong answer usually comes from."
+      "explanation": "For a resistor, current is proportional to the voltage across it and the constant of proportionality is resistance. It is less a law of nature than a description of one component that happens to be linear: diodes, transistors and filament lamps are not, and treating any of them as a resistor is where the first wrong answer usually comes from.",
+      "example": "A 6-volt battery across a 3-ohm resistor pushes 2 amps; double the voltage and the current doubles. A bulb's filament does not follow that line: its resistance rises as it heats, so the cold bulb draws a surge at switch-on. Ohm's law describes resistors, not everything with two wires.",
+      "hook": "V = I × R, for resistors. Diodes, bulbs and transistors do not play along."
     },
     {
       "id": "ee/circuits/kirchhoff",
@@ -33,7 +37,35 @@
         "node analysis",
         "mesh analysis"
       ],
-      "explanation": "Current into a node equals current out of it, and voltages around any closed loop sum to zero. These are conservation of charge and of energy in circuit clothing, and between them they are enough to solve any network by hand; node-voltage and mesh-current methods are just two disciplined ways of writing them down without repeating yourself."
+      "explanation": "Current into a node equals current out of it, and voltages around any closed loop sum to zero. These are conservation of charge and of energy in circuit clothing, and between them they are enough to solve any network by hand; node-voltage and mesh-current methods are just two disciplined ways of writing them down without repeating yourself.",
+      "example": "At a road junction, every car that enters must leave by some road: that is the current law. Walk round a hill and return to your door, and every climb is matched by descents: that is the voltage law. Together, written for every node and loop, they solve any circuit of resistors and sources.",
+      "hook": "What flows into a node flows out; the ups and downs round any loop add to zero.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Kirchhoff's two laws",
+        "columns": [
+          "",
+          "Current law",
+          "Voltage law"
+        ],
+        "rows": [
+          [
+            "Applies to",
+            "A node",
+            "A closed loop"
+          ],
+          [
+            "States",
+            "In = out",
+            "Sum of voltages = 0"
+          ],
+          [
+            "Conserves",
+            "Charge",
+            "Energy"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/circuits/thevenin",
@@ -44,7 +76,9 @@
         "source transformation",
         "output impedance"
       ],
-      "explanation": "Everything a linear two-terminal network can do to whatever you attach to it is reproducible by one source and one resistance. The consequence is practical rather than theoretical: half a schematic collapses into two numbers before you analyse the half you care about, and it is why a datasheet quotes an output impedance instead of printing the circuit."
+      "explanation": "Everything a linear two-terminal network can do to whatever you attach to it is reproducible by one source and one resistance. The consequence is practical rather than theoretical: half a schematic collapses into two numbers before you analyse the half you care about, and it is why a datasheet quotes an output impedance instead of printing the circuit.",
+      "example": "A phone charger's label says 5 V, 2 A. From the phone's side, the whole charger, with its transformer and chips, behaves like a 5-volt source with a small resistance inside it: the voltage sags a little as the phone draws more. Two numbers describe the box completely for anyone plugging into it.",
+      "hook": "Any linear box seen from two terminals is one source plus one resistor."
     },
     {
       "id": "ee/circuits/power",
@@ -55,7 +89,9 @@
         "dissipation",
         "joule heating"
       ],
-      "explanation": "Power is voltage times current, and in a resistor all of it becomes heat. Nearly every hard limit in electronics is a thermal limit wearing a different name - the current rating of a track, the package of a regulator, the size of a heatsink - so a power figure is usually the first sanity check a design should survive."
+      "explanation": "Power is voltage times current, and in a resistor all of it becomes heat. Nearly every hard limit in electronics is a thermal limit wearing a different name - the current rating of a track, the package of a regulator, the size of a heatsink - so a power figure is usually the first sanity check a design should survive.",
+      "example": "An electric iron is mostly a resistor built to get hot: 230 volts and about 4 amps gives around 1,000 watts, all turned into heat. The thin wire of a cheap extension cord carrying the same current also warms, just less. When a plug feels hot, too much power is being lost where nobody meant it.",
+      "hook": "P = V × I; in a resistor it all becomes heat, and most ratings are heat limits."
     },
     {
       "id": "ee/circuits/capacitance",
@@ -66,7 +102,40 @@
         "charge storage",
         "displacement current"
       ],
-      "explanation": "A capacitor stores charge, and the current through it is proportional to how fast the voltage across it is changing. That one relationship explains every use it is put to: it passes fast changes and blocks steady ones, it opposes sudden steps in voltage, and at a high enough frequency it stops being a component and becomes a wire."
+      "explanation": "A capacitor stores charge, and the current through it is proportional to how fast the voltage across it is changing. That one relationship explains every use it is put to: it passes fast changes and blocks steady ones, it opposes sudden steps in voltage, and at a high enough frequency it stops being a component and becomes a wire.",
+      "example": "A camera flash charges a capacitor for a second or two, then dumps all that charge into the bulb in a thousandth of a second. A capacitor across a speaker lets the quick treble through and blocks steady DC. Both uses come from one rule: current flows only while the voltage is changing.",
+      "hook": "A capacitor passes change and blocks steady voltage.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Capacitor and inductor, mirror images",
+        "columns": [
+          "",
+          "Capacitor",
+          "Inductor"
+        ],
+        "rows": [
+          [
+            "Stores energy in",
+            "Electric field",
+            "Magnetic field"
+          ],
+          [
+            "Resists sudden change in",
+            "Voltage",
+            "Current"
+          ],
+          [
+            "At high frequency",
+            "Acts like a wire",
+            "Acts like a gap"
+          ],
+          [
+            "At DC (steady)",
+            "Acts like a gap",
+            "Acts like a wire"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/circuits/inductance",
@@ -77,7 +146,9 @@
         "coil",
         "back EMF"
       ],
-      "explanation": "An inductor stores energy in a magnetic field, and the voltage across it is proportional to how fast the current through it is changing. It is the mirror image of a capacitor, and the mirror is why interrupting the current in a coil produces a large voltage spike: the stored energy has to go somewhere, and it goes into whatever is nearest, usually a switch."
+      "explanation": "An inductor stores energy in a magnetic field, and the voltage across it is proportional to how fast the current through it is changing. It is the mirror image of a capacitor, and the mirror is why interrupting the current in a coil produces a large voltage spike: the stored energy has to go somewhere, and it goes into whatever is nearest, usually a switch.",
+      "example": "Unplug a running ceiling fan's supply and a small spark can jump at the switch. The fan's coil had current flowing and a magnetic field stored up; when the switch opened, that energy had to go somewhere, and it pushed a spike of voltage across the gap. Relay circuits add a diode across the coil to give that energy a safe path.",
+      "hook": "Break the current in a coil and it fights back with a voltage spike."
     },
     {
       "id": "ee/circuits/transients",
@@ -88,7 +159,53 @@
         "step response",
         "tau"
       ],
-      "explanation": "Feed a step into a resistor and a capacitor and the voltage approaches its final value exponentially, with a time constant equal to their product. Almost every question of the form 'why is this edge slow' in a working circuit is an unintended RC - stray capacitance on a track, a pull-up chosen too weak, or the probe that is loading the node it claims to be measuring."
+      "explanation": "Feed a step into a resistor and a capacitor and the voltage approaches its final value exponentially, with a time constant equal to their product. Almost every question of the form 'why is this edge slow' in a working circuit is an unintended RC - stray capacitance on a track, a pull-up chosen too weak, or the probe that is loading the node it claims to be measuring.",
+      "example": "A phone screen does not snap to full brightness; a capacitor charging through a resistor makes the voltage rise quickly at first, then slowly settle. After one time constant, R × C, it has covered about 63% of the way; after five, it is practically there. A slow edge on a data line is usually an RC someone did not intend.",
+      "hook": "One time constant gets 63% of the way; five gets you there. τ = R × C.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "An RC circuit charging",
+        "nodes": [
+          {
+            "id": "t0",
+            "label": "Switch on: 0%"
+          },
+          {
+            "id": "t1",
+            "label": "After 1 RC: 63%"
+          },
+          {
+            "id": "t2",
+            "label": "After 2 RC: 86%"
+          },
+          {
+            "id": "t3",
+            "label": "After 3 RC: 95%"
+          },
+          {
+            "id": "t5",
+            "label": "After 5 RC: over 99%"
+          }
+        ],
+        "edges": [
+          {
+            "from": "t0",
+            "to": "t1"
+          },
+          {
+            "from": "t1",
+            "to": "t2"
+          },
+          {
+            "from": "t2",
+            "to": "t3"
+          },
+          {
+            "from": "t3",
+            "to": "t5"
+          }
+        ]
+      }
     },
     {
       "id": "ee/circuits/phasors",
@@ -99,7 +216,9 @@
         "reactance",
         "complex impedance"
       ],
-      "explanation": "At a single frequency a sinusoid can be written as one complex number carrying its size and its phase, and capacitors and inductors then obey Ohm's law with complex resistances. This is the trick that turns differential equations into algebra, and it is the reason the whole of AC analysis looks like DC analysis done with complex arithmetic."
+      "explanation": "At a single frequency a sinusoid can be written as one complex number carrying its size and its phase, and capacitors and inductors then obey Ohm's law with complex resistances. This is the trick that turns differential equations into algebra, and it is the reason the whole of AC analysis looks like DC analysis done with complex arithmetic.",
+      "example": "The mains supply is a sine wave of 50 hertz. Instead of solving differential equations for every capacitor and coil in a fan regulator, an engineer writes each part's effect as a complex number, one that holds both how much it resists and how much it delays. Then the circuit is solved like a DC one, with complex arithmetic.",
+      "hook": "At one frequency, a sine wave is one complex number, and AC becomes DC with complex numbers."
     },
     {
       "id": "ee/circuits/resonance",
@@ -110,7 +229,9 @@
         "Q factor",
         "tuned circuit"
       ],
-      "explanation": "A capacitor and an inductor have opposite-signed reactances, so at one frequency they cancel and the circuit's behaviour changes sharply. Q says how sharp, and it is the same number that decides how long the circuit rings after a disturbance - selectivity and ringing are one property viewed from two ends, which is why a filter that is sharp enough will always overshoot."
+      "explanation": "A capacitor and an inductor have opposite-signed reactances, so at one frequency they cancel and the circuit's behaviour changes sharply. Q says how sharp, and it is the same number that decides how long the circuit rings after a disturbance - selectivity and ringing are one property viewed from two ends, which is why a filter that is sharp enough will always overshoot.",
+      "example": "Push a child on a swing at just the right rhythm and small pushes build a big swing; push at the wrong rhythm and little happens. A radio's tuning circuit does the same with one station's frequency. A very selective circuit, like a swing with little friction, also keeps ringing for a long time after one push.",
+      "hook": "Right rhythm, big response; the sharper the tuning, the longer it rings."
     },
     {
       "id": "ee/analog/semiconductor",
@@ -121,7 +242,35 @@
         "PN junction",
         "silicon"
       ],
-      "explanation": "Pure silicon conducts badly; adding a trace of another element gives it either spare electrons or spare holes, and putting the two kinds against each other makes a junction that conducts one way. Every device that follows is that junction repeated or stacked, which is why they share a family resemblance: exponential behaviour, and a strong opinion about temperature."
+      "explanation": "Pure silicon conducts badly; adding a trace of another element gives it either spare electrons or spare holes, and putting the two kinds against each other makes a junction that conducts one way. Every device that follows is that junction repeated or stacked, which is why they share a family resemblance: exponential behaviour, and a strong opinion about temperature.",
+      "example": "Pure silicon is like a crowded hall where nobody can move. Add a few atoms with a spare electron (N-type) and there are people free to walk; add a few with a missing one (P-type) and there are empty seats others can shift into. Put the two halls side by side and people cross easily one way only: that is a junction.",
+      "hook": "A little doping gives silicon spare electrons (N) or holes (P); join them and current flows one way.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two kinds of doped silicon",
+        "columns": [
+          "",
+          "N-type",
+          "P-type"
+        ],
+        "rows": [
+          [
+            "Added atoms have",
+            "One extra electron",
+            "One electron missing"
+          ],
+          [
+            "Carries current by",
+            "Electrons",
+            "Holes"
+          ],
+          [
+            "Together",
+            "PN junction",
+            "Conducts one way"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/analog/diode",
@@ -132,7 +281,9 @@
         "Zener",
         "reverse breakdown"
       ],
-      "explanation": "A diode passes current one way and blocks the other, but the detail that matters is that its current is exponential in its forward voltage, so that voltage barely moves once it is conducting. The exponential is why a diode makes a bad resistor and a good reference, and why paralleling two of them without ballast ends with one taking almost all the current."
+      "explanation": "A diode passes current one way and blocks the other, but the detail that matters is that its current is exponential in its forward voltage, so that voltage barely moves once it is conducting. The exponential is why a diode makes a bad resistor and a good reference, and why paralleling two of them without ballast ends with one taking almost all the current.",
+      "example": "A phone charger turns the mains' back-and-forth current into one direction using diodes, which let current pass only one way. Once a silicon diode conducts, the voltage across it sits near 0.6 to 0.7 volts almost whatever the current. That near-constant drop is why a diode is used as a simple voltage reference.",
+      "hook": "One-way valve for current, with a nearly fixed ~0.7 V drop once it opens."
     },
     {
       "id": "ee/analog/bjt",
@@ -143,7 +294,9 @@
         "common emitter",
         "current gain"
       ],
-      "explanation": "A small base current controls a much larger collector current in an approximately fixed ratio. It is current-controlled with a diode across the input, which makes it fast and predictable in analog work and slightly awkward as a switch driven from a logic pin, where the base resistor everybody forgets is what stops the pin sourcing whatever the junction will take."
+      "explanation": "A small base current controls a much larger collector current in an approximately fixed ratio. It is current-controlled with a diode across the input, which makes it fast and predictable in analog work and slightly awkward as a switch driven from a logic pin, where the base resistor everybody forgets is what stops the pin sourcing whatever the junction will take.",
+      "example": "A small tap controls a big pipe: turning a little valve lets a much larger flow through. In a bipolar transistor, a small current into the base lets a current about a hundred times larger flow from collector to emitter. Driving one from a microcontroller pin without a base resistor lets the pin try to supply far more current than it should.",
+      "hook": "Small base current controls a big collector current; always put a resistor on the base."
     },
     {
       "id": "ee/analog/mosfet",
@@ -154,7 +307,9 @@
         "gate threshold",
         "on resistance"
       ],
-      "explanation": "A voltage on an insulated gate opens a channel between drain and source, so the gate draws no steady current at all. That is why MOSFETs won: as a switch the loss is only current squared times on-resistance, and as a logic device the static power is near zero, which is the single fact that made chips with billions of transistors thermally possible."
+      "explanation": "A voltage on an insulated gate opens a channel between drain and source, so the gate draws no steady current at all. That is why MOSFETs won: as a switch the loss is only current squared times on-resistance, and as a logic device the static power is near zero, which is the single fact that made chips with billions of transistors thermally possible.",
+      "example": "A motor driver in an electric scooter switches tens of amps with a MOSFET controlled by a tiny chip. The chip only has to charge the gate, like pressing a switch, not keep feeding current. When fully on, the only loss is current squared times a few milliohms, so the MOSFET barely warms.",
+      "hook": "Voltage on the gate, no steady gate current; switching loss is I²R of a tiny resistance."
     },
     {
       "id": "ee/analog/biasing",
@@ -165,7 +320,9 @@
         "operating point",
         "bias network"
       ],
-      "explanation": "An amplifying device has to sit at a chosen DC current before any signal arrives, because how it responds to small changes depends entirely on where it is sitting. Most analog design is choosing that point and then making it stay there as temperature and part tolerance move it, which is why bias networks routinely look more complicated than the amplifier they exist to serve."
+      "explanation": "An amplifying device has to sit at a chosen DC current before any signal arrives, because how it responds to small changes depends entirely on where it is sitting. Most analog design is choosing that point and then making it stay there as temperature and part tolerance move it, which is why bias networks routinely look more complicated than the amplifier they exist to serve.",
+      "example": "A singer warms up and stands at a comfortable middle pitch before the song begins, so they can go both higher and lower. A transistor amplifier is set at a middle current by its bias resistors before any sound arrives, so the signal can swing both ways. Heat and part differences try to move that point, and good biasing holds it still.",
+      "hook": "Park the transistor in the middle before the signal arrives, and keep it parked."
     },
     {
       "id": "ee/analog/smallsignal",
@@ -176,7 +333,9 @@
         "transconductance",
         "hybrid pi"
       ],
-      "explanation": "Around a fixed operating point a non-linear device behaves almost linearly for small changes, so you can replace it with resistors and controlled sources and use ordinary circuit analysis. The word small is doing real work: the model says nothing about clipping, slew limiting or start-up, and those are precisely where the surprises are."
+      "explanation": "Around a fixed operating point a non-linear device behaves almost linearly for small changes, so you can replace it with resistors and controlled sources and use ordinary circuit analysis. The word small is doing real work: the model says nothing about clipping, slew limiting or start-up, and those are precisely where the surprises are.",
+      "example": "A hill road is curved, but for the next few metres it looks straight. Engineers treat a transistor the same way: for tiny changes around its bias point, it behaves like simple resistors and a source. That straight-line picture works for a whisper into a microphone and fails for a shout that drives the amplifier into clipping.",
+      "hook": "Zoom in far enough and any curve is a line; the model is only good while the signal stays small."
     },
     {
       "id": "ee/analog/opamp",
@@ -187,7 +346,35 @@
         "virtual ground",
         "differential input"
       ],
-      "explanation": "An op-amp amplifies the difference between its two inputs by an enormous and badly specified factor. You never use that gain directly - you wrap feedback around it so the circuit's behaviour is set by two resistors you chose, rather than by a parameter that varies from part to part and drifts with temperature."
+      "explanation": "An op-amp amplifies the difference between its two inputs by an enormous and badly specified factor. You never use that gain directly - you wrap feedback around it so the circuit's behaviour is set by two resistors you chose, rather than by a parameter that varies from part to part and drifts with temperature.",
+      "example": "A sound system's preamp needs a gain of exactly 10. The op-amp inside might have a raw gain of 200,000 that varies from chip to chip. Wrapping two resistors around it, say 90 kΩ and 10 kΩ, sets the gain to 1 + 90/10 = 10 regardless, because feedback makes the resistors decide.",
+      "hook": "Huge, sloppy gain wrapped in feedback; the resistors decide what it does.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two basic op-amp amplifiers",
+        "columns": [
+          "",
+          "Non-inverting",
+          "Inverting"
+        ],
+        "rows": [
+          [
+            "Gain",
+            "1 + Rf ÷ Rg",
+            "−Rf ÷ Rin"
+          ],
+          [
+            "Output",
+            "Same sign as input",
+            "Opposite sign"
+          ],
+          [
+            "Input impedance",
+            "Very high",
+            "Equal to Rin"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/analog/feedback-amp",
@@ -197,7 +384,35 @@
         "closed loop gain",
         "gain bandwidth product"
       ],
-      "explanation": "Feeding the output back so it opposes the input trades gain you had spare for accuracy, bandwidth and linearity you did not. The catch is phase: the loop only opposes the input while the delay around it stays small, and past that point the same feedback that steadied the amplifier is what turns it into an oscillator."
+      "explanation": "Feeding the output back so it opposes the input trades gain you had spare for accuracy, bandwidth and linearity you did not. The catch is phase: the loop only opposes the input while the delay around it stays small, and past that point the same feedback that steadied the amplifier is what turns it into an oscillator.",
+      "example": "Hold a microphone too near its own loudspeaker and a screech builds. The sound comes back to the microphone in step with itself and adds instead of opposing: feedback with too much delay. The same loop, with the sound arriving to oppose the input, would steady the system instead of making it howl.",
+      "hook": "Feedback that opposes steadies; feedback that arrives late enough to add makes it howl.",
+      "diagram": {
+        "kind": "cycle",
+        "caption": "A negative feedback loop",
+        "nodes": [
+          {
+            "id": "in",
+            "label": "Input"
+          },
+          {
+            "id": "amp",
+            "label": "Amplifier"
+          },
+          {
+            "id": "out",
+            "label": "Output"
+          },
+          {
+            "id": "back",
+            "label": "Fraction fed back"
+          },
+          {
+            "id": "sub",
+            "label": "Subtracted from input"
+          }
+        ]
+      }
     },
     {
       "id": "ee/digital/boolean",
@@ -208,7 +423,30 @@
         "De Morgan",
         "sum of products"
       ],
-      "explanation": "Two values, three operations, and algebraic laws that let an expression be rearranged without changing what it computes. De Morgan's laws are the pair that earn their keep in hardware: they let an AND of inverted inputs become an inverted OR, which is often the difference between a circuit that fits the gates you have and one that does not."
+      "explanation": "Two values, three operations, and algebraic laws that let an expression be rearranged without changing what it computes. De Morgan's laws are the pair that earn their keep in hardware: they let an AND of inverted inputs become an inverted OR, which is often the difference between a circuit that fits the gates you have and one that does not.",
+      "example": "A lift moves only if the door is closed AND a floor is selected. 'NOT (door open OR no floor chosen)' says exactly the same thing: that is De Morgan's law. A designer with only NOR gates on the board can still build the AND by rewriting it this way.",
+      "hook": "De Morgan: NOT (A AND B) = NOT A OR NOT B, and the other way round.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "De Morgan's laws",
+        "columns": [
+          "",
+          "Written as",
+          "Equals"
+        ],
+        "rows": [
+          [
+            "First law",
+            "NOT (A AND B)",
+            "(NOT A) OR (NOT B)"
+          ],
+          [
+            "Second law",
+            "NOT (A OR B)",
+            "(NOT A) AND (NOT B)"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/digital/gates",
@@ -219,7 +457,9 @@
         "NAND",
         "inverter"
       ],
-      "explanation": "A CMOS gate is a pull-up network of P-type transistors and a complementary pull-down network of N-type ones, so in either resting state one network is off and no current flows through. Power is burnt almost entirely while switching, which is why digital power consumption tracks clock frequency and why an idle chip can cost nearly nothing."
+      "explanation": "A CMOS gate is a pull-up network of P-type transistors and a complementary pull-down network of N-type ones, so in either resting state one network is off and no current flows through. Power is burnt almost entirely while switching, which is why digital power consumption tracks clock frequency and why an idle chip can cost nearly nothing.",
+      "example": "A phone that is idle with the screen off can last days, while gaming drains it in hours. The chip's CMOS gates draw almost no current while holding a value, and burn energy mostly when they switch. Fewer switches per second, from a lower clock or less work, means less power.",
+      "hook": "CMOS spends energy switching, not holding; power follows clock speed."
     },
     {
       "id": "ee/digital/combinational",
@@ -230,7 +470,9 @@
         "decoder",
         "adder"
       ],
-      "explanation": "The output depends only on the inputs present now, so the circuit is a truth table built out of gates. Multiplexers, decoders and adders are the blocks that recur, and the property that matters is propagation delay: the answer is wrong for a while after the inputs change, and the longest such path sets the clock rate of everything built on top."
+      "explanation": "The output depends only on the inputs present now, so the circuit is a truth table built out of gates. Multiplexers, decoders and adders are the blocks that recur, and the property that matters is propagation delay: the answer is wrong for a while after the inputs change, and the longest such path sets the clock rate of everything built on top.",
+      "example": "A calculator adding two digits produces the sum from the inputs present right now, with no memory of the previous sum: that is combinational logic. Each gate takes a moment to settle, so the answer is briefly wrong after the inputs change. The slowest path through the adder sets how fast the whole chip can be clocked.",
+      "hook": "Output from inputs only, after a delay; the longest delay sets the clock."
     },
     {
       "id": "ee/digital/karnaugh",
@@ -241,7 +483,9 @@
         "don't care",
         "Quine-McCluskey"
       ],
-      "explanation": "The same truth table can be built from many different arrangements of gates, and the smaller ones are cheaper and faster. Maps do this by hand for a handful of variables and synthesis tools do it for millions, but doing it once by hand teaches what a don't-care is worth: an output nobody specified is free optimisation, and specifying it out of tidiness throws that away."
+      "explanation": "The same truth table can be built from many different arrangements of gates, and the smaller ones are cheaper and faster. Maps do this by hand for a handful of variables and synthesis tools do it for millions, but doing it once by hand teaches what a don't-care is worth: an output nobody specified is free optimisation, and specifying it out of tidiness throws that away.",
+      "example": "A seven-segment display on a microwave only ever shows digits 0 to 9, so what it would show for inputs 10 to 15 does not matter. Marking those as don't-cares lets the designer choose whatever makes the logic smallest, often saving several gates per segment. Writing them as 'off' just to be tidy throws that saving away.",
+      "hook": "Group the ones in a K-map, and treat don't-cares as free."
     },
     {
       "id": "ee/digital/sequential",
@@ -252,7 +496,35 @@
         "register",
         "clock edge"
       ],
-      "explanation": "A flip-flop remembers one bit and updates it only on a clock edge, which turns a circuit of gates into a machine with a history. The distinction from a latch matters more than it looks: a latch is transparent while its enable is high, so glitches pass straight through, and a design that mixes the two by accident is one that works on the bench and fails in the field."
+      "explanation": "A flip-flop remembers one bit and updates it only on a clock edge, which turns a circuit of gates into a machine with a history. The distinction from a latch matters more than it looks: a latch is transparent while its enable is high, so glitches pass straight through, and a design that mixes the two by accident is one that works on the bench and fails in the field.",
+      "example": "A stadium scoreboard updates only when the operator presses 'confirm', not while they type: that is a flip-flop, changing only on the edge of a signal. A latch is more like a whiteboard that shows every scribble while the pen is down, so a stray mark appears at once. Mixing the two carelessly lets glitches slip through.",
+      "hook": "A flip-flop changes on the clock edge; a latch is open the whole time it is enabled.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Latch and flip-flop",
+        "columns": [
+          "",
+          "Latch",
+          "Flip-flop"
+        ],
+        "rows": [
+          [
+            "Changes when",
+            "Enable is high",
+            "At the clock edge"
+          ],
+          [
+            "Glitches on input",
+            "Pass straight through",
+            "Ignored between edges"
+          ],
+          [
+            "Used for",
+            "Special cases",
+            "Almost all registers"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/digital/fsm",
@@ -263,7 +535,31 @@
         "Moore machine",
         "Mealy machine"
       ],
-      "explanation": "State held in registers, next state computed combinationally from the current state and the inputs - that is the entire pattern, and nearly every controller in hardware is written as one. Whether the output depends on the state alone or also on the inputs is the Moore and Mealy split, and it decides whether your output is free of glitches."
+      "explanation": "State held in registers, next state computed combinationally from the current state and the inputs - that is the entire pattern, and nearly every controller in hardware is written as one. Whether the output depends on the state alone or also on the inputs is the Moore and Mealy split, and it decides whether your output is free of glitches.",
+      "example": "A traffic signal is a state machine: green, then amber, then red, then back to green, each state lasting a set time or waiting for a pedestrian button. The current state is stored; the next is worked out from the state and the inputs. Whether the walk light depends only on the state or also on the button decides if it can flicker.",
+      "hook": "Current state plus inputs gives the next state, one clock at a time.",
+      "diagram": {
+        "kind": "cycle",
+        "caption": "A traffic light as a state machine",
+        "nodes": [
+          {
+            "id": "green",
+            "label": "Green"
+          },
+          {
+            "id": "amber",
+            "label": "Amber"
+          },
+          {
+            "id": "red",
+            "label": "Red"
+          },
+          {
+            "id": "redamber",
+            "label": "Red and amber"
+          }
+        ]
+      }
     },
     {
       "id": "ee/digital/timing",
@@ -274,7 +570,35 @@
         "clock skew",
         "timing closure"
       ],
-      "explanation": "A flip-flop needs its input stable for a period before the clock edge and for a period after it. Setup failures are cured by slowing the clock; hold failures are not cured by slowing anything, because they are a race between two paths that scales with neither, and that asymmetry is why a hold violation is the one that frightens people."
+      "explanation": "A flip-flop needs its input stable for a period before the clock edge and for a period after it. Setup failures are cured by slowing the clock; hold failures are not cured by slowing anything, because they are a race between two paths that scales with neither, and that asymmetry is why a hold violation is the one that frightens people.",
+      "example": "A relay runner must be holding the baton steadily a moment before the handover and keep it a moment after. Arrive too late for the handover and you can fix it by slowing the race: that is setup. If the next runner snatches the baton too early, slowing the race does nothing: that is hold.",
+      "hook": "Setup fails? Slow the clock. Hold fails? Only fixing the paths helps.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Setup and hold",
+        "columns": [
+          "",
+          "Setup",
+          "Hold"
+        ],
+        "rows": [
+          [
+            "Data must be stable",
+            "Before the clock edge",
+            "After the clock edge"
+          ],
+          [
+            "Fails when",
+            "The path is too slow",
+            "The path is too fast"
+          ],
+          [
+            "Slowing the clock",
+            "Fixes it",
+            "Does nothing"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/digital/memory-digital",
@@ -285,7 +609,40 @@
         "memory array",
         "refresh"
       ],
-      "explanation": "SRAM holds a bit in a cross-coupled pair of inverters and is fast and physically large; DRAM holds it as charge on a tiny capacitor and is small but has to be refreshed before it leaks away. Everything about the memory hierarchy above them - caches, row buffers, why sequential access is so much faster - follows from that one physical difference."
+      "explanation": "SRAM holds a bit in a cross-coupled pair of inverters and is fast and physically large; DRAM holds it as charge on a tiny capacitor and is small but has to be refreshed before it leaks away. Everything about the memory hierarchy above them - caches, row buffers, why sequential access is so much faster - follows from that one physical difference.",
+      "example": "SRAM is like a light switch: it stays in position as long as there is power. DRAM is like a tiny bucket of water that leaks, so a helper must top up every bucket many times a second. The buckets are far smaller, which is why a laptop has gigabytes of DRAM and only megabytes of fast SRAM cache.",
+      "hook": "SRAM: fast, big, holds itself. DRAM: tiny, leaky, must be refreshed.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "SRAM and DRAM",
+        "columns": [
+          "",
+          "SRAM",
+          "DRAM"
+        ],
+        "rows": [
+          [
+            "Stores a bit as",
+            "Two cross-coupled inverters",
+            "Charge on a capacitor"
+          ],
+          [
+            "Refresh needed",
+            "No",
+            "Yes, constantly"
+          ],
+          [
+            "Speed and size",
+            "Fast, large per bit",
+            "Slower, tiny per bit"
+          ],
+          [
+            "Used for",
+            "CPU caches",
+            "Main memory"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/digital/hdl",
@@ -296,7 +653,9 @@
         "synthesis",
         "register transfer level"
       ],
-      "explanation": "You describe hardware at register-transfer level and a tool infers the gates, which reads like programming and is not: everything you write happens at once, and a construct with no hardware meaning is either ignored or quietly turned into something you did not ask for. The discipline is writing only what you can already picture as registers with logic between them."
+      "explanation": "You describe hardware at register-transfer level and a tool infers the gates, which reads like programming and is not: everything you write happens at once, and a construct with no hardware meaning is either ignored or quietly turned into something you did not ask for. The discipline is writing only what you can already picture as registers with logic between them.",
+      "example": "In a program, 'a = b; b = a;' copies one value into both. In a hardware description written with clocked registers, the same two lines swap them, because both registers load at the same clock edge. A student who reads Verilog as a list of steps will build the wrong circuit.",
+      "hook": "HDL describes wires and registers that all act at once, not steps in order."
     },
     {
       "id": "ee/signals/signals",
@@ -307,7 +666,9 @@
         "discrete time",
         "periodic signal"
       ],
-      "explanation": "A signal is a function carrying information, and the first useful thing to establish is which sort it is: continuous or discrete in time, periodic or not, of finite energy or finite power. This is not bookkeeping - it decides which transform legitimately applies, and applying the wrong one is the ordinary reason an analysis produces an infinity."
+      "explanation": "A signal is a function carrying information, and the first useful thing to establish is which sort it is: continuous or discrete in time, periodic or not, of finite energy or finite power. This is not bookkeeping - it decides which transform legitimately applies, and applying the wrong one is the ordinary reason an analysis produces an infinity.",
+      "example": "A room thermometer's reading changes smoothly all day: a continuous signal. The hourly temperatures printed in a newspaper are discrete. A heartbeat trace repeats and is periodic; a single thunderclap is not. Knowing which kind you have decides which maths applies, before any calculation starts.",
+      "hook": "First ask: continuous or discrete, periodic or not, energy or power?"
     },
     {
       "id": "ee/signals/lti",
@@ -318,7 +679,9 @@
         "superposition",
         "time invariance"
       ],
-      "explanation": "A system is linear if scaling and adding inputs scales and adds the outputs, and time-invariant if delaying the input only delays the output. Almost nothing real is exactly both, and the entire toolkit is used anyway because most things are close enough over the range that matters; knowing where that stops being true is the engineering."
+      "explanation": "A system is linear if scaling and adding inputs scales and adds the outputs, and time-invariant if delaying the input only delays the output. Almost nothing real is exactly both, and the entire toolkit is used anyway because most things are close enough over the range that matters; knowing where that stops being true is the engineering.",
+      "example": "A good amplifier turned up twice as loud gives exactly twice the sound, and a song played an hour later sounds the same, only later. That is linear and time-invariant. Turn it up too far and it distorts, stopping being linear; that edge is where the simple maths no longer describes it.",
+      "hook": "Scale in, scale out; delay in, delay out."
     },
     {
       "id": "ee/signals/convolution",
@@ -328,7 +691,9 @@
         "impulse response",
         "unit impulse"
       ],
-      "explanation": "If a system is LTI then its response to a single impulse tells you its response to everything, because any input is a sum of scaled and shifted impulses. Convolution is the bookkeeping for that sum, and it is why the honest answer to 'what does this filter do' is a waveform rather than an adjective."
+      "explanation": "If a system is LTI then its response to a single impulse tells you its response to everything, because any input is a sum of scaled and shifted impulses. Convolution is the bookkeeping for that sum, and it is why the honest answer to 'what does this filter do' is a waveform rather than an adjective.",
+      "example": "Clap once in a temple hall and you hear the echo pattern of that room: its impulse response. Any music played there is heard as that echo pattern laid over every note, each shifted and scaled. Convolution is how you add up all those overlapping echoes, and audio software uses it to make a song sound as if recorded in a real hall.",
+      "hook": "Know the response to one clap, and you know the response to anything."
     },
     {
       "id": "ee/signals/fourier-series",
@@ -338,7 +703,9 @@
         "harmonics",
         "fundamental frequency"
       ],
-      "explanation": "Any reasonable periodic signal is a sum of sinusoids at whole multiples of its repetition rate. The payoff is that a square wave is not one thing to a circuit - it is a fundamental plus a slowly decaying tail of harmonics, and it is the harmonics that radiate, that ring, and that the filter actually has to deal with."
+      "explanation": "Any reasonable periodic signal is a sum of sinusoids at whole multiples of its repetition rate. The payoff is that a square wave is not one thing to a circuit - it is a fundamental plus a slowly decaying tail of harmonics, and it is the harmonics that radiate, that ring, and that the filter actually has to deal with.",
+      "example": "The same note on a flute and a violin sounds different because each adds different overtones, whole multiples of the base frequency, at different strengths. A square wave from a digital clock is a fundamental plus a string of odd harmonics, and it is those high harmonics that leak out as radio interference.",
+      "hook": "A repeating wave is a stack of sine waves at whole multiples of its rate."
     },
     {
       "id": "ee/signals/fourier-transform",
@@ -348,7 +715,9 @@
         "frequency domain",
         "spectrum"
       ],
-      "explanation": "The same decomposition extended to signals that never repeat, giving a continuous spectrum rather than a set of harmonics. Its most-used property is that convolution in time is multiplication in frequency, which converts the most awkward operation in one domain into the easiest one in the other."
+      "explanation": "The same decomposition extended to signals that never repeat, giving a continuous spectrum rather than a set of harmonics. Its most-used property is that convolution in time is multiplication in frequency, which converts the most awkward operation in one domain into the easiest one in the other.",
+      "example": "A music app's equaliser shows bars for bass, mids and treble jumping as a song plays: it is showing the song's spectrum, how much of each frequency is present. The Fourier transform does this for any signal, and turns filtering, which is messy in time, into simple multiplication by a curve in frequency.",
+      "hook": "Convolution in time is multiplication in frequency."
     },
     {
       "id": "ee/signals/laplace",
@@ -358,7 +727,9 @@
         "s domain",
         "complex frequency"
       ],
-      "explanation": "A generalisation of the Fourier transform that also copes with signals which grow or decay, which is what you need to say anything about stability or about what happens before steady state arrives. Differentiation becomes multiplication by s, so a differential equation becomes a ratio of polynomials and a circuit becomes algebra."
+      "explanation": "A generalisation of the Fourier transform that also copes with signals which grow or decay, which is what you need to say anything about stability or about what happens before steady state arrives. Differentiation becomes multiplication by s, so a differential equation becomes a ratio of polynomials and a circuit becomes algebra.",
+      "example": "A car's suspension after a pothole bounces and settles, or keeps bouncing if the shock absorber is gone. Writing the suspension's equation with the Laplace transform turns derivatives into multiplications by s, so an engineer can see at a glance whether the bouncing dies out, grows, or settles smoothly.",
+      "hook": "Laplace turns d/dt into s and differential equations into algebra."
     },
     {
       "id": "ee/signals/transfer",
@@ -369,7 +740,35 @@
         "zeros",
         "pole zero plot"
       ],
-      "explanation": "The ratio of output to input in the s domain, which for a lumped circuit is always a ratio of polynomials. The roots say everything worth knowing at a glance: zeros are frequencies the system ignores, poles are where it wants to ring or run away, and a pole in the right half-plane means it will."
+      "explanation": "The ratio of output to input in the s domain, which for a lumped circuit is always a ratio of polynomials. The roots say everything worth knowing at a glance: zeros are frequencies the system ignores, poles are where it wants to ring or run away, and a pole in the right half-plane means it will.",
+      "example": "A building has frequencies at which it sways dangerously, which is why engineers check them against earthquakes and wind; those are its poles. A noise-cancelling circuit may be designed to ignore the 50-hertz mains hum entirely; that is a zero. A pole in the right half-plane means a disturbance grows until something breaks.",
+      "hook": "Zeros: frequencies it ignores. Poles: where it rings. Right-half-plane pole: it runs away.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Reading poles and zeros",
+        "columns": [
+          "",
+          "Where",
+          "Means"
+        ],
+        "rows": [
+          [
+            "Zero",
+            "Numerator root",
+            "That frequency is blocked"
+          ],
+          [
+            "Pole, left half-plane",
+            "Denominator root",
+            "Rings, then dies away"
+          ],
+          [
+            "Pole, right half-plane",
+            "Denominator root",
+            "Grows: unstable"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/signals/bode",
@@ -380,7 +779,9 @@
         "decibel",
         "corner frequency"
       ],
-      "explanation": "Gain and phase against frequency on log axes, so products become sums and every pole is a straight-line break of a fixed slope. It survived the arrival of computers that can plot it exactly because you can sketch it from the pole and zero positions in your head, and that sketch is what lets you steer a design rather than only check one."
+      "explanation": "Gain and phase against frequency on log axes, so products become sums and every pole is a straight-line break of a fixed slope. It survived the arrival of computers that can plot it exactly because you can sketch it from the pole and zero positions in your head, and that sketch is what lets you steer a design rather than only check one.",
+      "example": "A speaker's specification sheet shows a curve of loudness against frequency on a log scale, flat in the middle and falling at both ends. A Bode plot is that curve for any circuit, plus a second one for the delay. Each pole bends the line down by a fixed 20 dB per decade, so an engineer can sketch it without a computer.",
+      "hook": "On log axes each pole bends the gain down 20 dB per decade."
     },
     {
       "id": "ee/signals/sampling",
@@ -391,7 +792,45 @@
         "aliasing",
         "anti-alias filter"
       ],
-      "explanation": "Measuring a signal at regular intervals preserves it exactly, provided it contains nothing above half the sample rate. Anything above that does not vanish - it folds down and arrives disguised as a lower frequency indistinguishable from a real one, which is why the anti-aliasing filter goes in front of the converter and cannot be applied afterwards."
+      "explanation": "Measuring a signal at regular intervals preserves it exactly, provided it contains nothing above half the sample rate. Anything above that does not vanish - it folds down and arrives disguised as a lower frequency indistinguishable from a real one, which is why the anti-aliasing filter goes in front of the converter and cannot be applied afterwards.",
+      "example": "In a film, a car's wheels sometimes seem to spin backwards. The camera takes 24 pictures a second, too few for the fast-turning spokes, so their true speed folds down into a slow backward one. Music is sampled at 44,100 times a second so that everything up to about 22,000 hertz, beyond human hearing, is captured without this.",
+      "hook": "Sample faster than twice the highest frequency, and filter before, never after.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Converting sound to numbers",
+        "nodes": [
+          {
+            "id": "sound",
+            "label": "Analog signal"
+          },
+          {
+            "id": "filter",
+            "label": "Anti-aliasing filter"
+          },
+          {
+            "id": "sample",
+            "label": "Sample at over 2× top frequency"
+          },
+          {
+            "id": "digits",
+            "label": "Numbers"
+          }
+        ],
+        "edges": [
+          {
+            "from": "sound",
+            "to": "filter"
+          },
+          {
+            "from": "filter",
+            "to": "sample"
+          },
+          {
+            "from": "sample",
+            "to": "digits"
+          }
+        ]
+      }
     },
     {
       "id": "ee/signals/filters",
@@ -402,7 +841,35 @@
         "high pass",
         "cutoff frequency"
       ],
-      "explanation": "A filter is a deliberate frequency response, and every choice in one is a trade against the others: how sharply it cuts, how flat it is in the passband, how much it distorts phase, and how much it rings on a step. Butterworth, Chebyshev and Bessel are three named answers to the question of which of those you were prepared to lose."
+      "explanation": "A filter is a deliberate frequency response, and every choice in one is a trade against the others: how sharply it cuts, how flat it is in the passband, how much it distorts phase, and how much it rings on a step. Butterworth, Chebyshev and Bessel are three named answers to the question of which of those you were prepared to lose.",
+      "example": "A car stereo's bass boost is a filter that lifts low frequencies. Asking it to cut sharply at exactly 100 hertz makes it ring on drum hits; asking for no ringing makes the cut gentle. Butterworth, Chebyshev and Bessel filters are three named compromises between sharpness, flatness and clean steps.",
+      "hook": "Sharp, flat, clean-stepping: pick two, and the filter family names your choice.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Three classic filter families",
+        "columns": [
+          "",
+          "Strength",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "Butterworth",
+            "Flattest passband",
+            "Moderate ringing"
+          ],
+          [
+            "Chebyshev",
+            "Sharpest cut-off",
+            "Ripple in the passband"
+          ],
+          [
+            "Bessel",
+            "Clean steps, little ringing",
+            "Gentle cut-off"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/dsp/discrete",
@@ -412,7 +879,9 @@
         "sequence",
         "sample index"
       ],
-      "explanation": "Once time is an index into a list, the tools change shape but not substance: sums replace integrals, delays replace derivatives. The consequence that catches people is that frequency becomes periodic - a discrete-time system cannot distinguish a frequency from that frequency plus the sample rate, which is aliasing seen from the inside."
+      "explanation": "Once time is an index into a list, the tools change shape but not substance: sums replace integrals, delays replace derivatives. The consequence that catches people is that frequency becomes periodic - a discrete-time system cannot distinguish a frequency from that frequency plus the sample rate, which is aliasing seen from the inside.",
+      "example": "A fitness band counts your steps from accelerometer readings taken 50 times a second, a list of numbers rather than a smooth curve. In that list, a wobble at 5 hertz and one at 55 hertz look exactly the same, because 55 is 5 plus the sampling rate. That is aliasing, seen from inside the list.",
+      "hook": "In discrete time, frequency wraps around every sample rate."
     },
     {
       "id": "ee/dsp/ztransform",
@@ -422,7 +891,9 @@
         "unit circle",
         "z domain"
       ],
-      "explanation": "The discrete cousin of Laplace, in which a delay of one sample becomes multiplication by z inverse. Stability moves from the left half-plane to the inside of the unit circle and the whole vocabulary of poles and zeros carries over unchanged, which is why intuition built on analog filters transfers to filters made of arithmetic."
+      "explanation": "The discrete cousin of Laplace, in which a delay of one sample becomes multiplication by z inverse. Stability moves from the left half-plane to the inside of the unit circle and the whole vocabulary of poles and zeros carries over unchanged, which is why intuition built on analog filters transfers to filters made of arithmetic.",
+      "example": "An echo effect in a karaoke app adds each sample to a quieter copy of itself from a moment earlier. Written with the z-transform, that delay is just multiplication by z to a negative power, and the whole effect becomes a fraction of polynomials in z whose poles show whether the echo fades or grows into a howl.",
+      "hook": "One sample of delay is z⁻¹; stable means every pole inside the unit circle."
     },
     {
       "id": "ee/dsp/dft",
@@ -433,7 +904,9 @@
         "fast Fourier transform",
         "frequency bin"
       ],
-      "explanation": "The DFT is the Fourier transform of a finite block of samples, and it quietly assumes that block repeats forever. The FFT is not a different transform but an algorithm that computes the same answer in n log n rather than n squared, and that single change in cost is the reason spectral methods are everywhere instead of in a textbook."
+      "explanation": "The DFT is the Fourier transform of a finite block of samples, and it quietly assumes that block repeats forever. The FFT is not a different transform but an algorithm that computes the same answer in n log n rather than n squared, and that single change in cost is the reason spectral methods are everywhere instead of in a textbook.",
+      "example": "A guitar tuner app listens to a short clip of a string and finds its pitch by computing which frequencies are present. The DFT of 4,096 samples done directly would take about sixteen million multiplications; the FFT gets the same answer in about fifty thousand, fast enough to update as you turn the peg.",
+      "hook": "DFT is the maths; FFT is the fast way to compute it: n log n instead of n²."
     },
     {
       "id": "ee/dsp/window",
@@ -444,7 +917,9 @@
         "Hann window",
         "scalloping"
       ],
-      "explanation": "Taking a finite block of a signal is multiplying it by a rectangle, and multiplication in time is convolution in frequency, so every peak gets smeared by the rectangle's own spectrum. A window is a gentler rectangle: it widens each peak in exchange for burying the smear, and choosing one is deciding which of those two you can afford to lose."
+      "explanation": "Taking a finite block of a signal is multiplying it by a rectangle, and multiplication in time is convolution in frequency, so every peak gets smeared by the rectangle's own spectrum. A window is a gentler rectangle: it widens each peak in exchange for burying the smear, and choosing one is deciding which of those two you can afford to lose.",
+      "example": "Cutting a song into short clips with scissors leaves sharp edges that add a click, spreading false frequencies into the spectrum. Fading each clip in and out instead, a window, removes most of the click at the cost of slightly blurrier frequency peaks. Every spectrum analyser makes this trade.",
+      "hook": "Chop abruptly and energy leaks; fade the edges and peaks widen but leakage drops."
     },
     {
       "id": "ee/dsp/fir-iir",
@@ -455,7 +930,40 @@
         "feedforward filter",
         "recursive filter"
       ],
-      "explanation": "An FIR filter is a weighted sum of recent inputs: always stable, and capable of exactly linear phase. An IIR filter also feeds back its own past outputs, so it buys a far sharper response for much less arithmetic, and pays with the possibility of instability and with phase distortion that cannot be undone while the signal is still live."
+      "explanation": "An FIR filter is a weighted sum of recent inputs: always stable, and capable of exactly linear phase. An IIR filter also feeds back its own past outputs, so it buys a far sharper response for much less arithmetic, and pays with the possibility of instability and with phase distortion that cannot be undone while the signal is still live.",
+      "example": "A photo app's blur averages each pixel with its neighbours: a finite recipe, always stable, like an FIR filter. An echo that keeps feeding a fraction of its output back in is an IIR filter: very cheap for a long effect, but turn the feedback past one and the sound grows until it screeches.",
+      "hook": "FIR: past inputs only, always stable. IIR: feeds back outputs, cheap but can blow up.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "FIR and IIR filters",
+        "columns": [
+          "",
+          "FIR",
+          "IIR"
+        ],
+        "rows": [
+          [
+            "Uses",
+            "Past inputs",
+            "Past inputs and outputs"
+          ],
+          [
+            "Stability",
+            "Always stable",
+            "Can be unstable"
+          ],
+          [
+            "Phase",
+            "Can be exactly linear",
+            "Distorted"
+          ],
+          [
+            "Arithmetic for sharp cut",
+            "A lot",
+            "Little"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/dsp/design-filter",
@@ -466,7 +974,9 @@
         "bilinear transform",
         "filter order"
       ],
-      "explanation": "You start from a specification in the frequency domain and finish with a list of coefficients, by one of two established routes: shape an ideal impulse response with a window, or take a known analog design and map it onto the unit circle. Both are mechanical - the judgement is entirely in the specification, because tightening it costs order and order costs latency."
+      "explanation": "You start from a specification in the frequency domain and finish with a list of coefficients, by one of two established routes: shape an ideal impulse response with a window, or take a known analog design and map it onto the unit circle. Both are mechanical - the judgement is entirely in the specification, because tightening it costs order and order costs latency.",
+      "example": "An ECG machine must remove 50-hertz mains hum without touching the heartbeat signal. The engineer writes the specification, which frequencies to keep and which to cut by how much, then a design tool turns it into a list of coefficients. Tightening the cut costs more coefficients, and more coefficients add delay.",
+      "hook": "The judgement is in the spec; the coefficients follow mechanically."
     },
     {
       "id": "ee/dsp/quantisation",
@@ -477,7 +987,9 @@
         "dynamic range",
         "dither"
       ],
-      "explanation": "Rounding each sample to a finite number of bits introduces an error that mostly behaves like noise, and each extra bit buys roughly six decibels of range. Where the error correlates with the signal it stops behaving like noise and starts behaving like distortion, which is exactly what dither cures by making it deliberately random."
+      "explanation": "Rounding each sample to a finite number of bits introduces an error that mostly behaves like noise, and each extra bit buys roughly six decibels of range. Where the error correlates with the signal it stops behaving like noise and starts behaving like distortion, which is exactly what dither cures by making it deliberately random.",
+      "example": "A CD stores each sample in 16 bits, giving about 96 dB between the loudest sound and the rounding noise, roughly 6 dB per bit. A very quiet fade-out rounded to few bits starts to sound gritty, because the error follows the music. Adding a tiny random hiss, called dither, turns that grit into smooth, unnoticeable noise.",
+      "hook": "Each bit buys about 6 dB; dither turns rounding distortion into harmless noise."
     },
     {
       "id": "ee/dsp/resample",
@@ -488,7 +1000,35 @@
         "interpolation",
         "sample rate conversion"
       ],
-      "explanation": "Changing sample rate is two operations that have to happen in the right order: filter and then discard samples, or insert zeros and then filter. Reversing them aliases in the first case and leaves images in the second, and the reason this is a common bug rather than a rare one is that both mistakes produce output which looks entirely plausible."
+      "explanation": "Changing sample rate is two operations that have to happen in the right order: filter and then discard samples, or insert zeros and then filter. Reversing them aliases in the first case and leaves images in the second, and the reason this is a common bug rather than a rare one is that both mistakes produce output which looks entirely plausible.",
+      "example": "Converting a 48 kHz video soundtrack to a 16 kHz voice call means throwing samples away. Filter out the high frequencies first, then drop samples; drop first and those high sounds fold back as a strange metallic whine. Going up in rate, insert samples first and filter after, or copies of the sound appear at high pitches.",
+      "hook": "Going down: filter, then drop. Going up: insert, then filter.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "The right order when resampling",
+        "columns": [
+          "",
+          "Downsampling",
+          "Upsampling"
+        ],
+        "rows": [
+          [
+            "First",
+            "Low-pass filter",
+            "Insert zeros"
+          ],
+          [
+            "Then",
+            "Discard samples",
+            "Low-pass filter"
+          ],
+          [
+            "Wrong order gives",
+            "Aliasing",
+            "Images"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/control/feedback",
@@ -499,7 +1039,40 @@
         "setpoint",
         "error signal"
       ],
-      "explanation": "An open-loop controller applies whatever should work; a closed-loop one measures the result and acts on the difference. Feedback buys immunity to everything you failed to model - load, wear, temperature, a gain that was wrong - and the price is that the loop can be unstable in ways the open version never could be."
+      "explanation": "An open-loop controller applies whatever should work; a closed-loop one measures the result and acts on the difference. Feedback buys immunity to everything you failed to model - load, wear, temperature, a gain that was wrong - and the price is that the loop can be unstable in ways the open version never could be.",
+      "example": "A kitchen timer switches the stove off after ten minutes whether or not the rice is done: open loop. A rice cooker senses the temperature jump once the water is gone and switches off then: closed loop. The cooker handles a different amount of rice without being told, which is what feedback buys.",
+      "hook": "Open loop acts and hopes; closed loop measures and corrects.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Open and closed loop",
+        "columns": [
+          "",
+          "Open loop",
+          "Closed loop"
+        ],
+        "rows": [
+          [
+            "Measures the result",
+            "No",
+            "Yes"
+          ],
+          [
+            "Handles surprises",
+            "No",
+            "Yes"
+          ],
+          [
+            "Can become unstable",
+            "No",
+            "Yes"
+          ],
+          [
+            "Example",
+            "Kitchen timer",
+            "Rice cooker, thermostat"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/control/blockdiagram",
@@ -510,7 +1083,9 @@
         "forward path",
         "sensitivity"
       ],
-      "explanation": "A control system reduces to a forward path and a feedback path, and nearly every property worth having is a function of their product. High loop gain means the output tracks the setpoint and ignores disturbances, so almost every design question becomes how much loop gain you can take before the phase catches up with you."
+      "explanation": "A control system reduces to a forward path and a feedback path, and nearly every property worth having is a function of their product. High loop gain means the output tracks the setpoint and ignores disturbances, so almost every design question becomes how much loop gain you can take before the phase catches up with you.",
+      "example": "A driver holding a car in its lane is a loop: eyes measure where the car is, hands correct the steering. A sharp, attentive driver has high loop gain and stays centred despite wind and camber. React too strongly and too late, though, and the car weaves from side to side: gain outran the delay.",
+      "hook": "Loop gain buys tracking and rejection, until the delay in the loop catches up."
     },
     {
       "id": "ee/control/stability",
@@ -521,7 +1096,35 @@
         "right half plane",
         "oscillation"
       ],
-      "explanation": "A system is stable if bounded inputs produce bounded outputs, which for a linear system means every pole sits in the left half-plane. The restatement that is actually useful is about the loop: instability is the loop returning something the same size as what went in and in phase with it, so an oscillator is a control system doing exactly as it was told."
+      "explanation": "A system is stable if bounded inputs produce bounded outputs, which for a linear system means every pole sits in the left half-plane. The restatement that is actually useful is about the loop: instability is the loop returning something the same size as what went in and in phase with it, so an oscillator is a control system doing exactly as it was told.",
+      "example": "A shower whose hot water arrives ten seconds after you turn the knob is hard to set. Too cold, you turn it hard; it arrives scalding, you turn it hard back; the temperature swings forever. The correction returns late and at full strength, in step with the error: an oscillator made of you and a pipe.",
+      "hook": "Stable means bounded in, bounded out; every pole in the left half-plane.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "What the poles say about a step",
+        "columns": [
+          "",
+          "Pole position",
+          "Response"
+        ],
+        "rows": [
+          [
+            "Stable",
+            "Left half-plane",
+            "Settles"
+          ],
+          [
+            "Marginal",
+            "On the imaginary axis",
+            "Oscillates forever"
+          ],
+          [
+            "Unstable",
+            "Right half-plane",
+            "Grows without limit"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/control/rootlocus",
@@ -531,7 +1134,9 @@
         "closed loop poles",
         "gain sweep"
       ],
-      "explanation": "A plot of where the closed-loop poles travel as the gain is turned up. It is worth knowing because it answers a design question rather than a verification one: not 'is this stable' but 'how much gain do I have before it is not, and what does the step response look like on the way there'."
+      "explanation": "A plot of where the closed-loop poles travel as the gain is turned up. It is worth knowing because it answers a design question rather than a verification one: not 'is this stable' but 'how much gain do I have before it is not, and what does the step response look like on the way there'.",
+      "example": "Turning up the volume knob on a room's sound system, you hear it go from clean, to slightly booming, to a howl. A root locus draws that journey for a control loop: as gain rises, the poles slide along paths, and you can read off how much gain you have before the response rings and then howls.",
+      "hook": "Root locus: where the poles go as you turn the gain up."
     },
     {
       "id": "ee/control/margins",
@@ -541,7 +1146,9 @@
         "gain margin",
         "Nyquist criterion"
       ],
-      "explanation": "Two numbers stating how far the loop is from the condition that makes it oscillate: how much extra gain it would take, and how much extra delay. They matter because a design that is merely stable is not shippable - components drift, delays get added late in a project, and margin is the room those cost."
+      "explanation": "Two numbers stating how far the loop is from the condition that makes it oscillate: how much extra gain it would take, and how much extra delay. They matter because a design that is merely stable is not shippable - components drift, delays get added late in a project, and margin is the room those cost.",
+      "example": "A bridge rated for 40 tonnes is built to carry far more, because trucks are overloaded and steel ages. A control loop gets the same treatment: a gain margin of 6 dB means the loop could double its gain before oscillating, and a phase margin of 45 degrees leaves room for delays added late in a project.",
+      "hook": "Gain margin: extra gain before it oscillates. Phase margin: extra delay before it does."
     },
     {
       "id": "ee/control/pid",
@@ -552,7 +1159,45 @@
         "integral windup",
         "tuning"
       ],
-      "explanation": "Three terms with three jobs: proportional answers the present error, integral removes the standing offset that proportional alone always leaves, derivative anticipates and damps. It dominates industry because it needs no model of the plant, and it fails in two famous ways - integral windup once the actuator saturates, and derivative amplifying measurement noise into the output."
+      "explanation": "Three terms with three jobs: proportional answers the present error, integral removes the standing offset that proportional alone always leaves, derivative anticipates and damps. It dominates industry because it needs no model of the plant, and it fails in two famous ways - integral windup once the actuator saturates, and derivative amplifying measurement noise into the output.",
+      "example": "An air conditioner holding 24 °C pushes harder the hotter the room is (proportional), keeps pushing a little if the room stays at 25 despite that (integral), and eases off early when it sees the temperature falling fast (derivative). If the compressor is already at full power, the integral term can keep piling up and overshoot badly: windup.",
+      "hook": "P for now, I for the leftover offset, D for where it is heading.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "Three terms of a PID controller",
+        "nodes": [
+          {
+            "id": "pid",
+            "label": "PID output"
+          },
+          {
+            "id": "p",
+            "label": "P: present error"
+          },
+          {
+            "id": "i",
+            "label": "I: accumulated error"
+          },
+          {
+            "id": "d",
+            "label": "D: rate of change"
+          }
+        ],
+        "edges": [
+          {
+            "from": "pid",
+            "to": "p"
+          },
+          {
+            "from": "pid",
+            "to": "i"
+          },
+          {
+            "from": "pid",
+            "to": "d"
+          }
+        ]
+      }
     },
     {
       "id": "ee/control/statespace",
@@ -563,7 +1208,9 @@
         "controllability",
         "observability"
       ],
-      "explanation": "Instead of one input-to-output ratio, a set of first-order equations in a vector of internal states, which copes with many inputs and outputs without becoming unreadable. It also asks two questions a transfer function hides - can the inputs reach every state, and can the outputs see every state - and a system failing either has behaviour that nothing you do will control or detect."
+      "explanation": "Instead of one input-to-output ratio, a set of first-order equations in a vector of internal states, which copes with many inputs and outputs without becoming unreadable. It also asks two questions a transfer function hides - can the inputs reach every state, and can the outputs see every state - and a system failing either has behaviour that nothing you do will control or detect.",
+      "example": "A drone has four motors and has to control height, roll, pitch and yaw at once. Writing each as a separate input-to-output ratio gets unreadable fast. State space keeps positions, angles and their speeds in one vector and asks whether the motors can reach every state, and whether the sensors can see every one.",
+      "hook": "Many inputs, many outputs, one vector of states: can you reach it, can you see it?"
     },
     {
       "id": "ee/control/discrete-control",
@@ -574,7 +1221,9 @@
         "computational delay",
         "zero order hold"
       ],
-      "explanation": "A controller in software samples, computes, and then holds its output until the next tick, which adds roughly half a sample period of delay on top of the computation itself. That delay eats phase margin, so a loop that was comfortable on paper can oscillate purely because the sample rate was chosen for the convenience of the code."
+      "explanation": "A controller in software samples, computes, and then holds its output until the next tick, which adds roughly half a sample period of delay on top of the computation itself. That delay eats phase margin, so a loop that was comfortable on paper can oscillate purely because the sample rate was chosen for the convenience of the code.",
+      "example": "A self-balancing toy running its controller 20 times a second wobbles; the same code at 500 times a second stands still. Between samples the motor output is frozen, which acts like a delay of about half a sample, and delay eats the phase margin that kept it upright.",
+      "hook": "Sampling adds about half a period of delay; pick the rate for the loop, not the code."
     },
     {
       "id": "ee/power/ac",
@@ -585,7 +1234,35 @@
         "mains",
         "peak voltage"
       ],
-      "explanation": "An alternating voltage has no single value, so the useful one is its RMS: the DC voltage that would heat a resistor by the same amount. It matters because nearly every rating on a part is RMS while nearly every measurement on an oscilloscope is peak, and confusing the two is a factor of about 1.4 in the direction that destroys hardware."
+      "explanation": "An alternating voltage has no single value, so the useful one is its RMS: the DC voltage that would heat a resistor by the same amount. It matters because nearly every rating on a part is RMS while nearly every measurement on an oscilloscope is peak, and confusing the two is a factor of about 1.4 in the direction that destroys hardware.",
+      "example": "India's mains is 230 volts, but that is the RMS value: the voltage actually swings between about +325 and -325 volts. A heater gets the same heating as from 230 V DC. A capacitor rated for 250 volts, chosen by someone reading '230' as the peak, fails, because it sees 325.",
+      "hook": "RMS is the heating value; peak is √2 ≈ 1.41 times more. Parts see the peak.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Indian mains, 230 V RMS",
+        "columns": [
+          "",
+          "Value",
+          "Used for"
+        ],
+        "rows": [
+          [
+            "RMS",
+            "230 V",
+            "Heating, power, ratings"
+          ],
+          [
+            "Peak",
+            "About 325 V",
+            "Insulation, capacitor ratings"
+          ],
+          [
+            "Peak to peak",
+            "About 650 V",
+            "Oscilloscope traces"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/power/three-phase",
@@ -596,7 +1273,9 @@
         "delta and wye",
         "neutral"
       ],
-      "explanation": "Three supplies of equal size, a third of a cycle apart, arranged so the instantaneous total power is constant instead of pulsing twice a cycle. That is why heavy machinery is three-phase: steady torque, no vibration at twice the mains frequency, and return currents that largely cancel, so the neutral conductor can be small or absent entirely."
+      "explanation": "Three supplies of equal size, a third of a cycle apart, arranged so the instantaneous total power is constant instead of pulsing twice a cycle. That is why heavy machinery is three-phase: steady torque, no vibration at twice the mains frequency, and return currents that largely cancel, so the neutral conductor can be small or absent entirely.",
+      "example": "A three-cylinder engine runs smoother than a one-cylinder moped, because one cylinder is always pushing. Three-phase power works the same way: three supplies a third of a cycle apart keep the total power steady, so a factory motor turns without the 100-hertz shudder a single-phase motor has.",
+      "hook": "Three phases, 120 degrees apart, deliver steady power instead of pulses."
     },
     {
       "id": "ee/power/powerfactor",
@@ -607,7 +1286,9 @@
         "apparent power",
         "VAR"
       ],
-      "explanation": "When current is out of phase with voltage, part of it sloshes back and forth delivering no energy at all, while still heating every cable it passes through and still having to be generated. Power factor is the fraction actually doing work, which is why industrial customers are billed on apparent power and why correction capacitors are a line item."
+      "explanation": "When current is out of phase with voltage, part of it sloshes back and forth delivering no energy at all, while still heating every cable it passes through and still having to be generated. Power factor is the fraction actually doing work, which is why industrial customers are billed on apparent power and why correction capacitors are a line item.",
+      "example": "Carrying a glass of beer, the foam is part of what you carry but not what you drink. Reactive current is the foam: it flows back and forth, heats the cables and has to be supplied, but does no work. A factory with poor power factor pays for the foam, which is why it installs capacitors to cancel it.",
+      "hook": "Power factor = real power ÷ apparent power; reactive current costs cables and does no work."
     },
     {
       "id": "ee/power/transformer",
@@ -618,7 +1299,61 @@
         "galvanic isolation",
         "magnetising current"
       ],
-      "explanation": "Two coils sharing a magnetic core trade voltage for current in proportion to their turns, which is the entire reason electricity is distributed at high voltage: the same power moves as less current, and loss goes as current squared. It also provides galvanic isolation for nothing extra, which is frequently the real reason one is there."
+      "explanation": "Two coils sharing a magnetic core trade voltage for current in proportion to their turns, which is the entire reason electricity is distributed at high voltage: the same power moves as less current, and loss goes as current squared. It also provides galvanic isolation for nothing extra, which is frequently the real reason one is there.",
+      "example": "Power leaves a generating station stepped up to hundreds of kilovolts, travels across the country, and is stepped down at your local substation and again on the pole outside. At high voltage the same power needs far less current, and since loss grows as current squared, a tenfold rise in voltage cuts line loss a hundredfold.",
+      "hook": "Voltage ratio = turns ratio; raise the voltage, cut the current, cut the loss by its square.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "From power station to socket",
+        "nodes": [
+          {
+            "id": "gen",
+            "label": "Generator"
+          },
+          {
+            "id": "up",
+            "label": "Step-up transformer"
+          },
+          {
+            "id": "line",
+            "label": "High-voltage line"
+          },
+          {
+            "id": "sub",
+            "label": "Substation step-down"
+          },
+          {
+            "id": "pole",
+            "label": "Pole transformer"
+          },
+          {
+            "id": "home",
+            "label": "230 V at home"
+          }
+        ],
+        "edges": [
+          {
+            "from": "gen",
+            "to": "up"
+          },
+          {
+            "from": "up",
+            "to": "line"
+          },
+          {
+            "from": "line",
+            "to": "sub"
+          },
+          {
+            "from": "sub",
+            "to": "pole"
+          },
+          {
+            "from": "pole",
+            "to": "home"
+          }
+        ]
+      }
     },
     {
       "id": "ee/power/rectifier",
@@ -629,7 +1364,45 @@
         "ripple",
         "smoothing capacitor"
       ],
-      "explanation": "Diodes turn alternating current into something one-directional and a capacitor smooths what remains into a lumpy DC with ripple on it. The part that surprises people is the current waveform: the capacitor is only topped up near each peak, so the supply sees short tall spikes rather than a sinusoid, and correcting that is what a power factor stage is for."
+      "explanation": "Diodes turn alternating current into something one-directional and a capacitor smooths what remains into a lumpy DC with ripple on it. The part that surprises people is the current waveform: the capacitor is only topped up near each peak, so the supply sees short tall spikes rather than a sinusoid, and correcting that is what a power factor stage is for.",
+      "example": "An old-style mobile charger buzzes slightly and its DC output has a small ripple. Its diodes pass only one direction of the mains, and a capacitor fills up at each peak and drains between them. The mains sees brief, tall gulps of current near the peaks rather than a smooth draw.",
+      "hook": "Diodes make it one-way, the capacitor smooths it, and the input current comes in spikes.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "A simple rectifier supply",
+        "nodes": [
+          {
+            "id": "ac",
+            "label": "AC mains"
+          },
+          {
+            "id": "diodes",
+            "label": "Diode bridge"
+          },
+          {
+            "id": "cap",
+            "label": "Smoothing capacitor"
+          },
+          {
+            "id": "dc",
+            "label": "DC with ripple"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ac",
+            "to": "diodes"
+          },
+          {
+            "from": "diodes",
+            "to": "cap"
+          },
+          {
+            "from": "cap",
+            "to": "dc"
+          }
+        ]
+      }
     },
     {
       "id": "ee/power/smps",
@@ -640,7 +1413,35 @@
         "boost converter",
         "switch mode"
       ],
-      "explanation": "Rather than dropping the surplus voltage as heat, a switching converter chops the input and uses an inductor to average it, so efficiency depends on switching and conduction losses instead of on the ratio between input and output. Buck steps down and boost steps up, and both are the same idea about storing energy briefly and releasing it at a different voltage."
+      "explanation": "Rather than dropping the surplus voltage as heat, a switching converter chops the input and uses an inductor to average it, so efficiency depends on switching and conduction losses instead of on the ratio between input and output. Buck steps down and boost steps up, and both are the same idea about storing energy briefly and releasing it at a different voltage.",
+      "example": "A laptop charger is small and barely warm, while an old linear adapter of the same power was a heavy, hot brick. The modern one switches thousands of times a second, storing energy in an inductor and releasing it at the voltage needed, instead of burning the extra voltage off as heat.",
+      "hook": "Chop, store in an inductor, release: buck steps down, boost steps up.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Two basic switching converters",
+        "columns": [
+          "",
+          "Buck",
+          "Boost"
+        ],
+        "rows": [
+          [
+            "Output voltage",
+            "Lower than input",
+            "Higher than input"
+          ],
+          [
+            "Example",
+            "12 V to 5 V for USB",
+            "3.7 V battery to 5 V"
+          ],
+          [
+            "Energy stored in",
+            "An inductor",
+            "An inductor"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/power/pwm",
@@ -650,7 +1451,9 @@
         "duty cycle",
         "pulse width modulation"
       ],
-      "explanation": "Switch fully on and fully off at a fixed rate, and vary the fraction of time spent on, so the average is whatever you want while the switch itself never lingers in the lossy middle. It controls converters, motors and LED brightness for one shared reason: a device that is either saturated or off dissipates almost nothing."
+      "explanation": "Switch fully on and fully off at a fixed rate, and vary the fraction of time spent on, so the average is whatever you want while the switch itself never lingers in the lossy middle. It controls converters, motors and LED brightness for one shared reason: a device that is either saturated or off dissipates almost nothing.",
+      "example": "Dimming an LED strip by switching it fully on and off hundreds of times a second, on 30% of the time, makes it look 30% bright. The switch is always either fully open or fully closed, so it wastes almost nothing. A resistor dimmer would get hot throwing away the other 70% as heat.",
+      "hook": "Fully on or fully off, fast; the duty cycle sets the average."
     },
     {
       "id": "ee/power/motors",
@@ -661,7 +1464,9 @@
         "back EMF",
         "brushless"
       ],
-      "explanation": "A motor turns current into torque, and turns speed into a voltage that opposes the supply. A stalled motor therefore draws whatever its winding resistance permits while a spinning one draws far less, so start-up current is the number that sizes the drive, and an unloaded motor runs up to the speed at which its own generated voltage nearly cancels the supply."
+      "explanation": "A motor turns current into torque, and turns speed into a voltage that opposes the supply. A stalled motor therefore draws whatever its winding resistance permits while a spinning one draws far less, so start-up current is the number that sizes the drive, and an unloaded motor runs up to the speed at which its own generated voltage nearly cancels the supply.",
+      "example": "When a water pump starts, the lights in the house dim for a moment. A stalled motor has nothing but its winding resistance to limit current, so it gulps many times its running current. As it speeds up it generates a voltage opposing the supply, and the current falls. The start-up gulp sizes the wiring and fuse.",
+      "hook": "Stalled, a motor draws a surge; spinning, its own back-voltage holds the current down."
     },
     {
       "id": "ee/power/thermal",
@@ -672,7 +1477,53 @@
         "junction temperature",
         "derating"
       ],
-      "explanation": "Heat flows through a chain of thermal resistances - silicon to case, case to heatsink, heatsink to air - driven by temperature difference exactly as current is driven by voltage. The analogy is close enough to design with, and it makes the usual failure obvious: the part is rated at a case temperature nobody achieves, so the real limit is the interface nobody specified."
+      "explanation": "Heat flows through a chain of thermal resistances - silicon to case, case to heatsink, heatsink to air - driven by temperature difference exactly as current is driven by voltage. The analogy is close enough to design with, and it makes the usual failure obvious: the part is rated at a case temperature nobody achieves, so the real limit is the interface nobody specified.",
+      "example": "A laptop throttles on a soft bed but runs fast on a desk. Heat flows from the chip to the case to the heatsink to the air, each step with its own resistance, like resistors in a line. The bed blocks the last step, the chip's temperature climbs, and it slows itself down to survive.",
+      "hook": "Temperature rise = power × thermal resistance, summed along the chain.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "The thermal path out of a chip",
+        "nodes": [
+          {
+            "id": "die",
+            "label": "Silicon junction"
+          },
+          {
+            "id": "case",
+            "label": "Package case"
+          },
+          {
+            "id": "tim",
+            "label": "Thermal paste"
+          },
+          {
+            "id": "sink",
+            "label": "Heatsink"
+          },
+          {
+            "id": "air",
+            "label": "Surrounding air"
+          }
+        ],
+        "edges": [
+          {
+            "from": "die",
+            "to": "case"
+          },
+          {
+            "from": "case",
+            "to": "tim"
+          },
+          {
+            "from": "tim",
+            "to": "sink"
+          },
+          {
+            "from": "sink",
+            "to": "air"
+          }
+        ]
+      }
     },
     {
       "id": "ee/power/grid",
@@ -683,7 +1534,9 @@
         "circuit breaker",
         "earthing"
       ],
-      "explanation": "A distribution network is designed around what happens when something shorts rather than around normal operation: the fault current must be large enough to trip protection quickly, and the protection must be graded so only the nearest device opens. Earthing exists so a fault becomes a large current that trips something, instead of a live enclosure waiting for a person."
+      "explanation": "A distribution network is designed around what happens when something shorts rather than around normal operation: the fault current must be large enough to trip protection quickly, and the protection must be graded so only the nearest device opens. Earthing exists so a fault becomes a large current that trips something, instead of a live enclosure waiting for a person.",
+      "example": "When a kettle develops a fault, only the MCB for the kitchen trips and the rest of the house stays lit; the building's main fuse and the transformer outside stay on. Protection is graded so the device nearest the fault acts first. The earth wire makes a faulty metal kettle trip the MCB instead of waiting live for your hand.",
+      "hook": "Protection is graded to trip nearest the fault; earthing turns a live case into a trip."
     },
     {
       "id": "ee/rf/fields",
@@ -694,7 +1547,9 @@
         "flux",
         "Gauss's law"
       ],
-      "explanation": "Charges make electric fields and moving charges make magnetic ones, and the field picture becomes necessary at exactly the point where the circuit picture stops working: when the thing you are analysing is a noticeable fraction of a wavelength, or when energy is travelling through space instead of along a conductor."
+      "explanation": "Charges make electric fields and moving charges make magnetic ones, and the field picture becomes necessary at exactly the point where the circuit picture stops working: when the thing you are analysing is a noticeable fraction of a wavelength, or when energy is travelling through space instead of along a conductor.",
+      "example": "At 50 hertz, the wiring in a house is tiny next to the 6,000-kilometre wavelength, and circuit rules work perfectly. At the 2.4 gigahertz of wifi, the wavelength is 12.5 centimetres, the size of a phone. There, energy travels through space and along traces as fields, and circuit diagrams stop telling the whole story.",
+      "hook": "When the circuit is a sizeable fraction of a wavelength, think in fields."
     },
     {
       "id": "ee/rf/maxwell",
@@ -704,7 +1559,9 @@
         "displacement current",
         "curl equations"
       ],
-      "explanation": "Four equations relating the two fields to charge, current and each other. The single addition that completed them - a changing electric field behaving like a current - is what lets a wave sustain itself with no charges present anywhere, which is why light exists at all and why an antenna radiates rather than merely storing energy and giving it back."
+      "explanation": "Four equations relating the two fields to charge, current and each other. The single addition that completed them - a changing electric field behaving like a current - is what lets a wave sustain itself with no charges present anywhere, which is why light exists at all and why an antenna radiates rather than merely storing energy and giving it back.",
+      "example": "Your phone talks to a tower kilometres away through empty air, with no wire and no charge travelling the distance. Maxwell's equations explain how: a changing electric field creates a magnetic field, which creates an electric field, and the pair carries itself forward at the speed of light. Light from the sun is the same thing.",
+      "hook": "A changing E makes B, a changing B makes E, and the pair travels on its own: light."
     },
     {
       "id": "ee/rf/txline",
@@ -715,7 +1572,9 @@
         "wavelength",
         "propagation delay"
       ],
-      "explanation": "Above the frequency at which a conductor is a noticeable fraction of a wavelength, a wire stops being a node and becomes a line with a characteristic impedance, along which voltage and current travel as a wave. This is the most useful boundary in high-frequency work: below it lumped analysis is correct, above it the same schematic behaves nothing like its drawing."
+      "explanation": "Above the frequency at which a conductor is a noticeable fraction of a wavelength, a wire stops being a node and becomes a line with a characteristic impedance, along which voltage and current travel as a wave. This is the most useful boundary in high-frequency work: below it lumped analysis is correct, above it the same schematic behaves nothing like its drawing.",
+      "example": "The coaxial cable from a dish antenna to a set-top box is labelled 75 ohms, even though measuring it end to end with a meter shows almost nothing. At TV frequencies the signal travels down the cable as a wave, and 75 ohms is the ratio of voltage to current in that wave, fixed by the cable's shape.",
+      "hook": "At high frequency a wire becomes a line with its own characteristic impedance."
     },
     {
       "id": "ee/rf/reflection-rf",
@@ -726,7 +1585,9 @@
         "return loss",
         "S-parameters"
       ],
-      "explanation": "When a travelling wave meets an impedance unlike the line's, part of it comes back, and the size of the reflection is set entirely by the mismatch. Return loss, VSWR and the S-parameters on a datasheet are three ways of quoting that one number, and the reflected energy is not lost - it goes back to the source, which is how mismatched amplifiers destroy themselves."
+      "explanation": "When a travelling wave meets an impedance unlike the line's, part of it comes back, and the size of the reflection is set entirely by the mismatch. Return loss, VSWR and the S-parameters on a datasheet are three ways of quoting that one number, and the reflected energy is not lost - it goes back to the source, which is how mismatched amplifiers destroy themselves.",
+      "example": "Shout toward a hill and part of your voice comes back. A radio signal meeting an antenna of the wrong impedance does the same: some of it bounces back toward the transmitter. VSWR is the number that says how much, and a high one can overheat the transmitter's final amplifier.",
+      "hook": "Mismatch reflects power back toward the source; VSWR, return loss and S11 all measure it."
     },
     {
       "id": "ee/rf/matching",
@@ -737,7 +1598,9 @@
         "Smith chart",
         "conjugate match"
       ],
-      "explanation": "Maximum power reaches a load when its impedance is the conjugate of the source's, and a matching network is a lossless arrangement of reactances that transforms one into the other at a chosen frequency. The chosen frequency is the catch: matching is inherently narrowband, and bandwidth is bought with more components and more loss."
+      "explanation": "Maximum power reaches a load when its impedance is the conjugate of the source's, and a matching network is a lossless arrangement of reactances that transforms one into the other at a chosen frequency. The chosen frequency is the catch: matching is inherently narrowband, and bandwidth is bought with more components and more loss.",
+      "example": "A cyclist on a steep hill shifts to a low gear so the legs' force meets the road's demand; in the wrong gear, effort is wasted. A matching network is the gear box between an amplifier and an antenna, set for one frequency band. Move far from that band and the gears no longer fit.",
+      "hook": "Match source and load at one frequency; wider bandwidth costs parts and loss."
     },
     {
       "id": "ee/rf/antennas",
@@ -748,7 +1611,9 @@
         "radiation pattern",
         "dipole"
       ],
-      "explanation": "An antenna is an impedance transformer between a transmission line and free space, and its gain is not amplification but a statement about where it concentrates energy. Its size is tied to wavelength because it has to present a sensible impedance, which is why a small antenna at a low frequency is always a compromise between efficiency and bandwidth."
+      "explanation": "An antenna is an impedance transformer between a transmission line and free space, and its gain is not amplification but a statement about where it concentrates energy. Its size is tied to wavelength because it has to present a sensible impedance, which is why a small antenna at a low frequency is always a compromise between efficiency and bandwidth.",
+      "example": "A torch with a reflector looks brighter straight ahead than a bare bulb of the same power, because it throws its light one way. An antenna's gain is that same focusing, not amplification. A dish that aims at one satellite has high gain; a phone's small antenna spreads its signal all round so it works in any pocket.",
+      "hook": "Antenna gain is where the energy goes, not extra energy."
     },
     {
       "id": "ee/rf/propagation",
@@ -759,7 +1624,9 @@
         "multipath",
         "fading"
       ],
-      "explanation": "Power spreads over the surface of a growing sphere, so free-space loss climbs with the square of distance and with the square of frequency. Everything else - reflections arriving late, obstructions, ground effects - is why real environments depart from that, and multipath fading is the reason a link can fail when the receiver moves a few centimetres."
+      "explanation": "Power spreads over the surface of a growing sphere, so free-space loss climbs with the square of distance and with the square of frequency. Everything else - reflections arriving late, obstructions, ground effects - is why real environments depart from that, and multipath fading is the reason a link can fail when the receiver moves a few centimetres.",
+      "example": "Wifi at 5 GHz is faster than 2.4 GHz but reaches fewer rooms: loss grows with frequency, and walls absorb more of it. Twice the distance means a quarter of the power in free space. Moving your phone a few centimetres can also change reception, because reflections from walls add or cancel at that spot.",
+      "hook": "Free-space loss grows with distance² and frequency²; multipath makes signal vary within centimetres."
     },
     {
       "id": "ee/rf/modulation",
@@ -771,7 +1638,53 @@
         "QAM",
         "carrier"
       ],
-      "explanation": "Information is impressed on a carrier by varying its amplitude, its frequency or its phase, and the choice sets how much bandwidth is spent and how tolerant the link is of noise. The trade is explicit and unavoidable: schemes that pack more bits into each symbol need a better signal-to-noise ratio to tell the symbols apart."
+      "explanation": "Information is impressed on a carrier by varying its amplitude, its frequency or its phase, and the choice sets how much bandwidth is spent and how tolerant the link is of noise. The trade is explicit and unavoidable: schemes that pack more bits into each symbol need a better signal-to-noise ratio to tell the symbols apart.",
+      "example": "AM radio varies the strength of the carrier, which is why lightning crackles in it; FM varies the frequency and ignores most of that noise. Modern wifi packs many bits into each symbol by varying amplitude and phase together, but needs a clean signal: move to the edge of the house and it drops to a simpler, slower scheme.",
+      "hook": "More bits per symbol needs more signal over noise.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "What a carrier can vary",
+        "nodes": [
+          {
+            "id": "mod",
+            "label": "Modulation"
+          },
+          {
+            "id": "am",
+            "label": "Amplitude: AM, ASK"
+          },
+          {
+            "id": "fm",
+            "label": "Frequency: FM, FSK"
+          },
+          {
+            "id": "pm",
+            "label": "Phase: PSK"
+          },
+          {
+            "id": "qam",
+            "label": "Amplitude and phase: QAM"
+          }
+        ],
+        "edges": [
+          {
+            "from": "mod",
+            "to": "am"
+          },
+          {
+            "from": "mod",
+            "to": "fm"
+          },
+          {
+            "from": "mod",
+            "to": "pm"
+          },
+          {
+            "from": "mod",
+            "to": "qam"
+          }
+        ]
+      }
     },
     {
       "id": "ee/rf/linkbudget",
@@ -782,7 +1695,53 @@
         "noise figure",
         "decibel budget"
       ],
-      "explanation": "An accounting of every gain and loss from the transmitter's output to the receiver's detector, kept in decibels so the whole thing is addition. It is the first calculation on any radio system because it settles feasibility before hardware exists, and the two terms people leave out are the receiver's noise figure and the signal-to-noise ratio the demodulator actually needs."
+      "explanation": "An accounting of every gain and loss from the transmitter's output to the receiver's detector, kept in decibels so the whole thing is addition. It is the first calculation on any radio system because it settles feasibility before hardware exists, and the two terms people leave out are the receiver's noise figure and the signal-to-noise ratio the demodulator actually needs.",
+      "example": "Planning a wireless link between two college buildings, an engineer adds, in decibels, the transmitter power and antenna gains, then subtracts cable losses and the path loss over the distance. If what arrives is well above the receiver's noise plus the margin the modem needs, the link will work before anyone buys hardware.",
+      "hook": "Add gains and subtract losses in dB; include noise figure and required SNR.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "A link budget, in decibels",
+        "nodes": [
+          {
+            "id": "tx",
+            "label": "Transmit power"
+          },
+          {
+            "id": "gains",
+            "label": "+ antenna gains"
+          },
+          {
+            "id": "loss",
+            "label": "− cable and path loss"
+          },
+          {
+            "id": "rx",
+            "label": "= received power"
+          },
+          {
+            "id": "margin",
+            "label": "Compare with noise + SNR"
+          }
+        ],
+        "edges": [
+          {
+            "from": "tx",
+            "to": "gains"
+          },
+          {
+            "from": "gains",
+            "to": "loss"
+          },
+          {
+            "from": "loss",
+            "to": "rx"
+          },
+          {
+            "from": "rx",
+            "to": "margin"
+          }
+        ]
+      }
     },
     {
       "id": "ee/rf/emc",
@@ -793,7 +1752,9 @@
         "emissions",
         "susceptibility"
       ],
-      "explanation": "Every circuit both radiates and receives, and compliance testing measures both directions. The practical content is that emissions come from current loops and fast edges rather than from the frequencies you intended, so the fixes are geometric - shorter loops, uninterrupted return paths, slower edges where you can afford them - and all of them are far cheaper before layout than after."
+      "explanation": "Every circuit both radiates and receives, and compliance testing measures both directions. The practical content is that emissions come from current loops and fast edges rather than from the frequencies you intended, so the fixes are geometric - shorter loops, uninterrupted return paths, slower edges where you can afford them - and all of them are far cheaper before layout than after.",
+      "example": "A cheap phone charger near an FM radio fills it with buzzing, and a lorry passing can make a hospital monitor's trace jump. The charger's fast-switching current loops radiate; the monitor's cables pick up the lorry's interference. Shorter loops, solid ground returns and slower edges fix both, and they cost least before the board is laid out.",
+      "hook": "Every circuit transmits and receives; small loops and slow edges keep it quiet."
     },
     {
       "id": "ee/pcb/schematic",
@@ -803,7 +1764,9 @@
         "netlist",
         "schematic symbol"
       ],
-      "explanation": "The schematic is a statement of intent that produces a netlist, and its readability is a genuine engineering property: signals left to right, power up, ground down, functional blocks kept whole. Almost every serious board error is visible in a well-drawn schematic and invisible in a badly drawn one that is electrically identical to it."
+      "explanation": "The schematic is a statement of intent that produces a netlist, and its readability is a genuine engineering property: signals left to right, power up, ground down, functional blocks kept whole. Almost every serious board error is visible in a well-drawn schematic and invisible in a badly drawn one that is electrically identical to it.",
+      "example": "A metro map is not to scale, but anyone can follow it because it is drawn with a consistent logic. A good schematic is the same: signals flow left to right, power at the top, ground at the bottom, and each block kept together. A reviewer can spot a missing pull-up resistor at a glance, instead of hunting through a tangle.",
+      "hook": "Left to right, power up, ground down: a readable schematic is a checked schematic."
     },
     {
       "id": "ee/pcb/footprints",
@@ -814,7 +1777,9 @@
         "pin one",
         "component library"
       ],
-      "explanation": "The footprint is where the schematic meets the physical world, and it is the commonest single reason a board has to be scrapped: a wrong pad pitch, a mirrored part, a pin-one marker that disagrees with the datasheet. Checking each new footprint against the manufacturer's drawing is dull work worth more than any amount of simulation."
+      "explanation": "The footprint is where the schematic meets the physical world, and it is the commonest single reason a board has to be scrapped: a wrong pad pitch, a mirrored part, a pin-one marker that disagrees with the datasheet. Checking each new footprint against the manufacturer's drawing is dull work worth more than any amount of simulation.",
+      "example": "Ordering shoes online in the wrong size wastes a delivery; a footprint with the wrong pad spacing wastes a whole batch of boards, because the chip will not sit on them. Checking each new footprint against the manufacturer's drawing, including which corner is pin 1, is dull and worth more than any simulation.",
+      "hook": "Check every footprint against the datasheet drawing, pin 1 first."
     },
     {
       "id": "ee/pcb/stackup",
@@ -825,7 +1790,45 @@
         "prepreg",
         "plane layer"
       ],
-      "explanation": "How many copper layers there are, how thick they are and what sits between them decides impedance, how well the planes couple, and most of the cost. The decision that matters most is giving every signal layer an adjacent unbroken reference plane, because that plane is what the return current uses, and its absence causes most board-level noise problems."
+      "explanation": "How many copper layers there are, how thick they are and what sits between them decides impedance, how well the planes couple, and most of the cost. The decision that matters most is giving every signal layer an adjacent unbroken reference plane, because that plane is what the return current uses, and its absence causes most board-level noise problems.",
+      "example": "A four-layer board is often signal, ground, power, signal. Each outer signal layer sits right beside a solid plane, so every track has a clear return path directly beneath it. Swap the order carelessly and a signal layer ends up next to another signal layer, and crosstalk and noise follow.",
+      "hook": "Give every signal layer an unbroken plane right next to it.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "A common four-layer stackup, top to bottom",
+        "nodes": [
+          {
+            "id": "l1",
+            "label": "Layer 1: signals"
+          },
+          {
+            "id": "l2",
+            "label": "Layer 2: ground plane"
+          },
+          {
+            "id": "l3",
+            "label": "Layer 3: power plane"
+          },
+          {
+            "id": "l4",
+            "label": "Layer 4: signals"
+          }
+        ],
+        "edges": [
+          {
+            "from": "l1",
+            "to": "l2"
+          },
+          {
+            "from": "l2",
+            "to": "l3"
+          },
+          {
+            "from": "l3",
+            "to": "l4"
+          }
+        ]
+      }
     },
     {
       "id": "ee/pcb/returnpath",
@@ -836,7 +1839,9 @@
         "current loop",
         "loop area"
       ],
-      "explanation": "Current always travels in a loop, and at high frequency the return does not take the shortest path but the one directly beneath the signal, because that is the lowest inductance. A slot in the plane forces it to detour, which enlarges the loop and turns a working track into an antenna - so cutting a ground plane is a change to every signal that crosses it."
+      "explanation": "Current always travels in a loop, and at high frequency the return does not take the shortest path but the one directly beneath the signal, because that is the lowest inductance. A slot in the plane forces it to detour, which enlarges the loop and turns a working track into an antenna - so cutting a ground plane is a change to every signal that crosses it.",
+      "example": "Current is like a crowd leaving a stadium and returning to the car park: at high speed it follows directly under the track it went out on, because that is the easiest path. Cut a slot in the ground plane and the returning crowd must walk around it, the loop gets bigger, and the board starts broadcasting noise.",
+      "hook": "Return current runs directly under the signal; never cut the plane beneath it."
     },
     {
       "id": "ee/pcb/decoupling",
@@ -847,7 +1852,9 @@
         "power delivery network",
         "bulk capacitor"
       ],
-      "explanation": "A chip demands current in nanoseconds and the supply cannot deliver it that fast through inches of inductance, so local capacitors are the reservoir covering the gap. Placement dominates value: the loop from the capacitor to the pin and back through the plane is what decides its usefulness, and a good part in the wrong place behaves like a worse one."
+      "explanation": "A chip demands current in nanoseconds and the supply cannot deliver it that fast through inches of inductance, so local capacitors are the reservoir covering the gap. Placement dominates value: the loop from the capacitor to the pin and back through the plane is what decides its usefulness, and a good part in the wrong place behaves like a worse one.",
+      "example": "A shop keeps some change in its own cash drawer instead of running to the bank for every customer. A decoupling capacitor next to a chip is that drawer: it supplies the sudden burst of current the chip needs in nanoseconds. Placed far away, with a long loop back, it is like a drawer in the back room.",
+      "hook": "Put the capacitor right at the pin; placement matters more than value."
     },
     {
       "id": "ee/pcb/impedance-pcb",
@@ -858,7 +1865,9 @@
         "stripline",
         "differential pair"
       ],
-      "explanation": "A track's impedance follows from its width, its height above the reference plane and the dielectric between them, and a fabricator will hold it to a tolerance if the drawing asks. It matters wherever edges are fast enough that the track is a transmission line, and it is why differential pairs must be routed together and matched in length."
+      "explanation": "A track's impedance follows from its width, its height above the reference plane and the dielectric between them, and a fabricator will hold it to a tolerance if the drawing asks. It matters wherever edges are fast enough that the track is a transmission line, and it is why differential pairs must be routed together and matched in length.",
+      "example": "A USB cable's two data wires are twisted and kept together along their length. On a board, the matching pair of tracks for USB or HDMI must run side by side, the same length, at a width calculated for their impedance, usually 90 or 100 ohms. The fabricator holds that width to a tolerance only if the drawing asks.",
+      "hook": "Width, height above the plane and dielectric set impedance; route pairs together, same length."
     },
     {
       "id": "ee/pcb/grounding",
@@ -869,7 +1878,9 @@
         "split plane",
         "shared impedance"
       ],
-      "explanation": "Ground is not a potential, it is a conductor with impedance, and every current flowing in it produces a voltage that something else measures as noise. Loop areas and shared impedances are the model that predicts real boards, rather than the folklore about splitting planes, which is right in the narrow case of a data converter and wrong nearly everywhere it gets applied."
+      "explanation": "Ground is not a potential, it is a conductor with impedance, and every current flowing in it produces a voltage that something else measures as noise. Loop areas and shared impedances are the model that predicts real boards, rather than the folklore about splitting planes, which is right in the narrow case of a data converter and wrong nearly everywhere it gets applied.",
+      "example": "A motor and a microphone share a thin ground wire in a cheap speaker. Every time the motor draws current, a small voltage appears along that wire, and the microphone hears it as a hum. Ground is a conductor with resistance and inductance, not a magical zero, so shared paths and loop areas decide the noise.",
+      "hook": "Ground is a wire with impedance; currents in it become noise somewhere else."
     },
     {
       "id": "ee/pcb/dfm",
@@ -880,7 +1891,9 @@
         "solder mask",
         "panelisation"
       ],
-      "explanation": "A board can be electrically correct and still unbuildable: pads too close for the stencil, tracks below the fabricator's minimum, a thermal relief missing so the joint never reaches temperature. Design rules encode one particular factory's capability, which is why they belong to a supplier you have chosen rather than to a tool's defaults."
+      "explanation": "A board can be electrically correct and still unbuildable: pads too close for the stencil, tracks below the fabricator's minimum, a thermal relief missing so the joint never reaches temperature. Design rules encode one particular factory's capability, which is why they belong to a supplier you have chosen rather than to a tool's defaults.",
+      "example": "A beautiful wedding cake design is useless if the bakery's oven is too small. A board can pass every electrical check and still be unbuildable: tracks thinner than the factory's minimum, pads too close for its solder stencil. The design rules to use are that factory's, not the software's defaults.",
+      "hook": "Design to your chosen fabricator's rules, not the tool's defaults."
     },
     {
       "id": "ee/pcb/bringup",
@@ -891,7 +1904,53 @@
         "power sequencing",
         "smoke test"
       ],
-      "explanation": "The first board is tested in an order chosen so each step can only fail one way: rails before anything is fitted, clocks before firmware, one subsystem at a time. Powering a new board fully and then looking for a symptom is the slow route, because a single fault can produce a dozen symptoms and none of them names it."
+      "explanation": "The first board is tested in an order chosen so each step can only fail one way: rails before anything is fitted, clocks before firmware, one subsystem at a time. Powering a new board fully and then looking for a symptom is the slow route, because a single fault can produce a dozen symptoms and none of them names it.",
+      "example": "A new flat's electrician tests the main switch, then each circuit, before plugging in appliances. A new board is brought up the same way: check each power rail with nothing fitted, then the clock, then load firmware, one subsystem at a time. Turning everything on at once turns one fault into a dozen confusing symptoms.",
+      "hook": "Rails, then clocks, then firmware, one block at a time, so each step can fail only one way.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Bringing up a new board",
+        "nodes": [
+          {
+            "id": "inspect",
+            "label": "Inspect for shorts"
+          },
+          {
+            "id": "rails",
+            "label": "Power rails, no load"
+          },
+          {
+            "id": "clock",
+            "label": "Clocks running"
+          },
+          {
+            "id": "debug",
+            "label": "Debugger connects"
+          },
+          {
+            "id": "blocks",
+            "label": "One subsystem at a time"
+          }
+        ],
+        "edges": [
+          {
+            "from": "inspect",
+            "to": "rails"
+          },
+          {
+            "from": "rails",
+            "to": "clock"
+          },
+          {
+            "from": "clock",
+            "to": "debug"
+          },
+          {
+            "from": "debug",
+            "to": "blocks"
+          }
+        ]
+      }
     },
     {
       "id": "ee/embedded/mcu",
@@ -902,7 +1961,9 @@
         "on-chip peripheral",
         "flash and RAM"
       ],
-      "explanation": "A processor, its memory and a fixed set of peripherals on one die, where the peripherals are most of what you are buying. The consequence for the software is a scarcity that desktop programming does not have: kilobytes of RAM, usually no memory protection, and a heap that is more often a mistake than a tool."
+      "explanation": "A processor, its memory and a fixed set of peripherals on one die, where the peripherals are most of what you are buying. The consequence for the software is a scarcity that desktop programming does not have: kilobytes of RAM, usually no memory protection, and a heap that is more often a mistake than a tool.",
+      "example": "A washing machine's controller is a microcontroller: a processor, a few tens of kilobytes of memory, timers, and pins to drive the motor and read the door switch, all on one chip costing less than a samosa plate. There is no operating system to catch mistakes, and every byte of RAM is counted.",
+      "hook": "Processor, memory and peripherals on one chip; you are mostly buying the peripherals."
     },
     {
       "id": "ee/embedded/registers",
@@ -913,7 +1974,9 @@
         "volatile",
         "peripheral register"
       ],
-      "explanation": "Hardware is driven by reading and writing addresses that are not memory, so a value can change without your code touching it and a write can have side effects. That is why such accesses must be marked volatile, and why the compiler's ordinary licence to cache, reorder or delete a read is precisely the thing that breaks a driver."
+      "explanation": "Hardware is driven by reading and writing addresses that are not memory, so a value can change without your code touching it and a write can have side effects. That is why such accesses must be marked volatile, and why the compiler's ordinary licence to cache, reorder or delete a read is precisely the thing that breaks a driver.",
+      "example": "Reading a temperature register twice can give two answers, because the sensor changed it in between; writing to a 'start' register makes the hardware do something. A compiler that thinks it is ordinary memory may skip the second read or reorder the write. Marking the access volatile stops those 'optimisations'.",
+      "hook": "Hardware registers change on their own and have side effects: always volatile."
     },
     {
       "id": "ee/embedded/gpio",
@@ -924,7 +1987,9 @@
         "open drain",
         "pin mux"
       ],
-      "explanation": "A pin has to be configured before it does anything: direction, pull-up or pull-down, drive strength, and which internal peripheral it is wired to. Most reports that the hardware is dead on a new board turn out to be a pin left in its reset state or muxed to the wrong function, which is why configuration is worth reading back rather than assuming."
+      "explanation": "A pin has to be configured before it does anything: direction, pull-up or pull-down, drive strength, and which internal peripheral it is wired to. Most reports that the hardware is dead on a new board turn out to be a pin left in its reset state or muxed to the wrong function, which is why configuration is worth reading back rather than assuming.",
+      "example": "A new board's LED will not light, and the team suspects a dead chip. The pin was still in its reset state: an input with no pull-up, connected to an internal timer. Setting direction, pull, drive strength and function, then reading the configuration back, lights it. Most 'dead hardware' on day one is exactly this.",
+      "hook": "Configure direction, pull, drive and function, then read it back."
     },
     {
       "id": "ee/embedded/interrupts",
@@ -935,7 +2000,53 @@
         "interrupt priority",
         "critical section"
       ],
-      "explanation": "The processor abandons what it was doing, runs a handler, and returns - which is how a system responds in microseconds without polling anything. The cost is that a handler runs concurrently with everything else, so any state it shares needs protecting, and the rule that keeps systems alive is that a handler does the minimum and hands the rest to the main loop."
+      "explanation": "The processor abandons what it was doing, runs a handler, and returns - which is how a system responds in microseconds without polling anything. The cost is that a handler runs concurrently with everything else, so any state it shares needs protecting, and the rule that keeps systems alive is that a handler does the minimum and hands the rest to the main loop.",
+      "example": "While cooking, you stop stirring to answer the doorbell, sign for a parcel, and come back. You do not open the parcel at the door. An interrupt handler should do the same: note what happened, set a flag or queue the data, and return, leaving the real work to the main loop.",
+      "hook": "Do the minimum in the handler; protect anything it shares.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "What happens on an interrupt",
+        "nodes": [
+          {
+            "id": "event",
+            "label": "Hardware event"
+          },
+          {
+            "id": "save",
+            "label": "CPU saves its place"
+          },
+          {
+            "id": "handler",
+            "label": "Short handler runs"
+          },
+          {
+            "id": "flag",
+            "label": "Sets a flag or queues data"
+          },
+          {
+            "id": "resume",
+            "label": "Main loop resumes"
+          }
+        ],
+        "edges": [
+          {
+            "from": "event",
+            "to": "save"
+          },
+          {
+            "from": "save",
+            "to": "handler"
+          },
+          {
+            "from": "handler",
+            "to": "flag"
+          },
+          {
+            "from": "flag",
+            "to": "resume"
+          }
+        ]
+      }
     },
     {
       "id": "ee/embedded/timers",
@@ -946,7 +2057,9 @@
         "input capture",
         "prescaler"
       ],
-      "explanation": "A counter clocked at a known frequency, with hardware that can act when it reaches a value or record the value when a pin changes. It is what makes precise timing possible with the CPU uninvolved, and moving timing out of software and into a timer is usually the difference between jitter measured in microseconds and jitter measured in milliseconds."
+      "explanation": "A counter clocked at a known frequency, with hardware that can act when it reaches a value or record the value when a pin changes. It is what makes precise timing possible with the CPU uninvolved, and moving timing out of software and into a timer is usually the difference between jitter measured in microseconds and jitter measured in milliseconds.",
+      "example": "A stopwatch kept by a person clicking a button is only as steady as their thumb; a quartz stopwatch is exact. Generating a servo motor's 20-millisecond pulses in software wobbles whenever the CPU is busy; a hardware timer produces them exactly, with the CPU free to do other work.",
+      "hook": "Move timing into a hardware timer, and the jitter drops from milliseconds to microseconds."
     },
     {
       "id": "ee/embedded/adc",
@@ -957,7 +2070,9 @@
         "reference voltage",
         "successive approximation"
       ],
-      "explanation": "A converter's number means nothing without its reference, so accuracy is the reference's accuracy and noise on the reference is noise on every reading. The other half is the input: a sampling converter briefly connects a capacitor to the pin, so a high-impedance source needs settling time or a buffer, and skipping that gives readings that are wrong consistently and plausibly."
+      "explanation": "A converter's number means nothing without its reference, so accuracy is the reference's accuracy and noise on the reference is noise on every reading. The other half is the input: a sampling converter briefly connects a capacitor to the pin, so a high-impedance source needs settling time or a buffer, and skipping that gives readings that are wrong consistently and plausibly.",
+      "example": "A kitchen scale reading 10-bit values from a 3.3 V reference gives about 3.2 millivolts per step. If that reference drifts by 1%, every weight is off by 1%. Connect a high-resistance sensor straight to the input and the ADC's sampling capacitor has no time to charge, so every reading is quietly, consistently wrong.",
+      "hook": "Accuracy is the reference's accuracy; a high-impedance source needs time or a buffer."
     },
     {
       "id": "ee/embedded/serial",
@@ -968,7 +2083,35 @@
         "UART",
         "serial bus"
       ],
-      "explanation": "Three buses with three bargains. UART is two wires and no clock, so both ends must already agree on the rate; SPI carries its own clock and is fast but needs a select line per device; I2C addresses many devices on two wires and pays in speed and in failure modes such as a stuck bus that only a power cycle or a manual clock burst will clear."
+      "explanation": "Three buses with three bargains. UART is two wires and no clock, so both ends must already agree on the rate; SPI carries its own clock and is fast but needs a select line per device; I2C addresses many devices on two wires and pays in speed and in failure modes such as a stuck bus that only a power cycle or a manual clock burst will clear.",
+      "example": "UART is like two people who agreed beforehand to speak at a fixed pace, with no one keeping time. SPI is a conversation where one person claps a beat and points at who should answer. I2C is a meeting where everyone shares two wires and speaks when called by name, which is slower but needs fewer wires.",
+      "hook": "UART: no clock, agree the rate. SPI: clock and a select per device. I2C: two wires, addresses.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Three serial buses",
+        "columns": [
+          "",
+          "Wires",
+          "Trade-off"
+        ],
+        "rows": [
+          [
+            "UART",
+            "2 (TX, RX)",
+            "No clock; both must agree the rate"
+          ],
+          [
+            "SPI",
+            "4 or more",
+            "Fast; one select line per device"
+          ],
+          [
+            "I2C",
+            "2 (SDA, SCL)",
+            "Many devices; slower, can get stuck"
+          ]
+        ]
+      }
     },
     {
       "id": "ee/embedded/rtos",
@@ -979,7 +2122,9 @@
         "priority inversion",
         "preemption"
       ],
-      "explanation": "Real-time means predictable rather than fast: a deadline met every single time at ten milliseconds beats a mean of one millisecond with an occasional hundred. An RTOS supplies priorities and preemption to make that arguable, and introduces priority inversion, where a low-priority task holding a lock stalls a high-priority one and the system misses a deadline no analysis of either task predicted."
+      "explanation": "Real-time means predictable rather than fast: a deadline met every single time at ten milliseconds beats a mean of one millisecond with an occasional hundred. An RTOS supplies priorities and preemption to make that arguable, and introduces priority inversion, where a low-priority task holding a lock stalls a high-priority one and the system misses a deadline no analysis of either task predicted.",
+      "example": "An airbag controller must decide within a few milliseconds every time, not on average. A low-priority logging task holding a shared lock can block the high-priority crash-detection task, while a medium task runs in between: priority inversion. Priority inheritance lets the logger borrow high priority just long enough to release the lock.",
+      "hook": "Real-time means predictable, not fast; watch for priority inversion."
     },
     {
       "id": "ee/embedded/power-budget",
@@ -990,7 +2135,9 @@
         "duty cycling",
         "wakeup source"
       ],
-      "explanation": "A battery-powered device spends nearly all of its life asleep, so average current is decided by how deeply it sleeps and how briefly it wakes, not by how efficiently it computes. The traps are all things that keep it awake: a peripheral clock left enabled, a floating input drawing current through its own input stage, a debugger attached that blocks the deepest mode."
+      "explanation": "A battery-powered device spends nearly all of its life asleep, so average current is decided by how deeply it sleeps and how briefly it wakes, not by how efficiently it computes. The traps are all things that keep it awake: a peripheral clock left enabled, a floating input drawing current through its own input stage, a debugger attached that blocks the deepest mode.",
+      "example": "A wireless doorbell's button runs two years on a coin cell because it sleeps at a few microamps and wakes for milliseconds only when pressed. Leave one peripheral clock running, or one input pin floating, and it draws a hundred times more in sleep, and the battery is dead in a week.",
+      "hook": "Battery life is decided by how deeply it sleeps and how briefly it wakes."
     },
     {
       "id": "ee/embedded/debugging-fw",
@@ -1001,7 +2148,9 @@
         "hard fault",
         "logic analyser"
       ],
-      "explanation": "There is no console, and halting the processor may destroy the behaviour you are chasing, so the tools are a debug port that can stop and inspect, a spare pin toggled to time a section, and a logic analyser for anything involving a second chip. Reading a fault handler's stacked registers to find the instruction that faulted is the skill that repays the effort fastest."
+      "explanation": "There is no console, and halting the processor may destroy the behaviour you are chasing, so the tools are a debug port that can stop and inspect, a spare pin toggled to time a section, and a logic analyser for anything involving a second chip. Reading a fault handler's stacked registers to find the instruction that faulted is the skill that repays the effort fastest.",
+      "example": "A smart plug resets randomly once a day. Printing messages changes its timing and the bug vanishes. Toggling a spare pin at the start and end of the suspect routine and watching it on a logic analyser shows it sometimes runs long, and the fault handler's saved registers point to the exact instruction that crashed.",
+      "hook": "No console: toggle a pin, capture the bus, and read the fault handler's stacked registers."
     }
   ],
   "edges": [

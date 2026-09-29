@@ -11,7 +11,9 @@
         "rounding error",
         "machine epsilon"
       ],
-      "explanation": "A float stores a sign, an exponent and a fixed number of significant bits, so the representable values sit on a logarithmic grid - dense near zero and coarse when large. A tenth is not representable in binary at all, which is why adding it ten times does not give one, and why comparing two floats for equality is a bug that reliably passes its own test."
+      "explanation": "A float stores a sign, an exponent and a fixed number of significant bits, so the representable values sit on a logarithmic grid - dense near zero and coarse when large. A tenth is not representable in binary at all, which is why adding it ten times does not give one, and why comparing two floats for equality is a bug that reliably passes its own test.",
+      "example": "Type 0.1 + 0.2 into a browser's console and it answers 0.30000000000000004. Neither 0.1 nor 0.2 can be written exactly in binary, just as one third cannot be written exactly in decimal, so each is stored slightly off and the errors show in the sum. A test asking whether the sum equals 0.3 fails.",
+      "hook": "0.1 has no exact binary form. Never test floats for equality; compare within a tolerance."
     },
     {
       "id": "tech/edges/money-arithmetic",
@@ -22,7 +24,35 @@
         "minor units",
         "banker's rounding"
       ],
-      "explanation": "Money has exact decimal values, legally defined rounding and an expectation that the books balance, and binary floating point supplies none of those. The working answer is integers of the smallest unit, or a decimal type, with the rounding rule stated at each operation - and it is not optional because the errors accumulate in one direction until somebody reconciles them."
+      "explanation": "Money has exact decimal values, legally defined rounding and an expectation that the books balance, and binary floating point supplies none of those. The working answer is integers of the smallest unit, or a decimal type, with the rounding rule stated at each operation - and it is not optional because the errors accumulate in one direction until somebody reconciles them.",
+      "example": "A shop app stores prices as floats and sums ten thousand orders of 19.99 rupees. The total is off by a few paise, and the accountant's ledger never matches the app. Storing 1,999 paise as an integer, and rounding only once at a stated step, makes every sum exact and every audit balance.",
+      "hook": "Count money in paise as integers, and say where you round.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Storing 19.99 rupees",
+        "columns": [
+          "",
+          "As a float",
+          "As integer paise"
+        ],
+        "rows": [
+          [
+            "Stored as",
+            "19.989999999...",
+            "1999"
+          ],
+          [
+            "Sums of many",
+            "Drift by paise",
+            "Exact"
+          ],
+          [
+            "Rounding",
+            "Hidden, every operation",
+            "Stated, once"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/edges/integer-overflow",
@@ -33,7 +63,9 @@
         "signed and unsigned",
         "integer division"
       ],
-      "explanation": "A fixed-width integer wraps rather than growing, and in most languages it does so silently. Two neighbours cause as much trouble: mixing signed and unsigned promotes in a way that turns a small negative number into an enormous positive one, and integer division truncates rather than rounding, which is correct for indexing and wrong for an average."
+      "explanation": "A fixed-width integer wraps rather than growing, and in most languages it does so silently. Two neighbours cause as much trouble: mixing signed and unsigned promotes in a way that turns a small negative number into an enormous positive one, and integer division truncates rather than rounding, which is correct for indexing and wrong for an average.",
+      "example": "A car's old mechanical odometer that reads 99,999 rolls over to 00,000 after one more kilometre. A 32-bit counter of views does the same after about 2.1 billion, and suddenly shows a negative number. Averaging two large ints by adding them first can overflow before you ever divide.",
+      "hook": "Fixed-width numbers wrap like an odometer, and they do it silently."
     },
     {
       "id": "tech/edges/unicode",
@@ -44,7 +76,40 @@
         "grapheme cluster",
         "normalisation"
       ],
-      "explanation": "There are at least four things a program could mean by the length of a string - bytes, code units, code points and grapheme clusters - and they disagree for emoji, for accented letters and for most non-Latin scripts. Normalisation matters because the same visible text has several valid encodings, so comparing user input without normalising it rejects the correct password."
+      "explanation": "There are at least four things a program could mean by the length of a string - bytes, code units, code points and grapheme clusters - and they disagree for emoji, for accented letters and for most non-Latin scripts. Normalisation matters because the same visible text has several valid encodings, so comparing user input without normalising it rejects the correct password.",
+      "example": "The name 'Zoë' can be stored as three code points with a ready-made ë or four with an e plus a separate dot mark, and both look identical. A login that compares bytes rejects the password the user typed on a different keyboard. A family emoji that looks like one character can be seven code points and twenty-five bytes.",
+      "hook": "Length has four meanings: bytes, code units, code points, graphemes. Normalise before comparing.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "The length of one family emoji",
+        "columns": [
+          "",
+          "Counts",
+          "Used by"
+        ],
+        "rows": [
+          [
+            "UTF-8 bytes",
+            "25",
+            "Files, the network"
+          ],
+          [
+            "UTF-16 code units",
+            "11",
+            "JavaScript .length"
+          ],
+          [
+            "Code points",
+            "7",
+            "Unicode itself"
+          ],
+          [
+            "Grapheme clusters",
+            "1",
+            "What a person sees"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/edges/time",
@@ -55,7 +120,45 @@
         "daylight saving",
         "leap second"
       ],
-      "explanation": "Local time is a political quantity: offsets are changed by governments, some days have 23 or 25 hours, and the rules arrive with weeks of notice. The discipline that survives is storing instants in UTC, keeping the user's zone as a named region rather than an offset, and never computing a future local time by adding seconds to a past one."
+      "explanation": "Local time is a political quantity: offsets are changed by governments, some days have 23 or 25 hours, and the rules arrive with weeks of notice. The discipline that survives is storing instants in UTC, keeping the user's zone as a named region rather than an offset, and never computing a future local time by adding seconds to a past one.",
+      "example": "A meeting is booked for 9 a.m. in New York every Monday. When the US clocks change in March, a system that stored '14:00 UTC' shows it an hour off for the New York team. Storing the instant in UTC plus the zone name 'America/New_York' lets each future Monday be computed with that day's rules.",
+      "hook": "Store instants in UTC and zones by name; never add seconds to get a future local time.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "Handling time safely",
+        "nodes": [
+          {
+            "id": "input",
+            "label": "User picks a local time"
+          },
+          {
+            "id": "zone",
+            "label": "Keep the zone name"
+          },
+          {
+            "id": "utc",
+            "label": "Store the instant in UTC"
+          },
+          {
+            "id": "show",
+            "label": "Convert on display"
+          }
+        ],
+        "edges": [
+          {
+            "from": "input",
+            "to": "zone"
+          },
+          {
+            "from": "zone",
+            "to": "utc"
+          },
+          {
+            "from": "utc",
+            "to": "show"
+          }
+        ]
+      }
     },
     {
       "id": "tech/edges/endianness",
@@ -66,7 +169,35 @@
         "alignment",
         "struct padding"
       ],
-      "explanation": "The same 32-bit value is four bytes in whichever order the processor preferred, and two machines that disagree read each other's data as nonsense. It surfaces wherever bytes cross a boundary - a file, a socket, a memory-mapped register - and the fix is always the same: define the wire format explicitly instead of writing out whatever the struct happened to look like in memory."
+      "explanation": "The same 32-bit value is four bytes in whichever order the processor preferred, and two machines that disagree read each other's data as nonsense. It surfaces wherever bytes cross a boundary - a file, a socket, a memory-mapped register - and the fix is always the same: define the wire format explicitly instead of writing out whatever the struct happened to look like in memory.",
+      "example": "Write the date 5 March as 05/03 and a reader in India sees March, while one in the US sees 3 May. Bytes have the same problem: the number 1 stored by one processor as 00 00 00 01 is read by another as over sixteen million. A file format that says 'big-endian' up front ends the argument.",
+      "hook": "Same bytes, different order, different number. Define the byte order on the wire.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "The value 1 as four bytes",
+        "columns": [
+          "",
+          "Big-endian",
+          "Little-endian"
+        ],
+        "rows": [
+          [
+            "Byte order",
+            "00 00 00 01",
+            "01 00 00 00"
+          ],
+          [
+            "Read the wrong way",
+            "16,777,216",
+            "16,777,216"
+          ],
+          [
+            "Common on",
+            "Network protocols",
+            "x86 and ARM memory"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/edges/randomness",
@@ -77,7 +208,9 @@
         "cryptographic randomness",
         "entropy source"
       ],
-      "explanation": "A pseudo-random generator is a deterministic function of a seed, which is exactly what you want for a reproducible test and exactly what you must not use for a token or a key. The distinction is not the quality of the distribution but predictability from earlier outputs, and the operating system has a random source because doing that correctly needs entropy a program cannot manufacture."
+      "explanation": "A pseudo-random generator is a deterministic function of a seed, which is exactly what you want for a reproducible test and exactly what you must not use for a token or a key. The distinction is not the quality of the distribution but predictability from earlier outputs, and the operating system has a random source because doing that correctly needs entropy a program cannot manufacture.",
+      "example": "A game's level generator uses seed 42 so a tester can replay the exact map that crashed. That same predictability is a disaster for a password-reset token: an attacker who sees a few tokens can work out the seed and predict the next. Tokens and keys come from the operating system's secure random source instead.",
+      "hook": "Seeded randomness for tests you want to repeat; the OS source for anything secret."
     },
     {
       "id": "tech/edges/collation",
@@ -88,7 +221,9 @@
         "case folding",
         "string comparison"
       ],
-      "explanation": "Alphabetical order is per-language rather than per-byte: Swedish files letters at the end that English treats as accented, and case folding in Turkish maps the dotless i somewhere English does not expect. Byte comparison is right for identity and wrong for anything a person will read, so the moment a sort is shown to a user it needs a locale attached to it."
+      "explanation": "Alphabetical order is per-language rather than per-byte: Swedish files letters at the end that English treats as accented, and case folding in Turkish maps the dotless i somewhere English does not expect. Byte comparison is right for identity and wrong for anything a person will read, so the moment a sort is shown to a user it needs a locale attached to it.",
+      "example": "Sort the names 'Ångström', 'Zebra' and 'apple' by raw bytes and 'apple' comes after 'Zebra', and 'Ångström' ends up last. A contact list must sort by the phone's language instead: English readers expect 'apple' first, and a Swedish reader expects 'Å' after 'Z'. Byte order is right for a database key and wrong for a list a person reads.",
+      "hook": "Sort for people with a locale; compare for identity with bytes."
     },
     {
       "id": "tech/diag/method",
@@ -99,7 +234,31 @@
         "differential diagnosis",
         "hypothesis"
       ],
-      "explanation": "The productive question is never what is wrong but where the correct behaviour stops, and every tool below exists to halve that interval. A hypothesis that cannot come out false is not a hypothesis, so each step should be a test whose two outcomes each eliminate something - which is what separates a short outage from a long sequence of guesses."
+      "explanation": "The productive question is never what is wrong but where the correct behaviour stops, and every tool below exists to halve that interval. A hypothesis that cannot come out false is not a hypothesis, so each step should be a test whose two outcomes each eliminate something - which is what separates a short outage from a long sequence of guesses.",
+      "example": "The office wifi is slow. Instead of guessing, test halfway: is a laptop plugged into the router by cable fast? If yes, the internet line is fine and the fault is in the wireless part. Each test halves what could be wrong, so a long list of suspects shrinks to one in a few steps.",
+      "hook": "Find where the right behaviour stops, and halve the gap each time.",
+      "diagram": {
+        "kind": "cycle",
+        "caption": "Bisecting a fault",
+        "nodes": [
+          {
+            "id": "range",
+            "label": "Works here, fails there"
+          },
+          {
+            "id": "mid",
+            "label": "Test the midpoint"
+          },
+          {
+            "id": "half",
+            "label": "Keep the failing half"
+          },
+          {
+            "id": "repeat",
+            "label": "Repeat until one step"
+          }
+        ]
+      }
     },
     {
       "id": "tech/diag/four-signals",
@@ -110,7 +269,53 @@
         "saturation",
         "golden signals"
       ],
-      "explanation": "On an unfamiliar machine four numbers narrow the field quickly: how busy each resource is, how full it is, how long work waits, and what is returning errors. Utilisation without saturation is a system working hard, and saturation without utilisation is a queue behind something else - and it is the pair, not either alone, that tells you which you have."
+      "explanation": "On an unfamiliar machine four numbers narrow the field quickly: how busy each resource is, how full it is, how long work waits, and what is returning errors. Utilisation without saturation is a system working hard, and saturation without utilisation is a queue behind something else - and it is the pair, not either alone, that tells you which you have.",
+      "example": "At a bank, the counters being busy all day is utilisation; a long queue out the door is saturation; how long each customer waits is latency; people leaving without being served are errors. Busy counters with no queue is healthy. A queue while counters sit idle means the jam is somewhere else, like one slow approval desk.",
+      "hook": "Busy, full, waiting, failing: read them together, not one at a time.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "What to look at first",
+        "nodes": [
+          {
+            "id": "sig",
+            "label": "Four signals"
+          },
+          {
+            "id": "util",
+            "label": "Utilisation: how busy"
+          },
+          {
+            "id": "sat",
+            "label": "Saturation: how full"
+          },
+          {
+            "id": "lat",
+            "label": "Latency: how long work waits"
+          },
+          {
+            "id": "err",
+            "label": "Errors: what is failing"
+          }
+        ],
+        "edges": [
+          {
+            "from": "sig",
+            "to": "util"
+          },
+          {
+            "from": "sig",
+            "to": "sat"
+          },
+          {
+            "from": "sig",
+            "to": "lat"
+          },
+          {
+            "from": "sig",
+            "to": "err"
+          }
+        ]
+      }
     },
     {
       "id": "tech/diag/processes",
@@ -121,7 +326,9 @@
         "lsof",
         "proc filesystem"
       ],
-      "explanation": "A process that is hung is hung in something specific, and the system call it is blocked in usually names the problem outright: a read on a socket, a lock, a file that is not there. Tracing calls and listing open descriptors converts 'it is stuck' into a sentence, and the sentence is frequently the whole diagnosis."
+      "explanation": "A process that is hung is hung in something specific, and the system call it is blocked in usually names the problem outright: a read on a socket, a lock, a file that is not there. Tracing calls and listing open descriptors converts 'it is stuck' into a sentence, and the sentence is frequently the whole diagnosis.",
+      "example": "A report job has 'hung' overnight. Tracing it shows it is waiting on a read from a network socket to a database server that was restarted at 2 a.m. The vague complaint 'it is stuck' becomes a sentence: it is waiting for an answer from a server that no longer knows it asked.",
+      "hook": "A hung process is blocked in something specific; find the call and you have the cause."
     },
     {
       "id": "tech/diag/profiling",
@@ -132,7 +339,9 @@
         "sampling profiler",
         "hot path"
       ],
-      "explanation": "A sampling profiler interrupts at intervals and records the stack, so the width of a frame in the resulting graph is the share of time spent beneath it. It answers where the time went rather than what is slow, and the two differ constantly - the widest frame is often correct code being called far more often than anybody intended."
+      "explanation": "A sampling profiler interrupts at intervals and records the stack, so the width of a frame in the resulting graph is the share of time spent beneath it. It answers where the time went rather than what is slow, and the two differ constantly - the widest frame is often correct code being called far more often than anybody intended.",
+      "example": "An app feels slow and everyone suspects the image code. A flame graph shows the widest block is a small date-formatting function, called for every row of every list, a million times a minute. The function itself is fine; it is being called far more often than anyone meant.",
+      "hook": "Width is time spent. The widest frame is often correct code called too often."
     },
     {
       "id": "tech/diag/packets",
@@ -143,7 +352,35 @@
         "pcap",
         "capture filter"
       ],
-      "explanation": "When two systems disagree about what happened, the wire is the only impartial witness. A capture settles whether the request left, whether it was answered, how long the answer took and whether the connection was reset - and it separates the three failures that look identical from inside the application: no route, refused, and accepted then silent."
+      "explanation": "When two systems disagree about what happened, the wire is the only impartial witness. A capture settles whether the request left, whether it was answered, how long the answer took and whether the connection was reset - and it separates the three failures that look identical from inside the application: no route, refused, and accepted then silent.",
+      "example": "The app team says the payment server never replied; the payment team says it never got a request. A packet capture ends the argument: the request left, arrived, and the server sent back a reset. Neither side's logs could show that, because each only recorded its own half.",
+      "hook": "When two systems disagree, the wire is the witness.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Three failures that look the same inside the app",
+        "columns": [
+          "",
+          "On the wire",
+          "Means"
+        ],
+        "rows": [
+          [
+            "No route",
+            "Request never answered",
+            "Network path is broken"
+          ],
+          [
+            "Refused",
+            "Immediate reset",
+            "Nothing listening there"
+          ],
+          [
+            "Silent",
+            "Connected, then nothing",
+            "Server accepted and stalled"
+          ]
+        ]
+      }
     },
     {
       "id": "tech/diag/name-resolution",
@@ -154,7 +391,9 @@
         "resolver",
         "TTL"
       ],
-      "explanation": "DNS failures are slow and intermittent rather than clean, because caches, TTLs and several resolvers mean two machines can hold different answers at the same moment. Querying the authoritative server directly and comparing it against what the local resolver returns separates a record that is wrong from a record that is merely still cached somewhere."
+      "explanation": "DNS failures are slow and intermittent rather than clean, because caches, TTLs and several resolvers mean two machines can hold different answers at the same moment. Querying the authoritative server directly and comparing it against what the local resolver returns separates a record that is wrong from a record that is merely still cached somewhere.",
+      "example": "A website moved to a new server an hour ago. It opens on your laptop but not on your colleague's. Asking the authoritative name server directly shows the new address, while your colleague's resolver still returns the old one, cached for up to a day. Nothing is broken; the old answer has not expired yet.",
+      "hook": "Ask the authoritative server, then the local one: wrong record or stale cache?"
     },
     {
       "id": "tech/diag/tls-debug",
@@ -165,7 +404,53 @@
         "SNI",
         "handshake failure"
       ],
-      "explanation": "Most TLS failures are one of a small set: an incomplete chain that works in a browser carrying its own intermediates and fails everywhere else, an expired certificate, a name that does not match, or a client and server sharing no cipher. Opening the connection by hand and reading the chain that was actually presented identifies which in a single step."
+      "explanation": "Most TLS failures are one of a small set: an incomplete chain that works in a browser carrying its own intermediates and fails everywhere else, an expired certificate, a name that does not match, or a client and server sharing no cipher. Opening the connection by hand and reading the chain that was actually presented identifies which in a single step.",
+      "example": "A company site loads fine in Chrome but a mobile app says 'certificate error'. Opening the connection by hand shows the server sends its own certificate but not the intermediate one. Chrome quietly had the intermediate cached; the app did not. Adding the missing link to the chain fixes every client at once.",
+      "hook": "Read the chain the server actually sends: incomplete, expired, wrong name, or no shared cipher.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "The usual TLS failures",
+        "nodes": [
+          {
+            "id": "tls",
+            "label": "TLS handshake fails"
+          },
+          {
+            "id": "chain",
+            "label": "Incomplete chain"
+          },
+          {
+            "id": "expired",
+            "label": "Expired certificate"
+          },
+          {
+            "id": "name",
+            "label": "Name does not match"
+          },
+          {
+            "id": "cipher",
+            "label": "No shared cipher"
+          }
+        ],
+        "edges": [
+          {
+            "from": "tls",
+            "to": "chain"
+          },
+          {
+            "from": "tls",
+            "to": "expired"
+          },
+          {
+            "from": "tls",
+            "to": "name"
+          },
+          {
+            "from": "tls",
+            "to": "cipher"
+          }
+        ]
+      }
     },
     {
       "id": "tech/diag/logs",
@@ -176,7 +461,9 @@
         "structured logging",
         "log levels"
       ],
-      "explanation": "Logs are useful in proportion to what ties their lines together, so one request identifier carried through every service is worth more than any amount of detail in an individual line. The two moves that do most of the work are narrowing to the window around the first symptom rather than the report, and counting occurrences so a new error is not hidden behind a familiar loud one."
+      "explanation": "Logs are useful in proportion to what ties their lines together, so one request identifier carried through every service is worth more than any amount of detail in an individual line. The two moves that do most of the work are narrowing to the window around the first symptom rather than the report, and counting occurrences so a new error is not hidden behind a familiar loud one.",
+      "example": "A customer's order failed at 10:42. Searching every service for their request ID, carried in each log line, shows the whole path in order: accepted, charged, then an error from the stock service. Counting errors by type for that minute shows the stock error is new, hiding behind a noisy warning that fires all day.",
+      "hook": "One request ID through every service; start at the first symptom, and count what is new."
     },
     {
       "id": "tech/diag/postmortem",
@@ -187,7 +474,45 @@
         "incident review",
         "contributing factors"
       ],
-      "explanation": "The purpose of the write-up is the change it causes, and naming a person ends the investigation early because there is nothing left to fix once somebody has been blamed. Asking why repeatedly gets past the proximate cause to the conditions that permitted it, which is the only depth at which a repeat is actually prevented."
+      "explanation": "The purpose of the write-up is the change it causes, and naming a person ends the investigation early because there is nothing left to fix once somebody has been blamed. Asking why repeatedly gets past the proximate cause to the conditions that permitted it, which is the only depth at which a repeat is actually prevented.",
+      "example": "A trainee deletes a production table by accident. 'The trainee was careless' ends the discussion and changes nothing. Asking why a trainee could reach production, why no backup was tested, and why the command had no confirmation produces three fixes that stop the next person too.",
+      "hook": "Blame ends the inquiry; asking why again finds what to fix.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "From incident to prevention",
+        "nodes": [
+          {
+            "id": "what",
+            "label": "What happened, in order"
+          },
+          {
+            "id": "why",
+            "label": "Why, asked repeatedly"
+          },
+          {
+            "id": "cond",
+            "label": "Conditions that allowed it"
+          },
+          {
+            "id": "fix",
+            "label": "Changes that prevent it"
+          }
+        ],
+        "edges": [
+          {
+            "from": "what",
+            "to": "why"
+          },
+          {
+            "from": "why",
+            "to": "cond"
+          },
+          {
+            "from": "cond",
+            "to": "fix"
+          }
+        ]
+      }
     },
     {
       "id": "tech/info/entropy",
@@ -198,7 +523,9 @@
         "bits of information",
         "surprise"
       ],
-      "explanation": "The information in an event is how surprising it is, and entropy is the average surprise of a source. It is measured in bits and it sets a floor: no lossless code can represent that source in fewer bits per symbol on average, so a compression claim that beats it is a claim about the source rather than about the algorithm."
+      "explanation": "The information in an event is how surprising it is, and entropy is the average surprise of a source. It is measured in bits and it sets a floor: no lossless code can represent that source in fewer bits per symbol on average, so a compression claim that beats it is a claim about the source rather than about the algorithm.",
+      "example": "A weather app in Chennai that always says 'hot' tells you almost nothing, because you expected it. A fair coin toss carries exactly one bit: two equally likely outcomes. A roll of a fair die carries about 2.6 bits. The more even and varied the possibilities, the more a message about them is worth, and the less it can be compressed.",
+      "hook": "Entropy is average surprise, and no lossless code beats it."
     },
     {
       "id": "tech/info/coding",
@@ -209,7 +536,69 @@
         "arithmetic coding",
         "variable length code"
       ],
-      "explanation": "Give common symbols short codes and rare ones long codes, with no code a prefix of another so the stream needs no separators. Huffman does this optimally when codes must be a whole number of bits and arithmetic coding does better by not rounding, and both are only ever as good as the model of the source they were handed."
+      "explanation": "Give common symbols short codes and rare ones long codes, with no code a prefix of another so the stream needs no separators. Huffman does this optimally when codes must be a whole number of bits and arithmetic coding does better by not rounding, and both are only ever as good as the model of the source they were handed.",
+      "example": "Morse code gives E, the commonest English letter, a single dot, and rare Q a long dash-dash-dot-dash. Frequent letters cost less to send, so messages get shorter on average. Huffman coding builds such codes from counted frequencies, and makes sure no code is the start of another so no gaps are needed.",
+      "hook": "Short codes for common symbols, long codes for rare ones.",
+      "diagram": {
+        "kind": "tree",
+        "caption": "A small Huffman code",
+        "nodes": [
+          {
+            "id": "root",
+            "label": "All symbols"
+          },
+          {
+            "id": "e",
+            "label": "E (common): 0"
+          },
+          {
+            "id": "rest",
+            "label": "The rest: 1…"
+          },
+          {
+            "id": "t",
+            "label": "T: 10"
+          },
+          {
+            "id": "rare",
+            "label": "Rarer: 11…"
+          },
+          {
+            "id": "q",
+            "label": "Q: 110"
+          },
+          {
+            "id": "z",
+            "label": "Z: 111"
+          }
+        ],
+        "edges": [
+          {
+            "from": "root",
+            "to": "e"
+          },
+          {
+            "from": "root",
+            "to": "rest"
+          },
+          {
+            "from": "rest",
+            "to": "t"
+          },
+          {
+            "from": "rest",
+            "to": "rare"
+          },
+          {
+            "from": "rare",
+            "to": "q"
+          },
+          {
+            "from": "rare",
+            "to": "z"
+          }
+        ]
+      }
     },
     {
       "id": "tech/info/channel",
@@ -220,7 +609,9 @@
         "signal to noise",
         "coding theorem"
       ],
-      "explanation": "A noisy channel has a rate above which no scheme transmits reliably, and it grows with bandwidth and with the logarithm of the signal-to-noise ratio. The startling half of the result is the other side of that line: below the capacity, arbitrarily reliable communication is possible, which is why error correction removes errors rather than merely reducing them."
+      "explanation": "A noisy channel has a rate above which no scheme transmits reliably, and it grows with bandwidth and with the logarithm of the signal-to-noise ratio. The startling half of the result is the other side of that line: below the capacity, arbitrarily reliable communication is possible, which is why error correction removes errors rather than merely reducing them.",
+      "example": "A video call on a weak mobile signal drops to a blurry picture rather than failing completely. The network has a capacity set by bandwidth and noise, and the app lowers its bitrate to stay under it. Below that line, error-correcting codes can make the call as reliable as you like; above it, nothing can.",
+      "hook": "Below capacity, noise can be beaten completely; above it, never."
     },
     {
       "id": "tech/info/redundancy",
@@ -231,7 +622,35 @@
         "parity",
         "integrity check"
       ],
-      "explanation": "Detecting corruption costs a few extra bits and correcting it costs considerably more, so the design question is which you can afford given how you would recover. A CRC catches burst errors up to a bounded length by construction rather than by probability, which is why links use one - and why a check designed for accidents is no defence at all against a deliberate change."
+      "explanation": "Detecting corruption costs a few extra bits and correcting it costs considerably more, so the design question is which you can afford given how you would recover. A CRC catches burst errors up to a bounded length by construction rather than by probability, which is why links use one - and why a check designed for accidents is no defence at all against a deliberate change.",
+      "example": "The last digit of an ISBN is a check digit: mistype one digit and the book search rejects it at once. That catches accidents, not forgery, since anyone can recompute it. Correcting errors, not just catching them, needs much more extra data, like the QR code that still scans with a corner torn off.",
+      "hook": "A few extra bits detect errors; many more correct them; none of it stops tampering.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "What extra bits can buy",
+        "columns": [
+          "",
+          "Detect",
+          "Correct"
+        ],
+        "rows": [
+          [
+            "Extra data",
+            "Small, e.g. a CRC",
+            "Much larger, e.g. Reed-Solomon"
+          ],
+          [
+            "On an error",
+            "Ask again",
+            "Repair in place"
+          ],
+          [
+            "Stops tampering?",
+            "No",
+            "No"
+          ]
+        ]
+      }
     }
   ],
   "edges": [
