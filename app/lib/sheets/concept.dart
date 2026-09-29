@@ -22,6 +22,7 @@ import '../core/brain.dart';
 import '../core/view.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
+import '../design/diagram.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
@@ -565,6 +566,30 @@ class _ConceptSheetState extends State<ConceptSheet> {
             style: Typo.body.copyWith(color: p.inkSoft, height: 1.55),
           ),
         ],
+        // **The lesson, in the order a good teacher gives it** (ADR-0097):
+        // what it is (above), then the same idea met in ordinary life, then
+        // the picture, then one line to carry away. Each is absent where the
+        // bundle has none, and the page closes up rather than leaving a gap.
+        if (v.example != null) ...[
+          const SizedBox(height: 20),
+          _Aside(label: 'In daily life', text: v.example!),
+        ],
+        if (v.diagram != null) ...[
+          const SizedBox(height: 24),
+          DrawingView(drawing: v.diagram!),
+        ],
+        if (v.hook != null) ...[
+          const SizedBox(height: 22),
+          _Hook(text: v.hook!),
+        ],
+        // **Try it before you leave the page**: recalling it now is what makes
+        // it stay, and a question answered here counts as a review like any
+        // other. The syllabus's own questions, and the reader's own first.
+        if (v.questions.isNotEmpty) ...[
+          const SizedBox(height: 26),
+          const _Label('Test yourself'),
+          _TryIt(questions: v.questions, live: widget.read == null),
+        ],
         if (figures.isNotEmpty) ...[
           const SizedBox(height: 20),
           Wrap(spacing: 26, runSpacing: 16, children: figures),
@@ -710,6 +735,213 @@ class _ConceptSheetState extends State<ConceptSheet> {
     1 => '1 day',
     _ => '$days days',
   };
+}
+
+/// A daily-life example, set apart as an aside: a rule down its side, a small
+/// label, and the words in ink.
+class _Aside extends StatelessWidget {
+  const _Aside({required this.label, required this.text});
+
+  final String label;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Container(
+      padding: const EdgeInsets.only(left: 14),
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: p.rule, width: 2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 0.6),
+          ),
+          const SizedBox(height: 6),
+          Text(text, style: Typo.body.copyWith(color: p.ink, height: 1.5)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The line to remember it by, set in the display voice so it reads as the
+/// thing to carry away.
+class _Hook extends StatelessWidget {
+  const _Hook({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'Remember it',
+          style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 0.6),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          text,
+          style: Typo.question(
+            context,
+          ).copyWith(color: p.ink, fontSize: 19, height: 1.35),
+        ),
+      ],
+    );
+  }
+}
+
+/// Questions to try on the page, each hidden until the reader has answered it
+/// in their head.
+///
+/// **An answer here is a review** - `I knew it` is Good and `Not yet` is Again
+/// - because recalling it is exactly what a review is, and a practice that did
+/// not count would teach the reader to skip it. [live] is false where there is
+/// no core behind the sheet (a test, the camera), and then nothing is written.
+class _TryIt extends StatefulWidget {
+  const _TryIt({required this.questions, required this.live});
+
+  final List<Question> questions;
+  final bool live;
+
+  @override
+  State<_TryIt> createState() => _TryItState();
+}
+
+class _TryItState extends State<_TryIt> {
+  final Set<String> _shown = <String>{};
+  final Map<String, bool> _graded = <String, bool>{};
+  final Map<String, Stopwatch> _clocks = <String, Stopwatch>{};
+
+  void _show(Question q) => setState(() {
+    _shown.add(q.card);
+    _clocks[q.card]?.stop();
+  });
+
+  void _grade(Question q, bool knew) {
+    if (widget.live) {
+      final Duration took =
+          (_clocks[q.card]?.elapsed ?? Duration.zero) +
+          const Duration(seconds: 1);
+      CoreHost.actOn(context).act(
+        (brain) => brain.review(
+          cardId: q.card,
+          grade: knew ? 3 : 1,
+          took: took,
+          at: DateTime.now(),
+          spoken: false,
+        ),
+      );
+    }
+    setState(() => _graded[q.card] = knew);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final Question q in widget.questions)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _question(p, q),
+          ),
+      ],
+    );
+  }
+
+  Widget _question(Palette p, Question q) {
+    _clocks.putIfAbsent(q.card, () => Stopwatch()..start());
+    final bool shown = _shown.contains(q.card);
+    final bool? graded = _graded[q.card];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surfaceSunk,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (q.mine)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  'YOURS',
+                  style: Typo.section.copyWith(color: p.inkFaint),
+                  semanticsLabel: 'Your own question',
+                ),
+              ),
+            Text(q.prompt, style: Typo.body.copyWith(color: p.ink)),
+            const SizedBox(height: 10),
+            if (!shown)
+              _Tap(label: 'Show the answer', onTap: () => _show(q))
+            else ...<Widget>[
+              Text(
+                q.answer,
+                style: Typo.body.copyWith(color: p.inkSoft, height: 1.45),
+              ),
+              const SizedBox(height: 10),
+              if (graded == null)
+                Row(
+                  children: <Widget>[
+                    _Tap(label: 'I knew it', onTap: () => _grade(q, true)),
+                    const SizedBox(width: 18),
+                    _Tap(label: 'Not yet', onTap: () => _grade(q, false)),
+                  ],
+                )
+              else
+                Text(
+                  graded
+                      ? 'Counted. It will come back when it is about to fade.'
+                      : 'Counted. It comes back soon, while it is still new.',
+                  style: Typo.caption.copyWith(color: p.inkFaint),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A word that is a button: the row's own voice, with room for a thumb.
+class _Tap extends StatelessWidget {
+  const _Tap({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 36),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: weighted(Typo.body, 600).copyWith(color: p.ink),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// The core's diagnosis, worded as the core words it — and shown at all only for

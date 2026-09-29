@@ -63,6 +63,26 @@ exist. A title present here for an id the core rejects is caught by
 }
 ```
 
+### A page that teaches (ADR-0097)
+
+A concept may also carry `example` (a daily-life example, plain prose, 40 to
+80 words), `hook` (one line to remember it by) and `diagram` - a `flow`,
+`cycle`, `tree` or `compare` table - which the core checks at load and lays
+out, so a surface only draws boxes where it is told:
+
+```json
+"diagram": { "kind": "flow", "caption": "From bill to Act",
+  "nodes": [{"id": "intro", "label": "Introduced"}, {"id": "assent", "label": "President's assent"}],
+  "edges": [{"from": "intro", "to": "assent", "label": "both houses"}] }
+```
+
+The shape rules (box counts, label lengths, one root for a tree, no loop in a
+flow, no arrows in a cycle, rows as long as columns) are in
+`crates/core/src/diagram.rs` and `tools/check-content.cjs`. **Write new
+bundles to `docs/content-worker-prompt.md`**, and run
+`node tools/check-content.cjs <bundle>` while you write - it checks all of
+`content/` in about a second with nothing built.
+
 `cards`, `exams`, `aliases`, `explanation` and `group` are all optional. A bundle
 published before any of them existed still loads — a reader on one simply has no
 deck, no exam to pick, or no paragraph under a name, which is exactly where they
@@ -167,11 +187,15 @@ rather than next to GMAT quant; a curator decides that, and deriving it would
 leave nobody able to move it. It is a display fact, like `name`, so the core
 drops it and renders nothing.
 
-The seven shelves in use, and every exam is on one of them:
+The eleven shelves in use, and every exam is on one of them:
 
 | Shelf | Holds |
 |---|---|
 | `Exams` | `gmat`, `gre`, `cat` |
+| `UPSC` | `upsc-domain-expansion` (the whole syllabus, an overlay in `upsc.json`), `upsc-history`, `upsc-geography`, `upsc-polity`, `upsc-economy`, `upsc-ethics` |
+| `Medicine (MBBS)` | one roadmap per subject, from `mbbs-*.json` |
+| `Engineering` | `engg-maths`, `engg-mech`, `engg-civil`, `engg-chem`, `cse-core` |
+| `Careers and roles` | `role-sde1`, `role-sde2`, `role-fde`, `role-data-analyst`, `role-ml-engineer`, `role-devops-sre`, `role-product-manager`, `role-ui-ux` |
 | `Languages and platforms` | `frontend`, `backend`, `python`, `js-ts`, `android`, `ios`, `rust`, `go`, `android-ship` |
 | `Systems` | `devops`, `cs`, `security`, `net`, `linux`, `cloud`, `dsa`, `lld`, `hld`, `diagnosis`, `information` |
 | `Hardware and electronics` | `circuits`, `analog`, `digital`, `signals`, `dsp`, `control`, `power`, `rf`, `pcb`, `embedded` |
@@ -179,10 +203,20 @@ The seven shelves in use, and every exam is on one of them:
 | `Craft` | `git`, `testing`, `ux`, `writing`, `speaking`, `sharp-edges` |
 | `Product and life` | `pm`, `money`, `gtm`, `interview`, `econ`, `fitness` |
 
-`Hardware and electronics` is the newest and the only one that is not about
-software. It is drawn below `Systems` rather than at the end: somebody who came
-for software should not scroll past ten roadmaps about circuits, and somebody
-who came for circuits is looking for a heading rather than scanning for a name.
+`UPSC`, `Medicine (MBBS)`, `Engineering` and `Careers and roles` arrived on
+27-28 Sep 2026 (ADR-0097) and are drawn straight after `Exams`: each of the
+first three is a whole syllabus somebody arrives to finish, and a role is the
+reason somebody opens the skill shelves at all. **Domain Expansion** - the
+owner's name for the UPSC master path - is an overlay: `upsc.json` declares no
+concepts and weights every concept the five UPSC roadmaps weight, at the
+heaviest weight any of them gives. `node tools/overlays.cjs` rebuilds it, and
+must be run whenever a UPSC bundle's roadmap changes; `--check` says whether
+it is current.
+
+`Hardware and electronics` is drawn below `Systems` rather than at the end:
+somebody who came for software should not scroll past ten roadmaps about
+circuits, and somebody who came for circuits is looking for a heading rather
+than scanning for a name.
 
 The order they are drawn in is a judgement and lives in the surface
 (`_shelfOrder` in `app/lib/screens/arrival.dart`), not here: exams first,

@@ -29,6 +29,7 @@
 //! parse differently. See [`crate::markdown`] for where markup is genuinely
 //! wanted: notes the reader wrote.
 
+use crate::diagram::Diagram;
 use crate::ids::ConceptId;
 use std::collections::BTreeMap;
 
@@ -40,6 +41,12 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Default)]
 pub struct Prose {
     pages: BTreeMap<ConceptId, String>,
+    /// A daily-life example of the idea, where one was written (ADR-0097).
+    examples: BTreeMap<ConceptId, String>,
+    /// One line to remember it by (ADR-0097).
+    hooks: BTreeMap<ConceptId, String>,
+    /// A flowchart, cycle, tree or table, already checked (ADR-0097).
+    diagrams: BTreeMap<ConceptId, Diagram>,
 }
 
 impl Prose {
@@ -81,6 +88,45 @@ impl Prose {
     /// Every concept that has one, in id order.
     pub fn concepts(&self) -> impl Iterator<Item = &ConceptId> {
         self.pages.keys()
+    }
+
+    /// Adds or replaces a concept's daily-life example.
+    pub fn set_example(&mut self, concept: ConceptId, example: impl Into<String>) -> &mut Self {
+        self.examples.insert(concept, example.into());
+        self
+    }
+
+    /// A concept's daily-life example, if one was written.
+    pub fn example(&self, concept: &ConceptId) -> Option<&str> {
+        self.examples.get(concept).map(String::as_str)
+    }
+
+    /// Adds or replaces the line a concept is remembered by.
+    pub fn set_hook(&mut self, concept: ConceptId, hook: impl Into<String>) -> &mut Self {
+        self.hooks.insert(concept, hook.into());
+        self
+    }
+
+    /// The line a concept is remembered by, if one was written.
+    pub fn hook(&self, concept: &ConceptId) -> Option<&str> {
+        self.hooks.get(concept).map(String::as_str)
+    }
+
+    /// Adds or replaces a concept's diagram. The loader checks it first, so a
+    /// diagram held here is one a surface can draw.
+    pub fn set_diagram(&mut self, concept: ConceptId, diagram: Diagram) -> &mut Self {
+        self.diagrams.insert(concept, diagram);
+        self
+    }
+
+    /// A concept's diagram, if one was drawn.
+    pub fn diagram(&self, concept: &ConceptId) -> Option<&Diagram> {
+        self.diagrams.get(concept)
+    }
+
+    /// How many concepts arrived with an example, a hook and a diagram.
+    pub fn richness(&self) -> (usize, usize, usize) {
+        (self.examples.len(), self.hooks.len(), self.diagrams.len())
     }
 }
 

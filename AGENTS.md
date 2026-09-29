@@ -51,7 +51,7 @@ that were already made.
 **Verifying app work:** the whole sweep is in the `ship-check` skill and it is
 longer than these three - read it rather than this paragraph. In short:
 `flutter analyze`, then `flutter test` (assertions), then
-`flutter test test/shots/shots.dart` (the camera - 172 golden screenshots at two
+`flutter test test/shots/shots.dart` (the camera - 196 golden screenshots at two
 device widths, both themes, three type sizes). The camera is deliberately not
 collected by `flutter test`; a camera has no business failing the suite.
 

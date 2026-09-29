@@ -205,6 +205,48 @@ struct ConceptDto {
     /// for a reader missing their entire syllabus.
     #[serde(default)]
     explanation: Option<String>,
+    /// A daily-life example of the idea - ADR-0097. Plain prose, like
+    /// `explanation`, and optional for the same reason: an older bundle has
+    /// none and is poorer rather than wrong, so this stays format 1.
+    #[serde(default)]
+    example: Option<String>,
+    /// One line to remember it by - ADR-0097.
+    #[serde(default)]
+    hook: Option<String>,
+    /// A flowchart, cycle, tree or table - ADR-0097. Checked at load and laid
+    /// out by the core, so a surface only ever draws boxes where it is told.
+    #[serde(default)]
+    diagram: Option<DiagramInDto>,
+}
+
+/// A diagram as a bundle writes it (ADR-0097). See `brain_core::diagram`.
+#[derive(serde::Deserialize)]
+struct DiagramInDto {
+    kind: String,
+    #[serde(default)]
+    caption: Option<String>,
+    #[serde(default)]
+    nodes: Vec<DiagramNodeInDto>,
+    #[serde(default)]
+    edges: Vec<DiagramEdgeInDto>,
+    #[serde(default)]
+    columns: Vec<String>,
+    #[serde(default)]
+    rows: Vec<Vec<String>>,
+}
+
+#[derive(serde::Deserialize)]
+struct DiagramNodeInDto {
+    id: String,
+    label: String,
+}
+
+#[derive(serde::Deserialize)]
+struct DiagramEdgeInDto {
+    from: String,
+    to: String,
+    #[serde(default)]
+    label: Option<String>,
 }
 
 /// One edge, in both directions across the boundary.
@@ -381,6 +423,56 @@ struct ConceptSheetDto {
     /// ordinary answer and means nobody has written one, not that the read
     /// failed.
     explanation: Option<String>,
+    /// A daily-life example, if one was written (ADR-0097).
+    example: Option<String>,
+    /// One line to remember it by (ADR-0097).
+    hook: Option<String>,
+    /// Its diagram, laid out (ADR-0097), or null.
+    diagram: Option<DiagramDto>,
+    /// Questions about it the reader can try on the page: the syllabus's and
+    /// their own, at most six, the reader's first (ADR-0097). Answering one
+    /// here is a review like any other.
+    questions: Vec<QuestionDto>,
+}
+
+/// A diagram, laid out: boxes with their centres, 0 to 1 each way.
+#[derive(Serialize)]
+struct DiagramDto {
+    kind: &'static str,
+    caption: Option<String>,
+    nodes: Vec<PlacedDto>,
+    edges: Vec<ArrowDto>,
+    /// How many rows of boxes, so a surface can size it.
+    layers: usize,
+    /// The widest row, so a surface can size a box.
+    widest: usize,
+    columns: Vec<String>,
+    rows: Vec<Vec<String>>,
+}
+
+#[derive(Serialize)]
+struct PlacedDto {
+    id: String,
+    label: String,
+    x: f64,
+    y: f64,
+}
+
+#[derive(Serialize)]
+struct ArrowDto {
+    from: String,
+    to: String,
+    label: Option<String>,
+}
+
+/// A question to try on a concept's page.
+#[derive(Serialize)]
+struct QuestionDto {
+    card: String,
+    prompt: String,
+    answer: String,
+    /// Whether the reader wrote it.
+    mine: bool,
 }
 
 /// One prerequisite, with its temperature.
@@ -520,6 +612,67 @@ pub fn load_content(session: &mut Session, content_json: &str) -> Result<String,
                 ));
             }
             prose.insert(id.clone(), explanation.trim());
+        }
+
+        // ADR-0097: the example and the hook are refused blank for the same
+        // reason the explanation is, and a diagram that cannot be drawn is
+        // refused whole, naming the concept, rather than drawn as a guess.
+        for (field, text) in [("example", &concept.example), ("hook", &concept.hook)] {
+            if let Some(text) = text {
+                if text.trim().is_empty() {
+                    return Err(format!(
+                        "the {field} for {:?} is blank; leave the field out instead",
+                        concept.id
+                    ));
+                }
+                if field == "example" {
+                    prose.set_example(id.clone(), text.trim());
+                } else {
+                    prose.set_hook(id.clone(), text.trim());
+                }
+            }
+        }
+        if let Some(diagram) = &concept.diagram {
+            let kind = match diagram.kind.as_str() {
+                "flow" => brain_core::diagram::Kind::Flow,
+                "cycle" => brain_core::diagram::Kind::Cycle,
+                "tree" => brain_core::diagram::Kind::Tree,
+                "compare" => brain_core::diagram::Kind::Compare,
+                other => {
+                    return Err(format!(
+                        "the diagram for {:?} is a {other:?}; a diagram is a flow, cycle, \
+                         tree or compare",
+                        concept.id
+                    ))
+                }
+            };
+            let drawn = brain_core::diagram::Diagram {
+                kind,
+                caption: diagram.caption.as_ref().map(|c| c.trim().to_owned()),
+                nodes: diagram
+                    .nodes
+                    .iter()
+                    .map(|n| brain_core::diagram::Node {
+                        id: n.id.clone(),
+                        label: n.label.clone(),
+                    })
+                    .collect(),
+                edges: diagram
+                    .edges
+                    .iter()
+                    .map(|e| brain_core::diagram::Edge {
+                        from: e.from.clone(),
+                        to: e.to.clone(),
+                        label: e.label.clone(),
+                    })
+                    .collect(),
+                columns: diagram.columns.clone(),
+                rows: diagram.rows.clone(),
+            };
+            drawn.check().map_err(|why| {
+                format!("the diagram for {:?} cannot be drawn: {why}", concept.id)
+            })?;
+            prose.set_diagram(id.clone(), drawn);
         }
     }
 
@@ -1466,7 +1619,59 @@ pub fn concept(session: &Session, concept: &str, now_ms: f64) -> Result<String, 
             .to_owned()
         }),
         explanation: session.explanation(&id).map(str::to_owned),
+        example: session.prose().example(&id).map(str::to_owned),
+        hook: session.prose().hook(&id).map(str::to_owned),
+        diagram: session.prose().diagram(&id).and_then(|d| d.laid()).map(|laid| DiagramDto {
+            kind: laid.kind.word(),
+            caption: laid.caption,
+            nodes: laid
+                .nodes
+                .into_iter()
+                .map(|n| PlacedDto { id: n.id, label: n.label, x: n.x, y: n.y })
+                .collect(),
+            edges: laid
+                .edges
+                .into_iter()
+                .map(|e| ArrowDto { from: e.from, to: e.to, label: e.label })
+                .collect(),
+            layers: laid.layers,
+            widest: laid.widest,
+            columns: laid.columns,
+            rows: laid.rows,
+        }),
+        questions: questions_about(session, &id),
     })
+}
+
+/// The questions a concept's page offers (ADR-0097): the reader's own first,
+/// then the syllabus's in id order, at most six, each once.
+fn questions_about(session: &Session, concept: &ConceptId) -> Vec<QuestionDto> {
+    const MOST: usize = 6;
+    let knowledge = session.knowledge();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut mine = Vec::new();
+    for card in knowledge.cards_for(concept) {
+        if let Some(state) = knowledge.card(&card) {
+            if session.deck().get(&card).is_none() && seen.insert(card.clone()) {
+                mine.push(QuestionDto {
+                    card: card.to_string(),
+                    prompt: state.prompt.clone(),
+                    answer: state.answer.clone(),
+                    mine: true,
+                });
+            }
+        }
+    }
+    let theirs =
+        session.deck().about(concept).filter(|(card, _)| seen.insert((*card).clone())).map(
+            |(card, entry)| QuestionDto {
+                card: card.to_string(),
+                prompt: entry.prompt.clone(),
+                answer: entry.answer.clone(),
+                mine: false,
+            },
+        );
+    mine.into_iter().chain(theirs).take(MOST).collect()
 }
 
 /// Every exam the loaded content knows, and where the reader stands with it.

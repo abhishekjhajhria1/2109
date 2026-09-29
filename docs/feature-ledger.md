@@ -19,9 +19,9 @@ decision on record, with what was built instead).
 |---|---|---|---|
 | A second brain that is more than an Obsidian clone | 28 Aug | **Built** | Notes, captures, library, search, highlights; the Atlas |
 | A learning roadmap that keeps you on track, plus a mind map | 28 Aug | **Built** | Path (the road), Atlas, roadmaps from the content host |
-| Exam prep: GMAT, GRE, CAT; UPSC later | 28 Aug | **Partly** | GMAT/GRE/CAT quant built; **no UPSC syllabus** (the features work for any subject) |
+| Exam prep: GMAT, GRE, CAT; UPSC later | 28 Aug | **Built, unproven** | GMAT/GRE/CAT quant; since 28 Sep **UPSC** (history, geography, polity, economy, ethics, and *Domain Expansion* over all five), **MBBS pre-clinical** (anatomy, physiology, biochemistry), **engineering** (maths, mechanical, civil, chemical) and **eight career roles** - 72 roadmaps (ADR-0097). Checked by the core and the content checker; not yet seen on a phone. GMAT/GRE/CAT verbal and MBBS para-clinical and clinical are not written |
 | Features revealed as the reader grows into them | 28 Aug | **Built**, then changed | The ladder volunteers features; since 17 Sep nothing is hidden, only not promoted (ADR-0071); *Turn everything on* in You |
-| Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 985 tests |
+| Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 997 tests |
 | Light and dark themes, minimal | 28 Aug | **Built** | Automatic, Light, Dark in You |
 | A third theme "in between" light and dark | 1 Sep | **Not built** | |
 | Floating glass bottom navbar | 28 Aug | **Built** | Today · Path · Atlas · You |
@@ -66,6 +66,7 @@ decision on record, with what was built instead).
 | Roadmaps from the GitHub repos you listed (EE, developer roadmap, interview handbooks) | 8 Sep | **Built** | Hardware, skills and study bundles, rewritten |
 | Content served from a server, per path, not in the APK | 4 Sep / 21 Sep | **Built** | The content host on Cloudflare (ADR-0082), fetched by the emulator |
 | Diving deeper without the screen getting clumsy | 24 Sep | **Built** | One sheet with a trail (ADR-0088) |
+| Diagrams and flowcharts, daily-life examples, simple words, practice on the page | 27 Sep | **Built, unproven** | A concept page is a lesson: explanation, *In daily life*, a diagram laid out by the core (flow, cycle, tree, table), *Remember it*, *Test yourself* counted as reviews (ADR-0097). 545 of 1,005 concepts carry an example and hook, 230 a diagram; **the 460 older concepts have none yet**. In the camera; **not yet on a device** |
 | Studying what the reader adds: own topics and cards | 26 Sep | **Built** | ADR-0090 |
 | Keep readers disciplined on what they intend | 4 Sep | **Built** | Promises and what they came to, by weekday (ADR-0035); a *Roast* tone, opt-in |
 | Habitica-style game elements | 30 Aug | **Declined** | Streaks, badges and rewards are refused on record; the honest forms are the promise ledger, the moon and the lanterns |
@@ -80,7 +81,7 @@ decision on record, with what was built instead).
 | Atlas that means something, not random | 20 Sep | **Built** | Laid out by what stands on what (ADR-0091) |
 | The Atlas pop-up without the gap | 26 Sep | **Built** | Sits on the navbar; *Close*; swipe down |
 | Path as a winding road of topic nodes | 3 Sep | **Built** | The Path screen |
-| You: settings, theme, strictness, share files, **add friend** | 3 Sep | **Partly** | Theme, tone, routine, exam day, backup, compose Today, paired browser, AI keys, connectors: built. **Share files and add friend: not built** |
+| You: settings, theme, strictness, share files, **add friend** | 3 Sep | **Partly** | Theme, tone, routine, exam day, backup, compose Today, paired browser, AI keys, connectors: built. Add friend: *Studying with you* (ADR-0096), built, unproven. **Share files: not built** |
 | You: share what you learned as a card | 6 Sep | **Built** | *Share your map*, drawn on the phone |
 | Today: study and second-brain tasks that clear when done | 3 Sep | **Built** | What is waiting (ADR-0068), in the reader's own order (ADR-0081) |
 | The reader chooses what Today shows | 20 Sep | **Built** | *What Today shows* in You |
@@ -132,7 +133,7 @@ permission), *ask me later*, Quick Settings tile, shortcuts, widgets.
 **The extension** - save and highlight on any page, review, the sky, reminders,
 the page button, pairing with the phone.
 **Behind them** - one Rust core for every surface, an append-only log, content
-from the host per path, crash containment, 985 + 311 tests and 172 photographs.
+from the host per path, crash containment, 997 + 317 tests and 196 photographs.
 
 ## 3. Not built, in one list
 
@@ -146,6 +147,7 @@ from the host per path, crash containment, 985 + 311 tests and 172 photographs.
 7. Moving heavy work to a bigger machine.
 8. Doom-surfing notices in the extension.
 9. Hinglish/Hindi speech to text, and call recording.
-10. A UPSC syllabus.
+10. ~~A UPSC syllabus~~ - written 28 Sep 2026 (ADR-0097), with MBBS
+    pre-clinical, engineering and careers; waiting on the host to publish it.
 11. Our own AI model.
 12. Accounts, sync and limits live on a server; billing.

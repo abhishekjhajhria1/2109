@@ -1,0 +1,1369 @@
+{
+  "format": 1,
+  "about": "Domain Expansion: the whole UPSC Civil Services syllabus as one roadmap, GS1 to GS4. An overlay over the four UPSC bundles, built by tools/overlays.cjs - it declares no concepts of its own and weights every concept the five UPSC roadmaps weight, at the heaviest weight any of them gives.",
+  "concepts": [],
+  "edges": [],
+  "cards": [],
+  "exams": [
+    {
+      "id": "upsc-domain-expansion",
+      "name": "Domain Expansion",
+      "blurb": "The whole UPSC map: GS1 to GS4 in one path",
+      "group": "UPSC",
+      "concepts": [
+        {
+          "concept": "upsc/ancient-india/harappan-civilisation",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ancient-india/harappan-town-planning",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ancient-india/early-vedic-period",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ancient-india/later-vedic-period",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ancient-india/vedic-literature",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ancient-india/mahajanapadas",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ancient-india/buddhism",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ancient-india/schools-of-buddhism",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ancient-india/jainism",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ancient-india/mauryan-administration",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ancient-india/ashoka-dhamma",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ancient-india/sangam-age",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ancient-india/gupta-empire",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ancient-india/chola-administration",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/six-schools-of-philosophy",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/medieval-india/delhi-sultanate",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/medieval-india/iqta-system",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/medieval-india/alauddin-market-reforms",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/medieval-india/vijayanagara",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/medieval-india/bhakti-movement",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/medieval-india/sufi-movement",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/medieval-india/mughal-founding",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/medieval-india/akbar-religious-policy",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/medieval-india/mansabdari",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/medieval-india/marathas",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/medieval-india/mughal-decline",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/colonial-india/arrival-of-europeans",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/colonial-india/battle-of-plassey",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/colonial-india/battle-of-buxar",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/colonial-india/subsidiary-alliance",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/colonial-india/doctrine-of-lapse",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/colonial-india/company-acts",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/colonial-india/permanent-settlement",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/colonial-india/ryotwari-system",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/colonial-india/mahalwari-system",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/colonial-india/drain-of-wealth",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/colonial-india/revolt-of-1857",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/colonial-india/reform-movements",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/colonial-india/brahmo-samaj",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/colonial-india/anti-caste-movements",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/phases-of-national-movement",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/freedom-struggle/founding-of-congress",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/moderates-and-extremists",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/freedom-struggle/partition-of-bengal",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/swadeshi-movement",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/freedom-struggle/morley-minto-reforms",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/home-rule-movement",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/revolutionary-nationalism",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/early-satyagrahas",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/rowlatt-and-jallianwala",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/non-cooperation-movement",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/freedom-struggle/montford-reforms",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/freedom-struggle/simon-commission",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/civil-disobedience-movement",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/freedom-struggle/poona-pact",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/freedom-struggle/government-of-india-act-1935",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/freedom-struggle/quit-india-movement",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/freedom-struggle/ina-and-bose",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/independence/cabinet-mission",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/independence/partition-and-independence",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/independence/integration-of-princely-states",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/world-history/industrial-revolution",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/world-history/american-revolution",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/world-history/french-revolution",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/world-history/first-world-war",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/world-history/second-world-war",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/world-history/cold-war",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/world-history/decolonisation",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/temple-anatomy",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/nagara-style",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/culture/dravida-style",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/culture/vesara-style",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/buddhist-architecture",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/rock-cut-caves",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/schools-of-sculpture",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/indo-islamic-architecture",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/classical-dances",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/culture/music-traditions",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/painting-traditions",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/culture/miniature-painting",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/geomorphology/earth-interior",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/geomorphology/seismic-waves",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/geomorphology/continental-drift",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/geomorphology/sea-floor-spreading",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/geomorphology/plate-tectonics",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/geomorphology/volcanoes",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/geomorphology/rock-types",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/geomorphology/rock-cycle",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/geomorphology/fluvial-landforms",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/geomorphology/glacial-landforms",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/geomorphology/aeolian-landforms",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/geomorphology/coastal-landforms",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/earth/quakes",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/atmosphere-layers",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/insolation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/climatology/heat-budget",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/temperature-inversion",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/pressure-belts",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/coriolis-force",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/planetary-winds",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/itcz",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/jet-streams",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/water-cycle",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/monsoon-and-oceans/monsoon-mechanism",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/monsoon-and-oceans/monsoon-onset-retreat",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/climatology/western-disturbances",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climatology/tropical-cyclones",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/climatology/temperate-cyclones",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/monsoon-and-oceans/el-nino-la-nina",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/monsoon-and-oceans/indian-ocean-dipole",
+          "weight": "core"
+        },
+        {
+          "concept": "world/earth/seasons",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/monsoon-and-oceans/ocean-currents",
+          "weight": "common"
+        },
+        {
+          "concept": "world/earth/tides",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ecology/coral-reefs",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/indian-geography/india-physiography",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/indian-geography/himalaya",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/indian-geography/northern-plains",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/indian-geography/peninsular-plateau",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/indian-geography/drainage-patterns",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/indian-geography/himalayan-peninsular-rivers",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/indian-geography/soils-of-india",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/indian-geography/natural-vegetation",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/economic-geography/cropping-seasons",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/economic-geography/crop-conditions",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/economic-geography/minerals-india",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/economic-geography/energy-resources",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/economic-geography/industrial-location",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/economic-geography/demographic-transition",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/economic-geography/urbanisation",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ecology/ecosystem",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ecology/food-chains",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ecology/energy-flow",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ecology/ecological-pyramids",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ecology/biomagnification",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ecology/ecological-succession",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ecology/carbon-cycle",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ecology/nitrogen-cycle",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/biodiversity/biodiversity",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/biodiversity/hotspots",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/biodiversity/iucn-red-list",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/biodiversity/in-situ-ex-situ",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/biodiversity/protected-areas",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/biodiversity/biosphere-reserves",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/biodiversity/wetlands-ramsar",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ecology/mangroves",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climate-change/greenhouse-effect",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climate-change/climate-change",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/climate-change/ozone-depletion",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/climate-change/unfccc",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/climate-change/paris-agreement",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/biodiversity/cbd",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/biodiversity/cites",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/pollution/air-pollution",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/pollution/smog",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/pollution/acid-rain",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/pollution/water-pollution",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/pollution/eia",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/disaster/disaster-cycle",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/disaster/ndma",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/disaster/sendai-framework",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/disaster/cyclone-preparedness",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/disaster/flood-management",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/disaster/tsunami",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/constitution/making-of-constitution",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/constitution/preamble",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/constitution/salient-features",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/constitution/separation-of-powers",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/rights/fundamental-rights",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/rights/right-to-equality",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/rights/right-to-freedom",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/rights/article-21",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/rights/right-against-exploitation",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/rights/freedom-of-religion",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/rights/minority-rights",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/rights/constitutional-remedies",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/rights/writs",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/rights/dpsp",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/rights/fr-vs-dpsp",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/rights/fundamental-duties",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/constitution/amendment-procedure",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/constitution/basic-structure",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/parliament/parliament-of-india",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/parliament/sessions",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/parliament/legislative-process",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/parliament/money-bill",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/parliament/joint-sitting",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/parliament/budget-in-parliament",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/parliament/parliamentary-committees",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/parliament/parliamentary-privileges",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/executive/president",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/executive/veto-powers",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/executive/ordinance",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/executive/pardoning-power",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/executive/vice-president",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/executive/prime-minister",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/executive/governor",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/executive/chief-minister",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/parliament/state-legislature",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/judiciary/supreme-court",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/judiciary/high-courts",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/judiciary/judicial-review",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/judiciary/pil",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/judiciary/judicial-appointments",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/federalism/indian-federalism",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/federalism/seventh-schedule",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/federalism/centre-state-relations",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/federalism/finance-commission",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/federalism/inter-state-council",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/federalism/emergency-provisions",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/federalism/national-emergency",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/federalism/presidents-rule",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/local-government/panchayati-raj",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/local-government/urban-local-bodies",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/local-government/scheduled-areas",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/bodies/bodies-classified",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/bodies/election-commission",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/bodies/cag",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/bodies/union-public-service-commission",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/bodies/gst-council",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/bodies/nhrc",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/bodies/cvc",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/bodies/lokpal",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/parliament/representation-of-people-acts",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/parliament/anti-defection",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/growth-and-planning/niti-aayog",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/fiscal/gst",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/governance/good-governance",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/governance/rti",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/governance/citizens-charter",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/governance/e-governance",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/governance/pressure-groups",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/governance/self-help-groups",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/governance/civil-services",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/non-alignment",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/neighbourhood-first",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ir/act-east",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/united-nations",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/unsc",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/wto",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/brics",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/sco",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/g20",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/quad",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/society/welfare-schemes",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/society/rights-based-welfare",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/society/reservation",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/society/sc-st-safeguards",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/society/disability-rights",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/society/gender-justice",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/society/health-policy",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/society/education-policy",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/agriculture/nfsa",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/growth-and-planning/poverty",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/national-income/gdp",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/national-income/gnp-nnp",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/national-income/gva",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/national-income/real-gdp",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/national-income/price-indices",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/national-income/inflation-causes",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/national-income/stagflation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/money-and-banking/money-supply",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/rbi",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/monetary-tools",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/repo",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/crr-slr",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/omo",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/mpc",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/transmission",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/fiscal/fiscal-policy",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/fiscal/budget-accounts",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/fiscal/deficits",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/fiscal/frbm",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/fiscal/direct-indirect-taxes",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/fiscal/input-tax-credit",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/npa",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/ibc",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/capital-adequacy",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/financial-inclusion",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/money-capital-markets",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/bond-yields",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/external-sector/bop",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/external-sector/exchange-rate",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/external-sector/fdi-fpi",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/external-sector/wto-boxes",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/growth-and-planning/reforms-1991",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/growth-and-planning/inclusive-growth",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/growth-and-planning/unemployment-types",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/growth-and-planning/plfs",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/growth-and-planning/inequality",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/agriculture/msp",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/agriculture/pds",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/agriculture/apmc",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/growth-and-planning/ppp",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/recombinant-dna",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/gm-crops",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/crispr",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/vaccine-platforms",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/orbits",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/launch-vehicles",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/nuclear-reactors",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/three-stage-nuclear",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/ai",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/blockchain",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/missiles",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/patents",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/security/lwe",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/security/terrorism",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/security/cyber-security",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/security/cyber-attacks",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/security/money-laundering",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/security/border-management",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/security/capf",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/security/northeast",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/security/state-non-state",
+          "weight": "common"
+        },
+        {
+          "concept": "life/econ/inflation",
+          "weight": "core"
+        },
+        {
+          "concept": "life/econ/supply-demand",
+          "weight": "common"
+        },
+        {
+          "concept": "world/money/interest",
+          "weight": "common"
+        },
+        {
+          "concept": "life/econ/advantage",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/life/dna",
+          "weight": "common"
+        },
+        {
+          "concept": "world/life/immunity",
+          "weight": "common"
+        },
+        {
+          "concept": "world/signal/encryption",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ethics/ethics-human-interface",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ethics/values-inculcation",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ethics/attitude",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ethics/emotional-intelligence",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ethics/foundational-values",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ethics/integrity",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ethics/impartiality",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ethics/objectivity",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ethics/empathy",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ethics/probity",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ethics/codes",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ethics/conflict-of-interest",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ethics/dilemmas",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ethics/case-study-method",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/ethics/gandhi",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ethics/kant",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ethics/utilitarianism",
+          "weight": "common"
+        }
+      ]
+    }
+  ]
+}

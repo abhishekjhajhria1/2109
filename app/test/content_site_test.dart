@@ -72,9 +72,10 @@ void main() {
           'the repo root. It is git-ignored and generated, never committed.',
     );
 
-    // The catalogue: every roadmap the syllabus declares, including the seven
-    // bundles' worth this APK does not carry.
-    expect(await fetchCatalog(cache, server: at), 51);
+    // The catalogue: every roadmap the syllabus declares, including the
+    // fifteen bundles' worth this APK does not carry. 51 until the UPSC, MBBS,
+    // engineering and roles bundles landed on 28 Sep 2026 (ADR-0097).
+    expect(await fetchCatalog(cache, server: at), 72);
     final List<CatalogEntry> listed = cache.catalog();
     final CatalogEntry gmat = listed.firstWhere(
       (CatalogEntry e) => e.id == 'gmat',

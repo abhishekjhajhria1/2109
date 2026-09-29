@@ -2484,3 +2484,34 @@ code* and looks it up; nothing joins until the reader taps *Study with…* on
 the sheet (ADR-0096).
 **If you change it:** keep the tap. The link is a convenience for typing, never
 consent.
+
+### The Atlas's road-length test reads eight bundles, not all of `content/`
+**Looks like:** `districts that share links are drawn near each other` in
+`app/test/atlas_test.dart` should measure the whole syllabus, like every other
+map test - leaving the new bundles out looks like hiding a regression.
+**Actually:** the careers bundle (`roles.json`, 28 Sep 2026) links one
+district into nearly every other, and a hub like that lengthens the average
+road between districts *whatever* the packing does. A total written against
+all of `content/` would fail the day a bundle landed and say nothing about the
+algorithm. So the packing is measured on the eight bundles it was calibrated
+on (`_measured`), and the bounds about what a reader sees - crossings per road,
+ground per place - read everything.
+**If you change it:** keep the per-place and per-road bounds on the whole
+syllabus; widen `_measured` only after re-measuring the packing on it.
+
+### A new bundle can make an old path download more
+**Looks like:** a `requires` edge from a new concept to an old one in another
+bundle is just good linking - the content brief even asks for cross-bundle
+edges.
+**Actually:** a `requires` edge **into** another bundle's concept gives that
+concept a new prerequisite, and `pathNeeds` in `tools/build-content-site.cjs`
+walks prerequisites across every bundle - so every path the old concept is on
+now downloads the new bundle, and whatever that one leans on. On 28 Sep 2026
+two such edges in `roles.json` (`incident-response -> postmortem`,
+`jtbd -> positioning`) made `diagnosis` pull seven bundles instead of five and
+`gtm` three instead of one. `app/test/content_site_test.dart` caught it, by
+pinning `diagnosis` at five.
+**If you change it:** point `requires` the other way (your concept stands on
+theirs), or use `part_of` / `example_of`, which never pull a bundle.
+`node tools/check-content.cjs <bundle>` lists every such edge a bundle declares.
+UPSC history -> polity is one of these on purpose.

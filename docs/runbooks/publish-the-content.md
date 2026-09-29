@@ -117,7 +117,8 @@ curl -sS https://11x.jhajhria2112.workers.dev/content/catalog.json | head -5
 curl -sS https://11x.jhajhria2112.workers.dev/content/paths/gmat.json
 ```
 
-`index.json` must list **8 bundles**, `catalog.json` **51 roadmaps**, and
+`index.json` must list **16 bundles**, `catalog.json` **72 roadmaps** (8 and 51
+until the 28 Sep 2026 bundles), and
 `paths/gmat.json` must name `gmat-quant.json` and nothing else.
 
 If the landing page loads and these 404, the **build command** is not set —

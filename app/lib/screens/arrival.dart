@@ -70,6 +70,14 @@ const int _searchAbove = 12;
 /// in it, so a new group appears rather than disappearing.
 const List<String> _shelfOrder = [
   'Exams',
+  // The three degrees and the civil services, straight after the exams: each
+  // is a syllabus somebody arrives to finish, not a skill they came to browse.
+  'UPSC',
+  'Medicine (MBBS)',
+  'Engineering',
+  // Before the skill shelves because a role is the reason to open them: the
+  // SDE-1 path already weights concepts from Systems, Craft and the rest.
+  'Careers and roles',
   'Languages and platforms',
   'Systems',
   // Below Systems on purpose. Somebody who came for software scrolls past ten

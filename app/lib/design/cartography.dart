@@ -717,7 +717,24 @@ abstract final class Cartography {
 
     // Each node's level, by a walk from the roots in order - iterative, so a
     // long chain is a loop rather than a deep recursion.
+    //
+    // **A root starts as far out as it already stands deep.** A root has
+    // nothing behind it *in this district*, but it may stand on a chain in
+    // another one: the Bhakti movement rests on the six schools of philosophy,
+    // which live with culture. Drawn in the middle it would claim to be where
+    // medieval India starts, four steps deep. So a root's level is its depth
+    // above the district's shallowest place - zero for every root in a
+    // district whose foundations are its own, which is nearly all of them,
+    // and those draw exactly as before. Found by `depth grows outward from the
+    // middle of a district` when the UPSC bundles arrived, 28 Sep 2026.
+    int shallowest = t.places[members.first].depth;
+    for (final int p in members) {
+      shallowest = math.min(shallowest, t.places[p].depth);
+    }
     final List<int> level = List<int>.filled(m, 0);
+    for (final int r in roots) {
+      level[r] = t.places[members[r]].depth - shallowest;
+    }
     final List<int> order = <int>[];
     final List<int> stack = <int>[...roots.reversed];
     while (stack.isNotEmpty) {

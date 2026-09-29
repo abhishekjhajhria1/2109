@@ -30,6 +30,7 @@ import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/party.dart';
 import 'package:constellation/core/territory.dart';
 import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/diagram.dart';
 import 'package:constellation/design/scene.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/main.dart' show barFor;
@@ -651,6 +652,56 @@ void main() {
     }
   });
 
+  testWidgets('lesson', (WidgetTester tester) async {
+    // **A concept's page as a lesson** (ADR-0097): the daily-life example, the
+    // diagram the core laid out, the line to remember it by and a question to
+    // try - scrolled to the diagram, which is the part a camera has to see.
+    // A flow, a cycle and a table, from the core's own answers.
+    final Map<String, dynamic> lesson = _fixture('lesson.json');
+    ({String? concept, String? workings}) read(String id) {
+      final Object? c = (lesson['concept'] as Map<String, dynamic>)[id];
+      return (concept: c == null ? null : jsonEncode(c), workings: null);
+    }
+
+    final CoreView view = _weekView(weekIn);
+    for (final (String name, String id) in <(String, String)>[
+      ('lesson-flow', 'lesson/polity/bill-to-act'),
+      ('lesson-cycle', 'lesson/physiology/cardiac-cycle'),
+      ('lesson-table', 'lesson/biology/cell-division'),
+    ]) {
+      for (final Phone phone in phones) {
+        for (final bool dark in [false, true]) {
+          for (final double scale in <double>[1.0, 2.0]) {
+            late BuildContext inner;
+            await _shoot(
+              tester,
+              phone: phone,
+              dark: dark,
+              scale: scale,
+              name: name,
+              child: Shell(
+                destinations: const <Dest>[Dest.today],
+                build: (BuildContext context, Dest _) {
+                  inner = context;
+                  return const SizedBox.expand();
+                },
+              ),
+              drive: (WidgetTester tester) async {
+                ShellScope.of(inner).pushSheet(
+                  (BuildContext _) =>
+                      ConceptTrail(start: id, view: view, read: read),
+                );
+                await tester.pumpAndSettle();
+                await tester.ensureVisible(find.byType(DrawingView));
+                await tester.pumpAndSettle();
+              },
+            );
+          }
+        }
+      }
+    }
+  });
+
   testWidgets('connector', (WidgetTester tester) async {
     // **On, with its address** (ADR-0089). An address is one unbroken word of
     // a hundred-odd characters, and at 200% on a 360pt phone it has to wrap
@@ -1207,82 +1258,26 @@ CoreView _twoPaths(
   );
 }
 
-/// What the shipped bundles call each exam, for a camera that cannot read them.
-/// The shelves, matching what the content bundles author. Enough of them that
-/// the camera photographs a grouped picker rather than one long list.
-const Map<String, String> _examGroups = {
-  'android': 'Languages and platforms',
-  'backend': 'Languages and platforms',
-  'cat': 'Exams',
-  'cloud': 'Systems',
-  'cs': 'Systems',
-  'data': 'Data and AI',
-  'data-eng': 'Data and AI',
-  'databases': 'Data and AI',
-  'devops': 'Systems',
-  'dsa': 'Systems',
-  'frontend': 'Languages and platforms',
-  'git': 'Craft',
-  'gmat': 'Exams',
-  'gre': 'Exams',
-  'gtm': 'Product and life',
-  'hld': 'Systems',
-  'ios': 'Languages and platforms',
-  'js-ts': 'Languages and platforms',
-  'lld': 'Systems',
-  'llm': 'Data and AI',
-  'ml': 'Data and AI',
-  'money': 'Product and life',
-  'pm': 'Product and life',
-  'python': 'Languages and platforms',
-  'security': 'Systems',
-  'statistics': 'Data and AI',
-  'testing': 'Craft',
-  'ux': 'Craft',
-  'writing': 'Craft',
-};
-
-const Map<String, String> _examNames = {
-  'android': 'Android',
-  'backend': 'Backend',
-  'cat': 'CAT Quant',
-  'cloud': 'Cloud and AWS',
-  'cs': 'CS fundamentals',
-  'data': 'Data analysis',
-  'data-eng': 'Data engineering',
-  'databases': 'Databases and SQL',
-  'devops': 'DevOps',
-  'dsa': 'Theory of DSA',
-  'frontend': 'Frontend',
-  'git': 'Git',
-  'gmat': 'GMAT Focus',
-  'gre': 'GRE Quant',
-  'gtm': 'Go to market',
-  'hld': 'System design',
-  'ios': 'iOS and Swift',
-  'js-ts': 'JavaScript and TypeScript',
-  'lld': 'Low-level design',
-  'llm': 'LLM engineering',
-  'ml': 'Machine learning',
-  'money': 'Personal finance',
-  'pm': 'Product management',
-  'python': 'Python',
-  'security': 'Security',
-  'statistics': 'Statistics',
-  'testing': 'Testing and QA',
-  'ux': 'UX and interface design',
-  'writing': 'Writing well',
-};
+/// What the shipped bundles call each exam, and the shelf each sits on.
+///
+/// **Off disk, like everything else the picker draws.** Until 28 Sep 2026
+/// these were two literal maps covering 29 of the roadmaps, written when the
+/// content held about that many. The UPSC shelf arrived with six roadmaps the
+/// maps had never heard of, and the camera filed them under *More* at the
+/// bottom of a picker where the app files them second - a picture of a screen
+/// nobody sees, taken by the one test whose job is to see it.
+Map<String, String> get _examNames => _content.names;
+Map<String, String> get _examGroups => _content.groups;
 
 /// The world the Atlas draws, from the bundles the app actually ships.
 ///
 /// Read off disk rather than from a fixture, because the camera's job on this
 /// screen is to show the map a reader gets — a fixture world would be a picture
 /// of a syllabus nobody has.
-Territory _shippedWorld() => _shipped().world;
+Territory _shippedWorld() => _content.world;
 
 /// Exam id to the curator's one line about it, from the shipped bundles.
-Map<String, String> _shippedBlurbs() => _shipped().blurbs;
+Map<String, String> _shippedBlurbs() => _content.blurbs;
 
 /// Every roadmap the app ships, as the picker's own rows, none of them chosen.
 ///
@@ -1293,19 +1288,33 @@ Map<String, String> _shippedBlurbs() => _shipped().blurbs;
 /// could see it: the fixture is valid, the screen is correct, and the camera was
 /// simply pointed at a syllabus nobody has. Nothing here can drift again, because
 /// there is no second copy to drift from.
-List<ExamStanding> _shippedStandings() => _shipped().standings;
+List<ExamStanding> _shippedStandings() => _content.standings;
 
 /// Concept id to title, from the same files the core builds its lexicon from.
 ///
 /// The fixture's `titles` covers the quant syllabus and nothing else, so a map
 /// of the whole content drew two thirds of its labels as raw ids. On a device
 /// the core answers every one of them; here the bundle is the same source.
-Map<String, String> _shippedTitles() => _shipped().titles;
+Map<String, String> _shippedTitles() => _content.titles;
+
+/// `../content`, read once for the whole run: the picker asks for a name per
+/// row, and reading twenty bundles per row is minutes of camera for nothing.
+final ({
+  Territory world,
+  Map<String, String> titles,
+  Map<String, String> blurbs,
+  Map<String, String> names,
+  Map<String, String> groups,
+  List<ExamStanding> standings,
+})
+_content = _shipped();
 
 ({
   Territory world,
   Map<String, String> titles,
   Map<String, String> blurbs,
+  Map<String, String> names,
+  Map<String, String> groups,
   List<ExamStanding> standings,
 })
 _shipped() {
@@ -1346,6 +1355,20 @@ _shipped() {
             e['id'] is String &&
             e['blurb'] is String)
           e['id'] as String: e['blurb'] as String,
+    },
+    names: <String, String>{
+      for (final Object? e in exams)
+        if (e is Map<String, dynamic> &&
+            e['id'] is String &&
+            e['name'] is String)
+          e['id'] as String: e['name'] as String,
+    },
+    groups: <String, String>{
+      for (final Object? e in exams)
+        if (e is Map<String, dynamic> &&
+            e['id'] is String &&
+            e['group'] is String)
+          e['id'] as String: e['group'] as String,
     },
     titles: <String, String>{
       for (final Object? c in concepts)

@@ -90,6 +90,7 @@ pub mod blocks;
 pub mod brief;
 pub mod connect;
 pub mod deck;
+pub mod diagram;
 pub mod fsrs;
 pub mod graph;
 pub mod ids;

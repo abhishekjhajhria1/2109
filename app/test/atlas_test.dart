@@ -34,7 +34,9 @@ import 'package:constellation/design/lenses.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/design/type.dart';
 import 'package:constellation/screens/atlas.dart';
+import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
+import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,8 +51,28 @@ import 'fonts.dart';
 /// with once they have followed the paths they chose. That is `content/` at
 /// the repo root, which is also exactly what the site publishes, so this
 /// still cannot drift away from what a phone gets.
-({List<Object?> concepts, List<Object?> edges, List<Object?> exams})
-_shipped() {
+/// The eight bundles the layout's numbers were measured on (ADR-0091).
+///
+/// The syllabus has grown past them (UPSC, careers, 27 Sep 2026), and a
+/// total - crossings, road length, area - grows with it, so a bound written
+/// against the whole of `content/` would fail the day a bundle landed and say
+/// nothing about the layout. The bounds that are about the *algorithm* read
+/// these eight; the ones that are about what a reader sees, per place and per
+/// road, read everything.
+const Set<String> _measured = <String>{
+  'curious.json',
+  'gmat-quant.json',
+  'hard-won.json',
+  'hardware.json',
+  'roadmaps.json',
+  'skills.json',
+  'study.json',
+  'tech-roles.json',
+};
+
+({List<Object?> concepts, List<Object?> edges, List<Object?> exams}) _shipped({
+  bool measured = false,
+}) {
   final List<Object?> concepts = <Object?>[];
   final List<Object?> edges = <Object?>[];
   final List<Object?> exams = <Object?>[];
@@ -66,6 +88,7 @@ _shipped() {
         (FileSystemEntity a, FileSystemEntity b) => a.path.compareTo(b.path),
       )) {
     if (file is! File || !file.path.endsWith('.json')) continue;
+    if (measured && !_measured.contains(file.uri.pathSegments.last)) continue;
     final Object? parsed = jsonDecode(file.readAsStringSync());
     if (parsed is! Map<String, dynamic>) continue;
     concepts.addAll((parsed['concepts'] as List?) ?? const <Object?>[]);
@@ -75,9 +98,9 @@ _shipped() {
   return (concepts: concepts, edges: edges, exams: exams);
 }
 
-Territory _territory() {
+Territory _territory({bool measured = false}) {
   final ({List<Object?> concepts, List<Object?> edges, List<Object?> exams})
-  bundle = _shipped();
+  bundle = _shipped(measured: measured);
   return Territory.from(
     concepts: bundle.concepts,
     edges: bundle.edges,
@@ -252,14 +275,23 @@ void main() {
         }
       }
     }
-    expect(crossings, lessThan(250));
+    // Per road inside a district: about one crossing in four roads, measured
+    // at 460 places (153 of 608) and at 762 (215 of 865). The sunflower was
+    // more than one per road.
+    expect(crossings / inside.length, lessThan(250 / 608));
   });
 
   test('districts that share links are drawn near each other', () {
     // Packed by size alone, algebra landed wherever it fitted and its links to
     // arithmetic ran across the map: 35,000 world units of road between
     // districts in all. Pulled by their links, about 20,000.
-    final Territory t = _territory();
+    //
+    // **Measured on the eight bundles it was calibrated on**, because what it
+    // guards is the packing, and the career roadmaps (27 Sep 2026) link one
+    // district into nearly every other: a hub no packing can put beside
+    // everything, which lengthens the average road whatever the algorithm
+    // does. See known-traps.
+    final Territory t = _territory(measured: true);
     final Chart chart = Cartography.chart(t);
     double across = 0;
     for (final Link l in t.links) {
@@ -292,10 +324,13 @@ void main() {
     // A radial tree is famously wasteful of area, and the first version of
     // this one drew the world three times the size. Chains curl, rings are
     // equal-area, and the pack stays compact; about 1.15x.
-    final Chart chart = Cartography.chart(_territory());
+    // Per place, so it holds however large the syllabus grows: about 10,600
+    // world units of ground each, measured at 460 and again at 762.
+    final Territory t = _territory();
+    final Chart chart = Cartography.chart(t);
     expect(
-      chart.bounds.width * chart.bounds.height,
-      lessThan(1612 * 2630 * 1.3),
+      chart.bounds.width * chart.bounds.height / t.places.length,
+      lessThan(1612 * 2630 * 1.3 / 460),
     );
   });
 
@@ -738,11 +773,25 @@ void _noNameCrossesALitPlace(TerrainPainter painter) {
   }
 }
 
+/// The Atlas under a shell that does nothing, because it is always under one:
+/// a hunt that taps its way across the map lands on the callout's buttons too,
+/// and *Everything about this* opens a sheet through the shell. With a bigger
+/// syllabus (28 Sep 2026) the stars moved and one of those taps began landing
+/// there, which threw here and never could on a phone.
 Widget _mount(Palette palette, Widget screen) => Directionality(
   textDirection: TextDirection.ltr,
   child: Chrome(
     palette: palette,
-    child: SettingsHost(child: screen),
+    child: SettingsHost(
+      child: ShellScope(
+        go: (Dest _) {},
+        pushSheet: (WidgetBuilder _) {},
+        dismissTop: () => false,
+        claimBack: (bool Function() _) {},
+        releaseBack: (bool Function() _) {},
+        child: screen,
+      ),
+    ),
   ),
 );
 

@@ -826,6 +826,10 @@ class ConceptView {
     required this.examinedBy,
     required this.verdict,
     required this.explanation,
+    this.example,
+    this.hook,
+    this.diagram,
+    this.questions = const <Question>[],
   });
 
   factory ConceptView.parse(String json) {
@@ -859,8 +863,45 @@ class ConceptView {
       // have no paragraph written about them yet. Absent and blank are the same
       // thing here because the loader refuses a blank one — see ADR-0034.
       explanation: (m['explanation'] as String?)?.trim(),
+      example: switch (m['example']) {
+        final String e when e.trim().isNotEmpty => e.trim(),
+        _ => null,
+      },
+      hook: switch (m['hook']) {
+        final String h when h.trim().isNotEmpty => h.trim(),
+        _ => null,
+      },
+      diagram: switch (m['diagram']) {
+        final Map<String, dynamic> d => Drawing.parse(d),
+        _ => null,
+      },
+      questions: <Question>[
+        for (final Object? q in (m['questions'] as List?) ?? const <Object?>[])
+          if (q is Map<String, dynamic> &&
+              q['card'] is String &&
+              q['prompt'] is String &&
+              q['answer'] is String)
+            Question(
+              card: q['card'] as String,
+              prompt: q['prompt'] as String,
+              answer: q['answer'] as String,
+              mine: q['mine'] == true,
+            ),
+      ],
     );
   }
+
+  /// A daily-life example of the idea, or null (ADR-0097).
+  final String? example;
+
+  /// One line to remember it by, or null (ADR-0097).
+  final String? hook;
+
+  /// Its diagram, laid out by the core, or null (ADR-0097).
+  final Drawing? diagram;
+
+  /// Questions to try on the page: the reader's first, at most six.
+  final List<Question> questions;
 
   /// The concept id.
   final String concept;
@@ -2412,6 +2453,136 @@ class PartyView {
   final String grain;
 
   bool get isEmpty => partners.isEmpty;
+}
+
+/// A question to try on a concept's page (ADR-0097).
+class Question {
+  const Question({
+    required this.card,
+    required this.prompt,
+    required this.answer,
+    required this.mine,
+  });
+
+  final String card;
+  final String prompt;
+  final String answer;
+
+  /// Whether the reader wrote it.
+  final bool mine;
+}
+
+/// A concept's diagram, as the core laid it out (ADR-0097): boxes with their
+/// centres from 0 to 1 each way, the arrows between them, or a table.
+class Drawing {
+  const Drawing({
+    required this.kind,
+    required this.caption,
+    required this.boxes,
+    required this.arrows,
+    required this.layers,
+    required this.widest,
+    required this.columns,
+    required this.rows,
+  });
+
+  /// Anything malformed is no figure at all, never a thrown cast.
+  static Drawing? parse(Map<String, dynamic> d) {
+    final String? kind = switch (d['kind']) {
+      final String k
+          when <String>{'flow', 'cycle', 'tree', 'compare'}.contains(k) =>
+        k,
+      _ => null,
+    };
+    if (kind == null) return null;
+    double unit(Object? v) => v is num ? v.toDouble().clamp(0.0, 1.0) : 0.5;
+    // Checked, never cast: a list where a list should be, or nothing.
+    List<Object?> list(Object? v) => v is List ? v : const <Object?>[];
+    List<String> strings(Object? v) => <String>[
+      for (final Object? s in list(v))
+        if (s is String) s,
+    ];
+    final List<DrawingBox> boxes = <DrawingBox>[
+      for (final Object? n in list(d['nodes']))
+        if (n is Map<String, dynamic> &&
+            n['id'] is String &&
+            n['label'] is String)
+          DrawingBox(
+            id: n['id'] as String,
+            label: n['label'] as String,
+            x: unit(n['x']),
+            y: unit(n['y']),
+          ),
+    ];
+    final List<DrawingArrow> arrows = <DrawingArrow>[
+      for (final Object? e in list(d['edges']))
+        if (e is Map<String, dynamic> &&
+            e['from'] is String &&
+            e['to'] is String)
+          DrawingArrow(
+            from: e['from'] as String,
+            to: e['to'] as String,
+            label: e['label'] is String ? e['label'] as String : null,
+          ),
+    ];
+    final List<List<String>> rows = <List<String>>[
+      for (final Object? r in list(d['rows']))
+        if (r is List) strings(r),
+    ];
+    if (kind == 'compare' ? rows.isEmpty : boxes.isEmpty) return null;
+    return Drawing(
+      kind: kind,
+      caption: d['caption'] is String ? d['caption'] as String : null,
+      boxes: boxes,
+      arrows: arrows,
+      layers: d['layers'] is num
+          ? (d['layers'] as num).toInt().clamp(1, 12)
+          : 1,
+      widest: d['widest'] is num
+          ? (d['widest'] as num).toInt().clamp(1, 12)
+          : 1,
+      columns: strings(d['columns']),
+      rows: rows,
+    );
+  }
+
+  /// `flow`, `cycle`, `tree` or `compare`.
+  final String kind;
+  final String? caption;
+  final List<DrawingBox> boxes;
+  final List<DrawingArrow> arrows;
+
+  /// Rows of boxes, and the most in one: how to size it.
+  final int layers;
+  final int widest;
+
+  /// A table's headings and rows (`compare`).
+  final List<String> columns;
+  final List<List<String>> rows;
+}
+
+/// A box in a figure.
+class DrawingBox {
+  const DrawingBox({
+    required this.id,
+    required this.label,
+    required this.x,
+    required this.y,
+  });
+
+  final String id;
+  final String label;
+  final double x;
+  final double y;
+}
+
+/// An arrow in a figure.
+class DrawingArrow {
+  const DrawingArrow({required this.from, required this.to, this.label});
+
+  final String from;
+  final String to;
+  final String? label;
 }
 
 /// Which part of the day the scene's sky is in (ADR-0095).

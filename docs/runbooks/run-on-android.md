@@ -157,6 +157,14 @@ system image. As of 3 Sep 2026 `android-35` and `android-36.1`
   -no-snapshot-save -gpu auto -no-boot-anim
 ```
 
+**If it dies with `WHPX: Failed to setup partition, hr=80070005`** (access
+denied) it is the machine, not the AVD: measured 29 Sep 2026 on this Windows 11
+host, from a sandboxed shell, an unsandboxed one and a process started through
+WMI alike, while `emulator-check accel` still said WHPX was "installed and
+usable". Nothing in this repository fixes it. Reboot, and if it persists turn
+*Windows Hypervisor Platform* off and on in *Turn Windows features on or off*
+(admin). The `aehd` driver is installed but cannot run while Hyper-V is on.
+
 Answer `no` to the custom-hardware prompt. It prints two
 `Could not load devices from ... devices.xml` errors and **succeeds anyway** -
 it falls back to the built-in device list, which is where `pixel_7` comes from.
@@ -167,8 +175,11 @@ Steps 5 to 7 above are the same, with `adb` from the SDK's `platform-tools`.
 ## Verify
 
 The app opens on **What are you following?** with a search field over the
-51 roadmaps the content bundle knows, grouped `EXAMS` then
-`LANGUAGES AND PLATFORMS`. It does **not** say "What are you preparing for?" -
+roadmaps the host's catalogue lists - **72** since 28 Sep 2026 (51 before the
+UPSC, MBBS, engineering and careers bundles), grouped `EXAMS`, then `UPSC`,
+`MEDICINE (MBBS)`, `ENGINEERING`, `CAREERS AND ROLES`, then
+`LANGUAGES AND PLATFORMS`. An APK built without `BRAIN_CONTENT_URL` shows only
+the seed's three. It does **not** say "What are you preparing for?" -
 that was the wording before the roadmap surfaces landed, and this file claimed
 it until 21 Sep 2026.
 

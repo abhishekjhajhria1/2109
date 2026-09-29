@@ -1798,12 +1798,12 @@ the design, not the directory.**
 | Rust | ~46,800 lines across 7 crates (`core`, `wire`, `store`, `wasm`, `ffi`, `link`, `server`) |
 | App | ~33,700 lines of Dart, plus 2,300 of Kotlin and 1,800 of Swift across eight platform channels |
 | Extension | ~6,200 lines of its own, no bundler |
-| Content | 460 concepts, 701 edges, 920 cards across 8 bundles |
+| Content | 1,005 concepts, 1,454 edges, 2,557 cards across 16 bundles and 72 roadmaps (28 Sep 2026: UPSC, MBBS pre-clinical, engineering, careers - ADR-0097); 545 concepts carry an example and a hook, 230 a diagram |
 | Ops | **schema v12** (26 Sep 2026: `ConceptDeclared`, ADR-0090) |
 | Boundary | **120 exported `brain_*` C functions** (counted in both built `.so` on 26 Sep 2026, not the source) |
-| ADRs | 87 files (0001-0094, seven deleted on 2 Sep) |
+| ADRs | 90 files (0001-0097, seven deleted on 2 Sep) |
 | Skills | 11 |
-| Tests | **Re-measured 26 Sep 2026, evening: 985 Rust across 38 binaries, 311 Flutter, 172 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** Earlier that day: 959 Rust, 283 Flutter, 150 goldens. Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
+| Tests | **Re-measured 29 Sep 2026: 997 Rust across 39 binaries, 317 Flutter, 196 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 26 Sep 2026, evening: 985 Rust across 38 binaries, 311 Flutter, 172 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** Earlier that day: 959 Rust, 283 Flutter, 150 goldens. Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
 
 ### What was deleted on 2 Sep 2026
 

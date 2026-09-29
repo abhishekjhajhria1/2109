@@ -129,6 +129,20 @@ lit share of the moon on Today and keyed `NN% RECALL`. Waxes with an answer,
 wanes between answers; nothing in it is consecutive. **Not the real moon** and
 never drawn as one. See ADR-0092.
 
+**Example** (on a concept)
+The same idea met in ordinary life - a queue, a bill split, a pressure cooker -
+written by a curator beside the explanation (ADR-0097). Never a second
+definition.
+
+**Hook**
+One line to remember a concept by: a mnemonic, an image or a rule of thumb
+(ADR-0097).
+
+**Diagram** (on a concept)
+A `flow`, `cycle`, `tree` or `compare` table in the bundle, checked at load and
+laid out by the core; drawn in ink, never in temperature colours (ADR-0097).
+Not the Atlas, which is a map of concepts rather than a picture of one.
+
 **Scene**
 Today's landscape (ADR-0094): a mountain per followed path, a **tree per
 concept at its temperature** (seed, sapling, young conifer, grown conifer, bare

@@ -1,0 +1,445 @@
+{
+  "about": "brain_concept answers for three teaching pages, from the WASM core. Regenerate with the script in lesson_test.dart's header.",
+  "bundle": {
+    "format": 1,
+    "about": "Three pages that teach, for the camera and the lesson tests (ADR-0097).",
+    "concepts": [
+      {
+        "id": "lesson/polity/parliament",
+        "title": "Parliament of India",
+        "aliases": [],
+        "explanation": "The law-making body of the Union: the President, the Lok Sabha and the Rajya Sabha."
+      },
+      {
+        "id": "lesson/polity/bill-to-act",
+        "title": "How a bill becomes an Act",
+        "aliases": [
+          "legislative procedure"
+        ],
+        "explanation": "A bill is a proposed law. It becomes an Act only after both houses of Parliament pass it in the same form and the President gives assent.\n\nEach house reads it three times: it is introduced, examined clause by clause, and then voted on as a whole. A disagreement between the houses can be settled at a joint sitting.",
+        "example": "Planning a family trip works the same way. One person proposes it, the family argues over the details, the grandparents must agree too, and nothing is booked until the one who holds the card says yes. The proposal is the bill; the booking is the Act.",
+        "hook": "Two houses, then one signature.",
+        "diagram": {
+          "kind": "flow",
+          "caption": "From bill to Act",
+          "nodes": [
+            {
+              "id": "intro",
+              "label": "Introduced in a house"
+            },
+            {
+              "id": "first",
+              "label": "Passed by that house"
+            },
+            {
+              "id": "second",
+              "label": "Passed by the other house"
+            },
+            {
+              "id": "joint",
+              "label": "Joint sitting"
+            },
+            {
+              "id": "assent",
+              "label": "President's assent"
+            }
+          ],
+          "edges": [
+            {
+              "from": "intro",
+              "to": "first"
+            },
+            {
+              "from": "first",
+              "to": "second"
+            },
+            {
+              "from": "first",
+              "to": "joint",
+              "label": "if they disagree"
+            },
+            {
+              "from": "second",
+              "to": "assent"
+            },
+            {
+              "from": "joint",
+              "to": "assent"
+            }
+          ]
+        }
+      },
+      {
+        "id": "lesson/physiology/cardiac-cycle",
+        "title": "The cardiac cycle",
+        "aliases": [],
+        "explanation": "One heartbeat, from one contraction to the next: the chambers fill, squeeze, empty and relax, in the same order every time.\n\nValves open and close only because of pressure differences, which is why the heart makes two sounds: each is a set of valves snapping shut.",
+        "example": "A water pump in a building's tank works the same way: it fills, closes the inlet, pushes water up, and lets go before filling again. The valves are the flaps that stop water running back.",
+        "hook": "Fill, squeeze, push, relax: lub at the squeeze, dub at the relax.",
+        "diagram": {
+          "kind": "cycle",
+          "caption": "One beat of the ventricles",
+          "nodes": [
+            {
+              "id": "fill",
+              "label": "Ventricles fill"
+            },
+            {
+              "id": "iso",
+              "label": "Isovolumetric contraction"
+            },
+            {
+              "id": "eject",
+              "label": "Ejection"
+            },
+            {
+              "id": "relax",
+              "label": "Isovolumetric relaxation"
+            }
+          ]
+        }
+      },
+      {
+        "id": "lesson/biology/cell-division",
+        "title": "Mitosis and meiosis",
+        "aliases": [],
+        "explanation": "Two ways a cell divides. Mitosis makes two identical copies for growth and repair; meiosis makes four different cells with half the chromosomes, for sex.",
+        "example": "Photocopying a form gives you identical copies: that is mitosis. Shuffling two decks and dealing half-hands gives every player something different: that is meiosis.",
+        "hook": "Mitosis makes twins; meiosis makes siblings.",
+        "diagram": {
+          "kind": "compare",
+          "caption": "Mitosis and meiosis",
+          "columns": [
+            "",
+            "Mitosis",
+            "Meiosis"
+          ],
+          "rows": [
+            [
+              "Divisions",
+              "One",
+              "Two"
+            ],
+            [
+              "Daughter cells",
+              "Two, identical",
+              "Four, different"
+            ],
+            [
+              "Chromosomes",
+              "Diploid (2n)",
+              "Haploid (n)"
+            ],
+            [
+              "For",
+              "Growth and repair",
+              "Eggs and sperm"
+            ]
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "lesson/polity/parliament",
+        "kind": "requires",
+        "to": "lesson/polity/bill-to-act"
+      },
+      {
+        "from": "lesson/biology/cell-division",
+        "kind": "part_of",
+        "to": "lesson/physiology/cardiac-cycle"
+      }
+    ],
+    "cards": [
+      {
+        "id": "lesson-1",
+        "concept": "lesson/polity/bill-to-act",
+        "prompt": "Who gives the final assent to a bill?",
+        "answer": "The President, after both houses have passed it in the same form."
+      },
+      {
+        "id": "lesson-2",
+        "concept": "lesson/polity/bill-to-act",
+        "prompt": "What settles a deadlock between the two houses on an ordinary bill?",
+        "answer": "A joint sitting of both houses."
+      },
+      {
+        "id": "lesson-3",
+        "concept": "lesson/physiology/cardiac-cycle",
+        "prompt": "What makes the first heart sound?",
+        "answer": "The closing of the valves between the atria and the ventricles as the ventricles begin to squeeze."
+      },
+      {
+        "id": "lesson-4",
+        "concept": "lesson/biology/cell-division",
+        "prompt": "Which division halves the chromosome number, and why?",
+        "answer": "Meiosis, so that an egg and a sperm together restore the full number."
+      }
+    ],
+    "exams": []
+  },
+  "concept": {
+    "lesson/polity/parliament": {
+      "concept": "lesson/polity/parliament",
+      "state": "unlit",
+      "recall": null,
+      "days_since_seen": null,
+      "unlocks": 1,
+      "cards": 0,
+      "due": 0,
+      "built_on": [],
+      "missing": [],
+      "examined_by": [],
+      "verdict": null,
+      "explanation": "The law-making body of the Union: the President, the Lok Sabha and the Rajya Sabha.",
+      "example": null,
+      "hook": null,
+      "diagram": null,
+      "questions": []
+    },
+    "lesson/polity/bill-to-act": {
+      "concept": "lesson/polity/bill-to-act",
+      "state": "unlit",
+      "recall": null,
+      "days_since_seen": null,
+      "unlocks": 0,
+      "cards": 0,
+      "due": 0,
+      "built_on": [
+        {
+          "concept": "lesson/polity/parliament",
+          "state": "unlit"
+        }
+      ],
+      "missing": [
+        "lesson/polity/parliament"
+      ],
+      "examined_by": [],
+      "verdict": null,
+      "explanation": "A bill is a proposed law. It becomes an Act only after both houses of Parliament pass it in the same form and the President gives assent.\n\nEach house reads it three times: it is introduced, examined clause by clause, and then voted on as a whole. A disagreement between the houses can be settled at a joint sitting.",
+      "example": "Planning a family trip works the same way. One person proposes it, the family argues over the details, the grandparents must agree too, and nothing is booked until the one who holds the card says yes. The proposal is the bill; the booking is the Act.",
+      "hook": "Two houses, then one signature.",
+      "diagram": {
+        "kind": "flow",
+        "caption": "From bill to Act",
+        "nodes": [
+          {
+            "id": "intro",
+            "label": "Introduced in a house",
+            "x": 0.5,
+            "y": 0.125
+          },
+          {
+            "id": "first",
+            "label": "Passed by that house",
+            "x": 0.5,
+            "y": 0.375
+          },
+          {
+            "id": "second",
+            "label": "Passed by the other house",
+            "x": 0.25,
+            "y": 0.625
+          },
+          {
+            "id": "joint",
+            "label": "Joint sitting",
+            "x": 0.75,
+            "y": 0.625
+          },
+          {
+            "id": "assent",
+            "label": "President's assent",
+            "x": 0.5,
+            "y": 0.875
+          }
+        ],
+        "edges": [
+          {
+            "from": "intro",
+            "to": "first",
+            "label": null
+          },
+          {
+            "from": "first",
+            "to": "second",
+            "label": null
+          },
+          {
+            "from": "first",
+            "to": "joint",
+            "label": "if they disagree"
+          },
+          {
+            "from": "second",
+            "to": "assent",
+            "label": null
+          },
+          {
+            "from": "joint",
+            "to": "assent",
+            "label": null
+          }
+        ],
+        "layers": 4,
+        "widest": 2,
+        "columns": [],
+        "rows": []
+      },
+      "questions": [
+        {
+          "card": "lesson-1",
+          "prompt": "Who gives the final assent to a bill?",
+          "answer": "The President, after both houses have passed it in the same form.",
+          "mine": false
+        },
+        {
+          "card": "lesson-2",
+          "prompt": "What settles a deadlock between the two houses on an ordinary bill?",
+          "answer": "A joint sitting of both houses.",
+          "mine": false
+        }
+      ]
+    },
+    "lesson/physiology/cardiac-cycle": {
+      "concept": "lesson/physiology/cardiac-cycle",
+      "state": "unlit",
+      "recall": null,
+      "days_since_seen": null,
+      "unlocks": 0,
+      "cards": 0,
+      "due": 0,
+      "built_on": [],
+      "missing": [],
+      "examined_by": [],
+      "verdict": null,
+      "explanation": "One heartbeat, from one contraction to the next: the chambers fill, squeeze, empty and relax, in the same order every time.\n\nValves open and close only because of pressure differences, which is why the heart makes two sounds: each is a set of valves snapping shut.",
+      "example": "A water pump in a building's tank works the same way: it fills, closes the inlet, pushes water up, and lets go before filling again. The valves are the flaps that stop water running back.",
+      "hook": "Fill, squeeze, push, relax: lub at the squeeze, dub at the relax.",
+      "diagram": {
+        "kind": "cycle",
+        "caption": "One beat of the ventricles",
+        "nodes": [
+          {
+            "id": "fill",
+            "label": "Ventricles fill",
+            "x": 0.5,
+            "y": 0.09999999999999998
+          },
+          {
+            "id": "iso",
+            "label": "Isovolumetric contraction",
+            "x": 0.86,
+            "y": 0.5
+          },
+          {
+            "id": "eject",
+            "label": "Ejection",
+            "x": 0.5,
+            "y": 0.9
+          },
+          {
+            "id": "relax",
+            "label": "Isovolumetric relaxation",
+            "x": 0.14,
+            "y": 0.5
+          }
+        ],
+        "edges": [
+          {
+            "from": "fill",
+            "to": "iso",
+            "label": null
+          },
+          {
+            "from": "iso",
+            "to": "eject",
+            "label": null
+          },
+          {
+            "from": "eject",
+            "to": "relax",
+            "label": null
+          },
+          {
+            "from": "relax",
+            "to": "fill",
+            "label": null
+          }
+        ],
+        "layers": 3,
+        "widest": 3,
+        "columns": [],
+        "rows": []
+      },
+      "questions": [
+        {
+          "card": "lesson-3",
+          "prompt": "What makes the first heart sound?",
+          "answer": "The closing of the valves between the atria and the ventricles as the ventricles begin to squeeze.",
+          "mine": false
+        }
+      ]
+    },
+    "lesson/biology/cell-division": {
+      "concept": "lesson/biology/cell-division",
+      "state": "unlit",
+      "recall": null,
+      "days_since_seen": null,
+      "unlocks": 0,
+      "cards": 0,
+      "due": 0,
+      "built_on": [],
+      "missing": [],
+      "examined_by": [],
+      "verdict": null,
+      "explanation": "Two ways a cell divides. Mitosis makes two identical copies for growth and repair; meiosis makes four different cells with half the chromosomes, for sex.",
+      "example": "Photocopying a form gives you identical copies: that is mitosis. Shuffling two decks and dealing half-hands gives every player something different: that is meiosis.",
+      "hook": "Mitosis makes twins; meiosis makes siblings.",
+      "diagram": {
+        "kind": "compare",
+        "caption": "Mitosis and meiosis",
+        "nodes": [],
+        "edges": [],
+        "layers": 0,
+        "widest": 0,
+        "columns": [
+          "",
+          "Mitosis",
+          "Meiosis"
+        ],
+        "rows": [
+          [
+            "Divisions",
+            "One",
+            "Two"
+          ],
+          [
+            "Daughter cells",
+            "Two, identical",
+            "Four, different"
+          ],
+          [
+            "Chromosomes",
+            "Diploid (2n)",
+            "Haploid (n)"
+          ],
+          [
+            "For",
+            "Growth and repair",
+            "Eggs and sperm"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "card": "lesson-4",
+          "prompt": "Which division halves the chromosome number, and why?",
+          "answer": "Meiosis, so that an egg and a sperm together restore the full number.",
+          "mine": false
+        }
+      ]
+    }
+  }
+}
