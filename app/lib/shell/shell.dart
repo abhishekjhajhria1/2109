@@ -14,6 +14,8 @@
 ///   does.
 library;
 
+import 'dart:ui' show DisplayFeature, DisplayFeatureType;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -73,6 +75,51 @@ class ShellScope extends InheritedWidget {
   bool updateShouldNotify(ShellScope old) => false;
 }
 
+/// Where a sheet is drawn when the window is two panes wide (ADR-0101).
+///
+/// The shell puts one above every sheet it holds. A [Sheet] that finds a
+/// [region] draws itself there - a pane beside the content, with no scrim, so
+/// the list it was opened from stays in reach - and calls [claim] so the shell
+/// knows this sheet is a pane rather than a room. Anything else pushed through
+/// `pushSheet` (a review, Curious) ignores this and still covers the window:
+/// **a mode is not a detail**, and only a detail belongs beside the list.
+class PaneHost extends InheritedWidget {
+  const PaneHost({
+    super.key,
+    required this.region,
+    required this.claim,
+    required super.child,
+  });
+
+  /// The pane, in the shell's coordinates, or null when the window is one pane.
+  final Rect? region;
+
+  /// Called once by a sheet that draws itself in [region].
+  final VoidCallback claim;
+
+  /// The host above this context, if any. Null in a test that mounts a screen
+  /// with no shell, which then presents every sheet as a sheet.
+  static PaneHost? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PaneHost>();
+
+  @override
+  bool updateShouldNotify(PaneHost old) => old.region != region;
+}
+
+/// One thing the shell is holding above the peers.
+class _Held {
+  _Held(this.build);
+
+  final WidgetBuilder build;
+
+  /// Keyed, because a new pane replaces the one under it (ADR-0101) and the
+  /// sheets above must keep their own state when one below them goes.
+  final Key key = UniqueKey();
+
+  /// Whether it drew itself as the pane. A sheet does; a mode never does.
+  bool paned = false;
+}
+
 /// The four peers and the layer above them.
 class Shell extends StatefulWidget {
   const Shell({
@@ -107,7 +154,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// have thrown both away every time.
   late final Set<Dest> _visited = {_current};
 
-  final List<WidgetBuilder> _sheets = [];
+  final List<_Held> _sheets = [];
 
   /// How far Today has scrolled: its top is a painting (ADR-0095), and the
   /// status bar's ground stays away until the painting has left it. A
@@ -124,7 +171,32 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     widget.onGo?.call(d);
   }
 
-  void _push(WidgetBuilder builder) => setState(() => _sheets.add(builder));
+  void _push(WidgetBuilder builder) =>
+      setState(() => _sheets.add(_Held(builder)));
+
+  /// A sheet drew itself as the pane.
+  ///
+  /// **Selection lives in the list; the pane never navigates** (the design
+  /// book, and ADR-0100 section 6 before it). So a new pane replaces whatever
+  /// pane was directly under it rather than stacking on it: tapping a second
+  /// row shows that row, and back goes to the list, not to the first row.
+  /// After the frame, because a sheet claims from its own build.
+  void _claimPane(_Held held) {
+    if (held.paned) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final int at = _sheets.indexOf(held);
+      if (at < 0 || held.paned) return;
+      setState(() {
+        held.paned = true;
+        int below = at - 1;
+        while (below >= 0 && _sheets[below].paned) {
+          _sheets.removeAt(below);
+          below--;
+        }
+      });
+    });
+  }
 
   bool _dismissTop() {
     if (_sheets.isEmpty) return false;
@@ -203,6 +275,33 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     // window.
     final bool barred = !zone.railed && dests.length > 1;
 
+    // **Two panes** (ADR-0101): at 840 and up, or from 600 when a fold's hinge
+    // runs down the window - a single column there would run across the seam.
+    // The pane takes 46% of what the rail leaves, never more than 460; on a
+    // fold it is exactly the far side of the seam, so nothing spans it.
+    final MediaQueryData window = MediaQuery.of(context);
+    final Rect? seam = _seamOf(window);
+    final bool twoPanes = zone.panes(hinged: seam != null);
+    final double railWidth = zone.railed ? _Rail.width : 0;
+    final double width = window.size.width;
+    final Rect? pane;
+    final double mainWidth;
+    if (!twoPanes) {
+      pane = null;
+      mainWidth = width - railWidth;
+    } else if (seam != null) {
+      pane = Rect.fromLTRB(seam.right, 0, width, window.size.height);
+      mainWidth = seam.left - railWidth;
+    } else {
+      final double paneWidth = ((width - railWidth) * 0.46).clamp(0.0, 460.0);
+      pane = Rect.fromLTRB(width - paneWidth, 0, width, window.size.height);
+      mainWidth = width - railWidth - paneWidth;
+    }
+    final _Held? top = _sheets.isEmpty ? null : _sheets.last;
+    // The peers leave the semantics and focus trees under a sheet, and stay in
+    // them beside a pane: the list a pane was opened from is still the list.
+    final bool covered = top != null && !(pane != null && top.paned);
+
     final Widget peers = Stack(
       fit: StackFit.expand,
       children: [
@@ -269,9 +368,15 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     // and is correct with a bar, with a rail, and with neither. The alternative,
     // a `navRoom` constant each screen adds for itself, is four places to get it
     // wrong and the reason the last row of a list ended up under the bar.
-    final MediaQueryData mq = MediaQuery.of(context);
+    final MediaQueryData mq = window;
     final Widget inset = MediaQuery(
       data: mq.copyWith(
+        // **The main pane's own width**, beside a rail or a pane: a
+        // `Measured` column centres in the room it has, not in a window whose
+        // far edge it cannot see.
+        size: railWidth > 0 || pane != null
+            ? Size(mainWidth, mq.size.height)
+            : mq.size,
         padding: mq.padding.copyWith(
           bottom: mq.padding.bottom + (barred ? navBarHeight(context) : 0),
         ),
@@ -319,21 +424,31 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               // and every control back there is still in the focus order.
               Positioned.fill(
                 child: ExcludeFocus(
-                  excluding: _sheets.isNotEmpty,
+                  excluding: covered,
                   child: ExcludeSemantics(
-                    excluding: _sheets.isNotEmpty,
+                    excluding: covered,
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: zone.railed
+                          child: zone.railed || pane != null
                               ? Row(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    _Rail(
-                                      current: _current,
-                                      onChanged: _go,
-                                      destinations: dests,
-                                    ),
-                                    Expanded(child: inset),
+                                    if (zone.railed)
+                                      _Rail(
+                                        current: _current,
+                                        onChanged: _go,
+                                        destinations: dests,
+                                      ),
+                                    SizedBox(width: mainWidth, child: inset),
+                                    // The seam itself: nothing is drawn on it.
+                                    if (seam != null && pane != null)
+                                      SizedBox(width: pane.left - seam.left),
+                                    if (pane != null)
+                                      SizedBox(
+                                        width: pane.width,
+                                        child: const _PaneAtRest(),
+                                      ),
                                   ],
                                 )
                               : inset,
@@ -415,10 +530,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         // The bar floats OVER the content and outside every scroll view.
                         // A BackdropFilter inside a list re-renders on every frame of
                         // every scroll.
+                        // Under the list on a fold, never across the seam.
                         if (barred)
                           Positioned(
                             left: 0,
-                            right: 0,
+                            right: pane == null ? 0 : width - mainWidth,
                             bottom: 0,
                             child: GlassNav(
                               current: _current,
@@ -437,11 +553,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               // no way to tell the two apart.
               for (int i = 0; i < _sheets.length; i++)
                 Positioned.fill(
+                  key: _sheets[i].key,
                   child: ExcludeFocus(
                     excluding: i != _sheets.length - 1,
                     child: ExcludeSemantics(
                       excluding: i != _sheets.length - 1,
-                      child: Builder(builder: _sheets[i]),
+                      child: PaneHost(
+                        region: pane,
+                        claim: () => _claimPane(_sheets[i]),
+                        child: Builder(builder: _sheets[i].build),
+                      ),
                     ),
                   ),
                 ),
@@ -464,6 +585,9 @@ class _Rail extends StatelessWidget {
     required this.destinations,
   });
 
+  /// How much of the window the rail takes.
+  static const double width = 88;
+
   final Dest current;
   final ValueChanged<Dest> onChanged;
   final List<Dest> destinations;
@@ -472,7 +596,7 @@ class _Rail extends StatelessWidget {
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     return Container(
-      width: 88,
+      width: width,
       padding: EdgeInsets.only(
         top: MediaQuery.paddingOf(context).top + M.margin,
         bottom: MediaQuery.paddingOf(context).bottom + M.margin,
@@ -556,3 +680,54 @@ class _RailTab extends StatelessWidget {
     );
   }
 }
+
+/// The seam of a fold, when one runs top to bottom through the window.
+///
+/// A hinge or a fold reported by the platform, **vertical** - tall and thin -
+/// and splitting the window into two usable sides. A horizontal fold (a
+/// clamshell half open) is a different posture, and the design book leaves it
+/// deliberately vacant.
+Rect? _seamOf(MediaQueryData window) {
+  for (final DisplayFeature f in window.displayFeatures) {
+    if (f.type != DisplayFeatureType.hinge &&
+        f.type != DisplayFeatureType.fold) {
+      continue;
+    }
+    final Rect b = f.bounds;
+    final bool vertical = b.height >= window.size.height * 0.9;
+    if (vertical && b.left > 0 && b.right < window.size.width) return b;
+  }
+  return null;
+}
+
+/// The pane with nothing opened in it.
+///
+/// **Quiet, and never a second screen.** What goes here is chosen in the list
+/// beside it; until then the pane says so once and draws nothing else - no
+/// suggestion, no default page, nothing that would make the pane a place with
+/// its own navigation.
+class _PaneAtRest extends StatelessWidget {
+  const _PaneAtRest();
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(left: BorderSide(color: p.rule, width: M.hair)),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(M.margin),
+          child: Text(
+            'What you open appears here.',
+            textAlign: TextAlign.center,
+            style: Typo.label.copyWith(color: p.inkFaint),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

@@ -409,6 +409,12 @@ source either phone catches is the clipboard**: a screenshot is *shared*, which
 is capturing from the first tap, and the screenshot grant in old logs governs
 nothing.
 
+**Pane** *(ADR-0101)*
+The companion column beside a list on a window two panes wide - a tablet, a
+desktop window, an open fold. A sheet opened there is drawn in it, with no
+scrim; a new one replaces it; it never navigates. **Not a destination** (Today,
+Path, Atlas, You) and **not a mode** (a review), which still cover the window.
+
 **Drift** *(ADR-0099)*
 Time spent, in one sitting, on a site the reader named as where they lose
 evenings - and the one notice that says what is slipping once it has gone on

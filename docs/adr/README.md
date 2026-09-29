@@ -25,8 +25,11 @@ their substance is summarised in
 [`../../WHAT-WE-ARE-BUILDING.md`](../../WHAT-WE-ARE-BUILDING.md) — Parts 9, 10
 and 11.
 
-Surviving ADRs still link to them. Those links are dead and the numbers are
-**not** to be reused. Numbering continues from the last row of the index below.
+Surviving ADRs and about forty code comments still cite them. **Since 29 Sep
+2026 a citation resolves through this index**: each row below points at the
+section of [ADR-0100](0100-seven-deleted-decisions-recorded-again.md) that
+records the decision as it stands in the code today, including what later ADRs
+changed. The numbers are **not** to be reused. Numbering continues from the last row of the index below.
 
 ## Index
 
@@ -40,8 +43,8 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0006](0006-capture-carries-its-length.md) | CaptureSaved carries the content's length | Accepted |
 | [0007](0007-extension-seams.md) | Four seams that make this extensible | Accepted |
 | [0008](0008-fsrs-6.md) | FSRS-6 as the memory model | Accepted |
-| 0009 | Design both surfaces before building either | **REMOVED 2 Sep 2026** — in the zip |
-| 0010 | Grade buttons show intervals, not temperatures | **REMOVED 2 Sep 2026** — in the zip |
+| 0009 | Design both surfaces before building either | **REMOVED 2 Sep 2026** — as it stands now: [ADR-0100 §1](0100-seven-deleted-decisions-recorded-again.md) |
+| 0010 | Grade buttons show intervals, not temperatures | **REMOVED 2 Sep 2026** — as it stands now: [ADR-0100 §2](0100-seven-deleted-decisions-recorded-again.md) |
 | [0011](0011-the-server-and-what-we-keep.md) | The server, and what we keep | Accepted |
 | [0012](0012-peer-to-peer-and-file-sharing.md) | Devices on the same network, and sending things to people | Accepted, not built |
 | [0013](0013-how-things-work.md) | How Things Work | Accepted, built |
@@ -55,16 +58,16 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0021](0021-content-is-loaded-not-logged.md) | Content is loaded, not logged | Accepted |
 | [0022](0022-accounts-content-and-entitlement.md) | Accounts, served content, and entitlement | Accepted |
 | [0023](0023-choosing-an-exam.md) | Choosing an exam, and taking one back | Accepted |
-| 0024 | One scroll feel on every platform, and it is Apple's | **REMOVED 2 Sep 2026** — in the zip |
-| 0025 | Mastered is teal, and the sequence stops citing astronomy | **REMOVED 2 Sep 2026** — in the zip |
+| 0024 | One scroll feel on every platform, and it is Apple's | **REMOVED 2 Sep 2026** — as it stands now: [ADR-0100 §3](0100-seven-deleted-decisions-recorded-again.md) |
+| 0025 | Mastered is teal, and the sequence stops citing astronomy | **REMOVED 2 Sep 2026** — as it stands now: [ADR-0100 §4](0100-seven-deleted-decisions-recorded-again.md) |
 | [0026](0026-names-and-matching-live-in-the-core.md) | Names, and matching prose against them, live in the core | Accepted |
 | [0027](0027-perception-at-the-edge-meaning-in-the-core.md) | Perception at the edge, meaning in the core | Accepted |
-| 0028 | A receipt of what arrived, instead of a catalogue of what has not | **REMOVED 2 Sep 2026** — in the zip |
+| 0028 | A receipt of what arrived, instead of a catalogue of what has not | **REMOVED 2 Sep 2026** — as it stands now: [ADR-0100 §5](0100-seven-deleted-decisions-recorded-again.md) |
 | [0029](0029-the-four-calibrations-and-the-exam-floor.md) | The four calibrations, and an exam floor rather than a forecast | Accepted |
 | [0030](0030-the-rails-a-brief-out-and-a-proposal-back.md) | The rails — a brief out, a proposal back, and nothing else | Accepted, transport not built |
 | [0031](0031-near-misses-are-suggestions-not-matches.md) | A near miss is a suggestion for the bundle, never a match | Accepted, no consumer yet |
-| 0032 | The window decides the layout, and a column has a maximum | **REMOVED 2 Sep 2026** — in the zip |
-| 0033 | The party, and what a friend may see | **REMOVED 2 Sep 2026** — in the zip |
+| 0032 | The window decides the layout, and a column has a maximum | **REMOVED 2 Sep 2026** — as it stands now: [ADR-0100 §6](0100-seven-deleted-decisions-recorded-again.md) |
+| 0033 | The party, and what a friend may see | **REMOVED 2 Sep 2026** — as it stands now: [ADR-0100 §7](0100-seven-deleted-decisions-recorded-again.md); its old section numbers are not kept |
 | [0034](0034-prose-in-the-content-bundle.md) | An explanation is a field on the concept, and does not bump the format | Accepted |
 | [0035](0035-the-promise-and-the-refusal-of-the-streak.md) | A promise is measured as a distribution, never as a chain | Accepted |
 | [0036](0036-the-atlas-is-a-map-not-a-scatter.md) | The Atlas is a map, drawn as terrain — not a scatter of stars | Accepted |
@@ -128,6 +131,8 @@ Surviving ADRs still link to them. Those links are dead and the numbers are
 | [0094](0094-today-is-a-landscape-the-core-composes.md) | Today is a landscape the core composes from what you do | Accepted — **built 26 Sep 2026**: `brain_scene` on both boundaries, the element library in `design/scene.dart`, four camera frames, run on the emulator. The widget draws it since ADR-0095, the extension's popup since 29 Sep 2026 |
 | [0095](0095-the-landscape-is-painted-in-the-hours-light.md) | The landscape is painted in the hour's light, and its clouds are what is due | Accepted — **built 26 Sep 2026**: the light (the reader's clock at 30°N, never their place) and a cloud per five cards due in the core and on both boundaries, the painter rewritten as an anime background, motion only on a phone, the widget drawing the landscape, and five camera frames of one day. Supersedes ADR-0094 §4 and narrows ADR-0053 to the stage of this one picture |
 | [0096](0096-studying-with-someone-codes-sealed-boxes-and-a-free-host.md) | Studying with someone - codes, sealed boxes, and a host on Cloudflare's free tier | Accepted — **built 26 Sep 2026** and run on the emulator against the host in Cloudflare's local runtime: a mailed sign-in code, a code entered, a partner pinned, a sealed box opened and drawn as their landscape. **Not deployed**: `node party/stand-up.cjs` needs the owner's Cloudflare login and a free Brevo key |
+| [0101](0101-two-panes-a-detail-beside-its-list.md) | Two panes - a detail beside its list | Accepted — **built 29 Sep 2026**: a sheet is the pane at 840 or on a fold, beside the list, replacing rather than stacking; a mode still covers everything; nothing across the seam. `panes_test.dart` and four camera frames; not on a tablet or a fold |
+| [0100](0100-seven-deleted-decisions-recorded-again.md) | Seven deleted decisions, recorded again as they stand | Accepted — 29 Sep 2026: 0009, 0010, 0024, 0025, 0028, 0032 and 0033 as the code has them now, each with what later ADRs changed; their index rows point here |
 | [0099](0099-noticing-a-drift-on-the-places-the-reader-names.md) | Noticing a drift, only on the places the reader names | Accepted — **built 29 Sep 2026**: `DriftingAllowed` (schema 12 → 13), `Shape::may_notice_drift`, the notice composed by the core in the reader's tone, the browser's sitting clock, *Tell you when you drift?* in the popup. Browser only; not yet tried by a person in a real Chrome |
 | [0098](0098-dusk-the-theme-between.md) | Dusk, the theme between light and dark | Accepted — **built 29 Sep 2026**: `Palette.dusk`, *Dusk* in the picker, a picker that stacks when its words do not fit, a contrast test over all three themes, four camera frames. Phone only |
 | [0097](0097-every-concept-can-teach-an-example-a-hook-a-diagram-and-a-question.md) | Every concept can teach - a daily-life example, a hook, a diagram, and questions on the page | Accepted — **built 27 Sep 2026**: the fields checked at load, diagrams laid out by the core (flow, cycle, tree, compare), the concept sheet as a lesson, questions answered on the page counted as reviews, `tools/check-content.cjs` and the content worker prompt |

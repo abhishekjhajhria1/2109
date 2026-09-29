@@ -16,6 +16,12 @@
 ///
 /// Under Reduce Motion the panel simply appears and simply goes — the state
 /// change is kept, the travel dropped.
+///
+/// **Two panes wide, the same sheet is a pane** (ADR-0101): drawn beside the
+/// list it was opened from, with no scrim, fading in rather than rising - it
+/// did not come from below, it came from the row beside it. The content is the
+/// same widget in both frames; only the frame and the entrance differ, as the
+/// design book asks of every panel.
 library;
 
 import 'package:flutter/widgets.dart';
@@ -25,6 +31,7 @@ import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
+import '../design/type.dart';
 import '../design/zone.dart';
 import 'shell.dart';
 
@@ -91,9 +98,20 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
   bool _presented = false;
   bool _closing = false;
 
+  /// Whether the shell has been told this sheet drew itself as the pane.
+  bool _claimed = false;
+
+  /// The pane to draw in, when the window is two panes wide.
+  Rect? get _pane => PaneHost.of(context)?.region;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final PaneHost? host = PaneHost.of(context);
+    if (!_claimed && host?.region != null) {
+      _claimed = true;
+      host!.claim();
+    }
     if (_presented) return;
     _presented = true;
     // The present is system-initiated — the curve, not a spring. Reduce Motion
@@ -148,6 +166,11 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
       _pop();
       return;
     }
+    // A pane leaves the way it came: it fades, on the curve. Nothing threw it.
+    if (_pane != null) {
+      _c.animateTo(0, curve: ease, duration: D.sheet).whenComplete(_pop);
+      return;
+    }
     handOff(
       _c,
       target: 0,
@@ -170,6 +193,8 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
+    final Rect? pane = _pane;
+    if (pane != null) return _asPane(context, p, pane);
     // **The keyboard, which a sheet anchored to the bottom is otherwise under.**
     // Nothing in this app took text inside a sheet until the notes editor, so
     // this was correct and untested at the same time. The panel is lifted by the
@@ -305,6 +330,65 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
     );
   }
 
+  /// The same content as a pane beside the list (ADR-0101).
+  ///
+  /// **No scrim**: the list is meant to stay in reach, and tapping another row
+  /// replaces what this shows. Full height, the status bar's room above the
+  /// close and the gesture bar's below the last line; the keyboard lifts the
+  /// scroll rather than the pane. Not a route - a region - so it announces
+  /// itself as a container, not as a new screen.
+  Widget _asPane(BuildContext context, Palette p, Rect pane) {
+    final MediaQueryData mq = MediaQuery.of(context);
+    return Stack(
+      children: [
+        Positioned.fromRect(
+          rect: pane,
+          child: FadeTransition(
+            opacity: _c,
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  border: Border(
+                    left: BorderSide(color: p.rule, width: M.hair),
+                  ),
+                ),
+                child: MediaQuery(
+                  // The pane's own width, so what is inside measures against
+                  // the room it has rather than the whole window.
+                  data: mq.copyWith(size: pane.size),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: mq.padding.top),
+                      _PaneClose(onClose: _close),
+                      ?widget.header,
+                      Expanded(
+                        child: SingleChildScrollView(
+                          controller: widget.controller,
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.only(
+                            left: M.margin,
+                            right: M.margin,
+                            top: 4,
+                            bottom: bottomRoom(context) + mq.viewInsets.bottom,
+                          ),
+                          child: widget.child,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// The panel, animating its height when [Sheet.tall] changes and only then.
   ///
   /// **Not every sheet**, which is why [Sheet.tall] is nullable: an
@@ -318,6 +402,50 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
       curve: ease,
       alignment: Alignment.bottomCenter,
       child: panel,
+    );
+  }
+}
+
+/// The way out of a pane: a word, at the top, where a sheet has its handle.
+///
+/// A pane cannot be dragged away - it did not rise, and a drag across a pane
+/// beside a list is a scroll - so it says *Close*, as the Atlas callout does.
+class _PaneClose extends StatelessWidget {
+  const _PaneClose({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Semantics(
+        button: true,
+        label: 'Close',
+        excludeSemantics: true,
+        onTap: onClose,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onClose,
+          // Sized to the word, not the row: a `Container` with an alignment
+          // grows to the whole width and centred *Close* in the pane.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: M.touch),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: M.margin),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  'Close',
+                  maxLines: 1,
+                  style: Typo.label.copyWith(color: p.inkSoft),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

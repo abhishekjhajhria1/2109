@@ -21,7 +21,7 @@ decision on record, with what was built instead).
 | A learning roadmap that keeps you on track, plus a mind map | 28 Aug | **Built** | Path (the road), Atlas, roadmaps from the content host |
 | Exam prep: GMAT, GRE, CAT; UPSC later | 28 Aug | **Built, unproven** | GMAT/GRE/CAT quant; since 28 Sep **UPSC** (history, geography, polity, economy, ethics, and *Domain Expansion* over all five), **MBBS pre-clinical** (anatomy, physiology, biochemistry), **engineering** (maths, mechanical, civil, chemical) and **eight career roles** - 72 roadmaps (ADR-0097). Checked by the core and the content checker; not yet seen on a phone. GMAT/GRE/CAT verbal and MBBS para-clinical and clinical are not written |
 | Features revealed as the reader grows into them | 28 Aug | **Built**, then changed | The ladder volunteers features; since 17 Sep nothing is hidden, only not promoted (ADR-0071); *Turn everything on* in You |
-| Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 997 tests |
+| Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 1010 tests |
 | Light and dark themes, minimal | 28 Aug | **Built** | Automatic, Light, Dark in You |
 | A third theme "in between" light and dark | 1 Sep | **Built, unproven** | *Dusk* in You, the design book's in-between in graphite (ADR-0098); in the camera, not yet on a device. Phone only - the extension follows the OS |
 | Floating glass bottom navbar | 28 Aug | **Built** | Today · Path · Atlas · You |
@@ -36,7 +36,7 @@ decision on record, with what was built instead).
 | Browser extension first | 28 Aug | **Built** | Save page / selection / video / bookmark, highlights, review, reminders; driven in a real Chrome (16 checks) |
 | Android app | 29 Aug | **Built** | Runs on the emulator; APKs handed over 24 Sep |
 | iOS app | 29 Aug | **Built, unproven** | Written; compiled once for the simulator (13 Sep); never on an iPhone |
-| Tablets, iPad, foldables | 28 Aug | **Partly** | The layout follows window width (the zone ruler); the **two-pane layout is not built** |
+| Tablets, iPad, foldables | 28 Aug | **Built, unproven** | The layout follows window width (the zone ruler); since 29 Sep a detail opens **beside** its list at 840 and on an open fold, split on the seam (ADR-0101). Photographed at a tablet and a fold; never on either. The book's settings island and three-pane desk are not built |
 | Desktop and web apps | 17 Sep | **Not built** | |
 | Designed for phones from 2023 on | 17 Sep | **Built** | 64-bit only, Android 13+ (ADR-0075) |
 
@@ -133,7 +133,7 @@ permission), *ask me later*, Quick Settings tile, shortcuts, widgets.
 **The extension** - save and highlight on any page, review, the sky, reminders,
 the page button, pairing with the phone.
 **Behind them** - one Rust core for every surface, an append-only log, content
-from the host per path, crash containment, 997 + 322 tests and 200 photographs.
+from the host per path, crash containment, 1010 + 330 tests and 204 photographs.
 
 ## 3. Not built, in one list
 
@@ -142,7 +142,7 @@ from the host per path, crash containment, 997 + 322 tests and 200 photographs.
 2. Share files between devices on one network.
 3. ~~The third, in-between theme~~ - Dusk, 29 Sep 2026 (ADR-0098).
 4. ~~Choosing the map's style in the app~~ - it was there all along (*The sky*, in You).
-5. Two-pane layouts for tablets and foldables.
+5. ~~Two-pane layouts for tablets and foldables~~ - ADR-0101, 29 Sep 2026.
 6. Desktop and web apps.
 7. Moving heavy work to a bigger machine.
 8. ~~Doom-surfing notices in the extension~~ - ADR-0099, 29 Sep 2026.

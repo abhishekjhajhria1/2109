@@ -24,6 +24,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:constellation/core/ai.dart' show Secrets;
 import 'package:constellation/core/answers.dart';
@@ -1115,6 +1116,63 @@ void main() {
     );
   });
 
+  testWidgets('panes', (WidgetTester tester) async {
+    // **Two panes** (ADR-0101): a tablet on its side with a lesson open beside
+    // Today, and a fold with the Atlas on the near side of the seam and a
+    // concept on the far one. The phone frames never had a rail or a pane in
+    // them, so the whole wide layout was unphotographed until now.
+    final Map<String, dynamic> lesson = _fixture('lesson.json');
+    ({String? concept, String? workings}) read(String id) {
+      final Object? c = (lesson['concept'] as Map<String, dynamic>)[id];
+      return (concept: c == null ? null : jsonEncode(c), workings: null);
+    }
+
+    final CoreView view = _weekView(weekIn, territory: _shippedWorld());
+    const Phone tablet = Phone('tablet', Size(1194, 834), top: 24, bottom: 16);
+    const Phone fold = Phone('fold', Size(717, 840), top: 24, bottom: 16);
+    const Rect hinge = Rect.fromLTRB(350, 0, 367, 840);
+    for (final (Phone device, Rect? seam) in <(Phone, Rect?)>[
+      (tablet, null),
+      (fold, hinge),
+    ]) {
+      for (final bool dark in <bool>[false, true]) {
+        late BuildContext inner;
+        await _shoot(
+          tester,
+          phone: device,
+          dark: dark,
+          scale: 1.0,
+          seam: seam,
+          name: 'panes',
+          child: SettingsHost(
+            child: Shell(
+              destinations: barFor(chosen: true, arriving: false),
+              build: (BuildContext context, Dest dest) {
+                inner = context;
+                return Today(
+                  view: view,
+                  onOpenMap: () {},
+                  onReview: () {},
+                  now: DateTime(2026, 9, 2),
+                );
+              },
+            ),
+          ),
+          drive: (WidgetTester tester) async {
+            ShellScope.of(inner).pushSheet(
+              (BuildContext _) => ConceptTrail(
+                start: 'lesson/polity/bill-to-act',
+                view: view,
+                read: read,
+              ),
+            );
+            await tester.pumpAndSettle();
+          },
+        );
+      }
+    }
+  });
+
   testWidgets('following, adapting and observing', (WidgetTester tester) async {
     // **The states ADR-0055 to 0057 added, which nothing photographed.** Each is
     // reached the way a reader reaches it — the ask by pressing Start, the run
@@ -1593,6 +1651,7 @@ Future<void> _shoot(
   required Widget child,
   Future<void> Function(WidgetTester)? drive,
   Palette? palette,
+  Rect? seam,
 }) async {
   // Light or dark by the flag; Dusk only when a shot asks for it by name
   // (ADR-0098), because `Automatic` never lands on it.
@@ -1612,6 +1671,15 @@ Future<void> _shoot(
         padding: EdgeInsets.only(top: phone.top, bottom: phone.bottom),
         viewPadding: EdgeInsets.only(top: phone.top, bottom: phone.bottom),
         platformBrightness: dark ? Brightness.dark : Brightness.light,
+        // A fold's hinge, for the one frame that has one (ADR-0101).
+        displayFeatures: <DisplayFeature>[
+          if (seam != null)
+            DisplayFeature(
+              bounds: seam,
+              type: DisplayFeatureType.hinge,
+              state: DisplayFeatureState.postureFlat,
+            ),
+        ],
       ),
       child: Directionality(
         textDirection: TextDirection.ltr,
