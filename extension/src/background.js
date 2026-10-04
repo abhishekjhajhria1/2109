@@ -322,7 +322,7 @@ async function considerSpeaking() {
   await chrome.notifications.create(`companion-${Date.now()}`, {
     type: "basic",
     iconUrl: chrome.runtime.getURL("icons/128.png"),
-    title: "11x",
+    title: "Nogging",
     message: line,
     silent: true,
     requireInteraction: false,
@@ -612,7 +612,7 @@ async function lookForDrift() {
   await chrome.notifications.create(`drift-${now}`, {
     type: "basic",
     iconUrl: chrome.runtime.getURL("icons/128.png"),
-    title: "11x",
+    title: "Nogging",
     message: notice.said,
     silent: true,
     requireInteraction: false,

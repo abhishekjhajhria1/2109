@@ -168,7 +168,7 @@ class _ConnectorSheetState extends State<ConnectorSheet> {
     ],
     const SizedBox(height: 12),
     Text(
-      'While it is on, each time you open the app a copy goes to 11x\'s '
+      'While it is on, each time you open the app a copy goes to Nogging\'s '
       'server, sealed so the server cannot read it. Only the address opens it, '
       'and the address exists only here and in your AI app.',
       style: Typo.caption.copyWith(color: p.inkFaint),

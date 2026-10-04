@@ -90,7 +90,7 @@
          taken anywhere on the phone. Google Play grants the all-photos
          permission only to apps whose core function is photos, and the owner
          chose the messaging-app way: a screenshot arrives because the reader
-         shared it, through the `SEND` filter below and *Keep in 11x* in the
+         shared it, through the `SEND` filter below and *Keep in Nogging* in the
          share sheet's first row. An update that stops declaring a runtime
          permission also takes it away, so readers who granted it are released
          from it by installing this. -->
@@ -113,7 +113,7 @@
          exactly how the previous build shipped broken. -->
     <application
         android:enableOnBackInvokedCallback="true"
-        android:label="11x"
+        android:label="Nogging"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -159,7 +159,7 @@
             </intent-filter>
             <!-- A link or words shared from a browser, a video app or a chat
                  (ADR-0102). The same explicit action as a screenshot: the
-                 reader chose 11x in the system's sheet. -->
+                 reader chose Nogging in the system's sheet. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>

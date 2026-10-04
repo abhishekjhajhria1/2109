@@ -1,36 +1,41 @@
-// Draws the 11x mark, for all three surfaces that need it.
+// Draws the Nogging mark, for all three surfaces that need it.
 //
 //   node tools/make-logo.cjs
 //
 // Generated rather than committed as opaque binaries, for the reason
 // `extension/test/preview.cjs` generates the design gallery and the icon
 // generator before this one said out loud: **a PNG nobody can regenerate is a
-// PNG nobody dares change.** The whole mark is a dozen numbers and they are all
-// in this file.
+// PNG nobody dares change.** The whole mark is a few dozen numbers and they are
+// all in this file.
 //
-// This replaces `extension/tools/make-icons.cjs`, which drew the old star mark
-// for the extension alone. One generator now owns every surface, because three
-// launcher icons that are meant to be the same mark and are produced by
-// different code is exactly how they drift.
+// One generator owns every surface, because three launcher icons that are
+// meant to be the same mark and are produced by different code is exactly how
+// they drift.
 //
-// ## The mark
+// ## The mark (ADR-0105)
 //
-// A hanko - a Japanese personal seal - with `11x` reversed out of it. Seals come
-// two ways round; this is 白文 (*hakubun*), the pale-figure-on-red carving,
-// which is the one people picture and the one that survives being 16 pixels
-// wide. The colours are not new: the seal is `seen` and the paper is `ground`,
-// both lifted from `app/lib/design/tokens.dart`, so the icon is this app seen
-// from very far away rather than a fourth opinion about what it looks like.
+// A kabuto - a samurai's helmet - front on, in ink on paper. The owner asked on
+// 5 Oct 2026 for black and white, a samurai, and **11x hidden in it**: the two
+// plates of the crest (maedate) are the `11`, and the chin cords crossing
+// under the helmet are the `x`. Until then the mark was 11x as a hanko, a seal
+// with the letters reversed out of cinnabar.
+//
+// Ink and paper are not new colours: they are `ink` and `ground`, lifted from
+// `app/lib/design/tokens.dart`, so the icon is this app seen from very far
+// away rather than a fourth opinion about what it looks like. Black and white
+// also keeps the one rule the palette has: in this product colour means a
+// learning temperature, and an icon has no temperature.
 //
 // ## Two renderings, deliberately
 //
-//   - **iOS** gets paper edge to edge with the seal pressed into the middle, and
-//     **no alpha channel at all** (PNG colour type 2). An app icon with an alpha
+//   - **iOS** gets paper edge to edge with the helmet in the middle, and **no
+//     alpha channel at all** (PNG colour type 2). An app icon with an alpha
 //     channel is rejected at submission, and the rejection arrives weeks after
 //     the icon looked fine on the simulator.
-//   - **Android and the extension** get the seal nearly full-bleed on
-//     transparency, because both are composited onto a surface this file does
-//     not choose - a launcher wallpaper, a browser toolbar in either theme.
+//   - **Android and the extension** get a paper tile on transparency, because
+//     both are composited onto a surface this file does not choose - a
+//     launcher wallpaper, a browser toolbar in either theme - and a black
+//     helmet alone would vanish on a dark one.
 //
 // No dependencies: `zlib` is in Node's standard library and a PNG is a container
 // around a deflate stream. Nothing here is clever, it is the spec written out.
@@ -41,11 +46,8 @@ const zlib = require("zlib");
 
 const ROOT = path.join(__dirname, "..");
 
-// From `app/lib/design/tokens.dart`, light theme. `seen` is the warmest
-// temperature in the palette - the state a thing is in when you have just met
-// it - which is as close to a seal's cinnabar as this product's own palette
-// goes, and near enough that inventing a new red would be the worse sin.
-const SEAL = [0xa8, 0x50, 0x2f]; // seen
+// From `app/lib/design/tokens.dart`, light theme.
+const INK = [0x11, 0x12, 0x14]; // ink
 const PAPER = [0xf0, 0xf1, 0xf2]; // ground
 
 // ---- PNG ----
@@ -129,29 +131,36 @@ function png(size, alpha, at) {
   ]);
 }
 
-// ---- geometry ----
+// ---- geometry: signed distances in a box running -0.5..0.5, y pointing down ----
+//
+// Every shape is a signed distance - negative inside - which is the reason the
+// mark is antialiased rather than stepped: at 16px a hard edge reads as a lump,
+// and the browser toolbar is mostly where this is seen.
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+const union = (...ds) => Math.min(...ds);
+/** `a`, less `b`. */
+const cut = (a, b) => Math.max(a, -b);
 
-/**
- * Signed distance to a rounded square centred on the unit box, and the reason
- * the mark is antialiased rather than stepped: at 16px a hard edge reads as a
- * lump, and the browser toolbar is mostly where this is seen.
- */
-function roundedSquare(px, py, half, radius) {
-  const dx = Math.abs(px) - (half - radius);
-  const dy = Math.abs(py) - (half - radius);
+/** A rounded rectangle centred on (cx, cy), half-extents hx by hy. */
+function box(px, py, cx, cy, hx, hy, radius = 0) {
+  const dx = Math.abs(px - cx) - (hx - radius);
+  const dy = Math.abs(py - cy) - (hy - radius);
   const outside = Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
   return outside + Math.min(Math.max(dx, dy), 0) - radius;
 }
 
+function circle(px, py, cx, cy, r) {
+  return Math.hypot(px - cx, py - cy) - r;
+}
+
 /**
- * Signed distance to one stroke of the glyph: a rectangle, not a capsule.
+ * One stroke: a rectangle, not a capsule.
  *
  * The obvious way to draw a thick line is distance-to-segment, which gives you
  * **round caps** - and round caps are what make a mark look moulded rather than
- * carved. A seal is cut into stone with a flat blade, so every stroke ends
- * square. This measures in the stroke's own frame and takes the box distance.
+ * cut. This measures in the stroke's own frame and takes the box distance, so
+ * every stroke ends square.
  */
 function stroke(px, py, x1, y1, x2, y2, weight) {
   const vx = x2 - x1;
@@ -171,100 +180,172 @@ function stroke(px, py, x1, y1, x2, y2, weight) {
   return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
 }
 
-// `11x`, as strokes in a box running -0.5..0.5 with y pointing down.
-//
-// The two ones carry their flag - the short diagonal at the top left. Without it
-// they are two bars, the mark reads as `||x`, and the name is gone. The x is cut
-// to x-height and sits on the same baseline, so the three glyphs read as a word
-// rather than three signs at three sizes.
-const BAR = 0.050; // half-thickness of a numeral stroke
-const CUT = 0.044; // the x is drawn a little finer, so it does not read heavier
-const TOP = -0.26;
-const BASE = 0.26;
-const XTOP = -0.02;
+/** Any simple polygon, as a list of [x, y] corners (Inigo Quilez's sdPolygon). */
+function polygon(px, py, corners) {
+  let nearest = Infinity;
+  let sign = 1;
+  for (let i = 0, j = corners.length - 1; i < corners.length; j = i, i++) {
+    const [xi, yi] = corners[i];
+    const [xj, yj] = corners[j];
+    const ex = xj - xi;
+    const ey = yj - yi;
+    const wx = px - xi;
+    const wy = py - yi;
+    const t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1);
+    const bx = wx - ex * t;
+    const by = wy - ey * t;
+    nearest = Math.min(nearest, bx * bx + by * by);
+    const above = py >= yi;
+    const below = py < yj;
+    const left = ex * wy > ey * wx;
+    if ((above && below && left) || (!above && !below && !left)) sign = -sign;
+  }
+  return sign * Math.sqrt(nearest);
+}
 
-const STROKES = [
-  // first 1
-  [-0.31, TOP, -0.31, BASE, BAR],
-  [-0.42, TOP + 0.11, -0.31, TOP, BAR * 0.78],
-  // second 1
-  [-0.07, TOP, -0.07, BASE, BAR],
-  [-0.18, TOP + 0.11, -0.07, TOP, BAR * 0.78],
-  // x
-  [0.17, XTOP, 0.39, BASE, CUT],
-  [0.39, XTOP, 0.17, BASE, CUT],
-];
+// ---- the helmet ----
+
+/**
+ * The kabuto, front on, as layers painted in order: `[distance, ink?]`, ink
+ * where `ink` is true and paper where it is false.
+ *
+ * Its parts, top down: the crest (two plates - the `11`), the bowl (hachi), the
+ * peak (mabizashi), the flaps turned back at either side (fukigaeshi), and the
+ * neck guard (shikoro) with two lames picked out. Under the peak the face is
+ * open, and the chin cords cross in it - the `x` - tied where they meet.
+ */
+function kabuto(px, py) {
+  const bowl = Math.max(circle(px, py, 0, 0, 0.25), py);
+  const peak = box(px, py, 0, 0.03, 0.29, 0.03, 0.01);
+  const flaps = union(
+    polygon(px, py, [[-0.24, -0.01], [-0.42, -0.1], [-0.43, 0.03], [-0.27, 0.09]]),
+    polygon(px, py, [[0.24, -0.01], [0.42, -0.1], [0.43, 0.03], [0.27, 0.09]])
+  );
+  const guard = polygon(px, py, [[-0.27, 0.05], [0.27, 0.05], [0.39, 0.3], [-0.39, 0.3]]);
+  const shell = union(bowl, peak, flaps, guard);
+
+  const face = box(px, py, 0, 0.19, 0.115, 0.13, 0.02);
+  const lames = union(
+    stroke(px, py, -0.36, 0.145, -0.125, 0.145, 0.009),
+    stroke(px, py, 0.125, 0.145, 0.36, 0.145, 0.009),
+    stroke(px, py, -0.38, 0.215, -0.125, 0.215, 0.009),
+    stroke(px, py, 0.125, 0.215, 0.38, 0.215, 0.009)
+  );
+
+  // The crest, flaring a little as it rises; paper round its foot, so it stands
+  // in front of the bowl rather than growing out of it.
+  const crest = union(
+    polygon(px, py, [[-0.095, -0.06], [-0.04, -0.06], [-0.05, -0.43], [-0.105, -0.43]]),
+    polygon(px, py, [[0.04, -0.06], [0.095, -0.06], [0.105, -0.43], [0.05, -0.43]])
+  );
+  const clearing = box(px, py, 0, -0.25, 0.135, 0.2, 0.02);
+
+  const cords = union(
+    stroke(px, py, -0.085, 0.1, 0.085, 0.3, 0.014),
+    stroke(px, py, 0.085, 0.1, -0.085, 0.3, 0.014),
+    circle(px, py, 0, 0.2, 0.03)
+  );
+
+  return [
+    [cut(cut(shell, face), lames), true],
+    [clearing, false],
+    [crest, true],
+    [cords, true],
+  ];
+}
+
+/**
+ * **Optical sizing, and it is not optional.** Sixteen pixels cannot hold two
+ * lames, a face and crossed cords: drawn the same way, the crest's plates land
+ * a pixel apart and merge into one grey bar. So the toolbar size is the helmet
+ * solid, with the crest heavier and further apart - the same idea redrawn for
+ * the room it is in.
+ */
+function kabutoSmall(px, py) {
+  const bowl = Math.max(circle(px, py, 0, 0.02, 0.26), py - 0.02);
+  const peak = box(px, py, 0, 0.05, 0.3, 0.035, 0.01);
+  const flaps = union(
+    polygon(px, py, [[-0.25, 0.01], [-0.45, -0.08], [-0.46, 0.07], [-0.28, 0.12]]),
+    polygon(px, py, [[0.25, 0.01], [0.45, -0.08], [0.46, 0.07], [0.28, 0.12]])
+  );
+  const guard = polygon(px, py, [[-0.28, 0.07], [0.28, 0.07], [0.42, 0.34], [-0.42, 0.34]]);
+  const crest = union(
+    box(px, py, -0.095, -0.24, 0.06, 0.2),
+    box(px, py, 0.095, -0.24, 0.06, 0.2)
+  );
+  const clearing = box(px, py, 0, -0.26, 0.2, 0.2);
+  return [
+    [union(bowl, peak, flaps, guard), true],
+    [clearing, false],
+    [crest, true],
+  ];
+}
 
 /**
  * The mark.
  *
- * `inset` is how far the seal sits inside the canvas: nearly nothing for a
- * toolbar or a launcher, more for iOS where the seal should look pressed onto a
- * sheet of paper rather than cropped by the icon's own rounding.
+ * `inset` is how far the tile sits inside the canvas: nearly nothing for a
+ * toolbar or a launcher, more for iOS, where there is no tile and the helmet
+ * should sit on its sheet of paper rather than be cropped by the icon's own
+ * rounding.
  */
 function draw(size, { alpha, inset }) {
   // Half a pixel, in unit-box terms - the width the edges are feathered over.
   const feather = 0.75 / size;
   const half = 0.5 - inset;
-  // A seal is a square with the corners knocked off, not a squircle. Much more
-  // rounding than this and it stops reading as stone.
-  const radius = half * 0.13;
-
-  // **Optical sizing, and it is not optional.** Sixteen pixels cannot hold a
-  // frame and three glyphs: drawn the same way as the large sizes, the frame
-  // eats two pixels a side, the ones land on adjacent columns and `11` merges
-  // into one blob. So the toolbar size drops the frame entirely and spends the
-  // whole seal on the mark, drawn heavier because a one-pixel stem at this size
-  // antialiases away to a grey suggestion. A logo is not one drawing scaled; it
-  // is the same idea redrawn for the room it is in.
   const tiny = size < 24;
-
-  // The frame (枠). A carved seal almost always has one, and it is most of what
-  // separates this from a red box with writing in it. Thin, and it holds the
-  // glyph off the edge.
-  const frameAt = half * 0.87;
-  const frameWeight = half * 0.034;
-
-  // The glyph sits inside the frame, unless there is no frame to sit inside.
-  const scale = tiny ? (half / 0.5) * 0.94 : (frameAt / 0.5) * 0.96;
-  const weightOf = (w) => w * scale * (tiny ? 1.42 : 1);
+  const layersOf = tiny ? kabutoSmall : kabuto;
+  // The helmet's box inside the tile.
+  const scale = (half / 0.5) * (tiny ? 0.98 : 0.9);
 
   return png(size, alpha, (x, y) => {
     const px = (x + 0.5) / size - 0.5;
     const py = (y + 0.5) / size - 0.5;
 
-    // How much of this pixel is seal.
-    const body = roundedSquare(px, py, half, radius);
-    const stamped = clamp(0.5 - body / feather, 0, 1);
+    // How much of this pixel is tile. A rounded square, as a launcher draws one.
+    const tile = box(px, py, 0, 0, half, half, half * 0.22);
+    const covered = alpha ? clamp(0.5 - tile / feather, 0, 1) : 1;
 
-    // How much of it is carved away - the frame, then the glyph.
-    let carved = 0;
-    if (!tiny) {
-      const ring =
-        Math.abs(roundedSquare(px, py, frameAt, radius * 0.9)) - frameWeight;
-      carved = clamp(0.5 - ring / feather, 0, 1);
+    // How much of it is ink, painting the layers in order.
+    let ink = 0;
+    for (const [distance, isInk] of layersOf(px / scale, py / scale)) {
+      const a = clamp(0.5 - (distance * scale) / feather, 0, 1);
+      ink = isInk ? ink + (1 - ink) * a : ink * (1 - a);
     }
 
-    for (const [x1, y1, x2, y2, weight] of STROKES) {
-      const d = stroke(
-        px, py,
-        x1 * scale, y1 * scale,
-        x2 * scale, y2 * scale,
-        weightOf(weight)
-      );
-      carved = Math.max(carved, clamp(0.5 - d / feather, 0, 1));
+    const colour = PAPER.map((paper, i) => Math.round(paper + (INK[i] - paper) * ink));
+    return [...colour, covered];
+  });
+}
+
+/**
+ * One layer of Android's adaptive icon: the helmet alone on transparency, in
+ * `colour`, inside the 66dp circle that every launcher's mask keeps of a 108dp
+ * layer. Paper is the background layer (`@color/ic_launcher_background`), so
+ * here it is simply nothing.
+ *
+ * Without this the launcher took the legacy icon, tile and all, and shrank it
+ * into a white circle of its own - the helmet half the size of the icons
+ * beside it, measured on the emulator on 5 Oct 2026.
+ */
+function drawLayer(size, colour) {
+  const feather = 0.75 / size;
+  // The helmet's box as a share of the layer. Its farthest point, the foot of
+  // the neck guard, is 0.534 of a box from the box's middle: 0.57 puts it on
+  // the 66dp circle, not past it.
+  const share = 0.57;
+  // The middle of the helmet's own box, crest top to guard foot.
+  const middle = -0.065;
+
+  return png(size, true, (x, y) => {
+    const px = (x + 0.5) / size - 0.5;
+    const py = (y + 0.5) / size - 0.5;
+    let ink = 0;
+    for (const [distance, isInk] of kabuto(px / share, py / share + middle)) {
+      const a = clamp(0.5 - (distance * share) / feather, 0, 1);
+      ink = isInk ? ink + (1 - ink) * a : ink * (1 - a);
     }
-
-    // Paper shows through the carving, so the glyph is the paper rather than a
-    // third colour - which is what makes it a seal and not a red box with
-    // writing on it.
-    const ink = [
-      SEAL[0] + (PAPER[0] - SEAL[0]) * carved,
-      SEAL[1] + (PAPER[1] - SEAL[1]) * carved,
-      SEAL[2] + (PAPER[2] - SEAL[2]) * carved,
-    ].map(Math.round);
-
-    return [...ink, stamped];
+    return [...colour, ink];
   });
 }
 
@@ -277,44 +358,67 @@ function write(rel, buffer) {
   console.log(`  ${rel}  (${buffer.length.toLocaleString()} bytes)`);
 }
 
-console.log("extension - seal on transparency, for either toolbar theme");
-for (const size of [16, 32, 48, 128]) {
-  write(`extension/icons/${size}.png`, draw(size, { alpha: true, inset: 0.02 }));
+function writeAll() {
+  console.log("extension - a paper tile on transparency, for either toolbar theme");
+  for (const size of [16, 32, 48, 128]) {
+    write(`extension/icons/${size}.png`, draw(size, { alpha: true, inset: 0.02 }));
+  }
+
+  console.log("android - ic_launcher per density");
+  const DENSITIES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+  for (const [density, size] of Object.entries(DENSITIES)) {
+    write(
+      `app/android/app/src/main/res/mipmap-${density}/ic_launcher.png`,
+      draw(size, { alpha: true, inset: 0.02 })
+    );
+  }
+
+  // `res/mipmap-anydpi-v26/ic_launcher.xml` stacks these, and every phone this
+  // app installs on (minSdk 33) reads it in place of the PNGs above. The
+  // monochrome layer is what Android 13's themed icons tint.
+  console.log("android - the adaptive icon's helmet, and its one-colour twin for themed icons");
+  const LAYER = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 };
+  for (const [density, size] of Object.entries(LAYER)) {
+    write(
+      `app/android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png`,
+      drawLayer(size, INK)
+    );
+    write(
+      `app/android/app/src/main/res/mipmap-${density}/ic_launcher_monochrome.png`,
+      drawLayer(size, [0xff, 0xff, 0xff])
+    );
+  }
+
+  console.log("ios - paper to the edges, no alpha channel (App Store requires it)");
+  const IOS = [
+    ["20x20@1x", 20], ["20x20@2x", 40], ["20x20@3x", 60],
+    ["29x29@1x", 29], ["29x29@2x", 58], ["29x29@3x", 87],
+    ["40x40@1x", 40], ["40x40@2x", 80], ["40x40@3x", 120],
+    ["60x60@2x", 120], ["60x60@3x", 180],
+    ["76x76@1x", 76], ["76x76@2x", 152],
+    ["83.5x83.5@2x", 167],
+    ["1024x1024@1x", 1024],
+  ];
+  for (const [name, size] of IOS) {
+    write(
+      `app/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-${name}.png`,
+      draw(size, { alpha: false, inset: 0.06 })
+    );
+  }
+
+  console.log("site - a favicon, and the tile iOS uses when a page is saved");
+  // The launch page had no icon at all until 22 Sep 2026: a live public page
+  // showing a browser's blank-document glyph in the tab. `apple-touch-icon` is
+  // written without alpha for the same reason the app icons are - iOS
+  // composites a saved page's tile onto white, and a transparent corner reads
+  // as a chip out of the tile.
+  write("site/favicon.png", draw(32, { alpha: true, inset: 0.02 }));
+  write("site/apple-touch-icon.png", draw(180, { alpha: false, inset: 0.06 }));
+
+  console.log("\ndone. Nogging, a kabuto with 11x in it.");
 }
 
-console.log("android - ic_launcher per density");
-const DENSITIES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
-for (const [density, size] of Object.entries(DENSITIES)) {
-  write(
-    `app/android/app/src/main/res/mipmap-${density}/ic_launcher.png`,
-    draw(size, { alpha: true, inset: 0.02 })
-  );
-}
-
-console.log("ios - paper to the edges, no alpha channel (App Store requires it)");
-const IOS = [
-  ["20x20@1x", 20], ["20x20@2x", 40], ["20x20@3x", 60],
-  ["29x29@1x", 29], ["29x29@2x", 58], ["29x29@3x", 87],
-  ["40x40@1x", 40], ["40x40@2x", 80], ["40x40@3x", 120],
-  ["60x60@2x", 120], ["60x60@3x", 180],
-  ["76x76@1x", 76], ["76x76@2x", 152],
-  ["83.5x83.5@2x", 167],
-  ["1024x1024@1x", 1024],
-];
-for (const [name, size] of IOS) {
-  write(
-    `app/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-${name}.png`,
-    draw(size, { alpha: false, inset: 0.085 })
-  );
-}
-
-console.log("site - a favicon, and the tile iOS uses when a page is saved");
-// The launch page had no icon at all until 22 Sep 2026: a live public page
-// showing a browser's blank-document glyph in the tab. `apple-touch-icon` is
-// written without alpha for the same reason the app icons are - iOS
-// composites a saved page's tile onto white and a transparent corner reads
-// as a chipped seal.
-write("site/favicon.png", draw(32, { alpha: true, inset: 0.02 }));
-write("site/apple-touch-icon.png", draw(180, { alpha: false, inset: 0.085 }));
-
-console.log("\ndone. 11x, as a hakubun seal.");
+// Run, it writes every surface; required, it only lends the drawing - which is
+// how a candidate mark is looked at before it replaces this one.
+if (require.main === module) writeAll();
+module.exports = { draw, png };

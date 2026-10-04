@@ -7,7 +7,7 @@
 // makes a key pair and tells this host the public half. To study with
 // somebody, one phone asks for a code - for one person, for a guardian, or for
 // a group - shows it as a QR or reads it aloud, and the other phone enters it.
-// From then on each phone, whenever 11x opens, seals what its reader shares
+// From then on each phone, whenever Nogging opens, seals what its reader shares
 // (`brain_wire::shared`, ADR-0077) once for each partner who may see it and
 // drops the boxes here; each partner's phone collects the boxes sealed for it
 // and opens them. The day each box was sealed is the only other thing that
@@ -128,12 +128,12 @@ export function partyHost({
     ).run();
     await mail.send({
       to: email,
-      subject: `${code} is your 11x code`,
+      subject: `${code} is your Nogging code`,
       text:
-        `Your 11x sign-in code is ${code}.\n\n` +
+        `Your Nogging sign-in code is ${code}.\n\n` +
         "It works for ten minutes. If you did not ask for it, ignore this email: " +
         "nobody can sign in without the code.\n\n" +
-        "11x never shows your email to the people you study with.",
+        "Nogging never shows your email to the people you study with.",
     });
     return json(200, { sent: true });
   }
@@ -458,16 +458,16 @@ export function partyHost({
     try {
       shown = JSON.parse(brain.partyCode(codeText)).shown;
     } catch {
-      return html(404, page("That is not an 11x code.", ""));
+      return html(404, page("That is not a Nogging code.", ""));
     }
     const plain = shown.replace("-", "");
     return html(
       200,
       page(
-        "Somebody wants to study with you on 11x.",
+        "Somebody wants to study with you on Nogging.",
         `<p class="code">${shown}</p>
-         <p><a class="open" href="intent://join/${plain}#Intent;scheme=elevenx;package=com.constellation.constellation;end">Open in 11x</a></p>
-         <p class="soft">Or open 11x, go to <b>You</b>, then <b>Study with someone</b>, and type the code.</p>`,
+         <p><a class="open" href="intent://join/${plain}#Intent;scheme=elevenx;package=com.constellation.constellation;end">Open in Nogging</a></p>
+         <p class="soft">Or open Nogging, go to <b>You</b>, then <b>Study with someone</b>, and type the code.</p>`,
       ),
     );
   }
@@ -480,7 +480,7 @@ export function partyHost({
     const method = request.method.toUpperCase();
 
     try {
-      if (method === "GET" && path === "/") return json(200, { host: "11x party", ok: true });
+      if (method === "GET" && path === "/") return json(200, { host: "Nogging party", ok: true });
       const join = /^\/j\/([0-9A-Za-z-]{8,12})$/.exec(path);
       if (method === "GET" && join) return joinPage(join[1]);
 
@@ -566,7 +566,7 @@ function page(title, inner) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>11x</title>
+<title>Nogging</title>
 <style>
   :root { --ground:#f0f1f2; --ink:#111214; --soft:#54565c; }
   @media (prefers-color-scheme: dark) { :root { --ground:#050506; --ink:#ecedef; --soft:#9b9da4; } }

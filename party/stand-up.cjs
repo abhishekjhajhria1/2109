@@ -126,15 +126,15 @@ async function main() {
 
   step(6, "Asking it whether it answers");
   let answer = "";
-  for (let attempt = 0; attempt < 6 && !answer.includes("11x party"); attempt++) {
+  for (let attempt = 0; attempt < 6 && !answer.includes("Nogging party"); attempt++) {
     try {
       answer = await (await fetch(url)).text();
     } catch {
       answer = "";
     }
-    if (!answer.includes("11x party")) await new Promise((r) => setTimeout(r, 3000));
+    if (!answer.includes("Nogging party")) await new Promise((r) => setTimeout(r, 3000));
   }
-  if (!answer.includes("11x party")) fail(`${url} did not answer yet. Try it in a browser in a minute.`);
+  if (!answer.includes("Nogging party")) fail(`${url} did not answer yet. Try it in a browser in a minute.`);
 
   console.log(`\nDone. The party host is live at:\n\n   ${url}\n`);
   console.log("Build the app with it, beside the other two addresses:\n");

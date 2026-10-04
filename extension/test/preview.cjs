@@ -245,7 +245,7 @@ const CHROME = `
 const BODY = `
 <div class="wrap">
   <header>
-    <p class="eyebrow">11x &middot; extension popup &middot; the stylesheet on a 2 Sep fixture</p>
+    <p class="eyebrow">Nogging &middot; extension popup &middot; the stylesheet on a 2 Sep fixture</p>
     <p class="page-title">Type between hairlines.<br>Colour only means heat.</p>
     <p class="lede">
       Since 24 Sep 2026 the popup is a <strong>ledger</strong>, as the phone is: rows of type

@@ -180,7 +180,7 @@ struct GlanceView: View {
           Text(entry.detail).font(.caption2).foregroundStyle(.secondary)
         }
       } else {
-        Text("11x").font(.headline)
+        Text("Nogging").font(.headline)
       }
     }
   }
@@ -201,7 +201,7 @@ struct GlanceView: View {
             .padding(.top, 5)
         }
       } else {
-        Text("11x")
+        Text("Nogging")
           .font(.system(size: 15, weight: .regular))
           .foregroundStyle(Color(red: 0.925, green: 0.929, blue: 0.937))
       }
@@ -321,7 +321,7 @@ struct SkyView: View {
             .resizable()
             .scaledToFill()
         } else {
-          Text("Open 11x to draw your sky here.")
+          Text("Open Nogging to draw your sky here.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)

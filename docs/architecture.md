@@ -10,7 +10,7 @@
 > with clippy silent at `-D warnings` and every compiled core fresh. The
 > extension's eighteen harnesses pass, and `browser.cjs` drives it in **a real
 > Chrome** (16 checks). The Flutter app is in `app/`: `flutter analyze` is clean,
-> **343 tests pass and all 216 goldens match** (4 Oct 2026). ADR-0103/0104's tasks, day plan, screen time and words were driven on the emulator on 4 Oct 2026. ADR-0097's lesson page (29 Sep) is in the camera and **has not been on a device**: the emulator would not start that day (`WHPX ... hr=80070005`, see the Android runbook). The 26 Sep changes - the moon,
+> **351 tests pass and all 216 goldens match** (5 Oct 2026, after the rename to Nogging, ADR-0105). ADR-0103/0104's tasks, day plan, screen time and words were driven on the emulator on 4 Oct 2026. ADR-0097's lesson page (29 Sep) is in the camera and **has not been on a device**: the emulator would not start that day (`WHPX ... hr=80070005`, see the Android runbook). The 26 Sep changes - the moon,
 > the painted landscape, the season, the queue scoped to the paths, a reader's own cards, and
 > studying with someone against the party host run locally - were driven
 > on the Android emulator against the real core. The party host passes 44 checks. The whole product is described

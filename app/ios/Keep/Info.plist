@@ -4,7 +4,7 @@
   The Keep share extension (ADR-0083).
 
   One image at a time, and nothing but images: a screenshot shared the way a
-  message is. The activation rule is what decides when "Keep in 11x" appears in
+  message is. The activation rule is what decides when "Keep in Nogging" appears in
   the share sheet at all - asking for more than one image, or for text, would
   put it in rows where it can do nothing.
 
@@ -16,7 +16,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Keep in 11x</string>
+	<string>Keep in Nogging</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

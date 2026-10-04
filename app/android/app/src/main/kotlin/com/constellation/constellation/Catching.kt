@@ -16,7 +16,7 @@ import io.flutter.plugin.common.MethodChannel
  * `MediaStore` for new screenshots, behind `READ_MEDIA_IMAGES`. Google Play
  * grants that permission to apps whose core function is photos and to nobody
  * else, and the owner chose the messaging-app way instead: a screenshot reaches
- * 11x because the reader shared it, through *Keep in 11x* in the share sheet's
+ * Nogging because the reader shared it, through *Keep in Nogging* in the share sheet's
  * first row (`MainActivity.publishKeep`). No permission, no background work.
  *
  * So this host answers `screenshot: false` - the same as the iOS host always

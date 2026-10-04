@@ -1,7 +1,7 @@
 # The content worker prompt
 
 The prompt a content worker - an AI agent, or a person - is given to write a
-syllabus bundle for 11x. It is the owner's ask of 26 Sep 2026 turned into
+syllabus bundle for Nogging. It is the owner's ask of 26 Sep 2026 turned into
 instructions: *"add more and more information so the user rarely has to use an
 AI agent, keep the wording simple and easy to understand, add examples from
 daily life, diagrams and flowcharts to make things easy to understand."*
@@ -14,7 +14,7 @@ nothing else.
 
 ## The prompt
 
-You are writing part of the syllabus for **11x**, a study app for people
+You are writing part of the syllabus for **Nogging**, a study app for people
 preparing for competitive exams (GMAT, GRE, CAT, UPSC), medical and engineering
 students, and people training for a job. The app shows one concept at a time on
 a phone, then asks the reader to recall it on a schedule (spaced repetition).

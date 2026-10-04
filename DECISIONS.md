@@ -160,7 +160,7 @@ to enable everything.
 
 | Discipline and follow-through | The promise is joined to the record and reported as a **distribution over four weeks, split by weekday** - never a chain. Nothing is consecutive, nothing resets, today is never counted as missed. The escalation when somebody keeps missing is of **specificity, not cruelty**: soft, then concrete about what is being lost, then an offer to make the promise smaller. Genuine harshness stays `Tone::Roast` - opt-in, chosen while calm. | [0035](docs/adr/0035-the-promise-and-the-refusal-of-the-streak.md) |
 
-| Screenshots arrive by share | **The whole-phone watcher goes; a screenshot reaches 11x only because the reader shared it.** Android publishes a Sharing Shortcut, *Keep in 11x*, so the app sits in the share sheet's first row the way a chat does; iOS gets a Share Extension that keeps the image in the App Group inbox without leaving the app it was taken in. `READ_MEDIA_IMAGES`, the `specialUse` service and `Noticing.kt` come out, because Play grants the all-photos permission to photo-core apps only. `CatchingAllowed { Screenshot }` stays in the schema and governs nothing. **Built on Android 23 Sep 2026** (the APK builds; nothing pressed on a phone yet); the iOS extension is sources waiting for its target. | [0083](docs/adr/0083-a-screenshot-arrives-by-share-like-a-message.md) |
+| Screenshots arrive by share | **The whole-phone watcher goes; a screenshot reaches Nogging only because the reader shared it.** Android publishes a Sharing Shortcut, *Keep in Nogging*, so the app sits in the share sheet's first row the way a chat does; iOS gets a Share Extension that keeps the image in the App Group inbox without leaving the app it was taken in. `READ_MEDIA_IMAGES`, the `specialUse` service and `Noticing.kt` come out, because Play grants the all-photos permission to photo-core apps only. `CatchingAllowed { Screenshot }` stays in the schema and governs nothing. **Built on Android 23 Sep 2026** (the APK builds; nothing pressed on a phone yet); the iOS extension is sources waiting for its target. | [0083](docs/adr/0083-a-screenshot-arrives-by-share-like-a-message.md) |
 | A crash is contained once | **Phones unwind, the browser still aborts** (a `mobile` Cargo profile); a caught panic poisons the handle and the log decides what is true on reopen; **two early deaths in a row start the app safely**, with nothing a grant would start started and no op written; Kotlin catches `Throwable` at every channel and service; a core that cannot open offers the raw log for export. No crash SDK without its own ADR. **Built 23 Sep 2026** - both `libbrain.so` rebuilt with `--profile mobile` and stamped; safe start has never been met on a device. | [0084](docs/adr/0084-a-crash-is-contained-once-and-never-repeated.md) |
 
 | The extension, brought level with the phone | **Found and fixed 23-24 Sep 2026 with a new camera** (`extension/test/camera.cjs`, the real extension in a real Chrome). Grading in the popup had **never counted** for a syllabus card - the worker wrote the bare review op, which every projection drops - and now records what `reviewOps` returns. The toolbar's unread count is gone (refused on every surface). The popup is on the instrument pass the phone took in ADR-0053/0054: a ledger with no tiles in a temperature, the core's own headline (or the diagnosis), names from the core's lexicon (a new `titles` export on the WASM boundary), the whole followed path as the sky with unlit as rings, a census ruler, the phone's temperature words, and the phone's three typefaces packaged. The core's companion sentences now agree in number (*1 minute*), use the em dash, and name a concept by its title. | ADR-0053, ADR-0054, ADR-0058 |
@@ -812,11 +812,13 @@ the audit found that the tests cannot.*
       willing to be spoken to (`RoutineSet`) instead of what to say. One
       repeating alarm, registered synchronously at the top level, asking the
       core what is due. Every MV3 constraint above held exactly as written.
-- [x] Name. **11x**, chosen by the owner on 21 Sep 2026 (`c0999f9`, *11x, as a
-      seal pressed on paper*). The code, the Dart package and the Android
+- [x] Name. **Nogging**, at `nogg.ing`, chosen by the owner on 5 Oct 2026, and
+      its mark a kabuto with 11x hidden in it (ADR-0105). Before it, **11x**
+      (21 Sep 2026, `c0999f9`). The code, the Dart package and the Android
       application id still say `constellation`, deliberately: renaming an
-      application id makes a different app to the Play Store. Say 11x in
-      anything a reader sees; leave identifiers alone.
+      application id makes a different app to the Play Store. Say Nogging in
+      anything a reader sees; leave identifiers alone - above all the sealing
+      labels `11x/party/v1` and `11x/lend/v1`, which must never change.
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
       yet accepted.** Each needs the owner's yes before code:
       - **The first session walks the graph** (ADR-0085): day one's review picks

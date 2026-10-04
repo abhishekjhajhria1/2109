@@ -1,7 +1,7 @@
 # connect
 
 The connector host (ADR-0089 §5): the server an AI app talks to when a reader
-connects 11x to it, and the drop box the phone publishes into.
+connects Nogging to it, and the drop box the phone publishes into.
 
 ## What it owns
 

@@ -6,7 +6,7 @@
 /// Until 23 Sep 2026 the Android host watched `MediaStore` for new screenshots
 /// behind `READ_MEDIA_IMAGES`. Google Play grants that permission only to apps
 /// whose core function is photos, so a screenshot now arrives the way a message
-/// does: the reader shares it, through *Keep in 11x* in the share sheet's first
+/// does: the reader shares it, through *Keep in Nogging* in the share sheet's first
 /// row, and it reaches `shot.dart` exactly as it always did. Both hosts now
 /// answer `screenshot: false` to [Catching.look], and every screen below was
 /// already written to draw only what the host can do — so the switch is simply

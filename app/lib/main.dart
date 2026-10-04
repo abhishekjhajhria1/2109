@@ -594,7 +594,7 @@ class _FailedState extends State<_Failed> {
           .first
           .replaceAll(':', '-');
       final File copy = log.copySync(
-        '${to.path}${Platform.pathSeparator}11x-log-$stamp.jsonl',
+        '${to.path}${Platform.pathSeparator}nogging-log-$stamp.jsonl',
       );
       if (mounted) setState(() => _saved = copy.path);
     } on Object catch (e) {

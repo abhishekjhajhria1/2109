@@ -1786,7 +1786,7 @@ async function renderPhone() {
         button.disabled = false;
         note.textContent = done?.reached
           ? exchanged(done)
-          : `Could not reach it. ${done?.why ?? "It may not be open."} Open 11x on your phone, on this network.`;
+          : `Could not reach it. ${done?.why ?? "It may not be open."} Open Nogging on your phone, on this network.`;
       }),
       pill("Forget this phone", async () => {
         await ask("forgetPhone");
@@ -1823,7 +1823,7 @@ async function renderPhone() {
     })
   );
   note.textContent =
-    "Open 11x on your phone, on this network, and it shows a code. " +
+    "Open Nogging on your phone, on this network, and it shows a code. " +
     "Nothing leaves this browser until the two of you have compared six digits.";
 }
 

@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" type="image/png" href="/favicon.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<title>11x — a second brain that models you</title>
+<title>Nogging — a second brain that models you</title>
 <meta name="description" content="A second brain and learning roadmap that models you, not just your notes. Built for GMAT, GRE and CAT. Offline-first, no streaks, no nagging." />
 
 <!-- Open Graph -->
-<meta property="og:title" content="11x — a second brain that models you" />
+<meta property="og:title" content="Nogging — a second brain that models you" />
 <meta property="og:description" content="Not another notes app. It knows that you are not failing Bayes — you never learned conditional probability." />
 <meta property="og:type" content="website" />
 
@@ -104,10 +104,7 @@
   }
   .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 60px; }
   .brand { font-family: var(--display); font-weight: 600; font-size: 1.15rem; letter-spacing: -0.01em; display: flex; align-items: center; gap: 0.6rem; }
-  .brand .mark { width: 14px; height: 14px; position: relative; }
-  .brand .mark::before, .brand .mark::after { content: ""; position: absolute; border-radius: 50%; }
-  .brand .mark::before { width: 6px; height: 6px; background: var(--t-mastered); top: 0; left: 0; }
-  .brand .mark::after { width: 5px; height: 5px; border: 1.5px solid var(--t-unlit); border-radius: 50%; bottom: 0; right: 0; }
+  .brand .mark { width: 22px; height: 22px; display: block; }
   .nav a.cta { font-size: 0.9rem; }
 
   /* ---- Buttons ---- */
@@ -191,7 +188,7 @@
 
 <header class="nav">
   <div class="wrap nav-inner">
-    <div class="brand"><span class="mark"></span> 11x</div>
+    <div class="brand"><img class="mark" src="/favicon.png" alt="" width="22" height="22"> Nogging</div>
     <a class="btn btn-ghost cta" href="#waitlist">Get early access</a>
   </div>
 </header>
@@ -202,7 +199,7 @@
     <div class="wrap">
       <p class="eyebrow reveal">Second brain · Learning roadmap · GMAT / GRE / CAT</p>
       <h1 class="reveal">You are not failing Bayes&#8217; Theorem.<br />You never learned conditional probability.</h1>
-      <p class="lead reveal">11x is a second brain that models <em>you</em>, not just your notes. It knows what you hold, what is fading, and the one prerequisite quietly making everything downstream feel impossible.</p>
+      <p class="lead reveal">Nogging is a second brain that models <em>you</em>, not just your notes. It knows what you hold, what is fading, and the one prerequisite quietly making everything downstream feel impossible.</p>
       <div class="hero-cta reveal">
         <a class="btn btn-primary" href="#waitlist">Get early access</a>
         <a class="btn btn-ghost" href="#how">See how it works</a>
@@ -229,7 +226,7 @@
           <p>Models memory, one card at a time. Has no model of a syllabus.</p>
         </div>
         <div class="col us reveal">
-          <div class="name">11x</div>
+          <div class="name">Nogging</div>
           <p>Knows the map <em>and</em> your memory of every point on it — so it can name the missing foundation, not just the failed card.</p>
         </div>
       </div>
@@ -297,7 +294,7 @@
     <div class="wrap">
       <div class="band reveal">
         <h2>Study the way you actually learn.</h2>
-        <p>11x is in early access for GMAT, GRE and CAT students. Leave your email and we&#8217;ll send you the app the day it&#8217;s ready.</p>
+        <p>Nogging is in early access for GMAT, GRE and CAT students. Leave your email and we&#8217;ll send you the app the day it&#8217;s ready.</p>
         <!-- Wire the action to your list provider (Buttondown, ConvertKit, or the
              Rust server's future /v1/waitlist). Right now it just prevents submit. -->
         <form class="waitlist" onsubmit="event.preventDefault(); this.querySelector('input').value=''; this.querySelector('input').placeholder='Thanks — you&#39;re on the list.';">
@@ -311,7 +308,7 @@
 
 <footer>
   <div class="wrap foot-row">
-    <div>© <span id="yr"></span> 11x. Built offline-first.</div>
+    <div>© <span id="yr"></span> Nogging. Built offline-first.</div>
     <div>
       <a href="#why">Why</a> &nbsp;·&nbsp;
       <a href="#how">How</a> &nbsp;·&nbsp;

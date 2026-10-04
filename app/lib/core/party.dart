@@ -4,7 +4,7 @@
 ///
 /// - **To the host, once:** the reader's email (to sign in, and never shown to
 ///   anybody), and the public half of this phone's party key.
-/// - **To the host, whenever 11x opens and the reader shares anything:** what
+/// - **To the host, whenever Nogging opens and the reader shares anything:** what
 ///   they let the party see (`brain_shared`, ADR-0077) **sealed on this phone
 ///   once for each partner**, and the date. The host cannot open a box.
 /// - **Never:** the log, anything countable, a partner's email, where anybody
@@ -242,7 +242,7 @@ class Invitation {
   /// Four, a dash, four: how a person reads it.
   final String shown;
 
-  /// What the QR holds: the host's page for this code, which opens 11x.
+  /// What the QR holds: the host's page for this code, which opens Nogging.
   final String link;
 
   /// `pair`, `guardian` or `group`.
@@ -599,7 +599,7 @@ class Party extends ChangeNotifier {
 
   /// Brings everything up to date: the roster in the log with the host's
   /// links, this reader's boxes on the host, and the partners' boxes opened
-  /// here. Run when 11x opens and when the party sheet does. Never throws.
+  /// here. Run when Nogging opens and when the party sheet does. Never throws.
   Future<void> sync(PartyCore core, DateTime now) async {
     if (!configured || !signedIn) return;
     final ({int status, Object? body})? got = await _call('GET', '/v1/party');
@@ -764,7 +764,7 @@ class Party extends ChangeNotifier {
   static const String _unreached =
       'The server could not be reached, so nothing changed. Try again with a '
       'connection.';
-  static const String _noHost = 'This build of 11x has no party server.';
+  static const String _noHost = 'This build of Nogging has no party server.';
 
   static const String _tokenName = 'party-token';
   static const String _emailName = 'party-email';

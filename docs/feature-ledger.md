@@ -26,8 +26,8 @@ decision on record, with what was built instead).
 | A third theme "in between" light and dark | 1 Sep | **Built, unproven** | *Dusk* in You, the design book's in-between in graphite (ADR-0098); in the camera, not yet on a device. Phone only - the extension follows the OS |
 | Floating glass bottom navbar | 28 Aug | **Built** | Today · Path · Atlas · You |
 | Docs and guides so any developer or AI agent can pick it up | 28 Aug | **Built** | `AGENTS.md`, ADRs, runbooks, 11 skills, this ledger |
-| A short alphanumeric name and a logo | 30 Aug | **Built** | *11x*, the seal |
-| **A new name and logo** - Japanese, Sanskrit, Bagri or Marwari roots, numbers allowed, unclaimed, with a short free domain | 4 Oct | **Open - the owner's pick** | About 85 registry lookups on 4 Oct: every short Japanese `.com` is registered; with a number the `.com` opens up. Shortlist: **Dhi11** (धी, insight; `dhi11.com` and `dhi11.app` free, no brand found), Abhyas11 (`.com` and `.app` free), Smarana, Kizamu (`.app` only). Kokoroe and Medha are taken by learning products. The logo follows the name |
+| A short alphanumeric name and a logo | 30 Aug | **Built, then replaced** | *11x*, the seal - until 5 Oct (next row) |
+| **A new name and logo** - Japanese, Sanskrit, Bagri or Marwari roots, numbers allowed, unclaimed, with a short free domain | 4 Oct | **Built** | **Nogging**, at `nogg.ing` (the owner's root and pick, 5 Oct; free at the registry, **not yet bought**), and a black-and-white kabuto whose crest plates are the 11 and whose chin cords are the x (ADR-0105). Chosen from candidates drawn by the real icon generator; Zoro's own look refused as Toei's and Shueisha's |
 | A launch / introduction website, minimal | 6 Sep | **Built** | `site/index.html` |
 
 ### Platforms
@@ -45,8 +45,8 @@ decision on record, with what was built instead).
 
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
-| Save screenshots and read them (OCR) | 31 Aug | **Built** | Share a screenshot to 11x; read on the phone; kept as a note (ADR-0083) |
-| Share a link or words to 11x from any app on the phone | 29 Sep | **Built, unproven** | A link is kept on the share (a video for YouTube and Vimeo), filed against the concepts it names, with a receipt and *Remind me later*; words go to the note offer (ADR-0102). Until then the phone accepted only images |
+| Save screenshots and read them (OCR) | 31 Aug | **Built** | Share a screenshot to Nogging; read on the phone; kept as a note (ADR-0083) |
+| Share a link or words to Nogging from any app on the phone | 29 Sep | **Built, unproven** | A link is kept on the share (a video for YouTube and Vimeo), filed against the concepts it names, with a receipt and *Remind me later*; words go to the note offer (ADR-0102). Until then the phone accepted only images |
 | A pop-up the moment a screenshot is taken, phone-wide | 3 Sep | **Declined** | Built, then removed for store policy; screenshots arrive by share instead, like a messaging app (ADR-0083, your call on 23 Sep) |
 | On share: type a note, pick seriousness and when to be reminded | 3 Sep | **Built** | *Ask me later* on a capture (ADR-0066) |
 | Clipboard, with permission | 20 Sep | **Built** | Caught only after a recorded grant (ADR-0080) |
@@ -103,7 +103,7 @@ decision on record, with what was built instead).
 | Phone and browser working together on one network | 28 Aug / 15 Sep | **Built, unproven** | Pairing and sync (ADR-0069); never between two real machines |
 | Tasks sent to the browser from the phone | 15 Sep | **Built** | Both compute *what is waiting* from the same log (ADR-0068) |
 | **Share files between devices on one network** | 28 Aug | **Not built** | The link carries ops, not files |
-| **Every device of one reader - phone, tablet, laptop - sharing files LocalSend-style on one Wi-Fi, and photo/video backup to a device and folder the reader picks** | 4 Oct | **Not built - to build later, the owner's call** | Decided 4 Oct: when two devices meet on one network, **notify, then tap to sync** - nothing moves without the tap; send to **your own devices and the friends you allow**. Open, to decide when it is built: what runs on a laptop (a desktop 11x, LocalSend's open protocol, or both) and how backup reads photos on Android (Play allows the whole library only to photo apps - a companion backup app, the system picker, or asking Play) |
+| **Every device of one reader - phone, tablet, laptop - sharing files LocalSend-style on one Wi-Fi, and photo/video backup to a device and folder the reader picks** | 4 Oct | **Not built - to build later, the owner's call** | Decided 4 Oct: when two devices meet on one network, **notify, then tap to sync** - nothing moves without the tap; send to **your own devices and the friends you allow**. Open, to decide when it is built: what runs on a laptop (a desktop Nogging, LocalSend's open protocol, or both) and how backup reads photos on Android (Play allows the whole library only to photo apps - a companion backup app, the system picker, or asking Play) |
 | Move heavy work to a bigger machine on the network | 29 Aug | **Not built** | |
 | Accounts, and sync when devices are apart | 29 Aug | **Built, unproven** | The server has accounts and an op relay; **not deployed**. The Supabase project was deleted |
 | Rate limits: explore 300% more in week one; a pro tier | 4 Sep | **Built, unproven** | Written in `db/` (3 roadmaps, 9 in week one); **not live; no billing** |
@@ -116,10 +116,10 @@ decision on record, with what was built instead).
 | A companion engine: watches patterns (with permission), suggests from the second brain, roasts or motivates, personalities | 29 Aug | **Built** | The companion: notices, tones, routine, rapport, archetype (ADR-0015, 0016) |
 | Our own AI model | 28 Aug | **Not built** | Future; the bridge is your own key |
 | Use your own AI key until then (Claude first, then Grok, Gemini…) | 17 Sep, 24 Sep | **Built** | Explain a concept, draft cards; Anthropic, OpenAI, Gemini, OpenRouter, Grok, any OpenAI-shaped address (ADR-0070) |
-| Connect 11x to AI apps; studies and notes as separate permissions | 24 Sep | **Built, unproven** | ADR-0089; **the host is not deployed** (`node connect/stand-up.cjs`) |
+| Connect Nogging to AI apps; studies and notes as separate permissions | 24 Sep | **Built, unproven** | ADR-0089; **the host is not deployed** (`node connect/stand-up.cjs`) |
 | Speech to text that hears Hinglish, Hindi and English | 26 Sep | **Not built** | Research delivered; deferred by you |
 
-## 2. What 11x has today
+## 2. What Nogging has today
 
 **Today** - the landscape (your paths as mountains, your concepts as a forest,
 mist for what is slipping, lanterns for today's work) under the moon, the

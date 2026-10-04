@@ -218,7 +218,7 @@ class _PartnerSheetState extends State<PartnerSheet> {
       return 'They share nothing with you. A guardian sees you and shares '
           'nothing back, which is what a guardian is.';
     }
-    return 'Nothing from them yet: they have not opened 11x since you began '
+    return 'Nothing from them yet: they have not opened Nogging since you began '
         'studying together, or they share nothing right now.';
   }
 

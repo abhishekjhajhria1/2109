@@ -1832,7 +1832,7 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
             const _Refused(
               said:
                   'Your phone is not allowing this yet. Turn on Usage access '
-                  'for 11x in Android settings.',
+                  'for Nogging in Android settings.',
             ),
             Ledger(
               children: <Widget>[

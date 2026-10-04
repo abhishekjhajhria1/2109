@@ -122,8 +122,8 @@ test, and each has cost something to hold.
   Anything that reads a caught item before the tap breaks the rule outright.
 
   **Superseded on Android, 23 Sep 2026 (ADR-0083):** the screenshot watcher
-  is gone. A screenshot reaches 11x only because the reader shared it, as a
-  message is shared - *Keep in 11x* sits in the share sheet's first row -
+  is gone. A screenshot reaches Nogging only because the reader shared it, as a
+  message is shared - *Keep in Nogging* sits in the share sheet's first row -
   because Play grants the all-photos permission to photo-core apps only. The
   only whole-phone reach left is the clipboard, read when the reader opens the
   app. The iOS half is an extension whose target is not made yet.
@@ -1803,7 +1803,7 @@ the design, not the directory.**
 | Boundary | **120 exported `brain_*` C functions** (counted in both built `.so` on 26 Sep 2026, not the source) |
 | ADRs | 90 files (0001-0097, seven deleted on 2 Sep) |
 | Skills | 11 |
-| Tests | **Re-measured 4 Oct 2026: 1047 Rust, 343 Flutter, 216 goldens, every extension harness (todo 29), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 29 Sep 2026: 1010 Rust across 40 binaries, 330 Flutter, 204 goldens, 18 extension harnesses (browser 16, pairing 9, ai 36, scene 114, drift 21), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 26 Sep 2026, evening: 985 Rust across 38 binaries, 311 Flutter, 172 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** Earlier that day: 959 Rust, 283 Flutter, 150 goldens. Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
+| Tests | **Re-measured 5 Oct 2026, after the rename to Nogging (ADR-0105): 1047 Rust, 351 Flutter, 216 goldens, every extension harness, 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh; the release APK built, installed and opened on the emulator, its adaptive icon checked in the launcher.** 4 Oct 2026: 1047 Rust, 343 Flutter, 216 goldens, every extension harness (todo 29), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 29 Sep 2026: 1010 Rust across 40 binaries, 330 Flutter, 204 goldens, 18 extension harnesses (browser 16, pairing 9, ai 36, scene 114, drift 21), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 26 Sep 2026, evening: 985 Rust across 38 binaries, 311 Flutter, 172 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** Earlier that day: 959 Rust, 283 Flutter, 150 goldens. Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
 
 ### What was deleted on 2 Sep 2026
 
@@ -2035,8 +2035,10 @@ Do not settle these by assuming an answer.
 - **Who builds the Concept DAG** — curated by us, AI-generated then reviewed, or
   crowd-sourced? Leaning: AI-generated from official syllabi, human-reviewed.
 - **Who writes the flashcards** — user, AI, or AI-drafts-user-edits?
-- **The name.** Working name: Constellation. *(Settled 21 Sep 2026: the
-  product is **11x**; the code keeps `constellation` as its identifier.)*
+- **The name.** Working name: Constellation. *(Settled 21 Sep 2026 as **11x**,
+  and again 5 Oct 2026: the product is **Nogging**, at `nogg.ing`, its mark a
+  kabuto with 11x hidden in it (ADR-0105); the code keeps `constellation` as
+  its identifier.)*
 - **Three proposals written 23 Sep 2026, awaiting the owner:** the first
   session walks the prerequisite graph and a recalled concept vouches for what
   it stands on (ADR-0085); every word in one catalogue in the core with the

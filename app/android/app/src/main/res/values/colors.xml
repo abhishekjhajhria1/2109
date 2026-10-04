@@ -3,4 +3,7 @@
      The night value is in values-night/colors.xml. -->
 <resources>
     <color name="glance_faint">#6B6E75</color>
+    <!-- The paper behind the launcher's kabuto: `ground` in tokens.dart. Not
+         in values-night: a launcher icon is the same mark in either theme. -->
+    <color name="ic_launcher_background">#F0F1F2</color>
 </resources>

@@ -32,7 +32,7 @@ import org.json.JSONObject
  *    action rule 4 in `AGENTS.md` requires — nothing is read from the screen,
  *    nothing runs in the background, and no permission is held. The system
  *    asked, and the person chose us. Since ADR-0083 this is the **only** way a
- *    screenshot arrives, and [publishKeep] puts *Keep in 11x* in the share
+ *    screenshot arrives, and [publishKeep] puts *Keep in Nogging* in the share
  *    sheet's first row, the way a messaging app puts a chat there.
  * 2. **Recognise text on the device.** ML Kit's Latin recogniser is bundled
  *    with the app and runs offline, so a screenshot never leaves the phone to
@@ -149,7 +149,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Puts *Keep in 11x* in the share sheet's first row (ADR-0083).
+     * Puts *Keep in Nogging* in the share sheet's first row (ADR-0083).
      *
      * **One target, not one per path.** A capture is not filed by path — the
      * core matches it against every concept — so a target named after a path
@@ -210,7 +210,7 @@ class MainActivity : FlutterActivity() {
 
     /**
      * A link or words shared from another app (ADR-0102). The share is the
-     * explicit action: the reader chose 11x in the system's sheet. What the
+     * explicit action: the reader chose Nogging in the system's sheet. What the
      * text *is* - a link, a video, a note - is the core's call, not this one.
      */
     private fun textFrom(intent: Intent?): Map<String, String>? {
@@ -275,7 +275,7 @@ class MainActivity : FlutterActivity() {
         if (intent == null) return null
         if (intent.action != Intent.ACTION_SEND) return null
         if (intent.type?.startsWith("image/") != true) return null
-        // A share that came through *Keep in 11x* says so, and telling the
+        // A share that came through *Keep in Nogging* says so, and telling the
         // system is what moves the target up the first row for next time.
         if (intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) == KEEP_SHORTCUT) {
             try {

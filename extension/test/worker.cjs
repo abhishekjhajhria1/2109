@@ -936,8 +936,8 @@ async function main() {
       check("nothing before the reader's own fifteen minutes", drifts().length === 0);
       await minutesOf(1);
       const said = drifts();
-      check("then one notice, in 11x's name, naming the place as the reader wrote it",
-        said.length === 1 && said[0].options.title === "11x" &&
+      check("then one notice, in Nogging's name, naming the place as the reader wrote it",
+        said.length === 1 && said[0].options.title === "Nogging" &&
           said[0].options.message.includes("on youtube.com"),
         JSON.stringify(said.map((n) => n.options.message)));
 
