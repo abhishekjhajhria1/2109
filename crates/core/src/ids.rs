@@ -118,6 +118,12 @@ id_type! {
 }
 
 id_type! {
+    /// Identifies one thing the reader means to do (ADR-0103). Minted by the
+    /// surface, like every id the reader creates.
+    TaskId
+}
+
+id_type! {
     /// Identifies somebody else in the reader's party.
     ///
     /// The same shape as a [`UserId`] and deliberately a different type: a

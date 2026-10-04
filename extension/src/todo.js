@@ -75,6 +75,14 @@ function answers(item, li) {
     );
   }
 
+  // Something the reader means to do (ADR-0103). Done is written down and
+  // reaches the phone; "not today" below stays on this device.
+  if (item.kind === "task" && item.task) {
+    acts.push(
+      button("Done", () => answer(li, () => ask("taskDone", { task: item.task }))),
+    );
+  }
+
   if (item.capture) {
     if (item.url) acts.push(button("Open", () => chrome.tabs.create({ url: item.url })));
 
@@ -212,7 +220,62 @@ function row(item) {
   return li;
 }
 
+/** A block's start, on this machine's clock: "7:05 pm". */
+function clock(ms) {
+  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+/**
+ * The rest of today, as the core planned it (ADR-0103) - read-only here: the
+ * plan is the core's, and the answers to a task are on its own row above.
+ * Absent when the core planned nothing and has nothing to say.
+ */
+async function drawDay() {
+  const section = $("day");
+  if (!section) return;
+  let day;
+  try {
+    day = await ask("day");
+  } catch {
+    section.hidden = true;
+    return;
+  }
+  const blocks = Array.isArray(day?.blocks) ? day.blocks : [];
+  if (blocks.length === 0 && !day?.said) {
+    section.hidden = true;
+    return;
+  }
+  section.hidden = false;
+  $("day-said").textContent = day.said ?? "";
+  const rows = $("day-rows");
+  rows.replaceChildren();
+  for (const block of blocks) {
+    const li = document.createElement("li");
+    li.className = "fading-row todo-row";
+    li.dataset.kind = `day-${block.kind}`;
+
+    const time = document.createElement("span");
+    time.className = "todo-day-time";
+    time.textContent = clock(block.starts_ms);
+    li.appendChild(time);
+
+    const text = document.createElement("div");
+    text.className = "fading-text";
+    const title = document.createElement("div");
+    title.className = "fading-title";
+    title.textContent = block.title;
+    text.appendChild(title);
+    const why = document.createElement("div");
+    why.className = "fading-note";
+    why.textContent = `${block.minutes} min · ${block.why}`;
+    text.appendChild(why);
+    li.appendChild(text);
+    rows.appendChild(li);
+  }
+}
+
 async function draw() {
+  drawDay();
   let list;
   try {
     list = await ask("toDo");

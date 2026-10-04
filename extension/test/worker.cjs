@@ -877,7 +877,13 @@ async function main() {
   // tab event fired the way Chrome fires one. Nothing here waits on a clock.
   {
     const realNow = Date.now;
-    let clock = realNow();
+    // **Nine in the morning, today, on this machine's clock** - never the real
+    // time. The sittings below add up to most of three hours, and started at
+    // half past nine at night they crossed midnight, so "at most three a day"
+    // met a new day and counted four. The harness was wrong; the worker was not.
+    const morning = new Date(realNow());
+    morning.setHours(9, 0, 0, 0);
+    let clock = morning.getTime();
     Date.now = () => clock;
     const look = async () => {
       for (const fn of chrome.listeners.tabActivated ?? []) fn({ tabId: 1 });

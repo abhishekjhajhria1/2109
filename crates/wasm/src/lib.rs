@@ -328,6 +328,50 @@ impl Brain {
         brain_wire::rested(&self.session, nights_json, utc_offset_minutes)
     }
 
+    /// Every task, open and recently done. See `brain_wire::tasks::tasks`.
+    #[wasm_bindgen(js_name = tasks)]
+    pub fn tasks(&self) -> Result<String, String> {
+        brain_wire::tasks::tasks(&self.session)
+    }
+
+    /// The rest of today, planned by the core (ADR-0103). The browser has no
+    /// nights and no screen time, and passes `"[]"` and `-1`. See
+    /// `brain_wire::tasks::day`.
+    #[wasm_bindgen(js_name = day)]
+    pub fn day(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        nights_json: &str,
+        screen_minutes: i32,
+    ) -> Result<String, String> {
+        brain_wire::tasks::day(
+            &self.session,
+            now_ms,
+            utc_offset_minutes,
+            nights_json,
+            screen_minutes,
+        )
+    }
+
+    /// The words to listen for (ADR-0104).
+    #[wasm_bindgen(js_name = keywords)]
+    pub fn keywords(&self) -> Result<String, String> {
+        brain_wire::tasks::keywords(&self.session)
+    }
+
+    /// The lines of a text holding them. See `brain_wire::tasks::keyword_hits`.
+    #[wasm_bindgen(js_name = keywordHits)]
+    pub fn keyword_hits(&self, text: &str) -> Result<String, String> {
+        brain_wire::tasks::keyword_hits(&self.session, text)
+    }
+
+    /// The same across every kept note.
+    #[wasm_bindgen(js_name = keywordsInNotes)]
+    pub fn keywords_in_notes(&self) -> Result<String, String> {
+        brain_wire::tasks::keywords_in_notes(&self.session)
+    }
+
     /// A call that explains a concept. See `brain_wire::ai::explain`. The key
     /// is attached by the caller and never crosses this boundary.
     #[wasm_bindgen(js_name = aiExplain)]
@@ -1090,6 +1134,45 @@ pub fn drifting_allowed_op(
     minutes: u32,
 ) -> Result<String, String> {
     brain_wire::drifting_allowed_op(op_id, at_ms, granted, places_json, minutes)
+}
+
+/// Builds the op of the same name. See `brain_wire::tasks::task_set_op` for
+/// how an optional field says it is absent.
+#[wasm_bindgen(js_name = taskSetOp)]
+#[allow(clippy::too_many_arguments)]
+pub fn task_set_op(
+    op_id: &str,
+    at_ms: f64,
+    task: &str,
+    title: &str,
+    due_ms: f64,
+    planned_ms: f64,
+    minutes: u32,
+    concept: &str,
+    note: &str,
+    line: &str,
+) -> Result<String, String> {
+    brain_wire::tasks::task_set_op(
+        op_id, at_ms, task, title, due_ms, planned_ms, minutes, concept, note, line,
+    )
+}
+
+/// Builds the op of the same name. See `brain_wire::tasks::task_done_op`.
+#[wasm_bindgen(js_name = taskDoneOp)]
+pub fn task_done_op(op_id: &str, at_ms: f64, task: &str, done: bool) -> Result<String, String> {
+    brain_wire::tasks::task_done_op(op_id, at_ms, task, done)
+}
+
+/// Builds the op of the same name. See `brain_wire::tasks::task_dropped_op`.
+#[wasm_bindgen(js_name = taskDroppedOp)]
+pub fn task_dropped_op(op_id: &str, at_ms: f64, task: &str) -> Result<String, String> {
+    brain_wire::tasks::task_dropped_op(op_id, at_ms, task)
+}
+
+/// Builds the op of the same name. See `brain_wire::tasks::keywords_set_op`.
+#[wasm_bindgen(js_name = keywordsSetOp)]
+pub fn keywords_set_op(op_id: &str, at_ms: f64, words_json: &str) -> Result<String, String> {
+    brain_wire::tasks::keywords_set_op(op_id, at_ms, words_json)
 }
 
 /// Builds the op of the same name. See `brain_wire::today_composed_op`.

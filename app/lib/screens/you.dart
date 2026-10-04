@@ -65,6 +65,7 @@ import '../core/lending.dart';
 import '../core/ai.dart';
 import '../core/opening.dart';
 import '../core/rest.dart';
+import '../core/screen.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/catching.dart';
@@ -92,6 +93,7 @@ import '../sheets/share.dart';
 import '../sheets/assistant.dart';
 import '../sheets/listen.dart';
 import '../sheets/speak.dart';
+import '../sheets/words.dart';
 import '../sheets/yours.dart';
 import '../shell/prefs.dart';
 
@@ -272,6 +274,9 @@ class You extends StatelessWidget {
                   // honest about. It sat under *Your browser* until this pass,
                   // which is where nobody would ever have looked for it.
                   _Sleep(opCount: view.opCount),
+                  // **The other signal the day is planned around** (ADR-0103),
+                  // beside the nights for the same reason they are here.
+                  _ScreenTime(watching: view.watching),
                   const SizedBox(height: 16),
                   // The horizon, and the only thing that gives the outlook on
                   // Today anything to measure against.
@@ -532,6 +537,17 @@ class _Writing extends StatelessWidget {
               title: 'Record the room',
               subtitle: 'A lecture or a conversation · read on this phone',
               onTap: () => showListen(context),
+            ),
+            // **What to find in all of it** (ADR-0104): a forty-minute
+            // transcript is a wall, and the three lines that matter are the
+            // ones holding the reader's own words.
+            AppRow(
+              flat: true,
+              title: 'Words to listen for',
+              subtitle: view.keywords.isEmpty
+                  ? 'The lines that hold them, found in what you keep'
+                  : view.keywords.join(', '),
+              onTap: () => showWords(context),
             ),
           ],
         ),
@@ -1701,6 +1717,148 @@ class _SleepState extends State<_Sleep> {
         ),
       },
     );
+  }
+}
+
+/// Today's screen time, given to the plan (ADR-0103 section 4).
+///
+/// **Two switches, and this row is honest about both.** The one drawn here is
+/// the log's — `WatchingAllowed`, the grant that has always meant signals from
+/// outside the app. The other is Android's *Usage access*, which only the
+/// system's own screen can turn on; when the reader has said yes here and the
+/// phone has not, the row says where the switch that matters now lives.
+///
+/// Absent on a phone that cannot report screen time at all, rather than a
+/// switch that does nothing.
+class _ScreenTime extends StatefulWidget {
+  const _ScreenTime({required this.watching});
+
+  /// Whether the log holds the grant.
+  final bool watching;
+
+  @override
+  State<_ScreenTime> createState() => _ScreenTimeState();
+}
+
+class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
+  /// Whether this phone can be asked. Null until it has been.
+  bool? _can;
+  bool _granted = false;
+  int? _minutes;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_look());
+  }
+
+  @override
+  void didUpdateWidget(_ScreenTime old) {
+    super.didUpdateWidget(old);
+    if (old.watching != widget.watching) unawaited(_look());
+  }
+
+  /// **Usage access is switched in another app**, so the answer arrives as
+  /// this one coming back to the front.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _look() async {
+    final ScreenTime? screen = CoreHost.maybeActOn(context)?.screen;
+    if (screen == null) {
+      if (mounted) setState(() => _can = false);
+      return;
+    }
+    final bool can = await screen.available();
+    final bool granted = can && await screen.granted();
+    // Read only with the grant in the log as well as the phone's.
+    final int? minutes = granted && widget.watching
+        ? await screen.today()
+        : null;
+    if (!mounted) return;
+    setState(() {
+      _can = can;
+      _granted = granted;
+      _minutes = minutes;
+    });
+  }
+
+  /// Records the grant first, then sends the reader to the system's switch —
+  /// the order catching uses, so a refusal there still leaves a record here.
+  Future<void> _set(bool on) async {
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (core == null) return;
+    core.act((Brain brain) => brain.allowWatching(on, DateTime.now()));
+    if (on && !_granted) await core.screen.ask();
+    unawaited(core.sense());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_can != true) return const SizedBox.shrink();
+    final int? minutes = _minutes;
+    final String note = widget.watching && _granted && minutes != null
+        ? '${_spoken(minutes)} on screens today. Only the total is read, and '
+              'nothing is kept.'
+        : 'After a long day on screens, the plan starts with a rest away from '
+              'them. Only today’s total is read — never which apps '
+              '— and nothing is kept.';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _Field(
+            label: 'Screen time',
+            note: note,
+            child: Segmented<bool>(
+              options: const <bool>[true, false],
+              selected: widget.watching,
+              label: (bool on) => on ? 'On' : 'Off',
+              onChanged: (bool on) => unawaited(_set(on)),
+            ),
+          ),
+          if (widget.watching && !_granted) ...<Widget>[
+            const _Refused(
+              said:
+                  'Your phone is not allowing this yet. Turn on Usage access '
+                  'for 11x in Android settings.',
+            ),
+            Ledger(
+              children: <Widget>[
+                AppRow(
+                  flat: true,
+                  title: 'Open Usage access',
+                  subtitle: 'The system’s own switch',
+                  onTap: () => unawaited(
+                    CoreHost.maybeActOn(context)?.screen.ask(),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// "45 minutes", "3 hours and 10 minutes".
+  static String _spoken(int minutes) {
+    if (minutes < 60) return '$minutes minutes';
+    final int hours = minutes ~/ 60;
+    final int rest = minutes % 60;
+    final String h = hours == 1 ? 'An hour' : '$hours hours';
+    return rest == 0 ? h : '$h and $rest minutes';
   }
 }
 

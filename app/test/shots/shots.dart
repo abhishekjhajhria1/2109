@@ -49,6 +49,7 @@ import 'package:constellation/sheets/notes.dart';
 import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
 import 'package:constellation/sheets/roadmaps.dart';
+import 'package:constellation/sheets/tasks.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/sheet.dart';
@@ -549,6 +550,58 @@ void main() {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: NotesSheet(view: view),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
+  });
+
+  testWidgets('things to do', (WidgetTester tester) async {
+    // **The list a day is planned from** (ADR-0103), from the real core's
+    // answer: an essay due tonight, a lecture line to come back to at 7:05,
+    // and one done. The rows most likely to break are the line's - a quoted
+    // sentence for a title, two dates and a source in one subline at 200%.
+    final CoreView view = CoreView(
+      today: TodayView.parse(jsonEncode(weekIn['today'])),
+      exams: const <ExamStanding>[],
+      nodes: const <MapNode>[],
+      roadmap: RoadmapView.parse('{}'),
+      ladder: const <LadderRung>[],
+      titles: const <String, String>{},
+      routine: RoutineView.parse('{}'),
+      kept: null,
+      checkIn: null,
+      outlook: null,
+      opCount: 12,
+      library: LibraryView.parse('{}'),
+      examNames: _examNames,
+      examGroups: _examGroups,
+      tasks: TasksView.parse(_tasksJson()),
+    );
+
+    for (final Phone phone in phones) {
+      for (final bool dark in [false, true]) {
+        for (final double scale in scales) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: scale,
+            name: 'things-to-do',
+            child: SettingsHost(
+              child: Padding(
+                padding: EdgeInsets.only(top: phone.top + 20),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: TasksSheet(
+                    view: view,
+                    // Wednesday 2 Sep 2026, four in the afternoon, on the
+                    // machine's own clock like the instants above.
+                    now: DateTime(2026, 9, 2, 16),
+                  ),
                 ),
               ),
             ),
@@ -1719,3 +1772,13 @@ Future<void> _shoot(
 Map<String, dynamic> _fixture(String file) =>
     jsonDecode(File('test/fixtures/$file').readAsStringSync())
         as Map<String, dynamic>;
+
+/// Every task, in the shape the real core answered for the day in
+/// `test/day_test.dart`, with one done. **The instants are built from local
+/// times**, not written as epoch milliseconds: a golden that says "today at
+/// 7 pm" has to say it on a machine in any timezone.
+String _tasksJson() {
+  int at(int hour, int minute) =>
+      DateTime(2026, 9, 2, hour, minute).millisecondsSinceEpoch;
+  return '{"open":[{"task":"task-essay","title":"Hand in the essay","due_ms":${at(19, 0)},"planned_ms":null,"minutes":30,"concept":null,"note":null,"note_title":null,"line":null,"done":false,"made_ms":${at(15, 45)}},{"task":"task-line","title":"Come back to: “This will be in the exam.”","due_ms":null,"planned_ms":${at(19, 5)},"minutes":null,"concept":null,"note":"note-1","note_title":"Lecture, 2 September","line":"This will be in the exam.","done":false,"made_ms":${at(15, 46)}}],"done":[{"task":"task-lab","title":"Booked the lab","due_ms":null,"planned_ms":null,"minutes":null,"concept":null,"note":null,"note_title":null,"line":null,"done":true,"made_ms":${at(9, 0)}}]}';
+}

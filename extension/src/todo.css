@@ -17,6 +17,30 @@
   row-gap: 0.5rem;
 }
 
+/* The day, as the core planned it (ADR-0103): a heading in the instrument
+   voice, the core's one sentence, and the blocks as quiet rows - no fill,
+   no progress, nothing counted. */
+.todo-day {
+  margin-top: 2.5rem;
+}
+
+.todo-day-head {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 0.5rem;
+}
+
+.todo-day-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+  font-size: 0.75rem;
+  min-width: 4.5rem;
+}
+
 /* Rows that are not about a temperature keep the pip's width, so every title
    starts on the same line and the one coloured mark reads as a mark rather
    than as an indent. */

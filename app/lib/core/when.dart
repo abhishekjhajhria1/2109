@@ -88,3 +88,63 @@ String backWhen(DateTime at, DateTime now) {
       at.year == now.year && at.month == now.month && at.day == now.day;
   return today ? 'back today at ${_clock(at)}' : 'back ${whenSaid(at)}';
 }
+
+/// `8 pm`, `9:30 am` — a time the core sent, as this reader reads one.
+String clockSaid(DateTime at) => _clock(at);
+
+/// An instant from where the reader is standing: `today at 8 pm`, `tomorrow
+/// at 9 am`, or the weekday and the time.
+String daySaid(DateTime at, DateTime now) {
+  final DateTime today = DateTime(now.year, now.month, now.day);
+  final int days = DateTime(
+    at.year,
+    at.month,
+    at.day,
+  ).difference(today).inDays;
+  if (days == 0) return 'today at ${_clock(at)}';
+  if (days == 1) return 'tomorrow at ${_clock(at)}';
+  if (days == -1) return 'yesterday at ${_clock(at)}';
+  return whenSaid(at);
+}
+
+/// When a line or a task should come back (ADR-0104): in an hour, then the
+/// three times a reminder can always be set for.
+///
+/// **In an hour is on a five-minute mark**, as the core's own blocks are, so
+/// the plan places it where the reader will expect it.
+List<WhenChoice> comeBackChoices(DateTime now) {
+  final DateTime inAnHour = now.add(const Duration(hours: 1));
+  final int past = inAnHour.minute % 5;
+  final DateTime marked = DateTime(
+    inAnHour.year,
+    inAnHour.month,
+    inAnHour.day,
+    inAnHour.hour,
+    inAnHour.minute + (past == 0 ? 0 : 5 - past),
+  );
+  return <WhenChoice>[
+    WhenChoice(
+      label: 'In an hour',
+      when: marked,
+      says: daySaid(marked, now),
+    ),
+    ...whenChoices(now),
+  ];
+}
+
+/// The deadlines a new task can be given, each the last minute of its day:
+/// today, tomorrow, and the coming Sunday.
+List<WhenChoice> dueChoices(DateTime now) {
+  DateTime endOf(int days) =>
+      DateTime(now.year, now.month, now.day + days, 23, 59);
+  final int toSunday = (DateTime.sunday - now.weekday + 7) % 7;
+  return <WhenChoice>[
+    WhenChoice(label: 'Today', when: endOf(0), says: 'by tonight'),
+    WhenChoice(label: 'Tomorrow', when: endOf(1), says: 'by tomorrow night'),
+    WhenChoice(
+      label: 'This week',
+      when: endOf(toSunday),
+      says: 'by Sunday night',
+    ),
+  ];
+}

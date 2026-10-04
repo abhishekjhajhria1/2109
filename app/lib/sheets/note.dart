@@ -46,6 +46,7 @@ import '../design/type.dart';
 import '../shell/shell.dart';
 import '../shell/sheet.dart';
 import 'card.dart';
+import 'come_back.dart';
 import 'concept.dart';
 import 'notes.dart';
 
@@ -92,6 +93,10 @@ class _NoteSheetState extends State<NoteSheet> {
   /// against the syllabus and the reader's own topics (ADR-0090). Nothing is
   /// written to make it so; it is the note, read again.
   List<NamedConcept> _named = const <NamedConcept>[];
+
+  /// The lines of this note holding the reader's words (ADR-0104), as the
+  /// core found them in what was last saved.
+  List<KeywordHit> _hits = const <KeywordHit>[];
 
   /// What was last written, so an unchanged save can be skipped before it costs
   /// a call rather than after.
@@ -171,6 +176,10 @@ class _NoteSheetState extends State<NoteSheet> {
     if (brain == null) return;
     _page = NotePage.parse(brain.notePage(widget.noteId));
     _named = NamedConcept.parseAll(brain.conceptsInNote(widget.noteId));
+    _hits = <KeywordHit>[
+      for (final NoteHits n in NoteHits.parseAll(brain.keywordsInNotes()))
+        if (n.note == widget.noteId) ...n.hits,
+    ];
   }
 
   /// Opens the card maker on this note, saving first so the drafts and the
@@ -302,6 +311,31 @@ class _NoteSheetState extends State<NoteSheet> {
                       ? 'Your own topic'
                       : 'Named in this note',
                   onTap: () => _follow(() => showConcept(context, c.concept)),
+                ),
+            ],
+          ),
+        ],
+        // **The lines that hold the reader's words** (ADR-0104) — in a
+        // lecture recorded in the room, the three places that matter in forty
+        // minutes. Each is a line to come back to, at a time the reader picks.
+        if (_hits.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 26),
+          const Heading('Lines with your words'),
+          Ledger(
+            children: <Widget>[
+              for (final KeywordHit hit in _hits)
+                AppRow(
+                  flat: true,
+                  title: hit.text,
+                  subtitle: '${hit.words.join(', ')} · come back to it',
+                  onTap: () => _follow(
+                    () => showComeBack(
+                      context,
+                      note: widget.noteId,
+                      line: hit.text,
+                      words: hit.words,
+                    ),
+                  ),
                 ),
             ],
           ),

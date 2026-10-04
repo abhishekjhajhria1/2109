@@ -307,6 +307,39 @@ const LIST = {
       row("review").text().includes("toolbar"), row("review").text());
   }
 
+  // ---- something the reader means to do (ADR-0103), as the real core sends it ----
+  {
+    const task = {
+      kind: "task",
+      title: "Hand in the essay",
+      said: "Due today",
+      capture: null,
+      task: "task-essay",
+      url: null,
+      concept: null,
+      minutes: 30,
+      since: 1_788_359_400_000,
+      count: 1,
+      key: "task:task-essay",
+    };
+    await draw({ list: { said: "Today: one thing to do.", more_waiting: 0, hidden: 0, items: [task] } });
+    check("a task offers done, and leaving it for today",
+      labels(row("task")).join(",") === "Done,Not today", labels(row("task")).join(","));
+    check("and says what the core said about it", row("task").text().includes("Due today"));
+
+    await press(row("task"), "Done");
+    await settle();
+    const done = sent.find((m) => m.cmd === "taskDone");
+    check("Done writes the task done, by its id - an op the phone will hear",
+      done?.task === "task-essay", JSON.stringify(done));
+
+    await draw({ list: { said: "Today: one thing to do.", more_waiting: 0, hidden: 0, items: [task] } });
+    await press(row("task"), "Not today");
+    await settle();
+    check("Not today hands back the task's own key, not one shared by every task",
+      sent.find((m) => m.cmd === "notToday")?.key === "task:task-essay");
+  }
+
   // ---- the days with nothing on them, which are most of them ----
   {
     await draw({ list: { said: null, more_waiting: 0, hidden: 0, items: [] } });

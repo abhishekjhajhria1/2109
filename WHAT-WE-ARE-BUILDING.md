@@ -1799,11 +1799,11 @@ the design, not the directory.**
 | App | ~33,700 lines of Dart, plus 2,300 of Kotlin and 1,800 of Swift across eight platform channels |
 | Extension | ~6,200 lines of its own, no bundler |
 | Content | 1,005 concepts, 1,454 edges, 2,557 cards across 16 bundles and 72 roadmaps (28 Sep 2026: UPSC, MBBS pre-clinical, engineering, careers - ADR-0097); 545 concepts carry an example and a hook, 230 a diagram |
-| Ops | **schema v13** (29 Sep 2026: `DriftingAllowed`, ADR-0099) |
+| Ops | **schema v14** (4 Oct 2026: `TaskSet`, `TaskDone`, `TaskDropped`, `KeywordsSet`, ADR-0103/0104; v13 was `DriftingAllowed`, ADR-0099) |
 | Boundary | **120 exported `brain_*` C functions** (counted in both built `.so` on 26 Sep 2026, not the source) |
 | ADRs | 90 files (0001-0097, seven deleted on 2 Sep) |
 | Skills | 11 |
-| Tests | **Re-measured 29 Sep 2026: 1010 Rust across 40 binaries, 330 Flutter, 204 goldens, 18 extension harnesses (browser 16, pairing 9, ai 36, scene 114, drift 21), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 26 Sep 2026, evening: 985 Rust across 38 binaries, 311 Flutter, 172 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** Earlier that day: 959 Rust, 283 Flutter, 150 goldens. Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
+| Tests | **Re-measured 4 Oct 2026: 1047 Rust, 343 Flutter, 216 goldens, every extension harness (todo 29), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 29 Sep 2026: 1010 Rust across 40 binaries, 330 Flutter, 204 goldens, 18 extension harnesses (browser 16, pairing 9, ai 36, scene 114, drift 21), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 26 Sep 2026, evening: 985 Rust across 38 binaries, 311 Flutter, 172 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** Earlier that day: 959 Rust, 283 Flutter, 150 goldens. Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
 
 ### What was deleted on 2 Sep 2026
 
@@ -1828,6 +1828,19 @@ Kept back from the deletion: the popup preview and its builder, relocated to
 surface exists again.
 
 ### Built and verified on real hardware or over real HTTP
+
+- **Tasks, the day the core plans, and words to listen for** (ADR-0103/0104),
+  driven on the `constellation` emulator on 4 Oct 2026 against the rebuilt
+  core: a task written and given a deadline, planned for "in an hour", placed
+  at that minute on Today's *Your day* with study flowing around it; a typed
+  note's line holding *exam* found, turned into *Come back to: "…"* and placed
+  at its chosen time; the notification permission asked at that moment;
+  screen time switched on, Usage access granted in Android's own screen, and
+  the total read back. Both alarms were seen set at the reader's minutes with
+  a ten-minute window. **Not seen:** an alarm firing, a recorded room's
+  transcript (no voice model on the emulator), a rest before the first block
+  after four hours on screens (core-tested only), and any of it on a physical
+  phone.
 
 - The whole Rust core, every crate. `cargo test --workspace` re-run 2 Sep 2026
   **after the deletion**: **599 passed, 0 failed**, across 22 test binaries.

@@ -2515,3 +2515,42 @@ pinning `diagnosis` at five.
 theirs), or use `part_of` / `example_of`, which never pull a bundle.
 `node tools/check-content.cjs <bundle>` lists every such edge a bundle declares.
 UPSC history -> polity is one of these on purpose.
+
+### A nudge alarm is set with `setWindow`, not `setAndAllowWhileIdle`
+**Looks like:** `setAndAllowWhileIdle` is the obvious call for a reminder - it
+even fires in Doze - and `Nudges.kt` should use it.
+**Actually:** it is inexact, and Android gives it a window of about three
+quarters of the wait. On the emulator on 4 Oct 2026 a nudge an hour away was
+allowed to arrive **46 minutes late** (`adb shell dumpsys alarm` shows the
+`window=`), and one eight hours away could arrive six hours late - for a time
+the reader chose. Nothing in any test can see it.
+**If you change it:** keep the window small and check `dumpsys alarm` on a
+device. An exact alarm needs `SCHEDULE_EXACT_ALARM`, which Android 14 denies
+by default to apps that are not clocks or calendars (ADR-0103).
+
+### A wrapper that is there only sometimes rebuilds everything inside it
+**Looks like:** returning the bare page at rest and `Transform.scale(page)`
+under a sheet is the cheap way to make the page recede (`_Receding` in
+`shell.dart`).
+**Actually:** changing the parent's *type* between frames is a different
+subtree to Flutter, so every destination was unmounted and built again each
+time a sheet rose - scroll positions, states and saved contexts gone. Nothing
+on screen showed it; `shell_test` failed on a stale `BuildContext`.
+**If you change it:** keep the same parents at every value (scale 1, radius 0,
+`Clip.none` at rest).
+
+### A body's scroll physics are asked for a fling with no finger anywhere
+**Looks like:** `ScrollPhysics.createBallisticSimulation` is the release of a
+drag, so `_SheetBody` hands it to the sheet.
+**Actually:** Flutter also calls it on every layout (`applyNewDimensions` ->
+`goBallistic(0)`), so while a sheet was still rising it read the panel's size
+mid-layout and could close the sheet. The sheet takes a fling only after a
+drag that actually moved it (`_pulling`).
+
+### A test finger with no timestamps has no velocity
+**Looks like:** `tester.fling` or `startGesture` + `moveBy` is a flick.
+**Actually:** `TestGesture` dates every event at zero unless given a
+`timeStamp`, and `fling` over a short distance spreads it into sub-pixel moves
+- both read as velocity 0, so a test of "a short hard flick dismisses" passed
+or failed for reasons unrelated to the flick. `feel_test.dart`'s `_stroke`
+stamps each move.

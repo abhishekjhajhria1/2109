@@ -89,6 +89,7 @@ pub mod archive;
 pub mod blocks;
 pub mod brief;
 pub mod connect;
+pub mod day;
 pub mod deck;
 pub mod diagram;
 pub mod drift;
@@ -97,6 +98,7 @@ pub mod graph;
 pub mod ids;
 pub mod inbound;
 pub mod ingest;
+pub mod keywords;
 pub mod lexicon;
 pub mod log;
 pub mod markdown;
@@ -141,4 +143,4 @@ pub use time::{Now, Timestamp};
 /// makes a stale client fail loudly instead of silently dropping ops it cannot
 /// parse. A widening bump carries no migration work - see
 /// [`migrate::Change::Widens`] and ADR-0014.
-pub const SCHEMA_VERSION: u32 = 13;
+pub const SCHEMA_VERSION: u32 = 14;

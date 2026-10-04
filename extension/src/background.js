@@ -25,6 +25,7 @@ import init, {
   reminderSetOp,
   reminderClearedOp,
   captureTriagedOp,
+  taskDoneOp,
   linkPublic,
   linkFind,
   linkCheckedDigits,
@@ -512,9 +513,14 @@ async function openCapture(capture) {
 // aside for today, on this device - and it lives beside `lastNudgeDay` for the
 // reason written there.
 
-/** A row's identity for "not today". One per capture, one for each count row. */
+/**
+ * A row's identity for "not today". One per capture, one per task (ADR-0103),
+ * one for each count row.
+ */
 function rowKey(item) {
-  return item.capture ? `${item.kind}:${item.capture}` : item.kind;
+  if (item.capture) return `${item.kind}:${item.capture}`;
+  if (item.task) return `${item.kind}:${item.task}`;
+  return item.kind;
 }
 
 /** What was set aside today. Empty once the day has turned, with nothing to clean up. */
@@ -869,6 +875,17 @@ const handlers = {
   },
 
   /**
+   * The rest of today, as the core plans it (ADR-0103). The same plan the
+   * phone draws, because it is the same core asked about the same ops - with
+   * no nights and no screen time, which a browser does not have and never
+   * reads: `"[]"` and `-1` are "none", not "zero".
+   */
+  async day() {
+    const brain = await wake();
+    return JSON.parse(brain.day(Date.now(), localOffset(), "[]", -1));
+  },
+
+  /**
    * Leaves one row for today, on this device.
    *
    * Not an op. Tomorrow and Done are decisions about a capture and are written
@@ -881,6 +898,17 @@ const handlers = {
     aside.add(String(key));
     await setMeta("notToday", { day: today, keys: [...aside] });
     return { ok: true };
+  },
+
+  /**
+   * Marks a task done (ADR-0103). An op, unlike "not today": done is a fact
+   * about the task, and the phone has to hear it.
+   */
+  async taskDone({ task, done = true }) {
+    const brain = await wake();
+    const now = Date.now();
+    await record(brain, taskDoneOp(id("op", now), now, String(task), Boolean(done)));
+    return { ok: true, task };
   },
 
   /**

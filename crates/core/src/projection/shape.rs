@@ -13,6 +13,8 @@
 //!   (ADR-0099).
 //! - **What Today draws** - [`Shape::bands`], the reader's own composition of
 //!   the screen (ADR-0081).
+//! - **What to listen for** - [`Shape::keywords`], the words the reader wants
+//!   found in what they record and keep (ADR-0104).
 //!
 //! # Both default to the safe answer, and they are opposite answers
 //!
@@ -42,6 +44,7 @@ pub const DEFAULT_BANDS: &[Band] = &[
     Band::Noticed,
     Band::Missing,
     Band::Fading,
+    Band::Day,
     Band::Asked,
     Band::Waiting,
     Band::Next,
@@ -73,6 +76,10 @@ pub struct Shape {
     /// Where the reader says they drift, if they have allowed it. `None` is
     /// never asked or withdrawn - both mean the browser looks at nothing.
     drifting: Option<Drifting>,
+
+    /// The words the reader wants found in what they record and keep
+    /// (ADR-0104), cleaned by [`crate::keywords::clean`]. Empty is none.
+    keywords: Vec<String>,
 }
 
 /// Where the reader drifts, and after how long they want to be told
@@ -110,6 +117,13 @@ impl Projection for Shape {
                     }
                 }
                 self.composed = Some(wanted);
+            }
+
+            // The whole list, superseding the last, and cleaned again here
+            // for the reason the drift places below are: an op from an import
+            // or an older build is not trusted to have been.
+            OpKind::KeywordsSet { words } => {
+                self.keywords = crate::keywords::clean(words);
             }
 
             // The whole setting, superseding the last. **Normalised again
@@ -167,6 +181,11 @@ impl Shape {
     /// `connect.rs`, which asks this first.
     pub fn may_connect(&self, connector: Connector) -> bool {
         self.connectors.get(&connector).copied().unwrap_or(false)
+    }
+
+    /// The words the reader wants found (ADR-0104).
+    pub fn keywords(&self) -> &[String] {
+        &self.keywords
     }
 
     /// Where the reader drifts and when to say so, if they allowed it.
@@ -263,7 +282,12 @@ pub fn needs(band: Band) -> Option<Feature> {
     match band {
         Band::Missing => Some(Feature::PrerequisiteDiagnosis),
         Band::Fading => Some(Feature::DecayView),
-        Band::Noticed | Band::Asked | Band::Waiting | Band::Next | Band::Curiosity => None,
+        Band::Noticed
+        | Band::Day
+        | Band::Asked
+        | Band::Waiting
+        | Band::Next
+        | Band::Curiosity => None,
     }
 }
 
@@ -314,6 +338,23 @@ mod tests {
             places: places.iter().map(|p| (*p).to_owned()).collect(),
             minutes,
         }
+    }
+
+    #[test]
+    fn the_words_to_listen_for_are_the_last_list_cleaned() {
+        let words = |list: &[&str]| OpKind::KeywordsSet {
+            words: list.iter().map(|w| (*w).to_owned()).collect(),
+        };
+        assert!(Ops::default().shape().keywords().is_empty(), "absence is no words");
+
+        let ops = Ops::default()
+            .push(0, words(&["exam", "assignment"]))
+            .push(1, words(&["  Exam ", "exam", "", "due date"]));
+        assert_eq!(ops.shape().keywords(), &["Exam".to_owned(), "due date".to_owned()]);
+        assert_eq!(ops.shape(), ops.shape(), "the same log rebuilds the same");
+
+        let cleared = ops.push(2, words(&[]));
+        assert!(cleared.shape().keywords().is_empty(), "an empty list takes them all away");
     }
 
     #[test]

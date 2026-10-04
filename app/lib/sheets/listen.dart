@@ -24,6 +24,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/ears.dart';
 import '../core/view.dart';
+import '../design/feel.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/skin.dart';
@@ -243,7 +244,14 @@ class _ListenSheetState extends State<ListenSheet> {
 
       case Hearing.heard:
         return <Widget>[
-          Writing(controller: _fixed, hint: 'What was said', rows: 6),
+          Writing(
+            controller: _fixed,
+            hint: 'What was said',
+            rows: 6,
+            // The lines below follow what is in the field, edits and all.
+            onChanged: (String _) => setState(() {}),
+          ),
+          ..._found(p),
           const SizedBox(height: 16),
           Ledger(
             children: <Widget>[
@@ -284,6 +292,46 @@ class _ListenSheetState extends State<ListenSheet> {
           ),
         ];
     }
+  }
+
+  /// The lines holding the reader's words (ADR-0104), found by the core in
+  /// what is in the field now. **Listed, not yet actionable**: a line to come
+  /// back to points at a note, and there is no note until this is kept — the
+  /// note it opens into lists the same lines with a time to choose.
+  List<Widget> _found(Palette p) {
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    final List<String> words =
+        CoreHost.maybeOf(context)?.keywords ?? const <String>[];
+    final Brain? brain = core?.brain;
+    if (brain == null || words.isEmpty || _fixed.text.trim().isEmpty) {
+      return const <Widget>[];
+    }
+    final List<KeywordHit> hits = KeywordHit.parseAll(
+      brain.keywordHits(_fixed.text),
+    );
+    if (hits.isEmpty) return const <Widget>[];
+    return <Widget>[
+      const SizedBox(height: 18),
+      const SectionLabel('Lines with your words'),
+      for (final KeywordHit hit in hits)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(hit.text, style: Typo.body.copyWith(color: p.ink)),
+              Text(
+                hit.words.join(' · '),
+                style: Typo.caption.copyWith(color: p.inkFaint),
+              ),
+            ],
+          ),
+        ),
+      Text(
+        'Keep it, and any of these can be a line to come back to.',
+        style: Typo.sub.copyWith(color: p.inkFaint),
+      ),
+    ];
   }
 
   /// Minutes and seconds, which is all a recording needs said about it.
@@ -327,6 +375,7 @@ class _ListenSheetState extends State<ListenSheet> {
       made = note;
     });
 
+    Feel.captured();
     ShellScope.of(context).dismissTop();
     final String? id = made;
     if (id != null) showNote(context, id);

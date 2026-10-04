@@ -35,6 +35,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
+import '../core/when.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -48,6 +49,7 @@ import '../sheets/capture.dart';
 import '../sheets/concept.dart';
 import '../sheets/library.dart';
 import '../sheets/remind.dart';
+import '../sheets/tasks.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
@@ -172,10 +174,12 @@ class Today extends StatelessWidget {
           left: 0,
           right: 0,
           bottom: 0,
-          child: CapsuleFoot(
-            child: _Foot(
-              fill: due ? _begin(today) : null,
-              onCapture: () => showCapture(context),
+          child: ShellFoot(
+            child: CapsuleFoot(
+              child: _Foot(
+                fill: due ? _begin(today) : null,
+                onCapture: () => showCapture(context),
+              ),
             ),
           ),
         ),
@@ -215,6 +219,13 @@ class Today extends StatelessWidget {
       // drawn, rather than counted in a sentence.
       case 'fading':
         return _Fade(view: view);
+      // **The rest of today, as the core planned it** (ADR-0103): when, how
+      // long, what and why, around the reader's routine, their tasks, last
+      // night and today's screen time. After what is fading, because what is
+      // about to be lost still leads; before what was asked for, because the
+      // plan already holds the asks that have a time.
+      case 'day':
+        return _Day(view: view, onReview: onReview);
       case 'asked':
         return _Asked(view: view);
       case 'waiting':
@@ -1079,6 +1090,81 @@ class _Asked extends StatelessWidget {
       title: row.title,
       current: row.since,
     );
+  }
+}
+
+/// The day, planned by the core (ADR-0103).
+///
+/// **A schedule the reader can read in one pass, and nothing else.** Each row
+/// is a block: what, then when and for how long and why, every word of it the
+/// core's. No progress through the day, no count of what was done, no ring
+/// filling — a plan is a suggestion about time, not a score for keeping it.
+///
+/// Absent when there is no plan and nothing on the list: day one has the lead
+/// and *Next*, and a heading over nothing is not a band. The last row is the
+/// door to everything the reader means to do, with or without a date.
+class _Day extends StatelessWidget {
+  const _Day({required this.view, required this.onReview});
+
+  final CoreView view;
+
+  /// Begins the review, for a review block.
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final DayView day = view.day;
+    if (day.isEmpty && view.tasks.open.isEmpty) return const SizedBox.shrink();
+    final Palette p = Skin.of(context);
+    final String? said = day.said;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: M.blockGap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const SectionLabel('Your day'),
+          if (said != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(said, style: Typo.body.copyWith(color: p.inkSoft)),
+            ),
+          Ledger(
+            children: <Widget>[
+              for (final DayBlock block in day.blocks)
+                AppRow(
+                  flat: true,
+                  title: block.title,
+                  subtitle:
+                      '${clockSaid(block.starts)} · ${block.minutes} min · '
+                      '${block.why}',
+                  subtitleLines: 2,
+                  onTap: _open(context, block),
+                ),
+              AppRow(
+                flat: true,
+                title: 'Things to do',
+                subtitle: 'Write one down, or see them all',
+                onTap: () => showTasks(context),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// What a block opens: its task, its concept, or the review. A rest and a
+  /// break open nothing, and so draw no arrow.
+  VoidCallback? _open(BuildContext context, DayBlock block) {
+    final String? task = block.task;
+    final String? concept = block.concept;
+    return switch (block.kind) {
+      'task' when task != null => () => showTask(context, task),
+      'learn' when concept != null => () => showConcept(context, concept),
+      'review' => onReview,
+      _ => null,
+    };
   }
 }
 

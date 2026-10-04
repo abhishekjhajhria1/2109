@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Needed to fetch the syllabus from the content route, which is how a
          corrected prerequisite reaches a reader without an app store review.
          The release manifest carried no permissions at all, so a release build
@@ -66,6 +67,21 @@
          Asked for at the moment the reader turns the feature on, and revocable
          in Health Connect itself, after which this app simply sees no nights. -->
     <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+
+    <!-- Today's screen time, as one total (ADR-0103 section 4). A special
+         permission the reader grants in the system's own Usage access screen -
+         no dialog can grant it - and read only when the log also holds
+         `WatchingAllowed`. Only the minutes the screen was on since midnight
+         are read; which apps were used never leaves `ScreenTime.kt`, and
+         nothing is kept. Play asks every app declaring this to say why; that
+         declaration is the owner's to make at submission. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions"/>
+
+    <!-- So the day's nudges come back after a restart (ADR-0103): a reboot
+         clears every alarm the app set. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
     <!-- **No photo permission, on purpose** (ADR-0083).
 
@@ -253,6 +269,24 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/glance_say_info"/>
+        </receiver>
+
+        <!-- The day's nudges (ADR-0103): an alarm the app set fires here and
+             posts the core's two lines. Not exported - nothing outside this
+             app can make it speak. -->
+        <receiver
+            android:name=".NudgeReceiver"
+            android:exported="false"/>
+
+        <!-- A reboot clears every alarm: this sets the day's nudges again from
+             the list the app last handed over. Exported because the system
+             sends it; it reads nothing and sets only what the app had set. -->
+        <receiver
+            android:name=".NudgesAfterBoot"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
         </receiver>
 
         <!-- Don't delete the meta-data below.

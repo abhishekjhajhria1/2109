@@ -425,6 +425,26 @@ class MainActivity : FlutterActivity() {
         val catching = Catching(this, caught)
         this.catching = catching
         caught.setMethodCallHandler(guarded("catching") { call, result -> catching.handle(call, result) })
+
+        // Today's screen time, as one number (ADR-0103). Its own channel,
+        // because it is its own consent: Usage access in the system's
+        // settings, and `WatchingAllowed` in the log.
+        val screen = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/screen",
+        )
+        val screenTime = ScreenTime(this)
+        screen.setMethodCallHandler(guarded("screen") { call, result -> screenTime.handle(call, result) })
+
+        // The day's nudges, as alarms (ADR-0103). The core chose when; this
+        // only sets them.
+        val nudging = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/nudges",
+        )
+        val nudges = Nudges(this)
+        nudges.ask = { askToNotify(this) }
+        nudging.setMethodCallHandler(guarded("nudges") { call, result -> nudges.handle(call, result) })
     }
 
     /** The reply to the microphone dialog, which only [Speech] asks for. */

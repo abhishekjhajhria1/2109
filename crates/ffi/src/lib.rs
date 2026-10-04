@@ -2329,6 +2329,33 @@ pub unsafe extern "C" fn brain_adapting_allowed_op(
     })
 }
 
+/// Builds the op that allows, or withdraws, the use of signals from outside
+/// the app - screen time, on the phone (ADR-0015, ADR-0103).
+///
+/// The grant [`brain_may_watch`] answers. A system permission means the phone
+/// *can* report a signal; only this op means the reader agreed it *should* be
+/// used, and the core ignores screen time without it.
+///
+/// # Safety
+/// `handle` must be live; `op_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_watching_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    granted: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+
+    answering(handle, "watching_allowed_op", move |_| {
+        brain_wire::watching_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            granted,
+        )
+    })
+}
+
 /// Builds the op that allows, or withdraws, observing.
 ///
 /// # Safety
@@ -2570,6 +2597,198 @@ pub unsafe extern "C" fn brain_rested(
             &nights.ok_or("nights_json was null or not valid UTF-8")?,
             utc_offset_minutes,
         )
+    })
+}
+
+// ---- what the reader means to do, and the words to listen for ----
+//
+// ADR-0103 and ADR-0104. Optional numbers cross as C does them, and as
+// `brain_wire::tasks` documents: a negative instant is none, zero minutes is
+// none, and a null or empty string is none.
+
+/// Builds a `TaskSet` op for [`brain_append`]. See
+/// `brain_wire::tasks::task_set_op`; an empty title with a line is a line to
+/// come back to, and the core words its title.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[allow(clippy::too_many_arguments)]
+#[no_mangle]
+pub unsafe extern "C" fn brain_task_set_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    task: *const c_char,
+    title: *const c_char,
+    due_ms: f64,
+    planned_ms: f64,
+    minutes: u32,
+    concept: *const c_char,
+    note: *const c_char,
+    line: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task = borrow(task).map(str::to_owned);
+    let title = borrow(title).unwrap_or("").to_owned();
+    let concept = borrow(concept).unwrap_or("").to_owned();
+    let note = borrow(note).unwrap_or("").to_owned();
+    let line = borrow(line).unwrap_or("").to_owned();
+
+    answering(handle, "task_set_op", move |_| {
+        brain_wire::tasks::task_set_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &task.ok_or("task was null or not valid UTF-8")?,
+            &title,
+            due_ms,
+            planned_ms,
+            minutes,
+            &concept,
+            &note,
+            &line,
+        )
+    })
+}
+
+/// Builds a `TaskDone` op: done, or not done after all.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_task_done_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    task: *const c_char,
+    done: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task = borrow(task).map(str::to_owned);
+    answering(handle, "task_done_op", move |_| {
+        brain_wire::tasks::task_done_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &task.ok_or("task was null or not valid UTF-8")?,
+            done,
+        )
+    })
+}
+
+/// Builds a `TaskDropped` op: off the list, its history kept.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_task_dropped_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    task: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task = borrow(task).map(str::to_owned);
+    answering(handle, "task_dropped_op", move |_| {
+        brain_wire::tasks::task_dropped_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &task.ok_or("task was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds a `KeywordsSet` op from a JSON array of words: the whole list.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_keywords_set_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    words_json: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let words = borrow(words_json).map(str::to_owned);
+    answering(handle, "keywords_set_op", move |_| {
+        brain_wire::tasks::keywords_set_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &words.ok_or("words_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Every task, open and recently done. See `brain_wire::tasks::tasks`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_tasks(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "tasks", |brain| brain_wire::tasks::tasks(&brain.session))
+}
+
+/// The rest of today, planned by the core. See `brain_wire::tasks::day`.
+///
+/// `nights_json` and `screen_minutes` are read and not kept; a negative
+/// `screen_minutes` is none, and the core ignores it without `WatchingAllowed`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_day(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    nights_json: *const c_char,
+    screen_minutes: i32,
+) -> *mut c_char {
+    let nights = borrow(nights_json).map(str::to_owned);
+    answering(handle, "day", move |brain| {
+        brain_wire::tasks::day(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &nights.ok_or("nights_json was null or not valid UTF-8")?,
+            screen_minutes,
+        )
+    })
+}
+
+/// The words to listen for. See `brain_wire::tasks::keywords`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_keywords(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "keywords", |brain| brain_wire::tasks::keywords(&brain.session))
+}
+
+/// The lines of `text` holding them. The text is read, never kept.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_keyword_hits(
+    handle: *mut Brain,
+    text: *const c_char,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "keyword_hits", move |brain| {
+        brain_wire::tasks::keyword_hits(
+            &brain.session,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The same across every kept note.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_keywords_in_notes(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "keywords_in_notes", |brain| {
+        brain_wire::tasks::keywords_in_notes(&brain.session)
     })
 }
 
@@ -3606,6 +3825,140 @@ mod tests {
                 "what the nights did, so one reader is not told two different things",
                 wasm.rested(nights, 0).expect("r"),
                 take(brain_rested(ffi, c(nights).as_ptr(), 0)),
+            );
+
+            // ADR-0103 and ADR-0104: a task and the words, written through
+            // each boundary's own builder and appended to both, so every
+            // answer below is about something rather than two empty lists.
+            let task = brain_wasm::task_set_op(
+                "op-task",
+                now,
+                "task-1",
+                "Hand in the essay",
+                50_000.0,
+                20_000.0,
+                30,
+                "",
+                "",
+                "",
+            )
+            .expect("t");
+            same(
+                "a task, so one written on the phone is the same task in the browser",
+                task.clone(),
+                take(brain_task_set_op(
+                    ffi,
+                    c("op-task").as_ptr(),
+                    now,
+                    c("task-1").as_ptr(),
+                    c("Hand in the essay").as_ptr(),
+                    50_000.0,
+                    20_000.0,
+                    30,
+                    std::ptr::null(),
+                    c("").as_ptr(),
+                    std::ptr::null(),
+                )),
+            );
+            let line = brain_wasm::task_set_op(
+                "op-line",
+                now,
+                "task-2",
+                "",
+                -1.0,
+                30_000.0,
+                0,
+                "",
+                "note-1",
+                "This is in the exam.",
+            )
+            .expect("l");
+            same(
+                "a line to come back to, so both surfaces word its title alike",
+                line.clone(),
+                take(brain_task_set_op(
+                    ffi,
+                    c("op-line").as_ptr(),
+                    now,
+                    c("task-2").as_ptr(),
+                    std::ptr::null(),
+                    -1.0,
+                    30_000.0,
+                    0,
+                    std::ptr::null(),
+                    c("note-1").as_ptr(),
+                    c("This is in the exam.").as_ptr(),
+                )),
+            );
+            same(
+                "a watching grant, the consent screen time needs on the phone",
+                brain_wasm::watching_allowed_op("op-watch", now, true).expect("w"),
+                take(brain_watching_allowed_op(ffi, c("op-watch").as_ptr(), now, true)),
+            );
+            same(
+                "a task done",
+                brain_wasm::task_done_op("op-done", now, "task-2", true).expect("d"),
+                take(brain_task_done_op(
+                    ffi,
+                    c("op-done").as_ptr(),
+                    now,
+                    c("task-2").as_ptr(),
+                    true,
+                )),
+            );
+            same(
+                "a task dropped",
+                brain_wasm::task_dropped_op("op-drop", now, "task-9").expect("d"),
+                take(brain_task_dropped_op(
+                    ffi,
+                    c("op-drop").as_ptr(),
+                    now,
+                    c("task-9").as_ptr(),
+                )),
+            );
+            let words = r#"["exam","assignment"]"#;
+            let listen = brain_wasm::keywords_set_op("op-words", now, words).expect("w");
+            same(
+                "the words to listen for",
+                listen.clone(),
+                take(brain_keywords_set_op(
+                    ffi,
+                    c("op-words").as_ptr(),
+                    now,
+                    c(words).as_ptr(),
+                )),
+            );
+            for op in [&task, &line, &listen] {
+                wasm.append(op).expect("appends");
+                take(brain_append(ffi, c(op).as_ptr())).expect("appends");
+            }
+            same("the tasks", wasm.tasks().expect("t"), take(brain_tasks(ffi)));
+            let planned = wasm.day(now, 330, nights, -1).expect("d");
+            assert!(
+                planned.contains("Hand in the essay"),
+                "a day with the task in it: {planned}"
+            );
+            same(
+                "the day, so the phone and the browser would plan one reader two days",
+                planned,
+                take(brain_day(ffi, now, 330, c(nights).as_ptr(), -1)),
+            );
+            same(
+                "what is waiting, with a task on it",
+                wasm.to_do(now, 330).expect("w"),
+                take(brain_to_do(ffi, now, 330)),
+            );
+            same("the words", wasm.keywords().expect("k"), take(brain_keywords(ffi)));
+            let said = "Filler.\nThis will be in the exam.\nThe assignment is due.";
+            same(
+                "the lines holding them, so one transcript is not marked two ways",
+                wasm.keyword_hits(said).expect("h"),
+                take(brain_keyword_hits(ffi, c(said).as_ptr())),
+            );
+            same(
+                "the notes holding them",
+                wasm.keywords_in_notes().expect("n"),
+                take(brain_keywords_in_notes(ffi)),
             );
             same(
                 "the providers offered, so the phone and the browser offer one list",

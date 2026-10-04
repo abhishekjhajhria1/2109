@@ -46,6 +46,7 @@ pub mod notes;
 pub mod party;
 pub mod readiness;
 pub mod shape;
+pub mod tasks;
 pub mod usage;
 pub mod yours;
 
@@ -88,6 +89,8 @@ pub struct Projections {
     pub shape: shape::Shape,
     /// The concepts the reader named for themselves (ADR-0090).
     pub yours: yours::Yours,
+    /// What the reader means to do (ADR-0103).
+    pub tasks: tasks::Tasks,
 }
 
 impl Projection for Projections {
@@ -107,6 +110,7 @@ impl Projection for Projections {
         self.usage.apply(op);
         self.shape.apply(op);
         self.yours.apply(op);
+        self.tasks.apply(op);
     }
 }
 
@@ -121,5 +125,6 @@ pub use notes::{Held, Notes, Page};
 pub use party::{Partner, Party};
 pub use readiness::{Readiness, Rung, Trigger, LADDER};
 pub use shape::{Drifting, Shape, DEFAULT_BANDS};
+pub use tasks::{Task, Tasks};
 pub use usage::Usage;
 pub use yours::{Declared, Yours};

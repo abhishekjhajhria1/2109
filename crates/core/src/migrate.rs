@@ -252,6 +252,15 @@ pub const STEPS: &[Step] = &[
         reason: "DriftingAllowed, the places the reader says they drift to and \
                  the minutes before the browser may tell them (ADR-0099)",
     },
+    Step {
+        from: 13,
+        to: 14,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "TaskSet, TaskDone and TaskDropped, what the reader means to \
+                 do (ADR-0103); and KeywordsSet, the words they want found in \
+                 what they record (ADR-0104)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

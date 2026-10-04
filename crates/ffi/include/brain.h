@@ -460,6 +460,12 @@ char *brain_today_composed_op(BrainHandle *handle, const char *op_id, double at_
 char *brain_adapting_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                                 bool granted);
 
+/* Builds the WatchingAllowed op: the reader allowing, or withdrawing, the use
+ * of signals from outside the app - screen time, on the phone (ADR-0103). The
+ * core ignores screen time without it, whatever a surface sends. */
+char *brain_watching_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                                bool granted);
+
 /* Builds the ObservingAllowed op: the first-start answer, or a later change
  * of mind. Withdrawing makes the core forget what it had concluded. */
 char *brain_observing_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
@@ -842,6 +848,55 @@ char *brain_weight_fit_progress(BrainHandle *handle);
  * of night to compare - which is a successful answer, not a failure. */
 char *brain_rested(BrainHandle *handle, const char *nights_json,
                    int16_t utc_offset_minutes);
+
+/* ---- What the reader means to do, and the words to listen for ----
+ *
+ * ADR-0103 and ADR-0104. Optional numbers cross as C does them: a negative
+ * instant is none, zero minutes is none, and a null or empty string is none. */
+
+/* Builds a TaskSet op: the whole task, superseding the last for `task`. A
+ * source is `note` and `line` together, or neither. An empty `title` with a
+ * `line` is a line to come back to, and the core words the title. */
+char *brain_task_set_op(BrainHandle *handle, const char *op_id, double at_ms,
+                        const char *task, const char *title, double due_ms,
+                        double planned_ms, uint32_t minutes,
+                        const char *concept, const char *note,
+                        const char *line);
+
+/* Builds a TaskDone op: done, or not done after all. */
+char *brain_task_done_op(BrainHandle *handle, const char *op_id, double at_ms,
+                         const char *task, bool done);
+
+/* Builds a TaskDropped op: off the list, its history kept. */
+char *brain_task_dropped_op(BrainHandle *handle, const char *op_id,
+                            double at_ms, const char *task);
+
+/* Builds a KeywordsSet op from a JSON array of words, the whole list. Refused
+ * rather than trimmed past 24 words or 40 characters a word. */
+char *brain_keywords_set_op(BrainHandle *handle, const char *op_id,
+                            double at_ms, const char *words_json);
+
+/* Every task: {open: [...], done: [...]}, open soonest first, done most recent
+ * first and at most 20. No count of done tasks is offered anywhere. */
+char *brain_tasks(BrainHandle *handle);
+
+/* The rest of today, planned by the core: {said, quiet, minutes, blocks:
+ * [{kind, starts_ms, minutes, title, why, task, concept, chosen}], nudges:
+ * [{at_ms, title, said, task}]}. `nights_json` as brain_rested takes it and
+ * `screen_minutes` (negative: none) are read and never kept; the core ignores
+ * screen time unless the reader allowed watching. */
+char *brain_day(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                const char *nights_json, int32_t screen_minutes);
+
+/* The words to listen for, as a JSON array. */
+char *brain_keywords(BrainHandle *handle);
+
+/* The lines of `text` holding the words: [{line, text, words}]. Read, never
+ * kept. */
+char *brain_keyword_hits(BrainHandle *handle, const char *text);
+
+/* The same across every kept note: [{note, title, hits}]. */
+char *brain_keywords_in_notes(BrainHandle *handle);
 
 /* ---- Your own key (ADR-0070) ----
  *

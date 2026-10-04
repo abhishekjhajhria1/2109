@@ -1,0 +1,449 @@
+//! What the reader means to do, the day the core plans, and the words they
+//! want found (ADR-0103, ADR-0104).
+//!
+//! Op builders that take primitives, and queries that ask `Session` once and
+//! shape the answer. The plan's rules are all in `brain_core::day`; nothing
+//! here decides what goes in a day.
+//!
+//! # Optional numbers, the C way
+//!
+//! A task's dates and estimate are optional, and both boundaries must take the
+//! same primitives (I-9) - C has no `Option<f64>`. So: **a negative or
+//! non-finite instant is none, zero minutes is none, and an empty string is
+//! none.** No real deadline falls before 1970.
+
+use super::{at, encode, encode_op, id_of, nights_from};
+use brain_core::day::{BlockKind, Plan};
+use brain_core::ids::{ConceptId, NoteId, TaskId};
+use brain_core::keywords::{self, Hit, LONGEST_WORD, MOST_WORDS};
+use brain_core::op::{OpKind, TaskSource};
+use brain_core::projection::tasks::LONGEST_TITLE;
+use brain_core::projection::Task;
+use brain_core::session::Session;
+use brain_core::time::Timestamp;
+use serde::Serialize;
+
+/// The longest a task's estimate may be: a day.
+pub const MOST_MINUTES: u32 = 24 * 60;
+
+/// How much of a line a "come back to" title quotes.
+const QUOTED: usize = 100;
+
+/// At most this many done tasks are listed, most recent first. **No count of
+/// them is given anywhere** - a tally of things done is a score (ADR-0103
+/// section 5) - and a year of them is not a list anybody reads.
+pub const DONE_SHOWN: usize = 20;
+
+/// Builds a `TaskSet` op: the whole task, superseding the last for its id.
+///
+/// `task` is minted by the surface. Optional fields follow this module's rule
+/// (negative instant, zero minutes, empty string: none). A source is a note
+/// **and** the line from it, or neither.
+///
+/// **An empty title with a line** is a line to come back to (ADR-0104), and
+/// the title is composed here - *Come back to: "…the line…"* - so the phone
+/// and the browser word it alike and neither cuts a quotation itself.
+#[allow(clippy::too_many_arguments)]
+pub fn task_set_op(
+    op_id: &str,
+    at_ms: f64,
+    task: &str,
+    title: &str,
+    due_ms: f64,
+    planned_ms: f64,
+    minutes: u32,
+    concept: &str,
+    note: &str,
+    line: &str,
+) -> Result<String, String> {
+    if task.trim().is_empty() {
+        return Err("a task needs an id".to_owned());
+    }
+    if minutes > MOST_MINUTES {
+        return Err(format!("{minutes} minutes is longer than a day; split it into tasks"));
+    }
+    let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
+    let source = match (note.trim().is_empty(), line.is_empty()) {
+        (true, true) => None,
+        (false, false) => {
+            Some(TaskSource::Note { note: NoteId::new(note), line: line.clone() })
+        }
+        _ => {
+            return Err("a task's source is a note and the line from it, or neither".to_owned())
+        }
+    };
+
+    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    let title = if title.is_empty() && !line.is_empty() { come_back_to(&line) } else { title };
+    if title.is_empty() {
+        return Err("a task needs words: what is it?".to_owned());
+    }
+    if title.chars().count() > LONGEST_TITLE {
+        return Err(format!(
+            "a task is a line, and this is {} characters; at most {LONGEST_TITLE}",
+            title.chars().count()
+        ));
+    }
+
+    encode_op(
+        op_id,
+        at_ms,
+        OpKind::TaskSet {
+            task: TaskId::new(task),
+            title,
+            due: instant(due_ms),
+            planned: instant(planned_ms),
+            minutes: (minutes > 0).then(|| u16::try_from(minutes).unwrap_or(u16::MAX)),
+            concept: (!concept.trim().is_empty()).then(|| ConceptId::new(concept.trim())),
+            source,
+        },
+    )
+}
+
+/// Builds the op marking a task done, or not done after all.
+pub fn task_done_op(op_id: &str, at_ms: f64, task: &str, done: bool) -> Result<String, String> {
+    if task.trim().is_empty() {
+        return Err("a task needs an id".to_owned());
+    }
+    encode_op(op_id, at_ms, OpKind::TaskDone { task: TaskId::new(task), done })
+}
+
+/// Builds the op taking a task off the list. Its history stays.
+pub fn task_dropped_op(op_id: &str, at_ms: f64, task: &str) -> Result<String, String> {
+    if task.trim().is_empty() {
+        return Err("a task needs an id".to_owned());
+    }
+    encode_op(op_id, at_ms, OpKind::TaskDropped { task: TaskId::new(task) })
+}
+
+/// Builds the op setting the words to listen for: the whole list, as a JSON
+/// array of strings, superseding the last. An empty array clears them.
+///
+/// **Refused, not trimmed, when the reader asked for more than the core
+/// keeps** - a word silently dropped is a word they think is being listened
+/// for. Blanks and repeats are tidied away, because nobody meant those.
+pub fn keywords_set_op(op_id: &str, at_ms: f64, words_json: &str) -> Result<String, String> {
+    let typed: Vec<String> =
+        serde_json::from_str(words_json).map_err(|e| format!("words: {e}"))?;
+    if let Some(long) = typed.iter().find(|word| word.trim().chars().count() > LONGEST_WORD) {
+        return Err(format!(
+            "{:?} is longer than {LONGEST_WORD} characters; a word to listen for is a word or a short phrase",
+            long.trim()
+        ));
+    }
+    let words = keywords::clean(&typed);
+    let wanted = typed.iter().filter(|word| !word.trim().is_empty()).count();
+    if words.len() == MOST_WORDS && wanted > MOST_WORDS {
+        return Err(format!(
+            "at most {MOST_WORDS} words; a longer list is a search, not a watch"
+        ));
+    }
+    encode_op(op_id, at_ms, OpKind::KeywordsSet { words })
+}
+
+/// Every task: what is open, soonest first, and the most recent done.
+pub fn tasks(session: &Session) -> Result<String, String> {
+    let tasks = session.tasks();
+    let dto = |task: &Task| task_dto(session, task);
+    encode(&TasksDto {
+        open: tasks.open().into_iter().map(dto).collect(),
+        done: tasks.done().into_iter().take(DONE_SHOWN).map(dto).collect(),
+    })
+}
+
+/// The rest of today, planned (ADR-0103).
+///
+/// `nights_json` is what `rested` takes, and `screen_minutes` is today's
+/// screen time - **both read and not kept**, and the screen time ignored by
+/// the core unless the reader allowed watching. A negative `screen_minutes`
+/// is none.
+pub fn day(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    nights_json: &str,
+    screen_minutes: i32,
+) -> Result<String, String> {
+    let nights = nights_from(nights_json)?;
+    let screen = u32::try_from(screen_minutes).ok();
+    let plan = session.day(at(now_ms), utc_offset_minutes, &nights, screen);
+    encode(&day_dto(&plan))
+}
+
+/// The words to listen for, as the reader wrote them.
+pub fn keywords(session: &Session) -> Result<String, String> {
+    encode(&session.shape().keywords())
+}
+
+/// The lines of `text` that hold the reader's words - a transcript, before or
+/// after it is kept. The text is read, never kept.
+pub fn keyword_hits(session: &Session, text: &str) -> Result<String, String> {
+    encode(&session.keyword_hits(text).iter().map(hit_dto).collect::<Vec<_>>())
+}
+
+/// The same, across every kept note, most recently edited first.
+pub fn keywords_in_notes(session: &Session) -> Result<String, String> {
+    let notes = session.notes();
+    encode(
+        &session
+            .keywords_in_notes()
+            .into_iter()
+            .map(|(note, hits)| NoteHitsDto {
+                title: notes.page(&note).and_then(|page| page.title.clone()),
+                note: note.as_str().to_owned(),
+                hits: hits.iter().map(hit_dto).collect(),
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+fn come_back_to(line: &str) -> String {
+    let quoted: String = if line.chars().count() > QUOTED {
+        let cut: String = line.chars().take(QUOTED).collect();
+        // At a word, so the quotation does not end mid-syllable.
+        let cut = cut.rsplit_once(' ').map_or(cut.as_str(), |(head, _)| head).to_owned();
+        format!("{}…", cut.trim_end_matches([',', ';', ':', '.', ' ']))
+    } else {
+        line.to_owned()
+    };
+    format!("Come back to: \u{201c}{quoted}\u{201d}")
+}
+
+fn instant(ms: f64) -> Option<Timestamp> {
+    (ms.is_finite() && ms >= 0.0).then(|| Timestamp::from_millis(ms as i64))
+}
+
+fn task_dto(session: &Session, task: &Task) -> TaskDto {
+    let (note, line, note_title) = match &task.source {
+        Some(TaskSource::Note { note, line }) => (
+            Some(note.as_str().to_owned()),
+            Some(line.clone()),
+            session.notes().page(note).and_then(|page| page.title.clone()),
+        ),
+        None => (None, None, None),
+    };
+    TaskDto {
+        task: task.task.as_str().to_owned(),
+        title: task.title.clone(),
+        due_ms: task.due.map(Timestamp::as_millis),
+        planned_ms: task.planned.map(Timestamp::as_millis),
+        minutes: task.minutes,
+        concept: task.concept.as_ref().map(id_of),
+        note,
+        note_title,
+        line,
+        done: task.done,
+        made_ms: task.made.as_millis(),
+    }
+}
+
+fn day_dto(plan: &Plan) -> DayDto {
+    DayDto {
+        said: plan.said.clone(),
+        quiet: plan.quiet,
+        minutes: plan.minutes,
+        blocks: plan
+            .blocks
+            .iter()
+            .map(|block| BlockDto {
+                kind: match block.kind {
+                    BlockKind::Rest => "rest",
+                    BlockKind::Task => "task",
+                    BlockKind::Review => "review",
+                    BlockKind::Learn => "learn",
+                    BlockKind::Break => "break",
+                },
+                starts_ms: block.starts.as_millis(),
+                minutes: block.minutes,
+                title: block.title.clone(),
+                why: block.why.clone(),
+                task: block.task.as_ref().map(|task| task.as_str().to_owned()),
+                concept: block.concept.as_ref().map(id_of),
+                chosen: block.chosen,
+            })
+            .collect(),
+        nudges: plan
+            .nudges
+            .iter()
+            .map(|nudge| NudgeDto {
+                at_ms: nudge.at.as_millis(),
+                title: nudge.title.clone(),
+                said: nudge.said.clone(),
+                task: nudge.task.as_ref().map(|task| task.as_str().to_owned()),
+            })
+            .collect(),
+    }
+}
+
+fn hit_dto(hit: &Hit) -> HitDto {
+    HitDto { line: hit.line, text: hit.text.clone(), words: hit.words.clone() }
+}
+
+/// Every task.
+#[derive(Serialize)]
+struct TasksDto {
+    /// Not done, soonest first.
+    open: Vec<TaskDto>,
+    /// Done, most recently written first, at most [`DONE_SHOWN`].
+    done: Vec<TaskDto>,
+}
+
+/// One task.
+#[derive(Serialize)]
+struct TaskDto {
+    task: String,
+    title: String,
+    /// When it must be done by, epoch milliseconds.
+    due_ms: Option<i64>,
+    /// When the reader means to do it.
+    planned_ms: Option<i64>,
+    /// Their estimate.
+    minutes: Option<u16>,
+    concept: Option<String>,
+    /// The note it came from, its title when it has one, and the line.
+    note: Option<String>,
+    note_title: Option<String>,
+    line: Option<String>,
+    done: bool,
+    /// When it was first written.
+    made_ms: i64,
+}
+
+/// The day.
+#[derive(Serialize)]
+struct DayDto {
+    /// One sentence for it, or null.
+    said: Option<String>,
+    /// Quiet hours now: nothing more tonight.
+    quiet: bool,
+    /// The minutes of study it was sized for.
+    minutes: u32,
+    /// In time order.
+    blocks: Vec<BlockDto>,
+    /// The instants worth a nudge, in time order.
+    nudges: Vec<NudgeDto>,
+}
+
+/// One block of it.
+#[derive(Serialize)]
+struct BlockDto {
+    /// One of `rest`, `task`, `review`, `learn`, `break`.
+    kind: &'static str,
+    starts_ms: i64,
+    minutes: u32,
+    title: String,
+    why: String,
+    task: Option<String>,
+    concept: Option<String>,
+    /// The reader chose this time.
+    chosen: bool,
+}
+
+/// One nudge.
+#[derive(Serialize)]
+struct NudgeDto {
+    at_ms: i64,
+    title: String,
+    said: String,
+    task: Option<String>,
+}
+
+/// One line holding the reader's words.
+#[derive(Serialize)]
+struct HitDto {
+    /// Which line, from zero, of the lines the core split the text into.
+    line: usize,
+    text: String,
+    /// Which of the words, in the reader's order.
+    words: Vec<String>,
+}
+
+/// One note's hits.
+#[derive(Serialize)]
+struct NoteHitsDto {
+    note: String,
+    title: Option<String>,
+    hits: Vec<HitDto>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use brain_core::op::PendingOp;
+    use serde_json::Value;
+
+    fn kind(json: &str) -> OpKind {
+        serde_json::from_str::<PendingOp>(json).expect("an op").kind
+    }
+
+    #[test]
+    fn a_line_to_come_back_to_is_titled_by_the_core() {
+        let long = "the lecturer said this ".repeat(10);
+        let op = task_set_op("o", 1.0, "t", "", -1.0, 5_000.0, 0, "", "note-1", &long)
+            .expect("built");
+        let OpKind::TaskSet { title, due, planned, minutes, source, .. } = kind(&op) else {
+            panic!("not a task")
+        };
+        assert!(title.starts_with("Come back to: \u{201c}the lecturer said"), "{title}");
+        assert!(title.ends_with("\u{2026}\u{201d}"), "{title}");
+        assert!(title.chars().count() <= LONGEST_TITLE);
+        assert_eq!(due, None, "negative is none");
+        assert_eq!(planned, Some(Timestamp::from_millis(5_000)));
+        assert_eq!(minutes, None, "zero is none");
+        assert!(matches!(source, Some(TaskSource::Note { .. })));
+    }
+
+    #[test]
+    fn a_task_with_no_words_or_half_a_source_is_refused() {
+        assert!(task_set_op("o", 1.0, "t", "  ", -1.0, -1.0, 0, "", "", "").is_err());
+        assert!(task_set_op("o", 1.0, "t", "Read", -1.0, -1.0, 0, "", "note-1", "").is_err());
+        assert!(task_set_op("o", 1.0, "t", "Read", -1.0, -1.0, 2_000, "", "", "").is_err());
+        assert!(task_set_op("o", 1.0, "", "Read", -1.0, -1.0, 0, "", "", "").is_err());
+        assert!(task_set_op("o", 1.0, "t", "Read", f64::NAN, -1.0, 30, "", "", "").is_ok());
+    }
+
+    #[test]
+    fn too_many_words_are_refused_and_blanks_are_tidied() {
+        let many: Vec<String> = (0..30).map(|i| format!("w{i}")).collect();
+        assert!(
+            keywords_set_op("o", 1.0, &serde_json::to_string(&many).expect("json")).is_err()
+        );
+        assert!(keywords_set_op("o", 1.0, &format!("[\"{}\"]", "x".repeat(41))).is_err());
+        let op = keywords_set_op("o", 1.0, r#"["exam", " ", "Exam", "due date"]"#).expect("ok");
+        let OpKind::KeywordsSet { words } = kind(&op) else { panic!("not keywords") };
+        assert_eq!(words, vec!["exam".to_owned(), "due date".to_owned()]);
+    }
+
+    #[test]
+    fn the_day_and_the_tasks_are_answered_from_the_log() {
+        let mut session = Session::new();
+        let op = task_set_op(
+            "op-1",
+            1_000.0,
+            "t1",
+            "Hand in the essay",
+            90_000_000.0,
+            -1.0,
+            30,
+            "",
+            "",
+            "",
+        )
+        .expect("built");
+        session.record(serde_json::from_str(&op).expect("pending")).expect("recorded");
+        let done = task_done_op("op-2", 2_000.0, "t1", true).expect("built");
+        session.record(serde_json::from_str(&done).expect("pending")).expect("recorded");
+
+        let listed: Value =
+            serde_json::from_str(&tasks(&session).expect("tasks")).expect("json");
+        assert_eq!(listed["open"].as_array().map(Vec::len), Some(0));
+        assert_eq!(listed["done"][0]["title"], "Hand in the essay");
+        assert!(listed.get("count").is_none(), "no tally of things done");
+
+        let plan: Value =
+            serde_json::from_str(&day(&session, 36_000_000.0, 0, "[]", -1).expect("day"))
+                .expect("json");
+        assert!(plan["blocks"].is_array() && plan["nudges"].is_array());
+        assert_eq!(plan["quiet"], false);
+    }
+}

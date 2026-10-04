@@ -28,7 +28,10 @@ import 'glance.dart';
 import 'launches.dart';
 import 'lending.dart';
 import 'link.dart';
+import 'nudges.dart';
 import 'party.dart';
+import 'rest.dart';
+import 'screen.dart';
 import 'territory.dart';
 import 'updates.dart';
 
@@ -238,7 +241,25 @@ class CoreView {
     this.yours = const <OwnConcept>[],
     this.scene = SceneView.empty,
     this.party = PartyView.none,
+    this.day = DayView.none,
+    this.tasks = TasksView.none,
+    this.keywords = const <String>[],
+    this.watching = false,
   });
+
+  /// The rest of today, planned by the core (ADR-0103). Defaulted to nothing
+  /// planned, so a screen can be tested or photographed without a core.
+  final DayView day;
+
+  /// What the reader means to do (ADR-0103).
+  final TasksView tasks;
+
+  /// The words to listen for (ADR-0104), as the reader wrote them.
+  final List<String> keywords;
+
+  /// Whether the reader allowed signals from outside the app — screen time —
+  /// to be used (`WatchingAllowed`, ADR-0015). False until they said yes.
+  final bool watching;
 
   /// What of the reader's own stands behind each concept - saves filed
   /// against it, notes that name it (ADR-0090). Absent concepts have nothing.
@@ -564,6 +585,18 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// Handles replaced after a caught panic, this run (ADR-0084).
   int _reopens = 0;
 
+  /// Last night and today's screen time, as the phone last reported them
+  /// (ADR-0103) — **held for the next question to the core and never
+  /// written anywhere**. Both are arguments, like the clock.
+  String _nights = '[]';
+  int? _screenMinutes;
+
+  /// Today's screen time, asked only with both consents (ADR-0103 §4).
+  final ScreenTime screen = ScreenTime();
+
+  /// The day's nudges, handed to the phone to set.
+  final Nudges nudges = Nudges();
+
   @override
   void initState() {
     super.initState();
@@ -605,6 +638,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // **Whenever 11x opens** is when a box goes out and the day is marked
     // (ADR-0096): coming back to the app is opening it.
     if (state == AppLifecycleState.resumed && !_safe) unawaited(_syncParty());
+
+    // The day is planned against how the reader is living it, so last night
+    // and today's screen time are asked again whenever the app comes back -
+    // which is also when a Usage access switch flipped in settings arrives.
+    if (state == AppLifecycleState.resumed) unawaited(sense());
 
     final LinkListener? link = _link;
     if (link == null) return;
@@ -858,6 +896,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
 
       _reread();
       if (!_safe) unawaited(listener.start());
+      unawaited(sense());
 
       // Ten seconds up and this launch was not the crash the counter guards
       // against. A timer rather than the first frame alone, because the
@@ -1118,6 +1157,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       yours: yours,
       scene: SceneView.parse(brain.scene(now)),
       party: PartyView.parse(brain.party()),
+      day: DayView.parse(brain.day(now, _nights, _screenMinutes)),
+      tasks: TasksView.parse(brain.tasks()),
+      keywords: parseKeywords(brain.keywords()),
+      watching: brain.mayWatch,
       // A roadmap only the catalogue knows is still named, shelved and
       // described — by the catalogue, until its own bundle arrives and wins.
       examNames: <String, String>{
@@ -1154,6 +1197,29 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // The home screen, last and unawaited: a widget that could not be told is
     // never a reason to slow down the screen the reader is looking at.
     unawaited(Glance.show(next));
+
+    // The day's nudges (ADR-0103), replaced whole when they change. Not on a
+    // safe start, which starts nothing a log could have asked for.
+    if (!_safe) unawaited(nudges.set(next.day.nudges));
+  }
+
+  /// Asks the phone for last night's sleep and today's screen time, and
+  /// replans when either changed (ADR-0103).
+  ///
+  /// **Screen time only with the grant in the log** — [Brain.mayWatch] first,
+  /// then the system's Usage access. Sleep only where the reader gave Health
+  /// Connect the permission; the platform answers no nights otherwise. Neither
+  /// is kept past the next question.
+  Future<void> sense() async {
+    final Brain? brain = _brain;
+    if (brain == null || _safe) return;
+    final String nights = Rest.encode(await Rest.read());
+    final int? minutes = brain.mayWatch ? await screen.today() : null;
+    if (!mounted) return;
+    if (nights == _nights && minutes == _screenMinutes) return;
+    _nights = nights;
+    _screenMinutes = minutes;
+    _reread();
   }
 
   /// Starts or stops each watcher to match what the log says is allowed.

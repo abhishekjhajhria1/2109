@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 13;
+const int expectedSchema = 14;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -434,6 +434,69 @@ typedef _LeftD =
 /// `(handle) -> bool` — a yes-or-no question about the reader.
 typedef _AskC = Bool Function(Pointer<Void>);
 typedef _AskD = bool Function(Pointer<Void>);
+
+/// `brain_task_set_op`: the whole task (ADR-0103). Optional numbers cross as
+/// C does them - a negative instant or zero minutes is none - and an optional
+/// string as a null pointer.
+typedef _TaskSetC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
+      Double,
+      Uint32,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _TaskSetD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
+      double,
+      int,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+
+/// `(handle, op_id, at_ms, task, done)`.
+typedef _TaskDoneC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Bool,
+    );
+typedef _TaskDoneD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      bool,
+    );
+
+/// `brain_day`: a clock, an offset, the nights and today's screen time - the
+/// last two read and never kept (ADR-0103).
+typedef _DayC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+      Int32,
+    );
+typedef _DayD =
+    Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>, int);
 
 /// Something the core refused to do, with the reason it gave.
 ///
@@ -1360,6 +1423,195 @@ class Brain {
     } finally {
       calloc.free(opId);
       calloc.free(cExam);
+    }
+  }
+
+  // ---- what the reader means to do, and the day (ADR-0103, ADR-0104) ----
+
+  /// Every task, as JSON: `{open, done}`, open soonest first. **No count of
+  /// done tasks is offered**, and none should be made from this list.
+  String tasks() => _plain('brain_tasks');
+
+  /// The rest of today, planned by the core.
+  ///
+  /// [nightsJson] is what [rested] takes and [screenMinutes] today's screen
+  /// time, or null. **Both are read and never kept** — handed in like the
+  /// clock — and the core ignores screen time unless the reader allowed
+  /// watching, whatever this side sends.
+  String day(DateTime now, String nightsJson, int? screenMinutes) {
+    final Pointer<Utf8> nights = nightsJson.toNativeUtf8();
+    try {
+      return _take(
+        'brain_day',
+        _lib.lookupFunction<_DayC, _DayD>('brain_day')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          nights,
+          screenMinutes ?? -1,
+        ),
+      );
+    } finally {
+      calloc.free(nights);
+    }
+  }
+
+  /// Writes a task, whole — a new one, or an edit superseding the last.
+  ///
+  /// [task] is null for a new one, and an id is minted here. An empty [title]
+  /// with a [line] from [note] is a line to come back to, and the core words
+  /// the title. Returns the task's id.
+  String setTask({
+    String? task,
+    String title = '',
+    DateTime? due,
+    DateTime? planned,
+    int? minutes,
+    String? concept,
+    String? note,
+    String? line,
+    required DateTime at,
+  }) {
+    final String id = task ?? 'task-${mintOpId()}';
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> cTask = id.toNativeUtf8();
+    final Pointer<Utf8> cTitle = title.toNativeUtf8();
+    final Pointer<Utf8> cConcept = concept == null
+        ? nullptr
+        : concept.toNativeUtf8();
+    final Pointer<Utf8> cNote = note == null ? nullptr : note.toNativeUtf8();
+    final Pointer<Utf8> cLine = line == null ? nullptr : line.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_task_set_op',
+          _lib.lookupFunction<_TaskSetC, _TaskSetD>('brain_task_set_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            cTask,
+            cTitle,
+            due?.millisecondsSinceEpoch.toDouble() ?? -1,
+            planned?.millisecondsSinceEpoch.toDouble() ?? -1,
+            minutes ?? 0,
+            cConcept,
+            cNote,
+            cLine,
+          ),
+        ),
+      );
+      return id;
+    } finally {
+      calloc.free(opId);
+      calloc.free(cTask);
+      calloc.free(cTitle);
+      if (cConcept != nullptr) calloc.free(cConcept);
+      if (cNote != nullptr) calloc.free(cNote);
+      if (cLine != nullptr) calloc.free(cLine);
+    }
+  }
+
+  /// Marks a task done, or not done after all.
+  void markTask(String task, bool done, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> cTask = task.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_task_done_op',
+          _lib.lookupFunction<_TaskDoneC, _TaskDoneD>('brain_task_done_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            cTask,
+            done,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(cTask);
+    }
+  }
+
+  /// Takes a task off the list. Its history stays in the log.
+  void dropTask(String task, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> cTask = task.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_task_dropped_op',
+          _lib.lookupFunction<_OpC, _OpD>('brain_task_dropped_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            cTask,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(cTask);
+    }
+  }
+
+  /// The words to listen for, as a JSON array (ADR-0104).
+  String keywords() => _plain('brain_keywords');
+
+  /// Sets the words to listen for: the whole list, superseding the last.
+  ///
+  /// Throws [BrainError] with a sentence to show when the list is longer than
+  /// the core keeps, rather than keeping some of it quietly.
+  void setKeywords(List<String> words, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> list = jsonEncode(words).toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_keywords_set_op',
+          _lib.lookupFunction<_OpC, _OpD>('brain_keywords_set_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            list,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(list);
+    }
+  }
+
+  /// The lines of [text] holding the reader's words. The text is not kept.
+  String keywordHits(String text) => _withText('brain_keyword_hits', text);
+
+  /// The same, across every kept note.
+  String keywordsInNotes() => _plain('brain_keywords_in_notes');
+
+  /// Whether the reader allowed signals from outside the app — screen time
+  /// (ADR-0015). False until they said yes. A system permission is not this.
+  bool get mayWatch =>
+      _lib.lookupFunction<_AskC, _AskD>('brain_may_watch')(_handle);
+
+  /// Records the reader allowing, or withdrawing, that.
+  void allowWatching(bool granted, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_watching_allowed_op',
+          _lib.lookupFunction<_GrantC, _GrantD>('brain_watching_allowed_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            granted,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
     }
   }
 

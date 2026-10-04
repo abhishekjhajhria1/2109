@@ -1,7 +1,7 @@
 # Feature ledger: everything the owner asked for, and where it stands
 
 Compiled on 26 Sep 2026 from **every message the owner has written in every
-session**, 28 Aug to 26 Sep 2026 (205 messages, automated review prompts
+session**, 28 Aug to 26 Sep 2026, and kept since (last: 4 Oct 2026) (205 messages, automated review prompts
 excluded), checked against the code, the ADRs and `WHAT-WE-ARE-BUILDING.md`
 Part 14. Update the status column in the same change that moves a row.
 
@@ -27,6 +27,7 @@ decision on record, with what was built instead).
 | Floating glass bottom navbar | 28 Aug | **Built** | Today · Path · Atlas · You |
 | Docs and guides so any developer or AI agent can pick it up | 28 Aug | **Built** | `AGENTS.md`, ADRs, runbooks, 11 skills, this ledger |
 | A short alphanumeric name and a logo | 30 Aug | **Built** | *11x*, the seal |
+| **A new name and logo** - Japanese, Sanskrit, Bagri or Marwari roots, numbers allowed, unclaimed, with a short free domain | 4 Oct | **Open - the owner's pick** | About 85 registry lookups on 4 Oct: every short Japanese `.com` is registered; with a number the `.com` opens up. Shortlist: **Dhi11** (धी, insight; `dhi11.com` and `dhi11.app` free, no brand found), Abhyas11 (`.com` and `.app` free), Smarana, Kizamu (`.app` only). Kokoroe and Medha are taken by learning products. The logo follows the name |
 | A launch / introduction website, minimal | 6 Sep | **Built** | `site/index.html` |
 
 ### Platforms
@@ -54,6 +55,7 @@ decision on record, with what was built instead).
 | Widgets, launcher shortcuts, a Quick Settings tile | 19 Sep | **Built, unproven** | Android widgets, shortcuts and tile packaged (ADR-0076, 0078); iOS widget sources only |
 | A Wispr-Flow-like voice tool, in-house | 29 Aug | **Partly** | *Say it* and *Record the room* exist, but **poor quality, no Hinglish/Hindi**; deferred by you on 26 Sep |
 | Automatic note-taking / call recording | 17 Sep | **Partly** | *Record the room* covers lectures; **call recording not built** (Android restricts it) |
+| Words to listen for in a transcript; pick a line, then when to be reminded of it | 29 Sep | **Built** | *Words to listen for* on You; the lines on a kept note and under a transcript; a line becomes *Come back to: "…"* at a time you pick (ADR-0104). Driven on the emulator through a typed note, 4 Oct; **not yet through a recorded room** |
 
 ### Studying
 
@@ -70,6 +72,7 @@ decision on record, with what was built instead).
 | Diagrams and flowcharts, daily-life examples, simple words, practice on the page | 27 Sep | **Built, unproven** | A concept page is a lesson: explanation, *In daily life*, a diagram laid out by the core (flow, cycle, tree, table), *Remember it*, *Test yourself* counted as reviews (ADR-0097). 545 of 1,005 concepts carry an example and hook, 230 a diagram; **the 460 older concepts have none yet**. In the camera; **not yet on a device** |
 | Studying what the reader adds: own topics and cards | 26 Sep | **Built** | ADR-0090 |
 | Keep readers disciplined on what they intend | 4 Sep | **Built** | Promises and what they came to, by weekday (ADR-0035); a *Roast* tone, opt-in |
+| To-dos and time management, decided by the core from screen time, sleep and everything else | 29 Sep | **Built** | Tasks (three ops), *Your day* on Today planned by the core around the routine, tasks, the queue, the exam, last night's sleep and today's screen time (with consent), nudges as alarms at the reader's own minutes, never 23:00-07:00 (ADR-0103). Driven on the emulator 4 Oct, a reboot included; **an alarm not yet seen firing**, not on a physical phone. The browser shows the day on its to-do page |
 | Habitica-style game elements | 30 Aug | **Declined** | Streaks, badges and rewards are refused on record; the honest forms are the promise ledger, the moon and the lanterns |
 
 ### Screens
@@ -90,6 +93,7 @@ decision on record, with what was built instead).
 | Today as scenery the core composes from what you do | 26 Sep | **Built** | Mountains, a forest of your concepts, mist, lanterns, the season (ADR-0094); the home-screen widget draws it too since ADR-0095, and the extension's popup since 29 Sep (a port of the phone's painter, photographed in a real Chrome) |
 | A rich landscape, in the manner of anime backgrounds | 26 Sep | **Built** | Painted in the hour's light on your own clock (dawn, golden hour, day, dusk, night), a cloud per five cards due that clears as you review, a lake holding the mountains, drifting clouds and falling petals on the phone (ADR-0095) |
 | A look for Japanese and Korean readers | 19 Sep | **Partly** | The seal and the season built; ink/paper effects proposed (ADR-0087); languages proposed (ADR-0086) |
+| Animation and experience that "flabbergast": everything polished, things visibly linked | 4 Oct | **Partly** | First pass, *polish everywhere* (the owner's pick), 4 Oct: rows answer on touch-down, sheets pulled from their body and thrown by velocity with a rubber band, the page receding behind a sheet, undo toasts, haptics on commits. Next by the owner's list: things that link visibly, a review that feels alive, arrival and the first day |
 
 ### People, devices and accounts
 
@@ -99,6 +103,7 @@ decision on record, with what was built instead).
 | Phone and browser working together on one network | 28 Aug / 15 Sep | **Built, unproven** | Pairing and sync (ADR-0069); never between two real machines |
 | Tasks sent to the browser from the phone | 15 Sep | **Built** | Both compute *what is waiting* from the same log (ADR-0068) |
 | **Share files between devices on one network** | 28 Aug | **Not built** | The link carries ops, not files |
+| **Every device of one reader - phone, tablet, laptop - sharing files LocalSend-style on one Wi-Fi, and photo/video backup to a device and folder the reader picks** | 4 Oct | **Not built - to build later, the owner's call** | Decided 4 Oct: when two devices meet on one network, **notify, then tap to sync** - nothing moves without the tap; send to **your own devices and the friends you allow**. Open, to decide when it is built: what runs on a laptop (a desktop 11x, LocalSend's open protocol, or both) and how backup reads photos on Android (Play allows the whole library only to photo apps - a companion backup app, the system picker, or asking Play) |
 | Move heavy work to a bigger machine on the network | 29 Aug | **Not built** | |
 | Accounts, and sync when devices are apart | 29 Aug | **Built, unproven** | The server has accounts and an op relay; **not deployed**. The Supabase project was deleted |
 | Rate limits: explore 300% more in week one; a pro tier | 4 Sep | **Built, unproven** | Written in `db/` (3 roadmaps, 9 in week one); **not live; no billing** |
@@ -140,7 +145,10 @@ from the host per path, crash containment, 1010 + 330 tests and 204 photographs.
 
 1. ~~Friends, guardian and groups~~ - built 26 Sep 2026 (ADR-0096); waiting on
    the owner to deploy the host.
-2. Share files between devices on one network.
+2. Share files between devices on one network - widened on 4 Oct 2026 to
+   every device of a reader (phone, tablet, laptop), LocalSend-style, with
+   photo/video backup to a chosen device and folder. To build later; see the
+   row in *People, devices and accounts*.
 3. ~~The third, in-between theme~~ - Dusk, 29 Sep 2026 (ADR-0098).
 4. ~~Choosing the map's style in the app~~ - it was there all along (*The sky*, in You).
 5. ~~Two-pane layouts for tablets and foldables~~ - ADR-0101, 29 Sep 2026.

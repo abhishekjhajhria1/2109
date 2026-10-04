@@ -1718,13 +1718,87 @@ impl Session {
     pub fn to_do(&self, now: Now, utc_offset_minutes: i16) -> crate::todo::ToDo {
         let due = self.due_now(now).len();
         let fading = self.forgetting(now);
+        let tasks = self.tasks().open();
         let owed = crate::todo::Owed {
             library: self.library(),
             due_cards: due,
             review_minutes: minutes_for_cards(due),
             fading: &fading,
+            tasks: &tasks,
         };
         crate::todo::to_do(&owed, now, utc_offset_minutes)
+    }
+
+    /// What the reader means to do (ADR-0103).
+    pub fn tasks(&self) -> &crate::projection::Tasks {
+        &self.projections.tasks
+    }
+
+    /// The rest of today, planned by the core (ADR-0103).
+    ///
+    /// Composed here because only here can the routine, the tasks, the queue,
+    /// what is slipping, the next concept and the exam be seen at once - the
+    /// rules themselves are all in [`crate::day`].
+    ///
+    /// `nights` and `screen_minutes` are **arguments and nothing else**, for
+    /// the reason `rested` gives: both are refetchable, and the log is
+    /// permanent, exported and synced. Screen time is the reader's to give:
+    /// without `WatchingAllowed` it is ignored here even if a surface sent it,
+    /// so a surface that forgot to ask cannot make the core use it (rule 4).
+    pub fn day(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        nights: &[crate::rest::Night],
+        screen_minutes: Option<u32>,
+    ) -> crate::day::Plan {
+        let companion = self.companion();
+        let agenda = self.agenda(now);
+        let open = self.tasks().open();
+        let lexicon = self.lexicon();
+        let known = crate::day::Known {
+            routine: companion.routine(),
+            tasks: &open,
+            due_cards: agenda.due.len(),
+            review_minutes: agenda.review_minutes,
+            slipping: self.forgetting(now).first().map(|(concept, _)| lexicon.title(concept)),
+            next: agenda
+                .next_to_learn
+                .first()
+                .map(|concept| (concept.clone(), lexicon.title(concept))),
+            days_to_exam: companion
+                .exam_date()
+                .map(|target| now.instant().days_until(target).floor() as i64),
+            tone: companion.tone(),
+        };
+        let signals = crate::day::Signals {
+            slept: crate::day::last_night(nights, now, utc_offset_minutes),
+            screen: screen_minutes.filter(|_| companion.may_watch()),
+        };
+        crate::day::plan(&known, signals, now, utc_offset_minutes)
+    }
+
+    /// The lines of `text` that hold the reader's words (ADR-0104) - a
+    /// transcript before or after it is kept.
+    pub fn keyword_hits(&self, text: &str) -> Vec<crate::keywords::Hit> {
+        crate::keywords::hits(text, self.shape().keywords())
+    }
+
+    /// The same search across every kept note, most recently edited first,
+    /// leaving out notes with no hit.
+    pub fn keywords_in_notes(&self) -> Vec<(crate::ids::NoteId, Vec<crate::keywords::Hit>)> {
+        let words = self.shape().keywords();
+        if words.is_empty() {
+            return Vec::new();
+        }
+        self.notes()
+            .pages()
+            .into_iter()
+            .filter_map(|page| {
+                let hits = crate::keywords::hits(&page.plain(), words);
+                (!hits.is_empty()).then(|| (page.note.clone(), hits))
+            })
+            .collect()
     }
 
     /// Every card due now: what is scheduled, then the fresh ones the deck offers.
@@ -4426,6 +4500,41 @@ mod tests {
             list.items.iter().any(|item| item.kind == crate::todo::ToDoKind::Waiting),
             "a save left since day one has waited a while"
         );
+    }
+
+    #[test]
+    fn screen_time_changes_the_day_only_once_the_reader_allowed_watching() {
+        // ADR-0103 section 4 and rule 4: a surface that forgot to ask, or a
+        // reader who withdrew, must not get a plan shaped by a signal they did
+        // not agree to - so the core drops it, whatever was sent.
+        let task = OpKind::TaskSet {
+            task: crate::ids::TaskId::new("t1"),
+            title: "Hand in the essay".to_owned(),
+            due: Some(Timestamp::from_millis(2 * DAY + 20 * 3_600_000)),
+            planned: None,
+            minutes: Some(30),
+            concept: None,
+            source: None,
+        };
+        let mut session = Fixture::new().on(1, task).session;
+        let at = Now::at(Timestamp::from_millis(2 * DAY + 10 * 3_600_000));
+        let rested = |kinds: &crate::day::Plan| {
+            kinds.blocks.iter().any(|block| block.kind == crate::day::BlockKind::Rest)
+        };
+
+        let unasked = session.day(at, 0, &[], Some(300));
+        assert!(!rested(&unasked), "five hours sent, never allowed: ignored");
+        assert_eq!(unasked, session.day(at, 0, &[], None), "as if nothing had been sent");
+
+        session
+            .record(pending(2, OpKind::WatchingAllowed { granted: true }))
+            .expect("recorded");
+        assert!(rested(&session.day(at, 0, &[], Some(300))), "allowed: a rest comes first");
+
+        session
+            .record(pending(3, OpKind::WatchingAllowed { granted: false }))
+            .expect("recorded");
+        assert!(!rested(&session.day(at, 0, &[], Some(300))), "withdrawn: ignored again");
     }
 
     #[test]

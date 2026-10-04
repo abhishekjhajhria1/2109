@@ -919,6 +919,7 @@ pub mod ai;
 pub mod link;
 pub mod party;
 pub mod sources;
+pub mod tasks;
 
 /// Everything a home screen needs, in one call.
 ///
@@ -3241,6 +3242,7 @@ pub fn today_composed_op(op_id: &str, at_ms: f64, bands: &str) -> Result<String,
             "waiting" => Band::Waiting,
             "next" => Band::Next,
             "curiosity" => Band::Curiosity,
+            "day" => Band::Day,
             other => return Err(format!("unknown band {other}")),
         };
         // Refused here rather than quietly de-duplicated, because a surface
@@ -3652,6 +3654,7 @@ fn name_of(band: Band) -> &'static str {
         Band::Waiting => "waiting",
         Band::Next => "next",
         Band::Curiosity => "curiosity",
+        Band::Day => "day",
     }
 }
 
@@ -4102,7 +4105,7 @@ struct ToDoDto {
 /// One row of it.
 #[derive(Serialize)]
 struct ToDoItemDto {
-    /// One of `fading`, `asked`, `review`, `waiting`.
+    /// One of `fading`, `asked`, `task`, `review`, `waiting`.
     kind: &'static str,
     /// The first line: a capture's title, or a count said as a sentence.
     title: String,
@@ -4110,13 +4113,16 @@ struct ToDoItemDto {
     said: String,
     /// The capture, for `asked` and `waiting`.
     capture: Option<String>,
+    /// The task, for `task` (ADR-0103).
+    task: Option<String>,
     /// Where that capture lives.
     url: Option<String>,
     /// The concept closest to gone, for `fading`.
     concept: Option<String>,
     /// Roughly how long, when known.
     minutes: Option<u32>,
-    /// Epoch milliseconds: the reminder for `asked`, the save for `waiting`.
+    /// Epoch milliseconds: the reminder for `asked`, the deadline or planned
+    /// time for `task`, the save for `waiting`.
     since: Option<i64>,
     /// How many things the row stands for.
     count: usize,
@@ -4430,12 +4436,14 @@ pub fn to_do(
                 kind: match item.kind {
                     ToDoKind::Fading => "fading",
                     ToDoKind::Asked => "asked",
+                    ToDoKind::Task => "task",
                     ToDoKind::Review => "review",
                     ToDoKind::Waiting => "waiting",
                 },
                 title: item.title.clone(),
                 said: item.said.clone(),
                 capture: item.capture.as_ref().map(|id| id.as_str().to_owned()),
+                task: item.task.as_ref().map(|id| id.as_str().to_owned()),
                 url: item
                     .capture
                     .as_ref()
@@ -4463,15 +4471,7 @@ pub fn rested(
     nights_json: &str,
     utc_offset_minutes: i16,
 ) -> Result<String, String> {
-    let nights: Vec<NightIn> = serde_json::from_str(nights_json)
-        .map_err(|error| format!("these are not nights: {error}"))?;
-    let nights: Vec<Night> = nights
-        .into_iter()
-        .map(|night| Night {
-            woke: Timestamp::from_millis(night.woke_ms as i64),
-            minutes: night.minutes,
-        })
-        .collect();
+    let nights = nights_from(nights_json)?;
 
     let Some(found) = session.rested(&nights, utc_offset_minutes) else {
         return encode(&Option::<RestedDto>::None);
@@ -4508,6 +4508,21 @@ pub fn rested(
         full_recall: found.full_rate(),
         said,
     }))
+}
+
+/// Nights as a surface sends them, `[{"woke_ms": ..., "minutes": ...}]`.
+/// One reading for every endpoint that takes them, so `rested` and `day`
+/// cannot disagree about what a night is.
+pub(crate) fn nights_from(nights_json: &str) -> Result<Vec<Night>, String> {
+    let nights: Vec<NightIn> = serde_json::from_str(nights_json)
+        .map_err(|error| format!("these are not nights: {error}"))?;
+    Ok(nights
+        .into_iter()
+        .map(|night| Night {
+            woke: Timestamp::from_millis(night.woke_ms as i64),
+            minutes: night.minutes,
+        })
+        .collect())
 }
 
 /// One night, as a surface sends it.

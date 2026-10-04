@@ -473,6 +473,7 @@ class CompositionView {
       'noticed',
       'missing',
       'fading',
+      'day',
       'asked',
       'waiting',
       'next',
@@ -1382,6 +1383,7 @@ class ToDoRow {
     required this.said,
     required this.count,
     this.capture,
+    this.task,
     this.url,
     this.concept,
     this.minutes,
@@ -1394,13 +1396,14 @@ class ToDoRow {
     said: _str(row, 'said'),
     count: _int(row, 'count'),
     capture: row['capture'] as String?,
+    task: row['task'] as String?,
     url: row['url'] as String?,
     concept: row['concept'] as String?,
     minutes: (row['minutes'] as num?)?.toInt(),
     since: _instant(row['since']),
   );
 
-  /// `fading`, `asked`, `review` or `waiting`.
+  /// `fading`, `asked`, `task`, `review` or `waiting`.
   final String kind;
 
   /// The first line, already worded.
@@ -1424,8 +1427,12 @@ class ToDoRow {
   /// Roughly how long, when known.
   final int? minutes;
 
-  /// The reminder for `asked`, the save for `waiting`.
+  /// The reminder for `asked`, the deadline or planned time for `task`, the
+  /// save for `waiting`.
   final DateTime? since;
+
+  /// The task, for `task` (ADR-0103).
+  final String? task;
 }
 
 /// Everything saved, by where it sits in the queue.
@@ -2664,3 +2671,274 @@ class SceneWork {
 
   bool get isEmpty => answered == 0 && written == 0 && saved == 0;
 }
+
+// ---- the day, the tasks and the words (ADR-0103, ADR-0104) ----
+
+/// The rest of today, as the core planned it.
+///
+/// **Every sentence and every time on it is the core's.** A screen draws the
+/// blocks in the order sent and formats the instants; it never moves a block,
+/// sizes one, or decides that a rest belongs somewhere.
+class DayView {
+  const DayView({
+    required this.said,
+    required this.quiet,
+    required this.minutes,
+    required this.blocks,
+    required this.nudges,
+  });
+
+  /// Nothing planned and nothing to say — what a screen draws before the
+  /// first reply, and in every test that does not set one.
+  static const DayView none = DayView(
+    said: null,
+    quiet: false,
+    minutes: 0,
+    blocks: <DayBlock>[],
+    nudges: <Nudge>[],
+  );
+
+  factory DayView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return DayView(
+      said: _maybe(m, 'said'),
+      quiet: m['quiet'] == true,
+      minutes: _int(m, 'minutes'),
+      blocks: <DayBlock>[
+        for (final Object? row in (m['blocks'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>) DayBlock.from(row),
+      ],
+      nudges: <Nudge>[
+        for (final Object? row in (m['nudges'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>) Nudge.from(row),
+      ],
+    );
+  }
+
+  /// One sentence for the day, or null.
+  final String? said;
+
+  /// Quiet hours now: nothing more is planned tonight.
+  final bool quiet;
+
+  /// The minutes of study the day was sized for.
+  final int minutes;
+
+  /// In time order.
+  final List<DayBlock> blocks;
+
+  /// The instants the reader asked to hear from the app today.
+  final List<Nudge> nudges;
+
+  /// Whether there is anything for a band to draw.
+  bool get isEmpty => blocks.isEmpty && said == null;
+}
+
+/// One block of the day.
+class DayBlock {
+  const DayBlock({
+    required this.kind,
+    required this.starts,
+    required this.minutes,
+    required this.title,
+    required this.why,
+    required this.chosen,
+    this.task,
+    this.concept,
+  });
+
+  factory DayBlock.from(Map<String, dynamic> m) => DayBlock(
+    kind: _str(m, 'kind'),
+    starts:
+        _instant(m['starts_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    minutes: _int(m, 'minutes'),
+    title: _str(m, 'title'),
+    why: _str(m, 'why'),
+    chosen: m['chosen'] == true,
+    task: m['task'] as String?,
+    concept: m['concept'] as String?,
+  );
+
+  /// `rest`, `task`, `review`, `learn` or `break`.
+  final String kind;
+
+  /// When it starts.
+  final DateTime starts;
+
+  /// How long it is.
+  final int minutes;
+
+  /// Its first line, already worded.
+  final String title;
+
+  /// Why it is here and why now, already worded.
+  final String why;
+
+  /// Whether the reader chose this time.
+  final bool chosen;
+
+  /// The task, for `task`.
+  final String? task;
+
+  /// The concept, for `learn` and a task about one.
+  final String? concept;
+}
+
+/// An instant worth a notification, with its two lines.
+class Nudge {
+  const Nudge({
+    required this.at,
+    required this.title,
+    required this.said,
+    this.task,
+  });
+
+  factory Nudge.from(Map<String, dynamic> m) => Nudge(
+    at: _instant(m['at_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    title: _str(m, 'title'),
+    said: _str(m, 'said'),
+    task: m['task'] as String?,
+  );
+
+  final DateTime at;
+  final String title;
+  final String said;
+  final String? task;
+}
+
+/// Every task: what is open, and the few most recently done.
+class TasksView {
+  const TasksView({required this.open, required this.done});
+
+  static const TasksView none = TasksView(
+    open: <TaskRow>[],
+    done: <TaskRow>[],
+  );
+
+  factory TasksView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    List<TaskRow> rows(String key) => <TaskRow>[
+      for (final Object? row in (m[key] as List?) ?? const <Object?>[])
+        if (row is Map<String, dynamic>) TaskRow.from(row),
+    ];
+    return TasksView(open: rows('open'), done: rows('done'));
+  }
+
+  /// Not done, soonest first.
+  final List<TaskRow> open;
+
+  /// Done, most recent first. **Never counted on a screen** — a tally of
+  /// things done is a score (ADR-0103 section 5).
+  final List<TaskRow> done;
+
+  /// One task, open or done.
+  TaskRow? find(String task) {
+    for (final TaskRow row in <TaskRow>[...open, ...done]) {
+      if (row.task == task) return row;
+    }
+    return null;
+  }
+}
+
+/// One task.
+class TaskRow {
+  const TaskRow({
+    required this.task,
+    required this.title,
+    required this.done,
+    this.due,
+    this.planned,
+    this.minutes,
+    this.concept,
+    this.note,
+    this.noteTitle,
+    this.line,
+  });
+
+  factory TaskRow.from(Map<String, dynamic> m) => TaskRow(
+    task: _str(m, 'task'),
+    title: _str(m, 'title'),
+    done: m['done'] == true,
+    due: _instant(m['due_ms']),
+    planned: _instant(m['planned_ms']),
+    minutes: (m['minutes'] as num?)?.toInt(),
+    concept: m['concept'] as String?,
+    note: m['note'] as String?,
+    noteTitle: _maybe(m, 'note_title'),
+    line: m['line'] as String?,
+  );
+
+  final String task;
+  final String title;
+  final bool done;
+
+  /// When it must be done by.
+  final DateTime? due;
+
+  /// When the reader means to do it.
+  final DateTime? planned;
+
+  /// Their estimate.
+  final int? minutes;
+
+  final String? concept;
+
+  /// The note it came from, that note's title, and the line.
+  final String? note;
+  final String? noteTitle;
+  final String? line;
+}
+
+/// One line holding the reader's words.
+class KeywordHit {
+  const KeywordHit({
+    required this.line,
+    required this.text,
+    required this.words,
+  });
+
+  factory KeywordHit.from(Map<String, dynamic> m) => KeywordHit(
+    line: _int(m, 'line'),
+    text: _str(m, 'text'),
+    words: _strings(m, 'words'),
+  );
+
+  static List<KeywordHit> parseAll(String json) => <KeywordHit>[
+    for (final Map<String, dynamic> row in _rows(json)) KeywordHit.from(row),
+  ];
+
+  /// Which line, from zero, of the lines the core split the text into.
+  final int line;
+
+  final String text;
+
+  /// Which of the reader's words it holds, in their order.
+  final List<String> words;
+}
+
+/// One kept note, and the lines in it holding the reader's words.
+class NoteHits {
+  const NoteHits({required this.note, required this.hits, this.title});
+
+  static List<NoteHits> parseAll(String json) => <NoteHits>[
+    for (final Map<String, dynamic> row in _rows(json))
+      NoteHits(
+        note: _str(row, 'note'),
+        title: _maybe(row, 'title'),
+        hits: <KeywordHit>[
+          for (final Object? hit in (row['hits'] as List?) ?? const <Object?>[])
+            if (hit is Map<String, dynamic>) KeywordHit.from(hit),
+        ],
+      ),
+  ];
+
+  final String note;
+  final String? title;
+  final List<KeywordHit> hits;
+}
+
+/// The words to listen for, as the core keeps them.
+List<String> parseKeywords(String json) => <String>[
+  for (final Object? word in (jsonDecode(json) as List?) ?? const <Object?>[])
+    if (word is String) word,
+];

@@ -21,6 +21,7 @@
 use crate::fsrs::Grade;
 use crate::ids::{
     BlockId, CaptureId, CardId, ConceptId, ExamId, HighlightId, NoteId, OpId, PartnerId, Seq,
+    TaskId,
 };
 use crate::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -559,6 +560,52 @@ pub enum OpKind {
         granted: bool,
     },
 
+    // ---- What the reader means to do (ADR-0103) ----
+    /// A task, whole: set when it is written and again whenever it changes.
+    ///
+    /// **Supersedes the last `TaskSet` for the same id**, as
+    /// [`OpKind::RoutineSet`] supersedes a routine - an edited task is one
+    /// op, and two devices editing it are the last op in the log, with nothing
+    /// to merge. Being done is separate ([`OpKind::TaskDone`]), so marking a
+    /// task done on one device and renaming it on another cannot undo either.
+    TaskSet {
+        /// Which task.
+        task: TaskId,
+        /// What it is, as the reader wrote it.
+        title: String,
+        /// When it must be done by, if it must.
+        due: Option<Timestamp>,
+        /// When the reader means to do it, if they said.
+        planned: Option<Timestamp>,
+        /// Their estimate of how long it takes, in minutes.
+        minutes: Option<u16>,
+        /// A concept it is about, when it is about the syllabus.
+        concept: Option<ConceptId>,
+        /// What it came from, when it came from something (ADR-0104).
+        source: Option<TaskSource>,
+    },
+    /// A task was done, or turned out not to be.
+    TaskDone {
+        /// Which task.
+        task: TaskId,
+        /// Done, or not done after all.
+        done: bool,
+    },
+    /// A task was taken off the list. A retraction: its history stays.
+    TaskDropped {
+        /// Which task.
+        task: TaskId,
+    },
+
+    // ---- Words to listen for (ADR-0104) ----
+    /// The words and short phrases the reader wants found in what they
+    /// record and keep. The whole list, superseding the last; absence is no
+    /// words.
+    KeywordsSet {
+        /// The words, as the reader wrote them.
+        words: Vec<String>,
+    },
+
     // ---- Where the reader says they drift (ADR-0099) ----
     /// The reader allowed, changed or withdrew the browser noticing time spent
     /// on the places they named as where they drift.
@@ -705,6 +752,13 @@ impl OpKind {
             // And so is this: where the reader says they drift, and that the
             // browser may tell them.
             | OpKind::DriftingAllowed { .. }
+            // What the reader means to do, and the words they want found:
+            // both are the reader saying how their time and their attention
+            // should be treated.
+            | OpKind::TaskSet { .. }
+            | OpKind::TaskDone { .. }
+            | OpKind::TaskDropped { .. }
+            | OpKind::KeywordsSet { .. }
             | OpKind::TodayComposed { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
@@ -744,7 +798,10 @@ impl OpKind {
             OpKind::CaptureSaved { .. }
             | OpKind::NoteCreated { .. }
             | OpKind::CardCreated { .. }
-            | OpKind::ConceptDeclared { .. } => 0,
+            | OpKind::ConceptDeclared { .. }
+            // Written in the same gesture as its first "done" when a reader
+            // adds a thing they have already finished.
+            | OpKind::TaskSet { .. } => 0,
 
             // A highlight is created, but always inside a capture, so it ranks
             // with what acts on one. Adding and removing the same highlight in
@@ -773,6 +830,9 @@ impl OpKind {
             | OpKind::CatchingAllowed { .. }
             | OpKind::ConnectorAllowed { .. }
             | OpKind::DriftingAllowed { .. }
+            | OpKind::TaskDone { .. }
+            | OpKind::TaskDropped { .. }
+            | OpKind::KeywordsSet { .. }
             | OpKind::TodayComposed { .. }
             | OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
@@ -805,8 +865,24 @@ impl OpKind {
                 | OpKind::ExamDropped { .. }
                 | OpKind::FeatureDismissed { .. }
                 | OpKind::PartnerReleased { .. }
+                | OpKind::TaskDropped { .. }
         )
     }
+}
+
+/// What a task came from (ADR-0104).
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "from")]
+pub enum TaskSource {
+    /// A line of a note - a lecture transcript, usually - that the reader
+    /// wants to come back to. The line is carried, not only pointed at, so
+    /// the task still says what it was about after the note is edited.
+    Note {
+        /// The note.
+        note: NoteId,
+        /// The line, as it was when the task was made.
+        line: String,
+    },
 }
 
 /// Where a reader's own concepts live (ADR-0090).
@@ -1048,6 +1124,9 @@ pub enum Band {
     Missing,
     /// What is about to be lost, when there is a date to lose it by.
     Fading,
+    /// The rest of today as the core planned it: when, how long, what, and
+    /// why (ADR-0103).
+    Day,
     /// What is waiting on the reader: a capture that asked to come back.
     Asked,
     /// The inbox, and how long it would take.

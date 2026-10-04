@@ -52,6 +52,7 @@ const Map<String, (String, String)> _said = <String, (String, String)>{
     'The foundations under something you keep missing',
   ),
   'fading': ('What is fading', 'What you would lose first, with a date to lose it by'),
+  'day': ('Your day', 'The rest of today, planned around how you live it'),
   'asked': ('Asked for later', 'Things you said to bring back'),
   'waiting': ('Waiting to be read', 'What you saved and have not opened'),
   'next': ('What is next', 'The concepts your path opens onto'),

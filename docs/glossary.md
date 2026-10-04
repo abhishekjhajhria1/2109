@@ -230,6 +230,43 @@ When the user said they mean to work: days, hour, minutes. It is the whole of
 the Companion's right to speak first — with no Routine it waits to be opened.
 Not a schedule the app enforces; a window in which it is welcome.
 
+**Task**
+Something the reader means to do, outside the syllabus or inside it: a title,
+and optionally when it is **due** (a deadline), when it is **planned** (when
+they mean to do it), an estimate in minutes, a concept, and a **source** — a
+line of a note it came from. Three ops: `TaskSet` (the whole task,
+superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
+card is asked, a capture is read, a task is done. Done is never counted
+anywhere (I-80). See ADR-0103.
+
+**Day** (the day plan)
+The rest of today as the core plans it on request — `day::plan`, a Query, never
+stored. Built from the routine, open tasks, the queue, what is slipping, the
+next concept and the exam, and **as arguments only** last night's sleep and
+today's screen time. It answers **blocks** and **nudges**. Not the companion's
+`plan` (that is "what to do with the next twenty minutes"); the day is *when*,
+for the whole day. See ADR-0103.
+
+**Block**
+One stretch of the day: `rest`, `task`, `review`, `learn` or `break`, with a
+start, a length, a title and a reason in the reader's tone. A block the reader
+chose the time of is **chosen**, and everything else flows around it.
+
+**Nudge**
+An instant the reader asked to hear from the app today: the start of their
+routine's study on a routine day, or a time they chose for a task. Never in
+**quiet hours** (23:00–07:00 local, from 22:30 after a short night), and
+nobody is nudged who never said when (I-78). The phone sets one alarm per
+nudge and chooses nothing.
+
+**Words to listen for** (keywords)
+Words or short phrases the reader wants found in what they record and keep —
+`KeywordsSet`, the whole list, at most 24. Matched as **whole words**, ignoring
+case and Latin accents: *exam* never finds *example*. A **hit** is one line
+holding at least one of them; a transcript with no line breaks is split into
+sentences so a hit is something a person can read. A hit becomes a task — *Come
+back to: "…"* — planned at a time the reader picks. See ADR-0104.
+
 **Archetype**
 The shape of how somebody studies: `Magpie`, `Crammer`, `Steady`, `Deliberate`.
 **Derived, never stored** — there is no op for it, because it is not a fact

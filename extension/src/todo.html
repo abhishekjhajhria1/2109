@@ -17,6 +17,14 @@
 
       <ul id="rows" class="fading-rows" aria-live="polite"></ul>
 
+      <!-- The rest of today, as the core planned it (ADR-0103). Absent when
+           there is no plan, which is most evenings after the work is done. -->
+      <section id="day" class="todo-day" hidden>
+        <h2 class="todo-day-head">Your day</h2>
+        <p id="day-said" class="fading-sub"></p>
+        <ul id="day-rows" class="fading-rows"></ul>
+      </section>
+
       <p id="empty" class="fading-empty" hidden>
         Nothing is slipping, nothing is due, and nothing you asked to come back
         to is waiting. Close this and go and do something else.

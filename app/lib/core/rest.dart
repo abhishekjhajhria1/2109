@@ -156,9 +156,16 @@ class Rest extends ChangeNotifier {
   }
 
   /// Every night in the window the platform looks at. Empty when not allowed.
-  Future<List<Night>> nights() async {
+  Future<List<Night>> nights() => read(_channel);
+
+  /// The same, without registering anything on the channel — for the one
+  /// caller that wants last night for the day plan (ADR-0103) and must not take
+  /// the permission answer away from a [Rest] a screen is holding.
+  static Future<List<Night>> read([
+    MethodChannel channel = const MethodChannel('constellation/rest'),
+  ]) async {
     try {
-      final List<Object?>? rows = await _channel.invokeListMethod<Object?>(
+      final List<Object?>? rows = await channel.invokeListMethod<Object?>(
         'nights',
       );
       return <Night>[

@@ -5,15 +5,17 @@
 //! somebody has when they sit down, or when the phone has just handed the
 //! browser everything it knew: *what is on me today?*
 //!
-//! Four kinds of thing, in the order Today already argues for: what is being
-//! lost, then what was asked for, then what is due, then what has waited.
+//! Five kinds of thing, in the order Today already argues for: what is being
+//! lost, then what was asked for, then what the reader said they would do
+//! (ADR-0103), then what is due, then what has waited.
 //!
 //! A Query, not a projection. It needs the clock and the reader's offset to know
 //! where today ends, and neither may reach `apply` (I-4).
 
-use crate::ids::{CaptureId, ConceptId};
+use crate::ids::{CaptureId, ConceptId, TaskId};
 use crate::op::TriageState;
 use crate::projection::library::{Item, Library};
+use crate::projection::tasks::Task;
 use crate::time::{Now, Timestamp};
 
 const DAY_MS: i64 = 86_400_000;
@@ -42,6 +44,11 @@ pub enum ToDoKind {
     Fading,
     /// Something the reader asked to come back to, later today or already past.
     Asked,
+    /// Something the reader means to do, due or planned today or already past
+    /// (ADR-0103). After what they asked to come back to, because a reminder
+    /// on a saved thing is the older promise, and before the cards, because a
+    /// card left waits a day and a deadline does not.
+    Task,
     /// Cards due for review.
     Review,
     /// A save left in the inbox for a week or more, with no date on it.
@@ -59,12 +66,15 @@ pub struct ToDoItem {
     pub said: String,
     /// The capture it is about, for `Asked` and `Waiting`.
     pub capture: Option<CaptureId>,
+    /// The task it is, for `Task`.
+    pub task: Option<TaskId>,
     /// The concept closest to gone, for `Fading`.
     pub concept: Option<ConceptId>,
     /// Roughly how long, when that is known.
     pub minutes: Option<u32>,
-    /// The instant it hangs on: the reminder for `Asked`, the save for
-    /// `Waiting`. A surface formats it; the core holds no locale.
+    /// The instant it hangs on: the reminder for `Asked`, the deadline or the
+    /// planned time for `Task`, the save for `Waiting`. A surface formats it;
+    /// the core holds no locale.
     pub since: Option<Timestamp>,
     /// How many things this row stands for: cards, concepts, or one capture.
     pub count: usize,
@@ -111,6 +121,10 @@ impl ToDo {
                 "things you asked to come back to",
             ));
         }
+        let tasks = count(ToDoKind::Task);
+        if tasks > 0 {
+            parts.push(several(tasks, "thing to do", "things to do"));
+        }
         let due = count(ToDoKind::Review);
         if due > 0 {
             parts.push(several(due, "card due", "cards due"));
@@ -144,6 +158,8 @@ pub struct Owed<'a> {
     pub review_minutes: u32,
     /// Slipping concepts, closest to gone first.
     pub fading: &'a [(ConceptId, f64)],
+    /// Tasks not yet done, in [`crate::projection::Tasks::open`]'s order.
+    pub tasks: &'a [&'a Task],
 }
 
 /// Builds the list.
@@ -167,6 +183,7 @@ pub fn to_do(owed: &Owed<'_>, now: Now, utc_offset_minutes: i16) -> ToDo {
             },
             said: "Reviewing is what stops it".to_owned(),
             capture: None,
+            task: None,
             concept: Some(worst.clone()),
             minutes: None,
             since: None,
@@ -202,6 +219,49 @@ pub fn to_do(owed: &Owed<'_>, now: Now, utc_offset_minutes: i16) -> ToDo {
         items.push(about(item, ToDoKind::Asked, said, at));
     }
 
+    // A task is on today's list when the day it is due, or the day the
+    // reader meant to do it, is today or already gone. Whichever comes first
+    // is the instant it hangs on: a deadline on Friday planned for tonight is
+    // tonight's.
+    let mut doing: Vec<(&Task, Timestamp)> = owed
+        .tasks
+        .iter()
+        .filter_map(|task| {
+            let first = match (task.due, task.planned) {
+                (Some(due), Some(planned)) => Some(due.min(planned)),
+                (due, planned) => due.or(planned),
+            }?;
+            (first.as_millis() < tomorrow_starts).then_some((*task, first))
+        })
+        .collect();
+    doing.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.task.cmp(&b.0.task)));
+
+    for (task, at) in doing {
+        let days_ago = today - local_day(at.as_millis());
+        let later = days_ago <= 0 && at.as_millis() > now_ms;
+        let said = match (task.planned == Some(at), days_ago) {
+            (true, _) if later => "Later today, as you planned".to_owned(),
+            (true, d) if d <= 0 => "You meant to do this today".to_owned(),
+            (true, 1) => "You meant to do this yesterday".to_owned(),
+            (true, d) => format!("You meant to do this {d} days ago"),
+            (false, _) if later => "Due today".to_owned(),
+            (false, d) if d <= 0 => "Was due earlier today".to_owned(),
+            (false, 1) => "Was due yesterday".to_owned(),
+            (false, d) => format!("Was due {d} days ago"),
+        };
+        items.push(ToDoItem {
+            kind: ToDoKind::Task,
+            title: task.title.clone(),
+            said,
+            capture: None,
+            task: Some(task.task.clone()),
+            concept: task.concept.clone(),
+            minutes: task.minutes.map(u32::from),
+            since: Some(at),
+            count: 1,
+        });
+    }
+
     if owed.due_cards > 0 {
         let n = owed.due_cards;
         items.push(ToDoItem {
@@ -217,6 +277,7 @@ pub fn to_do(owed: &Owed<'_>, now: Now, utc_offset_minutes: i16) -> ToDo {
                 format!("About {} minutes", owed.review_minutes)
             },
             capture: None,
+            task: None,
             concept: None,
             minutes: Some(owed.review_minutes),
             since: None,
@@ -252,6 +313,7 @@ fn about(item: &Item, kind: ToDoKind, said: String, since: Timestamp) -> ToDoIte
         title: if item.title.is_empty() { item.url.clone() } else { item.title.clone() },
         said,
         capture: Some(item.capture.clone()),
+        task: None,
         concept: None,
         minutes: item.minutes(),
         since: Some(since),
@@ -337,7 +399,7 @@ mod tests {
     }
 
     fn list(library: &Library, now_ms: i64) -> ToDo {
-        let owed = Owed { library, due_cards: 0, review_minutes: 0, fading: &[] };
+        let owed = Owed { library, due_cards: 0, review_minutes: 0, fading: &[], tasks: &[] };
         to_do(&owed, Now::at(Timestamp::from_millis(now_ms)), IST)
     }
 
@@ -468,8 +530,13 @@ mod tests {
             local(20, 9, 0),
         );
         let fading = [(ConceptId::new("ratio"), 0.6), (ConceptId::new("speed"), 0.7)];
-        let owed =
-            Owed { library: &shelf.library, due_cards: 14, review_minutes: 7, fading: &fading };
+        let owed = Owed {
+            library: &shelf.library,
+            due_cards: 14,
+            review_minutes: 7,
+            fading: &fading,
+            tasks: &[],
+        };
 
         let found = to_do(&owed, Now::at(Timestamp::from_millis(local(20, 10, 0))), IST);
 
@@ -499,5 +566,88 @@ mod tests {
                  14 cards due and one save waiting over a week."
             )
         );
+    }
+
+    fn task(id: &str, due: Option<i64>, planned: Option<i64>, made: i64) -> Task {
+        Task {
+            task: TaskId::new(id),
+            title: format!("Task {id}"),
+            due: due.map(Timestamp::from_millis),
+            planned: planned.map(Timestamp::from_millis),
+            minutes: Some(20),
+            concept: None,
+            source: None,
+            done: false,
+            made: Timestamp::from_millis(made),
+        }
+    }
+
+    #[test]
+    fn a_task_due_or_planned_today_is_on_the_list_and_one_next_week_is_not() {
+        let library = Library::default();
+        let tonight = task("tonight", None, Some(local(20, 20, 0)), local(19, 9, 0));
+        let overdue = task("overdue", Some(local(18, 17, 0)), None, local(10, 9, 0));
+        let friday =
+            task("friday", Some(local(24, 17, 0)), Some(local(20, 18, 0)), local(19, 9, 0));
+        let next_week = task("next-week", Some(local(27, 17, 0)), None, local(19, 9, 0));
+        let undated = task("undated", None, None, local(19, 9, 0));
+        let open = [&overdue, &friday, &next_week, &tonight, &undated];
+        let owed = Owed {
+            library: &library,
+            due_cards: 0,
+            review_minutes: 0,
+            fading: &[],
+            tasks: &open,
+        };
+
+        let found = to_do(&owed, Now::at(Timestamp::from_millis(local(20, 10, 0))), IST);
+
+        let tasks: Vec<&str> = found
+            .items
+            .iter()
+            .filter_map(|item| item.task.as_ref().map(TaskId::as_str))
+            .collect();
+        assert_eq!(tasks, vec!["overdue", "friday", "tonight"], "soonest instant first");
+        let said: Vec<&str> = found.items.iter().map(|item| item.said.as_str()).collect();
+        assert_eq!(
+            said,
+            vec![
+                "Was due 2 days ago",
+                "Later today, as you planned",
+                "Later today, as you planned"
+            ]
+        );
+        assert_eq!(
+            found.items[1].since,
+            Some(Timestamp::from_millis(local(20, 18, 0))),
+            "a deadline on Friday planned for tonight hangs on tonight"
+        );
+        assert!(found.items.iter().all(|item| item.kind == ToDoKind::Task));
+        assert_eq!(found.said().as_deref(), Some("Today: 3 things to do."));
+    }
+
+    #[test]
+    fn tasks_sit_after_what_was_asked_for_and_before_the_cards() {
+        let shelf = Shelf::default().saved(1, local(20, 8, 0)).remind(
+            1,
+            local(20, 8, 1),
+            local(20, 9, 0),
+        );
+        let due = task("due", Some(local(20, 17, 0)), None, local(19, 9, 0));
+        let open = [&due];
+        let owed = Owed {
+            library: &shelf.library,
+            due_cards: 3,
+            review_minutes: 2,
+            fading: &[],
+            tasks: &open,
+        };
+
+        let found = to_do(&owed, Now::at(Timestamp::from_millis(local(20, 10, 0))), IST);
+
+        let kinds: Vec<ToDoKind> = found.items.iter().map(|item| item.kind).collect();
+        assert_eq!(kinds, vec![ToDoKind::Asked, ToDoKind::Task, ToDoKind::Review]);
+        assert_eq!(found.items[1].said, "Due today");
+        assert_eq!(found.items[1].minutes, Some(20));
     }
 }

@@ -55,4 +55,9 @@
     <string name="glance_say_description">One key: say a thought, keep the words.</string>
     <string name="glance_say_it">Say it</string>
     <string name="glance_sky_label">Landscape</string>
+
+    <!-- The day the core plans (ADR-0103): the notification channel the
+         reader sees in system settings. -->
+    <string name="nudge_channel">Your day</string>
+    <string name="nudge_channel_description">When something you planned, or your routine, starts. Never between 11 pm and 7 am.</string>
 </resources>

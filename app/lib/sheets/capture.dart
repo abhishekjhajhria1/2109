@@ -44,6 +44,7 @@ import '../shell/shell.dart';
 import 'listen.dart';
 import 'notes.dart';
 import 'speak.dart';
+import 'tasks.dart';
 
 /// Opens the three ways in.
 void showCapture(BuildContext context) {
@@ -137,6 +138,16 @@ class _CaptureSheetState extends State<CaptureSheet> {
               title: 'Write it',
               subtitle: 'A blank page',
               onTap: () => _go((BuildContext c) => writeNote(c)),
+            ),
+            // **A thing to do is something a reader arrives with too**
+            // (ADR-0103): the assignment due Friday is a thought to keep
+            // before it is lost, as much as a sentence is.
+            AppRow(
+              flat: true,
+              chevron: false,
+              title: 'Something to do',
+              subtitle: 'With a date or without · planned into your day',
+              onTap: () => _go(showTasks),
             ),
           ],
         ),

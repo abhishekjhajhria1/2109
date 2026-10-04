@@ -862,7 +862,7 @@ fn is_work(kind: &OpKind) -> bool {
 ///
 /// Day 0 of the epoch was a Thursday, which is where the 3 comes from. Pure
 /// arithmetic on a *local* day number - the localising happens before this.
-const fn weekday_of(day: i64) -> Weekday {
+pub(crate) const fn weekday_of(day: i64) -> Weekday {
     match (day + 3).rem_euclid(7) {
         0 => Weekday::Mon,
         1 => Weekday::Tue,
