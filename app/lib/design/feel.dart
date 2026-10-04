@@ -22,6 +22,10 @@ abstract final class Feel {
   /// A capture committed — the moment the log grew.
   static void captured() => HapticFeedback.lightImpact();
 
+  /// Something the reader meant to do is done (ADR-0103). The same light
+  /// click as a grade: a small thing settled, not a celebration.
+  static void done() => HapticFeedback.selectionClick();
+
   /// Voice recording started or stopped.
   static void voice() => HapticFeedback.lightImpact();
 

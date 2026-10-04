@@ -760,8 +760,6 @@ class Capsule extends StatefulWidget {
 }
 
 class _CapsuleState extends State<Capsule> {
-  bool _down = false;
-
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
@@ -775,16 +773,11 @@ class _CapsuleState extends State<Capsule> {
           widget.spoken ??
           (detail == null ? widget.label : '${widget.label}. $detail'),
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapUp: (_) => setState(() => _down = false),
-        onTapCancel: () => setState(() => _down = false),
+      child: Pressable(
         onTap: widget.onTap,
-        child: AnimatedOpacity(
-          duration: _down ? D.pressIn : D.pressOut,
-          curve: ease,
-          opacity: _down ? 0.78 : 1,
+        builder: (BuildContext context, bool down, Duration follow) => Pressed(
+          down: down,
+          follow: follow,
           child: Container(
             // The full width it is given, in every arrangement: a stacked
             // capsule that shrank to its words read as a badge, not a control.
@@ -903,8 +896,6 @@ class CaptureKey extends StatefulWidget {
 }
 
 class _CaptureKeyState extends State<CaptureKey> {
-  bool _down = false;
-
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
@@ -917,16 +908,11 @@ class _CaptureKeyState extends State<CaptureKey> {
       button: true,
       label: widget.spoken ?? 'Capture something',
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapUp: (_) => setState(() => _down = false),
-        onTapCancel: () => setState(() => _down = false),
+      child: Pressable(
         onTap: widget.onTap,
-        child: AnimatedOpacity(
-          duration: _down ? D.pressIn : D.pressOut,
-          curve: ease,
-          opacity: _down ? 0.78 : 1,
+        builder: (BuildContext context, bool down, Duration follow) => Pressed(
+          down: down,
+          follow: follow,
           child: Container(
             width: side,
             height: side,

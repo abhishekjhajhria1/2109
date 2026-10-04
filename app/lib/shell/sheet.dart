@@ -10,9 +10,16 @@
 ///   sheet — so it rises on `ease`. A drag is a finger, so its velocity is
 ///   inherited by [Springs.thrown] on release. Getting this backwards is the
 ///   most common motion defect in the project's history.
-/// - **The drag lives on the handle, never the body.** The body scrolls; a
-///   sheet that dismisses when you try to scroll its contents is a sheet that
-///   fights you. The handle is the one grip that moves the whole panel.
+/// - **The body pulls the sheet once it is scrolled to the top**, as a native
+///   sheet does: reading upward, the body scrolls; at the top, the same finger
+///   carries on and takes the whole sheet down, and back up again before the
+///   body moves. [_SheetBody] routes each part of one drag to whichever of the
+///   two it belongs to, so neither ever moves while the other should.
+/// - **Released, it goes where the flick was going** (`apple-feel` section 5):
+///   the position is projected forward along the finger's velocity and the
+///   sheet leaves or settles by where that lands, never by where it let go.
+///   Pulled past its rest it resists, rubber-banded, and springs back.
+/// - **The page behind recedes** to [D.behind] on the sheet's own rise.
 ///
 /// Under Reduce Motion the panel simply appears and simply goes — the state
 /// change is kept, the travel dropped.
@@ -24,6 +31,7 @@
 /// design book asks of every panel.
 library;
 
+import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/widgets.dart';
 
 import '../design/kit.dart';
@@ -81,7 +89,7 @@ class Sheet extends StatefulWidget {
   State<Sheet> createState() => _SheetState();
 }
 
-class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
+class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   /// 0 is fully below the screen, 1 is at rest. The panel translates by
   /// `1 - value` of its **own** height, so nothing here needs to measure it in
   /// advance — [FractionalTranslation] does that against the laid-out child.
@@ -101,6 +109,32 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
   /// Whether the shell has been told this sheet drew itself as the pane.
   bool _claimed = false;
 
+  /// How far past its rest the panel has been pulled up, in points - already
+  /// rubber-banded. Springs back to 0 on [Springs.move]: it was placed, not
+  /// thrown.
+  late final AnimationController _over = AnimationController.unbounded(
+    vsync: this,
+  );
+
+  /// The finger's own travel past the rest, before the band is applied.
+  double _overRaw = 0;
+
+  /// The page behind, which recedes as this rises. Null for a pane.
+  Lift? _lift;
+
+  /// The body's scroll physics, holding the routing between body and sheet.
+  late final _SheetBody _body = _SheetBody(
+    lowered: () => _c.value < 0.999 || _overRaw > 0,
+    pulling: () => _pulling,
+    pull: _pullFromBody,
+    release: _settle,
+  );
+
+  /// Whether a drag on the body has moved the sheet since it began. Only then
+  /// is the body's next fling the sheet's: the body's physics are also asked
+  /// for a fling on every layout, with no finger anywhere.
+  bool _pulling = false;
+
   /// The pane to draw in, when the window is two panes wide.
   Rect? get _pane => PaneHost.of(context)?.region;
 
@@ -114,6 +148,9 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
     }
     if (_presented) return;
     _presented = true;
+    if (host?.region == null) {
+      _lift = ShellScope.of(context).lift?..attach(_c);
+    }
     // The present is system-initiated — the curve, not a spring. Reduce Motion
     // keeps the state change and drops the rise.
     if (reduced(context)) {
@@ -125,30 +162,89 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _lift?.detach(_c);
     _c.dispose();
+    _over.dispose();
     super.dispose();
   }
 
   double get _extent => _panelKey.currentContext?.size?.height ?? 1;
 
-  void _drag(DragUpdateDetails d) {
-    _c.value -= d.primaryDelta! / _extent;
+  /// How far a pull past the rest may go before it stops giving: a third of
+  /// the panel, which the band approaches and never reaches.
+  double get _bandRoom => (_extent / 3).clamp(40.0, 160.0);
+
+  void _drag(DragUpdateDetails d) => _move(d.primaryDelta!);
+
+  /// Moves the sheet by [dy] points, downward positive: first out of any pull
+  /// past the rest, then down the window - or up, into the band.
+  void _move(double dy) {
+    _c.stop();
+    _over.stop();
+    if (dy < 0 && _c.value >= 1) {
+      _overRaw -= dy;
+    } else if (dy > 0 && _overRaw > 0) {
+      final double back = dy.clamp(0.0, _overRaw);
+      _overRaw -= back;
+      _c.value -= (dy - back) / _extent;
+    } else {
+      _c.value -= dy / _extent;
+    }
+    _over.value = _band(_overRaw);
   }
 
-  /// On release, a finger's velocity decides between settling home and leaving,
-  /// and either way the spring inherits the speed the finger had.
-  void _release(DragEndDetails d) {
-    final double v = d.primaryVelocity ?? 0; // px/s, downward positive
-    final bool flung = v > 700;
-    if (flung || _c.value < 0.6) {
-      _close(velocity: v);
+  /// `apple-feel` section 6: progressive resistance, never a hard stop.
+  double _band(double raw) {
+    final double room = _bandRoom;
+    return raw * room * 0.55 / (room + 0.55 * raw);
+  }
+
+  /// A drag on the body that belongs to the sheet. Returns what is left over
+  /// for the body to scroll, in the scroll's own sign (positive = finger down).
+  double _pullFromBody(double offset) {
+    _pulling = true;
+    // Finger moving up with the sheet lowered: raise it, and only what is left
+    // once it is home goes to the body.
+    if (offset < 0 && _c.value < 1) {
+      final double room = (1 - _c.value) * _extent;
+      final double used = (-offset).clamp(0.0, room);
+      _move(-used);
+      return offset + used;
+    }
+    if (offset < 0 && _overRaw > 0) return offset;
+    _move(offset);
+    return 0;
+  }
+
+  void _release(DragEndDetails d) => _settle(d.primaryVelocity ?? 0);
+
+  /// Where the sheet goes when the finger leaves, at [velocity] points per
+  /// second, downward positive.
+  ///
+  /// **Projected, not nearest** (`apple-feel` section 5): the exponential
+  /// decay a system scroll uses carries the release about half a second's
+  /// travel forward, and the sheet leaves if that lands below its middle. So a
+  /// short hard flick dismisses, and a long slow drag let go with an upward
+  /// flick comes home.
+  void _settle(double velocity) {
+    _pulling = false;
+    if (_overRaw > 0) {
+      _overRaw = 0;
+      _over.animateWith(
+        SpringSimulation(Springs.move, _over.value, 0, -velocity),
+      );
+      return;
+    }
+    final double projected = _c.value - (velocity / _extent) * 0.499;
+    if (projected < 0.5) {
+      _close(velocity: velocity);
     } else {
-      // Settle back up. Screen-up is negative dy, and value grows upward, so
-      // the spring's velocity is the finger's, negated.
+      // Settle home. Screen-up is negative dy, and value grows upward, so the
+      // spring's velocity is the finger's, negated.
       handOff(
         _c,
         target: 1,
-        pixelsPerSecond: -v,
+        pixelsPerSecond: -velocity,
         extent: _extent,
         spring: Springs.thrown,
       );
@@ -202,6 +298,9 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
     // status bar rather than growing behind the keyboard.
     final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final double maxH = (MediaQuery.sizeOf(context).height - keyboard) * 0.9;
+    // The panel's surface runs this far below the window, so a sheet pulled up
+    // into its band shows more of itself rather than daylight under its foot.
+    const double under = 160;
 
     // **A route scope, declared by hand.** A modal route gives this for free;
     // this sheet is a widget in the shell's stack and is given nothing. The
@@ -211,7 +310,7 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
       scopesRoute: true,
       explicitChildNodes: true,
       child: AnimatedBuilder(
-        animation: _c,
+        animation: Listenable.merge(<Listenable>[_c, _over]),
         builder: (BuildContext context, Widget? panel) {
           // `panel` is the child below, built once and only slid by this builder.
           return Stack(
@@ -244,10 +343,13 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 0,
-                child: FractionalTranslation(
-                  translation: Offset(0, 1 - _c.value),
-                  child: panel,
+                bottom: -under,
+                child: Transform.translate(
+                  offset: Offset(0, -_over.value),
+                  child: FractionalTranslation(
+                    translation: Offset(0, 1 - _c.value),
+                    child: panel,
+                  ),
                 ),
               ),
             ],
@@ -267,8 +369,8 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
                 context,
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: maxH,
-                    minHeight: widget.tall ?? false ? maxH : 0,
+                    maxHeight: maxH + under,
+                    minHeight: widget.tall ?? false ? maxH + under : 0,
                   ),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
@@ -307,7 +409,7 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
                           Flexible(
                             child: SingleChildScrollView(
                               controller: widget.controller,
-                              physics: const BouncingScrollPhysics(),
+                              physics: _body,
                               padding: EdgeInsets.only(
                                 left: M.margin,
                                 right: M.margin,
@@ -317,6 +419,8 @@ class _SheetState extends State<Sheet> with SingleTickerProviderStateMixin {
                               child: widget.child,
                             ),
                           ),
+                          // The surface below the window - see `under`.
+                          const SizedBox(height: under),
                         ],
                       ),
                     ),
@@ -499,5 +603,75 @@ class _Handle extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The body's scroll, with one drag shared between it and the sheet.
+///
+/// **Physics, because that is where a drag's every point passes.** A
+/// `GestureDetector` beside the scroll view would fight it for the same
+/// finger; this sits inside it and decides, point by point, how much of the
+/// finger's travel is the body's. While the sheet is lowered, or the body is
+/// at its top and the finger moves down, the travel is the sheet's and the
+/// body does not move. Released while lowered, the fling is the sheet's too.
+///
+/// Always scrollable, so a short body that does not scroll still carries the
+/// pull - otherwise only the handle could take a short sheet away.
+class _SheetBody extends BouncingScrollPhysics {
+  const _SheetBody({
+    required this.lowered,
+    required this.pulling,
+    required this.pull,
+    required this.release,
+    super.parent,
+  });
+
+  /// Whether the sheet is anywhere but at rest.
+  final bool Function() lowered;
+
+  /// Whether this drag has moved the sheet - see `_SheetState._pulling`.
+  final bool Function() pulling;
+
+  /// Hands the sheet a piece of the drag; returns what the body keeps.
+  final double Function(double offset) pull;
+
+  /// Hands the sheet the release, downward positive.
+  final void Function(double velocity) release;
+
+  @override
+  _SheetBody applyTo(ScrollPhysics? ancestor) => _SheetBody(
+    lowered: lowered,
+    pulling: pulling,
+    pull: pull,
+    release: release,
+    parent: buildParent(
+      const AlwaysScrollableScrollPhysics().applyTo(ancestor),
+    ),
+  );
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    // `offset` > 0 is the finger moving down, toward the top of the body.
+    final bool atTop = position.pixels <= position.minScrollExtent;
+    if (lowered() || (atTop && offset > 0)) {
+      final double kept = pull(offset);
+      if (kept == 0) return 0;
+      return super.applyPhysicsToUserOffset(position, kept);
+    }
+    return super.applyPhysicsToUserOffset(position, offset);
+  }
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    if (pulling()) {
+      // A scroll's velocity is positive towards the end of the body, which is
+      // the finger moving up: the sheet's downward velocity is its negative.
+      release(-velocity);
+      return null;
+    }
+    return super.createBallisticSimulation(position, velocity);
   }
 }

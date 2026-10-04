@@ -14,8 +14,12 @@
 ///   does.
 library;
 
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show DisplayFeature, DisplayFeatureType;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -42,8 +46,31 @@ class ShellScope extends InheritedWidget {
     required this.dismissTop,
     required this.claimBack,
     required this.releaseBack,
+    this.say,
+    this.lift,
+    this.foot,
     required super.child,
   });
+
+  /// How tall whatever floats at the current destination's foot stands - the
+  /// capsule and the capture key - so what [say] says rises above it rather
+  /// than being drawn into it (found on the emulator, 4 Oct 2026: *Done ·
+  /// Undo* inside *Begin review*). Written by [ShellFoot].
+  final Foot? foot;
+
+  /// The shell in scope, or null - for a widget that also lives outside one.
+  static ShellScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShellScope>();
+
+  /// Says one short thing at the foot of the window, and offers one way back
+  /// from it - *Done · Undo* (`mobile-ux`: undo beats confirm). Null in a test
+  /// that builds a scope by hand, where nothing is said.
+  final void Function(String said, {String? action, VoidCallback? onAction})?
+  say;
+
+  /// How far the first sheet has risen, for the page behind to recede by.
+  /// Null outside the shell, where there is no page behind.
+  final Lift? lift;
 
   /// Cross-fade to another peer.
   final void Function(Dest) go;
@@ -73,6 +100,79 @@ class ShellScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(ShellScope old) => false;
+}
+
+/// How far the sheets have risen, for the page behind them to recede by.
+///
+/// **The first sheet's rise, not the top one's.** Dragging the top sheet of
+/// two moves that sheet only; the page behind the first stays where it went.
+/// Kept as a list rather than a single owner, because a sheet replaced by the
+/// next in one frame (`capture` swaps itself for the recorder) attaches the new
+/// one before the old one is disposed - and a page that sprang back while the
+/// new sheet rose would be the hand-off made visible.
+class Lift extends ChangeNotifier implements ValueListenable<double> {
+  final List<Animation<double>> _rising = <Animation<double>>[];
+
+  bool _gone = false;
+
+  /// A sheet's own position, 0 below the window and 1 at rest.
+  ///
+  /// **Says nothing now**: a sheet attaches from its own build, where telling
+  /// the page to rebuild would be a rebuild requested mid-build. The sheet
+  /// starts below the window, so its first frame of rising is the first news.
+  void attach(Animation<double> rise) {
+    if (_rising.contains(rise)) return;
+    _rising.add(rise);
+    rise.addListener(notifyListeners);
+  }
+
+  /// A sheet leaving. Said after the frame, because a sheet detaches as it is
+  /// disposed, when the tree is locked against rebuilds.
+  void detach(Animation<double> rise) {
+    if (!_rising.remove(rise)) return;
+    rise.removeListener(notifyListeners);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_gone) notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    super.dispose();
+  }
+
+  @override
+  double get value =>
+      _rising.isEmpty ? 0 : _rising.first.value.clamp(0.0, 1.0).toDouble();
+}
+
+/// How tall the current destination's foot stands. A value that knows when
+/// it has gone, because a foot reports after the frame and the shell can be
+/// disposed in between.
+class Foot extends ValueNotifier<double> {
+  Foot() : super(0);
+
+  bool _gone = false;
+
+  /// Whether the shell that held this has been disposed.
+  bool get gone => _gone;
+
+  @override
+  void dispose() {
+    _gone = true;
+    super.dispose();
+  }
+}
+
+/// One thing said at the foot of the window.
+class _Said {
+  _Said(this.said, this.action, this.onAction);
+
+  final String said;
+  final String? action;
+  final VoidCallback? onAction;
+  final Key key = UniqueKey();
 }
 
 /// Where a sheet is drawn when the window is two panes wide (ADR-0101).
@@ -156,6 +256,20 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   final List<_Held> _sheets = [];
 
+  /// The first sheet's rise, which the page recedes by. See [Lift].
+  final Lift _lift = Lift();
+
+  /// The current destination's foot, as [ShellFoot] reports it.
+  final Foot _foot = Foot();
+
+  /// What is being said at the foot, if anything. One at a time: a new one
+  /// replaces the last rather than queueing behind it.
+  _Said? _said;
+
+  void _say(String said, {String? action, VoidCallback? onAction}) {
+    setState(() => _said = _Said(said, action, onAction));
+  }
+
   /// How far Today has scrolled: its top is a painting (ADR-0095), and the
   /// status bar's ground stays away until the painting has left it. A
   /// notifier rather than state, so a scroll repaints the ground and not the
@@ -230,6 +344,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _todayScrolled.dispose();
+    _lift.dispose();
+    _foot.dispose();
     super.dispose();
   }
 
@@ -393,6 +509,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       dismissTop: _dismissTop,
       claimBack: _claim,
       releaseBack: _release,
+      say: _say,
+      lift: _lift,
+      foot: _foot,
       // **The theme's own status bar, stated for the whole screen.** Today's
       // painting states light icons over its dark sky (ADR-0095) - and Android
       // keeps the last style it was told, so without a region here the icons
@@ -411,8 +530,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               ? Brightness.light
               : Brightness.dark,
         ),
+        // **Black behind everything**, so a page receding under a sheet stands
+        // on something darker than itself - its own ground, scaled, would be
+        // a frame of the same colour and no depth at all.
         child: ColoredBox(
-          color: p.ground,
+          color: const Color(0xFF000000),
           child: Stack(
             children: [
               // **Everything under the sheets, and it leaves the semantics and
@@ -423,126 +545,130 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               // which the reader cannot see and the scrim will not let them tap,
               // and every control back there is still in the focus order.
               Positioned.fill(
-                child: ExcludeFocus(
-                  excluding: covered,
-                  child: ExcludeSemantics(
+                child: _Receding(
+                  lift: _lift,
+                  ground: p.ground,
+                  child: ExcludeFocus(
                     excluding: covered,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: zone.railed || pane != null
-                              ? Row(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (zone.railed)
-                                      _Rail(
-                                        current: _current,
-                                        onChanged: _go,
-                                        destinations: dests,
+                    child: ExcludeSemantics(
+                      excluding: covered,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: zone.railed || pane != null
+                                ? Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (zone.railed)
+                                        _Rail(
+                                          current: _current,
+                                          onChanged: _go,
+                                          destinations: dests,
+                                        ),
+                                      SizedBox(width: mainWidth, child: inset),
+                                      // The seam itself: nothing is drawn on it.
+                                      if (seam != null && pane != null)
+                                        SizedBox(width: pane.left - seam.left),
+                                      if (pane != null)
+                                        SizedBox(
+                                          width: pane.width,
+                                          child: const _PaneAtRest(),
+                                        ),
+                                    ],
+                                  )
+                                : inset,
+                          ),
+                          // **The status bar gets ground to stand on.** Every destination
+                          // scrolls under it, and with nothing there the clock and the
+                          // battery sat on whatever row was passing — icons and words
+                          // became one illegible line (found on the emulator, 12 Sep 2026;
+                          // the camera shoots screens unscrolled and never saw it). A fade
+                          // in the ground's own colour, not a bar: a scroll-edge effect
+                          // rather than a header that is not there.
+                          //
+                          // **Solid for the bar's own height, then a short fade.** The first
+                          // version faded from the top edge, and on the device a scrolled
+                          // control still showed through behind the clock at 90%: a
+                          // translucent ground under system icons is still two things
+                          // drawn in one place.
+                          //
+                          // **Except over Today's painting** (ADR-0095): the hero is
+                          // a sky painted up behind the status bar, whose top is dark
+                          // at every hour and whose icons are light over it. The
+                          // ground comes back as the painting scrolls away, so the
+                          // clock never stands on a passing row.
+                          if (mq.padding.top > 0)
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              height: mq.padding.top + 20,
+                              child: IgnorePointer(
+                                child: ValueListenableBuilder<double>(
+                                  valueListenable: _todayScrolled,
+                                  builder:
+                                      (
+                                        BuildContext _,
+                                        double scrolled,
+                                        Widget? ground,
+                                      ) {
+                                        if (_current != Dest.today) {
+                                          return ground!;
+                                        }
+                                        // The painting's foot reaches the bar's ground
+                                        // at its own height less the fade.
+                                        final double gone =
+                                            SkyTuning.todayHero.height - 20;
+                                        final double shown =
+                                            ((scrolled - (gone - 28)) / 28)
+                                                .clamp(0.0, 1.0);
+                                        return shown == 0
+                                            ? const SizedBox.shrink()
+                                            : Opacity(
+                                                opacity: shown,
+                                                child: ground,
+                                              );
+                                      },
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        stops: <double>[
+                                          0,
+                                          mq.padding.top /
+                                              (mq.padding.top + 20),
+                                          1,
+                                        ],
+                                        colors: <Color>[
+                                          p.ground,
+                                          p.ground,
+                                          p.ground.withValues(alpha: 0),
+                                        ],
                                       ),
-                                    SizedBox(width: mainWidth, child: inset),
-                                    // The seam itself: nothing is drawn on it.
-                                    if (seam != null && pane != null)
-                                      SizedBox(width: pane.left - seam.left),
-                                    if (pane != null)
-                                      SizedBox(
-                                        width: pane.width,
-                                        child: const _PaneAtRest(),
-                                      ),
-                                  ],
-                                )
-                              : inset,
-                        ),
-                        // **The status bar gets ground to stand on.** Every destination
-                        // scrolls under it, and with nothing there the clock and the
-                        // battery sat on whatever row was passing — icons and words
-                        // became one illegible line (found on the emulator, 12 Sep 2026;
-                        // the camera shoots screens unscrolled and never saw it). A fade
-                        // in the ground's own colour, not a bar: a scroll-edge effect
-                        // rather than a header that is not there.
-                        //
-                        // **Solid for the bar's own height, then a short fade.** The first
-                        // version faded from the top edge, and on the device a scrolled
-                        // control still showed through behind the clock at 90%: a
-                        // translucent ground under system icons is still two things
-                        // drawn in one place.
-                        //
-                        // **Except over Today's painting** (ADR-0095): the hero is
-                        // a sky painted up behind the status bar, whose top is dark
-                        // at every hour and whose icons are light over it. The
-                        // ground comes back as the painting scrolls away, so the
-                        // clock never stands on a passing row.
-                        if (mq.padding.top > 0)
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            height: mq.padding.top + 20,
-                            child: IgnorePointer(
-                              child: ValueListenableBuilder<double>(
-                                valueListenable: _todayScrolled,
-                                builder:
-                                    (
-                                      BuildContext _,
-                                      double scrolled,
-                                      Widget? ground,
-                                    ) {
-                                      if (_current != Dest.today) {
-                                        return ground!;
-                                      }
-                                      // The painting's foot reaches the bar's ground
-                                      // at its own height less the fade.
-                                      final double gone =
-                                          SkyTuning.todayHero.height - 20;
-                                      final double shown =
-                                          ((scrolled - (gone - 28)) / 28).clamp(
-                                            0.0,
-                                            1.0,
-                                          );
-                                      return shown == 0
-                                          ? const SizedBox.shrink()
-                                          : Opacity(
-                                              opacity: shown,
-                                              child: ground,
-                                            );
-                                    },
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      stops: <double>[
-                                        0,
-                                        mq.padding.top / (mq.padding.top + 20),
-                                        1,
-                                      ],
-                                      colors: <Color>[
-                                        p.ground,
-                                        p.ground,
-                                        p.ground.withValues(alpha: 0),
-                                      ],
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        // The bar floats OVER the content and outside every scroll view.
-                        // A BackdropFilter inside a list re-renders on every frame of
-                        // every scroll.
-                        // Under the list on a fold, never across the seam.
-                        if (barred)
-                          Positioned(
-                            left: 0,
-                            right: pane == null ? 0 : width - mainWidth,
-                            bottom: 0,
-                            child: GlassNav(
-                              current: _current,
-                              onChanged: _go,
-                              destinations: dests,
+                          // The bar floats OVER the content and outside every scroll view.
+                          // A BackdropFilter inside a list re-renders on every frame of
+                          // every scroll.
+                          // Under the list on a fold, never across the seam.
+                          if (barred)
+                            Positioned(
+                              left: 0,
+                              right: pane == null ? 0 : width - mainWidth,
+                              bottom: 0,
+                              child: GlassNav(
+                                current: _current,
+                                onChanged: _go,
+                                destinations: dests,
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -566,7 +692,317 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+              // **What was just done, and the way back from it**, above every
+              // sheet - the sheet that did it has usually just closed.
+              if (_said != null)
+                ValueListenableBuilder<double>(
+                  valueListenable: _foot,
+                  builder: (BuildContext context, double foot, Widget? toast) =>
+                      Positioned(
+                        left: 0,
+                        right: pane == null ? 0 : width - mainWidth,
+                        // A foot is measured from the window's bottom, bar and
+                        // gesture inset included, with 28pt of fade above its
+                        // capsule - so 12pt over the capsule is its height
+                        // less 16. With no foot, 12pt over the bar.
+                        //
+                        // **Under a sheet, at the window's own foot**: the
+                        // destination's foot and its bar are covered, and a
+                        // word placed over them would sit on the sheet's rows.
+                        bottom: covered
+                            ? mq.padding.bottom + 12
+                            : math.max(
+                                mq.padding.bottom +
+                                    (barred ? navBarHeight(context) : 0) +
+                                    12,
+                                foot - 16,
+                              ),
+                        child: toast!,
+                      ),
+                  child: _Toast(
+                    key: _said!.key,
+                    said: _said!,
+                    onGone: () {
+                      if (mounted) setState(() => _said = null);
+                    },
+                  ),
+                ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Something floating at a destination's foot, reporting how tall it stands
+/// so the shell can say things above it (see [ShellScope.foot]).
+///
+/// **Only while its destination is the one showing.** Every destination
+/// visited stays built, faded out; a hidden one runs with its tickers muted,
+/// and that is the signal - a foot behind another screen says nothing, and
+/// says zero as it goes behind one.
+class ShellFoot extends StatefulWidget {
+  const ShellFoot({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<ShellFoot> createState() => _ShellFootState();
+}
+
+class _ShellFootState extends State<ShellFoot> {
+  double _height = 0;
+  bool _showing = false;
+  Foot? _foot;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _foot = ShellScope.maybeOf(context)?.foot;
+    _showing = TickerMode.valuesOf(context).enabled;
+    _tell();
+  }
+
+  @override
+  void dispose() {
+    final Foot? foot = _foot;
+    final double was = _height;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (foot != null && !foot.gone && foot.value == was) foot.value = 0;
+    });
+    super.dispose();
+  }
+
+  void _measured(double height) {
+    if (height == _height) return;
+    _height = height;
+    _tell();
+  }
+
+  /// After the frame: the notifier rebuilds the shell, and this is called
+  /// from inside a layout or a build.
+  void _tell() {
+    final Foot? foot = _foot;
+    if (foot == null) return;
+    final bool showing = _showing;
+    final double height = _height;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || foot.gone) return;
+      if (showing) {
+        foot.value = height;
+      } else if (foot.value == height) {
+        foot.value = 0;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _Probe(onHeight: _measured, child: widget.child);
+}
+
+/// Hands its laid-out height to [onHeight] - the one thing a widget cannot
+/// otherwise learn about itself without a frame's delay and a key.
+class _Probe extends SingleChildRenderObjectWidget {
+  const _Probe({required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderProbe(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderProbe renderObject) =>
+      renderObject.onHeight = onHeight;
+}
+
+class _RenderProbe extends RenderProxyBox {
+  _RenderProbe(this.onHeight);
+
+  ValueChanged<double> onHeight;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    onHeight(size.height);
+  }
+}
+
+/// The page, receding while a sheet stands over it (the duration table:
+/// *push a sheet - page behind to 0.92*).
+///
+/// Scaled about its centre and rounded as it goes, on the first sheet's own
+/// position, so a sheet dragged halfway down brings the page halfway back -
+/// one movement, not two that happen to coincide. **Travel, so Reduce Motion
+/// drops it**: the scrim still says a sheet is up.
+class _Receding extends StatelessWidget {
+  const _Receding({
+    required this.lift,
+    required this.ground,
+    required this.child,
+  });
+
+  final Lift lift;
+  final Color ground;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool still = reduced(context);
+    return ValueListenableBuilder<double>(
+      valueListenable: lift,
+      // The page's own ground travels with it, because the shell's is black.
+      child: ColoredBox(color: ground, child: child),
+      builder: (BuildContext context, double t, Widget? page) {
+        final double at = still ? 0 : t;
+        // **The same two parents at every value, rest included.** Returning
+        // the bare page at rest and a scaled one under a sheet swaps the
+        // page's parent type, and Flutter takes that as a different subtree:
+        // every destination was torn down and built again each time a sheet
+        // rose, losing its scroll and its state. `shell_test` caught it.
+        return Transform.scale(
+          scale: 1 - (1 - D.behind) * at,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(R.sheet * at),
+            clipBehavior: at > 0 ? Clip.antiAlias : Clip.none,
+            child: page,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One thing said at the foot, with its one way back.
+///
+/// **Rises 10pt and holds 2.4 seconds** (the duration table's toast), then
+/// leaves the way it came. Announced as a live region, because a confirmation
+/// that only the eyes can find is one a screen-reader user never gets.
+class _Toast extends StatefulWidget {
+  const _Toast({super.key, required this.said, required this.onGone});
+
+  final _Said said;
+  final VoidCallback onGone;
+
+  @override
+  State<_Toast> createState() => _ToastState();
+}
+
+class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: D.toast,
+  );
+
+  bool _leaving = false;
+
+  /// The hold, cancelled with the toast so nothing fires after it has gone.
+  Timer? _hold;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.forward();
+    _hold = Timer(D.toast + D.toastHold, _leave);
+  }
+
+  void _leave() {
+    if (!mounted || _leaving) return;
+    _leaving = true;
+    _c.reverse().whenComplete(() {
+      if (mounted) widget.onGone();
+    });
+  }
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final bool still = reduced(context);
+    final String? action = widget.said.action;
+    final VoidCallback? onAction = widget.said.onAction;
+    final TextStyle said = Typo.sub.copyWith(color: p.ground);
+
+    final Widget body = Container(
+      constraints: const BoxConstraints(minHeight: M.touch),
+      padding: const EdgeInsets.only(left: 18, right: 6),
+      decoration: BoxDecoration(
+        color: p.ink,
+        borderRadius: BorderRadius.circular(R.chip),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Flexible(
+            child: Padding(
+              padding: EdgeInsets.only(right: action == null ? 12 : 4),
+              child: Text(
+                widget.said.said,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: said,
+              ),
+            ),
+          ),
+          if (action != null && onAction != null)
+            Pressable(
+              onTap: () {
+                onAction();
+                _leave();
+              },
+              builder: (BuildContext context, bool down, Duration follow) =>
+                  Pressed(
+                    down: down,
+                    follow: follow,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: M.touch),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            action,
+                            style: weighted(Typo.sub, 600).copyWith(
+                              color: p.ground,
+                              decoration: TextDecoration.underline,
+                              decorationColor: p.ground.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+            ),
+        ],
+      ),
+    );
+
+    return Semantics(
+      liveRegion: true,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: M.margin),
+          child: AnimatedBuilder(
+            animation: _c,
+            child: body,
+            builder: (BuildContext context, Widget? child) {
+              final double t = ease.transform(_c.value);
+              return Opacity(
+                opacity: t,
+                child: Transform.translate(
+                  offset: Offset(0, still ? 0 : 10 * (1 - t)),
+                  child: child,
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -715,7 +1151,9 @@ class _PaneAtRest extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: p.surface,
-        border: Border(left: BorderSide(color: p.rule, width: M.hair)),
+        border: Border(
+          left: BorderSide(color: p.rule, width: M.hair),
+        ),
       ),
       child: Center(
         child: Padding(
@@ -730,4 +1168,3 @@ class _PaneAtRest extends StatelessWidget {
     );
   }
 }
-

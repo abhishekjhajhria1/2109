@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/cupertino.dart'
     show cupertinoTextSelectionHandleControls;
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart'
     show TextCapitalization, TextInputAction, TextInputType;
 import 'package:flutter/widgets.dart';
@@ -236,6 +237,133 @@ class Tile extends StatelessWidget {
 /// **The whole row is the target**, never the chevron inside it. A chevron is an
 /// affordance drawn *on* a target, and at 8x13 it is less than a third of the
 /// 44pt minimum in either direction.
+/// A touch acknowledged the instant the finger lands (`apple-feel` section 1).
+///
+/// **Why not `onTapDown`.** A `GestureDetector` inside a scroll view holds
+/// `onTapDown` back for `kPressTimeout` - about 100ms - while it finds out
+/// whether the finger is starting a scroll, and a tap shorter than that
+/// highlights only as the finger leaves. That delay is the first thing that
+/// gives a build away (`apple-feel` section 13, number one).
+///
+/// So the highlight rides the raw pointer: on at `onPointerDown`, and off
+/// **at once** - no 120ms release - the moment the finger travels further than
+/// a touch slop, because that finger is scrolling and a row lit up under a
+/// scroll is a row the reader did not touch. A real release fades over
+/// [D.pressOut]. The tap itself is still a [GestureDetector]'s, so a scroll
+/// still wins the arena and a tap the reader dragged away from never fires.
+class Pressable extends StatefulWidget {
+  const Pressable({
+    super.key,
+    required this.onTap,
+    required this.builder,
+    this.behavior = HitTestBehavior.opaque,
+  });
+
+  /// What the touch does. Null draws the child and acknowledges nothing.
+  final VoidCallback? onTap;
+
+  /// The child, told whether a finger is down and how fast to follow it.
+  final Widget Function(BuildContext context, bool down, Duration follow)
+  builder;
+
+  final HitTestBehavior behavior;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+
+  /// How fast the highlight follows the next change: instant on, instant off
+  /// when a scroll took the finger, [D.pressOut] on a real release.
+  Duration _follow = D.pressIn;
+
+  Offset? _origin;
+
+  void _set(bool down, Duration follow) {
+    if (!mounted || (_down == down && _follow == follow)) return;
+    setState(() {
+      _down = down;
+      _follow = follow;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool live = widget.onTap != null;
+    return Listener(
+      behavior: widget.behavior,
+      onPointerDown: live
+          ? (PointerDownEvent e) {
+              _origin = e.position;
+              _set(true, D.pressIn);
+            }
+          : null,
+      onPointerMove: live
+          ? (PointerMoveEvent e) {
+              final Offset? from = _origin;
+              if (from != null && (e.position - from).distance > kTouchSlop) {
+                _origin = null;
+                _set(false, D.pressIn);
+              }
+            }
+          : null,
+      onPointerUp: live
+          ? (PointerUpEvent _) {
+              _origin = null;
+              _set(false, D.pressOut);
+            }
+          : null,
+      onPointerCancel: live
+          ? (PointerCancelEvent _) {
+              _origin = null;
+              _set(false, D.pressIn);
+            }
+          : null,
+      child: GestureDetector(
+        behavior: widget.behavior,
+        onTap: widget.onTap,
+        child: widget.builder(context, _down, _follow),
+      ),
+    );
+  }
+}
+
+/// A filled control under a finger: it dims and settles a little into the
+/// glass, on the same instant-on, unhurried-off timing as a row.
+///
+/// The settle is travel, so Reduce Motion keeps the dim - which is the
+/// acknowledgement - and drops the scale (`motion`: keep the state change,
+/// drop the travel).
+class Pressed extends StatelessWidget {
+  const Pressed({
+    super.key,
+    required this.down,
+    required this.follow,
+    required this.child,
+  });
+
+  final bool down;
+  final Duration follow;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: down && !reduced(context) ? D.pressScale : 1,
+      duration: follow,
+      curve: ease,
+      child: AnimatedOpacity(
+        opacity: down ? 0.78 : 1,
+        duration: follow,
+        curve: ease,
+        child: child,
+      ),
+    );
+  }
+}
+
 class AppRow extends StatefulWidget {
   const AppRow({
     super.key,
@@ -319,8 +447,6 @@ class AppRow extends StatefulWidget {
 }
 
 class _AppRowState extends State<AppRow> {
-  bool _down = false;
-
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
@@ -328,71 +454,80 @@ class _AppRowState extends State<AppRow> {
     final bool tappable = widget.onTap != null;
     final bool flat = widget.flat;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: tappable ? (_) => setState(() => _down = true) : null,
-      onTapUp: tappable ? (_) => setState(() => _down = false) : null,
-      onTapCancel: tappable ? () => setState(() => _down = false) : null,
+    return Pressable(
       onTap: widget.onTap,
-      child: AnimatedContainer(
-        // The asymmetry is the point: acknowledgement is immediate, and only
-        // the recovery is allowed to take time.
-        duration: _down ? D.pressIn : D.pressOut,
-        curve: ease,
-        color: _down
-            ? (widget.fillDown ?? p.surfaceHover)
-            : (widget.fill ?? (flat ? const Color(0x00000000) : p.surface)),
-        constraints: BoxConstraints(minHeight: (flat ? 52 : M.rowMin) * k),
-        padding: EdgeInsets.symmetric(
-          horizontal: flat ? 0 : RowRule.padH,
-          vertical: (flat ? 11 : 10) * k,
-        ),
-        child: Row(
-          children: [
-            if (widget.leading != null) ...[
-              widget.leading!,
-              SizedBox(width: RowRule.gap),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.title,
-                    style: Typo.row.copyWith(color: p.ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (widget.subtitle != null) ...[
-                    const SizedBox(height: 3),
-                    _Subline(
-                      text: widget.subtitle!,
-                      temperature: widget.temperature,
-                      lines: widget.subtitleLines,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (widget.trailing != null) ...[
-              const SizedBox(width: 10),
-              widget.trailing!,
-            ],
-            if (tappable && widget.chevron && flat) ...[
-              const SizedBox(width: 10),
-              Glyph(Glyphs.arrow, size: 15 * k, color: p.inkFaint),
-            ] else if (tappable && widget.chevron) ...[
-              const SizedBox(width: 8),
-              // Scaled by HEIGHT, not width. The chevron's box is 8x13, and
-              // scaling a non-square glyph by width makes it 23% too big and
-              // 23% too heavy — right for every square glyph, wrong for this
-              // one. That was a real bug.
-              Glyph(Glyphs.chevron, size: 13 * k, grid: 13, color: p.inkFaint),
-            ],
+      builder: (BuildContext context, bool down, Duration follow) =>
+          _body(context, p, k, tappable, flat, down, follow),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    Palette p,
+    double k,
+    bool tappable,
+    bool flat,
+    bool down,
+    Duration follow,
+  ) {
+    return AnimatedContainer(
+      // The asymmetry is the point: acknowledgement is immediate, and only
+      // the recovery is allowed to take time.
+      duration: follow,
+      curve: ease,
+      color: down
+          ? (widget.fillDown ?? p.surfaceHover)
+          : (widget.fill ?? (flat ? const Color(0x00000000) : p.surface)),
+      constraints: BoxConstraints(minHeight: (flat ? 52 : M.rowMin) * k),
+      padding: EdgeInsets.symmetric(
+        horizontal: flat ? 0 : RowRule.padH,
+        vertical: (flat ? 11 : 10) * k,
+      ),
+      child: Row(
+        children: [
+          if (widget.leading != null) ...[
+            widget.leading!,
+            SizedBox(width: RowRule.gap),
           ],
-        ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  widget.title,
+                  style: Typo.row.copyWith(color: p.ink),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (widget.subtitle != null) ...[
+                  const SizedBox(height: 3),
+                  _Subline(
+                    text: widget.subtitle!,
+                    temperature: widget.temperature,
+                    lines: widget.subtitleLines,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (widget.trailing != null) ...[
+            const SizedBox(width: 10),
+            widget.trailing!,
+          ],
+          if (tappable && widget.chevron && flat) ...[
+            const SizedBox(width: 10),
+            Glyph(Glyphs.arrow, size: 15 * k, color: p.inkFaint),
+          ] else if (tappable && widget.chevron) ...[
+            const SizedBox(width: 8),
+            // Scaled by HEIGHT, not width. The chevron's box is 8x13, and
+            // scaling a non-square glyph by width makes it 23% too big and
+            // 23% too heavy — right for every square glyph, wrong for this
+            // one. That was a real bug.
+            Glyph(Glyphs.chevron, size: 13 * k, grid: 13, color: p.inkFaint),
+          ],
+        ],
       ),
     );
   }

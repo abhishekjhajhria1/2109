@@ -39,6 +39,11 @@ abstract final class D {
   /// The release half of a row press.
   static const Duration pressOut = Duration(milliseconds: 120);
 
+  /// How far a filled control - the capsule, the capture key - settles under
+  /// a finger, on [pressIn] and [pressOut]. A row fills instead; a filled thing
+  /// cannot fill further, so it gives a little. Dropped under Reduce Motion.
+  static const double pressScale = 0.97;
+
   /// Revealing an answer. The grade row follows 40ms behind the words, so the
   /// eye reads before it is asked to judge.
   static const Duration reveal = Duration(milliseconds: 180);
@@ -64,6 +69,11 @@ abstract final class D {
 
   /// Pushing a sheet, with the page behind going to 0.92. Interruptible.
   static const Duration sheet = Duration(milliseconds: 340);
+
+  /// How small the page behind a sheet goes: 0.92, on the sheet's own rise,
+  /// so dragging the sheet brings the page back in step. Travel - dropped
+  /// under Reduce Motion.
+  static const double behind = 0.92;
 
   /// A step along a concept trail, whole: the page goes, the next comes, and a
   /// sheet growing to its full height on the first step takes the same time.
