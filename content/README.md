@@ -79,7 +79,8 @@ out, so a surface only draws boxes where it is told:
 The shape rules (box counts, label lengths, one root for a tree, no loop in a
 flow, no arrows in a cycle, rows as long as columns) are in
 `crates/core/src/diagram.rs` and `tools/check-content.cjs`. **Write new
-bundles to `docs/content-worker-prompt.md`**, and run
+bundles to `docs/content-worker-prompt.md`**, link them to the others by
+`docs/runbooks/update-the-roadmaps.md`, and run
 `node tools/check-content.cjs <bundle>` while you write - it checks all of
 `content/` in about a second with nothing built.
 

@@ -35,6 +35,7 @@ The two or three common failures and their fixes.
 | [`run-on-android.md`](run-on-android.md) | Run the app on an emulator - the only harness that catches a dead tap | **Written** |
 | [`build-for-mobile.md`](build-for-mobile.md) | Build `libbrain.so` for the three Android ABIs, and build an APK small enough to send somebody | **Written** |
 | [`see-a-state-that-takes-days.md`](see-a-state-that-takes-days.md) | Seed a real op log, for screens that only appear after a history and therefore cannot be reached by tapping | **Written** |
+| [`update-the-roadmaps.md`](update-the-roadmaps.md) | Add or change a roadmap so the Atlas grows as expected and two roadmaps that care about the same things are joined: the keys, the pattern, `tools/links.cjs`, and the loop to Cloudflare | **Written** |
 | [`publish-the-content.md`](publish-the-content.md) | Stand the content host up on Cloudflare Pages, then correct or add a roadmap without an app update | **Written** |
 | [`free-stack.md`](free-stack.md) | Serve real people for nothing: the free tier that carries the syllabus, one command that proves it, and what the free path deliberately leaves out | **Written** — the Supabase half is out of date since ADR-0082; see `publish-the-content.md` |
 | [`ship-it.md`](ship-it.md) | Get the app into somebody's hands, and eventually onto a store — including the one irreversible step | **Written** |
