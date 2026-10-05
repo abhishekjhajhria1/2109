@@ -1,0 +1,2029 @@
+{
+  "format": 1,
+  "about": "The Blueprint: system design to an expert's depth - the theory of distributed systems, how storage engines and logs really work, streams, the laws that govern scale, the patterns that keep systems up, and ten classic designs worked through. It stands on the high-level and low-level design, databases and reliability already in the library. Every word is written for this app.",
+  "districts": [
+    {
+      "prefix": "sys/distributed",
+      "title": "Distributed systems",
+      "order": 1
+    },
+    {
+      "prefix": "sys/storage",
+      "title": "Storage engines",
+      "order": 2
+    },
+    {
+      "prefix": "sys/streams",
+      "title": "Logs and streams",
+      "order": 3
+    },
+    {
+      "prefix": "sys/scale",
+      "title": "The laws of scale",
+      "order": 4
+    },
+    {
+      "prefix": "sys/reliability",
+      "title": "Reliability patterns",
+      "order": 5
+    },
+    {
+      "prefix": "sys/designs",
+      "title": "Classic designs",
+      "order": 6
+    }
+  ],
+  "concepts": [
+    {
+      "id": "sys/distributed/fallacies",
+      "title": "The fallacies of distributed computing",
+      "aliases": [
+        "eight fallacies",
+        "the network is reliable",
+        "Peter Deutsch"
+      ],
+      "explanation": "Programmers new to distributed systems tend to assume things that are false: the network is reliable, latency is zero, bandwidth is infinite, the network is secure, the topology does not change, there is one administrator, transport cost is zero, and the network is homogeneous. Peter Deutsch and colleagues at Sun Microsystems listed them in the 1990s.\n\nEvery one of these assumptions eventually breaks in production. Messages are lost, delayed, duplicated or reordered; machines pause; links fail partially. Designing as if these will happen, with timeouts, retries, idempotency and redundancy, is the starting point of the whole field.",
+      "example": "A food-delivery app calls the restaurant service and waits for an answer. Usually it comes in milliseconds. One evening a network switch drops packets for twenty seconds, and every request hangs, piling up threads until the whole app freezes. The code had quietly assumed the network was always there.",
+      "hook": "The network is unreliable, slow, finite, insecure and changing: design for it.",
+      "when": {
+        "from": 1994,
+        "approx": true
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/distributed/lamport-clocks",
+      "title": "Lamport clocks",
+      "aliases": [
+        "logical clocks",
+        "happened-before",
+        "event ordering"
+      ],
+      "explanation": "Physical clocks on different machines drift and can never be perfectly synchronised, so they cannot reliably say which of two events came first. Leslie Lamport's 1978 paper defined the happened-before relation: an event happened before another if they were on the same machine in that order, or one was the sending of a message and the other its receipt, or by a chain of these.\n\nA Lamport clock is a counter each process increments on every event and attaches to messages; on receiving, a process jumps its counter past the received value. If one event happened before another, its timestamp is smaller. The reverse is not guaranteed: a smaller timestamp does not prove causality.",
+      "example": "Two servers log events with their wall-clock times, but one's clock runs two seconds fast, so a reply appears in the logs before the message it answers. With Lamport counters attached to each message, the reply always carries a larger number than the request, so the logs can be ordered in a way that respects cause and effect.",
+      "hook": "Count events, carry the count on messages, jump ahead on receipt: causality without clocks.",
+      "when": {
+        "from": 1978
+      },
+      "sources": [
+        {
+          "title": "Time, Clocks, and the Ordering of Events in a Distributed System",
+          "by": "Leslie Lamport",
+          "year": 1978,
+          "kind": "paper"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "sys/distributed/vector-clocks",
+      "title": "Vector clocks",
+      "aliases": [
+        "version vectors",
+        "concurrent updates",
+        "causality tracking"
+      ],
+      "explanation": "A vector clock keeps one counter per process instead of a single number. Each process increments its own entry on events and merges incoming vectors by taking the maximum of each entry. Comparing two vectors tells you whether one event happened before the other or whether they were concurrent, neither knowing about the other.\n\nDetecting concurrency is what makes vector clocks useful: a replicated database can tell that two writes to the same key happened independently and need resolving, rather than silently letting one overwrite the other. Colin Fidge and Friedemann Mattern described them in 1988; versions of the idea appear in Amazon's Dynamo and in sync systems.",
+      "example": "You edit a shared note on your phone while offline, and a colleague edits it on her laptop. When both devices sync, their version vectors show neither edit saw the other: they are concurrent. The app knows it must merge or ask, instead of letting whichever arrived last quietly erase the other.",
+      "hook": "One counter per process: compare vectors to tell before, after or concurrent.",
+      "when": {
+        "from": 1988
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/distributed/flp",
+      "title": "The FLP impossibility",
+      "aliases": [
+        "Fischer Lynch Paterson",
+        "impossibility of consensus",
+        "asynchronous consensus"
+      ],
+      "explanation": "Michael Fischer, Nancy Lynch and Michael Paterson proved in 1985 that in a fully asynchronous system, where messages can be delayed arbitrarily, no deterministic algorithm can guarantee that processes reach consensus if even one may crash. The problem is that a slow process and a crashed one look identical.\n\nThe result does not mean consensus is impossible in practice; it means every practical algorithm must give something up: it uses timeouts that assume some synchrony, randomness, or it may stall in rare cases while always remaining safe. Paxos and Raft never decide wrongly, but under bad network conditions they can pause.",
+      "example": "Three friends must agree on a restaurant by text. One goes silent. Is her phone dead or is she just slow to reply? If the others wait, they might wait for ever; if they decide without her and she was only slow, she may have answered differently. With no limit on delays, no rule can guarantee both progress and agreement.",
+      "hook": "With unbounded delays and one possible crash, guaranteed consensus is impossible: trade off liveness.",
+      "when": {
+        "from": 1985
+      },
+      "facet": "theorem"
+    },
+    {
+      "id": "sys/distributed/paxos",
+      "title": "Paxos",
+      "aliases": [
+        "Paxos consensus",
+        "The Part-Time Parliament",
+        "Multi-Paxos"
+      ],
+      "explanation": "Paxos, devised by Leslie Lamport around 1989 and published in 1998, lets a group of machines agree on a value even if some crash and messages are lost or delayed. A proposer must win promises from a majority before proposing, and any value accepted by a majority is never contradicted later, because any two majorities overlap in at least one machine.\n\nIt guarantees safety, never two different decisions, while progress needs a stable leader. Repeating it for a sequence of values, Multi-Paxos, keeps replicated logs in agreement. Paxos was notoriously hard to understand and implement, yet it underpins systems such as Google's Chubby lock service and Spanner.",
+      "example": "Five database replicas must agree which of two conflicting writes comes first. Under Paxos, a write is chosen once three replicas accept it. Even if two machines crash and the network splits, no later round can choose the other write instead, because any three replicas share at least one that remembers the first choice.",
+      "hook": "Majorities overlap, so a value a majority accepted can never be overruled.",
+      "when": {
+        "from": 1989,
+        "to": 1998
+      },
+      "sources": [
+        {
+          "title": "The Part-Time Parliament",
+          "by": "Leslie Lamport",
+          "year": 1998,
+          "kind": "paper"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "sys/distributed/raft",
+      "title": "Raft",
+      "aliases": [
+        "Raft consensus",
+        "leader election",
+        "log replication"
+      ],
+      "explanation": "Raft, published by Diego Ongaro and John Ousterhout in 2014, is a consensus algorithm designed to be understandable. It elects a single leader for a term; the leader appends client commands to its log and replicates them to followers; once a majority has an entry, it is committed and applied. If the leader fails, followers time out and elect a new one, with rules ensuring the new leader has all committed entries.\n\nRaft offers the same guarantees as Paxos with a clearer structure, and it is widely used: etcd, which stores Kubernetes's state, Consul, and many databases. Its election timeouts are randomised so candidates rarely split the vote.",
+      "example": "A Kubernetes cluster stores its configuration in etcd running on three machines. The leader machine loses power. Within about a second, a follower notices no heartbeats, starts an election, wins votes from the other survivor, and becomes leader with every committed change intact. The cluster carries on as if nothing happened.",
+      "hook": "One leader per term, replicate the log, commit on a majority, elect anew on silence.",
+      "when": {
+        "from": 2014
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/distributed/quorums",
+      "title": "Quorums",
+      "aliases": [
+        "R + W > N",
+        "read and write quorums",
+        "sloppy quorum"
+      ],
+      "explanation": "With data replicated on N nodes, a write can wait for acknowledgement from W of them and a read can ask R of them. If R + W > N, every read set overlaps every write set, so a read sees at least one copy with the latest acknowledged write. With N = 3, W = 2 and R = 2 is a common choice.\n\nTuning R and W trades latency, availability and consistency: W = 1 makes writes fast but risks loss; R = 1 makes reads fast but possibly stale. Quorums alone do not give full linearisability, and sloppy quorums used for availability during failures weaken the guarantee further, details that matter in systems such as Cassandra and DynamoDB.",
+      "example": "A shopping cart is stored on three replicas. Adding an item waits for two to confirm; viewing the cart asks two and takes the newest version. Because two plus two is more than three, the viewer always reaches at least one replica that saw the latest addition, even if one replica is lagging.",
+      "hook": "Read set plus write set larger than the replica count: they must overlap.",
+      "facet": "idea"
+    },
+    {
+      "id": "sys/distributed/two-phase-commit",
+      "title": "Two-phase commit",
+      "aliases": [
+        "2PC",
+        "distributed transactions",
+        "atomic commit"
+      ],
+      "explanation": "Two-phase commit makes a transaction spanning several databases atomic: all commit or none do. In the first phase, a coordinator asks every participant to prepare, writing everything needed to commit and promising to do so; in the second, if all said yes, it tells them to commit, otherwise to abort.\n\nIts weakness is blocking: a participant that has voted yes must wait for the coordinator's decision, and if the coordinator crashes at the wrong moment, participants hold locks indefinitely. That is why many large systems avoid distributed transactions across services, preferring sagas, or run the coordinator itself on a consensus-replicated log.",
+      "example": "Transferring money between accounts held in two different databases, a coordinator asks both to prepare. Both lock the accounts and say ready. If the coordinator's server dies before sending commit, both databases sit with locked accounts, unable to finish or undo, until it recovers.",
+      "hook": "Everyone prepares and promises, then all commit together: atomic, but a crashed coordinator blocks all.",
+      "when": {
+        "from": 1978,
+        "approx": true
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/distributed/sagas",
+      "title": "Sagas",
+      "aliases": [
+        "saga pattern",
+        "compensating transactions",
+        "long-running transactions"
+      ],
+      "explanation": "A saga breaks a long or cross-service transaction into a sequence of local transactions, each with a compensating action that undoes it. If a later step fails, the saga runs the compensations for the completed steps in reverse. Hector Garcia-Molina and Kenneth Salem described the idea in 1987.\n\nSagas avoid holding locks across services, so they scale and keep working when services are slow, but they give up isolation: other operations can see intermediate states, such as a reserved seat before payment completes. Designing good compensations, which must themselves be retried safely, is the real work.",
+      "example": "Booking a holiday reserves a flight, then a hotel, then charges the card. If the card is declined, the saga cancels the hotel reservation and then the flight, in reverse order. For a few seconds someone else may have seen fewer seats available, the price of not locking everything at once.",
+      "hook": "A chain of local steps, each with an undo; on failure, undo backwards.",
+      "when": {
+        "from": 1987
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/distributed/crdts",
+      "title": "CRDTs",
+      "aliases": [
+        "conflict-free replicated data types",
+        "local-first",
+        "convergent replication"
+      ],
+      "explanation": "Conflict-free replicated data types are data structures designed so that replicas can be updated independently, even offline, and always converge to the same state when they exchange updates, without coordination. Merges are commutative, associative and idempotent, so order and duplication do not matter. Marc Shapiro and colleagues formalised them in 2011.\n\nExamples include counters that only grow, sets with add and remove rules, and sequences for collaborative text. They power local-first apps and collaborative editors. The price is that conflicts are resolved by fixed rules that may not match what users intended, and some structures grow metadata over time.",
+      "example": "Two people tick items off a shared shopping list on phones with no signal in a supermarket. When the phones reconnect, both lists merge automatically to the same result, with every tick kept, without either phone being the master. The list was built from a data type whose merges always agree.",
+      "hook": "Design the data so any merge order gives the same answer: offline edits that always converge.",
+      "when": {
+        "from": 2011
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/distributed/gossip",
+      "title": "Gossip protocols",
+      "aliases": [
+        "epidemic protocols",
+        "failure detection",
+        "membership"
+      ],
+      "explanation": "In a gossip protocol, each node periodically picks a few random peers and exchanges what it knows. Information spreads like a rumour or an epidemic, reaching all n nodes in roughly log n rounds, with no central server and high tolerance of failures.\n\nGossip is used to share cluster membership, detect failed nodes, spread configuration and repair inconsistencies between replicas, in systems such as Cassandra and Consul. It trades speed and precision for robustness and scalability: information arrives eventually and probabilistically, which suits facts that need not be instant.",
+      "example": "In a cluster of a thousand servers, one notices a new machine has joined and tells three random others. Each of those tells three more the next second. Within about seven or eight rounds nearly every server knows, without any server having had to message all the others.",
+      "hook": "Tell a few random peers each round: news reaches everyone in about log n rounds.",
+      "facet": "idea"
+    },
+    {
+      "id": "sys/storage/write-ahead-log",
+      "title": "Write-ahead logging",
+      "aliases": [
+        "WAL",
+        "redo log",
+        "crash recovery"
+      ],
+      "explanation": "Before a database changes its data files, it first appends a record of the change to a write-ahead log and makes sure the log is safely on disk. If the machine crashes mid-update, recovery replays the log to finish committed changes and undo incomplete ones, so the database never ends up half-updated.\n\nAppending to a log is fast because it is sequential, so databases can defer the slow random writes to their main files. The ARIES recovery algorithm of 1992 set the standard approach. The same log feeds replication, since replicas can apply the leader's log, and change data capture.",
+      "example": "A bank database is crediting an account when power fails. Its data file shows the old balance, but the log, written first, records the transfer as committed. On restart, the database reads the log, sees the committed transfer and applies it, so the customer's money is not lost.",
+      "hook": "Write the intention to the log first; after a crash, replay the log.",
+      "when": {
+        "from": 1992
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/storage/event-sourcing",
+      "title": "Event sourcing",
+      "aliases": [
+        "append-only log of events",
+        "projections",
+        "rebuildable state"
+      ],
+      "explanation": "Event sourcing stores every change as an immutable event in an append-only log, and derives current state by replaying the events. Instead of updating a balance, you record deposit and withdrawal events; the balance is a projection computed from them.\n\nThe full history is kept for auditing, debugging and answering questions nobody thought of when the data was written, and projections can be rebuilt or new ones added at any time. The costs are complexity, schema evolution of old events, and the need for snapshots so replay stays fast. This app works exactly this way: every review and choice is an op in an append-only log, and everything you see is computed from it.",
+      "example": "This app never stores a single number saying how well you know a concept. It stores each review as an event, and computes your memory state from all of them. When a better scheduling model arrived, the app could recompute everyone's schedules from their full history, which would be impossible if only the latest numbers had been kept.",
+      "hook": "Store what happened, never just the result: state is a replay of the log.",
+      "facet": "idea"
+    },
+    {
+      "id": "sys/storage/column-stores",
+      "title": "Column-oriented storage",
+      "aliases": [
+        "columnar databases",
+        "OLAP",
+        "column compression"
+      ],
+      "explanation": "Row-oriented databases store each record's fields together, ideal for reading or updating whole records, as in transaction processing. Column stores keep each column's values together, ideal for analytics that scan a few columns across billions of rows, such as summing sales by month.\n\nStoring a column contiguously means reading only the needed data and compressing it heavily, since values in a column are similar; queries can also process columns in fast vectorised batches. Data warehouses and formats such as Parquet use this layout. The trade-off is slower single-record writes and updates.",
+      "example": "An analyst asks for total sales by city over five years from a table with fifty columns and a billion rows. A row store must read every row's fifty fields; a column store reads only the city and amount columns, compressed to a fraction of their size, and answers in seconds rather than hours.",
+      "hook": "Store by column for scanning a few fields across many rows; by row for whole records.",
+      "when": {
+        "from": 2005,
+        "approx": true
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/storage/mvcc",
+      "title": "Multi-version concurrency control",
+      "aliases": [
+        "MVCC",
+        "snapshot isolation",
+        "readers don't block writers"
+      ],
+      "explanation": "Multi-version concurrency control keeps several versions of each row so that readers see a consistent snapshot of the database as of when their transaction started, while writers create new versions instead of overwriting. Readers never block writers and writers never block readers.\n\nPostgreSQL, MySQL's InnoDB and many other databases use MVCC to provide snapshot isolation. Old versions must eventually be cleaned up, vacuuming, and snapshot isolation allows some anomalies, such as write skew, that full serialisability prevents, which matters for rules spanning several rows.",
+      "example": "An accountant runs a long report on yesterday's balances while customers keep making payments. Thanks to MVCC, her report sees a frozen snapshot from when it began, internally consistent, while payments proceed without waiting. Without it, she would either block payments or read a mix of before and after.",
+      "hook": "Keep old versions so readers see a snapshot and nobody waits on anybody.",
+      "facet": "idea"
+    },
+    {
+      "id": "sys/storage/change-data-capture",
+      "title": "Change data capture",
+      "aliases": [
+        "CDC",
+        "database replication log",
+        "outbox pattern"
+      ],
+      "explanation": "Change data capture reads a database's own change log and streams every insert, update and delete to other systems: search indexes, caches, warehouses and other services. It keeps derived systems in sync without the application writing to several places, which risks inconsistency when one write fails.\n\nThe outbox pattern achieves something similar from the application side: write the business change and an event describing it in the same local transaction, then publish the event from the outbox table. Both avoid the dual-write problem, where a database update succeeds but the message to another system is lost.",
+      "example": "An online shop updates a product's price in its main database. Instead of the code also updating the search index and the cache, which fails sometimes, a change data capture tool reads the price change from the database log and sends it on. The search results and cache follow the database within seconds, every time.",
+      "hook": "Let the database's log tell everyone else what changed: no dual writes.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/streams/the-log",
+      "title": "The log as a backbone",
+      "aliases": [
+        "Kafka",
+        "commit log",
+        "event streaming platform"
+      ],
+      "explanation": "An append-only, ordered, replayable log of events can serve as the backbone of a whole system: producers append events, and any number of consumers read at their own pace, each tracking its own position. Apache Kafka, created at LinkedIn around 2011, made this a standard architecture, and Jay Kreps's 2013 essay The Log explained why.\n\nBecause events are retained, a new service can replay history to build its own view, and a crashed consumer can resume where it stopped. Partitioning the log spreads load across machines while keeping order within each partition, typically per key such as a user or order.",
+      "example": "Every ride booking in a taxi app is written as an event to a central log. The billing service, the driver-pay service, fraud detection and analytics each read the same stream separately. When a new loyalty-points service is added a year later, it replays the past year's bookings to award points, without anyone exporting data.",
+      "hook": "One ordered log, many readers at their own pace: replay to build anything new.",
+      "when": {
+        "from": 2011,
+        "to": 2013
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/streams/stream-processing",
+      "title": "Stream processing",
+      "aliases": [
+        "windowing",
+        "watermarks",
+        "event time versus processing time"
+      ],
+      "explanation": "Stream processing computes results continuously as events arrive, such as counts per minute, fraud alerts or live dashboards, instead of in periodic batches. Because streams never end, aggregations are computed over windows: fixed, sliding or per session.\n\nEvents often arrive late or out of order, so systems distinguish event time, when something happened, from processing time, when it was seen, and use watermarks, estimates that all events up to a time have arrived, to decide when a window is complete. Handling late data, state and failure correctly is what frameworks such as Apache Flink provide.",
+      "example": "A payments company counts card transactions per minute per merchant to spot fraud. A phone that lost signal sends a burst of transactions from ten minutes ago. Counting by event time, with a watermark allowing for lateness, puts them in the right minute instead of making the current minute look like a sudden spike.",
+      "hook": "Compute on the fly over windows; count by when it happened, not when you saw it.",
+      "facet": "idea"
+    },
+    {
+      "id": "sys/streams/exactly-once",
+      "title": "Exactly-once processing",
+      "aliases": [
+        "delivery guarantees",
+        "at-least-once",
+        "deduplication"
+      ],
+      "explanation": "Messages between systems can be delivered at most once, possibly lost; at least once, possibly duplicated; or, apparently, exactly once. True exactly-once delivery over an unreliable network is impossible, because a sender cannot know whether a lost acknowledgement means a lost message.\n\nWhat systems actually achieve is exactly-once effect: deliver at least once and make processing idempotent, by deduplicating with message ids or by committing the output and the consumer's position in one atomic transaction. Understanding this distinction prevents double-charged customers and double-counted metrics.",
+      "example": "A payment service sends charge requests to a bank and retries when no reply comes. If the first request actually succeeded but its reply was lost, the retry would charge twice. Attaching a unique idempotency key to each charge lets the bank recognise the retry and return the first result instead of charging again.",
+      "hook": "Exactly-once delivery is impossible; at-least-once plus idempotence gives exactly-once effect.",
+      "facet": "idea"
+    },
+    {
+      "id": "sys/streams/pub-sub",
+      "title": "Publish and subscribe",
+      "aliases": [
+        "pub/sub",
+        "topics",
+        "fan-out messaging"
+      ],
+      "explanation": "In publish and subscribe messaging, senders publish messages to named topics without knowing who will receive them, and subscribers receive every message on topics they follow. This decouples services: a new subscriber can be added without changing the publisher.\n\nPub/sub differs from a work queue, where each message goes to one of several workers. Systems vary in whether they keep messages for late or replaying subscribers, guarantee ordering, or push versus let subscribers pull. Decoupling has a cost: it becomes harder to see who depends on an event and what happens when its format changes.",
+      "example": "When a user changes her address in an e-commerce app, the profile service publishes an address-changed event. Delivery planning, tax calculation and the marketing team's tools each subscribe and update themselves. The profile team does not need to know any of them exist, which is both the convenience and the risk.",
+      "hook": "Publish to a topic, let anyone subscribe: decoupled, until you need to know who's listening.",
+      "facet": "idea"
+    },
+    {
+      "id": "sys/scale/littles-law",
+      "title": "Little's law",
+      "aliases": [
+        "L = λW",
+        "queueing theory",
+        "concurrency and latency"
+      ],
+      "explanation": "Little's law, proved by John Little in 1961, says that the average number of items in a stable system equals their average arrival rate times the average time each spends there: L = λW. It holds regardless of how arrivals are distributed or how items are served.\n\nIn system design it links throughput, latency and concurrency. A service handling 1,000 requests a second with an average latency of 200 milliseconds has about 200 requests in progress at any moment, which sets how many threads, connections or workers it needs. If latency doubles under load, so does the concurrency needed to keep the same throughput.",
+      "example": "A tea stall serves 2 customers a minute and each spends about 5 minutes waiting and drinking. On average, there are 10 customers at the stall: 2 × 5. If service slows so each stays 10 minutes, the stall needs room for 20 people to keep serving 2 a minute, or a queue forms on the road.",
+      "hook": "Things inside = arrival rate × time inside: throughput, latency and concurrency in one line.",
+      "when": {
+        "from": 1961
+      },
+      "facet": "theorem"
+    },
+    {
+      "id": "sys/scale/amdahl",
+      "title": "Amdahl's law",
+      "aliases": [
+        "parallel speedup limit",
+        "serial fraction",
+        "Gene Amdahl"
+      ],
+      "explanation": "Gene Amdahl argued in 1967 that the speedup from parallelising a task is limited by the part that cannot be parallelised. If 10% of a job must run serially, no number of processors can make it more than ten times faster, because that 10% always takes at least its original time.\n\nThe law explains why adding machines to a system gives diminishing returns, and why the serial bottleneck, a single database writer, a global lock, one coordinator, deserves attention first. Gustafson's law offers a complementary view: with more processors, people tackle bigger problems, so the parallel portion grows.",
+      "example": "A kitchen preparing a banquet can add cooks to chop vegetables in parallel, but only one oven bakes the cake, taking an hour. However many cooks you hire, dinner cannot be served sooner than that hour. To speed up, you need a second oven, not more cooks.",
+      "hook": "Speedup is capped by the part that can't be parallelised.",
+      "when": {
+        "from": 1967
+      },
+      "facet": "theorem"
+    },
+    {
+      "id": "sys/scale/tail-latency",
+      "title": "Tail latency",
+      "aliases": [
+        "p99 latency",
+        "The Tail at Scale",
+        "hedged requests"
+      ],
+      "explanation": "Averages hide the slowest responses, the tail, often measured as the 99th percentile. In large systems the tail dominates: a page that fans out to a hundred servers waits for the slowest, so even if each server is slow only 1% of the time, most page loads hit at least one slow server.\n\nJeffrey Dean and Luiz André Barroso's 2013 paper The Tail at Scale described techniques to tame it: hedged requests, sending a backup request if the first is slow; tied requests that cancel the loser; reducing variance from background work; and good timeouts. Service level objectives are therefore usually set on percentiles, not means.",
+      "example": "A search page queries 100 shards and shows results only when all reply. Each shard answers in 10 ms usually but takes 1 second 1% of the time. The chance that at least one of the 100 is slow is about 63%, so most searches take a second, though each shard looks fast on average.",
+      "hook": "Fan out to many servers and you wait for the slowest: watch p99, not the mean.",
+      "when": {
+        "from": 2013
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "sys/scale/hot-keys",
+      "title": "Hot keys and skew",
+      "aliases": [
+        "hotspots",
+        "data skew",
+        "celebrity problem"
+      ],
+      "explanation": "Partitioning spreads data and load across machines, but only if keys are accessed evenly. In real systems, access is skewed: a celebrity's profile, a viral post or a flash-sale product can receive a huge share of traffic, overwhelming whichever partition holds it while others sit idle.\n\nRemedies include caching hot items aggressively, splitting a hot key across several partitions by adding a random suffix and combining results, replicating hot data more widely, and rate limiting. Spotting skew requires measuring per-key traffic, since overall averages look fine while one machine is on fire.",
+      "example": "During a festival sale, one discounted phone draws millions of page views a minute, all landing on the database shard that holds that product. That shard's machine maxes out while dozens of others idle. Caching the product page at the edge and spreading its stock counter across several keys keeps the sale running.",
+      "hook": "Real traffic is lopsided: one hot key can melt one shard while the rest idle.",
+      "facet": "problem"
+    },
+    {
+      "id": "sys/scale/fan-out",
+      "title": "Fan-out on write versus read",
+      "aliases": [
+        "push versus pull",
+        "timeline fan-out",
+        "precomputation"
+      ],
+      "explanation": "When one action must reach many readers, such as a post reaching all followers' feeds, a system can do the work when the post is written, pushing it into every follower's precomputed timeline, or when a feed is read, pulling recent posts from everyone the reader follows.\n\nFan-out on write makes reads fast but costs a huge burst of writes for accounts with millions of followers; fan-out on read keeps writes cheap but makes each feed load expensive. Large social networks use hybrids: push for ordinary accounts, pull for celebrities, merged at read time. The same trade-off between precomputing and computing on demand appears throughout design.",
+      "example": "When a student with 200 followers posts, the app writes the post into 200 timelines instantly. When a film star with 50 million followers posts, writing 50 million copies would take minutes and waste effort on inactive users, so followers' apps fetch the star's latest posts when they open their feed instead.",
+      "hook": "Do the work at write time or at read time: precompute for most, pull for the giants.",
+      "facet": "idea"
+    },
+    {
+      "id": "sys/scale/autoscaling",
+      "title": "Autoscaling",
+      "aliases": [
+        "horizontal scaling",
+        "elastic capacity",
+        "scale out"
+      ],
+      "explanation": "Autoscaling adds or removes servers automatically as load changes, measured by CPU use, request rate or queue depth. Horizontal scaling, adding more machines, works best for stateless services, where any instance can handle any request; stateful parts such as databases scale far less easily.\n\nAutoscaling is not instant: new instances take time to start and warm caches, so sudden spikes need headroom or predictive scaling. Scaling on the wrong signal, or scaling a service whose bottleneck is a shared database, just moves the problem. Limits and cost alarms prevent a bug or attack from scaling the bill without end.",
+      "example": "A ticket-booking site's traffic is calm all week, then explodes when cricket tickets go on sale at noon. Autoscaling adds servers as load rises, but new ones take two minutes to start, so the team schedules extra capacity from 11:45 and lets autoscaling handle the rest.",
+      "hook": "Add machines as load rises, remove them as it falls: easy for stateless parts, slow to react.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/scale/cache-stampede",
+      "title": "Cache stampedes",
+      "aliases": [
+        "thundering herd",
+        "dogpile effect",
+        "request coalescing"
+      ],
+      "explanation": "When a popular cached item expires, every request that misses at that moment goes to the database at once to rebuild it, a stampede that can overload the database just when traffic is highest. A cold cache after a restart causes the same thundering herd.\n\nDefences include letting one request rebuild the item while others wait or get the stale value, called request coalescing or locking; refreshing items early with some randomness before they expire; and staggering expiry times. Caches improve average performance but create these sharp failure modes, so their behaviour on a miss matters as much as on a hit.",
+      "example": "A news site caches its home page for one minute. At the end of the minute during a big breaking story, ten thousand requests miss the cache in the same second and all ask the database to rebuild the page, which grinds to a halt. Letting one request rebuild while the rest briefly see the old page avoids the pile-up.",
+      "hook": "A hot item expires and everyone rushes the database at once: let one rebuild, the rest wait.",
+      "facet": "problem"
+    },
+    {
+      "id": "sys/scale/back-of-envelope",
+      "title": "Capacity planning",
+      "aliases": [
+        "sizing a system",
+        "QPS and storage estimates",
+        "headroom"
+      ],
+      "explanation": "Capacity planning turns expected usage into resources: users times actions per day gives requests per second, with peaks several times the average; data per action times retention gives storage; and each request's work gives CPU, memory and bandwidth. Comparing these with what one machine can do gives the number of machines, plus headroom for failures and growth.\n\nThe estimates are rough, but they catch designs that are off by orders of magnitude and show which resource will run out first. Real load tests then refine them. A system planned only for the average fails on the first busy evening.",
+      "example": "A college app expects 50,000 students each opening it 10 times a day: 500,000 visits, about 6 per second on average, perhaps 60 per second in the morning rush. One small server handles hundreds a second, so two servers, for redundancy, are ample. That ten-minute calculation saves months spent building for a scale that will never come.",
+      "hook": "Users × actions → requests per second; × data → storage; then add headroom for peaks and failures.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/reliability/timeouts",
+      "title": "Timeouts and deadlines",
+      "aliases": [
+        "request timeouts",
+        "deadline propagation",
+        "fail fast"
+      ],
+      "explanation": "Every call across a network needs a timeout: without one, a slow or dead dependency ties up threads and connections until the calling service also hangs. Setting timeouts too long lets failures pile up; too short causes needless failures under normal variation, so they are usually based on measured latency percentiles.\n\nIn a chain of services, a deadline should travel with the request: if the user's request has 300 milliseconds left, a downstream call should not wait two seconds. Failing fast with a clear error is usually better than waiting, because it frees resources and lets the caller try something else.",
+      "example": "A checkout page calls a recommendations service, which suddenly takes thirty seconds to answer. Without a timeout, every checkout waits thirty seconds and the site grinds to a halt. With a 200-millisecond timeout, the page simply shows no recommendations that day, and customers keep paying.",
+      "hook": "Never wait for ever: time out on measured latency and pass the deadline down.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/reliability/retries",
+      "title": "Retries with backoff and jitter",
+      "aliases": [
+        "exponential backoff",
+        "jitter",
+        "retry storms"
+      ],
+      "explanation": "Many failures are transient, so retrying helps, but naive retries make outages worse: if every client retries immediately, a struggling service faces several times its normal load, a retry storm. Exponential backoff waits longer after each failure, and jitter adds randomness so clients do not all retry at the same moment.\n\nRetries are safe only for idempotent operations, or with idempotency keys. Limits matter too: a cap on attempts, a retry budget across a service, and retrying at only one layer, since retries at every layer of a deep call chain multiply. AWS engineers popularised full jitter in 2015 as a simple, effective default.",
+      "example": "A payment gateway has a brief hiccup and fails a few thousand requests. If every app retries instantly, the gateway is hit with a second wave larger than the first and stays down. With each app waiting a random time up to 1 second, then 2, then 4, retries arrive spread out and the gateway recovers.",
+      "hook": "Retry, but wait longer each time, add randomness, and stop eventually.",
+      "when": {
+        "from": 2015
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "sys/reliability/circuit-breakers",
+      "title": "Circuit breakers",
+      "aliases": [
+        "circuit breaker pattern",
+        "open half-open closed",
+        "Release It"
+      ],
+      "explanation": "A circuit breaker wraps calls to a dependency and watches for failures. When failures exceed a threshold, it opens: further calls fail immediately without being attempted, giving the dependency room to recover and sparing the caller from waiting. After a pause it lets a few trial calls through, half-open, and closes again if they succeed.\n\nMichael Nygard's 2007 book Release It! popularised the pattern. Paired with timeouts and fallbacks, it stops a failing service from dragging down everything that depends on it, turning a cascade into a contained, visible degradation.",
+      "example": "A travel site calls an airline's seat-map service, which starts failing. After twenty failures in ten seconds, the breaker opens: for the next thirty seconds the site skips the seat map and says seat selection is temporarily unavailable, instead of making every user wait. Then it tests a few calls and, once they work, restores the feature.",
+      "hook": "Too many failures? Stop calling for a while, test gently, then reconnect.",
+      "when": {
+        "from": 2007
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "sys/reliability/bulkheads",
+      "title": "Bulkheads and load shedding",
+      "aliases": [
+        "bulkhead pattern",
+        "isolation",
+        "load shedding"
+      ],
+      "explanation": "A ship's hull is divided by bulkheads so a breach floods one compartment, not the whole ship. In software, bulkheads isolate resources, separate thread pools, connection pools or even clusters per dependency or customer, so one misbehaving part cannot exhaust what everything else needs.\n\nLoad shedding is the deliberate choice to reject some requests when overloaded, preferring to serve most quickly rather than all slowly or none. Prioritising, serving checkout before recommendations or paying customers before free ones, decides which load to shed. Both accept partial failure to prevent total failure.",
+      "example": "A bank's app uses one shared connection pool for balance checks and for a slow statement-export feature. When thousands export statements at month's end, the pool fills and balance checks fail too. Giving exports their own small pool means a month-end rush slows exports but never blocks anyone from seeing their balance.",
+      "hook": "Wall off compartments so one leak can't sink the ship; shed load before it shreds you.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/reliability/graceful-degradation",
+      "title": "Graceful degradation",
+      "aliases": [
+        "fallbacks",
+        "degraded mode",
+        "feature flags for resilience"
+      ],
+      "explanation": "A well-designed system keeps its core working when parts fail, turning off or simplifying non-essential features instead of failing completely. A shopping site whose recommendations service is down still sells; a map with no traffic data still navigates. Fallbacks include cached or default values and simpler versions of a feature.\n\nDeciding in advance what is essential, and testing that the system really does degrade as planned, is the work. Feature flags let operators switch off expensive features during incidents. Users usually forgive a missing extra far more than a blank error page.",
+      "example": "During a heavy-traffic sale, an e-commerce site switches off personalised recommendations and live stock counts with a feature flag, showing cached product lists instead. Pages load fast, customers can still buy, and the expensive services stay out of the critical path until the rush is over.",
+      "hook": "When parts fail, keep the core working and let the extras go quiet.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/reliability/redundancy",
+      "title": "Redundancy and failover",
+      "aliases": [
+        "high availability",
+        "active-passive",
+        "multi-region"
+      ],
+      "explanation": "Redundancy runs spare capacity so that when a component fails, another takes over. Active-passive setups keep a standby ready to be promoted; active-active setups share load across all copies. Availability improves when failures are independent: two servers each up 99% of the time give about 99.99% together, if they never fail for the same reason.\n\nShared causes undo the arithmetic: both servers in the same rack, the same bad deploy, the same expired certificate. That is why critical systems spread across zones and regions, deploy gradually, and practise failover regularly, since an untested standby often fails when needed.",
+      "example": "A hospital records system runs in two data centres in different cities. When a fibre cut takes one offline, traffic shifts to the other within minutes. It works because the team rehearses the switch every quarter; the first time they tried, years ago, they discovered the standby's database had silently stopped copying weeks earlier.",
+      "hook": "Spares only help if failures are independent, and failover only works if you practise it.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/reliability/chaos-engineering",
+      "title": "Chaos engineering",
+      "aliases": [
+        "Chaos Monkey",
+        "fault injection",
+        "game days"
+      ],
+      "explanation": "Chaos engineering deliberately injects failures, killing servers, adding latency, cutting networks, into running systems to learn how they really behave, rather than hoping resilience features work. Netflix's Chaos Monkey, introduced around 2011, randomly terminated production instances so engineers built services that tolerate it.\n\nGood experiments start with a hypothesis about steady-state behaviour, limit the blast radius, and can be stopped at once. Game days rehearse larger failures with the team watching. The aim is to find weaknesses on your own schedule rather than during a real outage at three in the morning.",
+      "example": "A team believes its service survives losing one database replica. On a planned Tuesday afternoon they shut one down. Checkout errors spike, because a forgotten configuration still points to that replica. They fix it that day, instead of discovering it during a real failure on the busiest night of the year.",
+      "hook": "Break it on purpose, on your schedule, to find what breaks it on someone else's.",
+      "when": {
+        "from": 2011
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/url-shortener",
+      "title": "Designing a URL shortener",
+      "aliases": [
+        "link shortener",
+        "short codes",
+        "redirect service"
+      ],
+      "explanation": "A URL shortener maps a short code to a long address and redirects visitors. The design questions are how to generate unique codes, how to store and look them up fast, and how to handle very uneven, read-heavy traffic. Codes can come from encoding a unique counter in base 62, seven characters giving over three trillion codes, or from hashing with collision checks.\n\nReads vastly outnumber writes, so the mapping is cached heavily, and a key-value store partitioned by code scales well. Redirect type matters: a permanent redirect lets browsers cache it, reducing load but hiding click counts; a temporary one keeps analytics. Abuse, such as phishing links, needs scanning and takedown.",
+      "example": "A college shares a short link to its admission form, printed on posters across the city. The day results come out, a million people click it within an hour. Each click is a single lookup of a seven-character code, served from cache in milliseconds; the database is touched only when the poster was first made.",
+      "hook": "Counter to base 62, cache the reads, choose your redirect type, police abuse.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/chat",
+      "title": "Designing a chat system",
+      "aliases": [
+        "messaging system",
+        "WebSockets",
+        "delivery receipts"
+      ],
+      "explanation": "A chat system keeps persistent connections, such as WebSockets, between clients and gateway servers, so messages can be pushed instantly. Sending a message stores it durably, then routes it to the recipient's connected device, or to push notifications if offline. Each conversation needs an ordering, often a per-conversation sequence number.\n\nDelivery and read receipts, group chats that fan out to many members, multiple devices per user, and end-to-end encryption, where servers cannot read messages, add complexity. Presence, who is online, is high-volume and ephemeral, so it is usually kept apart from durable message storage.",
+      "example": "When you send a message in a family group, your phone's open connection carries it to a server, which stores it, assigns it the next number in that group's conversation, and pushes it to every member's connected devices. A cousin whose phone is off gets a notification, and his app fetches everything after the last number it saw when he next opens it.",
+      "hook": "Persistent connections, store then push, per-conversation order, catch up from the last number.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/news-feed",
+      "title": "Designing a news feed",
+      "aliases": [
+        "social feed",
+        "timeline",
+        "ranking feeds"
+      ],
+      "explanation": "A news feed shows each user recent and relevant posts from people and topics they follow. The core choice is fan-out: precompute feeds when posts are written, compute them when read, or a hybrid with special handling for accounts with huge followings. Feeds are stored as lists of post ids, with post contents fetched and cached separately.\n\nModern feeds are ranked, not chronological: candidate posts are scored by a model predicting engagement, then mixed for variety and policy. That ranking is where most of the complexity, and most of the social consequences, lie, since what the model optimises shapes what millions of people see.",
+      "example": "When you open a social app, it fetches your precomputed list of recent post ids from friends, adds fresh posts from a few celebrities you follow, scores them all with a ranking model, removes anything you have seen, and loads the top twenty. All of that happens in under a second, mostly from caches.",
+      "hook": "Gather candidates by fan-out, rank them by a model, fetch contents from cache.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/payments",
+      "title": "Designing a payment system",
+      "aliases": [
+        "payment service",
+        "ledger design",
+        "reconciliation"
+      ],
+      "explanation": "A payment system must never lose money or charge twice, so correctness dominates design. Every request carries an idempotency key so retries are safe; money movement is recorded in an append-only double-entry ledger; states move through a clear machine, created, authorised, captured, settled, refunded; and all money amounts use exact integer arithmetic, never floating point.\n\nExternal providers can time out or answer twice, so the system must reconcile its own records daily with banks' and networks' reports and investigate every mismatch. Many failures are solved not in real time but by careful asynchronous processes and humans reviewing exceptions.",
+      "example": "A user taps pay, the phone loses signal, and she taps again. Both requests reach the server carrying the same idempotency key, so only one charge is made and both taps get the same answer. That night, a reconciliation job matches every charge in the ledger with the bank's settlement file and flags the one that does not match.",
+      "hook": "Idempotency keys, double-entry ledger, integer money, explicit states, daily reconciliation.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/ride-dispatch",
+      "title": "Designing ride dispatch",
+      "aliases": [
+        "ride-hailing design",
+        "geospatial indexing",
+        "matching drivers"
+      ],
+      "explanation": "A ride-hailing app must track millions of moving drivers and, for each request, find nearby available ones fast. Driver locations, updated every few seconds, go into an in-memory geospatial index that divides the map into cells, such as geohashes or hexagons, so a search scans only nearby cells.\n\nMatching is an optimisation: the nearest driver is not always best overall, so systems batch requests for a few seconds and solve a small assignment problem. Surge pricing adjusts supply and demand by area. Location updates are high-volume and short-lived, so they are kept apart from durable trip records and payments.",
+      "example": "You request an auto near a railway station at rush hour. The system looks up drivers in your hexagon and its neighbours, finds twelve available, and assigns the one whose arrival time is best for everyone waiting nearby, not necessarily the closest to you, because the closest is better placed for another rider.",
+      "hook": "Index moving drivers by map cell, search nearby cells, match in small batches.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/search",
+      "title": "Designing a search engine",
+      "aliases": [
+        "search system",
+        "inverted index at scale",
+        "query serving"
+      ],
+      "explanation": "A search engine crawls documents, builds an inverted index from each word to the documents containing it, and serves queries by intersecting posting lists and ranking results. At scale, the index is split across many machines by document, each query fans out to all shards, and results are merged.\n\nRanking combines text relevance, such as BM25, link signals such as PageRank, freshness and, increasingly, learned models and semantic embeddings. Keeping the index fresh while serving queries, handling typos, and controlling tail latency across hundreds of shards are the main engineering challenges.",
+      "example": "An online bookshop builds search over its catalogue: an inverted index from words in titles and descriptions to book ids, split across four machines. A search for monsoon recipes asks all four, each returns its best matches, and a front server merges them, ranks by relevance and sales, and returns ten in under 100 milliseconds.",
+      "hook": "Crawl, invert, shard, fan out each query, merge and rank.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/video-streaming",
+      "title": "Designing video streaming",
+      "aliases": [
+        "video platform design",
+        "transcoding",
+        "adaptive bitrate"
+      ],
+      "explanation": "A video platform accepts uploads, transcodes each video into several resolutions and bitrates, splits them into short segments, and serves them through content delivery networks close to viewers. Players pick segments adaptively based on measured bandwidth, so playback continues when networks slow.\n\nUploads and transcoding are heavy batch work done asynchronously in queues; serving is massive read traffic dominated by a few popular videos, so caching at the network edge carries most of the load. Storage of rarely watched videos is optimised for cost, and live streaming adds tight latency demands.",
+      "example": "A teacher uploads a lecture. Over the next few minutes, workers transcode it into five quality levels and short segments, and the CDN begins caching it near students. A student on a train watches it at 360p in a tunnel and 1080p on Wi-Fi, never noticing the player switching segments underneath.",
+      "hook": "Transcode to many qualities, chop into segments, cache at the edge, let the player adapt.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/notifications",
+      "title": "Designing a notification system",
+      "aliases": [
+        "push notifications",
+        "notification service",
+        "user preferences"
+      ],
+      "explanation": "A notification system accepts events from many services and delivers messages by push, SMS, email or in-app, respecting each user's preferences, quiet hours and rate limits. Requests are queued, deduplicated, rendered from templates and sent through external providers that can fail or throttle, so retries and fallbacks are needed.\n\nThe product questions matter as much as the technical ones: too many notifications and users turn them off or uninstall. Good systems batch and prioritise, let users choose, and measure whether notifications help users rather than just drive opens.",
+      "example": "An exam-preparation app wants to remind students of reviews due. Its notification service checks each student's chosen time and quiet hours, merges three reminders into one, skips anyone who already studied today, and sends through the phone platforms' push services, retrying when a provider is slow. Students who asked for none get none.",
+      "hook": "Queue, dedupe, respect preferences and quiet hours, send through flaky providers: and send less.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/collaborative-editor",
+      "title": "Designing a collaborative editor",
+      "aliases": [
+        "real-time collaboration",
+        "operational transformation",
+        "multiplayer editing"
+      ],
+      "explanation": "In a collaborative editor, several people edit the same document at once, and everyone must converge to the same text without losing anyone's changes. Operational transformation, used by Google Docs, adjusts concurrent operations against each other through a central server. CRDTs give each character a unique position so edits merge in any order, even peer to peer or offline.\n\nPresence, cursors and selections are broadcast separately and need not be durable. The document's history is naturally an event log, enabling undo per user and version history. Correctness under concurrent edits is subtle enough that teams lean heavily on randomised testing.",
+      "example": "Two students edit a shared project report at the same moment, one fixing a typo in line 3 and the other inserting a paragraph above it. Without care, the typo fix would land in the wrong place after the paragraph shifts the text down. The editor transforms the fix so it still hits the intended word for both of them.",
+      "hook": "Concurrent edits must converge: transform operations centrally or use CRDTs that merge in any order.",
+      "facet": "practice"
+    },
+    {
+      "id": "sys/designs/rate-limiter",
+      "title": "Designing a rate limiter",
+      "aliases": [
+        "token bucket",
+        "sliding window limiter",
+        "distributed rate limiting"
+      ],
+      "explanation": "A rate limiter caps how many requests a user, key or IP can make in a period, protecting services from abuse and overload. Common algorithms are the token bucket, which refills tokens at a steady rate and allows bursts up to its size; fixed windows, which are simple but allow bursts at window edges; and sliding windows, which smooth those edges.\n\nAcross many servers, counters must be shared, often in a fast in-memory store, with atomic increments; or each server enforces an approximate share. A good limiter answers quickly, fails open or closed by deliberate choice, and tells clients when to retry.",
+      "example": "An OTP service allows each phone number five requests per hour, using a token bucket stored in a shared cache. A script trying a thousand requests gets five through and then receives a clear error saying when to try again, while ordinary users never notice the limit exists.",
+      "hook": "Token buckets allow bursts, windows count per period; share counters atomically across servers.",
+      "facet": "practice"
+    }
+  ],
+  "edges": [
+    {
+      "from": "tech/hld/failure",
+      "kind": "requires",
+      "to": "sys/distributed/fallacies"
+    },
+    {
+      "from": "tech/net/latency",
+      "kind": "requires",
+      "to": "sys/distributed/fallacies"
+    },
+    {
+      "from": "sys/distributed/fallacies",
+      "kind": "requires",
+      "to": "sys/distributed/lamport-clocks"
+    },
+    {
+      "from": "tech/edges/time",
+      "kind": "requires",
+      "to": "sys/distributed/lamport-clocks"
+    },
+    {
+      "from": "sys/distributed/lamport-clocks",
+      "kind": "requires",
+      "to": "sys/distributed/vector-clocks"
+    },
+    {
+      "from": "sys/distributed/fallacies",
+      "kind": "requires",
+      "to": "sys/distributed/flp"
+    },
+    {
+      "from": "chain/consensus/byzantine-generals",
+      "kind": "requires",
+      "to": "sys/distributed/flp"
+    },
+    {
+      "from": "sys/distributed/flp",
+      "kind": "requires",
+      "to": "sys/distributed/paxos"
+    },
+    {
+      "from": "sys/distributed/quorums",
+      "kind": "requires",
+      "to": "sys/distributed/paxos"
+    },
+    {
+      "from": "sys/distributed/paxos",
+      "kind": "requires",
+      "to": "sys/distributed/raft"
+    },
+    {
+      "from": "tech/hld/replication",
+      "kind": "requires",
+      "to": "sys/distributed/quorums"
+    },
+    {
+      "from": "tech/hld/consistency",
+      "kind": "requires",
+      "to": "sys/distributed/quorums"
+    },
+    {
+      "from": "tech/db/transactions",
+      "kind": "requires",
+      "to": "sys/distributed/two-phase-commit"
+    },
+    {
+      "from": "sys/distributed/fallacies",
+      "kind": "requires",
+      "to": "sys/distributed/two-phase-commit"
+    },
+    {
+      "from": "sys/distributed/two-phase-commit",
+      "kind": "requires",
+      "to": "sys/distributed/sagas"
+    },
+    {
+      "from": "tech/lld/idempotency",
+      "kind": "requires",
+      "to": "sys/distributed/sagas"
+    },
+    {
+      "from": "sys/distributed/vector-clocks",
+      "kind": "requires",
+      "to": "sys/distributed/crdts"
+    },
+    {
+      "from": "math/structures/groups",
+      "kind": "requires",
+      "to": "sys/distributed/crdts"
+    },
+    {
+      "from": "math/dynamics/sir-model",
+      "kind": "requires",
+      "to": "sys/distributed/gossip"
+    },
+    {
+      "from": "sys/distributed/fallacies",
+      "kind": "requires",
+      "to": "sys/distributed/gossip"
+    },
+    {
+      "from": "tech/db/transactions",
+      "kind": "requires",
+      "to": "sys/storage/write-ahead-log"
+    },
+    {
+      "from": "sys/storage/write-ahead-log",
+      "kind": "requires",
+      "to": "sys/storage/event-sourcing"
+    },
+    {
+      "from": "tech/hld/storage-choice",
+      "kind": "requires",
+      "to": "sys/storage/column-stores"
+    },
+    {
+      "from": "tech/data-eng/warehouse",
+      "kind": "requires",
+      "to": "sys/storage/column-stores"
+    },
+    {
+      "from": "tech/db/transactions",
+      "kind": "requires",
+      "to": "sys/storage/mvcc"
+    },
+    {
+      "from": "sys/storage/write-ahead-log",
+      "kind": "requires",
+      "to": "sys/storage/change-data-capture"
+    },
+    {
+      "from": "tech/data-eng/streaming",
+      "kind": "requires",
+      "to": "sys/storage/change-data-capture"
+    },
+    {
+      "from": "sys/storage/event-sourcing",
+      "kind": "requires",
+      "to": "sys/streams/the-log"
+    },
+    {
+      "from": "tech/hld/queues",
+      "kind": "requires",
+      "to": "sys/streams/the-log"
+    },
+    {
+      "from": "sys/streams/the-log",
+      "kind": "requires",
+      "to": "sys/streams/stream-processing"
+    },
+    {
+      "from": "dsa/arrays/fixed-window",
+      "kind": "requires",
+      "to": "sys/streams/stream-processing"
+    },
+    {
+      "from": "tech/lld/idempotency",
+      "kind": "requires",
+      "to": "sys/streams/exactly-once"
+    },
+    {
+      "from": "sys/streams/the-log",
+      "kind": "requires",
+      "to": "sys/streams/exactly-once"
+    },
+    {
+      "from": "tech/hld/queues",
+      "kind": "requires",
+      "to": "sys/streams/pub-sub"
+    },
+    {
+      "from": "tech/hld/queues",
+      "kind": "requires",
+      "to": "sys/scale/littles-law"
+    },
+    {
+      "from": "math/chance/expectation",
+      "kind": "requires",
+      "to": "sys/scale/littles-law"
+    },
+    {
+      "from": "sys/scale/littles-law",
+      "kind": "example_of",
+      "to": "world/money/queues"
+    },
+    {
+      "from": "tech/dsa/complexity",
+      "kind": "requires",
+      "to": "sys/scale/amdahl"
+    },
+    {
+      "from": "tech/hld/latency-numbers",
+      "kind": "requires",
+      "to": "sys/scale/tail-latency"
+    },
+    {
+      "from": "math/chance/independence",
+      "kind": "requires",
+      "to": "sys/scale/tail-latency"
+    },
+    {
+      "from": "tech/hld/sharding",
+      "kind": "requires",
+      "to": "sys/scale/hot-keys"
+    },
+    {
+      "from": "math/dynamics/power-laws",
+      "kind": "requires",
+      "to": "sys/scale/hot-keys"
+    },
+    {
+      "from": "tech/hld/caching",
+      "kind": "requires",
+      "to": "sys/scale/fan-out"
+    },
+    {
+      "from": "sys/scale/hot-keys",
+      "kind": "requires",
+      "to": "sys/scale/fan-out"
+    },
+    {
+      "from": "tech/hld/load-balancing",
+      "kind": "requires",
+      "to": "sys/scale/autoscaling"
+    },
+    {
+      "from": "tech/cloud/compute",
+      "kind": "requires",
+      "to": "sys/scale/autoscaling"
+    },
+    {
+      "from": "tech/hld/caching",
+      "kind": "requires",
+      "to": "sys/scale/cache-stampede"
+    },
+    {
+      "from": "tech/hld/invalidation",
+      "kind": "requires",
+      "to": "sys/scale/cache-stampede"
+    },
+    {
+      "from": "tech/hld/estimation",
+      "kind": "requires",
+      "to": "sys/scale/back-of-envelope"
+    },
+    {
+      "from": "sys/scale/littles-law",
+      "kind": "requires",
+      "to": "sys/scale/back-of-envelope"
+    },
+    {
+      "from": "sys/distributed/fallacies",
+      "kind": "requires",
+      "to": "sys/reliability/timeouts"
+    },
+    {
+      "from": "sys/scale/tail-latency",
+      "kind": "requires",
+      "to": "sys/reliability/timeouts"
+    },
+    {
+      "from": "sys/reliability/timeouts",
+      "kind": "requires",
+      "to": "sys/reliability/retries"
+    },
+    {
+      "from": "tech/lld/idempotency",
+      "kind": "requires",
+      "to": "sys/reliability/retries"
+    },
+    {
+      "from": "sys/reliability/timeouts",
+      "kind": "requires",
+      "to": "sys/reliability/circuit-breakers"
+    },
+    {
+      "from": "sys/reliability/circuit-breakers",
+      "kind": "example_of",
+      "to": "ee/power/grid"
+    },
+    {
+      "from": "sys/reliability/circuit-breakers",
+      "kind": "requires",
+      "to": "sys/reliability/bulkheads"
+    },
+    {
+      "from": "sys/reliability/circuit-breakers",
+      "kind": "requires",
+      "to": "sys/reliability/graceful-degradation"
+    },
+    {
+      "from": "roles/eng/feature-flags",
+      "kind": "requires",
+      "to": "sys/reliability/graceful-degradation"
+    },
+    {
+      "from": "tech/hld/replication",
+      "kind": "requires",
+      "to": "sys/reliability/redundancy"
+    },
+    {
+      "from": "math/chance/independence",
+      "kind": "requires",
+      "to": "sys/reliability/redundancy"
+    },
+    {
+      "from": "sys/reliability/redundancy",
+      "kind": "requires",
+      "to": "sys/reliability/chaos-engineering"
+    },
+    {
+      "from": "bio/discoveries/controlled-experiments",
+      "kind": "requires",
+      "to": "sys/reliability/chaos-engineering"
+    },
+    {
+      "from": "tech/hld/caching",
+      "kind": "requires",
+      "to": "sys/designs/url-shortener"
+    },
+    {
+      "from": "sys/scale/back-of-envelope",
+      "kind": "requires",
+      "to": "sys/designs/url-shortener"
+    },
+    {
+      "from": "sys/streams/pub-sub",
+      "kind": "requires",
+      "to": "sys/designs/chat"
+    },
+    {
+      "from": "sys/scale/fan-out",
+      "kind": "requires",
+      "to": "sys/designs/chat"
+    },
+    {
+      "from": "sys/scale/fan-out",
+      "kind": "requires",
+      "to": "sys/designs/news-feed"
+    },
+    {
+      "from": "math/applied/recommenders",
+      "kind": "requires",
+      "to": "sys/designs/news-feed"
+    },
+    {
+      "from": "tech/lld/idempotency",
+      "kind": "requires",
+      "to": "sys/designs/payments"
+    },
+    {
+      "from": "ledger/basics/double-entry",
+      "kind": "requires",
+      "to": "sys/designs/payments"
+    },
+    {
+      "from": "tech/edges/money-arithmetic",
+      "kind": "requires",
+      "to": "sys/designs/payments"
+    },
+    {
+      "from": "sys/scale/hot-keys",
+      "kind": "requires",
+      "to": "sys/designs/ride-dispatch"
+    },
+    {
+      "from": "dsa/graph-structure/matching",
+      "kind": "requires",
+      "to": "sys/designs/ride-dispatch"
+    },
+    {
+      "from": "sys/scale/tail-latency",
+      "kind": "requires",
+      "to": "sys/designs/search"
+    },
+    {
+      "from": "math/applied/pagerank",
+      "kind": "requires",
+      "to": "sys/designs/search"
+    },
+    {
+      "from": "sys/designs/search",
+      "kind": "example_of",
+      "to": "world/internet/search-engines"
+    },
+    {
+      "from": "tech/hld/cdn",
+      "kind": "requires",
+      "to": "sys/designs/video-streaming"
+    },
+    {
+      "from": "tech/hld/queues",
+      "kind": "requires",
+      "to": "sys/designs/video-streaming"
+    },
+    {
+      "from": "sys/designs/video-streaming",
+      "kind": "example_of",
+      "to": "world/internet/streaming"
+    },
+    {
+      "from": "sys/streams/pub-sub",
+      "kind": "requires",
+      "to": "sys/designs/notifications"
+    },
+    {
+      "from": "sys/reliability/retries",
+      "kind": "requires",
+      "to": "sys/designs/notifications"
+    },
+    {
+      "from": "sys/distributed/crdts",
+      "kind": "requires",
+      "to": "sys/designs/collaborative-editor"
+    },
+    {
+      "from": "sys/storage/event-sourcing",
+      "kind": "requires",
+      "to": "sys/designs/collaborative-editor"
+    },
+    {
+      "from": "tech/hld/rate-limiting",
+      "kind": "requires",
+      "to": "sys/designs/rate-limiter"
+    },
+    {
+      "from": "dsa/arrays/variable-window",
+      "kind": "requires",
+      "to": "sys/designs/rate-limiter"
+    },
+    {
+      "from": "sys/storage/change-data-capture",
+      "kind": "part_of",
+      "to": "tech/data-eng/sources"
+    },
+    {
+      "from": "sys/streams/the-log",
+      "kind": "part_of",
+      "to": "tech/data-eng/streaming"
+    },
+    {
+      "from": "sys/streams/stream-processing",
+      "kind": "part_of",
+      "to": "tech/data-eng/streaming"
+    },
+    {
+      "from": "sys/reliability/bulkheads",
+      "kind": "part_of",
+      "to": "tech/hld/failure"
+    }
+  ],
+  "cards": [
+    {
+      "id": "sys-distributed-fallacies-01",
+      "concept": "sys/distributed/fallacies",
+      "prompt": "Name four of the fallacies of distributed computing.",
+      "answer": "The network is reliable, latency is zero, bandwidth is infinite, and the network is secure."
+    },
+    {
+      "id": "sys-distributed-fallacies-02",
+      "concept": "sys/distributed/fallacies",
+      "prompt": "Why do these fallacies matter in design?",
+      "answer": "Systems built on them fail badly when the network inevitably misbehaves."
+    },
+    {
+      "id": "sys-distributed-lamport-clocks-01",
+      "concept": "sys/distributed/lamport-clocks",
+      "prompt": "How does a process update its Lamport clock on receiving a message?",
+      "answer": "It sets its counter to the larger of its own and the message's timestamp, plus one."
+    },
+    {
+      "id": "sys-distributed-lamport-clocks-02",
+      "concept": "sys/distributed/lamport-clocks",
+      "prompt": "Does a smaller Lamport timestamp prove one event caused another?",
+      "answer": "No. If A happened before B then A's timestamp is smaller, but not the other way round."
+    },
+    {
+      "id": "sys-distributed-vector-clocks-01",
+      "concept": "sys/distributed/vector-clocks",
+      "prompt": "What can vector clocks detect that Lamport clocks cannot?",
+      "answer": "Whether two events are concurrent, neither causally before the other."
+    },
+    {
+      "id": "sys-distributed-vector-clocks-02",
+      "concept": "sys/distributed/vector-clocks",
+      "prompt": "How are two vector clocks merged?",
+      "answer": "By taking the maximum of each process's entry."
+    },
+    {
+      "id": "sys-distributed-flp-01",
+      "concept": "sys/distributed/flp",
+      "prompt": "What does the FLP result prove?",
+      "answer": "No deterministic algorithm can guarantee consensus in a fully asynchronous system if even one process may crash."
+    },
+    {
+      "id": "sys-distributed-flp-02",
+      "concept": "sys/distributed/flp",
+      "prompt": "How do practical consensus algorithms live with FLP?",
+      "answer": "They use timeouts or randomness, staying safe always but sometimes pausing progress."
+    },
+    {
+      "id": "sys-distributed-paxos-01",
+      "concept": "sys/distributed/paxos",
+      "prompt": "Why can't two majorities in Paxos choose different values?",
+      "answer": "Any two majorities share at least one acceptor, which carries forward the earlier accepted value."
+    },
+    {
+      "id": "sys-distributed-paxos-02",
+      "concept": "sys/distributed/paxos",
+      "prompt": "What does Paxos guarantee even when it cannot make progress?",
+      "answer": "Safety: it never decides two different values."
+    },
+    {
+      "id": "sys-distributed-raft-01",
+      "concept": "sys/distributed/raft",
+      "prompt": "When is an entry committed in Raft?",
+      "answer": "When the leader has replicated it to a majority of servers."
+    },
+    {
+      "id": "sys-distributed-raft-02",
+      "concept": "sys/distributed/raft",
+      "prompt": "Why are Raft's election timeouts randomised?",
+      "answer": "So candidates rarely start elections at the same time and split the vote."
+    },
+    {
+      "id": "sys-distributed-quorums-01",
+      "concept": "sys/distributed/quorums",
+      "prompt": "Why does R + W > N ensure reads see the latest write?",
+      "answer": "Every read quorum overlaps every write quorum in at least one node."
+    },
+    {
+      "id": "sys-distributed-quorums-02",
+      "concept": "sys/distributed/quorums",
+      "prompt": "With N = 5, what read quorum pairs with a write quorum of 3?",
+      "answer": "R = 3, since 3 + 3 > 5."
+    },
+    {
+      "id": "sys-distributed-two-phase-commit-01",
+      "concept": "sys/distributed/two-phase-commit",
+      "prompt": "What are the two phases of two-phase commit?",
+      "answer": "Prepare, where participants vote and promise, and commit or abort, decided by the coordinator."
+    },
+    {
+      "id": "sys-distributed-two-phase-commit-02",
+      "concept": "sys/distributed/two-phase-commit",
+      "prompt": "What is the main weakness of two-phase commit?",
+      "answer": "Participants can block holding locks if the coordinator fails after they have voted yes."
+    },
+    {
+      "id": "sys-distributed-sagas-01",
+      "concept": "sys/distributed/sagas",
+      "prompt": "How does a saga handle a failure partway through?",
+      "answer": "It runs compensating actions for the completed steps in reverse order."
+    },
+    {
+      "id": "sys-distributed-sagas-02",
+      "concept": "sys/distributed/sagas",
+      "prompt": "What property do sagas give up compared with distributed transactions?",
+      "answer": "Isolation: intermediate states are visible to other operations."
+    },
+    {
+      "id": "sys-distributed-crdts-01",
+      "concept": "sys/distributed/crdts",
+      "prompt": "What properties of merge make a CRDT converge?",
+      "answer": "Merges are commutative, associative and idempotent, so order and repetition do not matter."
+    },
+    {
+      "id": "sys-distributed-crdts-02",
+      "concept": "sys/distributed/crdts",
+      "prompt": "What is a limitation of CRDTs?",
+      "answer": "Conflicts are resolved by fixed rules that may not match user intent, and metadata can grow."
+    },
+    {
+      "id": "sys-distributed-gossip-01",
+      "concept": "sys/distributed/gossip",
+      "prompt": "How quickly does gossip spread information to n nodes?",
+      "answer": "In roughly log n rounds."
+    },
+    {
+      "id": "sys-distributed-gossip-02",
+      "concept": "sys/distributed/gossip",
+      "prompt": "Why is gossip robust to failures?",
+      "answer": "There is no central coordinator, and information travels along many random redundant paths."
+    },
+    {
+      "id": "sys-storage-write-ahead-log-01",
+      "concept": "sys/storage/write-ahead-log",
+      "prompt": "Why must the log record reach disk before the data change?",
+      "answer": "So that after a crash, recovery can redo committed changes or undo incomplete ones."
+    },
+    {
+      "id": "sys-storage-write-ahead-log-02",
+      "concept": "sys/storage/write-ahead-log",
+      "prompt": "Why is appending to a write-ahead log fast?",
+      "answer": "Sequential appends are far quicker than random writes to the main data files."
+    },
+    {
+      "id": "sys-storage-event-sourcing-01",
+      "concept": "sys/storage/event-sourcing",
+      "prompt": "In event sourcing, where does current state come from?",
+      "answer": "From replaying the append-only log of events, as a projection."
+    },
+    {
+      "id": "sys-storage-event-sourcing-02",
+      "concept": "sys/storage/event-sourcing",
+      "prompt": "What is a key benefit of event sourcing?",
+      "answer": "The full history allows auditing and rebuilding or adding projections later."
+    },
+    {
+      "id": "sys-storage-column-stores-01",
+      "concept": "sys/storage/column-stores",
+      "prompt": "Why are column stores fast for analytics?",
+      "answer": "Queries read only the needed columns, which compress well and can be processed in batches."
+    },
+    {
+      "id": "sys-storage-column-stores-02",
+      "concept": "sys/storage/column-stores",
+      "prompt": "What workloads suit row-oriented storage?",
+      "answer": "Transaction processing that reads and writes whole records."
+    },
+    {
+      "id": "sys-storage-mvcc-01",
+      "concept": "sys/storage/mvcc",
+      "prompt": "What problem does MVCC solve?",
+      "answer": "It lets readers see consistent snapshots without blocking writers, and vice versa."
+    },
+    {
+      "id": "sys-storage-mvcc-02",
+      "concept": "sys/storage/mvcc",
+      "prompt": "What anomaly can snapshot isolation allow?",
+      "answer": "Write skew, where two transactions read overlapping data and make conflicting changes to different rows."
+    },
+    {
+      "id": "sys-storage-change-data-capture-01",
+      "concept": "sys/storage/change-data-capture",
+      "prompt": "What is the dual-write problem?",
+      "answer": "Writing to two systems separately, where one write can succeed and the other fail, leaving them inconsistent."
+    },
+    {
+      "id": "sys-storage-change-data-capture-02",
+      "concept": "sys/storage/change-data-capture",
+      "prompt": "How does the outbox pattern avoid dual writes?",
+      "answer": "It writes the change and an event in the same local transaction, then publishes events from the outbox."
+    },
+    {
+      "id": "sys-streams-the-log-01",
+      "concept": "sys/streams/the-log",
+      "prompt": "Why can many consumers read the same log independently?",
+      "answer": "Events are retained and each consumer tracks its own position in the log."
+    },
+    {
+      "id": "sys-streams-the-log-02",
+      "concept": "sys/streams/the-log",
+      "prompt": "How does a partitioned log keep ordering while scaling?",
+      "answer": "Order is preserved within each partition, usually keyed by an entity such as a user."
+    },
+    {
+      "id": "sys-streams-stream-processing-01",
+      "concept": "sys/streams/stream-processing",
+      "prompt": "What is the difference between event time and processing time?",
+      "answer": "Event time is when something happened; processing time is when the system handled it."
+    },
+    {
+      "id": "sys-streams-stream-processing-02",
+      "concept": "sys/streams/stream-processing",
+      "prompt": "What is a watermark in stream processing?",
+      "answer": "An estimate that all events up to a given event time have arrived, used to close windows."
+    },
+    {
+      "id": "sys-streams-exactly-once-01",
+      "concept": "sys/streams/exactly-once",
+      "prompt": "Why is exactly-once delivery over a network impossible?",
+      "answer": "A sender cannot tell a lost message from a lost acknowledgement, so it must either risk loss or risk duplicates."
+    },
+    {
+      "id": "sys-streams-exactly-once-02",
+      "concept": "sys/streams/exactly-once",
+      "prompt": "How do systems achieve an exactly-once effect?",
+      "answer": "By delivering at least once and making processing idempotent or atomic with the consumer's position."
+    },
+    {
+      "id": "sys-streams-pub-sub-01",
+      "concept": "sys/streams/pub-sub",
+      "prompt": "How does pub/sub differ from a work queue?",
+      "answer": "Pub/sub delivers each message to every subscriber; a work queue gives each message to one worker."
+    },
+    {
+      "id": "sys-streams-pub-sub-02",
+      "concept": "sys/streams/pub-sub",
+      "prompt": "What is a hidden cost of pub/sub decoupling?",
+      "answer": "It is harder to know who depends on an event, so changing its format can break unknown consumers."
+    },
+    {
+      "id": "sys-scale-littles-law-01",
+      "concept": "sys/scale/littles-law",
+      "prompt": "State Little's law.",
+      "answer": "The average number in a system equals the arrival rate times the average time spent there: L = λW."
+    },
+    {
+      "id": "sys-scale-littles-law-02",
+      "concept": "sys/scale/littles-law",
+      "prompt": "A service handles 500 requests per second with 100 ms average latency. How many requests are in flight on average?",
+      "answer": "50, since 500 × 0.1 = 50."
+    },
+    {
+      "id": "sys-scale-amdahl-01",
+      "concept": "sys/scale/amdahl",
+      "prompt": "If 5% of a task is serial, what is the maximum possible speedup from parallelism?",
+      "answer": "20 times, since the serial 5% cannot be reduced."
+    },
+    {
+      "id": "sys-scale-amdahl-02",
+      "concept": "sys/scale/amdahl",
+      "prompt": "What does Amdahl's law suggest about where to optimise?",
+      "answer": "Remove serial bottlenecks first, since they cap the benefit of adding parallel resources."
+    },
+    {
+      "id": "sys-scale-tail-latency-01",
+      "concept": "sys/scale/tail-latency",
+      "prompt": "Why does tail latency matter more as fan-out grows?",
+      "answer": "A request waits for its slowest sub-request, so rare slow responses become likely when many are involved."
+    },
+    {
+      "id": "sys-scale-tail-latency-02",
+      "concept": "sys/scale/tail-latency",
+      "prompt": "What is a hedged request?",
+      "answer": "Sending a duplicate request to another replica if the first is slow, and using whichever responds first."
+    },
+    {
+      "id": "sys-scale-hot-keys-01",
+      "concept": "sys/scale/hot-keys",
+      "prompt": "Why does a hot key defeat partitioning?",
+      "answer": "All its traffic lands on one partition, overloading it while others stay underused."
+    },
+    {
+      "id": "sys-scale-hot-keys-02",
+      "concept": "sys/scale/hot-keys",
+      "prompt": "How can a hot counter be spread across partitions?",
+      "answer": "Split it into several sub-counters with suffixed keys and sum them when reading."
+    },
+    {
+      "id": "sys-scale-fan-out-01",
+      "concept": "sys/scale/fan-out",
+      "prompt": "What is fan-out on write?",
+      "answer": "Pushing new content into each recipient's precomputed view when it is created, making reads fast."
+    },
+    {
+      "id": "sys-scale-fan-out-02",
+      "concept": "sys/scale/fan-out",
+      "prompt": "Why do social networks treat celebrities differently?",
+      "answer": "Fanning out their posts to millions of timelines on write is too costly, so their posts are pulled at read time."
+    },
+    {
+      "id": "sys-scale-autoscaling-01",
+      "concept": "sys/scale/autoscaling",
+      "prompt": "Why do stateless services autoscale more easily than databases?",
+      "answer": "Any instance can handle any request, so instances can be added or removed freely."
+    },
+    {
+      "id": "sys-scale-autoscaling-02",
+      "concept": "sys/scale/autoscaling",
+      "prompt": "Why is autoscaling not enough for sudden spikes?",
+      "answer": "New instances take time to start, so predictable spikes need headroom or pre-scaling."
+    },
+    {
+      "id": "sys-scale-cache-stampede-01",
+      "concept": "sys/scale/cache-stampede",
+      "prompt": "What causes a cache stampede?",
+      "answer": "Many requests missing a popular expired item simultaneously and all querying the backend to rebuild it."
+    },
+    {
+      "id": "sys-scale-cache-stampede-02",
+      "concept": "sys/scale/cache-stampede",
+      "prompt": "Name two defences against cache stampedes.",
+      "answer": "Request coalescing so only one request rebuilds, and early randomised refresh before expiry."
+    },
+    {
+      "id": "sys-scale-back-of-envelope-01",
+      "concept": "sys/scale/back-of-envelope",
+      "prompt": "How do you estimate average requests per second from daily usage?",
+      "answer": "Multiply users by actions per day and divide by the 86,400 seconds in a day, then allow for peaks."
+    },
+    {
+      "id": "sys-scale-back-of-envelope-02",
+      "concept": "sys/scale/back-of-envelope",
+      "prompt": "Why add headroom beyond estimated peak load?",
+      "answer": "To survive machine failures, traffic spikes and growth without overload."
+    },
+    {
+      "id": "sys-reliability-timeouts-01",
+      "concept": "sys/reliability/timeouts",
+      "prompt": "Why does a missing timeout cause cascading failure?",
+      "answer": "Threads and connections wait indefinitely on a slow dependency until the caller itself runs out of resources."
+    },
+    {
+      "id": "sys-reliability-timeouts-02",
+      "concept": "sys/reliability/timeouts",
+      "prompt": "What is deadline propagation?",
+      "answer": "Passing the remaining time budget with a request so downstream calls never wait longer than the caller can."
+    },
+    {
+      "id": "sys-reliability-retries-01",
+      "concept": "sys/reliability/retries",
+      "prompt": "Why add jitter to retry delays?",
+      "answer": "So clients do not retry in synchronised waves that overload a recovering service."
+    },
+    {
+      "id": "sys-reliability-retries-02",
+      "concept": "sys/reliability/retries",
+      "prompt": "Why are retries at every layer of a call chain dangerous?",
+      "answer": "They multiply, so a single failure can generate an explosion of repeated requests."
+    },
+    {
+      "id": "sys-reliability-circuit-breakers-01",
+      "concept": "sys/reliability/circuit-breakers",
+      "prompt": "What are the three states of a circuit breaker?",
+      "answer": "Closed, letting calls through; open, failing fast; and half-open, allowing trial calls."
+    },
+    {
+      "id": "sys-reliability-circuit-breakers-02",
+      "concept": "sys/reliability/circuit-breakers",
+      "prompt": "How does a circuit breaker help a failing dependency recover?",
+      "answer": "It stops sending it traffic for a while, reducing load while it recovers."
+    },
+    {
+      "id": "sys-reliability-bulkheads-01",
+      "concept": "sys/reliability/bulkheads",
+      "prompt": "What is the bulkhead pattern?",
+      "answer": "Isolating resources such as thread or connection pools so one failing part cannot exhaust what others need."
+    },
+    {
+      "id": "sys-reliability-bulkheads-02",
+      "concept": "sys/reliability/bulkheads",
+      "prompt": "Why shed load deliberately?",
+      "answer": "Rejecting some requests under overload lets the system serve the rest quickly instead of failing everyone."
+    },
+    {
+      "id": "sys-reliability-graceful-degradation-01",
+      "concept": "sys/reliability/graceful-degradation",
+      "prompt": "What does graceful degradation mean?",
+      "answer": "Keeping core functions working while disabling or simplifying non-essential features during failures."
+    },
+    {
+      "id": "sys-reliability-graceful-degradation-02",
+      "concept": "sys/reliability/graceful-degradation",
+      "prompt": "How do feature flags support resilience?",
+      "answer": "They let operators turn off costly or failing features quickly during incidents."
+    },
+    {
+      "id": "sys-reliability-redundancy-01",
+      "concept": "sys/reliability/redundancy",
+      "prompt": "Two independent servers are each available 99% of the time. What is the availability of the pair?",
+      "answer": "About 99.99%, since both are down together only 1% of 1% of the time."
+    },
+    {
+      "id": "sys-reliability-redundancy-02",
+      "concept": "sys/reliability/redundancy",
+      "prompt": "Why must failover be tested regularly?",
+      "answer": "Standbys silently drift out of date or misconfigured, and untested failover often fails when needed."
+    },
+    {
+      "id": "sys-reliability-chaos-engineering-01",
+      "concept": "sys/reliability/chaos-engineering",
+      "prompt": "What is the purpose of chaos engineering?",
+      "answer": "To discover weaknesses by deliberately injecting failures under controlled conditions."
+    },
+    {
+      "id": "sys-reliability-chaos-engineering-02",
+      "concept": "sys/reliability/chaos-engineering",
+      "prompt": "What makes a chaos experiment safe?",
+      "answer": "A clear hypothesis, a limited blast radius, and the ability to stop immediately."
+    },
+    {
+      "id": "sys-designs-url-shortener-01",
+      "concept": "sys/designs/url-shortener",
+      "prompt": "How many codes do seven base-62 characters give?",
+      "answer": "62⁷, about 3.5 trillion."
+    },
+    {
+      "id": "sys-designs-url-shortener-02",
+      "concept": "sys/designs/url-shortener",
+      "prompt": "What trade-off does the redirect type create?",
+      "answer": "A permanent redirect is cached by browsers, reducing load but losing click counts; a temporary one keeps analytics."
+    },
+    {
+      "id": "sys-designs-chat-01",
+      "concept": "sys/designs/chat",
+      "prompt": "Why do chat systems use persistent connections like WebSockets?",
+      "answer": "So servers can push messages to clients instantly instead of clients polling."
+    },
+    {
+      "id": "sys-designs-chat-02",
+      "concept": "sys/designs/chat",
+      "prompt": "How does a reconnecting device catch up on missed messages?",
+      "answer": "It requests messages after the last sequence number it received for each conversation."
+    },
+    {
+      "id": "sys-designs-news-feed-01",
+      "concept": "sys/designs/news-feed",
+      "prompt": "Why are news feeds often stored as lists of post ids?",
+      "answer": "Ids are small to store and copy; post contents are fetched and cached separately."
+    },
+    {
+      "id": "sys-designs-news-feed-02",
+      "concept": "sys/designs/news-feed",
+      "prompt": "Why does feed ranking matter beyond engineering?",
+      "answer": "What the ranking model optimises shapes what millions of people see."
+    },
+    {
+      "id": "sys-designs-payments-01",
+      "concept": "sys/designs/payments",
+      "prompt": "Why does a payment system need idempotency keys?",
+      "answer": "So retries after timeouts never result in duplicate charges."
+    },
+    {
+      "id": "sys-designs-payments-02",
+      "concept": "sys/designs/payments",
+      "prompt": "Why reconcile with banks daily?",
+      "answer": "External systems can fail or disagree, and only comparing records catches lost or duplicated payments."
+    },
+    {
+      "id": "sys-designs-ride-dispatch-01",
+      "concept": "sys/designs/ride-dispatch",
+      "prompt": "How do dispatch systems find nearby drivers quickly?",
+      "answer": "They index driver locations by map cells, such as geohashes or hexagons, and search nearby cells."
+    },
+    {
+      "id": "sys-designs-ride-dispatch-02",
+      "concept": "sys/designs/ride-dispatch",
+      "prompt": "Why might the system not assign the nearest driver?",
+      "answer": "Batch matching optimises arrival times across many riders, which can favour a different assignment."
+    },
+    {
+      "id": "sys-designs-search-01",
+      "concept": "sys/designs/search",
+      "prompt": "How is a large search index usually partitioned?",
+      "answer": "By document across many machines, with each query fanned out to all shards and results merged."
+    },
+    {
+      "id": "sys-designs-search-02",
+      "concept": "sys/designs/search",
+      "prompt": "Name three signals used to rank search results.",
+      "answer": "Text relevance, link-based authority such as PageRank, and freshness; learned models and embeddings are others."
+    },
+    {
+      "id": "sys-designs-video-streaming-01",
+      "concept": "sys/designs/video-streaming",
+      "prompt": "Why is uploaded video transcoded into several versions?",
+      "answer": "So players can choose a bitrate matching each viewer's bandwidth and device."
+    },
+    {
+      "id": "sys-designs-video-streaming-02",
+      "concept": "sys/designs/video-streaming",
+      "prompt": "What carries most of the serving load for popular videos?",
+      "answer": "Edge caches in content delivery networks near viewers."
+    },
+    {
+      "id": "sys-designs-notifications-01",
+      "concept": "sys/designs/notifications",
+      "prompt": "Why must notification systems deduplicate and rate-limit?",
+      "answer": "Several services may trigger similar messages, and too many notifications drive users to disable them."
+    },
+    {
+      "id": "sys-designs-notifications-02",
+      "concept": "sys/designs/notifications",
+      "prompt": "Why do notification systems need retries and fallbacks?",
+      "answer": "External delivery providers can fail or throttle requests."
+    },
+    {
+      "id": "sys-designs-collaborative-editor-01",
+      "concept": "sys/designs/collaborative-editor",
+      "prompt": "What problem do collaborative editors solve with OT or CRDTs?",
+      "answer": "Making concurrent edits converge to the same document without losing changes."
+    },
+    {
+      "id": "sys-designs-collaborative-editor-02",
+      "concept": "sys/designs/collaborative-editor",
+      "prompt": "How do CRDT-based editors handle offline editing?",
+      "answer": "Each edit has a unique position, so edits made offline merge correctly in any order when reconnected."
+    },
+    {
+      "id": "sys-designs-rate-limiter-01",
+      "concept": "sys/designs/rate-limiter",
+      "prompt": "How does a token bucket rate limiter work?",
+      "answer": "Tokens refill at a steady rate up to a maximum; each request spends a token, allowing bursts up to the bucket size."
+    },
+    {
+      "id": "sys-designs-rate-limiter-02",
+      "concept": "sys/designs/rate-limiter",
+      "prompt": "What is the weakness of fixed-window rate limiting?",
+      "answer": "Bursts at the edges of adjacent windows can allow nearly twice the limit in a short time."
+    }
+  ],
+  "lineage": [
+    {
+      "from": "sys/distributed/lamport-clocks",
+      "to": "sys/distributed/vector-clocks",
+      "why": "Vector clocks extended Lamport's counters so that concurrency, not only order, could be detected."
+    },
+    {
+      "from": "sys/distributed/paxos",
+      "to": "sys/distributed/raft",
+      "why": "Raft was designed explicitly because Paxos had proved so hard for engineers to understand and implement."
+    },
+    {
+      "from": "sys/distributed/flp",
+      "to": "sys/distributed/paxos",
+      "why": "Paxos answers FLP's impossibility by always staying safe and only promising progress when the network behaves."
+    },
+    {
+      "from": "sys/distributed/two-phase-commit",
+      "to": "sys/distributed/sagas",
+      "why": "Sagas were proposed for long transactions that could not afford to hold locks across a blocking commit protocol."
+    },
+    {
+      "from": "sys/storage/write-ahead-log",
+      "to": "sys/streams/the-log",
+      "why": "The log every database kept internally became, in Kafka, the system's public backbone."
+    }
+  ],
+  "exams": [
+    {
+      "id": "blueprint",
+      "name": "The Blueprint",
+      "blurb": "System design to an expert's depth",
+      "group": "Polymath",
+      "concepts": [
+        {
+          "concept": "sys/distributed/fallacies",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/distributed/lamport-clocks",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/distributed/vector-clocks",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/distributed/flp",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/distributed/paxos",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/distributed/raft",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/distributed/quorums",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/distributed/two-phase-commit",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/distributed/sagas",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/distributed/crdts",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/distributed/gossip",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/storage/write-ahead-log",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/storage/event-sourcing",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/storage/column-stores",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/storage/mvcc",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/storage/change-data-capture",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/streams/the-log",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/streams/stream-processing",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/streams/exactly-once",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/streams/pub-sub",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/scale/littles-law",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/scale/amdahl",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/scale/tail-latency",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/scale/hot-keys",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/scale/fan-out",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/scale/autoscaling",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/scale/cache-stampede",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/scale/back-of-envelope",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/reliability/timeouts",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/reliability/retries",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/reliability/circuit-breakers",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/reliability/bulkheads",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/reliability/graceful-degradation",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/reliability/redundancy",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/reliability/chaos-engineering",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/designs/url-shortener",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/designs/chat",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/designs/news-feed",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/designs/payments",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/designs/ride-dispatch",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/designs/search",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/designs/video-streaming",
+          "weight": "common"
+        },
+        {
+          "concept": "sys/designs/notifications",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/designs/collaborative-editor",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/designs/rate-limiter",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/hld/latency-numbers",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/estimation",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/load-balancing",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/caching",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/invalidation",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/hld/replication",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/sharding",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/cap",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/consistency",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/queues",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/rate-limiting",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/hld/storage-choice",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/hld/cdn",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/hld/observability",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/hld/failure",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/lld/idempotency",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/lld/api-design",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/db/transactions",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/db/indexing",
+          "weight": "common"
+        },
+        {
+          "concept": "roles/sre/slo",
+          "weight": "core"
+        },
+        {
+          "concept": "roles/sre/incident-response",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/diag/postmortem",
+          "weight": "common"
+        },
+        {
+          "concept": "math/applied/consistent-hashing",
+          "weight": "core"
+        },
+        {
+          "concept": "math/applied/bloom-filters",
+          "weight": "common"
+        },
+        {
+          "concept": "math/applied/hyperloglog",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/advanced/b-tree",
+          "weight": "common"
+        },
+        {
+          "concept": "dsa/advanced/lsm-tree",
+          "weight": "common"
+        },
+        {
+          "concept": "dsa/heaps/k-way-merge",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/consensus/byzantine-generals",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/foundations/halting",
+          "weight": "rare"
+        }
+      ]
+    }
+  ]
+}

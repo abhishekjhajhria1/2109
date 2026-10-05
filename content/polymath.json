@@ -9,7 +9,8 @@
       "cave",
       "ledger",
       "money-at-scale",
-      "chain"
+      "chain",
+      "blueprint"
     ],
     "spine": [
       "math/number/unique-factorisation",
@@ -217,7 +218,36 @@
       "chain/scaling/rollups",
       "chain/society/when-blockchain",
       "upsc/scitech/blockchain",
-      "math/crypto/zero-knowledge"
+      "math/crypto/zero-knowledge",
+      "sys/distributed/fallacies",
+      "sys/distributed/lamport-clocks",
+      "sys/distributed/raft",
+      "sys/distributed/quorums",
+      "sys/storage/write-ahead-log",
+      "sys/storage/event-sourcing",
+      "sys/streams/the-log",
+      "sys/streams/exactly-once",
+      "sys/scale/littles-law",
+      "sys/scale/tail-latency",
+      "sys/reliability/timeouts",
+      "sys/reliability/retries",
+      "sys/reliability/circuit-breakers",
+      "sys/reliability/redundancy",
+      "sys/designs/payments",
+      "tech/hld/latency-numbers",
+      "tech/hld/estimation",
+      "tech/hld/load-balancing",
+      "tech/hld/caching",
+      "tech/hld/replication",
+      "tech/hld/sharding",
+      "tech/hld/cap",
+      "tech/hld/consistency",
+      "tech/hld/queues",
+      "tech/hld/failure",
+      "tech/lld/idempotency",
+      "tech/db/transactions",
+      "roles/sre/slo",
+      "math/applied/consistent-hashing"
     ],
     "doors": [
       "curious"
@@ -983,7 +1013,7 @@
         },
         {
           "concept": "math/applied/consistent-hashing",
-          "weight": "occasional"
+          "weight": "core"
         },
         {
           "concept": "quant/arithmetic/primes",
@@ -1527,7 +1557,7 @@
         },
         {
           "concept": "dsa/advanced/lsm-tree",
-          "weight": "rare"
+          "weight": "occasional"
         },
         {
           "concept": "dsa/advanced/reservoir-sampling",
@@ -2479,7 +2509,7 @@
         },
         {
           "concept": "tech/hld/estimation",
-          "weight": "occasional"
+          "weight": "core"
         },
         {
           "concept": "tech/diag/method",
@@ -3355,11 +3385,11 @@
         },
         {
           "concept": "tech/hld/consistency",
-          "weight": "occasional"
+          "weight": "core"
         },
         {
           "concept": "tech/hld/replication",
-          "weight": "occasional"
+          "weight": "core"
         },
         {
           "concept": "tech/sec/threat",
@@ -3372,6 +3402,262 @@
         {
           "concept": "world/payments/crypto",
           "weight": "rare"
+        },
+        {
+          "concept": "sys/distributed/fallacies",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/distributed/lamport-clocks",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/distributed/vector-clocks",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/distributed/flp",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/distributed/paxos",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/distributed/raft",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/distributed/quorums",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/distributed/two-phase-commit",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/distributed/sagas",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/distributed/crdts",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/distributed/gossip",
+          "weight": "rare"
+        },
+        {
+          "concept": "sys/storage/write-ahead-log",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/storage/event-sourcing",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/storage/column-stores",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/storage/mvcc",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/storage/change-data-capture",
+          "weight": "rare"
+        },
+        {
+          "concept": "sys/streams/the-log",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/streams/stream-processing",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/streams/exactly-once",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/streams/pub-sub",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/scale/littles-law",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/scale/amdahl",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/scale/tail-latency",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/scale/hot-keys",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/scale/fan-out",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/scale/autoscaling",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/scale/cache-stampede",
+          "weight": "rare"
+        },
+        {
+          "concept": "sys/scale/back-of-envelope",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/reliability/timeouts",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/reliability/retries",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/reliability/circuit-breakers",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/reliability/bulkheads",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/reliability/graceful-degradation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/reliability/redundancy",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/reliability/chaos-engineering",
+          "weight": "rare"
+        },
+        {
+          "concept": "sys/designs/url-shortener",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/designs/chat",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/designs/news-feed",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/designs/payments",
+          "weight": "core"
+        },
+        {
+          "concept": "sys/designs/ride-dispatch",
+          "weight": "rare"
+        },
+        {
+          "concept": "sys/designs/search",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/designs/video-streaming",
+          "weight": "occasional"
+        },
+        {
+          "concept": "sys/designs/notifications",
+          "weight": "rare"
+        },
+        {
+          "concept": "sys/designs/collaborative-editor",
+          "weight": "rare"
+        },
+        {
+          "concept": "sys/designs/rate-limiter",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/hld/latency-numbers",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/load-balancing",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/caching",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/invalidation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/hld/sharding",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/cap",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/queues",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/hld/rate-limiting",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/hld/storage-choice",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/hld/cdn",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/hld/observability",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/hld/failure",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/lld/idempotency",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/lld/api-design",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/db/transactions",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/db/indexing",
+          "weight": "occasional"
+        },
+        {
+          "concept": "roles/sre/slo",
+          "weight": "core"
+        },
+        {
+          "concept": "roles/sre/incident-response",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/diag/postmortem",
+          "weight": "occasional"
         },
         {
           "concept": "world/light/waves",
