@@ -4786,6 +4786,126 @@
       "from": "world/society/rumours",
       "kind": "example_of",
       "to": "math/dynamics/small-world"
+    },
+    {
+      "from": "world/life/cells",
+      "kind": "example_of",
+      "to": "bio/cell/organelles"
+    },
+    {
+      "from": "world/life/dna",
+      "kind": "example_of",
+      "to": "bio/molecular/double-helix"
+    },
+    {
+      "from": "world/life/immunity",
+      "kind": "example_of",
+      "to": "bio/immune/adaptive-immunity"
+    },
+    {
+      "from": "world/life/sleep",
+      "kind": "example_of",
+      "to": "bio/neuro/sleep-and-memory"
+    },
+    {
+      "from": "world/life/evolution",
+      "kind": "example_of",
+      "to": "bio/evolution/natural-selection"
+    },
+    {
+      "from": "world/life/photosynthesis",
+      "kind": "example_of",
+      "to": "bio/cell/photosynthesis"
+    },
+    {
+      "from": "world/life/viruses",
+      "kind": "example_of",
+      "to": "bio/cell/viruses"
+    },
+    {
+      "from": "world/life/antibiotic-resistance",
+      "kind": "example_of",
+      "to": "bio/discoveries/penicillin"
+    },
+    {
+      "from": "world/life/pollination",
+      "kind": "example_of",
+      "to": "bio/ecology/pollination"
+    },
+    {
+      "from": "world/life/extinction",
+      "kind": "example_of",
+      "to": "bio/ecology/extinction"
+    },
+    {
+      "from": "world/body/fever",
+      "kind": "example_of",
+      "to": "bio/immune/innate-immunity"
+    },
+    {
+      "from": "world/body/exercise",
+      "kind": "example_of",
+      "to": "body/training/recovery"
+    },
+    {
+      "from": "world/body/body-clock",
+      "kind": "example_of",
+      "to": "bio/body/circadian-rhythm"
+    },
+    {
+      "from": "world/mind/memory",
+      "kind": "example_of",
+      "to": "bio/neuro/memory-consolidation"
+    },
+    {
+      "from": "world/mind/memory",
+      "kind": "example_of",
+      "to": "mind/learning/retrieval-practice"
+    },
+    {
+      "from": "world/mind/forgetting",
+      "kind": "example_of",
+      "to": "mind/learning/forgetting-curve"
+    },
+    {
+      "from": "world/mind/forgetting",
+      "kind": "example_of",
+      "to": "mind/learning/spaced-repetition"
+    },
+    {
+      "from": "world/mind/habits",
+      "kind": "example_of",
+      "to": "mind/habits/habit-loop"
+    },
+    {
+      "from": "world/mind/multitasking",
+      "kind": "example_of",
+      "to": "mind/attention/task-switching"
+    },
+    {
+      "from": "world/mind/stress",
+      "kind": "example_of",
+      "to": "mind/emotion/stress-response"
+    },
+    {
+      "from": "world/mind/mental-shortcuts",
+      "kind": "example_of",
+      "to": "mind/thinking/cognitive-biases"
+    },
+    {
+      "from": "world/mind/dopamine",
+      "kind": "example_of",
+      "to": "bio/neuro/dopamine-prediction-error"
+    },
+    {
+      "from": "world/food/calories",
+      "kind": "example_of",
+      "to": "body/fuel/macronutrients"
+    },
+    {
+      "from": "world/food/vitamins",
+      "kind": "example_of",
+      "to": "body/fuel/vitamins-minerals"
     }
   ],
   "cards": [

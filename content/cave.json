@@ -1,0 +1,3153 @@
+{
+  "format": 1,
+  "about": "The Cave: the detective's discipline - training and recovery, fuel and sleep, attention, habits and emotion, clear thinking, deduction from evidence, the Stoic, Gita and samurai traditions of self-command, how learning works, and how to influence people honestly. Facts and principles about the body, never advice for any one person's health. It stands on the fitness, ethics, physiology and maths already in the library. Every word is written for this app.",
+  "districts": [
+    {
+      "prefix": "body/training",
+      "title": "Training",
+      "order": 1
+    },
+    {
+      "prefix": "body/fuel",
+      "title": "Fuel",
+      "order": 2
+    },
+    {
+      "prefix": "body/sleep",
+      "title": "Sleep",
+      "order": 3
+    },
+    {
+      "prefix": "mind/attention",
+      "title": "Attention",
+      "order": 4
+    },
+    {
+      "prefix": "mind/habits",
+      "title": "Habits",
+      "order": 5
+    },
+    {
+      "prefix": "mind/emotion",
+      "title": "Emotion",
+      "order": 6
+    },
+    {
+      "prefix": "mind/thinking",
+      "title": "Clear thinking",
+      "order": 7
+    },
+    {
+      "prefix": "mind/deduction",
+      "title": "Deduction",
+      "order": 8
+    },
+    {
+      "prefix": "mind/stoic",
+      "title": "Self-command",
+      "order": 9
+    },
+    {
+      "prefix": "mind/learning",
+      "title": "How learning works",
+      "order": 10
+    },
+    {
+      "prefix": "mind/influence",
+      "title": "Influence",
+      "order": 11
+    }
+  ],
+  "concepts": [
+    {
+      "id": "body/training/strength",
+      "title": "How strength grows",
+      "aliases": [
+        "strength training",
+        "neural adaptation",
+        "motor unit recruitment"
+      ],
+      "explanation": "In the first weeks of lifting, strength rises quickly while muscles barely grow. The early gains are mostly in the nervous system: it learns to recruit more muscle fibres at once, fire them faster and coordinate the muscles around a joint, including relaxing the ones that pull against the movement.\n\nOnly later does muscle size, hypertrophy, carry more of the gains. That is why beginners improve fastest, why strength is partly a skill specific to the movements practised, and why lifting technique matters as much as effort. A heavy lift is a practised motor pattern as much as an act of muscle.",
+      "example": "A college student starting push-ups manages eight. Four weeks later he does twenty, though his arms look no bigger. His nervous system has learned to fire more of his chest and arm fibres together and to keep his body rigid. The visible muscle comes later, if he keeps the challenge rising.",
+      "hook": "First the nerves learn, then the muscles grow: early strength is a skill.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/training/hypertrophy",
+      "title": "Muscle growth",
+      "aliases": [
+        "hypertrophy",
+        "muscle protein synthesis",
+        "mechanical tension"
+      ],
+      "explanation": "Muscles grow when they are repeatedly challenged with enough mechanical tension, typically by sets taken close to the point where another repetition would be very hard. The stress signals muscle cells to build more of the protein filaments that contract, so fibres thicken.\n\nGrowth happens during recovery and needs building material: enough total protein across the day and enough food overall. Research suggests a wide range of rep counts works if effort is high, from heavy sets of five to lighter sets of twenty or more. Gains are slow, often a few hundred grams of muscle a month for beginners, and slower later.",
+      "example": "Two friends train the same muscles, one with heavy sets of six and one with lighter sets of fifteen, both pushing each set until the last reps are a real struggle. After six months both have grown similar amounts. What mattered was the hard effort and showing up, not the exact number on the dumbbell.",
+      "hook": "Hard sets near failure, enough protein, time to recover: fibres thicken slowly.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/training/recovery",
+      "title": "Recovery and supercompensation",
+      "aliases": [
+        "supercompensation",
+        "rest days",
+        "adaptation cycle"
+      ],
+      "explanation": "Training does not make you fitter during the session; it creates fatigue and small damage, and you are briefly weaker afterwards. During recovery the body repairs and overshoots, rebuilding a little above its old level: supercompensation. The next session should come once recovery has happened, not before it and not long after.\n\nSleep, food and stress decide how fast recovery happens. Train hard again too soon, again and again, and fatigue accumulates faster than adaptation, leading to stalled progress, illness and injury, sometimes called overreaching and, at the extreme, overtraining. Rest days are part of training, not a break from it.",
+      "example": "A runner who sleeps five hours a night and runs hard every day gets slower over a month and catches every cold going. When she adds two easy days a week and sleeps seven hours, her times improve within weeks. The training was fine; she had not left room for the rebuilding.",
+      "hook": "Training breaks you down; recovery builds you back slightly stronger.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/training/vo2max",
+      "title": "VO2 max",
+      "aliases": [
+        "aerobic capacity",
+        "maximal oxygen uptake",
+        "cardiorespiratory fitness"
+      ],
+      "explanation": "VO2 max is the most oxygen your body can take in and use per minute during all-out effort, usually given per kilogram of body weight. It reflects how much blood the heart can pump, how well blood carries oxygen and how well muscles use it.\n\nIt is one of the strongest single predictors of long-term health in studies, partly because it reflects regular activity. It rises with training, especially a mix of plenty of easy aerobic work and some hard intervals, and falls with age and inactivity. Watches estimate it from heart rate and pace; laboratory tests measure the oxygen in each breath.",
+      "example": "Two people jog up the same hill at the same pace. One chats easily; the other gasps. The first has a higher VO2 max, so the pace uses a smaller share of her capacity. After a few months of regular running, the second finds the same hill conversational, because his capacity has grown.",
+      "hook": "The ceiling on how much oxygen you can use: raise it and every pace feels easier.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/training/intervals",
+      "title": "High-intensity intervals",
+      "aliases": [
+        "HIIT",
+        "interval training",
+        "intervals"
+      ],
+      "explanation": "Interval training alternates short hard efforts with recovery: for example, four minutes hard and three easy, repeated four times. It lets you spend more total time at high intensity than one continuous hard effort would allow, which is a strong stimulus for the heart and VO2 max.\n\nIntervals are time-efficient but demanding, and they need recovery days around them. Most endurance athletes do the bulk of their training easy and a smaller share hard, roughly eighty and twenty percent, because too much intensity is hard to recover from. Intervals complement easy aerobic work; they do not replace it.",
+      "example": "With only twenty minutes before college, a student runs one minute hard, two minutes easy, six times over. It leaves her breathing hard and her legs burning. Twice a week, alongside easy walks, it lifts her fitness noticeably; done every day, it would leave her drained.",
+      "hook": "Short hard bursts with rests: potent in small doses, mostly easy around them.",
+      "facet": "practice"
+    },
+    {
+      "id": "body/training/periodisation",
+      "title": "Periodisation",
+      "aliases": [
+        "training cycles",
+        "deload",
+        "peaking"
+      ],
+      "explanation": "Periodisation plans training in phases rather than doing the same thing every week. A cycle might build volume for several weeks, then intensity, then ease off for a deload week so fatigue clears and adaptations show, before the next cycle starts slightly harder.\n\nAthletes plan cycles so they peak for important competitions, reducing training in the final weeks, called tapering, so they arrive fresh and fit. For everyone else, the useful lesson is variation with a direction: progress in waves with planned easier weeks rather than pushing harder every single week until something breaks.",
+      "example": "A student preparing for a marathon in December builds weekly distance through autumn, with every fourth week shorter. In the last two weeks she cuts her running sharply. On race day her legs feel fresh rather than worn, and she runs faster than in training.",
+      "hook": "Build in waves, ease off on purpose, peak when it counts.",
+      "facet": "practice"
+    },
+    {
+      "id": "body/training/fibre-types",
+      "title": "Muscle fibre types",
+      "aliases": [
+        "slow-twitch and fast-twitch",
+        "type I and type II fibres",
+        "endurance versus power"
+      ],
+      "explanation": "Muscles contain a mix of fibre types. Slow-twitch, type I, fibres contract steadily, resist fatigue and burn fuel with oxygen, suiting endurance. Fast-twitch, type II, fibres contract powerfully and quickly but tire fast, suiting sprints and lifts.\n\nThe mix varies between people and between muscles, partly by genes, which is one reason some people are naturally better at sprinting and others at distance. Training shifts how fibres behave, endurance work making them more fatigue-resistant and strength work making them larger, more than it converts one type into another. The body recruits slow fibres first and fast ones as effort rises.",
+      "example": "The dark meat of a chicken's leg, used for standing all day, is rich in slow-twitch fibres and blood supply; the pale breast meat, used for brief flapping bursts, is mostly fast-twitch. Your own muscles are a blend, which is why a sprinter's and a marathon runner's legs look so different.",
+      "hook": "Slow fibres endure, fast fibres explode; genes set the mix, training tunes them.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/training/mobility",
+      "title": "Mobility and flexibility",
+      "aliases": [
+        "flexibility",
+        "range of motion",
+        "stretching"
+      ],
+      "explanation": "Flexibility is how far a joint can move passively; mobility is how much of that range you can control actively, with strength. Range improves with regular practice, largely because the nervous system becomes more tolerant of the stretch, not only because muscles lengthen.\n\nEvidence suggests that static stretching right before explosive activity can slightly reduce power, so dynamic warm-ups that rehearse the movement are usually preferred beforehand. Training through a full range of motion, such as deep squats, builds both strength and mobility. Long periods of sitting tend to reduce the range people habitually use.",
+      "example": "A man who could not touch his toes practises a gentle forward fold for a minute every evening. After two months his hands reach the floor. His hamstrings did not dramatically lengthen in that time; his nervous system learned the stretch was safe and stopped braking the movement so early.",
+      "hook": "Flexibility is range; mobility is range you can control. The nervous system sets the brake.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/fuel/macronutrients",
+      "title": "Macronutrients",
+      "aliases": [
+        "carbohydrates proteins and fats",
+        "macros",
+        "energy nutrients"
+      ],
+      "explanation": "Macronutrients are the nutrients eaten in large amounts that provide energy: carbohydrates, proteins and fats, plus alcohol, which provides energy without being a nutrient. Carbohydrates are the main fuel for intense effort and the brain; proteins supply amino acids for building and repairing tissue; fats supply energy, essential fatty acids and help absorb some vitamins.\n\nA gram of carbohydrate or protein gives about 4 kilocalories, a gram of fat about 9. Typical Indian diets lean heavily on carbohydrates from rice and wheat and are often low in protein. The quality of each matters too: whole grains and pulses behave differently from refined flour and sugar.",
+      "example": "A plate of rice, dal, sabzi and curd has carbohydrate from the rice, protein mostly from the dal and curd, and fat from the tadka and curd. Swapping half the rice for more dal raises the protein without changing the plate's size, which suits someone trying to build muscle.",
+      "hook": "Carbs fuel, protein builds, fat stores and absorbs: 4, 4 and 9 kcal per gram.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/fuel/vitamins-minerals",
+      "title": "Vitamins and minerals",
+      "aliases": [
+        "micronutrients",
+        "iron and anaemia",
+        "vitamin D"
+      ],
+      "explanation": "Micronutrients are needed in small amounts but are essential. Vitamins help enzymes work; minerals form bones, carry oxygen and conduct nerve signals. Iron builds haemoglobin, calcium and vitamin D build bone, iodine makes thyroid hormone, and B12, found mainly in animal foods, keeps nerves and blood healthy.\n\nDeficiencies remain common: iron-deficiency anaemia affects a large share of Indian women and children, and vitamin D and B12 deficiencies are widespread among city dwellers and vegetarians respectively. Some vitamins, such as A and D, are harmful in excess, so more is not better; testing and professional advice, not guesswork, guide supplements.",
+      "example": "A vegetarian student feels tired for months. A blood test shows low vitamin B12, which plant foods barely contain. Her doctor points to dairy and fortified foods and possibly supplements. The tiredness had nothing to do with willpower; one micronutrient was missing.",
+      "hook": "Tiny doses, essential jobs: iron, iodine, B12 and D are the usual gaps.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/fuel/hydration",
+      "title": "Hydration and electrolytes",
+      "aliases": [
+        "dehydration",
+        "electrolytes",
+        "ORS"
+      ],
+      "explanation": "Water carries nutrients, cools the body through sweat and keeps blood volume up. Losing even a couple of percent of body weight as water impairs endurance and concentration in heat. Sweat also carries sodium and other electrolytes, which nerves and muscles need.\n\nThirst is a decent guide for most people most of the time; urine colour is a simple check. Drinking huge amounts of plain water during long exertion can dangerously dilute blood sodium. Oral rehydration solution, sugar and salt in the right ratio, uses the gut's sugar-sodium transport to absorb water fast; its adoption from the 1970s has saved millions of children with diarrhoea.",
+      "example": "After a day of travel in Rajasthan's summer heat, a tourist has a headache and dark urine. Gulping litres of plain water helps less than sipping an oral rehydration drink, because the salt and sugar in it help the gut absorb water and replace the sodium lost in sweat.",
+      "hook": "Water plus a little salt and sugar: ORS absorbs fastest and has saved millions.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/fuel/caffeine",
+      "title": "Caffeine",
+      "aliases": [
+        "coffee and tea",
+        "caffeine half-life",
+        "adenosine"
+      ],
+      "explanation": "Caffeine increases alertness by blocking adenosine receptors in the brain; adenosine builds up while you are awake and makes you sleepy. It also modestly improves endurance performance. Its effects peak about an hour after drinking.\n\nIts half-life is around five hours on average, varying widely between people, so an evening coffee can still be half active at bedtime and reduce deep sleep even if you fall asleep fine. Regular use builds tolerance, and skipping it can bring headaches. Most health authorities consider moderate intake safe for healthy adults, with lower limits advised in pregnancy.",
+      "example": "A student drinks a strong filter coffee at 7 pm to study late, falls asleep at midnight and wakes groggy. Half that caffeine was still in her system at midnight, trimming the deep sleep that would have consolidated what she studied. A coffee before 2 pm would have served her better.",
+      "hook": "Blocks the sleepiness signal; half is still working five hours later.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/fuel/fibre",
+      "title": "Dietary fibre",
+      "aliases": [
+        "fibre",
+        "whole grains",
+        "soluble and insoluble fibre"
+      ],
+      "explanation": "Fibre is the part of plant foods our own enzymes cannot digest. Soluble fibre, in oats, pulses and fruit, forms a gel that slows digestion and blunts blood-sugar spikes; insoluble fibre, in whole grains and vegetables, adds bulk and keeps the bowel moving.\n\nGut bacteria ferment fibre into short-chain fatty acids that nourish the gut lining. Diets high in fibre are linked in large studies to lower risks of heart disease, type 2 diabetes and bowel cancer. Most people eat far less than recommended amounts, often around half; pulses, whole grains, vegetables and fruit are the easiest sources.",
+      "example": "Two breakfasts have similar calories: white bread with jam, and a bowl of oats with fruit. After the first, blood sugar spikes and hunger returns by mid-morning. The fibre in the second slows digestion, so energy is steadier and lunch feels less urgent.",
+      "hook": "What you can't digest feeds your gut bacteria and steadies your blood sugar.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/fuel/alcohol",
+      "title": "Alcohol and the body",
+      "aliases": [
+        "ethanol",
+        "alcohol metabolism",
+        "hangover"
+      ],
+      "explanation": "Alcohol is absorbed quickly and broken down mainly by the liver, at a roughly fixed rate of about one standard drink an hour, so drinking faster than that raises blood alcohol steadily. Along the way it becomes acetaldehyde, a toxic compound; many people of East Asian descent carry a gene variant that makes it build up, causing flushing.\n\nAlcohol depresses the nervous system, impairing judgement and coordination long before a person feels drunk. It fragments sleep in the second half of the night and suppresses REM sleep, interfering with memory consolidation. Health authorities have increasingly concluded that no level of drinking is entirely without risk, particularly for cancer.",
+      "example": "After a wedding party, a guest falls asleep quickly but wakes at 4 am, restless, and feels foggy all next day. The alcohol made him drowsy early but broke up his sleep later, as his liver cleared it. The facts he tried to memorise that evening are the ones least likely to stick.",
+      "hook": "The liver clears about a drink an hour; the rest waits, and sleep pays.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/sleep/sleep-stages",
+      "title": "Sleep stages and cycles",
+      "aliases": [
+        "sleep architecture",
+        "REM and non-REM",
+        "90-minute cycles"
+      ],
+      "explanation": "A night's sleep runs in cycles of about ninety minutes. Each passes from light non-REM sleep into deep slow-wave sleep, then back up into REM sleep, when the brain is active and dreams are vivid. Early cycles have more deep sleep; later ones more REM.\n\nDeep sleep supports physical recovery, growth hormone release and consolidating facts; REM supports emotional processing and linking memories. Cutting the night short removes mostly REM, from the final cycles, while going to bed very late can shift the balance too. Waking at the end of a cycle, rather than from deep sleep, feels easier.",
+      "example": "An alarm at 6 am jolts a student out of deep sleep and he feels groggy for an hour; the next day he wakes naturally at 6:20 at the end of a cycle and feels clear. Same total sleep, different moment of waking. Phones that watch movement try to time alarms for that lighter point.",
+      "hook": "Ninety-minute cycles: deep sleep early, REM late; cut the night short and you lose the REM.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/sleep/sleep-pressure",
+      "title": "Sleep pressure",
+      "aliases": [
+        "two-process model",
+        "adenosine and sleepiness",
+        "homeostatic sleep drive"
+      ],
+      "explanation": "Two systems decide when you feel sleepy. Sleep pressure builds the longer you are awake, linked to adenosine accumulating in the brain, and is released by sleep. Separately, the circadian clock sends an alerting signal during the day that fades at night. Alexander Borbély described this two-process model in 1982.\n\nThe interplay explains why you can feel a second wind late in the evening, when the clock's alerting signal is still strong, and why an afternoon slump comes even after a good night. Naps release some pressure, which is why a long late nap can make it hard to fall asleep at night.",
+      "example": "Staying up all night for an exam, a student feels terrible at 4 am but strangely alert at 9 am, despite no sleep. Her sleep pressure was still climbing, but her body clock's morning alerting signal kicked in. By afternoon, both forces line up against her and she cannot keep her eyes open.",
+      "hook": "Pressure builds with time awake; the clock pushes back by day. Sleepiness is their sum.",
+      "when": {
+        "from": 1982
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "body/sleep/sleep-debt",
+      "title": "Sleep debt",
+      "aliases": [
+        "sleep deprivation",
+        "chronic short sleep",
+        "catching up on sleep"
+      ],
+      "explanation": "Most adults need about seven to nine hours of sleep. Getting less night after night builds a sleep debt: attention, memory, mood and blood-sugar control decline, and people consistently underestimate how impaired they are. In experiments, people sleeping six hours a night for two weeks performed as badly on attention tests as people kept awake for a night or two, while rating themselves only slightly sleepy.\n\nA weekend lie-in recovers some alertness but does not fully undo the effects, and irregular sleep times themselves disrupt the body clock. Consistent sleep times are among the most effective habits for learning, because consolidation happens during sleep.",
+      "example": "A student sleeping five and a half hours on weeknights feels fine by his own judgement, but his test scores slip and he misreads questions. When he moves to seven and a half hours for a month, he is surprised by how much sharper he feels, a difference he had stopped noticing.",
+      "hook": "Short sleep adds up, and you're the worst judge of how much it costs you.",
+      "facet": "idea"
+    },
+    {
+      "id": "body/sleep/naps",
+      "title": "Naps",
+      "aliases": [
+        "power nap",
+        "siesta",
+        "sleep inertia"
+      ],
+      "explanation": "A short nap of about ten to twenty minutes restores alertness without plunging into deep sleep, so you wake clear. Longer naps reach deep sleep, and waking from it brings sleep inertia, a groggy spell that can last half an hour; a full ninety-minute nap avoids this by completing a cycle.\n\nNaps help most after a short night and in the early afternoon, when the body clock dips anyway. Late or long naps reduce sleep pressure and can make night-time sleep harder. Some people drink coffee just before a short nap, so the caffeine starts working as they wake.",
+      "example": "A doctor on a long hospital shift lies down for fifteen minutes at 2 pm and returns sharp. A colleague sleeps for fifty minutes and wakes from deep sleep confused and irritable for the next half hour. The short nap stayed in light sleep; the long one landed in the deep end.",
+      "hook": "Ten to twenty minutes, early afternoon: refreshed, not groggy.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/attention/deep-work",
+      "title": "Deep work",
+      "aliases": [
+        "focused work",
+        "concentration",
+        "uninterrupted time"
+      ],
+      "explanation": "Some work, such as solving hard problems, writing or learning difficult material, only gets done well in long stretches of unbroken concentration. Cal Newport called this deep work, in contrast to shallow tasks like email that can be done while distracted.\n\nDeep concentration takes time to reach and is easily broken, so it needs protected blocks: notifications off, phone out of reach, a clear goal for the session. Most people can sustain it for one to four hours a day, often best in their sharpest time of day. Building a regular schedule of such blocks tends to beat waiting for inspiration.",
+      "example": "A student blocks 7 to 9 am every day for maths, phone in another room, door closed, one chapter as the goal. In those two hours she gets through more than in a whole distracted evening. The work did not get easier; she stopped breaking it into pieces with every buzz.",
+      "hook": "Hard thinking needs long, protected, undistracted blocks.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/attention/task-switching",
+      "title": "The cost of switching tasks",
+      "aliases": [
+        "switch cost",
+        "attention residue",
+        "multitasking"
+      ],
+      "explanation": "Switching between tasks costs time and accuracy, because the brain must reload the rules and goals of each task. Experiments find switch costs even with predictable, simple tasks, and they grow with complexity. Sophie Leroy described attention residue: after leaving an unfinished task, part of your mind stays on it, lowering performance on the next.\n\nThe practical lessons are to batch similar small tasks, finish or park a task deliberately before switching, writing down where you stopped, and to keep messages from cutting into concentrated work. Most people overestimate how well they multitask, and heavy multitaskers often perform worse on attention tests.",
+      "example": "Replying to messages between maths problems, a student needs extra minutes after each switch to remember where she was in the problem. Answering all her messages in two short batches, morning and evening, saves her nearly an hour across the day and her solutions have fewer slips.",
+      "hook": "Every switch reloads the rules and leaves residue: batch the small stuff.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/attention/flow",
+      "title": "Flow",
+      "aliases": [
+        "being in the zone",
+        "optimal experience",
+        "Csikszentmihalyi"
+      ],
+      "explanation": "Flow is the state of complete absorption in an activity, when time seems to vanish and action feels effortless. Mihaly Csikszentmihalyi studied it from the 1970s and found common conditions: clear goals, immediate feedback, and a challenge that matches your skill, hard enough to engage you but not so hard as to overwhelm.\n\nToo little challenge breeds boredom; too much breeds anxiety. Flow is reported as one of the most satisfying human experiences, in work, sport, music and games. It cannot be forced, but it can be invited by setting the right difficulty and removing interruptions, which is part of why practice pitched just beyond current ability is both effective and enjoyable.",
+      "example": "A tabla student practising a composition just within her reach loses track of time for an hour, every stroke sounding back instantly to tell her how she did. The same student given a composition far beyond her is frustrated, and one she mastered long ago bores her. Flow lives in the narrow band between.",
+      "hook": "Clear goals, instant feedback, challenge matched to skill: the zone.",
+      "when": {
+        "from": 1975
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "mind/attention/attention-economy",
+      "title": "Designed distraction",
+      "aliases": [
+        "attention economy",
+        "variable rewards",
+        "infinite scroll"
+      ],
+      "explanation": "Many apps earn money from the time and attention of their users, so they are designed to capture as much of it as possible. Common techniques include infinite scrolling with no natural stopping point, notifications timed to pull you back, and variable rewards: you never know whether the next refresh will bring something exciting, the same mechanism that makes slot machines compelling.\n\nKnowing the design is half the defence. Turning off non-essential notifications, removing addictive apps from the home screen, and using features that add friction restore choice. This app deliberately avoids streaks, countdowns and random rewards, because the reader's own goals, not time in the app, are what it is for.",
+      "example": "You open a video app to watch one clip and look up forty minutes later. The next video started automatically, each one chosen to keep you watching, and every so often one was brilliant, which kept you swiping for the next. Nothing about that was an accident; it was the product working as designed.",
+      "hook": "When attention is the product, apps are built to take it; add friction to take it back.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/attention/mind-wandering",
+      "title": "Mind-wandering",
+      "aliases": [
+        "daydreaming",
+        "default mode network",
+        "zoning out"
+      ],
+      "explanation": "The mind wanders a lot: in one large 2010 study using phone check-ins, people reported thinking about something other than what they were doing almost half the time, and they tended to report being less happy when it wandered. A network of brain regions, the default mode network, is active during such inward thought.\n\nMind-wandering has a cost when reading or studying, as whole pages pass unabsorbed, but it is not all bad: unfocused moments can help with planning and creative connections, which is why ideas come in the shower. Noticing when your mind has wandered and gently returning is the core skill trained in mindfulness meditation.",
+      "example": "You reach the bottom of a textbook page and realise you have no idea what it said; your mind was on tomorrow's plans the whole time. Yet that evening, while walking without your phone, the solution to yesterday's problem pops into your head. Wandering hurt reading but helped the problem.",
+      "hook": "Half the time the mind is elsewhere: costly for reading, useful for connecting.",
+      "when": {
+        "from": 2010
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "mind/attention/meditation",
+      "title": "Meditation and attention",
+      "aliases": [
+        "mindfulness",
+        "focused attention meditation",
+        "dhyana"
+      ],
+      "explanation": "Many meditation practices train attention: rest attention on the breath, notice when it wanders, and bring it back, again and again. Each return is a repetition, like a lift in a gym. Practices of this kind have deep roots in Indian, Buddhist and other traditions, from dhyana to vipassana.\n\nResearch finds that regular practice can modestly improve attention, reduce stress and help some people with anxiety and low mood, though early studies were often small and claims are sometimes overstated. It is not about emptying the mind; noticing that the mind has wandered is the practice working, not failing.",
+      "example": "For ten minutes each morning a student sits and counts her breaths up to ten, starting again whenever she loses count. At first she rarely reaches four before drifting. After two months she notices drift sooner, during lectures too, and returns to the speaker before missing much.",
+      "hook": "Notice the wander, return to the breath: each return is a rep for attention.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/habits/habit-loop",
+      "title": "The habit loop",
+      "aliases": [
+        "cue routine reward",
+        "automatic behaviour",
+        "habit formation"
+      ],
+      "explanation": "A habit is a behaviour that a context triggers automatically, without deliberate choice. Repeating an action in a stable setting builds an association between the cue, a place, time, feeling or preceding action, and the routine, reinforced by whatever reward follows. Control gradually shifts to brain circuits in the basal ganglia that run without conscious deliberation.\n\nHabits free attention for other things, which is why they are so powerful in both directions. Studies suggest automaticity grows slowly and varies widely, with a median of around two months for simple daily actions in one well-known study. Missing a single day does little harm; the stable link between cue and action is what matters.",
+      "example": "Every night after brushing his teeth, a student reviews five flashcards on his phone. After a couple of months, finishing brushing makes him reach for the cards without thinking. He did not build discipline in general; he built one link between a cue that already happened daily and a small action.",
+      "hook": "Same cue, same action, many times: the context starts doing the deciding.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/habits/implementation-intentions",
+      "title": "Implementation intentions",
+      "aliases": [
+        "if-then plans",
+        "when-then planning",
+        "Gollwitzer"
+      ],
+      "explanation": "An implementation intention is a plan of the form: when situation X arises, I will do Y. Peter Gollwitzer's research from the 1990s found that such specific if-then plans make people far more likely to follow through than a general intention like I will study more.\n\nThe plan hands the decision to the situation in advance, so when the moment comes there is nothing left to decide. It works for starting habits, resisting temptation, if I feel like checking my phone during study, I will put it in the drawer, and recovering from lapses. Its effect across many studies is moderate but reliable.",
+      "example": "Instead of resolving to exercise more, an office worker writes: when I get off the bus at 6 pm, I will walk the long way home past the park. The bus stop becomes a trigger. Weeks later, he finds himself taking the long route automatically, while his vague resolutions from last year faded in days.",
+      "hook": "When X happens, I will do Y: decide once, in advance, so the moment decides for you.",
+      "when": {
+        "from": 1999
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "mind/habits/friction",
+      "title": "Friction and defaults",
+      "aliases": [
+        "choice architecture",
+        "environment design",
+        "nudges"
+      ],
+      "explanation": "Small amounts of effort, friction, have outsized effects on behaviour. People overwhelmingly stick with defaults: countries where organ donation is the default have far higher registration rates than those where people must opt in. Behavioural scientists call arranging such details choice architecture.\n\nThe same applies to personal habits. Make good behaviours easy and visible, such as a book on the pillow or running shoes by the door, and bad ones a few steps harder, such as logging out of a social app or keeping snacks out of sight. Willpower is limited and unreliable; changing the environment works whether or not you feel motivated today.",
+      "example": "A student who keeps her phone on the desk checks it constantly. When she charges it in the kitchen during study hours, she checks it far less, though her intentions have not changed. The walk to the kitchen is only twenty seconds, but that small friction is enough to break most of the automatic reaching.",
+      "hook": "Make good things easy and bad things a little harder: defaults beat willpower.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/habits/streaks",
+      "title": "Why streaks can trap you",
+      "aliases": [
+        "streaks",
+        "all-or-nothing thinking",
+        "the what-the-hell effect"
+      ],
+      "explanation": "Many apps reward unbroken streaks of daily use. Streaks can motivate at first, but they shift the goal from the activity to protecting the number. People then do the minimum to keep the streak alive, feel anxious about breaking it, and often quit entirely once it breaks, a reaction psychologists call the what-the-hell effect.\n\nThe habit research points the other way: occasional misses barely matter, and what builds lasting behaviour is returning to it, not perfection. That is why this app shows what you are about to forget rather than how many days in a row you opened it. Measure what you learned, not how long you avoided a gap.",
+      "example": "A language learner keeps a 200-day streak by doing one easy lesson each night before midnight, learning little. When illness breaks it, she stops altogether, feeling the effort was wasted. Her friend, who studied unevenly but always came back after a gap, ends the year speaking far better.",
+      "hook": "Guard the habit, not the number: the comeback beats the streak.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/emotion/stress-response",
+      "title": "The stress response",
+      "aliases": [
+        "fight or flight",
+        "HPA axis",
+        "cortisol and adrenaline"
+      ],
+      "explanation": "When the brain perceives a threat, two systems respond. The fast one, the sympathetic nervous system, releases adrenaline within seconds: heart rate, blood pressure and breathing rise, and blood shifts to the muscles. The slower one, the hypothalamic-pituitary-adrenal axis, releases cortisol over minutes, mobilising energy and adjusting the immune response.\n\nShort bursts of stress improve focus and performance; the response is built for brief emergencies. When it runs for weeks, as with exam pressure, money worries or conflict, it disrupts sleep, digestion, mood and memory. How a person interprets the stress, as threat or challenge, changes the pattern of the response itself.",
+      "example": "Before a viva, a student's heart pounds and her hands are cold: blood has moved to her big muscles, as if she might need to run. After the viva she feels drained for hours. Months of such pressure without recovery leave her sleeping badly and catching every cold, the cost of a system meant for short emergencies.",
+      "hook": "Adrenaline in seconds, cortisol in minutes: built for sprints, harmful as a way of life.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/emotion/reappraisal",
+      "title": "Cognitive reappraisal",
+      "aliases": [
+        "reframing",
+        "emotion regulation",
+        "stress as challenge"
+      ],
+      "explanation": "Cognitive reappraisal means changing how you interpret a situation in order to change how you feel about it. Seeing a racing heart before an exam as the body preparing to perform, rather than as a sign of failure, changes the experience. James Gross's research found reappraisal generally works better than suppression, simply holding emotions in, which tends to leave the feeling intact and strain memory and relationships.\n\nStudies found that people told that stress arousal helps performance did better on tests and showed healthier stress responses. Reappraisal is not pretending things are fine; it is choosing a more accurate or more useful reading of the same facts.",
+      "example": "Waiting to present, a student notices her trembling hands and tells herself: this is my body getting ready, the same as athletes feel before a race. The trembling stays, but the panic about the trembling fades, and she speaks well. Her friend, telling himself to calm down, feels worse.",
+      "hook": "Same facts, different reading, different feeling: reinterpret rather than suppress.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/emotion/fear-and-courage",
+      "title": "Fear and courage",
+      "aliases": [
+        "exposure",
+        "facing fears",
+        "fear extinction"
+      ],
+      "explanation": "Fear is learned quickly and unlearned slowly. The brain's alarm system tags situations as dangerous after a bad experience, and avoiding them prevents the brain from ever learning they are safe, so avoidance keeps fear alive. Gradual, repeated exposure to the feared situation, staying until the fear subsides, is the core of the most effective treatments for phobias and anxiety.\n\nCourage is not the absence of fear but acting despite it, and each time you act and nothing terrible happens, the fear learning is updated. Starting small and building up, a ladder of steps, makes exposure manageable. Severe anxiety is best tackled with a professional.",
+      "example": "A student terrified of speaking in class starts by asking one short question in a small tutorial, then answers a question, then presents for two minutes. Each time, her fear peaks and then falls when nothing bad happens. By term's end she gives a full presentation, still nervous but no longer avoiding it.",
+      "hook": "Avoidance feeds fear; small repeated exposures starve it.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/emotion/naming-emotions",
+      "title": "Naming emotions",
+      "aliases": [
+        "affect labelling",
+        "emotional granularity",
+        "name it to tame it"
+      ],
+      "explanation": "Putting feelings into words reduces their intensity. Brain imaging studies found that labelling an emotion, such as writing I feel anxious, quieted activity in the brain's alarm centre, an effect called affect labelling. People who distinguish finely between emotions, frustrated versus disappointed versus anxious, tend to regulate them better.\n\nPrecise naming points to the right response: disappointment calls for adjusting plans, anxiety for preparing or reappraising, anger for addressing an unfairness. Journaling about difficult experiences has been found in many studies to improve mood and even health, partly through this effect.",
+      "example": "After a poor mock-test result, a student feels terrible and wants to give up. Writing it down, she realises it is not hopelessness but frustration at two topics she skipped. That precise name points to a plan, revising those two topics, and the heavy feeling eases as she writes.",
+      "hook": "Name it precisely and it shrinks, and the name points to what to do.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/emotion/resilience",
+      "title": "Resilience",
+      "aliases": [
+        "bouncing back",
+        "coping",
+        "adversity"
+      ],
+      "explanation": "Resilience is the capacity to recover from setbacks and keep functioning. Research following people through losses and disasters finds it is common rather than rare: many people return to their usual functioning after hard events. It is not a fixed trait but grows from resources and habits.\n\nThe strongest supports are relationships, people to talk to and rely on; a sense that effort can change outcomes; regular sleep and activity; and a way of making sense of hardship. Setbacks handled with support can build confidence for the next. Resilience does not mean coping alone or never struggling, and seeking help is part of it.",
+      "example": "Two students fail the same entrance exam. One withdraws and stops talking to friends. The other talks it through with her family, looks at what went wrong, keeps sleeping and exercising, and makes a plan for the next attempt. A year on, the second is stronger for the experience; the difference was the supports, not talent.",
+      "hook": "Recovering is common and buildable: people, sleep, agency and meaning.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/thinking/cognitive-biases",
+      "title": "Cognitive biases",
+      "aliases": [
+        "heuristics and biases",
+        "Kahneman and Tversky",
+        "System 1 and System 2"
+      ],
+      "explanation": "Cognitive biases are systematic errors that come from the mind's shortcuts. Amos Tversky and Daniel Kahneman's 1974 paper described three heuristics, availability, representativeness and anchoring, that make judgement fast but predictably wrong in certain situations. Kahneman later described fast, intuitive System 1 thinking and slow, deliberate System 2.\n\nKnown biases include loss aversion, feeling losses about twice as strongly as equal gains; overconfidence; confirmation bias; and the planning fallacy, underestimating how long tasks take. Biases are not stupidity; they are the cost of a brain built for speed. Checklists, base rates and asking others to challenge your reasoning reduce them.",
+      "example": "Asked to estimate how long a project will take, a team says two weeks, as it did last time, when it took five. They imagined the best-case path and ignored their own history. Looking up how long similar projects actually took, the outside view, would have given a far better estimate.",
+      "hook": "Fast shortcuts, predictable errors: slow down and check the base rate.",
+      "when": {
+        "from": 1974
+      },
+      "sources": [
+        {
+          "title": "Judgment under Uncertainty: Heuristics and Biases",
+          "by": "Amos Tversky and Daniel Kahneman",
+          "year": 1974,
+          "kind": "paper"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "mind/thinking/base-rates",
+      "title": "Thinking in base rates",
+      "aliases": [
+        "the outside view",
+        "reference class",
+        "base rate neglect"
+      ],
+      "explanation": "Before judging a particular case, ask how often things like it happen in general: the base rate. Most new restaurants close within a few years; most large projects run over budget; most dramatic medical test results in low-risk people are false alarms. Starting from that number, then adjusting for the specifics, beats judging the story in front of you.\n\nPeople neglect base rates because vivid details feel more relevant than statistics. Kahneman called the specific story the inside view and the base rate the outside view. Forecasting research finds that the best forecasters routinely start from the outside view.",
+      "example": "A friend is sure his new café will succeed because the location is great and his recipes are loved. Before investing, you ask: of cafés opened in this city, how many survive three years? If the answer is less than half, his excellent story still starts with worse-than-even odds, and the plan should reflect that.",
+      "hook": "First ask how often it happens to cases like this, then adjust for the story.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/thinking/calibration",
+      "title": "Thinking in probabilities",
+      "aliases": [
+        "calibration",
+        "forecasting",
+        "superforecasters"
+      ],
+      "explanation": "Thinking in probabilities means holding beliefs with degrees of confidence rather than as certainties: I'm 70% sure, not I know. A well-calibrated person is right about 70% of the time when they say 70%. Most people are overconfident, but calibration improves with practice and feedback.\n\nPhilip Tetlock's forecasting tournaments, run from 2011, found that some ordinary volunteers, superforecasters, consistently beat experts by breaking questions into parts, starting from base rates, updating often in small steps, and keeping score. Probabilistic thinking also makes it easier to change your mind, since new evidence moves a number rather than overturning an identity.",
+      "example": "Before a test, a student writes down for each topic how sure she is that she will get its question right: 90%, 60%, 50%. Afterwards she checks. Her 90% topics came out right only 70% of the time, so she was overconfident there, and she revises them first next time.",
+      "hook": "Say 70%, and be right 70% of the time: keep score and you'll calibrate.",
+      "when": {
+        "from": 2011
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "mind/thinking/confirmation-bias",
+      "title": "Confirmation bias",
+      "aliases": [
+        "motivated reasoning",
+        "seeking agreeing evidence",
+        "myside bias"
+      ],
+      "explanation": "Confirmation bias is the tendency to seek, notice and remember evidence that supports what we already believe, and to dismiss what contradicts it. In a classic 1960 experiment, Peter Wason asked people to discover a rule behind number triples; most only tested examples that fit their guess and never found the true, simpler rule.\n\nIt shapes everything from investing to medicine to politics, and social media feeds amplify it by showing more of what we already engage with. The antidote is deliberate: ask what evidence would prove you wrong and look for it, seek out the best version of the opposing view, and invite others to challenge you.",
+      "example": "Convinced a share will rise, an investor reads every positive article and skims past warnings. When the price falls, he blames bad luck. Had he listed, before buying, what news would change his mind, he would have noticed that two of those warning signs had already appeared.",
+      "hook": "We look for what agrees with us; ask what would prove you wrong, then look there.",
+      "when": {
+        "from": 1960
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "mind/thinking/sunk-cost",
+      "title": "The sunk cost fallacy",
+      "aliases": [
+        "sunk costs",
+        "escalation of commitment",
+        "throwing good money after bad"
+      ],
+      "explanation": "A sunk cost is money, time or effort already spent that cannot be recovered. Rational decisions should depend only on future costs and benefits, but people often continue a failing course because of what they have already put in: finishing a bad film because the ticket was paid for, or pouring money into a doomed project.\n\nThe bias is strong in organisations, where admitting a mistake has a personal cost, and in long efforts such as degrees and careers. Asking: if I were starting fresh today, knowing what I know, would I choose this? cuts through it. Past investment matters only for what it teaches.",
+      "example": "A student has spent two years preparing for an exam he no longer wants to take, and keeps going because quitting would waste those years. But the years are spent either way. The real question is whether the next year is better spent on this exam or on the path he now prefers.",
+      "hook": "What's spent is spent: decide by what's ahead, not what's behind.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/thinking/first-principles",
+      "title": "First-principles thinking",
+      "aliases": [
+        "reasoning from fundamentals",
+        "breaking down assumptions",
+        "reasoning by analogy"
+      ],
+      "explanation": "First-principles thinking breaks a problem down to the basic facts that are known to be true and rebuilds a solution from them, instead of reasoning by analogy from how things are usually done. It goes back to Aristotle, who described first principles as the foundations from which a thing is known.\n\nAsking what something must cost given its materials, rather than what it usually costs, can reveal that the usual way is far from the limit. The method is slow and needs real knowledge of the fundamentals, so it is best reserved for problems where conventional answers are suspected to be wrong; most everyday choices are fine by analogy.",
+      "example": "A school assumes a science lab needs ₹20 lakh of equipment because that is what labs cost. A teacher lists the experiments the syllabus requires and prices what each one actually needs; most can be done with simple kits and a few instruments costing a fraction of that. The assumption, not the physics, set the old price.",
+      "hook": "Strip it to what's surely true, then rebuild: don't inherit the usual answer.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/thinking/inversion",
+      "title": "Inversion",
+      "aliases": [
+        "think backwards",
+        "pre-mortem",
+        "avoid stupidity"
+      ],
+      "explanation": "Inversion means approaching a problem backwards: instead of asking how to succeed, ask how you would surely fail, and avoid that. The mathematician Carl Jacobi advised inverting problems, and the investor Charlie Munger made it a habit for decisions.\n\nA related tool is the pre-mortem, proposed by Gary Klein: before starting a project, imagine it has already failed and ask why. People find it easier to see risks when they explain an imagined failure than when asked what might go wrong. Avoiding big mistakes often matters more than finding brilliant moves.",
+      "example": "Planning for an entrance exam, a student asks: what would guarantee I fail? Answers come quickly: skipping mock tests, sleeping badly, ignoring my weakest subject, panicking in the hall. Her study plan is then mostly a list of ways to avoid those, which turns out more useful than vague aims to study hard.",
+      "hook": "Ask how you'd surely fail, then don't do that.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/thinking/occams-razor",
+      "title": "Occam's razor",
+      "aliases": [
+        "parsimony",
+        "simplest explanation",
+        "law of parsimony"
+      ],
+      "explanation": "Occam's razor, named after the 14th-century philosopher William of Ockham, advises not to assume more than you need: among explanations that fit the evidence equally well, prefer the one with fewer assumptions. It is a guide to which explanation to test first, not a proof that the simplest is true.\n\nScience uses it constantly, and statistics formalises it: models with fewer free parameters are less likely to fit noise. Doctors have a version: when you hear hoofbeats, think horses, not zebras, meaning consider common causes before rare ones. But sometimes the truth is complicated, and the razor must yield to evidence.",
+      "example": "Your laptop will not start. It could be a dead charger, or a rare motherboard fault plus a power cut at the same time. Check the charger first: the simpler explanation needs fewer things to have gone wrong. Only if it is fine do the more complicated possibilities deserve your time.",
+      "hook": "Fewest assumptions first: horses before zebras, then let evidence decide.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/thinking/map-and-territory",
+      "title": "The map is not the territory",
+      "aliases": [
+        "models versus reality",
+        "all models are wrong",
+        "Korzybski"
+      ],
+      "explanation": "Every model, plan, metric or mental picture is a simplification of reality, useful because it leaves things out and dangerous for the same reason. Alfred Korzybski coined the phrase in the 1930s, and the statistician George Box added that all models are wrong, but some are useful.\n\nThe trouble comes when we forget the difference: treating a forecast as fact, a grade as knowledge, or a metric as the goal. Goodhart's law states the metric version: when a measure becomes a target, it ceases to be a good measure, because people optimise the number rather than what it was meant to show.",
+      "example": "A school measures teachers by pass rates, so some teachers drill students on likely exam questions instead of teaching the subject. Pass rates rise while understanding falls. The pass rate was a map of learning; once it became the target, it stopped describing the territory.",
+      "hook": "Models leave things out on purpose; forget that, and the number replaces the goal.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/deduction/observation-inference",
+      "title": "Observation and inference",
+      "aliases": [
+        "seeing versus concluding",
+        "facts and interpretations",
+        "careful observation"
+      ],
+      "explanation": "An observation is what you actually perceived; an inference is what you concluded from it. The man has a tan line on his wrist is an observation; he usually wears a watch is an inference, probably but not certainly true. Good investigators keep the two apart, write down observations first, and treat inferences as hypotheses to test.\n\nMost errors of judgement come from treating an inference as if it were observed, and then stacking further inferences on top. Fiction's great detectives dazzle by chains of inference, but real investigation proceeds more slowly, checking each link, because one wrong link breaks the chain.",
+      "example": "A teacher sees a student yawning in class and concludes he is lazy and was up late gaming. The observation is only the yawn. He might have worked a night shift at his family's shop, or be unwell. Writing down only what was seen, then asking, stops a story from being mistaken for a fact.",
+      "hook": "Write what you saw before what you think it means.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/deduction/abduction",
+      "title": "Abduction",
+      "aliases": [
+        "inference to the best explanation",
+        "deduction induction abduction",
+        "Peirce"
+      ],
+      "explanation": "There are three classic kinds of reasoning. Deduction draws conclusions that must follow from premises. Induction generalises from many cases. Abduction, named by Charles Sanders Peirce, reasons from a surprising observation to the hypothesis that would best explain it: inference to the best explanation.\n\nWhat fictional detectives call deduction is mostly abduction. A good explanation accounts for all the evidence, is simpler than its rivals, and makes predictions that can be checked. Abduction generates hypotheses; it does not prove them, so the best explanation still has to be tested against the evidence it predicts.",
+      "example": "Coming home, you find the floor wet near the window and the curtains damp. Deduction cannot tell you why; abduction proposes the best explanation: it rained while the window was open. That predicts other things you can check, such as rain on the balcony and a wet sill, before you blame the leaking pipe.",
+      "hook": "From a surprising clue to the explanation that would make it unsurprising, then test it.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/deduction/eliminating-hypotheses",
+      "title": "Eliminating hypotheses",
+      "aliases": [
+        "differential diagnosis",
+        "competing hypotheses",
+        "process of elimination"
+      ],
+      "explanation": "Rather than fixing on the first explanation, list every plausible one, then look for the evidence that would tell them apart. A clue consistent with all the hypotheses is useless for choosing; a clue that one predicts and another forbids is gold. Doctors call this differential diagnosis, and intelligence analysts call it the analysis of competing hypotheses.\n\nThe classic advice, when you have eliminated the impossible, whatever remains must be the truth, works only if the list of possibilities was complete. Keeping several hypotheses alive guards against confirmation bias, and the order of tests should favour those that eliminate the most options cheaply.",
+      "example": "A car will not start. The battery, the starter motor and an empty tank all fit. The headlights work brightly, which the dead-battery idea forbids, so that is out. The fuel gauge reads half full, so the tank is unlikely. One cheap check at a time narrows the list to the starter.",
+      "hook": "List every suspect, then hunt for the clue that only one of them predicts.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/deduction/weighing-evidence",
+      "title": "Weighing evidence",
+      "aliases": [
+        "likelihood ratio",
+        "strength of evidence",
+        "diagnostic evidence"
+      ],
+      "explanation": "Evidence is strong when it is much more likely under one hypothesis than another. That ratio, the likelihood ratio, is what Bayes' theorem multiplies your prior odds by. A fingerprint at the scene of a burglary is strong evidence against someone who has never been there, and weak against someone who lives in the house.\n\nIndependent pieces of evidence multiply in strength; correlated ones do not, so ten witnesses repeating one rumour count far less than ten independent sightings. Courts, doctors and scientists all face this, and errors often come from counting the same evidence twice or ignoring how common the evidence is among the innocent.",
+      "example": "A suspect owns a red bike like the one seen at a theft. If half the town owns red bikes, that fact barely moves the odds. If only three people own that model, it moves them a lot. Same clue, very different weight, depending on how rare it is among people who did not do it.",
+      "hook": "How much more likely is this clue if it's true than if it isn't? That ratio is its weight.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/deduction/fallacies",
+      "title": "Logical fallacies",
+      "aliases": [
+        "informal fallacies",
+        "ad hominem",
+        "straw man"
+      ],
+      "explanation": "Fallacies are patterns of argument that feel persuasive but do not support their conclusions. An ad hominem attacks the person rather than the argument; a straw man attacks a distorted version of an opponent's view; a false dilemma offers two options when there are more; post hoc assumes that because B followed A, A caused B; and an appeal to popularity treats many believers as proof.\n\nNaming them helps spot weak reasoning, in others and yourself. But the fallacy fallacy is real too: an argument containing a fallacy can still have a true conclusion. The aim is not to win debates by labels but to ask whether the reasons given actually support the claim.",
+      "example": "In a debate about a new bus lane, one speaker says: either we build it or the city chokes, and anyway my opponent drives a big car. That is a false dilemma and an ad hominem in two sentences. Neither tells you whether the bus lane is a good idea; only evidence about traffic and riders can.",
+      "hook": "Attack the person, the straw man, the false either-or: persuasive, and proving nothing.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/deduction/falsifiability",
+      "title": "Falsifiability",
+      "aliases": [
+        "Karl Popper",
+        "testable claims",
+        "conjectures and refutations"
+      ],
+      "explanation": "Karl Popper argued in 1934 that what makes a theory scientific is that it could be proved wrong: it forbids some observations, so it can be tested and fail. A theory compatible with every possible outcome explains nothing. Confirmations are cheap; a bold prediction that survives a serious attempt to refute it is what earns trust.\n\nThe idea applies beyond science. A claim like this stock will do well in the long run, unless conditions change says nothing that could be checked. Asking what would prove me wrong? turns vague beliefs into testable ones, and it is the best defence against fooling yourself.",
+      "example": "An astrologer predicts that you will face some challenges this month but also opportunities. No month could prove it wrong, so it tells you nothing. A weather forecaster who says 80% chance of rain tomorrow can be checked and scored over many days, which is exactly why forecasts improve and horoscopes do not.",
+      "hook": "If nothing could prove it wrong, it isn't telling you anything.",
+      "when": {
+        "from": 1934
+      },
+      "sources": [
+        {
+          "title": "The Logic of Scientific Discovery",
+          "by": "Karl Popper",
+          "year": 1934,
+          "kind": "book"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "mind/deduction/eyewitness-memory",
+      "title": "Eyewitness testimony",
+      "aliases": [
+        "memory reconstruction",
+        "misinformation effect",
+        "false memories"
+      ],
+      "explanation": "Memory does not record events like a camera; each recall rebuilds the event and can change it. In Elizabeth Loftus's 1974 experiment, people who watched a car crash and were asked how fast the cars were going when they smashed estimated higher speeds, and more often falsely remembered broken glass, than those asked about cars that hit each other.\n\nConfident eyewitnesses can be sincerely wrong, especially under stress, with weapons present, across ethnic groups, or after suggestive questioning. DNA exonerations in the United States found mistaken identification in most wrongful convictions overturned. Good practice records first accounts quickly, asks open questions and runs line-ups that do not hint at a suspect.",
+      "example": "After a road accident, two witnesses chat while waiting for the police, and one says the van was speeding. By the time they give statements, both describe a speeding van, and both are confident. The second witness's memory quietly absorbed the first's suggestion, without either intending to mislead.",
+      "hook": "Memory is rebuilt at each recall: confidence is not accuracy.",
+      "when": {
+        "from": 1974
+      },
+      "facet": "discovery"
+    },
+    {
+      "id": "mind/deduction/forensic-limits",
+      "title": "Forensic science's limits",
+      "aliases": [
+        "forensic evidence",
+        "bite marks",
+        "DNA evidence"
+      ],
+      "explanation": "Popular fiction makes forensic evidence look infallible. In reality its strength varies enormously. DNA profiling, properly done, is extremely discriminating. But a 2009 report by the US National Academy of Sciences found that many other methods, such as bite-mark comparison and some hair and fibre analysis, had never been scientifically validated, and their examiners had overstated certainty in court.\n\nEven strong methods need context: DNA can be transferred innocently, samples can be contaminated, and a match must be weighed against how common the profile is and whether the person had innocent reasons to be there. Evidence is a likelihood ratio, never a verdict on its own.",
+      "example": "A suspect's DNA is found on a door handle at a crime scene. That proves he touched the handle, not when or why; he might be the delivery man who called last week. Investigators must still ask how likely that DNA would be there if he were innocent, before treating it as proof.",
+      "hook": "Some forensics is rock-solid, some barely tested; every match still needs context.",
+      "when": {
+        "from": 2009
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "mind/stoic/dichotomy-of-control",
+      "title": "The dichotomy of control",
+      "aliases": [
+        "Epictetus",
+        "what is up to us",
+        "Stoicism"
+      ],
+      "explanation": "The Stoic philosopher Epictetus, born a slave around 50 CE, taught that some things are up to us, our judgements, intentions and actions, and some are not: our bodies' fate, reputation, wealth, other people. Peace and effectiveness come from putting full effort into the first and accepting the second.\n\nHe also taught that people are disturbed not by things but by their judgements about things. This became a foundation of cognitive behavioural therapy in the twentieth century. It is not passivity: an archer controls his training and his aim, not the gust of wind, and the Stoic puts everything into the aim.",
+      "example": "A student cannot control the exam questions, the evaluator's mood or the cut-off; she can control her preparation, sleep and how she handles the paper on the day. Pouring her worry into the first list changes nothing; pouring her effort into the second changes her result, and her peace of mind.",
+      "hook": "Effort for what's up to you, acceptance for what isn't.",
+      "when": {
+        "from": 108,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Enchiridion",
+          "by": "Epictetus, recorded by Arrian",
+          "kind": "book"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "mind/stoic/negative-visualisation",
+      "title": "Negative visualisation",
+      "aliases": [
+        "premeditatio malorum",
+        "imagining loss",
+        "Stoic gratitude"
+      ],
+      "explanation": "The Stoics practised imagining misfortunes in advance, premeditatio malorum: losing your job, your health, someone you love. Seneca recommended it not to breed gloom but for two benefits. Setbacks that were rehearsed lose some of their power to shock, and imagining the loss of what you have makes you value it now.\n\nModern research on gratitude and on the pre-mortem echoes both effects. Done in brief, deliberate doses, it builds resilience and appreciation; done compulsively, it becomes anxiety, so the practice is to consider, prepare, and then return attention to the present.",
+      "example": "Before a long-awaited trip, a traveller spends a minute imagining the flight being cancelled. When it actually is, she shrugs, rebooks and enjoys an evening in the airport city, while other passengers rage. The same minute of imagining also made her notice how lucky she was to be travelling at all.",
+      "hook": "Rehearse the loss briefly: setbacks shock less, and what you have looks richer.",
+      "sources": [
+        {
+          "title": "Letters to Lucilius",
+          "by": "Seneca",
+          "kind": "book"
+        }
+      ],
+      "facet": "practice"
+    },
+    {
+      "id": "mind/stoic/memento-mori",
+      "title": "Memento mori",
+      "aliases": [
+        "remember you will die",
+        "mortality and priorities",
+        "Marcus Aurelius"
+      ],
+      "explanation": "Memento mori, remember that you will die, is a reminder found across traditions. Marcus Aurelius, Roman emperor and Stoic, wrote in his private notebooks, later called the Meditations, that one should act as if each deed might be the last, not to frighten himself but to cut away the trivial.\n\nThe Katha Upanishad stages a boy's dialogue with Yama, the god of death, about what truly matters, and Buddhist meditation includes reflection on impermanence. The common aim is perspective: remembering limits makes procrastination, grudges and status games look smaller, and what you value most comes into focus.",
+      "example": "After a grandparent's funeral, a young engineer reconsiders a promotion that would mean never seeing his parents. The reminder of mortality did not make him gloomy; it made the trade-off clear. He takes a role that pays slightly less and lets him visit home every month.",
+      "hook": "Remember your limits to see your priorities clearly.",
+      "sources": [
+        {
+          "title": "Meditations",
+          "by": "Marcus Aurelius",
+          "kind": "book"
+        }
+      ],
+      "facet": "practice"
+    },
+    {
+      "id": "mind/stoic/nishkama-karma",
+      "title": "Nishkama karma",
+      "aliases": [
+        "action without attachment to results",
+        "Bhagavad Gita 2.47",
+        "karma yoga"
+      ],
+      "explanation": "In the Bhagavad Gita, Krishna tells Arjuna that his right is to the action alone, never to its fruits: do your duty fully, without being driven by craving for the result or fear of failing. This is nishkama karma, desireless action, the core of karma yoga.\n\nIt is not indifference to outcomes; one plans and acts with full skill. But identity and peace of mind rest on doing the work well rather than on results that depend on many things beyond anyone's control, which closely parallels the Stoic dichotomy of control, reached independently in another civilisation. Gandhi called the Gita his guide to action.",
+      "example": "A batsman prepares thoroughly and plays each ball on its merits, not thinking about his average, the crowd or the selectors. On days he scores little he reviews his technique calmly rather than despairing. His attention stays on the action in front of him, which is also, usually, what makes the runs come.",
+      "hook": "Your right is to the work, never to its fruit: act fully, hold results lightly.",
+      "when": {
+        "from": -400,
+        "to": 200,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Bhagavad Gita",
+          "kind": "book"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "mind/stoic/bushido",
+      "title": "Bushido and the Hagakure",
+      "aliases": [
+        "way of the warrior",
+        "Yamamoto Tsunetomo",
+        "samurai ethics"
+      ],
+      "explanation": "Bushido, the way of the warrior, is a set of ideals associated with Japan's samurai: loyalty, courage, self-discipline, honour and composure in the face of death. Much of what is called bushido was written down in the peaceful Edo period, when samurai had become administrators, and nineteenth-century writers such as Nitobe Inazō romanticised it for foreign readers.\n\nThe Hagakure, dictated by the retired samurai Yamamoto Tsunetomo around 1716, urges resolve so complete that one acts without hesitation, having accepted death in advance. Like Stoicism and the Gita, its enduring idea is freedom from fear through acceptance; its extreme interpretations were later exploited by militarism, a reminder to read traditions critically.",
+      "example": "A surgeon in a crisis cannot afford to hesitate over her own fear of failing; she has rehearsed the possibility, accepted it, and now acts with complete attention. That composure, decided in advance, is the part of the samurai ideal that travels well beyond the battlefield.",
+      "hook": "Accept the worst in advance, then act without hesitation: and read the history critically.",
+      "when": {
+        "from": 1716,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Hagakure",
+          "by": "Yamamoto Tsunetomo",
+          "year": 1716,
+          "kind": "book"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "mind/stoic/virtue",
+      "title": "Virtue ethics",
+      "aliases": [
+        "Aristotle's ethics",
+        "character",
+        "the golden mean"
+      ],
+      "explanation": "Virtue ethics asks not which rule to follow but what kind of person to be. For Aristotle, a virtue such as courage is a settled trait of character, a mean between two vices, recklessness and cowardice, built by practice: we become brave by doing brave acts, as we become builders by building.\n\nThe goal is eudaimonia, often translated as flourishing: living well and acting well over a whole life. The Stoics held virtue to be the only true good, and the Confucian tradition similarly centres cultivated character and right conduct. Virtue ethics complements duty-based and consequence-based ethics by asking what a person of good character would do here.",
+      "example": "Generosity, for Aristotle, lies between stinginess and wasteful extravagance. A person who gives wisely, to the right people, in the right amount, at the right time, has the virtue; it shows in how they handle a hundred small occasions, not one grand gesture, and it grew from practising in those occasions.",
+      "hook": "Be the kind of person who does right, built by practice, between two extremes.",
+      "when": {
+        "from": -350,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Nicomachean Ethics",
+          "by": "Aristotle",
+          "kind": "book"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "mind/stoic/equanimity",
+      "title": "Equanimity",
+      "aliases": [
+        "upekkha",
+        "sthitaprajna",
+        "steadiness of mind"
+      ],
+      "explanation": "Equanimity is evenness of mind amid gain and loss, praise and blame, pleasure and pain. Buddhism counts it, upekkha, among the four sublime states; the Gita describes the sthitaprajna, one whose wisdom is steady, unmoved by joy or sorrow; and the Stoics prized a similar calm, apatheia, freedom from disturbing passions.\n\nIt is not coldness or not caring. A steady mind still feels and acts, but is not thrown off course by every event, which leaves room for clear judgement and kindness. Traditions cultivate it through reflection on impermanence, meditation and practice in small daily irritations.",
+      "example": "A shopkeeper is praised by one customer and abused by the next, a bulk order comes in and then is cancelled. By evening she has handled each well and is not wrung out. She cares about her shop; she simply does not let each swing of the day decide her mood and her next action.",
+      "hook": "Steady in gain and loss, praise and blame: feeling, but not thrown.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/learning/forgetting-curve",
+      "title": "The forgetting curve",
+      "aliases": [
+        "Ebbinghaus",
+        "memory decay",
+        "retention over time"
+      ],
+      "explanation": "Hermann Ebbinghaus measured his own forgetting of nonsense syllables and published in 1885 that memory falls steeply at first and then levels off. Much of what is learned in one sitting is lost within a day without review. Later research largely confirmed the shape, which is often modelled as decaying roughly exponentially, with the rate depending on how well the item was learned.\n\nThe curve flattens with each successful review: a memory recalled again decays more slowly than before. Modern spaced-repetition schedulers, including the FSRS model this app uses, estimate for each card how quickly it is being forgotten and schedule the next review accordingly.",
+      "example": "On Monday a student learns ten new biology terms and can recall all ten. By Tuesday she recalls six, by Friday four. If she reviews them on Tuesday, she is back to ten and the next drop is gentler; after a few reviews spread over weeks, most of the ten are still there months later.",
+      "hook": "Steep at first, then flatter, and each review flattens it further.",
+      "when": {
+        "from": 1885
+      },
+      "sources": [
+        {
+          "title": "Memory: A Contribution to Experimental Psychology",
+          "by": "Hermann Ebbinghaus",
+          "year": 1885,
+          "kind": "book"
+        }
+      ],
+      "facet": "discovery"
+    },
+    {
+      "id": "mind/learning/retrieval-practice",
+      "title": "Retrieval practice",
+      "aliases": [
+        "the testing effect",
+        "active recall",
+        "self-testing"
+      ],
+      "explanation": "Trying to recall information from memory strengthens it far more than re-reading it. In a 2006 study by Henry Roediger and Jeffrey Karpicke, students who read a passage once and then practised recalling it remembered much more a week later than students who re-read it several times, though the re-readers felt more confident.\n\nThe effort of retrieval is what does the work, so recall should come before checking the answer, and getting something wrong then seeing the correction still helps. Flashcards, practice questions and explaining a topic from memory all use it. Re-reading feels productive because familiar text feels known, an illusion that retrieval exposes.",
+      "example": "Two students prepare a history chapter. One reads it three times and highlights it; the other reads it once and then covers the page and writes down everything she remembers, checking afterwards. A week later, the second recalls far more, even though she felt less sure of herself while studying.",
+      "hook": "Pull it out of your head, don't pour it back in: recall beats re-reading.",
+      "when": {
+        "from": 2006
+      },
+      "facet": "discovery"
+    },
+    {
+      "id": "mind/learning/spaced-repetition",
+      "title": "Spaced repetition",
+      "aliases": [
+        "spacing effect",
+        "distributed practice",
+        "spaced review"
+      ],
+      "explanation": "Spreading reviews out over time produces much better long-term memory than massing them together, the spacing effect, one of the most reliable findings in psychology. Ideal gaps grow: a day, then several days, then weeks, then months, each review coming roughly when the memory has started to fade but can still be retrieved.\n\nSpaced repetition systems automate this. Piotr Woźniak's SuperMemo algorithm of the late 1980s was an early one; modern schedulers such as FSRS, which this app uses, fit a model of each person's memory to their review history. The result is that a few minutes a day can maintain thousands of facts, and effort goes where forgetting is about to happen.",
+      "example": "Preparing for an exam six months away, a student could cram each topic once in the last week or review each one briefly at growing intervals from now. With the same total hours, the spaced plan leaves her remembering most of the syllabus on exam day; the crammed plan leaves her remembering mainly the last few days.",
+      "hook": "Review just as it fades, at ever longer gaps: minutes a day keep thousands of facts.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/learning/interleaving",
+      "title": "Interleaving",
+      "aliases": [
+        "mixed practice",
+        "blocked versus interleaved",
+        "variety in practice"
+      ],
+      "explanation": "Interleaving mixes different kinds of problems or skills in one session instead of practising one type at a time, blocking. Blocked practice feels smoother and gives better scores during practice, but interleaved practice gives better results on later tests, especially when the hard part is recognising which method a problem needs.\n\nIn one study, students who practised mixed maths problems scored far higher on a test a day later than students who practised the same problems grouped by type. Interleaving works because choosing the right approach is itself a skill, and blocking removes the need to choose.",
+      "example": "Practising for a quantitative aptitude test, a student does twenty percentage problems, then twenty ratio problems, then twenty work-rate problems, and feels confident. Her friend does the same sixty problems shuffled. In the real test, where problems come mixed, the friend recognises each type faster, because she practised choosing.",
+      "hook": "Shuffle the problem types: harder practice, better test.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/learning/desirable-difficulties",
+      "title": "Desirable difficulties",
+      "aliases": [
+        "effortful learning",
+        "Bjork",
+        "learning versus performance"
+      ],
+      "explanation": "Robert and Elizabeth Bjork coined the term desirable difficulties in 1994 for conditions that make learning feel harder but make it stick better: spacing, interleaving, testing, and varying the conditions of practice. They distinguish performance during study, which these slow down, from durable learning, which they improve.\n\nThe catch is that learners and teachers judge by how smoothly study goes, and so choose the easy, less effective methods. Not every difficulty helps: confusing material or a noisy room just gets in the way. A difficulty is desirable when overcoming it makes you retrieve, reconstruct or discriminate, the work memory needs.",
+      "example": "A language app lets you see the answer whenever you hesitate; another makes you try to produce the word first, even if you struggle. The second feels slower and more frustrating. Months later, users of the second remember far more vocabulary, because the struggle was doing the learning.",
+      "hook": "If study feels too easy, it may not be sticking: struggle that retrieves is good struggle.",
+      "when": {
+        "from": 1994
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "mind/learning/elaboration",
+      "title": "Elaboration and examples",
+      "aliases": [
+        "elaborative interrogation",
+        "concrete examples",
+        "dual coding"
+      ],
+      "explanation": "Memories are stronger when connected to what you already know. Elaboration means asking why and how a fact is true and linking it to other ideas; concrete examples tie an abstract principle to situations you can picture; and combining words with diagrams, dual coding, gives two routes back to the idea.\n\nThat is why each page in this app carries an explanation, a daily-life example, a hook and, where it helps, a diagram. A fact isolated in memory is easy to lose; a fact connected to many others can be reached from many directions.",
+      "example": "Memorising that the mitochondria make ATP is easy to forget. Asking why muscles have so many mitochondria, linking it to breathlessness when sprinting, and picturing the cell as a city with power stations, gives the fact several hooks. Weeks later, any one of them can pull the fact back.",
+      "hook": "Ask why, find an example, draw it: every connection is another way back.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/learning/deliberate-practice",
+      "title": "Deliberate practice",
+      "aliases": [
+        "expert performance",
+        "Ericsson",
+        "purposeful practice"
+      ],
+      "explanation": "Anders Ericsson's research, beginning with a 1993 study of violinists, found that experts are distinguished less by hours spent than by deliberate practice: focused work on specific weaknesses, at the edge of current ability, with immediate feedback, usually designed by a teacher. Playing pieces you already know well, however many times, does not count.\n\nThe popular ten-thousand-hour rule oversimplified his findings; the amount varies by field and talent matters too. But the core holds: improvement comes from practice that is uncomfortable, targeted and corrected. Most people stop improving at everyday skills like typing or driving because they stop practising deliberately once they are adequate.",
+      "example": "Two cricket batters each spend an hour in the nets. One hits the balls he likes; the other asks the bowler for nothing but short balls outside off stump, his weakness, and gets his coach's comment after each. A season later, the second has fixed his weakness; the first is exactly as good as before.",
+      "hook": "Work at the edge, on a weakness, with feedback: hours alone don't build expertise.",
+      "when": {
+        "from": 1993
+      },
+      "facet": "discovery"
+    },
+    {
+      "id": "mind/learning/chunking",
+      "title": "Chunking",
+      "aliases": [
+        "working memory limits",
+        "expert memory",
+        "magical number seven"
+      ],
+      "explanation": "Working memory can hold only a few items at once, about four meaningful chunks by modern estimates, revising George Miller's famous 1956 figure of seven plus or minus two. Experts get around the limit by chunking: grouping many details into one meaningful unit stored in long-term memory.\n\nIn a classic 1973 study, chess masters glancing at a real game position recalled it almost perfectly, while novices recalled little; with pieces placed randomly, masters were no better. Their advantage was thousands of stored patterns. Learning a field largely means building such chunks, which is why expertise frees attention for higher-level thinking.",
+      "example": "An Indian mobile number of ten digits is hard to hold as ten separate digits but easy as three chunks, like 98201 12345 split how people say it. A doctor sees fever, rash and joint pain together as one familiar pattern, while a first-year student juggles three separate symptoms. That compression is chunking.",
+      "hook": "Hold only about four things, so experts pack many details into one chunk.",
+      "when": {
+        "from": 1956,
+        "to": 1973
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "mind/learning/explaining",
+      "title": "Learning by explaining",
+      "aliases": [
+        "protégé effect",
+        "self-explanation",
+        "the Feynman technique"
+      ],
+      "explanation": "Explaining an idea in simple words, to another person or to yourself, exposes gaps that reading hides and forces you to connect ideas. Research on self-explanation finds learners who explain each step of a worked example to themselves learn more, and people preparing to teach material learn it better than people preparing for a test, sometimes called the protégé effect.\n\nThe physicist Richard Feynman was famous for insisting that if he could not explain something simply, he did not understand it. A practical version: pick a concept, explain it from memory as if to a younger student, note where you stumble or reach for jargon, and go back to fill exactly those gaps.",
+      "example": "A student thinks she understands compound interest until her younger brother asks why the second year earns more than the first. Trying to explain, she realises she had memorised the formula without the reason. Ten minutes rebuilding the idea for him gives her an understanding no formula drill did.",
+      "hook": "Explain it simply to someone else, and your gaps show themselves.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/learning/metacognition",
+      "title": "Metacognition",
+      "aliases": [
+        "illusion of knowing",
+        "judgements of learning",
+        "thinking about thinking"
+      ],
+      "explanation": "Metacognition is awareness of your own thinking and learning: knowing what you know, what you do not, and which strategies work. People are often poor judges of their own learning: material that feels fluent, because it was just re-read or is in a clear font, feels learned even when it will be forgotten.\n\nGood learners check themselves with actual retrieval rather than feelings of familiarity, plan their study, and adjust after seeing results. The Dunning-Kruger pattern, in which beginners overestimate their skill, is commonly cited, though its size and causes are debated; calibration through honest testing helps at every level.",
+      "example": "After reading a chapter twice, a student feels ready. Before stopping, she closes the book and writes five questions with answers from memory; she can do only two. Her feeling of readiness was fluency, not knowledge, and the five-minute check saved her from discovering it in the exam.",
+      "hook": "Feeling you know is not knowing: test yourself to find out.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/influence/persuasion",
+      "title": "Principles of persuasion",
+      "aliases": [
+        "Cialdini",
+        "social proof",
+        "reciprocity"
+      ],
+      "explanation": "Robert Cialdini's 1984 book Influence described recurring principles that make people say yes: reciprocity, returning favours; commitment and consistency, acting in line with earlier positions; social proof, following what others do; authority; liking; and scarcity, valuing what seems rare. Later he added unity, a shared identity.\n\nThese work because they are usually good rules of thumb, which is exactly what makes them exploitable: fake scarcity timers, fabricated reviews and free gifts with strings attached all use them. Knowing them lets you persuade honestly, by giving real reasons people respond to, and spot when the shortcuts are being turned against you.",
+      "example": "A booking site shows only 2 rooms left and 14 people looking at this hotel. Both lines lean on scarcity and social proof. They may be true, or invented to rush you. Pausing to compare prices on another site removes their grip, since a genuinely good deal will still look good after five minutes.",
+      "hook": "Reciprocity, consistency, social proof, authority, liking, scarcity: useful shortcuts, easily faked.",
+      "when": {
+        "from": 1984
+      },
+      "sources": [
+        {
+          "title": "Influence: The Psychology of Persuasion",
+          "by": "Robert Cialdini",
+          "year": 1984,
+          "kind": "book"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "mind/influence/negotiation",
+      "title": "Negotiation and BATNA",
+      "aliases": [
+        "best alternative to a negotiated agreement",
+        "principled negotiation",
+        "interests not positions"
+      ],
+      "explanation": "Roger Fisher and William Ury's 1981 book Getting to Yes argued for negotiating on interests rather than positions: ask why each side wants what it says, separate the people from the problem, invent options for mutual gain, and use objective criteria such as market prices.\n\nThey also named your BATNA, best alternative to a negotiated agreement: what you will do if this deal fails. Your BATNA sets the point below which you should walk away, and improving it is the most reliable way to strengthen your hand. A strong alternative lets you negotiate calmly; a weak one tempts you to accept anything.",
+      "example": "A graduate with one job offer accepts whatever salary is offered. Her classmate, with a second offer in hand, can calmly ask for more, because his BATNA is a real job elsewhere. The skill gap between them was small; the gap in alternatives decided the outcome.",
+      "hook": "Know your walk-away option and improve it; negotiate interests, not positions.",
+      "when": {
+        "from": 1981
+      },
+      "sources": [
+        {
+          "title": "Getting to Yes",
+          "by": "Roger Fisher and William Ury",
+          "year": 1981,
+          "kind": "book"
+        }
+      ],
+      "facet": "practice"
+    },
+    {
+      "id": "mind/influence/rhetoric",
+      "title": "Ethos, pathos and logos",
+      "aliases": [
+        "rhetoric",
+        "Aristotle's modes of persuasion",
+        "credibility emotion logic"
+      ],
+      "explanation": "Aristotle's Rhetoric, from the fourth century BCE, described three ways a speaker persuades. Ethos is the speaker's credibility and character; pathos is appealing to the audience's emotions; logos is the argument itself, its evidence and reasoning. Effective persuasion usually combines all three.\n\nThe framework still organises speech-writing, advertising and debate. It also helps listeners: asking whether a message is persuading through argument or merely through the speaker's status or stirred-up feelings protects against manipulation. Emotion is not illegitimate; it gives reasons their weight, but it should not replace them.",
+      "example": "A doctor urging villagers to vaccinate their children cites the data (logos), mentions that she has worked in their district for ten years (ethos), and tells the story of a child she treated for measles (pathos). Each strand reaches people the others might not, and together they persuade where statistics alone did not.",
+      "hook": "Credibility, feeling and argument: the best persuasion uses all three honestly.",
+      "when": {
+        "from": -350,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Rhetoric",
+          "by": "Aristotle",
+          "kind": "book"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "mind/influence/listening",
+      "title": "Active listening",
+      "aliases": [
+        "listening well",
+        "reflective listening",
+        "asking questions"
+      ],
+      "explanation": "Active listening means giving full attention, asking open questions, and reflecting back what you heard, so you have understood the person in my words? before responding. Carl Rogers developed it in counselling in the 1950s, and it now runs through medicine, negotiation, management and customer research.\n\nMost people listen to reply rather than to understand, waiting for their turn. Listening first earns trust, uncovers the interests behind positions, and often reveals that the disagreement is smaller than it looked. In interviews with users or customers, asking about what they did last time works better than asking what they would do.",
+      "example": "A customer at a phone shop complains angrily that his new phone is useless. Instead of defending the product, the assistant asks what happened and repeats it back: so the battery died during your trip and you missed a call from your mother. The anger drops at once, and the real problem, a battery setting, takes a minute to fix.",
+      "hook": "Listen to understand, not to reply; reflect it back before you answer.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/influence/feedback",
+      "title": "Giving and receiving feedback",
+      "aliases": [
+        "constructive criticism",
+        "specific feedback",
+        "situation behaviour impact"
+      ],
+      "explanation": "Useful feedback is specific, about behaviour rather than character, timely, and aimed at improvement. A simple structure describes the situation, the behaviour observed and its impact: in yesterday's meeting, when you interrupted Priya twice, the client stopped sharing ideas.\n\nReceiving feedback is a skill too: listen fully, ask for examples, separate the message from the messenger's delivery, and decide afterwards what to act on. People take feedback best from those who clearly want them to succeed, and teams where mistakes can be raised without fear, sometimes called psychological safety, learn faster.",
+      "example": "A manager tells a new engineer your code is sloppy, and he feels attacked and learns nothing. A better version: in yesterday's pull request, three functions had no tests, so the bug reached users; can you add tests before merging? The second names the behaviour and the impact, and gives him something to do.",
+      "hook": "Situation, behaviour, impact: specific, about actions, aimed at getting better.",
+      "facet": "practice"
+    },
+    {
+      "id": "mind/influence/trust",
+      "title": "Building trust",
+      "aliases": [
+        "credibility",
+        "reliability",
+        "trustworthiness"
+      ],
+      "explanation": "People trust those who are competent, reliable, honest and seen to care about their interests. Trust builds slowly through kept promises, small and large, and falls quickly with a single betrayal, an asymmetry also seen in repeated games, where cooperation rests on the expectation of future dealings.\n\nPractical habits follow: promise less and deliver what you promise, admit mistakes early, say I don't know when you don't, and keep confidences. In organisations and markets, trust lowers the cost of every transaction, because less has to be checked, which is why reputations, reviews and institutions that enforce honesty are so valuable.",
+      "example": "A contractor who finishes small repairs on the day he said, and calls ahead when he is delayed, gets the big renovation job; another, cheaper but often late without warning, does not. The first built trust through dozens of small kept promises, worth more to the homeowner than the price difference.",
+      "hook": "Earned in small kept promises, lost in one betrayal: trust lowers every cost.",
+      "facet": "idea"
+    },
+    {
+      "id": "mind/influence/leading",
+      "title": "Leading people",
+      "aliases": [
+        "leadership",
+        "servant leadership",
+        "setting direction"
+      ],
+      "explanation": "Leading people means helping a group do together what none could alone. Across research and practice, effective leaders set a clear direction, explain the why, give people the resources and authority to do their part, remove obstacles, and hold a high standard while caring about the people meeting it.\n\nLeadership is exercised more than possessed: anyone who takes responsibility for a shared outcome is leading. Traditions differ in emphasis, from Confucian ideals of leading by example to the idea of servant leadership, in which the leader exists to serve the team. Credibility comes from consistency between what a leader says and does.",
+      "example": "A college fest committee is chaotic until one volunteer writes down what success looks like, assigns each person one clear responsibility, checks in daily and quietly fixes whatever blocks them. She has no title, but the others now look to her. Leadership was the work she did, not the post she held.",
+      "hook": "Direction, the reason why, resources and standards, and care: leadership is done, not held.",
+      "facet": "practice"
+    }
+  ],
+  "edges": [
+    {
+      "from": "life/fitness/overload",
+      "kind": "requires",
+      "to": "body/training/strength"
+    },
+    {
+      "from": "body/training/strength",
+      "kind": "example_of",
+      "to": "bio/neuro/plasticity"
+    },
+    {
+      "from": "body/training/strength",
+      "kind": "requires",
+      "to": "body/training/hypertrophy"
+    },
+    {
+      "from": "life/fitness/protein",
+      "kind": "requires",
+      "to": "body/training/hypertrophy"
+    },
+    {
+      "from": "body/training/hypertrophy",
+      "kind": "example_of",
+      "to": "mbbs/nerve-muscle/sliding-filament"
+    },
+    {
+      "from": "life/fitness/overload",
+      "kind": "requires",
+      "to": "body/training/recovery"
+    },
+    {
+      "from": "life/fitness/sleep",
+      "kind": "requires",
+      "to": "body/training/recovery"
+    },
+    {
+      "from": "body/training/recovery",
+      "kind": "example_of",
+      "to": "world/body/exercise"
+    },
+    {
+      "from": "life/fitness/zone2",
+      "kind": "requires",
+      "to": "body/training/vo2max"
+    },
+    {
+      "from": "mbbs/cardio-physiology/cardiac-output",
+      "kind": "requires",
+      "to": "body/training/vo2max"
+    },
+    {
+      "from": "body/training/vo2max",
+      "kind": "requires",
+      "to": "body/training/intervals"
+    },
+    {
+      "from": "body/training/recovery",
+      "kind": "requires",
+      "to": "body/training/intervals"
+    },
+    {
+      "from": "body/training/recovery",
+      "kind": "requires",
+      "to": "body/training/periodisation"
+    },
+    {
+      "from": "body/training/strength",
+      "kind": "requires",
+      "to": "body/training/fibre-types"
+    },
+    {
+      "from": "mbbs/histology/muscle-types",
+      "kind": "requires",
+      "to": "body/training/fibre-types"
+    },
+    {
+      "from": "body/training/strength",
+      "kind": "requires",
+      "to": "body/training/mobility"
+    },
+    {
+      "from": "life/fitness/balance",
+      "kind": "requires",
+      "to": "body/fuel/macronutrients"
+    },
+    {
+      "from": "body/fuel/macronutrients",
+      "kind": "example_of",
+      "to": "world/food/calories"
+    },
+    {
+      "from": "body/fuel/macronutrients",
+      "kind": "requires",
+      "to": "body/fuel/vitamins-minerals"
+    },
+    {
+      "from": "body/fuel/vitamins-minerals",
+      "kind": "example_of",
+      "to": "world/food/vitamins"
+    },
+    {
+      "from": "world/heat/sweating",
+      "kind": "requires",
+      "to": "body/fuel/hydration"
+    },
+    {
+      "from": "body/fuel/hydration",
+      "kind": "example_of",
+      "to": "mbbs/general-physiology/membrane-transport"
+    },
+    {
+      "from": "bio/neuro/neurotransmitters",
+      "kind": "requires",
+      "to": "body/fuel/caffeine"
+    },
+    {
+      "from": "body/fuel/macronutrients",
+      "kind": "requires",
+      "to": "body/fuel/fibre"
+    },
+    {
+      "from": "bio/body/microbiome",
+      "kind": "requires",
+      "to": "body/fuel/fibre"
+    },
+    {
+      "from": "body/fuel/macronutrients",
+      "kind": "requires",
+      "to": "body/fuel/alcohol"
+    },
+    {
+      "from": "body/fuel/alcohol",
+      "kind": "example_of",
+      "to": "bio/neuro/sleep-and-memory"
+    },
+    {
+      "from": "life/fitness/sleep",
+      "kind": "requires",
+      "to": "body/sleep/sleep-stages"
+    },
+    {
+      "from": "world/mind/dreams",
+      "kind": "requires",
+      "to": "body/sleep/sleep-stages"
+    },
+    {
+      "from": "body/sleep/sleep-stages",
+      "kind": "requires",
+      "to": "body/sleep/sleep-pressure"
+    },
+    {
+      "from": "bio/body/circadian-rhythm",
+      "kind": "requires",
+      "to": "body/sleep/sleep-pressure"
+    },
+    {
+      "from": "body/sleep/sleep-pressure",
+      "kind": "requires",
+      "to": "body/sleep/sleep-debt"
+    },
+    {
+      "from": "body/sleep/sleep-debt",
+      "kind": "example_of",
+      "to": "bio/neuro/sleep-and-memory"
+    },
+    {
+      "from": "body/sleep/sleep-pressure",
+      "kind": "requires",
+      "to": "body/sleep/naps"
+    },
+    {
+      "from": "bio/neuro/attention",
+      "kind": "requires",
+      "to": "mind/attention/deep-work"
+    },
+    {
+      "from": "mind/attention/deep-work",
+      "kind": "requires",
+      "to": "mind/attention/task-switching"
+    },
+    {
+      "from": "mind/attention/task-switching",
+      "kind": "example_of",
+      "to": "world/mind/multitasking"
+    },
+    {
+      "from": "mind/attention/deep-work",
+      "kind": "requires",
+      "to": "mind/attention/flow"
+    },
+    {
+      "from": "mind/attention/task-switching",
+      "kind": "requires",
+      "to": "mind/attention/attention-economy"
+    },
+    {
+      "from": "bio/neuro/dopamine-prediction-error",
+      "kind": "requires",
+      "to": "mind/attention/attention-economy"
+    },
+    {
+      "from": "mind/attention/attention-economy",
+      "kind": "example_of",
+      "to": "world/internet/recommendations"
+    },
+    {
+      "from": "bio/neuro/attention",
+      "kind": "requires",
+      "to": "mind/attention/mind-wandering"
+    },
+    {
+      "from": "mind/attention/mind-wandering",
+      "kind": "requires",
+      "to": "mind/attention/meditation"
+    },
+    {
+      "from": "mind/thinking/confirmation-bias",
+      "kind": "contradicts",
+      "to": "upsc/ethics/objectivity"
+    },
+    {
+      "from": "body/training/periodisation",
+      "kind": "part_of",
+      "to": "life/fitness/load"
+    },
+    {
+      "from": "body/training/recovery",
+      "kind": "part_of",
+      "to": "life/fitness/load"
+    },
+    {
+      "from": "mind/emotion/stress-response",
+      "kind": "example_of",
+      "to": "mbbs/endocrine-physiology/hormonal-feedback"
+    },
+    {
+      "from": "body/sleep/sleep-debt",
+      "kind": "part_of",
+      "to": "life/fitness/sleep"
+    },
+    {
+      "from": "bio/neuro/dopamine-prediction-error",
+      "kind": "requires",
+      "to": "mind/habits/habit-loop"
+    },
+    {
+      "from": "mind/habits/habit-loop",
+      "kind": "example_of",
+      "to": "world/mind/habits"
+    },
+    {
+      "from": "mind/habits/habit-loop",
+      "kind": "requires",
+      "to": "mind/habits/implementation-intentions"
+    },
+    {
+      "from": "mind/habits/habit-loop",
+      "kind": "requires",
+      "to": "mind/habits/friction"
+    },
+    {
+      "from": "mind/habits/habit-loop",
+      "kind": "requires",
+      "to": "mind/habits/streaks"
+    },
+    {
+      "from": "mind/habits/streaks",
+      "kind": "example_of",
+      "to": "mind/attention/attention-economy"
+    },
+    {
+      "from": "mbbs/neurophysiology/autonomic-nervous-system",
+      "kind": "requires",
+      "to": "mind/emotion/stress-response"
+    },
+    {
+      "from": "mind/emotion/stress-response",
+      "kind": "example_of",
+      "to": "world/mind/stress"
+    },
+    {
+      "from": "mind/emotion/stress-response",
+      "kind": "requires",
+      "to": "mind/emotion/reappraisal"
+    },
+    {
+      "from": "mind/emotion/reappraisal",
+      "kind": "example_of",
+      "to": "life/speaking/nerves"
+    },
+    {
+      "from": "mind/emotion/stress-response",
+      "kind": "requires",
+      "to": "mind/emotion/fear-and-courage"
+    },
+    {
+      "from": "mind/emotion/reappraisal",
+      "kind": "requires",
+      "to": "mind/emotion/naming-emotions"
+    },
+    {
+      "from": "mind/emotion/naming-emotions",
+      "kind": "example_of",
+      "to": "upsc/ethics/emotional-intelligence"
+    },
+    {
+      "from": "mind/emotion/reappraisal",
+      "kind": "requires",
+      "to": "mind/emotion/resilience"
+    },
+    {
+      "from": "math/chance/bayes",
+      "kind": "requires",
+      "to": "mind/thinking/cognitive-biases"
+    },
+    {
+      "from": "mind/thinking/cognitive-biases",
+      "kind": "example_of",
+      "to": "world/mind/mental-shortcuts"
+    },
+    {
+      "from": "mind/thinking/cognitive-biases",
+      "kind": "requires",
+      "to": "mind/thinking/base-rates"
+    },
+    {
+      "from": "math/chance/bayes",
+      "kind": "requires",
+      "to": "mind/thinking/base-rates"
+    },
+    {
+      "from": "mind/thinking/base-rates",
+      "kind": "requires",
+      "to": "mind/thinking/calibration"
+    },
+    {
+      "from": "math/chance/bayesian-inference",
+      "kind": "requires",
+      "to": "mind/thinking/calibration"
+    },
+    {
+      "from": "mind/thinking/cognitive-biases",
+      "kind": "requires",
+      "to": "mind/thinking/confirmation-bias"
+    },
+    {
+      "from": "mind/thinking/cognitive-biases",
+      "kind": "requires",
+      "to": "mind/thinking/sunk-cost"
+    },
+    {
+      "from": "life/econ/opportunity",
+      "kind": "requires",
+      "to": "mind/thinking/sunk-cost"
+    },
+    {
+      "from": "math/discrete/proof",
+      "kind": "requires",
+      "to": "mind/thinking/first-principles"
+    },
+    {
+      "from": "mind/thinking/first-principles",
+      "kind": "requires",
+      "to": "mind/thinking/inversion"
+    },
+    {
+      "from": "mind/thinking/base-rates",
+      "kind": "requires",
+      "to": "mind/thinking/occams-razor"
+    },
+    {
+      "from": "mind/thinking/first-principles",
+      "kind": "requires",
+      "to": "mind/thinking/map-and-territory"
+    },
+    {
+      "from": "tech/pm/metrics",
+      "kind": "example_of",
+      "to": "mind/thinking/map-and-territory"
+    },
+    {
+      "from": "math/foundations/logic",
+      "kind": "requires",
+      "to": "mind/deduction/observation-inference"
+    },
+    {
+      "from": "mind/deduction/observation-inference",
+      "kind": "requires",
+      "to": "mind/deduction/abduction"
+    },
+    {
+      "from": "mind/deduction/abduction",
+      "kind": "requires",
+      "to": "mind/deduction/eliminating-hypotheses"
+    },
+    {
+      "from": "mind/deduction/eliminating-hypotheses",
+      "kind": "example_of",
+      "to": "tech/diag/method"
+    },
+    {
+      "from": "mind/deduction/eliminating-hypotheses",
+      "kind": "requires",
+      "to": "mind/deduction/weighing-evidence"
+    },
+    {
+      "from": "math/chance/bayes",
+      "kind": "requires",
+      "to": "mind/deduction/weighing-evidence"
+    },
+    {
+      "from": "math/foundations/logic",
+      "kind": "requires",
+      "to": "mind/deduction/fallacies"
+    },
+    {
+      "from": "mind/deduction/abduction",
+      "kind": "requires",
+      "to": "mind/deduction/falsifiability"
+    },
+    {
+      "from": "mind/deduction/weighing-evidence",
+      "kind": "requires",
+      "to": "mind/deduction/eyewitness-memory"
+    },
+    {
+      "from": "bio/neuro/memory-consolidation",
+      "kind": "requires",
+      "to": "mind/deduction/eyewitness-memory"
+    },
+    {
+      "from": "mind/deduction/weighing-evidence",
+      "kind": "requires",
+      "to": "mind/deduction/forensic-limits"
+    },
+    {
+      "from": "mind/emotion/reappraisal",
+      "kind": "requires",
+      "to": "mind/stoic/dichotomy-of-control"
+    },
+    {
+      "from": "mind/stoic/dichotomy-of-control",
+      "kind": "requires",
+      "to": "mind/stoic/negative-visualisation"
+    },
+    {
+      "from": "mind/stoic/dichotomy-of-control",
+      "kind": "requires",
+      "to": "mind/stoic/memento-mori"
+    },
+    {
+      "from": "mind/stoic/dichotomy-of-control",
+      "kind": "requires",
+      "to": "mind/stoic/nishkama-karma"
+    },
+    {
+      "from": "mind/stoic/dichotomy-of-control",
+      "kind": "requires",
+      "to": "mind/stoic/bushido"
+    },
+    {
+      "from": "upsc/ethics/kant",
+      "kind": "requires",
+      "to": "mind/stoic/virtue"
+    },
+    {
+      "from": "upsc/ethics/utilitarianism",
+      "kind": "requires",
+      "to": "mind/stoic/virtue"
+    },
+    {
+      "from": "mind/stoic/nishkama-karma",
+      "kind": "requires",
+      "to": "mind/stoic/equanimity"
+    },
+    {
+      "from": "mind/attention/meditation",
+      "kind": "requires",
+      "to": "mind/stoic/equanimity"
+    },
+    {
+      "from": "bio/neuro/memory-consolidation",
+      "kind": "requires",
+      "to": "mind/learning/forgetting-curve"
+    },
+    {
+      "from": "mind/learning/forgetting-curve",
+      "kind": "example_of",
+      "to": "math/change/exponential-growth"
+    },
+    {
+      "from": "mind/learning/forgetting-curve",
+      "kind": "requires",
+      "to": "mind/learning/retrieval-practice"
+    },
+    {
+      "from": "mind/learning/retrieval-practice",
+      "kind": "example_of",
+      "to": "world/mind/memory"
+    },
+    {
+      "from": "mind/learning/forgetting-curve",
+      "kind": "requires",
+      "to": "mind/learning/spaced-repetition"
+    },
+    {
+      "from": "mind/learning/retrieval-practice",
+      "kind": "requires",
+      "to": "mind/learning/spaced-repetition"
+    },
+    {
+      "from": "mind/learning/spaced-repetition",
+      "kind": "example_of",
+      "to": "world/mind/forgetting"
+    },
+    {
+      "from": "mind/learning/retrieval-practice",
+      "kind": "requires",
+      "to": "mind/learning/interleaving"
+    },
+    {
+      "from": "mind/learning/interleaving",
+      "kind": "requires",
+      "to": "mind/learning/desirable-difficulties"
+    },
+    {
+      "from": "mind/learning/retrieval-practice",
+      "kind": "requires",
+      "to": "mind/learning/elaboration"
+    },
+    {
+      "from": "mind/learning/desirable-difficulties",
+      "kind": "requires",
+      "to": "mind/learning/deliberate-practice"
+    },
+    {
+      "from": "mind/attention/flow",
+      "kind": "requires",
+      "to": "mind/learning/deliberate-practice"
+    },
+    {
+      "from": "bio/neuro/prefrontal",
+      "kind": "requires",
+      "to": "mind/learning/chunking"
+    },
+    {
+      "from": "mind/learning/elaboration",
+      "kind": "requires",
+      "to": "mind/learning/explaining"
+    },
+    {
+      "from": "mind/learning/retrieval-practice",
+      "kind": "requires",
+      "to": "mind/learning/metacognition"
+    },
+    {
+      "from": "mind/thinking/calibration",
+      "kind": "requires",
+      "to": "mind/learning/metacognition"
+    },
+    {
+      "from": "mind/thinking/cognitive-biases",
+      "kind": "requires",
+      "to": "mind/influence/persuasion"
+    },
+    {
+      "from": "math/games/game-theory",
+      "kind": "requires",
+      "to": "mind/influence/negotiation"
+    },
+    {
+      "from": "mind/influence/negotiation",
+      "kind": "example_of",
+      "to": "life/interview/offer"
+    },
+    {
+      "from": "mind/influence/persuasion",
+      "kind": "requires",
+      "to": "mind/influence/rhetoric"
+    },
+    {
+      "from": "mind/influence/rhetoric",
+      "kind": "example_of",
+      "to": "life/speaking/structure"
+    },
+    {
+      "from": "mind/influence/negotiation",
+      "kind": "requires",
+      "to": "mind/influence/listening"
+    },
+    {
+      "from": "mind/influence/listening",
+      "kind": "example_of",
+      "to": "roles/fde/contextual-inquiry"
+    },
+    {
+      "from": "mind/influence/listening",
+      "kind": "requires",
+      "to": "mind/influence/feedback"
+    },
+    {
+      "from": "mind/influence/feedback",
+      "kind": "example_of",
+      "to": "roles/eng/code-review"
+    },
+    {
+      "from": "mind/influence/feedback",
+      "kind": "requires",
+      "to": "mind/influence/trust"
+    },
+    {
+      "from": "math/games/repeated-games",
+      "kind": "requires",
+      "to": "mind/influence/trust"
+    },
+    {
+      "from": "mind/influence/trust",
+      "kind": "example_of",
+      "to": "upsc/ethics/integrity"
+    },
+    {
+      "from": "mind/influence/trust",
+      "kind": "requires",
+      "to": "mind/influence/leading"
+    },
+    {
+      "from": "mind/influence/leading",
+      "kind": "example_of",
+      "to": "roles/pm/saying-no"
+    }
+  ],
+  "cards": [
+    {
+      "id": "cav-training-strength-01",
+      "concept": "body/training/strength",
+      "prompt": "Why do beginners gain strength faster than muscle size?",
+      "answer": "Early gains come mostly from the nervous system recruiting and coordinating more muscle fibres."
+    },
+    {
+      "id": "cav-training-strength-02",
+      "concept": "body/training/strength",
+      "prompt": "Why is strength partly specific to the movements practised?",
+      "answer": "Much of it is a learned motor pattern in the nervous system, not just muscle size."
+    },
+    {
+      "id": "cav-training-hypertrophy-01",
+      "concept": "body/training/hypertrophy",
+      "prompt": "What is the main stimulus for muscle growth?",
+      "answer": "Mechanical tension from challenging sets taken close to failure, repeated over time."
+    },
+    {
+      "id": "cav-training-hypertrophy-02",
+      "concept": "body/training/hypertrophy",
+      "prompt": "Do only heavy weights build muscle?",
+      "answer": "No. A wide range of repetition counts works if the sets are taken close to failure."
+    },
+    {
+      "id": "cav-training-recovery-01",
+      "concept": "body/training/recovery",
+      "prompt": "What is supercompensation?",
+      "answer": "The body's rebuilding to slightly above its previous capacity after recovering from training stress."
+    },
+    {
+      "id": "cav-training-recovery-02",
+      "concept": "body/training/recovery",
+      "prompt": "What happens if hard sessions come too close together for too long?",
+      "answer": "Fatigue accumulates faster than adaptation, causing stalled progress, illness or injury."
+    },
+    {
+      "id": "cav-training-vo2max-01",
+      "concept": "body/training/vo2max",
+      "prompt": "What does VO2 max measure?",
+      "answer": "The maximum rate at which the body can take in and use oxygen during intense exercise."
+    },
+    {
+      "id": "cav-training-vo2max-02",
+      "concept": "body/training/vo2max",
+      "prompt": "Why does a higher VO2 max make a given pace feel easier?",
+      "answer": "The pace uses a smaller fraction of your maximum oxygen capacity."
+    },
+    {
+      "id": "cav-training-intervals-01",
+      "concept": "body/training/intervals",
+      "prompt": "Why do intervals allow more time at high intensity?",
+      "answer": "Recovery periods between bursts let you repeat hard efforts that could not be held continuously."
+    },
+    {
+      "id": "cav-training-intervals-02",
+      "concept": "body/training/intervals",
+      "prompt": "What rough split of easy to hard training do many endurance athletes use?",
+      "answer": "About eighty percent easy and twenty percent hard."
+    },
+    {
+      "id": "cav-training-periodisation-01",
+      "concept": "body/training/periodisation",
+      "prompt": "What is a deload week?",
+      "answer": "A planned week of reduced training that lets fatigue clear before the next harder cycle."
+    },
+    {
+      "id": "cav-training-periodisation-02",
+      "concept": "body/training/periodisation",
+      "prompt": "What is tapering before a competition?",
+      "answer": "Reducing training in the final weeks so the athlete arrives rested while keeping fitness."
+    },
+    {
+      "id": "cav-training-fibre-types-01",
+      "concept": "body/training/fibre-types",
+      "prompt": "How do slow-twitch and fast-twitch fibres differ?",
+      "answer": "Slow-twitch fibres are fatigue-resistant and suit endurance; fast-twitch fibres are powerful but tire quickly."
+    },
+    {
+      "id": "cav-training-fibre-types-02",
+      "concept": "body/training/fibre-types",
+      "prompt": "In what order does the body recruit fibre types as effort increases?",
+      "answer": "Slow-twitch first, then fast-twitch as more force is needed."
+    },
+    {
+      "id": "cav-training-mobility-01",
+      "concept": "body/training/mobility",
+      "prompt": "What is the difference between flexibility and mobility?",
+      "answer": "Flexibility is passive range of motion; mobility is the range you can actively control."
+    },
+    {
+      "id": "cav-training-mobility-02",
+      "concept": "body/training/mobility",
+      "prompt": "Why might static stretching be avoided just before sprinting?",
+      "answer": "It can slightly reduce explosive power, so dynamic warm-ups are usually preferred."
+    },
+    {
+      "id": "cav-fuel-macronutrients-01",
+      "concept": "body/fuel/macronutrients",
+      "prompt": "What is the main role of dietary protein?",
+      "answer": "Supplying amino acids to build and repair tissues such as muscle."
+    },
+    {
+      "id": "cav-fuel-macronutrients-02",
+      "concept": "body/fuel/macronutrients",
+      "prompt": "Why are fats more energy-dense than carbohydrates?",
+      "answer": "A gram of fat yields about 9 kilocalories, compared with about 4 for carbohydrate or protein."
+    },
+    {
+      "id": "cav-fuel-vitamins-minerals-01",
+      "concept": "body/fuel/vitamins-minerals",
+      "prompt": "Why are vegetarians at risk of vitamin B12 deficiency?",
+      "answer": "B12 comes mainly from animal foods, so plant-based diets supply very little without dairy or fortified foods."
+    },
+    {
+      "id": "cav-fuel-vitamins-minerals-02",
+      "concept": "body/fuel/vitamins-minerals",
+      "prompt": "Why is taking extra vitamins not always safe?",
+      "answer": "Some, such as vitamins A and D, can be harmful in excess."
+    },
+    {
+      "id": "cav-fuel-hydration-01",
+      "concept": "body/fuel/hydration",
+      "prompt": "Why does oral rehydration solution contain both sugar and salt?",
+      "answer": "The gut absorbs sodium and glucose together, pulling water in with them faster than plain water."
+    },
+    {
+      "id": "cav-fuel-hydration-02",
+      "concept": "body/fuel/hydration",
+      "prompt": "Why can drinking huge amounts of plain water during long exertion be dangerous?",
+      "answer": "It can dilute blood sodium to dangerously low levels."
+    },
+    {
+      "id": "cav-fuel-caffeine-01",
+      "concept": "body/fuel/caffeine",
+      "prompt": "How does caffeine reduce sleepiness?",
+      "answer": "It blocks receptors for adenosine, the chemical that builds up during waking and promotes sleep."
+    },
+    {
+      "id": "cav-fuel-caffeine-02",
+      "concept": "body/fuel/caffeine",
+      "prompt": "Why can an evening coffee harm sleep even if you fall asleep easily?",
+      "answer": "With a half-life around five hours, caffeine remains active and reduces deep sleep."
+    },
+    {
+      "id": "cav-fuel-fibre-01",
+      "concept": "body/fuel/fibre",
+      "prompt": "How does soluble fibre affect blood sugar?",
+      "answer": "It slows digestion, blunting the rise in blood sugar after a meal."
+    },
+    {
+      "id": "cav-fuel-fibre-02",
+      "concept": "body/fuel/fibre",
+      "prompt": "What do gut bacteria make from fibre?",
+      "answer": "Short-chain fatty acids that nourish the cells of the gut lining."
+    },
+    {
+      "id": "cav-fuel-alcohol-01",
+      "concept": "body/fuel/alcohol",
+      "prompt": "Why does drinking faster than about one drink an hour raise blood alcohol?",
+      "answer": "The liver breaks alcohol down at a roughly fixed rate, so excess accumulates."
+    },
+    {
+      "id": "cav-fuel-alcohol-02",
+      "concept": "body/fuel/alcohol",
+      "prompt": "How does alcohol affect sleep?",
+      "answer": "It may hasten falling asleep but fragments later sleep and suppresses REM, harming rest and memory."
+    },
+    {
+      "id": "cav-sleep-sleep-stages-01",
+      "concept": "body/sleep/sleep-stages",
+      "prompt": "How long is a typical sleep cycle?",
+      "answer": "About ninety minutes, passing through light, deep and REM sleep."
+    },
+    {
+      "id": "cav-sleep-sleep-stages-02",
+      "concept": "body/sleep/sleep-stages",
+      "prompt": "Which sleep stage is mostly lost when you cut a night short?",
+      "answer": "REM sleep, which is concentrated in the later cycles."
+    },
+    {
+      "id": "cav-sleep-sleep-pressure-01",
+      "concept": "body/sleep/sleep-pressure",
+      "prompt": "What two processes regulate sleepiness?",
+      "answer": "Sleep pressure that builds with time awake, and the circadian clock's daily alerting rhythm."
+    },
+    {
+      "id": "cav-sleep-sleep-pressure-02",
+      "concept": "body/sleep/sleep-pressure",
+      "prompt": "Why can a long late-afternoon nap make it hard to sleep at night?",
+      "answer": "It releases sleep pressure that would otherwise help you fall asleep."
+    },
+    {
+      "id": "cav-sleep-sleep-debt-01",
+      "concept": "body/sleep/sleep-debt",
+      "prompt": "Why is chronic sleep debt dangerous even when you feel fine?",
+      "answer": "Performance keeps declining while people's sense of their own sleepiness stays roughly level."
+    },
+    {
+      "id": "cav-sleep-sleep-debt-02",
+      "concept": "body/sleep/sleep-debt",
+      "prompt": "Does a weekend lie-in fully cancel a week of short sleep?",
+      "answer": "No. It restores some alertness but does not fully reverse the effects, and irregular timing adds its own harm."
+    },
+    {
+      "id": "cav-sleep-naps-01",
+      "concept": "body/sleep/naps",
+      "prompt": "Why is a short nap often more refreshing than a 45-minute one?",
+      "answer": "A short nap avoids deep sleep, so you wake without sleep inertia."
+    },
+    {
+      "id": "cav-sleep-naps-02",
+      "concept": "body/sleep/naps",
+      "prompt": "When during the day are naps most effective?",
+      "answer": "In the early afternoon, when the body clock naturally dips."
+    },
+    {
+      "id": "cav-attention-deep-work-01",
+      "concept": "mind/attention/deep-work",
+      "prompt": "Why does deep work need protected blocks of time?",
+      "answer": "Deep concentration takes time to reach and is broken by interruptions, so it needs uninterrupted stretches."
+    },
+    {
+      "id": "cav-attention-deep-work-02",
+      "concept": "mind/attention/deep-work",
+      "prompt": "Roughly how much deep work can most people sustain each day?",
+      "answer": "Between one and four hours."
+    },
+    {
+      "id": "cav-attention-task-switching-01",
+      "concept": "mind/attention/task-switching",
+      "prompt": "What is attention residue?",
+      "answer": "Part of your attention staying on a previous unfinished task, lowering performance on the next."
+    },
+    {
+      "id": "cav-attention-task-switching-02",
+      "concept": "mind/attention/task-switching",
+      "prompt": "How can you reduce switching costs?",
+      "answer": "Batch similar tasks, finish or deliberately park a task before switching, and limit interruptions."
+    },
+    {
+      "id": "cav-attention-flow-01",
+      "concept": "mind/attention/flow",
+      "prompt": "What conditions encourage flow?",
+      "answer": "Clear goals, immediate feedback, and a challenge well matched to the person's skill."
+    },
+    {
+      "id": "cav-attention-flow-02",
+      "concept": "mind/attention/flow",
+      "prompt": "What happens when challenge greatly exceeds skill, or skill greatly exceeds challenge?",
+      "answer": "Too much challenge produces anxiety; too little produces boredom."
+    },
+    {
+      "id": "cav-attention-attention-economy-01",
+      "concept": "mind/attention/attention-economy",
+      "prompt": "Why are variable rewards so effective at holding attention?",
+      "answer": "Unpredictable rewards keep triggering anticipation, as each refresh might bring something good."
+    },
+    {
+      "id": "cav-attention-attention-economy-02",
+      "concept": "mind/attention/attention-economy",
+      "prompt": "Name two ways to resist designed distraction.",
+      "answer": "Turning off non-essential notifications and adding friction, such as removing apps from the home screen."
+    },
+    {
+      "id": "cav-attention-mind-wandering-01",
+      "concept": "mind/attention/mind-wandering",
+      "prompt": "How often do minds wander, according to a large 2010 study?",
+      "answer": "People were thinking about something other than their current activity almost half the time."
+    },
+    {
+      "id": "cav-attention-mind-wandering-02",
+      "concept": "mind/attention/mind-wandering",
+      "prompt": "When can mind-wandering be useful?",
+      "answer": "During undemanding moments, it can help with planning and creative connections."
+    },
+    {
+      "id": "cav-attention-meditation-01",
+      "concept": "mind/attention/meditation",
+      "prompt": "In attention-training meditation, what counts as success?",
+      "answer": "Noticing that the mind has wandered and bringing it back; each return is the training."
+    },
+    {
+      "id": "cav-attention-meditation-02",
+      "concept": "mind/attention/meditation",
+      "prompt": "What does research suggest regular meditation can do?",
+      "answer": "Modestly improve attention and reduce stress, with some benefit for anxiety and low mood."
+    },
+    {
+      "id": "cav-habits-habit-loop-01",
+      "concept": "mind/habits/habit-loop",
+      "prompt": "What builds a habit, according to research on automaticity?",
+      "answer": "Repeating an action in a stable context until the context triggers it automatically."
+    },
+    {
+      "id": "cav-habits-habit-loop-02",
+      "concept": "mind/habits/habit-loop",
+      "prompt": "Does missing one day ruin a forming habit?",
+      "answer": "No. Occasional misses have little effect; consistent repetition in the same context matters most."
+    },
+    {
+      "id": "cav-habits-implementation-intentions-01",
+      "concept": "mind/habits/implementation-intentions",
+      "prompt": "What is an implementation intention?",
+      "answer": "A specific if-then plan: when a particular situation arises, I will do a particular action."
+    },
+    {
+      "id": "cav-habits-implementation-intentions-02",
+      "concept": "mind/habits/implementation-intentions",
+      "prompt": "Why do if-then plans work better than general goals?",
+      "answer": "They link the action to a cue in advance, so no fresh decision is needed when the moment comes."
+    },
+    {
+      "id": "cav-habits-friction-01",
+      "concept": "mind/habits/friction",
+      "prompt": "Why do defaults have such a strong effect on behaviour?",
+      "answer": "Most people stick with whatever requires no action, so the default choice is chosen far more often."
+    },
+    {
+      "id": "cav-habits-friction-02",
+      "concept": "mind/habits/friction",
+      "prompt": "How can friction be used to break a bad habit?",
+      "answer": "By adding a small effort between cue and action, such as keeping the phone in another room."
+    },
+    {
+      "id": "cav-habits-streaks-01",
+      "concept": "mind/habits/streaks",
+      "prompt": "What is the what-the-hell effect?",
+      "answer": "Abandoning a goal entirely after a single lapse, such as quitting once a streak breaks."
+    },
+    {
+      "id": "cav-habits-streaks-02",
+      "concept": "mind/habits/streaks",
+      "prompt": "Why can streaks undermine learning?",
+      "answer": "They shift attention to keeping the count alive, encouraging minimal effort and anxiety rather than real progress."
+    },
+    {
+      "id": "cav-emotion-stress-response-01",
+      "concept": "mind/emotion/stress-response",
+      "prompt": "What are the fast and slow arms of the stress response?",
+      "answer": "The sympathetic nervous system releasing adrenaline in seconds, and the HPA axis releasing cortisol over minutes."
+    },
+    {
+      "id": "cav-emotion-stress-response-02",
+      "concept": "mind/emotion/stress-response",
+      "prompt": "Why is chronic stress harmful when short stress can help?",
+      "answer": "The response is built for brief emergencies; sustained activation disrupts sleep, immunity, mood and memory."
+    },
+    {
+      "id": "cav-emotion-reappraisal-01",
+      "concept": "mind/emotion/reappraisal",
+      "prompt": "What is cognitive reappraisal?",
+      "answer": "Changing the interpretation of a situation to change the emotion it produces."
+    },
+    {
+      "id": "cav-emotion-reappraisal-02",
+      "concept": "mind/emotion/reappraisal",
+      "prompt": "Why is reappraisal usually more effective than suppression?",
+      "answer": "Suppression hides the expression but leaves the feeling and strains memory, while reappraisal changes the feeling itself."
+    },
+    {
+      "id": "cav-emotion-fear-and-courage-01",
+      "concept": "mind/emotion/fear-and-courage",
+      "prompt": "Why does avoiding a feared situation keep the fear alive?",
+      "answer": "Avoidance prevents the brain from learning that the situation is actually safe."
+    },
+    {
+      "id": "cav-emotion-fear-and-courage-02",
+      "concept": "mind/emotion/fear-and-courage",
+      "prompt": "What is graded exposure?",
+      "answer": "Facing feared situations step by step, starting small, staying until fear subsides, and building up."
+    },
+    {
+      "id": "cav-emotion-naming-emotions-01",
+      "concept": "mind/emotion/naming-emotions",
+      "prompt": "What is affect labelling?",
+      "answer": "Putting a feeling into words, which has been found to reduce its intensity."
+    },
+    {
+      "id": "cav-emotion-naming-emotions-02",
+      "concept": "mind/emotion/naming-emotions",
+      "prompt": "Why does distinguishing emotions finely help?",
+      "answer": "Precise names point to the appropriate response, such as planning, reappraising or addressing an unfairness."
+    },
+    {
+      "id": "cav-emotion-resilience-01",
+      "concept": "mind/emotion/resilience",
+      "prompt": "Is resilience a rare, fixed trait?",
+      "answer": "No. Recovering from adversity is common, and resilience grows from relationships, habits and outlook."
+    },
+    {
+      "id": "cav-emotion-resilience-02",
+      "concept": "mind/emotion/resilience",
+      "prompt": "What is the strongest single support for resilience in research?",
+      "answer": "Supportive relationships, people to talk to and rely on."
+    },
+    {
+      "id": "cav-thinking-cognitive-biases-01",
+      "concept": "mind/thinking/cognitive-biases",
+      "prompt": "What is the planning fallacy?",
+      "answer": "Underestimating how long tasks will take by imagining the best case and ignoring past experience."
+    },
+    {
+      "id": "cav-thinking-cognitive-biases-02",
+      "concept": "mind/thinking/cognitive-biases",
+      "prompt": "What is loss aversion?",
+      "answer": "Feeling losses more strongly than equal gains, roughly twice as strongly in many studies."
+    },
+    {
+      "id": "cav-thinking-base-rates-01",
+      "concept": "mind/thinking/base-rates",
+      "prompt": "What is the outside view?",
+      "answer": "Judging a case by starting from how similar cases generally turn out, before considering its specifics."
+    },
+    {
+      "id": "cav-thinking-base-rates-02",
+      "concept": "mind/thinking/base-rates",
+      "prompt": "Why do people neglect base rates?",
+      "answer": "Vivid specific details feel more relevant than abstract statistics."
+    },
+    {
+      "id": "cav-thinking-calibration-01",
+      "concept": "mind/thinking/calibration",
+      "prompt": "What does it mean to be well calibrated?",
+      "answer": "Your stated confidence matches how often you are right, such as being right 70% of the time at 70% confidence."
+    },
+    {
+      "id": "cav-thinking-calibration-02",
+      "concept": "mind/thinking/calibration",
+      "prompt": "What habits did Tetlock's superforecasters share?",
+      "answer": "Starting from base rates, breaking problems down, updating often in small steps, and keeping score."
+    },
+    {
+      "id": "cav-thinking-confirmation-bias-01",
+      "concept": "mind/thinking/confirmation-bias",
+      "prompt": "What is confirmation bias?",
+      "answer": "Seeking and favouring evidence that supports existing beliefs while discounting contrary evidence."
+    },
+    {
+      "id": "cav-thinking-confirmation-bias-02",
+      "concept": "mind/thinking/confirmation-bias",
+      "prompt": "What is a practical defence against confirmation bias?",
+      "answer": "Deciding in advance what evidence would prove you wrong, and actively looking for it."
+    },
+    {
+      "id": "cav-thinking-sunk-cost-01",
+      "concept": "mind/thinking/sunk-cost",
+      "prompt": "Why should sunk costs be ignored in decisions?",
+      "answer": "They cannot be recovered whatever you choose, so only future costs and benefits differ between options."
+    },
+    {
+      "id": "cav-thinking-sunk-cost-02",
+      "concept": "mind/thinking/sunk-cost",
+      "prompt": "What question helps escape the sunk cost fallacy?",
+      "answer": "If I were starting fresh today, knowing what I know, would I choose this?"
+    },
+    {
+      "id": "cav-thinking-first-principles-01",
+      "concept": "mind/thinking/first-principles",
+      "prompt": "How does first-principles thinking differ from reasoning by analogy?",
+      "answer": "It rebuilds a solution from basic facts rather than copying how similar things are usually done."
+    },
+    {
+      "id": "cav-thinking-first-principles-02",
+      "concept": "mind/thinking/first-principles",
+      "prompt": "When is first-principles thinking worth its cost?",
+      "answer": "When conventional answers are suspected to be far from what the fundamentals allow."
+    },
+    {
+      "id": "cav-thinking-inversion-01",
+      "concept": "mind/thinking/inversion",
+      "prompt": "What is a pre-mortem?",
+      "answer": "Imagining that a project has already failed and listing the reasons, to spot risks before starting."
+    },
+    {
+      "id": "cav-thinking-inversion-02",
+      "concept": "mind/thinking/inversion",
+      "prompt": "Why does inversion help with decisions?",
+      "answer": "Identifying and avoiding sure ways to fail is often easier and more valuable than finding the perfect move."
+    },
+    {
+      "id": "cav-thinking-occams-razor-01",
+      "concept": "mind/thinking/occams-razor",
+      "prompt": "What does Occam's razor recommend?",
+      "answer": "Preferring the explanation with fewer assumptions among those that fit the evidence equally well."
+    },
+    {
+      "id": "cav-thinking-occams-razor-02",
+      "concept": "mind/thinking/occams-razor",
+      "prompt": "Is Occam's razor a proof that the simplest explanation is true?",
+      "answer": "No. It guides which explanation to consider first; evidence decides."
+    },
+    {
+      "id": "cav-thinking-map-and-territory-01",
+      "concept": "mind/thinking/map-and-territory",
+      "prompt": "What does Goodhart's law state?",
+      "answer": "When a measure becomes a target, it ceases to be a good measure."
+    },
+    {
+      "id": "cav-thinking-map-and-territory-02",
+      "concept": "mind/thinking/map-and-territory",
+      "prompt": "What did George Box say about models?",
+      "answer": "All models are wrong, but some are useful."
+    },
+    {
+      "id": "cav-deduction-observation-inference-01",
+      "concept": "mind/deduction/observation-inference",
+      "prompt": "What is the difference between an observation and an inference?",
+      "answer": "An observation is what was actually perceived; an inference is a conclusion drawn from it, which may be wrong."
+    },
+    {
+      "id": "cav-deduction-observation-inference-02",
+      "concept": "mind/deduction/observation-inference",
+      "prompt": "Why are long chains of inference risky?",
+      "answer": "Each link may be wrong, and errors compound, so one bad step undermines the conclusion."
+    },
+    {
+      "id": "cav-deduction-abduction-01",
+      "concept": "mind/deduction/abduction",
+      "prompt": "How does abduction differ from deduction?",
+      "answer": "Deduction derives conclusions that must follow; abduction proposes the most plausible explanation for an observation."
+    },
+    {
+      "id": "cav-deduction-abduction-02",
+      "concept": "mind/deduction/abduction",
+      "prompt": "What makes one explanation better than another in abduction?",
+      "answer": "It accounts for all the evidence, is simpler, and makes testable predictions that hold."
+    },
+    {
+      "id": "cav-deduction-eliminating-hypotheses-01",
+      "concept": "mind/deduction/eliminating-hypotheses",
+      "prompt": "Why is evidence consistent with every hypothesis useless for choosing among them?",
+      "answer": "It does not shift the balance between them; only evidence that some predict and others forbid discriminates."
+    },
+    {
+      "id": "cav-deduction-eliminating-hypotheses-02",
+      "concept": "mind/deduction/eliminating-hypotheses",
+      "prompt": "When does 'eliminate the impossible' fail?",
+      "answer": "When the list of possible explanations was incomplete, so the true one was never considered."
+    },
+    {
+      "id": "cav-deduction-weighing-evidence-01",
+      "concept": "mind/deduction/weighing-evidence",
+      "prompt": "What is a likelihood ratio?",
+      "answer": "How much more likely the evidence is under one hypothesis than under another."
+    },
+    {
+      "id": "cav-deduction-weighing-evidence-02",
+      "concept": "mind/deduction/weighing-evidence",
+      "prompt": "Why do ten witnesses repeating one rumour count less than ten independent sightings?",
+      "answer": "Their reports are correlated, so they carry little more information than one report."
+    },
+    {
+      "id": "cav-deduction-fallacies-01",
+      "concept": "mind/deduction/fallacies",
+      "prompt": "What is a straw man argument?",
+      "answer": "Attacking a distorted, weaker version of an opponent's position instead of the real one."
+    },
+    {
+      "id": "cav-deduction-fallacies-02",
+      "concept": "mind/deduction/fallacies",
+      "prompt": "What is the post hoc fallacy?",
+      "answer": "Assuming that because one event followed another, the first caused the second."
+    },
+    {
+      "id": "cav-deduction-falsifiability-01",
+      "concept": "mind/deduction/falsifiability",
+      "prompt": "What did Popper say makes a theory scientific?",
+      "answer": "It is falsifiable: it forbids some possible observations, so it could be shown wrong."
+    },
+    {
+      "id": "cav-deduction-falsifiability-02",
+      "concept": "mind/deduction/falsifiability",
+      "prompt": "Why is a claim compatible with every outcome useless?",
+      "answer": "It makes no prediction that could be checked, so it explains nothing."
+    },
+    {
+      "id": "cav-deduction-eyewitness-memory-01",
+      "concept": "mind/deduction/eyewitness-memory",
+      "prompt": "What did Loftus's 1974 car-crash experiment show?",
+      "answer": "The wording of a question, such as smashed versus hit, changed people's speed estimates and created false memories."
+    },
+    {
+      "id": "cav-deduction-eyewitness-memory-02",
+      "concept": "mind/deduction/eyewitness-memory",
+      "prompt": "Why is an eyewitness's confidence a poor guide to accuracy?",
+      "answer": "Memories are reconstructed and can change through suggestion while feeling just as certain."
+    },
+    {
+      "id": "cav-deduction-forensic-limits-01",
+      "concept": "mind/deduction/forensic-limits",
+      "prompt": "What did the 2009 US National Academy of Sciences report find about forensic science?",
+      "answer": "Many methods other than DNA, such as bite-mark analysis, lacked scientific validation and were overstated in court."
+    },
+    {
+      "id": "cav-deduction-forensic-limits-02",
+      "concept": "mind/deduction/forensic-limits",
+      "prompt": "Why does a DNA match not by itself prove guilt?",
+      "answer": "DNA can be transferred innocently or contaminated, and a match shows contact, not when or why."
+    },
+    {
+      "id": "cav-stoic-dichotomy-of-control-01",
+      "concept": "mind/stoic/dichotomy-of-control",
+      "prompt": "What does the dichotomy of control divide things into?",
+      "answer": "What is up to us, our judgements and actions, and what is not, such as outcomes, reputation and others' choices."
+    },
+    {
+      "id": "cav-stoic-dichotomy-of-control-02",
+      "concept": "mind/stoic/dichotomy-of-control",
+      "prompt": "How did Epictetus influence modern psychology?",
+      "answer": "His idea that we are disturbed by our judgements of events helped inspire cognitive behavioural therapy."
+    },
+    {
+      "id": "cav-stoic-negative-visualisation-01",
+      "concept": "mind/stoic/negative-visualisation",
+      "prompt": "What two benefits did the Stoics claim for imagining misfortune?",
+      "answer": "Setbacks shock less when rehearsed, and imagining loss deepens appreciation for what one has."
+    },
+    {
+      "id": "cav-stoic-negative-visualisation-02",
+      "concept": "mind/stoic/negative-visualisation",
+      "prompt": "When does negative visualisation become harmful?",
+      "answer": "When it turns into compulsive worry instead of brief, deliberate preparation."
+    },
+    {
+      "id": "cav-stoic-memento-mori-01",
+      "concept": "mind/stoic/memento-mori",
+      "prompt": "What is the purpose of memento mori in Stoic practice?",
+      "answer": "To gain perspective, cutting away trivial concerns and focusing on what truly matters."
+    },
+    {
+      "id": "cav-stoic-memento-mori-02",
+      "concept": "mind/stoic/memento-mori",
+      "prompt": "Which Indian text stages a dialogue with Death about what truly matters?",
+      "answer": "The Katha Upanishad, in which Nachiketa questions Yama."
+    },
+    {
+      "id": "cav-stoic-nishkama-karma-01",
+      "concept": "mind/stoic/nishkama-karma",
+      "prompt": "What does nishkama karma mean?",
+      "answer": "Acting fully and skilfully without attachment to, or craving for, the results."
+    },
+    {
+      "id": "cav-stoic-nishkama-karma-02",
+      "concept": "mind/stoic/nishkama-karma",
+      "prompt": "How does nishkama karma parallel Stoicism?",
+      "answer": "Both place effort and peace in one's own actions rather than in outcomes beyond one's control."
+    },
+    {
+      "id": "cav-stoic-bushido-01",
+      "concept": "mind/stoic/bushido",
+      "prompt": "Who dictated the Hagakure, and roughly when?",
+      "answer": "Yamamoto Tsunetomo, a retired samurai, around 1716."
+    },
+    {
+      "id": "cav-stoic-bushido-02",
+      "concept": "mind/stoic/bushido",
+      "prompt": "Why should bushido be read critically?",
+      "answer": "Much was codified or romanticised later, and extreme readings were exploited by twentieth-century militarism."
+    },
+    {
+      "id": "cav-stoic-virtue-01",
+      "concept": "mind/stoic/virtue",
+      "prompt": "What is Aristotle's golden mean?",
+      "answer": "Each virtue lies between two vices of excess and deficiency, such as courage between recklessness and cowardice."
+    },
+    {
+      "id": "cav-stoic-virtue-02",
+      "concept": "mind/stoic/virtue",
+      "prompt": "How, according to Aristotle, do we acquire virtues?",
+      "answer": "By practice: we become just by doing just acts and brave by doing brave acts."
+    },
+    {
+      "id": "cav-stoic-equanimity-01",
+      "concept": "mind/stoic/equanimity",
+      "prompt": "What is equanimity?",
+      "answer": "Steadiness of mind through gain and loss, praise and blame, without being thrown off course."
+    },
+    {
+      "id": "cav-stoic-equanimity-02",
+      "concept": "mind/stoic/equanimity",
+      "prompt": "Does equanimity mean not caring?",
+      "answer": "No. One still feels and acts, but is not controlled by each event."
+    },
+    {
+      "id": "cav-learning-forgetting-curve-01",
+      "concept": "mind/learning/forgetting-curve",
+      "prompt": "What shape does the forgetting curve have?",
+      "answer": "Steep loss soon after learning, then a slower decline."
+    },
+    {
+      "id": "cav-learning-forgetting-curve-02",
+      "concept": "mind/learning/forgetting-curve",
+      "prompt": "How does a successful review change the forgetting curve?",
+      "answer": "It resets retention high and makes subsequent forgetting slower."
+    },
+    {
+      "id": "cav-learning-retrieval-practice-01",
+      "concept": "mind/learning/retrieval-practice",
+      "prompt": "What is the testing effect?",
+      "answer": "Practising recall strengthens memory more than spending the same time re-reading."
+    },
+    {
+      "id": "cav-learning-retrieval-practice-02",
+      "concept": "mind/learning/retrieval-practice",
+      "prompt": "Why does re-reading feel more effective than it is?",
+      "answer": "Familiar text feels known, creating an illusion of mastery that recall would expose."
+    },
+    {
+      "id": "cav-learning-spaced-repetition-01",
+      "concept": "mind/learning/spaced-repetition",
+      "prompt": "Why do spaced reviews beat massed reviews of the same total length?",
+      "answer": "Retrieving a partly faded memory strengthens it more, and growing gaps keep reviews at that useful point."
+    },
+    {
+      "id": "cav-learning-spaced-repetition-02",
+      "concept": "mind/learning/spaced-repetition",
+      "prompt": "What does a spaced repetition scheduler estimate for each card?",
+      "answer": "How quickly it is being forgotten, to time the next review just before recall would fail."
+    },
+    {
+      "id": "cav-learning-interleaving-01",
+      "concept": "mind/learning/interleaving",
+      "prompt": "Why does interleaved practice beat blocked practice on later tests?",
+      "answer": "It trains recognising which method each problem needs, which blocked practice skips."
+    },
+    {
+      "id": "cav-learning-interleaving-02",
+      "concept": "mind/learning/interleaving",
+      "prompt": "Why does blocked practice feel more effective?",
+      "answer": "Repeating one method in a row gives smooth, fast performance during practice, creating an illusion of mastery."
+    },
+    {
+      "id": "cav-learning-desirable-difficulties-01",
+      "concept": "mind/learning/desirable-difficulties",
+      "prompt": "What are desirable difficulties?",
+      "answer": "Conditions like spacing, interleaving and testing that slow practice but improve long-term learning."
+    },
+    {
+      "id": "cav-learning-desirable-difficulties-02",
+      "concept": "mind/learning/desirable-difficulties",
+      "prompt": "Why do learners often choose less effective methods?",
+      "answer": "They judge by how smooth study feels, and effective methods feel harder."
+    },
+    {
+      "id": "cav-learning-elaboration-01",
+      "concept": "mind/learning/elaboration",
+      "prompt": "What is elaborative interrogation?",
+      "answer": "Asking why and how a fact is true, linking it to prior knowledge to strengthen memory."
+    },
+    {
+      "id": "cav-learning-elaboration-02",
+      "concept": "mind/learning/elaboration",
+      "prompt": "What is dual coding?",
+      "answer": "Learning with both words and visuals, giving two routes to retrieve an idea."
+    },
+    {
+      "id": "cav-learning-deliberate-practice-01",
+      "concept": "mind/learning/deliberate-practice",
+      "prompt": "What distinguishes deliberate practice from ordinary practice?",
+      "answer": "It targets specific weaknesses at the edge of ability, with focus and immediate feedback."
+    },
+    {
+      "id": "cav-learning-deliberate-practice-02",
+      "concept": "mind/learning/deliberate-practice",
+      "prompt": "Why do many people plateau at everyday skills?",
+      "answer": "Once adequate, they keep doing the activity without deliberate, targeted practice."
+    },
+    {
+      "id": "cav-learning-chunking-01",
+      "concept": "mind/learning/chunking",
+      "prompt": "Why could chess masters recall real board positions but not random ones?",
+      "answer": "They recognise meaningful patterns as chunks; random positions do not match any stored patterns."
+    },
+    {
+      "id": "cav-learning-chunking-02",
+      "concept": "mind/learning/chunking",
+      "prompt": "About how many chunks can working memory hold?",
+      "answer": "About four, by modern estimates."
+    },
+    {
+      "id": "cav-learning-explaining-01",
+      "concept": "mind/learning/explaining",
+      "prompt": "What is the protégé effect?",
+      "answer": "People learn material better when preparing to teach it than when preparing to be tested."
+    },
+    {
+      "id": "cav-learning-explaining-02",
+      "concept": "mind/learning/explaining",
+      "prompt": "How does explaining reveal gaps in understanding?",
+      "answer": "Putting ideas into simple words exposes the steps you cannot justify or connect."
+    },
+    {
+      "id": "cav-learning-metacognition-01",
+      "concept": "mind/learning/metacognition",
+      "prompt": "What is the illusion of knowing?",
+      "answer": "Mistaking the familiarity of recently seen material for real ability to recall or use it."
+    },
+    {
+      "id": "cav-learning-metacognition-02",
+      "concept": "mind/learning/metacognition",
+      "prompt": "How can learners judge their learning more accurately?",
+      "answer": "By testing themselves with actual retrieval instead of relying on feelings of familiarity."
+    },
+    {
+      "id": "cav-influence-persuasion-01",
+      "concept": "mind/influence/persuasion",
+      "prompt": "What is social proof?",
+      "answer": "The tendency to follow what others are doing, especially under uncertainty."
+    },
+    {
+      "id": "cav-influence-persuasion-02",
+      "concept": "mind/influence/persuasion",
+      "prompt": "Why can persuasion principles be exploited?",
+      "answer": "They are usually good shortcuts, so fake scarcity or fake reviews can trigger them without real reasons."
+    },
+    {
+      "id": "cav-influence-negotiation-01",
+      "concept": "mind/influence/negotiation",
+      "prompt": "What is a BATNA?",
+      "answer": "Your best alternative to a negotiated agreement: what you will do if this deal fails."
+    },
+    {
+      "id": "cav-influence-negotiation-02",
+      "concept": "mind/influence/negotiation",
+      "prompt": "What does negotiating on interests rather than positions mean?",
+      "answer": "Focusing on why each side wants something, which often reveals options both can accept."
+    },
+    {
+      "id": "cav-influence-rhetoric-01",
+      "concept": "mind/influence/rhetoric",
+      "prompt": "What are ethos, pathos and logos?",
+      "answer": "Persuasion through the speaker's credibility, through the audience's emotions, and through argument and evidence."
+    },
+    {
+      "id": "cav-influence-rhetoric-02",
+      "concept": "mind/influence/rhetoric",
+      "prompt": "Why should listeners notice which mode is being used?",
+      "answer": "To check whether a claim rests on real reasons or only on status and stirred feelings."
+    },
+    {
+      "id": "cav-influence-listening-01",
+      "concept": "mind/influence/listening",
+      "prompt": "What is reflective listening?",
+      "answer": "Restating what the other person said in your own words to confirm understanding before responding."
+    },
+    {
+      "id": "cav-influence-listening-02",
+      "concept": "mind/influence/listening",
+      "prompt": "Why does listening first help in disagreements?",
+      "answer": "It builds trust and reveals underlying interests, often showing the gap is smaller than it seemed."
+    },
+    {
+      "id": "cav-influence-feedback-01",
+      "concept": "mind/influence/feedback",
+      "prompt": "What makes feedback useful?",
+      "answer": "It is specific, about behaviour rather than character, timely, and aimed at improvement."
+    },
+    {
+      "id": "cav-influence-feedback-02",
+      "concept": "mind/influence/feedback",
+      "prompt": "What is psychological safety?",
+      "answer": "A team climate in which people can raise mistakes and concerns without fear, which helps teams learn."
+    },
+    {
+      "id": "cav-influence-trust-01",
+      "concept": "mind/influence/trust",
+      "prompt": "What four qualities make people trustworthy?",
+      "answer": "Competence, reliability, honesty, and evident care for others' interests."
+    },
+    {
+      "id": "cav-influence-trust-02",
+      "concept": "mind/influence/trust",
+      "prompt": "Why does trust lower costs in organisations and markets?",
+      "answer": "Less needs to be checked, verified or enforced when parties trust each other."
+    },
+    {
+      "id": "cav-influence-leading-01",
+      "concept": "mind/influence/leading",
+      "prompt": "What do effective leaders consistently do?",
+      "answer": "Set clear direction with reasons, enable people with resources and authority, remove obstacles, and hold high standards with care."
+    },
+    {
+      "id": "cav-influence-leading-02",
+      "concept": "mind/influence/leading",
+      "prompt": "What gives a leader credibility?",
+      "answer": "Consistency between what they say and what they do."
+    }
+  ],
+  "lineage": [
+    {
+      "from": "mind/stoic/dichotomy-of-control",
+      "to": "mind/emotion/reappraisal",
+      "why": "Modern cognitive therapy explicitly drew on the Stoic idea that we are disturbed by our judgements of events, not the events."
+    },
+    {
+      "from": "mind/deduction/falsifiability",
+      "to": "mind/thinking/confirmation-bias",
+      "why": "Popper's demand to seek refutations is the deliberate cure for the human habit Wason later measured."
+    },
+    {
+      "from": "mind/learning/forgetting-curve",
+      "to": "mind/learning/spaced-repetition",
+      "why": "Once forgetting was measured as a curve, spacing reviews to meet it became an engineering problem."
+    },
+    {
+      "from": "mind/learning/retrieval-practice",
+      "to": "mind/learning/spaced-repetition",
+      "why": "Spaced repetition schedules retrieval, the most effective study act, at the moment it does most good."
+    }
+  ],
+  "exams": [
+    {
+      "id": "cave",
+      "name": "The Cave",
+      "blurb": "Train body and mind with a detective's discipline",
+      "group": "Polymath",
+      "concepts": [
+        {
+          "concept": "body/training/strength",
+          "weight": "core"
+        },
+        {
+          "concept": "body/training/hypertrophy",
+          "weight": "common"
+        },
+        {
+          "concept": "body/training/recovery",
+          "weight": "core"
+        },
+        {
+          "concept": "body/training/vo2max",
+          "weight": "common"
+        },
+        {
+          "concept": "body/training/intervals",
+          "weight": "occasional"
+        },
+        {
+          "concept": "body/training/periodisation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "body/training/fibre-types",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/training/mobility",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/fuel/macronutrients",
+          "weight": "core"
+        },
+        {
+          "concept": "body/fuel/vitamins-minerals",
+          "weight": "common"
+        },
+        {
+          "concept": "body/fuel/hydration",
+          "weight": "common"
+        },
+        {
+          "concept": "body/fuel/caffeine",
+          "weight": "occasional"
+        },
+        {
+          "concept": "body/fuel/fibre",
+          "weight": "occasional"
+        },
+        {
+          "concept": "body/fuel/alcohol",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/sleep/sleep-stages",
+          "weight": "core"
+        },
+        {
+          "concept": "body/sleep/sleep-pressure",
+          "weight": "common"
+        },
+        {
+          "concept": "body/sleep/sleep-debt",
+          "weight": "core"
+        },
+        {
+          "concept": "body/sleep/naps",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/attention/deep-work",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/attention/task-switching",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/attention/flow",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/attention/attention-economy",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/attention/mind-wandering",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/attention/meditation",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/habits/habit-loop",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/habits/implementation-intentions",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/habits/friction",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/habits/streaks",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/emotion/stress-response",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/emotion/reappraisal",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/emotion/fear-and-courage",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/emotion/naming-emotions",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/emotion/resilience",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/thinking/cognitive-biases",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/thinking/base-rates",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/thinking/calibration",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/thinking/confirmation-bias",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/thinking/sunk-cost",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/thinking/first-principles",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/thinking/inversion",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/thinking/occams-razor",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/thinking/map-and-territory",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/deduction/observation-inference",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/deduction/abduction",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/deduction/eliminating-hypotheses",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/deduction/weighing-evidence",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/deduction/fallacies",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/deduction/falsifiability",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/deduction/eyewitness-memory",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/deduction/forensic-limits",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/stoic/dichotomy-of-control",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/stoic/negative-visualisation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/stoic/memento-mori",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/stoic/nishkama-karma",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/stoic/bushido",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/stoic/virtue",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/stoic/equanimity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/learning/forgetting-curve",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/learning/retrieval-practice",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/learning/spaced-repetition",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/learning/interleaving",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/learning/desirable-difficulties",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/learning/elaboration",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/learning/deliberate-practice",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/learning/chunking",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/learning/explaining",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/learning/metacognition",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/influence/persuasion",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/influence/negotiation",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/influence/rhetoric",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/influence/listening",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/influence/feedback",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/influence/trust",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/influence/leading",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/fitness/overload",
+          "weight": "core"
+        },
+        {
+          "concept": "life/fitness/balance",
+          "weight": "common"
+        },
+        {
+          "concept": "life/fitness/protein",
+          "weight": "common"
+        },
+        {
+          "concept": "life/fitness/sleep",
+          "weight": "core"
+        },
+        {
+          "concept": "life/fitness/zone2",
+          "weight": "common"
+        },
+        {
+          "concept": "life/fitness/consistency",
+          "weight": "core"
+        },
+        {
+          "concept": "life/fitness/load",
+          "weight": "common"
+        },
+        {
+          "concept": "life/speaking/nerves",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/econ/incentives",
+          "weight": "common"
+        },
+        {
+          "concept": "life/econ/opportunity",
+          "weight": "common"
+        },
+        {
+          "concept": "life/interview/tradeoffs",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ethics/emotional-intelligence",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ethics/kant",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ethics/utilitarianism",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ethics/integrity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/hld/estimation",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/diag/method",
+          "weight": "common"
+        },
+        {
+          "concept": "math/chance/bayes",
+          "weight": "core"
+        },
+        {
+          "concept": "math/chance/regression-to-mean",
+          "weight": "common"
+        },
+        {
+          "concept": "math/chance/bayesian-inference",
+          "weight": "common"
+        },
+        {
+          "concept": "math/foundations/logic",
+          "weight": "common"
+        },
+        {
+          "concept": "math/games/repeated-games",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/neuro/plasticity",
+          "weight": "common"
+        },
+        {
+          "concept": "bio/neuro/memory-consolidation",
+          "weight": "common"
+        },
+        {
+          "concept": "bio/neuro/sleep-and-memory",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/neuro/dopamine-prediction-error",
+          "weight": "common"
+        },
+        {
+          "concept": "bio/neuro/prefrontal",
+          "weight": "common"
+        },
+        {
+          "concept": "bio/neuro/attention",
+          "weight": "common"
+        },
+        {
+          "concept": "bio/body/circadian-rhythm",
+          "weight": "common"
+        }
+      ]
+    }
+  ]
+}

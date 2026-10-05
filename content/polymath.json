@@ -4,7 +4,9 @@
   "overlay": {
     "of": [
       "math-everywhere",
-      "patterns"
+      "patterns",
+      "life-deep",
+      "cave"
     ],
     "spine": [
       "math/number/unique-factorisation",
@@ -97,7 +99,59 @@
       "tech/dsa/graphs",
       "tech/dsa/traversal",
       "tech/dsa/dynamic-programming",
-      "tech/dsa/two-pointers"
+      "tech/dsa/two-pointers",
+      "bio/cell/prokaryotes-eukaryotes",
+      "bio/cell/mitochondria",
+      "bio/cell/cell-division",
+      "bio/molecular/double-helix",
+      "bio/molecular/central-dogma",
+      "bio/molecular/mutations",
+      "bio/genetics/mendel",
+      "bio/genetics/dominance",
+      "bio/evolution/natural-selection",
+      "bio/evolution/common-descent",
+      "bio/neuro/plasticity",
+      "bio/neuro/memory-consolidation",
+      "bio/neuro/sleep-and-memory",
+      "bio/immune/innate-immunity",
+      "bio/immune/adaptive-immunity",
+      "bio/immune/memory-cells",
+      "bio/immune/vaccination",
+      "bio/discoveries/germ-theory",
+      "bio/discoveries/penicillin",
+      "bio/discoveries/controlled-experiments",
+      "bio/discoveries/rct",
+      "mbbs/general-physiology/homeostasis",
+      "mbbs/nerve-muscle/action-potential",
+      "mbbs/neurophysiology/synapse",
+      "upsc/scitech/crispr",
+      "body/training/strength",
+      "body/training/recovery",
+      "body/fuel/macronutrients",
+      "body/sleep/sleep-stages",
+      "body/sleep/sleep-debt",
+      "mind/attention/deep-work",
+      "mind/attention/task-switching",
+      "mind/habits/habit-loop",
+      "mind/habits/friction",
+      "mind/emotion/stress-response",
+      "mind/thinking/cognitive-biases",
+      "mind/thinking/base-rates",
+      "mind/thinking/confirmation-bias",
+      "mind/deduction/observation-inference",
+      "mind/deduction/abduction",
+      "mind/deduction/eliminating-hypotheses",
+      "mind/stoic/dichotomy-of-control",
+      "mind/stoic/nishkama-karma",
+      "mind/learning/forgetting-curve",
+      "mind/learning/retrieval-practice",
+      "mind/learning/spaced-repetition",
+      "mind/learning/deliberate-practice",
+      "mind/influence/persuasion",
+      "mind/influence/negotiation",
+      "life/fitness/overload",
+      "life/fitness/sleep",
+      "life/fitness/consistency"
     ],
     "doors": [
       "curious"
@@ -1538,6 +1592,834 @@
           "weight": "occasional"
         },
         {
+          "concept": "bio/cell/prokaryotes-eukaryotes",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/cell/organelles",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/cell/mitochondria",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/cell/endosymbiosis",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/cell/photosynthesis",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/cell/viruses",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/cell/bacteria",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/cell/cell-division",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/cell/stem-cells",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/cell/apoptosis",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/cell/cell-signalling",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/molecular/double-helix",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/molecular/dna-replication",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/molecular/central-dogma",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/molecular/transcription",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/molecular/genetic-code",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/molecular/gene-regulation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/molecular/epigenetics",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/molecular/protein-folding",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/molecular/mutations",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/molecular/rna-world",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/genetics/mendel",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/genetics/dominance",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/genetics/linkage",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/genetics/sex-linked",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/genetics/polygenic",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/genetics/single-gene-disorders",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/genetics/human-genome",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/genetics/hardy-weinberg",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/genetics/genetic-testing",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/evolution/natural-selection",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/evolution/modern-synthesis",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/evolution/genetic-drift",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/evolution/speciation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/evolution/common-descent",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/evolution/evidence",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/evolution/sexual-selection",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/evolution/kin-selection",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/evolution/cooperation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/evolution/human-evolution",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/evolution/coevolution",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/neuro/neurotransmitters",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/neuro/plasticity",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/neuro/ltp",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/neuro/memory-consolidation",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/neuro/sleep-and-memory",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/neuro/dopamine-prediction-error",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/neuro/prefrontal",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/neuro/attention",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/neuro/predictive-brain",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/immune/innate-immunity",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/immune/inflammation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/immune/adaptive-immunity",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/immune/antibodies",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/immune/t-cells",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/immune/memory-cells",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/immune/vaccination",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/immune/mrna-vaccines",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/immune/autoimmunity",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/immune/allergies",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/body/circadian-rhythm",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/body/microbiome",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/body/metabolism",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/body/hormones",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/body/ageing",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/body/cancer",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/ecology/niches",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/ecology/keystone-species",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/ecology/trophic-cascades",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/ecology/island-biogeography",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/ecology/pollination",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/ecology/extinction",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/ecology/invasive-species",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/ecology/symbiosis",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/biotech/pcr",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/biotech/sequencing",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/biotech/gene-therapy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/biotech/monoclonal-antibodies",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/biotech/bioinformatics",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/biotech/synthetic-biology",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/biotech/cloning",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/discoveries/microscope",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/discoveries/cell-theory",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/discoveries/germ-theory",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/discoveries/penicillin",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/discoveries/insulin",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/discoveries/smallpox-eradication",
+          "weight": "rare"
+        },
+        {
+          "concept": "bio/discoveries/ipsc",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/discoveries/alphafold",
+          "weight": "occasional"
+        },
+        {
+          "concept": "bio/discoveries/controlled-experiments",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/discoveries/rct",
+          "weight": "core"
+        },
+        {
+          "concept": "bio/discoveries/replication",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/life/cells",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/life/dna",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/life/immunity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/life/sleep",
+          "weight": "rare"
+        },
+        {
+          "concept": "mbbs/general-physiology/homeostasis",
+          "weight": "core"
+        },
+        {
+          "concept": "mbbs/general-physiology/membrane-transport",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mbbs/nerve-muscle/action-potential",
+          "weight": "core"
+        },
+        {
+          "concept": "mbbs/neurophysiology/synapse",
+          "weight": "core"
+        },
+        {
+          "concept": "mbbs/proteins/protein-structure",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mbbs/enzymes/enzyme-action",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mbbs/bioenergetics/atp",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mbbs/carbohydrate-metabolism/glycolysis",
+          "weight": "rare"
+        },
+        {
+          "concept": "mbbs/endocrine-physiology/hormonal-feedback",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mbbs/embryology/germ-layers",
+          "weight": "rare"
+        },
+        {
+          "concept": "upsc/scitech/recombinant-dna",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/crispr",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/scitech/vaccine-platforms",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/gm-crops",
+          "weight": "rare"
+        },
+        {
+          "concept": "upsc/ecology/ecosystem",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ecology/food-chains",
+          "weight": "rare"
+        },
+        {
+          "concept": "upsc/ecology/energy-flow",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ecology/ecological-succession",
+          "weight": "rare"
+        },
+        {
+          "concept": "upsc/ecology/carbon-cycle",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/biodiversity/biodiversity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/biodiversity/hotspots",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/training/strength",
+          "weight": "core"
+        },
+        {
+          "concept": "body/training/hypertrophy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "body/training/recovery",
+          "weight": "core"
+        },
+        {
+          "concept": "body/training/vo2max",
+          "weight": "occasional"
+        },
+        {
+          "concept": "body/training/intervals",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/training/periodisation",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/training/fibre-types",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/training/mobility",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/fuel/macronutrients",
+          "weight": "core"
+        },
+        {
+          "concept": "body/fuel/vitamins-minerals",
+          "weight": "occasional"
+        },
+        {
+          "concept": "body/fuel/hydration",
+          "weight": "occasional"
+        },
+        {
+          "concept": "body/fuel/caffeine",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/fuel/fibre",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/fuel/alcohol",
+          "weight": "rare"
+        },
+        {
+          "concept": "body/sleep/sleep-stages",
+          "weight": "core"
+        },
+        {
+          "concept": "body/sleep/sleep-pressure",
+          "weight": "occasional"
+        },
+        {
+          "concept": "body/sleep/sleep-debt",
+          "weight": "core"
+        },
+        {
+          "concept": "body/sleep/naps",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/attention/deep-work",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/attention/task-switching",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/attention/flow",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/attention/attention-economy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/attention/mind-wandering",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/attention/meditation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/habits/habit-loop",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/habits/implementation-intentions",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/habits/friction",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/habits/streaks",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/emotion/stress-response",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/emotion/reappraisal",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/emotion/fear-and-courage",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/emotion/naming-emotions",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/emotion/resilience",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/thinking/cognitive-biases",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/thinking/base-rates",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/thinking/calibration",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/thinking/confirmation-bias",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/thinking/sunk-cost",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/thinking/first-principles",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/thinking/inversion",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/thinking/occams-razor",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/thinking/map-and-territory",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/deduction/observation-inference",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/deduction/abduction",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/deduction/eliminating-hypotheses",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/deduction/weighing-evidence",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/deduction/fallacies",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/deduction/falsifiability",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/deduction/eyewitness-memory",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/deduction/forensic-limits",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/stoic/dichotomy-of-control",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/stoic/negative-visualisation",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/stoic/memento-mori",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/stoic/nishkama-karma",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/stoic/bushido",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/stoic/virtue",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/stoic/equanimity",
+          "weight": "rare"
+        },
+        {
+          "concept": "mind/learning/forgetting-curve",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/learning/retrieval-practice",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/learning/spaced-repetition",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/learning/interleaving",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/learning/desirable-difficulties",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/learning/elaboration",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/learning/deliberate-practice",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/learning/chunking",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/learning/explaining",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/learning/metacognition",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/influence/persuasion",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/influence/negotiation",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/influence/rhetoric",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/influence/listening",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/influence/feedback",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/influence/trust",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/influence/leading",
+          "weight": "rare"
+        },
+        {
+          "concept": "life/fitness/overload",
+          "weight": "core"
+        },
+        {
+          "concept": "life/fitness/balance",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/fitness/protein",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/fitness/sleep",
+          "weight": "core"
+        },
+        {
+          "concept": "life/fitness/zone2",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/fitness/consistency",
+          "weight": "core"
+        },
+        {
+          "concept": "life/fitness/load",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/speaking/nerves",
+          "weight": "rare"
+        },
+        {
+          "concept": "life/econ/incentives",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/econ/opportunity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ethics/emotional-intelligence",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ethics/kant",
+          "weight": "rare"
+        },
+        {
+          "concept": "upsc/ethics/utilitarianism",
+          "weight": "rare"
+        },
+        {
+          "concept": "upsc/ethics/integrity",
+          "weight": "rare"
+        },
+        {
+          "concept": "tech/hld/estimation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/diag/method",
+          "weight": "occasional"
+        },
+        {
           "concept": "world/light/waves",
           "weight": "rare"
         },
@@ -1583,22 +2465,6 @@
         },
         {
           "concept": "world/motion/pressure",
-          "weight": "rare"
-        },
-        {
-          "concept": "world/life/cells",
-          "weight": "rare"
-        },
-        {
-          "concept": "world/life/dna",
-          "weight": "rare"
-        },
-        {
-          "concept": "world/life/immunity",
-          "weight": "rare"
-        },
-        {
-          "concept": "world/life/sleep",
           "weight": "rare"
         },
         {
