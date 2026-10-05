@@ -203,6 +203,7 @@ The eleven shelves in use, and every exam is on one of them:
 | `Data and AI` | `databases`, `ml`, `data`, `data-eng`, `llm`, `statistics` |
 | `Craft` | `git`, `testing`, `ux`, `writing`, `speaking`, `sharp-edges` |
 | `Product and life` | `pm`, `money`, `gtm`, `interview`, `econ`, `fitness` |
+| `Polymath` | `polymath` (an overlay in `polymath.json`, built from its own `overlay` recipe), `math-everywhere`, `patterns`, and the rest of ADR-0106's twelve as they land |
 
 `UPSC`, `Medicine (MBBS)`, `Engineering` and `Careers and roles` arrived on
 27-28 Sep 2026 (ADR-0097) and are drawn straight after `Exams`: each of the
@@ -225,6 +226,15 @@ because somebody preparing for one arrived for exactly that. **A shelf named in
 a bundle that the surface has not heard of is drawn after the ones it knows,
 never dropped** — a new group must appear as a heading rather than swallow the
 roadmaps under it.
+
+## When, who and what led to what
+
+Since ADR-0107 a bundle may also carry `districts` (each district's name, and
+for How things work its area on the Curious screen), and a concept `when`,
+`sources` and `facet`; a bundle may carry `lineage`, what led to what with a
+sentence saying why. Today's loader ignores all of them, so no format was
+bumped. The rules are in `docs/runbooks/update-the-roadmaps.md` and
+`tools/check-content.cjs` enforces them.
 
 ## Ids are paths, and they are permanent
 

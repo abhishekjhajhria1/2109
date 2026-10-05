@@ -1,0 +1,2243 @@
+{
+  "format": 1,
+  "about": "Polymath: the whole shelf as one path - the inventor's breadth and the detective's discipline. An overlay built by tools/overlays.cjs from the declaration under `overlay`: it declares no concepts of its own, weights the spine of each Polymath roadmap core or common and the rest occasional or rare, and weights every How things work page rare, because browsing them is already the start of the path.",
+  "overlay": {
+    "of": [
+      "math-everywhere",
+      "patterns"
+    ],
+    "spine": [
+      "math/number/unique-factorisation",
+      "math/number/euclid-algorithm",
+      "math/number/modular-arithmetic",
+      "math/number/fermat-little",
+      "math/number/euler-theorem",
+      "math/structures/groups",
+      "math/linear/vectors",
+      "math/linear/dot-product",
+      "math/linear/linear-maps",
+      "math/linear/least-squares",
+      "math/linear/svd",
+      "math/change/logarithms",
+      "math/change/exponential-growth",
+      "math/change/chain-rule",
+      "math/change/fundamental-theorem",
+      "math/chance/conditional-probability",
+      "math/chance/bayes",
+      "math/chance/expectation",
+      "math/chance/law-of-large-numbers",
+      "math/chance/central-limit",
+      "math/discrete/proof",
+      "math/discrete/contradiction",
+      "math/discrete/induction",
+      "math/shape/trigonometry",
+      "math/optimisation/problem",
+      "math/optimisation/convexity",
+      "math/games/game-theory",
+      "math/games/nash-equilibrium",
+      "math/games/prisoners-dilemma",
+      "math/dynamics/feedback",
+      "math/dynamics/chaos",
+      "math/foundations/godel",
+      "math/foundations/turing-machine",
+      "math/foundations/halting",
+      "math/foundations/p-np",
+      "math/landmarks/newton-laws",
+      "math/landmarks/special-relativity",
+      "math/crypto/hash-functions",
+      "math/crypto/diffie-hellman",
+      "math/crypto/rsa",
+      "math/crypto/digital-signatures",
+      "math/applied/neural-networks",
+      "math/applied/backpropagation",
+      "engg/linear-algebra/linear-systems",
+      "engg/linear-algebra/eigenvalues",
+      "engg/calculus/differentiation",
+      "engg/calculus/definite-integrals",
+      "ee/signals/fourier-transform",
+      "roles/ml/gradient-descent",
+      "dsa/arrays/converging-pointers",
+      "dsa/arrays/fixed-window",
+      "dsa/arrays/variable-window",
+      "dsa/arrays/prefix-sums",
+      "dsa/arrays/kadane",
+      "dsa/search/answer-search",
+      "dsa/search/bounds",
+      "dsa/stacks/monotonic-stack",
+      "dsa/hashing/two-sum",
+      "dsa/hashing/frequency-counting",
+      "dsa/heaps/top-k",
+      "dsa/intervals/merge-intervals",
+      "dsa/intervals/interval-scheduling",
+      "dsa/trees/traversals",
+      "dsa/trees/height-diameter",
+      "dsa/graph-search/grids",
+      "dsa/graph-search/topological-sort",
+      "dsa/graph-paths/dijkstra",
+      "dsa/graph-structure/union-find",
+      "dsa/dp/state-design",
+      "dsa/dp/coin-change",
+      "dsa/dp/knapsack",
+      "dsa/greedy/exchange-argument",
+      "dsa/backtracking/subsets",
+      "dsa/strings/trie",
+      "dsa/craft/constraints-budget",
+      "dsa/craft/edge-cases",
+      "dsa/craft/brute-then-optimise",
+      "dsa/craft/pattern-recognition",
+      "tech/dsa/complexity",
+      "tech/dsa/arrays",
+      "tech/dsa/hashing",
+      "tech/dsa/stacks-queues",
+      "tech/dsa/recursion",
+      "tech/dsa/binary-search",
+      "tech/dsa/sorting",
+      "tech/dsa/trees",
+      "tech/dsa/heaps",
+      "tech/dsa/graphs",
+      "tech/dsa/traversal",
+      "tech/dsa/dynamic-programming",
+      "tech/dsa/two-pointers"
+    ],
+    "doors": [
+      "curious"
+    ]
+  },
+  "concepts": [],
+  "edges": [],
+  "cards": [],
+  "exams": [
+    {
+      "id": "polymath",
+      "name": "Polymath",
+      "blurb": "Twelve roadmaps as one: build, reason, know the world",
+      "group": "Polymath",
+      "concepts": [
+        {
+          "concept": "math/number/infinitely-many-primes",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/number/unique-factorisation",
+          "weight": "core"
+        },
+        {
+          "concept": "math/number/euclid-algorithm",
+          "weight": "core"
+        },
+        {
+          "concept": "math/number/bezout",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/number/modular-arithmetic",
+          "weight": "core"
+        },
+        {
+          "concept": "math/number/modular-inverse",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/number/fermat-little",
+          "weight": "core"
+        },
+        {
+          "concept": "math/number/euler-totient",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/number/euler-theorem",
+          "weight": "core"
+        },
+        {
+          "concept": "math/number/crt",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/number/fast-exponentiation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/number/discrete-log",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/number/primality-tests",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/number/factoring",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/number/prime-number-theorem",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/number/fermat-last",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/structures/groups",
+          "weight": "core"
+        },
+        {
+          "concept": "math/structures/symmetry",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/structures/cyclic-groups",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/structures/lagrange",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/structures/permutation-groups",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/structures/homomorphism",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/structures/rings-fields",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/structures/finite-fields",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/structures/polynomials",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/structures/elliptic-curves",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/structures/galois-theory",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/linear/vectors",
+          "weight": "core"
+        },
+        {
+          "concept": "math/linear/dot-product",
+          "weight": "core"
+        },
+        {
+          "concept": "math/linear/vector-spaces",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/linear/linear-maps",
+          "weight": "core"
+        },
+        {
+          "concept": "math/linear/matrix-multiplication",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/linear/determinant",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/linear/rank-inverse",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/linear/orthogonality",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/linear/least-squares",
+          "weight": "core"
+        },
+        {
+          "concept": "math/linear/diagonalisation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/linear/spectral-theorem",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/linear/svd",
+          "weight": "core"
+        },
+        {
+          "concept": "math/linear/pca",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/linear/low-rank",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/linear/tensors",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/change/logarithms",
+          "weight": "core"
+        },
+        {
+          "concept": "math/change/number-e",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/change/exponential-growth",
+          "weight": "core"
+        },
+        {
+          "concept": "math/change/chain-rule",
+          "weight": "core"
+        },
+        {
+          "concept": "math/change/fundamental-theorem",
+          "weight": "core"
+        },
+        {
+          "concept": "math/change/infinite-series",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/change/automatic-differentiation",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/chance/conditional-probability",
+          "weight": "core"
+        },
+        {
+          "concept": "math/chance/independence",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/chance/bayes",
+          "weight": "core"
+        },
+        {
+          "concept": "math/chance/expectation",
+          "weight": "core"
+        },
+        {
+          "concept": "math/chance/linearity-of-expectation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/chance/covariance",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/chance/law-of-large-numbers",
+          "weight": "core"
+        },
+        {
+          "concept": "math/chance/central-limit",
+          "weight": "core"
+        },
+        {
+          "concept": "math/chance/markov-chains",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/chance/stationary-distribution",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/chance/random-walks",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/chance/monte-carlo",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/chance/birthday-problem",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/chance/regression-to-mean",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/chance/bayesian-inference",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/chance/gamblers-ruin",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/discrete/proof",
+          "weight": "core"
+        },
+        {
+          "concept": "math/discrete/contradiction",
+          "weight": "core"
+        },
+        {
+          "concept": "math/discrete/induction",
+          "weight": "core"
+        },
+        {
+          "concept": "math/discrete/pigeonhole",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/discrete/inclusion-exclusion",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/discrete/binomial-theorem",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/discrete/recurrences",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/discrete/fibonacci",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/discrete/konigsberg",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/discrete/hamiltonian",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/discrete/graph-colouring",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/discrete/four-colour",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/discrete/ramsey",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/shape/trigonometry",
+          "weight": "core"
+        },
+        {
+          "concept": "math/shape/complex-numbers",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/shape/parallel-postulate",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/shape/non-euclidean",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/shape/curvature",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/shape/euler-formula",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/shape/topology",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/shape/mobius-strip",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/shape/manifolds",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/shape/fractals",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/shape/fractal-dimension",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/shape/platonic-solids",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/transforms/dct",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/transforms/convolution-theorem",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/transforms/uncertainty",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/transforms/wavelets",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/transforms/radon",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/transforms/compressed-sensing",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/optimisation/problem",
+          "weight": "core"
+        },
+        {
+          "concept": "math/optimisation/convexity",
+          "weight": "core"
+        },
+        {
+          "concept": "math/optimisation/linear-programming",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/optimisation/simplex",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/optimisation/duality",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/optimisation/lagrange-multipliers",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/optimisation/sgd",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/optimisation/integer-programming",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/optimisation/bellman",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/optimisation/simulated-annealing",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/optimisation/pareto",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/games/game-theory",
+          "weight": "core"
+        },
+        {
+          "concept": "math/games/minimax",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/games/nash-equilibrium",
+          "weight": "core"
+        },
+        {
+          "concept": "math/games/prisoners-dilemma",
+          "weight": "core"
+        },
+        {
+          "concept": "math/games/repeated-games",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/games/signalling",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/games/mechanism-design",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/games/vickrey-auction",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/games/arrow",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/games/shapley-value",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/games/stable-matching",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/games/commons",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/games/focal-points",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/dynamics/feedback",
+          "weight": "core"
+        },
+        {
+          "concept": "math/dynamics/equilibrium-stability",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/dynamics/logistic-growth",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/dynamics/logistic-map",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/dynamics/chaos",
+          "weight": "core"
+        },
+        {
+          "concept": "math/dynamics/predator-prey",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/dynamics/sir-model",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/dynamics/reproduction-number",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/dynamics/tipping-points",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/dynamics/small-world",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/dynamics/power-laws",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/dynamics/cellular-automata",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/foundations/logic",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/foundations/countable",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/foundations/diagonal",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/foundations/russell",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/foundations/zfc",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/foundations/continuum-hypothesis",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/foundations/godel",
+          "weight": "core"
+        },
+        {
+          "concept": "math/foundations/turing-machine",
+          "weight": "core"
+        },
+        {
+          "concept": "math/foundations/church-turing",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/foundations/lambda-calculus",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/foundations/halting",
+          "weight": "core"
+        },
+        {
+          "concept": "math/foundations/p-np",
+          "weight": "core"
+        },
+        {
+          "concept": "math/foundations/reductions",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/foundations/np-completeness",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/foundations/kolmogorov",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/landmarks/newton-laws",
+          "weight": "core"
+        },
+        {
+          "concept": "math/landmarks/gravitation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/landmarks/euler-identity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/landmarks/wave-equation",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/landmarks/boltzmann-entropy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/landmarks/special-relativity",
+          "weight": "core"
+        },
+        {
+          "concept": "math/landmarks/general-relativity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/landmarks/schrodinger",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/landmarks/heisenberg",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/landmarks/black-scholes",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/landmarks/navier-stokes",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/landmarks/noether",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/open/hilbert-problems",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/open/millennium",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/open/riemann",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/open/goldbach",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/open/twin-primes",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/open/collatz",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/open/poincare",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/crypto/hash-functions",
+          "weight": "core"
+        },
+        {
+          "concept": "math/crypto/diffie-hellman",
+          "weight": "core"
+        },
+        {
+          "concept": "math/crypto/rsa",
+          "weight": "core"
+        },
+        {
+          "concept": "math/crypto/digital-signatures",
+          "weight": "core"
+        },
+        {
+          "concept": "math/crypto/ecc",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/crypto/zero-knowledge",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/crypto/secret-sharing",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/crypto/shor",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/crypto/post-quantum",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/applied/pagerank",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/applied/jpeg",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/applied/gps-relativity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/applied/kalman-filter",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/applied/hamming-codes",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/applied/reed-solomon",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/applied/neural-networks",
+          "weight": "core"
+        },
+        {
+          "concept": "math/applied/backpropagation",
+          "weight": "core"
+        },
+        {
+          "concept": "math/applied/embeddings",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/applied/recommenders",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/applied/bloom-filters",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/applied/hyperloglog",
+          "weight": "rare"
+        },
+        {
+          "concept": "math/applied/consistent-hashing",
+          "weight": "occasional"
+        },
+        {
+          "concept": "quant/arithmetic/primes",
+          "weight": "occasional"
+        },
+        {
+          "concept": "quant/arithmetic/prime-factorisation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "quant/arithmetic/gcd-lcm",
+          "weight": "occasional"
+        },
+        {
+          "concept": "quant/arithmetic/remainders",
+          "weight": "occasional"
+        },
+        {
+          "concept": "quant/arithmetic/exponents",
+          "weight": "rare"
+        },
+        {
+          "concept": "quant/geometry/pythagoras",
+          "weight": "occasional"
+        },
+        {
+          "concept": "quant/stats/probability",
+          "weight": "occasional"
+        },
+        {
+          "concept": "quant/stats/counting",
+          "weight": "rare"
+        },
+        {
+          "concept": "quant/stats/combinations",
+          "weight": "rare"
+        },
+        {
+          "concept": "engg/linear-algebra/linear-systems",
+          "weight": "core"
+        },
+        {
+          "concept": "engg/linear-algebra/eigenvalues",
+          "weight": "core"
+        },
+        {
+          "concept": "engg/calculus/limits",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/calculus/differentiation",
+          "weight": "core"
+        },
+        {
+          "concept": "engg/calculus/definite-integrals",
+          "weight": "core"
+        },
+        {
+          "concept": "engg/calculus/taylor-series",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/calculus/partial-derivatives",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/vector-calculus/gradient",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/differential-equations/first-order",
+          "weight": "rare"
+        },
+        {
+          "concept": "engg/probability/normal-distribution",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/signals/fourier-series",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/signals/fourier-transform",
+          "weight": "core"
+        },
+        {
+          "concept": "ee/signals/convolution",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/signals/sampling",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/dsp/dft",
+          "weight": "occasional"
+        },
+        {
+          "concept": "roles/ml/gradient-descent",
+          "weight": "core"
+        },
+        {
+          "concept": "ee/rf/maxwell",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/info/entropy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/info/channel",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/dsa/complexity",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/graphs",
+          "weight": "core"
+        },
+        {
+          "concept": "engg/thermodynamics/second-law",
+          "weight": "rare"
+        },
+        {
+          "concept": "engg/numerical-methods/newton-raphson",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/arrays/converging-pointers",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/arrays/fast-slow-pointers",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/arrays/fixed-window",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/arrays/variable-window",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/arrays/prefix-sums",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/arrays/difference-array",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/arrays/kadane",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/arrays/three-way-partition",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/arrays/cyclic-sort",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/arrays/in-place-reversal",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/arrays/matrix-traversal",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/search/answer-search",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/search/bounds",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/search/rotated-array",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/search/peak-finding",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/search/quickselect",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/search/median-two-arrays",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/search/exponential-search",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/stacks/monotonic-stack",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/stacks/largest-rectangle",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/stacks/trapping-rain-water",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/stacks/min-stack",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/stacks/balanced-brackets",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/stacks/expression-evaluation",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/stacks/sliding-window-maximum",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/stacks/queue-from-stacks",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/hashing/two-sum",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/hashing/frequency-counting",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/hashing/canonical-key",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/hashing/subarray-sum",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/hashing/longest-consecutive",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/hashing/lru-cache",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/hashing/majority-vote",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/heaps/top-k",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/heaps/k-way-merge",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/heaps/running-median",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/heaps/scheduling",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/heaps/heapify",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/intervals/merge-intervals",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/intervals/interval-scheduling",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/intervals/sweep-line",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/trees/traversals",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/trees/height-diameter",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/trees/lowest-common-ancestor",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/trees/validate-bst",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/trees/serialise",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/trees/path-sums",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/trees/balanced-trees",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/trees/tree-dp",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/graph-search/grids",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/graph-search/multi-source-bfs",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/graph-search/topological-sort",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/graph-search/cycle-detection",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/graph-search/bipartite",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/graph-search/state-space",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/graph-search/zero-one-bfs",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/graph-paths/dijkstra",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/graph-paths/bellman-ford",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/graph-paths/floyd-warshall",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/graph-paths/a-star",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/graph-paths/spanning-trees",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/graph-paths/dag-paths",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/graph-structure/union-find",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/graph-structure/scc",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/graph-structure/bridges",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/graph-structure/max-flow",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/graph-structure/matching",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/graph-structure/hierholzer",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/dp/state-design",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/dp/coin-change",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/dp/knapsack",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/dp/lis",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/dp/lcs",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/dp/edit-distance",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/dp/grid-paths",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/dp/interval-dp",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/dp/bitmask-dp",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/dp/digit-dp",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/dp/house-robber",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/dp/memo-tabulation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/greedy/exchange-argument",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/greedy/huffman",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/greedy/when-greedy-fails",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/greedy/reachability",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/backtracking/subsets",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/backtracking/permutations",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/backtracking/combination-sum",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/backtracking/n-queens",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/backtracking/sudoku",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/backtracking/word-search",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/backtracking/pruning",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/strings/rolling-hash",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/strings/kmp",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/strings/z-algorithm",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/strings/trie",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/strings/palindromes",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/strings/suffix-arrays",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/strings/aho-corasick",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/advanced/segment-tree",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/advanced/fenwick-tree",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/advanced/sparse-table",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/advanced/skip-list",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/advanced/b-tree",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/advanced/lsm-tree",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/advanced/reservoir-sampling",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/advanced/count-min",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/bits/bit-basics",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/bits/xor-tricks",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/bits/bitmask-sets",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/bits/popcount",
+          "weight": "rare"
+        },
+        {
+          "concept": "dsa/craft/constraints-budget",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/craft/loop-invariants",
+          "weight": "occasional"
+        },
+        {
+          "concept": "dsa/craft/edge-cases",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/craft/brute-then-optimise",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/craft/pattern-recognition",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/craft/clarify-and-plan",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/dsa/amortised",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/dsa/arrays",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/hashing",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/linked-lists",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/dsa/stacks-queues",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/recursion",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/binary-search",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/sorting",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/trees",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/bst",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/dsa/heaps",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/traversal",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/shortest-paths",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/dsa/dynamic-programming",
+          "weight": "core"
+        },
+        {
+          "concept": "tech/dsa/greedy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/dsa/two-pointers",
+          "weight": "core"
+        },
+        {
+          "concept": "life/interview/clarify",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/interview/aloud",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/interview/tradeoffs",
+          "weight": "rare"
+        },
+        {
+          "concept": "life/interview/verify",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/light/waves",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/light/scattering",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/light/reflection",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/light/lenses",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/motion",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/phase",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/fridge",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/insulation",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/inertia",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/momentum",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/rotation",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/pressure",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/cells",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/dna",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/immunity",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/sleep",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/seasons",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/tides",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/moon",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/quakes",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/bridges",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/gps",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/noise",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/battery",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/touchscreen",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/interest",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/inflation",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/insurance",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/queues",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/information",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/compression",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/encryption",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/errors",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/light/rainbow",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/light/colour-vision",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/light/lasers",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/light/mirage",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/light/polarisation",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/light/led",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/pressure-cooker",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/microwave-oven",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/air-conditioner",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/sweating",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/flask",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/heat/engine",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/friction",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/bicycle",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/turning-bus",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/seat-belts",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/lift",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/projectiles",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/motion/floating",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/monsoon",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/greenhouse",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/rain",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/lightning",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/forecasts",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/earth/cyclones",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/space/satellites",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/space/rockets",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/space/stars",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/space/light-years",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/space/black-holes",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/space/expanding-universe",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/space/moon-phases",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/space/eclipses",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/space/exoplanets",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/energy/grid",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/energy/solar-panels",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/energy/wind-turbines",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/energy/nuclear-power",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/energy/hydropower",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/energy/storing-electricity",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/energy/electric-cars",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/energy/kilowatt-hours",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/evolution",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/photosynthesis",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/viruses",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/antibiotic-resistance",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/pollination",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/life/extinction",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/heartbeat",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/breathing",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/digestion",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/muscles",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/kidneys",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/blood-sugar",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/fever",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/exercise",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/body-clock",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/body/pain",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/mind/memory",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/mind/forgetting",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/mind/habits",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/mind/multitasking",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/mind/stress",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/mind/dreams",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/mind/mental-shortcuts",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/mind/nerve-signals",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/mind/dopamine",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/food/cooking",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/food/fermentation",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/food/curd",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/food/chillies",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/food/preservation",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/food/calories",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/food/vitamins",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/food/harvests",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/concrete",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/skyscrapers",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/lifts",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/3d-printers",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/robot-vacuums",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/plastics",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/microchips",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/camera",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/signal",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/chip",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/battery-wear",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/face-unlock",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/voice",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/storage",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/apps",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/autocomplete",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/phone/wifi-bluetooth",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/web-page",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/packets",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/undersea-cables",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/padlock",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/search-engines",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/streaming",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/the-cloud",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/email",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/recommendations",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/internet/chatbots",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/qr-codes",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/check-digits",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/passwords",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/otp",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/radio",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/signal/digital-copies",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/city/traffic-jams",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/city/water-supply",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/city/sewage",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/city/metro",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/city/traffic-signals",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/city/garbage",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/city/heat-island",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/city/aqi",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/city/why-cities-grow",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/bank-money",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/shares",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/emi",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/taxes",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/gst-bill",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/credit-score",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/prices",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/money/rupee",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/payments/upi",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/payments/card-payment",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/payments/bank-ledger",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/payments/atm",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/payments/sending-abroad",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/payments/cash",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/payments/crypto",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/payments/fraud",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/society/elections",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/society/laws",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/society/courts",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/society/census",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/society/trade",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/society/united-nations",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/society/languages-change",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/society/calendars",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/society/rumours",
+          "weight": "rare"
+        }
+      ]
+    }
+  ]
+}

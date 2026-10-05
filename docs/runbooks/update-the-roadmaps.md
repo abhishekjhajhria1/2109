@@ -106,6 +106,22 @@ because there is no order to learn it in.
 Three per concept, two at least. Prompt at most 30 words, answer at most 45,
 and **the answer gives the reason**. Card ids are unique across `content/`.
 
+### When, who, what led to what, and district names (ADR-0107)
+
+Keys today's loader ignores and `check-content.cjs` checks, so an older app
+reads the bundle unchanged and is merely poorer:
+
+| Key | Where | Rule |
+|---|---|---|
+| `when` | a concept | `{ "from": year, "to": year, "approx": true }`; negative years are BCE; `to` never before `from` |
+| `sources` | a concept | `[{ "title", "by", "year", "kind" }]`; `kind` is `book`, `paper`, `law`, `standard`, `talk` or `site` |
+| `facet` | a concept | `idea`, `theorem`, `problem`, `work`, `discovery`, `event`, `practice` or `place` |
+| `lineage` | the bundle | `[{ "from", "to", "why" }]`: *from led to to*, an influence in time, never a prerequisite. `why` is one sentence and required; one end lives in this bundle; never backwards in time; never a loop. It orders nothing and pulls no download: across bundles it travels in `borders.json` as `led_to` |
+| `districts` | the bundle | `[{ "prefix", "title", "curious", "order" }]`: a district's name, and for How things work its area and place on the Curious screen. A prefix is named once across `content/` |
+
+**Never put a fifth kind in `edges`**: the loader refuses a whole bundle with
+an unknown edge kind, which is why what-led-to-what lives in `lineage`.
+
 ### A roadmap - one entry in `exams`
 
 | Key | Rule |
@@ -113,7 +129,7 @@ and **the answer gives the reason**. Card ids are unique across `content/`.
 | `id` | Lowercase with hyphens, permanent - it becomes `paths/<id>.json` |
 | `name` | At most 36 characters; what the picker shows |
 | `blurb` | At most 60 characters |
-| `group` | The shelf: `Exams`, `UPSC`, `Medicine (MBBS)`, `Engineering`, `Careers and roles`, `Languages and platforms`, `Systems`, `Hardware and electronics`, `Data and AI`, `Craft`, `Product and life`. A new name is drawn after these, never dropped |
+| `group` | The shelf: `Exams`, `UPSC`, `Polymath`, `Medicine (MBBS)`, `Engineering`, `Careers and roles`, `Languages and platforms`, `Systems`, `Hardware and electronics`, `Data and AI`, `Craft`, `Product and life`. A new name is drawn after these, never dropped |
 | `concepts[]` | `{ "concept": id, "weight": "core" \| "common" \| "occasional" \| "rare", "papers_in_ten": n }` - `papers_in_ten` only when you really know it; leave `formats` out |
 
 **A roadmap may weight any bundle's concepts.** That one rule is most of
@@ -168,7 +184,10 @@ From strongest to lightest:
    once a reader holds both.
 4. **A master roadmap is an overlay.** It declares no concepts and weights
    other bundles' - Domain Expansion over the five UPSC roadmaps is the
-   pattern, and `node tools/overlays.cjs` rebuilds it.
+   pattern, and `node tools/overlays.cjs` rebuilds it. **Polymath** declares
+   its own recipe under `overlay` in `polymath.json` (`of`, `spine`,
+   `doors`): spine concepts core or common, the rest occasional or rare,
+   every How things work page rare.
 
 ### What to do with each thing `links.cjs` finds
 

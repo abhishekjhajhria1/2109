@@ -819,6 +819,20 @@ the audit found that the tests cannot.*
       application id makes a different app to the Play Store. Say Nogging in
       anything a reader sees; leave identifiers alone - above all the sealing
       labels `11x/party/v1` and `11x/lend/v1`, which must never change.
+- [x] **Three proposals of 5 Oct 2026, accepted the same day** (*"build
+      whatever we can ... build the roadmaps and material and share them on
+      our cloudflare thing"*) - the owner's ask for a roadmap to be a polymath (an
+      inventor's breadth with a detective's discipline), How things work
+      grown deep, a core that knows what led to what, and a second brain
+      that can act on the phone. Each needs the owner's yes before code:
+      **ADR-0106** (the Polymath shelf: twelve roadmaps and an overlay,
+      ~1,600 concepts in three waves, every How things work page a door
+      into a deep concept), **ADR-0107** (`districts`, `when`, `sources`,
+      `facet` and `lineage` as keys today's loader already ignores; eight
+      queries), **ADR-0108** (calendar, Study mode and screen time by kind,
+      each behind its own consent op; the refusals overruled by ADR-0109).
+      The names stand, content first, published wave by wave, and
+      `richer-map` reached `master` with the first wave.
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
       yet accepted.** Each needs the owner's yes before code:
       - **The first session walks the graph** (ADR-0085): day one's review picks

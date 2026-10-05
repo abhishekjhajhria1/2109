@@ -132,6 +132,23 @@ function audit(bundles, home) {
         faults.push(b.name + ': ' + edge.from + ' is joined to itself');
       }
     }
+    // ADR-0107 §3. A lineage orders nothing and pulls no download, but a
+    // phone that draws "led to" toward a concept nobody declared would draw
+    // a road to nowhere, so its ends are held to the same rule as an edge's.
+    for (const line of Array.isArray(b.parsed.lineage) ? b.parsed.lineage : []) {
+      if (!line || typeof line.from !== 'string' || typeof line.to !== 'string') {
+        faults.push(b.name + ': a lineage is missing from/to');
+        continue;
+      }
+      for (const end of [line.from, line.to]) {
+        if (!home.has(end)) {
+          faults.push(b.name + ': a lineage names ' + end + ', which is in no bundle');
+        }
+      }
+      if (typeof line.why !== 'string' || line.why.trim() === '') {
+        faults.push(b.name + ': the lineage ' + line.from + ' -> ' + line.to + ' has no why');
+      }
+    }
     for (const exam of b.parsed.exams || []) {
       for (const held of (exam && exam.concepts) || []) {
         if (!held || typeof held.concept !== 'string') {
@@ -381,7 +398,28 @@ function borders(bundles, home) {
         bundle: home.get(there),
       });
     }
-    out.get(b.name).sort((x, y) => (x.from + x.to).localeCompare(y.from + y.to));
+    // **What led to what travels the same way** (ADR-0107 §3): a road off the
+    // sheet with a name on it, never a download. `led_to` is not an edge kind
+    // and never will be one - the loader refuses a bundle with an unknown kind
+    // in `edges` - which is exactly why it lives here and in `lineage`.
+    for (const line of Array.isArray(b.parsed.lineage) ? b.parsed.lineage : []) {
+      if (!line || !home.has(line.from) || !home.has(line.to)) continue;
+      const here = home.get(line.from) === b.name ? line.from : line.to;
+      const there = here === line.from ? line.to : line.from;
+      if (home.get(there) === b.name) continue;
+      out.get(b.name).push({
+        from: line.from,
+        kind: 'led_to',
+        to: line.to,
+        away: there,
+        title: titles.get(there),
+        bundle: home.get(there),
+        why: line.why,
+      });
+    }
+    out.get(b.name).sort(
+      (x, y) => (x.from + x.to + x.kind).localeCompare(y.from + y.to + y.kind),
+    );
   }
   return out;
 }

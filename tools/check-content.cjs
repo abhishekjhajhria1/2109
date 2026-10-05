@@ -25,6 +25,19 @@
 //   - diagram: one of flow, cycle, tree or compare, with the shape rules below
 //   - exams: unique ids, a known weight, known formats, concepts that exist
 //
+// And the keys ADR-0107 added, which today's loader ignores and the core
+// checks once it reads them:
+//
+//   - `when` on a concept: whole years, negative before the common era, a
+//     `to` never before its `from`
+//   - `sources` on a concept: a title, and a kind the core knows
+//   - `facet` on a concept: one of the eight
+//   - `districts` in a bundle: a two-segment prefix named once across
+//     content/, with a title of at most 40 characters
+//   - `lineage` in a bundle: both ends declared, one of them in this bundle,
+//     a `why` of one sentence, never backwards in time when both ends are
+//     dated, and never a loop
+//
 // Exit status is the number of problems, capped at 1, so a script can use it.
 
 const fs = require("fs");
@@ -51,6 +64,15 @@ const FORMATS = new Set([
 const KINDS = new Set(["requires", "part_of", "example_of", "contradicts"]);
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){1,4}$/;
 const DIAGRAM_KINDS = new Set(["flow", "cycle", "tree", "compare"]);
+// ADR-0107 §2. A surface may draw a work differently from a theorem; the core
+// never schedules by it.
+const FACETS = new Set(["idea", "theorem", "problem", "work", "discovery", "event", "practice", "place"]);
+const SOURCE_KINDS = new Set(["book", "paper", "law", "standard", "talk", "site"]);
+const DISTRICT_PREFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** A district's name is a heading on a phone, at 200% type. */
+const DISTRICT_TITLE = 40;
+/** A lineage's `why` is one sentence (ADR-0107 §3). */
+const WHY_WORDS = 40;
 
 /** Lengths, in words, a reader on a phone can take in. */
 const LIMITS = { explanation: 260, example: 90, hook: 30 };
@@ -168,6 +190,32 @@ function diagram(where, d) {
   for (const n of ids) if (!touched.has(n)) problem(where, `diagram node ${n} is not joined to anything`);
 }
 
+/** ADR-0107 §2: `when`, `sources` and `facet` on one concept. */
+function dated(where, c) {
+  if (c.when !== undefined) {
+    const w = c.when;
+    if (!w || typeof w !== "object" || Array.isArray(w)) problem(where, "when must be an object: { from, to, approx }");
+    else {
+      if (!Number.isInteger(w.from)) problem(where, "when.from must be a whole year (negative before the common era)");
+      if (w.to !== undefined && !Number.isInteger(w.to)) problem(where, "when.to must be a whole year");
+      if (Number.isInteger(w.from) && Number.isInteger(w.to) && w.to < w.from) problem(where, `when.to (${w.to}) is before when.from (${w.from})`);
+      if (w.approx !== undefined && typeof w.approx !== "boolean") problem(where, "when.approx is true or false");
+      for (const k of Object.keys(w)) if (!["from", "to", "approx"].includes(k)) problem(where, `when has an unknown key ${k}`);
+    }
+  }
+  if (c.sources !== undefined) {
+    if (!Array.isArray(c.sources) || c.sources.length === 0) problem(where, "sources must be a non-empty list, or left out");
+    else
+      for (const s of c.sources) {
+        if (!s || typeof s.title !== "string" || s.title.trim() === "") problem(where, "every source needs a title");
+        if (s && s.by !== undefined && (typeof s.by !== "string" || s.by.trim() === "")) problem(where, "a source's by is a name");
+        if (s && s.year !== undefined && !Number.isInteger(s.year)) problem(where, "a source's year is a whole year");
+        if (s && s.kind !== undefined && !SOURCE_KINDS.has(s.kind)) problem(where, `source kind ${JSON.stringify(s.kind)}; use ${[...SOURCE_KINDS].join(", ")}`);
+      }
+  }
+  if (c.facet !== undefined && !FACETS.has(c.facet)) problem(where, `facet ${JSON.stringify(c.facet)}; use ${[...FACETS].join(", ")}`);
+}
+
 // ---- read every bundle -------------------------------------------------------------
 
 const bundles = fs
@@ -191,7 +239,9 @@ const cards = new Map(); // id -> bundle
 const exams = new Map(); // id -> bundle
 const requires = new Map(); // from -> [to]
 const rewires = []; // requires edges into another bundle's concept
-const counts = { concepts: 0, cards: 0, exams: 0, examples: 0, hooks: 0, diagrams: 0 };
+const counts = { concepts: 0, cards: 0, exams: 0, examples: 0, hooks: 0, diagrams: 0, lineage: 0 };
+const whenOf = new Map(); // id -> when, for lineage's order in time
+const districtNames = new Map(); // prefix -> bundle
 
 for (const { name, doc } of bundles) {
   if (doc.format !== 1) problem(name, "format must be 1");
@@ -213,6 +263,8 @@ for (const { name, doc } of bundles) {
     prose(where, "example", c.example);
     prose(where, "hook", c.hook);
     diagram(where, c.diagram);
+    dated(where, c);
+    if (c.when && Number.isInteger(c.when.from)) whenOf.set(c.id, c.when);
     if (c.example) counts.examples++;
     if (c.hook) counts.hooks++;
     if (c.diagram) counts.diagrams++;
@@ -273,6 +325,72 @@ for (const { name, doc } of bundles) {
   }
 }
 
+// ADR-0107 §1 and §3: the districts a bundle names, and what led to what.
+const lineageOut = new Map(); // from -> [to]
+const lineageSeen = new Set();
+for (const { name, doc } of bundles) {
+  if (doc.districts !== undefined && !Array.isArray(doc.districts)) problem(name, "districts must be a list");
+  for (const d of Array.isArray(doc.districts) ? doc.districts : []) {
+    const where = `${name} district ${d && d.prefix}`;
+    if (!d || !DISTRICT_PREFIX.test(d.prefix || "")) {
+      problem(where, "a district's prefix is the first two segments of an id, like math/number");
+      continue;
+    }
+    if (districtNames.has(d.prefix)) problem(where, `is also named in ${districtNames.get(d.prefix)}: a district is named once`);
+    districtNames.set(d.prefix, name);
+    if (typeof d.title !== "string" || d.title.trim() === "") problem(where, "needs a title");
+    else if (d.title.length > DISTRICT_TITLE) problem(where, `title is ${d.title.length} characters; at most ${DISTRICT_TITLE}`);
+    if (d.curious !== undefined && typeof d.curious !== "boolean") problem(where, "curious is true or false");
+    if (d.order !== undefined && !Number.isInteger(d.order)) problem(where, "order is a whole number");
+    if (![...concepts.keys()].some((id) => id.startsWith(d.prefix + "/"))) notes.push(`${where}: no concept lives here yet`);
+  }
+  if (doc.lineage !== undefined && !Array.isArray(doc.lineage)) problem(name, "lineage must be a list");
+  for (const l of Array.isArray(doc.lineage) ? doc.lineage : []) {
+    const where = `${name} lineage ${l && l.from} -> ${l && l.to}`;
+    counts.lineage++;
+    if (!l || !concepts.has(l.from)) problem(where, `${l && l.from} is declared nowhere`);
+    if (!l || !concepts.has(l.to)) problem(where, `${l && l.to} is declared nowhere`);
+    if (!l) continue;
+    if (l.from === l.to) problem(where, "leads to itself");
+    if (concepts.get(l.from) !== name && concepts.get(l.to) !== name) problem(where, "neither end lives in this bundle; write it where one of them does");
+    const key = `${l.from}\n${l.to}`;
+    if (lineageSeen.has(key)) problem(where, "is written twice");
+    lineageSeen.add(key);
+    if (typeof l.why !== "string" || l.why.trim() === "") problem(where, "needs a why: a link nobody can explain is a guess");
+    else {
+      prose(where, "why", l.why);
+      if (words(l.why) > WHY_WORDS) problem(where, `why is ${words(l.why)} words; one sentence, at most ${WHY_WORDS}`);
+    }
+    // An influence cannot run backwards in time: `from` may not begin after
+    // `to` has ended, when both are dated.
+    const a = whenOf.get(l.from);
+    const b = whenOf.get(l.to);
+    if (a && b && a.from > (Number.isInteger(b.to) ? b.to : b.from)) {
+      problem(where, `runs backwards in time: ${l.from} begins in ${a.from}, after ${l.to} ended`);
+    }
+    if (!lineageOut.has(l.from)) lineageOut.set(l.from, []);
+    lineageOut.get(l.from).push(l.to);
+  }
+}
+{
+  const state = new Map();
+  const stack = [];
+  const visit = (n) => {
+    if (state.get(n) === 1) {
+      problem("lineage", `loops: ${stack.slice(stack.indexOf(n)).concat(n).join(" -> ")}`);
+      return true;
+    }
+    if (state.get(n) === 2) return false;
+    state.set(n, 1);
+    stack.push(n);
+    for (const m of lineageOut.get(n) || []) if (visit(m)) return true;
+    stack.pop();
+    state.set(n, 2);
+    return false;
+  };
+  for (const n of lineageOut.keys()) if (visit(n)) break;
+}
+
 // `requires` must be a DAG across everything, because the app joins bundles.
 {
   const state = new Map();
@@ -319,6 +437,12 @@ if (focus) {
       return (b.doc.exams || []).find((e) => e.id === id).concepts.some((s) => s.concept === x.id);
     })).map((x) => x.id);
     if (unweighted.length) console.log(`  on no roadmap yet: ${unweighted.slice(0, 12).join(", ")}`);
+    // ADR-0107 §7: a work or an event that led to nothing and came from
+    // nothing is a date in a list, not a story.
+    const inLineage = new Set();
+    for (const b of bundles) for (const l of b.doc.lineage || []) if (l) inLineage.add(l.from), inLineage.add(l.to);
+    const unstoried = c.filter((x) => (x.facet === "work" || x.facet === "event") && !inLineage.has(x.id)).map((x) => x.id);
+    if (unstoried.length) console.log(`  a work or event with no lineage: ${unstoried.slice(0, 12).join(", ")}${unstoried.length > 12 ? ", …" : ""}`);
     const mine = rewires.filter((r) => r.name === focus);
     if (mine.length) {
       console.log(`  gives another bundle's concept a prerequisite - every path on it will download ${focus} too;`);
@@ -333,7 +457,9 @@ for (const p of problems.slice(0, 200)) console.log(`PROBLEM ${p}`);
 if (problems.length > 200) console.log(`... and ${problems.length - 200} more`);
 console.log(
   `${bundles.length} bundles, ${counts.concepts} concepts, ${counts.cards} cards, ${counts.exams} roadmaps, ` +
-    `${counts.examples} examples, ${counts.hooks} hooks, ${counts.diagrams} diagrams: ` +
+    `${counts.examples} examples, ${counts.hooks} hooks, ${counts.diagrams} diagrams` +
+    (counts.lineage ? `, ${counts.lineage} lineage` : "") +
+    ": " +
     (problems.length === 0 ? "no problems." : `${problems.length} problem(s).`),
 );
 process.exit(problems.length === 0 ? 0 : 1);
