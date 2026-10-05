@@ -4906,6 +4906,51 @@
       "from": "world/food/vitamins",
       "kind": "example_of",
       "to": "body/fuel/vitamins-minerals"
+    },
+    {
+      "from": "world/money/shares",
+      "kind": "example_of",
+      "to": "markets/instruments/shares"
+    },
+    {
+      "from": "world/payments/upi",
+      "kind": "example_of",
+      "to": "worldfin/payments/upi"
+    },
+    {
+      "from": "world/payments/upi",
+      "kind": "example_of",
+      "to": "ledger/basics/double-entry"
+    },
+    {
+      "from": "world/payments/card-payment",
+      "kind": "example_of",
+      "to": "worldfin/payments/card-networks"
+    },
+    {
+      "from": "world/payments/card-payment",
+      "kind": "example_of",
+      "to": "ledger/basics/double-entry"
+    },
+    {
+      "from": "world/payments/bank-ledger",
+      "kind": "example_of",
+      "to": "ledger/basics/double-entry"
+    },
+    {
+      "from": "world/payments/bank-ledger",
+      "kind": "example_of",
+      "to": "markets/banks/bank-runs"
+    },
+    {
+      "from": "world/payments/sending-abroad",
+      "kind": "example_of",
+      "to": "worldfin/payments/swift"
+    },
+    {
+      "from": "world/payments/crypto",
+      "kind": "example_of",
+      "to": "chain/bitcoin/transactions"
     }
   ],
   "cards": [

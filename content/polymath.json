@@ -6,7 +6,10 @@
       "math-everywhere",
       "patterns",
       "life-deep",
-      "cave"
+      "cave",
+      "ledger",
+      "money-at-scale",
+      "chain"
     ],
     "spine": [
       "math/number/unique-factorisation",
@@ -151,7 +154,70 @@
       "mind/influence/negotiation",
       "life/fitness/overload",
       "life/fitness/sleep",
-      "life/fitness/consistency"
+      "life/fitness/consistency",
+      "ledger/basics/accounting-equation",
+      "ledger/basics/double-entry",
+      "ledger/basics/debits-credits",
+      "ledger/basics/accruals",
+      "ledger/basics/depreciation",
+      "ledger/statements/balance-sheet",
+      "ledger/statements/profit-and-loss",
+      "ledger/statements/cash-flow",
+      "ledger/standards/revenue-recognition",
+      "ledger/cost/cost-behaviour",
+      "ledger/cost/marginal-costing",
+      "ledger/cost/break-even",
+      "ledger/fm/time-value",
+      "ledger/fm/npv-irr",
+      "ledger/fm/cost-of-capital",
+      "ledger/fm/working-capital",
+      "ledger/tax-direct/income-tax-basics",
+      "ledger/tax-indirect/supply",
+      "ledger/audit/what-audit-is",
+      "ledger/audit/materiality",
+      "ledger/audit/internal-control",
+      "ledger/law/contract",
+      "life/money/compound",
+      "upsc/fiscal/gst",
+      "upsc/fiscal/input-tax-credit",
+      "markets/instruments/shares",
+      "markets/instruments/bond-pricing",
+      "markets/valuation/dcf",
+      "markets/valuation/emh",
+      "markets/portfolio/diversification",
+      "markets/banks/maturity-transformation",
+      "markets/banks/bank-runs",
+      "worldfin/system/gold-standard",
+      "worldfin/system/bretton-woods",
+      "worldfin/crises/crash-1929",
+      "worldfin/crises/india-1991",
+      "worldfin/crises/gfc-2008",
+      "worldfin/payments/upi",
+      "life/money/invest",
+      "upsc/money-and-banking/money-supply",
+      "upsc/money-and-banking/capital-adequacy",
+      "upsc/money-and-banking/bond-yields",
+      "upsc/external-sector/bop",
+      "upsc/external-sector/exchange-rate",
+      "chain/primitives/hash-chains",
+      "chain/primitives/merkle-trees",
+      "chain/primitives/keys-addresses",
+      "chain/primitives/replicated-ledger",
+      "chain/consensus/double-spending",
+      "chain/consensus/byzantine-generals",
+      "chain/consensus/proof-of-work",
+      "chain/consensus/nakamoto-consensus",
+      "chain/consensus/proof-of-stake",
+      "chain/bitcoin/whitepaper",
+      "chain/bitcoin/utxo",
+      "chain/ethereum/ethereum",
+      "chain/ethereum/smart-contracts",
+      "chain/contracts/tokens",
+      "chain/scaling/trilemma",
+      "chain/scaling/rollups",
+      "chain/society/when-blockchain",
+      "upsc/scitech/blockchain",
+      "math/crypto/zero-knowledge"
     ],
     "doors": [
       "curious"
@@ -853,7 +919,7 @@
         },
         {
           "concept": "math/crypto/zero-knowledge",
-          "weight": "occasional"
+          "weight": "core"
         },
         {
           "concept": "math/crypto/secret-sharing",
@@ -2420,6 +2486,894 @@
           "weight": "occasional"
         },
         {
+          "concept": "ledger/basics/accounting-equation",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/basics/double-entry",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/basics/debits-credits",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/basics/journal-ledger",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/basics/accruals",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/basics/adjusting-entries",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/basics/depreciation",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/basics/inventory",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/basics/bank-reconciliation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/basics/capital-revenue",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/basics/accounting-concepts",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/statements/balance-sheet",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/statements/profit-and-loss",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/statements/cash-flow",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/statements/three-statements",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/statements/liquidity-ratios",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/statements/profitability-ratios",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/statements/leverage-ratios",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/statements/dupont",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/statements/annual-report",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/statements/earnings-quality",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/standards/ifrs-ind-as",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/standards/revenue-recognition",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/standards/leases",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/standards/financial-instruments",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/standards/consolidation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/standards/impairment",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/standards/fair-value",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/standards/provisions",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/standards/deferred-tax",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/company/share-capital",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/company/debentures",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/company/bonus-rights-buybacks",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/company/mergers",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/cost/cost-behaviour",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/cost/marginal-costing",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/cost/break-even",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/cost/standard-costing",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/cost/variances",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/cost/activity-based-costing",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/cost/budgeting",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/cost/relevant-costs",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/cost/target-costing",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/fm/time-value",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/fm/npv-irr",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/fm/cost-of-capital",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/fm/capital-structure",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/fm/leverage",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/fm/working-capital",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/fm/dividend-policy",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/fm/sources-of-finance",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/fm/payback",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/tax-direct/income-tax-basics",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/tax-direct/residence",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/tax-direct/heads-of-income",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/tax-direct/capital-gains",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/tax-direct/deductions-regimes",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/tax-direct/tds",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/tax-direct/corporate-tax",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/tax-direct/dtaa",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/tax-direct/transfer-pricing",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/tax-direct/beps",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/tax-indirect/supply",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/tax-indirect/place-of-supply",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/tax-indirect/reverse-charge",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/tax-indirect/registration-returns",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/tax-indirect/e-invoicing",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/tax-indirect/customs",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/audit/what-audit-is",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/audit/materiality",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/audit/audit-risk",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/audit/internal-control",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/audit/evidence",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/audit/sampling",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/audit/audit-opinion",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/audit/fraud",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/audit/independence",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/law/contract",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/law/companies-act",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/law/llp",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/law/negotiable-instruments",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/law/securities-regulation",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/law/corporate-governance",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/strategy/five-forces",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/strategy/value-chain",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/strategy/bcg-matrix",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/strategy/swot",
+          "weight": "rare"
+        },
+        {
+          "concept": "ledger/strategy/moats",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/money/compound",
+          "weight": "core"
+        },
+        {
+          "concept": "life/money/debt",
+          "weight": "rare"
+        },
+        {
+          "concept": "life/econ/marginal",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/edges/money-arithmetic",
+          "weight": "rare"
+        },
+        {
+          "concept": "upsc/fiscal/gst",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/fiscal/input-tax-credit",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/fiscal/direct-indirect-taxes",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/money-and-banking/ibc",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/money-and-banking/npa",
+          "weight": "rare"
+        },
+        {
+          "concept": "upsc/bodies/cag",
+          "weight": "rare"
+        },
+        {
+          "concept": "roles/analyst/spreadsheet-models",
+          "weight": "rare"
+        },
+        {
+          "concept": "tech/gtm/unit-economics",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/stats/sampling",
+          "weight": "rare"
+        },
+        {
+          "concept": "markets/instruments/shares",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/instruments/bond-pricing",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/instruments/funds",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/instruments/derivatives",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/instruments/options",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/instruments/ipo",
+          "weight": "rare"
+        },
+        {
+          "concept": "markets/valuation/dcf",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/valuation/multiples",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/valuation/enterprise-value",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/valuation/capm",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/valuation/emh",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/valuation/bubbles",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/valuation/behavioural-finance",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/portfolio/diversification",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/portfolio/modern-portfolio-theory",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/portfolio/asset-allocation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/portfolio/kelly",
+          "weight": "rare"
+        },
+        {
+          "concept": "markets/portfolio/hedging",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/portfolio/risk-measures",
+          "weight": "rare"
+        },
+        {
+          "concept": "markets/banks/maturity-transformation",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/banks/bank-runs",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/banks/deposit-insurance",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/banks/lender-of-last-resort",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/banks/shadow-banking",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/system/gold-standard",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/system/bretton-woods",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/system/nixon-shock",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/system/dollar-dominance",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/system/impossible-trinity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/system/exchange-regimes",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/system/imf",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/system/world-bank",
+          "weight": "rare"
+        },
+        {
+          "concept": "worldfin/system/fx-reserves",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/system/sovereign-debt",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/crises/south-sea-bubble",
+          "weight": "rare"
+        },
+        {
+          "concept": "worldfin/crises/crash-1929",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/crises/india-1991",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/crises/asian-1997",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/crises/gfc-2008",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/crises/eurozone",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/payments/upi",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/payments/card-networks",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/payments/swift",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/payments/cbdc",
+          "weight": "rare"
+        },
+        {
+          "concept": "worldfin/payments/stablecoins",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/payments/rtgs-neft",
+          "weight": "rare"
+        },
+        {
+          "concept": "life/money/invest",
+          "weight": "core"
+        },
+        {
+          "concept": "life/money/risk",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/econ/supply-demand",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/econ/inflation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/money-and-banking/money-supply",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/rbi",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/money-and-banking/monetary-tools",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/money-and-banking/repo",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/money-and-banking/capital-adequacy",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/bond-yields",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/money-capital-markets",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/external-sector/bop",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/external-sector/exchange-rate",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/external-sector/fdi-fpi",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/growth-and-planning/reforms-1991",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/ir/wto",
+          "weight": "rare"
+        },
+        {
+          "concept": "upsc/scitech/blockchain",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/primitives/hash-chains",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/primitives/merkle-trees",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/primitives/keys-addresses",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/primitives/wallets",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/primitives/replicated-ledger",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/double-spending",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/byzantine-generals",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/pbft",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/consensus/proof-of-work",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/nakamoto-consensus",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/proof-of-stake",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/finality",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/consensus/majority-attack",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/bitcoin/whitepaper",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/bitcoin/utxo",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/bitcoin/transactions",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/bitcoin/mining",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/bitcoin/halving",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/bitcoin/script",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/bitcoin/lightning",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/bitcoin/energy",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/ethereum/ethereum",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/ethereum/accounts-state",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/ethereum/evm",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/ethereum/gas",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/ethereum/smart-contracts",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/ethereum/solidity",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/ethereum/the-merge",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/ethereum/mev",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/contracts/tokens",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/contracts/nfts",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/contracts/amm",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/contracts/defi-lending",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/contracts/oracles",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/contracts/flash-loans",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/contracts/daos",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/scaling/trilemma",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/scaling/rollups",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/scaling/optimistic-rollups",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/scaling/zk-rollups",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/scaling/data-availability",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/scaling/bridges",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/security/reentrancy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/security/oracle-manipulation",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/security/audits",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/security/key-management",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/security/scams",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/zk/snarks",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/zk/starks",
+          "weight": "rare"
+        },
+        {
+          "concept": "chain/zk/applications",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/society/regulation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/society/when-blockchain",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/society/booms-busts",
+          "weight": "rare"
+        },
+        {
+          "concept": "tech/hld/consistency",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/hld/replication",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/sec/threat",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/sec/secrets",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/payments/crypto",
+          "weight": "rare"
+        },
+        {
           "concept": "world/light/waves",
           "weight": "rare"
         },
@@ -3057,10 +4011,6 @@
         },
         {
           "concept": "world/payments/cash",
-          "weight": "rare"
-        },
-        {
-          "concept": "world/payments/crypto",
           "weight": "rare"
         },
         {

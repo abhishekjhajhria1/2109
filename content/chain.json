@@ -1,0 +1,2276 @@
+{
+  "format": 1,
+  "about": "The Chain: blockchain engineering from first principles - hash chains and Merkle trees, the consensus problem and its solutions, Bitcoin, Ethereum and smart contracts, decentralised finance, scaling with rollups, the security failures that taught the field, zero-knowledge proofs, and an honest look at where blockchains help and where they do not. It stands on the cryptography and distributed systems already in the library. Never investment advice. Every word is written for this app.",
+  "districts": [
+    {
+      "prefix": "chain/primitives",
+      "title": "Building blocks",
+      "order": 1
+    },
+    {
+      "prefix": "chain/consensus",
+      "title": "Consensus",
+      "order": 2
+    },
+    {
+      "prefix": "chain/bitcoin",
+      "title": "Bitcoin",
+      "order": 3
+    },
+    {
+      "prefix": "chain/ethereum",
+      "title": "Ethereum",
+      "order": 4
+    },
+    {
+      "prefix": "chain/contracts",
+      "title": "Contracts and DeFi",
+      "order": 5
+    },
+    {
+      "prefix": "chain/scaling",
+      "title": "Scaling",
+      "order": 6
+    },
+    {
+      "prefix": "chain/security",
+      "title": "Security",
+      "order": 7
+    },
+    {
+      "prefix": "chain/zk",
+      "title": "Zero knowledge",
+      "order": 8
+    },
+    {
+      "prefix": "chain/society",
+      "title": "Chains and society",
+      "order": 9
+    }
+  ],
+  "concepts": [
+    {
+      "id": "chain/primitives/hash-chains",
+      "title": "Hash chains",
+      "aliases": [
+        "hash pointers",
+        "tamper-evident log",
+        "chain of blocks"
+      ],
+      "explanation": "A hash chain links records by including in each one the cryptographic hash of the one before. Change any old record and its hash changes, which breaks the link stored in the next record, and the next, all the way to the latest. So the whole history can be checked by recomputing hashes, and nobody can quietly rewrite the past without redoing every later link.\n\nA blockchain is a hash chain of blocks, each holding many transactions. Stuart Haber and Scott Stornetta proposed chaining hashes to timestamp documents in 1991, and Bitcoin's white paper cited their work. Git's commit history uses the same structure, which is why a commit id fixes the entire history behind it.",
+      "example": "A school's attendance register where each day's page begins by copying a fingerprint of the previous page would expose any attempt to change an old entry: the fingerprint written on the next page would no longer match. To hide one change you would need to rewrite every page after it, in order.",
+      "hook": "Each record carries the hash of the last: change the past and every later link breaks.",
+      "when": {
+        "from": 1991
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/primitives/merkle-trees",
+      "title": "Merkle trees",
+      "aliases": [
+        "hash trees",
+        "Merkle root",
+        "Merkle proofs"
+      ],
+      "explanation": "A Merkle tree hashes data in pairs, then hashes the pairs of hashes, and so on up to a single root hash. Ralph Merkle patented the idea in 1979. Changing any piece of data changes the root, so one short hash vouches for an enormous set.\n\nThe key trick is the inclusion proof: to show one transaction is in a block of thousands, you need only the handful of hashes along its path to the root, about log₂ n of them. That lets light clients, such as phone wallets, verify payments without downloading whole blocks. File-sharing systems and databases use Merkle trees to find differences between copies quickly.",
+      "example": "To prove one name is on a list of a million, you could hand over the whole list. With a Merkle tree you hand over about twenty hashes: enough for the checker to recompute the path from that name up to the published root. If the root matches, the name was on the list.",
+      "hook": "Hash in pairs up to one root; prove membership with about log n hashes.",
+      "when": {
+        "from": 1979
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/primitives/keys-addresses",
+      "title": "Keys and addresses",
+      "aliases": [
+        "public and private keys",
+        "blockchain address",
+        "digital ownership"
+      ],
+      "explanation": "On a blockchain, ownership is control of a private key. Its matching public key, usually hashed into a shorter address, is where others send funds. To spend, you sign a transaction with the private key, and anyone can check the signature against the public key without learning the private key.\n\nThere is no account holder's name, password reset or bank to call: whoever holds the key controls the funds, and a lost key means funds locked for ever. Addresses are pseudonymous, not anonymous; every transaction is public, and analysts can often link addresses to people through exchanges and spending patterns.",
+      "example": "Sharing your blockchain address is like sharing a locker number into which anyone can drop money through a slot. Only the person with the key can open the locker and take money out. Hand the key to someone else, or lose it, and the locker number is still valid, but the money is no longer yours to use.",
+      "hook": "The address receives; the private key spends; lose the key and the funds are gone.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/primitives/wallets",
+      "title": "Wallets and seed phrases",
+      "aliases": [
+        "HD wallets",
+        "seed phrase",
+        "custodial and non-custodial wallets"
+      ],
+      "explanation": "A wallet is software or hardware that manages keys and signs transactions; the coins themselves live on the blockchain. Modern wallets derive all their keys from one secret seed, usually written as twelve or twenty-four words, so backing up those words backs up every key, a design standardised for Bitcoin in 2012 and 2013.\n\nA custodial wallet, such as an exchange account, holds keys for you, which is convenient but means trusting the custodian; exchanges have failed and been hacked. A non-custodial wallet puts the keys and the responsibility on you. Hardware wallets keep keys on a separate device that signs without exposing them to a possibly infected computer.",
+      "example": "A user writes her 24-word seed phrase on paper and keeps it in a safe. Her phone is stolen; on a new phone she types the words and every address and balance reappears. Had she screenshotted the words to cloud storage, anyone who got into her account could have done the same.",
+      "hook": "Twelve or twenty-four words are the whole wallet: whoever has them has everything.",
+      "when": {
+        "from": 2012,
+        "to": 2013
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "chain/primitives/replicated-ledger",
+      "title": "Replicated ledgers",
+      "aliases": [
+        "distributed ledger",
+        "decentralisation",
+        "trustless systems"
+      ],
+      "explanation": "A blockchain keeps a ledger copied across many independent computers, nodes, with rules that let them agree on its contents without trusting a central operator. Each node checks every new transaction and block against the rules itself, so no single party can change the record or block valid transactions.\n\nThat independence is costly: every node redoes the work, so a replicated ledger is far slower and more expensive than a database run by one trusted organisation. It is worth paying only where parties who do not trust each other, or any single operator, need a shared record, which is the test for whether a blockchain is the right tool.",
+      "example": "If all your village's land records sit in one office's computer, whoever controls that office could alter them. If a hundred households each keep a copy and accept a change only when it follows agreed rules, altering a record means convincing most of them. That protection costs a hundred copies and a lot of checking.",
+      "hook": "Everyone keeps a copy and checks every change: no single owner, and a high price for it.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/consensus/double-spending",
+      "title": "The double-spending problem",
+      "aliases": [
+        "double spend",
+        "digital cash problem",
+        "copying money"
+      ],
+      "explanation": "Digital information can be copied perfectly, so digital cash faces a basic problem: what stops someone spending the same coin twice, sending it to two different people? Traditionally a trusted intermediary, a bank, keeps the ledger and refuses the second payment.\n\nWithout a central authority, the network must agree on which of two conflicting transactions came first, even when messages arrive in different orders at different nodes and some participants are dishonest. Solving this without a trusted party was the long-standing obstacle to decentralised digital cash, and Bitcoin's combination of proof of work and the longest chain rule was its first practical solution.",
+      "example": "A file can be emailed to two people at once and both have a perfect copy. If a digital rupee were just a file, you could pay the same rupee to two shops. A bank prevents this by keeping one ledger; a blockchain must prevent it by getting thousands of strangers to agree which payment counts.",
+      "hook": "Digital things copy perfectly, so who decides which spend of a coin counts?",
+      "facet": "problem"
+    },
+    {
+      "id": "chain/consensus/byzantine-generals",
+      "title": "The Byzantine generals problem",
+      "aliases": [
+        "Byzantine fault tolerance",
+        "BFT",
+        "malicious faults"
+      ],
+      "explanation": "Leslie Lamport, Robert Shostak and Marshall Pease described in 1982 how generals besieging a city must agree to attack or retreat by messenger, when some generals are traitors who send conflicting messages. They proved that agreement is possible only if fewer than a third of participants are traitors: with n participants, at most (n − 1) ÷ 3 can be faulty.\n\nByzantine faults are the worst kind, where components lie or behave arbitrarily, not just crash. Aircraft control systems and blockchains must tolerate them. Classical solutions assume a known set of participants; open blockchains face the harder problem that anyone can join with as many identities as they like.",
+      "example": "Four friends must agree whether to meet at the cinema or a café, messaging in pairs, and one is mischievous, telling each friend something different. With four, the three honest ones can still reach agreement by cross-checking what they heard. With three and one liar, they cannot be sure who is lying.",
+      "hook": "Agreement with liars works only if fewer than a third are lying.",
+      "when": {
+        "from": 1982
+      },
+      "sources": [
+        {
+          "title": "The Byzantine Generals Problem",
+          "by": "Leslie Lamport, Robert Shostak and Marshall Pease",
+          "year": 1982,
+          "kind": "paper"
+        }
+      ],
+      "facet": "theorem"
+    },
+    {
+      "id": "chain/consensus/pbft",
+      "title": "Practical Byzantine fault tolerance",
+      "aliases": [
+        "PBFT",
+        "BFT consensus",
+        "Castro and Liskov"
+      ],
+      "explanation": "Miguel Castro and Barbara Liskov's 1999 algorithm made Byzantine agreement fast enough for real systems. A leader proposes an ordering of requests, and replicas exchange rounds of signed messages until two-thirds of them confirm; with 3f + 1 replicas it tolerates f malicious ones. If the leader misbehaves, replicas vote to change leaders.\n\nIts messages grow with the square of the number of replicas, so it suits tens of nodes, not thousands. Many permissioned blockchains and proof-of-stake chains use descendants of it, such as Tendermint, which offer immediate finality: once a block is agreed, it is final, unlike the probabilistic finality of proof of work.",
+      "example": "A consortium of ten banks runs a shared ledger for trade finance. Each bank runs one node, so the system tolerates up to three malicious or broken nodes. When seven agree on the next block, it is final at once, which suits banks that cannot accept a payment being reversed minutes later.",
+      "hook": "Leader proposes, two-thirds confirm in rounds: fast and final, but only for a few dozen nodes.",
+      "when": {
+        "from": 1999
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/consensus/proof-of-work",
+      "title": "Proof of work",
+      "aliases": [
+        "hash puzzles",
+        "Hashcash",
+        "computational puzzles"
+      ],
+      "explanation": "Proof of work asks participants to find a value whose hash, combined with the data, falls below a target, which can only be done by trying enormous numbers of guesses, though anyone can check the answer instantly. Adam Back's Hashcash of 1997 proposed it to make spam costly; Bitcoin used it to decide who may add the next block.\n\nIn Bitcoin, the right to propose blocks is won by spending real computation, so creating many fake identities gives no advantage; what counts is hashing power. Its security rests on the cost of out-computing the honest majority, and its price is very large electricity use.",
+      "example": "Finding a word whose fingerprint starts with twenty zeros is like trying keys in a lock that opens at random: you might try millions before one works, while checking that a given key works takes one turn. Miners do this trillions of times a second, and whoever succeeds first gets to add the next block.",
+      "hook": "Hard to find, easy to check: computation as the ticket to write the next block.",
+      "when": {
+        "from": 1997
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/consensus/nakamoto-consensus",
+      "title": "Nakamoto consensus",
+      "aliases": [
+        "longest chain rule",
+        "heaviest chain",
+        "probabilistic consensus"
+      ],
+      "explanation": "Bitcoin's consensus, named after its pseudonymous creator, combines proof of work with a simple rule: honest nodes extend the chain with the most accumulated work. Miners compete to find the next block; occasionally two are found at once and the chain briefly forks, but as soon as one branch grows longer, everyone switches to it.\n\nAn attacker who wants to rewrite history must outpace the whole honest network's computation, which becomes exponentially unlikely as more blocks are added on top. The result works with anyone free to join or leave, which classical Byzantine protocols could not, at the price of slow, probabilistic finality.",
+      "example": "Two miners in different countries find a valid block within the same second, and the network briefly splits. Ten minutes later, the next block is found on top of one of them; nodes following the other branch switch over, and the abandoned block's transactions return to the waiting pool to be included later.",
+      "hook": "Follow the chain with the most work; rewriting it means out-computing everyone honest.",
+      "when": {
+        "from": 2008
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/consensus/proof-of-stake",
+      "title": "Proof of stake",
+      "aliases": [
+        "staking",
+        "validators",
+        "slashing"
+      ],
+      "explanation": "In proof of stake, the right to propose and confirm blocks goes to validators who lock up, or stake, the chain's own coins, chosen in proportion to their stake. Validators who break the rules, for example by signing two conflicting blocks, can have their stake destroyed, slashing, so misbehaviour is expensive without burning electricity.\n\nIt uses a tiny fraction of proof of work's energy and can offer faster finality, but raises its own questions: whether wealth concentrates control, how a new node knows which history is real, and how to keep validators decentralised when large exchanges stake on behalf of many users. Ethereum switched to proof of stake in 2022.",
+      "example": "A validator stakes 32 coins to join the network and earns rewards for honest work. If her software signs two different blocks for the same slot, the network slashes part of her stake. The deposit makes cheating cost real money, the way a security deposit makes a tenant careful with a flat.",
+      "hook": "Lock coins as a deposit for the right to validate; cheat and lose the deposit.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/consensus/finality",
+      "title": "Finality",
+      "aliases": [
+        "confirmations",
+        "probabilistic finality",
+        "deterministic finality"
+      ],
+      "explanation": "Finality is the point after which a transaction cannot be reversed. Under proof of work it is probabilistic: each new block on top makes reversal exponentially less likely, so people wait for several confirmations, traditionally six for large Bitcoin payments, about an hour. Byzantine fault tolerant and many proof-of-stake chains offer deterministic finality, final once agreed.\n\nFinality matters for exchanges, merchants and bridges between chains, since accepting a transaction that is later reversed loses money. Traditional payment systems have finality too: an RTGS transfer is final, while a card payment can be disputed for weeks.",
+      "example": "An exchange receiving a large Bitcoin deposit credits the customer only after six blocks, about an hour, because a deposit in a block that gets orphaned could vanish. On a chain with deterministic finality, the exchange can credit as soon as the block is finalised, often within minutes.",
+      "hook": "When can't it be undone? Wait for confirmations, or for a supermajority to finalise.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/consensus/majority-attack",
+      "title": "The 51% attack",
+      "aliases": [
+        "majority attack",
+        "chain reorganisation",
+        "selfish mining"
+      ],
+      "explanation": "Whoever controls most of a proof-of-work network's computation can build a private chain faster than everyone else and release it to replace recent history, reversing their own payments to double-spend. They cannot steal coins they never had or forge signatures, but they can censor or undo transactions.\n\nOn large networks, gathering a majority of computation costs enormous sums, and success would likely crash the coin's value. Smaller chains have suffered such attacks with rented computing power. Proof of stake has an equivalent: an attacker needs a large share of the stake, which slashing and social coordination can punish.",
+      "example": "An attacker sends coins to an exchange, trades them for another currency and withdraws it, while secretly mining a longer chain in which those coins were never sent. When he releases the longer chain, the deposit disappears from history, but he has already left with the other currency. Smaller coins have been robbed exactly this way.",
+      "hook": "Most of the hash power can rewrite recent history: undo your own payments, not steal others'.",
+      "facet": "problem"
+    },
+    {
+      "id": "chain/bitcoin/whitepaper",
+      "title": "The Bitcoin white paper",
+      "aliases": [
+        "Satoshi Nakamoto",
+        "Bitcoin: A Peer-to-Peer Electronic Cash System",
+        "genesis block"
+      ],
+      "explanation": "On 31 October 2008, in the middle of the financial crisis, someone using the name Satoshi Nakamoto posted a nine-page paper describing a peer-to-peer electronic cash system that needed no trusted third party. It combined existing ideas, hash chains, proof of work, digital signatures and a peer-to-peer network, into the first workable solution to decentralised double spending.\n\nThe network started on 3 January 2009 with a genesis block that embedded a newspaper headline about a bank bailout. Nakamoto's identity remains unknown, and they stopped communicating publicly in 2010 and 2011. Whatever one thinks of cryptocurrency markets, the design opened a new field of distributed systems research.",
+      "example": "The first block of Bitcoin carries the text of a headline from The Times of London on 3 January 2009 about the British government considering a second bank bailout. It works as a timestamp, proving the block was made no earlier than that day, and as a statement about why its creator built it.",
+      "hook": "Nine pages in 2008 combined old ideas into cash with no bank in the middle.",
+      "when": {
+        "from": 2008,
+        "to": 2009
+      },
+      "sources": [
+        {
+          "title": "Bitcoin: A Peer-to-Peer Electronic Cash System",
+          "by": "Satoshi Nakamoto",
+          "year": 2008,
+          "kind": "paper"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "chain/bitcoin/utxo",
+      "title": "UTXOs",
+      "aliases": [
+        "unspent transaction outputs",
+        "UTXO model",
+        "coins as outputs"
+      ],
+      "explanation": "Bitcoin does not keep account balances. Instead it tracks unspent transaction outputs: each transaction consumes earlier outputs as inputs and creates new outputs locked to recipients' addresses. Your balance is simply the sum of the unspent outputs your keys can unlock.\n\nOutputs must be spent whole, so paying less than an output's value creates a change output back to yourself, like paying with a big note and getting change. The model makes transactions easy to verify in parallel and avoids some kinds of bugs, while account-based systems like Ethereum are simpler for complex programs. Reusing addresses for change also harms privacy.",
+      "example": "You hold one output worth 0.5 bitcoin and want to pay someone 0.2. Your transaction spends the whole 0.5 as its input and creates two outputs: 0.2 to the recipient and about 0.3 back to a new address of yours, minus a small fee left for the miner. The old 0.5 output is now spent for ever.",
+      "hook": "No balances, only unspent outputs: spend them whole and send yourself the change.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/bitcoin/transactions",
+      "title": "How a Bitcoin transaction works",
+      "aliases": [
+        "mempool",
+        "transaction fees",
+        "confirmations"
+      ],
+      "explanation": "A wallet builds a transaction listing which outputs it spends and who receives what, signs it with the private keys for those outputs, and broadcasts it to nodes, which check the signatures and that the outputs are unspent. Valid transactions wait in a pool, the mempool.\n\nMiners choose which transactions to include in the next block, mostly by fee per byte, since block space is limited. Once included, the transaction has one confirmation, and each later block adds another. When demand is high, fees rise and cheap transactions wait; this fee market is how the network rations its limited space.",
+      "example": "During a price surge, thousands of people rush to move bitcoin to exchanges. Blocks fill up, and a user who attached a low fee watches her transaction sit unconfirmed for hours while higher-fee ones jump ahead. Raising her fee, if her wallet allows it, gets it into the next block.",
+      "hook": "Sign, broadcast, wait in the pool; miners pick by fee, and blocks add confirmations.",
+      "facet": "practice"
+    },
+    {
+      "id": "chain/bitcoin/mining",
+      "title": "Mining and difficulty",
+      "aliases": [
+        "bitcoin mining",
+        "difficulty adjustment",
+        "block reward"
+      ],
+      "explanation": "Miners compete to find a block whose hash falls below a target, and the winner earns newly created bitcoin plus the fees of its transactions. Every 2,016 blocks, roughly two weeks, the network adjusts the target so that blocks keep arriving about every ten minutes, whatever the total computing power.\n\nSo adding more machines does not produce bitcoin faster; it only raises the difficulty. Mining has moved to specialised chips and large operations seeking the cheapest electricity, and miners often join pools to smooth their earnings. The steady block time is what makes the issuance schedule predictable.",
+      "example": "When a country bans mining and a large share of machines switch off, blocks briefly arrive more slowly than every ten minutes. At the next adjustment the target loosens, blocks speed back up, and the remaining miners each earn a larger share. Two weeks later it is as if nothing happened to the rhythm.",
+      "hook": "Every 2,016 blocks the difficulty resets so blocks keep coming every ten minutes.",
+      "facet": "practice"
+    },
+    {
+      "id": "chain/bitcoin/halving",
+      "title": "The halving",
+      "aliases": [
+        "bitcoin halving",
+        "21 million cap",
+        "issuance schedule"
+      ],
+      "explanation": "The number of new bitcoin created per block halves every 210,000 blocks, about every four years. It started at 50 bitcoin per block in 2009; after the halving in April 2024 it was 3.125. The halvings add up to a hard cap of just under 21 million bitcoin, the last fractions to be mined around 2140.\n\nThe fixed, predictable supply is central to how supporters see bitcoin, as digital scarcity. As the block reward shrinks, miners must rely increasingly on transaction fees, and whether fees will be enough to pay for the network's security in the long run is an open question.",
+      "example": "A miner earning 6.25 bitcoin per block found wakes up after the April 2024 halving to earn 3.125 for the same work. Unless the price of bitcoin or transaction fees rise enough, his oldest, least efficient machines stop paying for their electricity and are switched off.",
+      "hook": "Halve the reward every four years: about 21 million, ever.",
+      "when": {
+        "from": 2009,
+        "to": 2024
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/bitcoin/script",
+      "title": "Bitcoin Script",
+      "aliases": [
+        "multisig",
+        "timelocks",
+        "locking scripts"
+      ],
+      "explanation": "Each Bitcoin output is locked by a small program in a deliberately limited stack-based language called Script, and spending it means supplying data that makes the program succeed, usually a valid signature. Script has no loops, which keeps verification predictable and safe.\n\nWithin those limits it supports useful conditions: multisignature outputs that need, say, two of three keys; timelocks that cannot be spent before a date or block height; and hash locks that unlock with a secret. These building blocks enable joint custody, escrow and payment channels such as Lightning.",
+      "example": "A family business locks its bitcoin savings so that any two of three partners' keys must sign to spend. If one partner's phone is stolen, the thief cannot move the funds alone, and if one partner loses their key, the other two can still move the savings to a new arrangement.",
+      "hook": "Each coin is locked by a tiny program: two of three keys, not before a date, or a secret.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/bitcoin/lightning",
+      "title": "The Lightning Network",
+      "aliases": [
+        "payment channels",
+        "layer two",
+        "off-chain payments"
+      ],
+      "explanation": "The Lightning Network lets two parties open a payment channel by locking funds in a shared output on the blockchain, then pay each other many times by exchanging signed updates privately, settling only the final balance on chain. Payments can route across chains of channels to people you have no direct channel with.\n\nThis allows fast, cheap and frequent payments without each one needing a block. It was described in 2015 and launched in 2018. Its challenges include keeping enough funds available along routes, staying online to guard against cheating, and usability, which is why many users rely on custodial Lightning wallets.",
+      "example": "A café and a regular customer open a channel with a small deposit. Each morning's coffee is paid by updating the channel's balance in an instant, no block needed. At the end of the month they close the channel and only one transaction, the final balance, is recorded on the blockchain.",
+      "hook": "Lock funds once, trade signed updates privately, settle the final balance on chain.",
+      "when": {
+        "from": 2015,
+        "to": 2018
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/bitcoin/energy",
+      "title": "Bitcoin's energy use",
+      "aliases": [
+        "mining electricity",
+        "environmental cost of bitcoin",
+        "energy debate"
+      ],
+      "explanation": "Because proof of work's security comes from spending computation, Bitcoin mining uses large amounts of electricity, by common estimates comparable to the annual consumption of a mid-sized country, though measurements vary widely. The energy use rises with the coin's price, since higher rewards justify more machines.\n\nDefenders argue that miners seek the cheapest power, often surplus or renewable, and that the energy buys security for a global monetary network. Critics answer that the same function could be achieved by proof of stake at a tiny fraction of the cost, as Ethereum showed in 2022. The debate shapes regulation and the choices of new chains.",
+      "example": "A mining company sets up next to a hydroelectric plant in a remote region where power would otherwise go unsold. Supporters point to it as using wasted energy; critics note that elsewhere miners run on coal, and that every rise in price draws more machines and more electricity into the race.",
+      "hook": "Security bought with electricity: the more the coin is worth, the more power is burned.",
+      "facet": "problem"
+    },
+    {
+      "id": "chain/ethereum/ethereum",
+      "title": "Ethereum",
+      "aliases": [
+        "Vitalik Buterin",
+        "programmable blockchain",
+        "ether"
+      ],
+      "explanation": "Ethereum is a blockchain designed to run general-purpose programs, smart contracts, not only to transfer a currency. Vitalik Buterin described it in a 2013 white paper, and the network launched in July 2015. Its currency, ether, pays for computation and secures the network.\n\nWhere Bitcoin deliberately limits what scripts can do, Ethereum offers a Turing-complete virtual machine, so developers can build tokens, exchanges, lending markets and organisations as code on a shared, public computer. That flexibility made it the main platform for decentralised applications, and also widened the room for costly bugs.",
+      "example": "A developer in Bengaluru writes a program that holds funds and releases them to freelancers when a client approves the work, and deploys it to Ethereum. Anyone in the world can now use that program, and nobody, not even the developer, can secretly change its rules once it is live.",
+      "hook": "Bitcoin is a ledger of coins; Ethereum is a ledger of programs.",
+      "when": {
+        "from": 2013,
+        "to": 2015
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/ethereum/accounts-state",
+      "title": "Accounts and state",
+      "aliases": [
+        "account model",
+        "world state",
+        "nonce"
+      ],
+      "explanation": "Ethereum keeps accounts with balances, unlike Bitcoin's unspent outputs. Externally owned accounts are controlled by private keys; contract accounts are controlled by their code and hold storage. The whole set of accounts and their data is the world state, and each block moves the state forward by applying transactions in order.\n\nEach account has a nonce, a counter of how many transactions it has sent, which prevents the same signed transaction from being replayed. The account model makes contracts simpler to write and reason about, but it means transactions touching the same account must be ordered, which complicates parallel execution.",
+      "example": "A wallet shows a balance of 2 ether, a single number in the account's entry in Ethereum's state, not a collection of separate outputs. When the owner sends 0.5 ether, the network subtracts 0.5 plus the fee from that number, adds 0.5 to the recipient's, and increases the sender's nonce by one.",
+      "hook": "Balances in accounts, a nonce against replays, and a world state each block updates.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/ethereum/evm",
+      "title": "The Ethereum Virtual Machine",
+      "aliases": [
+        "EVM",
+        "deterministic execution",
+        "bytecode"
+      ],
+      "explanation": "The Ethereum Virtual Machine is the computer that every Ethereum node runs, executing contract bytecode step by step. Every node must reach exactly the same result from the same transactions, so the EVM is fully deterministic: no randomness, no clock beyond the block's own data, no access to the outside world.\n\nThe EVM became a standard: many other chains run compatible machines so the same contracts and tools work across them. Because every node repeats every computation, EVM execution is extremely expensive per operation compared with an ordinary computer, which is why computation is metered with gas.",
+      "example": "When you swap tokens on a decentralised exchange, thousands of nodes worldwide each run the same exchange contract on your transaction and must all get the same answer to the last digit. If any instruction could give different results on different machines, the network would split; determinism is what keeps it one.",
+      "hook": "One deterministic computer replicated across thousands of nodes, every step metered.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/ethereum/gas",
+      "title": "Gas and fees",
+      "aliases": [
+        "gas fees",
+        "EIP-1559",
+        "base fee"
+      ],
+      "explanation": "Every EVM operation costs a fixed amount of gas, and a transaction sets a gas limit and pays for the gas it uses. Gas prevents infinite loops from freezing the network and makes users pay for the resources they consume. If a transaction runs out of gas, its effects are undone but the fee is still paid.\n\nSince the London upgrade of August 2021, known as EIP-1559, each block has a base fee that rises when blocks are full and falls when they are empty; the base fee is burned, and users add a tip for validators. Fees spike when demand surges, which pushed much activity onto cheaper layer-two rollups.",
+      "example": "A simple ether transfer needs 21,000 gas; a complex trade through several contracts may need hundreds of thousands. During a popular token launch, the base fee multiplies as everyone competes for block space, so a transfer that cost a few rupees yesterday costs hundreds today.",
+      "hook": "Every operation has a price in gas: it stops infinite loops and rations block space.",
+      "when": {
+        "from": 2021
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "chain/ethereum/smart-contracts",
+      "title": "Smart contracts",
+      "aliases": [
+        "self-executing contracts",
+        "Nick Szabo",
+        "immutable code"
+      ],
+      "explanation": "A smart contract is a program stored on a blockchain that holds assets and enforces rules automatically: if the conditions written in the code are met, it acts. Nick Szabo described the idea in 1994, using the vending machine as an example of a contract built into a machine.\n\nOn Ethereum, contracts run exactly as written and usually cannot be changed after deployment, so users need not trust any operator, but bugs are permanent too and can lock or lose funds. Code also cannot see the real world by itself, so contracts that depend on outside facts must rely on oracles, and they are only as fair as their code.",
+      "example": "A vending machine is a simple smart contract: insert the right coins, choose an item, and it delivers without a shopkeeper's judgement. An Ethereum contract that releases a deposit back to a tenant automatically on a set date works the same way, as long as nobody needs to decide whether the flat was left clean.",
+      "hook": "Code that holds money and acts on its rules automatically: no trust needed, no undo for bugs.",
+      "when": {
+        "from": 1994
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/ethereum/solidity",
+      "title": "Solidity",
+      "aliases": [
+        "smart contract language",
+        "Vyper",
+        "contract programming"
+      ],
+      "explanation": "Solidity is the most widely used language for writing Ethereum smart contracts, with a syntax resembling JavaScript and C++. Programs compile to EVM bytecode. Developers define state variables, functions callable by users or other contracts, events for logging, and access controls.\n\nWriting contracts is unlike most programming: every operation costs gas, code is public and permanent, attackers are rewarded directly for finding bugs, and contracts interact with other untrusted contracts. That makes careful patterns, tests, audits and established libraries, rather than clever code, the norm. Alternatives include Vyper, designed to be simpler and safer.",
+      "example": "A team writing a token contract imports a widely audited open-source library for the token logic rather than writing their own, adds their own rules on top, and runs thousands of automated tests and an external audit before launch. In smart contracts, reinventing the wheel is a security risk, not a sign of skill.",
+      "hook": "JavaScript-looking code where every bug can cost real money, for ever.",
+      "when": {
+        "from": 2014
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "chain/ethereum/the-merge",
+      "title": "The Merge",
+      "aliases": [
+        "Ethereum proof of stake transition",
+        "September 2022",
+        "beacon chain"
+      ],
+      "explanation": "On 15 September 2022, Ethereum switched from proof of work to proof of stake in an upgrade called the Merge, joining its original chain to the beacon chain, which had been running proof of stake in parallel since December 2020. Mining ended overnight; validators who staked ether took over.\n\nThe network's energy use fell by more than 99.9%, and new ether issuance dropped sharply. Done while the network kept running with billions of dollars in contracts, the Merge is often compared to changing a plane's engines mid-flight. It also concentrated attention on how widely staking power is spread among large providers.",
+      "example": "Overnight in September 2022, warehouses of graphics cards that had been mining ether went idle, and their owners sold them or moved to other coins. Ethereum carried on producing blocks without a pause, now secured by staked deposits instead of electricity, using about as much energy as a small town.",
+      "hook": "Proof of work to proof of stake mid-flight: energy down over 99.9% in a night.",
+      "when": {
+        "from": 2022
+      },
+      "facet": "event"
+    },
+    {
+      "id": "chain/ethereum/mev",
+      "title": "Maximal extractable value",
+      "aliases": [
+        "MEV",
+        "front-running",
+        "sandwich attacks"
+      ],
+      "explanation": "Whoever orders the transactions in a block can profit from the ordering: buying just before a large trade they can see waiting, then selling just after, a sandwich attack; or being first to claim an arbitrage or liquidation. The total profit available this way is called maximal extractable value.\n\nBecause pending transactions are public, specialised bots compete fiercely for MEV, sometimes harming ordinary users through worse prices. Ethereum's ecosystem now routes much block building through specialised builders and relays, and research continues into designs, such as encrypted mempools, that limit how much ordering power can be abused.",
+      "example": "A user submits a large token purchase with generous slippage allowed. A bot sees it waiting, buys the same token first to push the price up, lets the user's purchase go through at the worse price, then sells immediately for a profit. The user paid more, and the difference went to the bot.",
+      "hook": "Whoever orders the block can profit from the order: sandwiches, arbitrage, liquidations.",
+      "facet": "problem"
+    },
+    {
+      "id": "chain/contracts/tokens",
+      "title": "Tokens and ERC-20",
+      "aliases": [
+        "ERC-20",
+        "fungible tokens",
+        "token standards"
+      ],
+      "explanation": "A token is a smart contract that keeps a ledger of balances for its own asset, on top of a blockchain. ERC-20, proposed in 2015, standardised the functions a fungible token must offer, such as transfer, balance lookup and approval for another contract to spend on your behalf, so any wallet or exchange can handle any token.\n\nTokens represent stablecoins, governance rights, in-game currencies, or simply speculative assets. The ease of creating one led to the 2017 initial coin offering boom, in which many projects raised money with little more than a website and a token, and regulators later treated many such sales as unregistered securities offerings.",
+      "example": "A stablecoin, a game's points and a startup's governance token all live as ERC-20 contracts. Because they share one standard, a single wallet app shows all three and a single exchange contract can trade any pair of them. Standards turned thousands of unrelated tokens into parts that fit together.",
+      "hook": "A contract keeping balances, with a standard interface so every wallet understands it.",
+      "when": {
+        "from": 2015
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/contracts/nfts",
+      "title": "NFTs",
+      "aliases": [
+        "non-fungible tokens",
+        "ERC-721",
+        "digital ownership records"
+      ],
+      "explanation": "A non-fungible token is a token where each unit is unique, standardised on Ethereum as ERC-721 in 2018. It records who owns a particular item, usually pointing to a digital file stored elsewhere. Owning it means holding the token, not necessarily any copyright in the image or the image file itself.\n\nNFTs boomed in 2021, with digital art and collectibles selling for millions, and then collapsed in volume and value. Uses beyond collectibles, such as tickets, membership passes and records of real-world assets, depend on whether a public, transferable ownership record adds something a normal database does not.",
+      "example": "A fan buys an NFT ticket to a concert; it lives in her wallet, can be resold, and the organiser's contract can take a share of resales and verify it at the gate. If the organiser simply kept a list of ticket holders in a database, most of that would still work, which is the honest question every NFT use must answer.",
+      "hook": "A unique token recording who owns an item: often a link and a receipt, not the thing itself.",
+      "when": {
+        "from": 2017,
+        "to": 2021
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/contracts/amm",
+      "title": "Automated market makers",
+      "aliases": [
+        "AMM",
+        "x × y = k",
+        "liquidity pools",
+        "Uniswap"
+      ],
+      "explanation": "An automated market maker replaces an order book with a pool of two tokens and a formula. In the constant-product design popularised by Uniswap in 2018, the product of the two token amounts stays constant: x × y = k. Buying one token removes it from the pool, raising its price automatically along the curve.\n\nAnyone can supply both tokens as liquidity and earn trading fees, but faces impermanent loss: if prices move, the pool's rebalancing leaves the provider worse off than simply holding the tokens. AMMs made trading any token permissionless, and their transparent prices also made them targets for manipulation.",
+      "example": "A pool holds 100 units of token A and 10,000 of token B, so k is 1,000,000 and one A costs about 100 B. A trader adds B to take 10 A out; to keep k, the pool must end with 90 A and about 11,111 B, so the trader paid about 1,111 B, more than 1,000, because each extra A gets dearer.",
+      "hook": "A pool and a curve, x × y = k: price moves with every trade, no order book needed.",
+      "when": {
+        "from": 2018
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/contracts/defi-lending",
+      "title": "DeFi lending and liquidation",
+      "aliases": [
+        "decentralised lending",
+        "overcollateralisation",
+        "liquidations"
+      ],
+      "explanation": "Decentralised lending protocols let users deposit tokens to earn interest and borrow others, with interest rates set by formulas based on how much of the pool is borrowed. With no credit checks or courts, loans must be overcollateralised: you might lock ₹150 worth of one token to borrow ₹100 of another.\n\nIf the collateral's value falls towards the loan's value, anyone can repay part of the loan and claim the collateral at a discount, a liquidation that keeps the protocol solvent. In sharp crashes, cascades of liquidations push prices down further, and price oracles become critical points of attack.",
+      "example": "A user locks ether worth $1,500 to borrow $1,000 of stablecoins. Ether's price drops by a third, so her collateral is worth $1,000. Before it falls further, a liquidator repays her loan and takes her ether at a discount. She keeps the borrowed stablecoins but loses her ether; the pool stays whole.",
+      "hook": "Borrow less than you lock; fall too close and anyone may liquidate you.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/contracts/oracles",
+      "title": "Oracles",
+      "aliases": [
+        "the oracle problem",
+        "price feeds",
+        "external data"
+      ],
+      "explanation": "Smart contracts cannot see the outside world, so facts such as an exchange rate, a cricket score or the weather must be brought on chain by an oracle. Whoever controls the oracle effectively controls any contract relying on it, which reintroduces the trust that blockchains aim to remove: the oracle problem.\n\nOracle networks reduce this by combining reports from many independent sources, with stakes that can be slashed for false reports. Using a single exchange's price, or a thinly traded on-chain price, invites manipulation, and many of the largest DeFi losses came from manipulated price feeds.",
+      "example": "A crop-insurance contract pays farmers automatically if rainfall in their district falls below a threshold. The rainfall figure must come from somewhere; if one person can type in the number, they decide who gets paid. A network of independent weather sources reporting together is far harder to corrupt.",
+      "hook": "Contracts are blind to the world; whoever feeds them the facts holds the power.",
+      "facet": "problem"
+    },
+    {
+      "id": "chain/contracts/flash-loans",
+      "title": "Flash loans",
+      "aliases": [
+        "uncollateralised loans",
+        "atomic transactions",
+        "flash loan attacks"
+      ],
+      "explanation": "A flash loan lends any amount with no collateral, on one condition: it must be borrowed and repaid within the same transaction. If repayment fails, the whole transaction is reverted as if it never happened, so the lender takes no risk. This is possible only because blockchain transactions are atomic: all or nothing.\n\nFlash loans let anyone briefly control huge capital for arbitrage or refinancing. They also let attackers manipulate thin markets or price oracles with borrowed millions, exploit a protocol and repay, all in seconds; several large DeFi hacks used them. They are less a vulnerability than an amplifier of existing ones.",
+      "example": "A trader spots a token priced differently on two exchanges. With a flash loan she borrows $5 million, buys on the cheaper exchange, sells on the dearer one, repays the loan with a small fee and keeps the difference, all within one transaction. If any step had failed, the loan would never have happened.",
+      "hook": "Borrow millions with no collateral, as long as you repay in the same transaction.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/contracts/daos",
+      "title": "DAOs",
+      "aliases": [
+        "decentralised autonomous organisations",
+        "token voting",
+        "on-chain governance"
+      ],
+      "explanation": "A decentralised autonomous organisation is a group that manages shared funds or a protocol through smart contracts, with members voting, usually in proportion to the governance tokens they hold. Approved proposals can execute on chain automatically, such as moving treasury funds or changing protocol parameters.\n\nDAOs promise transparent, global coordination without a company structure, but face familiar problems: low voter turnout, power concentrated among large token holders, attacks in which someone borrows tokens to swing a vote, and unclear legal status. Several countries have created legal frameworks for them since 2021.",
+      "example": "A DAO funding open-source software holds its treasury in a contract. A developer proposes a grant; token holders vote for a week; when the vote passes, the contract releases the funds to her automatically. Nobody signed a cheque, but whales holding most tokens effectively decided the outcome.",
+      "hook": "An organisation run by token votes and code: transparent, and as unequal as its token spread.",
+      "when": {
+        "from": 2016
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/scaling/trilemma",
+      "title": "The blockchain trilemma",
+      "aliases": [
+        "scalability trilemma",
+        "decentralisation security scalability",
+        "throughput limits"
+      ],
+      "explanation": "The blockchain trilemma, a phrase popularised by Vitalik Buterin, says it is hard for one design to achieve decentralisation, security and scalability all at once. Making blocks bigger or faster raises throughput but requires more powerful nodes, so fewer people can run them, reducing decentralisation.\n\nBitcoin handles only a handful of transactions per second and Ethereum's main chain a modest amount more, compared with thousands for card networks. Most scaling efforts therefore move execution off the main chain, to layer twos such as rollups, while using the main chain for security and data, rather than making the main chain itself huge.",
+      "example": "A chain that processes 50,000 transactions a second might need each node to be a data-centre server, so only a few companies can run one, and users must trust them. A chain anyone can verify on a laptop processes far fewer. Picking two of the three is the default; escaping it takes clever architecture.",
+      "hook": "Decentralised, secure, scalable: pick two, or move work off the main chain.",
+      "facet": "problem"
+    },
+    {
+      "id": "chain/scaling/rollups",
+      "title": "Rollups",
+      "aliases": [
+        "layer two",
+        "L2",
+        "off-chain execution"
+      ],
+      "explanation": "A rollup executes transactions off the main chain, bundles many of them, and posts compressed transaction data plus a summary of the new state back to the main chain, which acts as the final judge. Users get the main chain's security guarantees, as long as the data is available and incorrect results can be caught, at a fraction of the cost per transaction.\n\nThe two families differ in how the main chain learns a batch is correct: optimistic rollups assume it is and allow challenges; zero-knowledge rollups attach a mathematical proof. By the mid-2020s most activity on Ethereum-based applications ran on rollups rather than the main chain.",
+      "example": "A rollup collects a thousand token transfers made by its users over a minute, executes them on its own servers, and posts one compressed batch to Ethereum. Each user pays a small slice of one main-chain transaction fee, yet anyone can rebuild the rollup's state from the data posted on Ethereum.",
+      "hook": "Execute off chain, post the data and result on chain: main-chain security, smaller fees.",
+      "when": {
+        "from": 2019,
+        "approx": true
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/scaling/optimistic-rollups",
+      "title": "Optimistic rollups",
+      "aliases": [
+        "fraud proofs",
+        "challenge period",
+        "withdrawal delay"
+      ],
+      "explanation": "An optimistic rollup posts batches and assumes they are correct unless someone proves otherwise. During a challenge window, typically about a week, anyone watching can submit a fraud proof showing a batch was wrong; if they succeed, the batch is reverted and the dishonest party is penalised.\n\nThe design is simpler to build and compatible with existing Ethereum contracts, but withdrawals back to the main chain must wait out the challenge window, unless a third party offers faster exits for a fee. Its security assumes at least one honest, attentive party will check every batch.",
+      "example": "A user moves funds from an optimistic rollup back to Ethereum and finds the withdrawal will complete in seven days. That week is the window in which anyone could prove the rollup lied about her balance. A liquidity service offers to pay her immediately on Ethereum, for a small fee, and waits out the week itself.",
+      "hook": "Assume it's right, let anyone prove it wrong for a week: simple, but slow to exit.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/scaling/zk-rollups",
+      "title": "ZK rollups",
+      "aliases": [
+        "validity rollups",
+        "validity proofs",
+        "zkEVM"
+      ],
+      "explanation": "A zero-knowledge rollup attaches to each batch a succinct cryptographic proof that its state change was computed correctly. The main chain verifies the proof, which is cheap, and accepts the batch; incorrect batches simply cannot produce a valid proof. Withdrawals can complete as soon as the proof is verified.\n\nGenerating the proofs is computationally heavy, and making them work for general Ethereum contracts, a zkEVM, was a major engineering challenge that several teams have tackled since around 2022. ZK rollups trade prover cost and complexity for faster finality and stronger guarantees than optimistic designs.",
+      "example": "A ZK rollup processes ten thousand payments, then generates a proof a few hundred bytes long that every payment followed the rules. Ethereum checks the proof in milliseconds and accepts the whole batch at once, without re-executing a single payment. A cheating operator could not produce such a proof at all.",
+      "hook": "Every batch carries a proof that it's correct: verify cheaply, exit fast.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/scaling/data-availability",
+      "title": "Data availability",
+      "aliases": [
+        "blobs",
+        "EIP-4844",
+        "data availability sampling"
+      ],
+      "explanation": "A rollup's security depends on its transaction data being published where anyone can download it; if an operator withholds data, users cannot rebuild their balances or prove fraud. Posting data to Ethereum was the main cost of rollups, so in March 2024 the Dencun upgrade, through EIP-4844, added cheaper temporary data slots called blobs, cutting rollup fees sharply.\n\nResearch continues on data availability sampling, in which light nodes download small random pieces of erasure-coded data, related to Reed-Solomon codes, and gain high confidence the whole is available without downloading it all. Separate data availability networks have also appeared.",
+      "example": "After the March 2024 upgrade, users on several rollups saw transaction fees fall from tens of rupees to around a rupee overnight. Nothing about the rollups' own software changed much; the cost of publishing their data on Ethereum dropped, and that had been most of what users were paying for.",
+      "hook": "Data that can't be downloaded can't be checked: make publishing it cheap and provably available.",
+      "when": {
+        "from": 2024
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/scaling/bridges",
+      "title": "Cross-chain bridges",
+      "aliases": [
+        "bridges",
+        "wrapped tokens",
+        "interoperability"
+      ],
+      "explanation": "A bridge moves assets between blockchains, typically by locking tokens in a contract on one chain and issuing matching wrapped tokens on another. The wrapped tokens are only as good as the bridge holding the originals, so bridges concentrate enormous value in one place, protected by code or a small group of signers.\n\nBridges have been among the largest targets in crypto: the Ronin bridge lost about $600 million in March 2022 after attackers took control of enough validator keys, and other bridges lost hundreds of millions through contract bugs. Designs that verify the other chain's consensus directly, or rollup-native bridges, reduce but do not remove the risk.",
+      "example": "A gamer moves tokens from Ethereum to a gaming chain through a bridge; her original tokens sit locked in the bridge's vault while she uses wrapped copies. When hackers obtain five of the nine keys guarding that vault, they drain it, and her wrapped tokens lose their backing.",
+      "hook": "Lock here, mint there: the vault in between is a giant honeypot.",
+      "when": {
+        "from": 2022
+      },
+      "facet": "problem"
+    },
+    {
+      "id": "chain/security/reentrancy",
+      "title": "Reentrancy and The DAO",
+      "aliases": [
+        "reentrancy attack",
+        "The DAO hack",
+        "Ethereum Classic"
+      ],
+      "explanation": "A reentrancy bug happens when a contract sends funds to another contract before updating its own records, and the receiving contract calls back in to withdraw again while the first call is still running. The fix is ordering: update balances first, then send, and guard against re-entry.\n\nIn June 2016, an attacker used such a bug to drain about 3.6 million ether from The DAO, an investment fund contract holding about a seventh of all ether. Ethereum's community chose to rewrite history with a hard fork returning the funds; a minority who rejected this kept the original chain, which continues as Ethereum Classic. The episode shaped debates about immutability for years.",
+      "example": "A careless bank teller hands you cash for a withdrawal and only afterwards updates your passbook. If you could ask for another withdrawal while she was still counting the first, before the passbook changed, you could withdraw the same balance again and again. Reentrancy is that teller, written in code.",
+      "hook": "Send money before updating the books and the receiver can call back for more.",
+      "when": {
+        "from": 2016
+      },
+      "facet": "event"
+    },
+    {
+      "id": "chain/security/oracle-manipulation",
+      "title": "Oracle manipulation",
+      "aliases": [
+        "price manipulation attacks",
+        "thin liquidity",
+        "flash loan exploits"
+      ],
+      "explanation": "Many DeFi exploits work by distorting the price a protocol trusts. An attacker borrows a large sum, often by flash loan, makes a big trade in a thinly traded pool to push its price, then uses the distorted price to borrow far more than their collateral is really worth or to liquidate others, and finally repays the loan.\n\nDefences include using time-weighted average prices, aggregating many independent sources, avoiding thin markets as price sources, and limiting how much value can move in one transaction. The attacks show that in finance, a single number that money depends on is an attack surface.",
+      "example": "A lending protocol values a small token using one tiny exchange pool. An attacker buys the token in that pool to triple its price, deposits it as collateral at the inflated value, borrows stablecoins worth far more than the token really is, and leaves. The protocol is left holding overpriced collateral.",
+      "hook": "Push the price the protocol trusts, borrow against the lie, and leave.",
+      "facet": "problem"
+    },
+    {
+      "id": "chain/security/audits",
+      "title": "Smart contract audits",
+      "aliases": [
+        "security audits",
+        "formal verification",
+        "bug bounties"
+      ],
+      "explanation": "Because deployed contracts are public, permanent and directly profitable to attack, teams pay security firms to audit code before launch: reviewing logic, checking known vulnerability patterns and testing edge cases. Formal verification goes further, mathematically proving that code meets a specification.\n\nAudits reduce risk but do not eliminate it; audited protocols have still been hacked, through overlooked bugs, interactions with other protocols, or flaws in the economic design rather than the code. Bug bounties pay outsiders to report flaws instead of exploiting them, and staged launches with limits on deposits contain the damage of what audits miss.",
+      "example": "A new lending protocol pays two audit firms, publishes their reports, runs a large bug bounty and caps deposits for the first months. When a researcher finds a subtle flaw, she reports it for a reward instead of exploiting it, and the team patches it through its upgrade process before much money is at risk.",
+      "hook": "Review, prove, reward finders, and launch small: code that holds money needs all four.",
+      "facet": "practice"
+    },
+    {
+      "id": "chain/security/key-management",
+      "title": "Key management and custody",
+      "aliases": [
+        "hardware wallets",
+        "multisig custody",
+        "exchange hacks"
+      ],
+      "explanation": "Most crypto losses come not from broken mathematics but from stolen or lost keys: phishing, malware, leaked seed phrases and insider theft. The largest losses include exchanges, such as Mt. Gox, which collapsed in 2014 after losing hundreds of thousands of bitcoin.\n\nGood practice spreads trust: hardware wallets keep keys off internet-connected devices, multisignature or threshold schemes require several parties to approve large transfers, cold storage keeps most funds offline, and recovery plans prevent heirs or teams from losing access. The principle is the same as for any high-value secret: no single point of failure, and no single person who can move everything.",
+      "example": "A crypto fund keeps most of its holdings in cold storage requiring three of five executives, in different cities, to sign with hardware devices. When one executive's laptop is infected with malware, nothing is lost, because the attacker would still need two more keys held on separate offline devices.",
+      "hook": "The maths rarely breaks; people and keys do. Spread the keys, keep them offline.",
+      "when": {
+        "from": 2014
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "chain/security/scams",
+      "title": "Crypto scams and collapses",
+      "aliases": [
+        "rug pulls",
+        "FTX collapse",
+        "Ponzi schemes"
+      ],
+      "explanation": "Alongside genuine engineering, crypto has hosted many frauds. Rug pulls are projects whose creators raise money and disappear; pump-and-dump schemes inflate a token's price with hype and sell to latecomers; some lending and yield products were Ponzi schemes paying old investors with new money.\n\nSome of the biggest failures were centralised companies. In November 2022 the exchange FTX collapsed after it emerged that customer funds had been used by an affiliated trading firm; its founder was later convicted of fraud. The lesson echoes earlier financial history: where custody, leverage and conflicts of interest are hidden, depositors carry the risk.",
+      "example": "A token promoted in social media groups promises 2% daily returns. Early investors are paid from later investors' deposits, and their screenshots of profits draw more people in. When new money slows, withdrawals stop and the organisers vanish. The blockchain recorded every transfer perfectly; it could not make the business honest.",
+      "hook": "A perfect ledger can't make the people honest: guaranteed high returns mean a scam.",
+      "when": {
+        "from": 2022
+      },
+      "facet": "event"
+    },
+    {
+      "id": "chain/zk/snarks",
+      "title": "zk-SNARKs",
+      "aliases": [
+        "succinct proofs",
+        "trusted setup",
+        "Groth16"
+      ],
+      "explanation": "A zk-SNARK is a zero-knowledge succinct non-interactive argument of knowledge: a short proof, often a few hundred bytes, that a computation was done correctly, which anyone can verify in milliseconds, with no back-and-forth and optionally revealing nothing about secret inputs. The computation is turned into polynomial equations, and the proof shows they hold.\n\nZcash used SNARKs from 2016 to offer private transactions. Many SNARK systems need a trusted setup, a ceremony generating parameters whose secret parts must be destroyed; newer systems reduce or remove this. SNARKs power ZK rollups and are spreading to identity and verifiable computing beyond blockchains.",
+      "example": "A user proves to an app that she is over eighteen using a digitally signed ID, without revealing her birth date or name. The app receives a few hundred bytes of proof and checks it instantly. The same idea lets a rollup prove thousands of transactions correct without anyone re-running them.",
+      "hook": "A tiny proof, checked in milliseconds, that a computation was done right.",
+      "when": {
+        "from": 2012,
+        "to": 2016
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/zk/starks",
+      "title": "zk-STARKs",
+      "aliases": [
+        "transparent proofs",
+        "STARKs",
+        "hash-based proofs"
+      ],
+      "explanation": "zk-STARKs, introduced by Eli Ben-Sasson and colleagues in 2018, are scalable transparent arguments of knowledge. They need no trusted setup, relying only on hash functions, which also makes them believed to resist quantum computers.\n\nThe trade-off is size: STARK proofs are much larger than SNARK proofs, tens to hundreds of kilobytes, which costs more to post on chain, though they can be faster to generate for large computations. Systems often combine the two, generating a STARK and then wrapping it in a small SNARK for on-chain verification.",
+      "example": "A rollup team chooses STARKs so that nobody, including themselves, ever held secret setup parameters that could be abused. Their proofs are bigger and cost more to verify on chain, so they compress them with a second, smaller proof before posting, getting both transparency and a cheap final check.",
+      "hook": "No trusted setup, hash-based and quantum-resistant, at the price of bigger proofs.",
+      "when": {
+        "from": 2018
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/zk/applications",
+      "title": "Uses of zero-knowledge proofs",
+      "aliases": [
+        "ZK identity",
+        "private transactions",
+        "verifiable computation"
+      ],
+      "explanation": "Zero-knowledge proofs let one party prove a fact about secret data without revealing the data. Their uses go well beyond scaling: private payments that hide amounts and parties while proving no money was created; identity proofs, such as being over eighteen or a citizen, without sharing documents; and verifiable computation, proving a cloud server ran a program correctly.\n\nGovernments and companies are exploring them for digital identity, voting and compliance, such as proving a transaction meets rules without exposing customer data. The barriers are engineering complexity, proving cost and getting regulators and users to trust the maths rather than the documents.",
+      "example": "A job platform needs to know an applicant holds a valid degree, but not her marks or date of birth. With a zero-knowledge credential from her university, she proves exactly that one fact. The platform learns nothing else, and has no sensitive data to lose in a breach.",
+      "hook": "Prove the fact, keep the data: age, solvency, correct computation.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/society/regulation",
+      "title": "Crypto regulation",
+      "aliases": [
+        "crypto tax in India",
+        "MiCA",
+        "virtual digital assets"
+      ],
+      "explanation": "Governments treat crypto assets very differently, and rules keep changing. In India, the Finance Act of 2022 introduced a 30% tax on gains from virtual digital assets, with no offset for losses, and a 1% tax deducted at source on transfers, which pushed much trading offshore; crypto is regulated and taxed rather than banned, as of 2025. The European Union's MiCA regulation, applying from 2024, created a licensing regime for issuers and service providers.\n\nRegulators focus on consumer protection, money laundering, stablecoin reserves and whether tokens are securities. Clear rules can make legitimate activity safer, while heavy or uncertain rules push activity to less regulated places.",
+      "example": "An Indian trader who gains ₹1 lakh on one token and loses ₹1 lakh on another still pays 30% tax on the ₹1 lakh gain, because losses cannot be offset under the 2022 rules. Each of her trades also had 1% deducted at source, so frequent trading became expensive, which is partly what the rules intended.",
+      "hook": "Rules differ by country and change often: in India, 30% on gains and 1% at source since 2022.",
+      "when": {
+        "from": 2022,
+        "to": 2024
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "chain/society/when-blockchain",
+      "title": "When a blockchain helps, and when it doesn't",
+      "aliases": [
+        "do you need a blockchain",
+        "blockchain hype",
+        "use cases"
+      ],
+      "explanation": "A blockchain is a slow, expensive database that buys one thing: a shared record that several parties who do not trust each other, or any central operator, can rely on and verify. If one trusted organisation can keep the record, an ordinary database is faster, cheaper and easier to correct.\n\nMany proposed uses, such as tracking goods on supply chains, failed because the hard part was getting truthful data in, the oracle problem, not storing it. Uses with stronger cases include censorship-resistant money, settlement between institutions without a common operator, and public verifiable registries. Asking who would otherwise have to be trusted, and why they can't be, separates real uses from hype.",
+      "example": "A company proposes putting its warehouse inventory on a blockchain. Only the company writes to the records, and its own staff enter the counts. A blockchain adds cost and nothing else, since the trust problem, whether staff count honestly, is untouched. A normal database with good controls and audits does the job better.",
+      "hook": "Need a shared record no single party can control? Maybe. Otherwise, use a database.",
+      "facet": "idea"
+    },
+    {
+      "id": "chain/society/booms-busts",
+      "title": "Crypto's booms and busts",
+      "aliases": [
+        "crypto winter",
+        "ICO boom",
+        "bitcoin price cycles"
+      ],
+      "explanation": "Crypto markets have moved in sharp cycles: an early bitcoin boom and bust in 2013 and 2014, the initial coin offering boom of 2017 followed by a crash in 2018, a surge in 2020 and 2021 driven by DeFi, NFTs and easy money, and a 2022 collapse marked by the TerraUSD failure, lender bankruptcies and FTX's fall.\n\nEach boom brought real development alongside speculation and fraud; each bust cleared out projects that depended on rising prices. The cycles show familiar patterns from older financial manias: leverage, new technology hard to value, and stories that this time is different.",
+      "example": "A college student who bought a heavily promoted token near the 2021 peak watched it fall more than 90% in 2022. The blockchain behind it still worked; the price had been carried by excitement and borrowed money. Older investors who remembered the dotcom crash recognised the shape of the chart.",
+      "hook": "Hype, leverage and genuine invention rising together, then crashing together: a familiar cycle.",
+      "when": {
+        "from": 2013,
+        "to": 2022
+      },
+      "facet": "event"
+    }
+  ],
+  "edges": [
+    {
+      "from": "math/crypto/hash-functions",
+      "kind": "requires",
+      "to": "chain/primitives/hash-chains"
+    },
+    {
+      "from": "chain/primitives/hash-chains",
+      "kind": "example_of",
+      "to": "upsc/scitech/blockchain"
+    },
+    {
+      "from": "chain/primitives/hash-chains",
+      "kind": "requires",
+      "to": "chain/primitives/merkle-trees"
+    },
+    {
+      "from": "tech/dsa/trees",
+      "kind": "requires",
+      "to": "chain/primitives/merkle-trees"
+    },
+    {
+      "from": "math/crypto/digital-signatures",
+      "kind": "requires",
+      "to": "chain/primitives/keys-addresses"
+    },
+    {
+      "from": "math/crypto/ecc",
+      "kind": "requires",
+      "to": "chain/primitives/keys-addresses"
+    },
+    {
+      "from": "chain/primitives/keys-addresses",
+      "kind": "requires",
+      "to": "chain/primitives/wallets"
+    },
+    {
+      "from": "tech/hld/replication",
+      "kind": "requires",
+      "to": "chain/primitives/replicated-ledger"
+    },
+    {
+      "from": "chain/primitives/hash-chains",
+      "kind": "requires",
+      "to": "chain/primitives/replicated-ledger"
+    },
+    {
+      "from": "chain/primitives/replicated-ledger",
+      "kind": "requires",
+      "to": "chain/consensus/double-spending"
+    },
+    {
+      "from": "chain/consensus/double-spending",
+      "kind": "requires",
+      "to": "chain/consensus/byzantine-generals"
+    },
+    {
+      "from": "chain/consensus/byzantine-generals",
+      "kind": "requires",
+      "to": "chain/consensus/pbft"
+    },
+    {
+      "from": "math/crypto/hash-functions",
+      "kind": "requires",
+      "to": "chain/consensus/proof-of-work"
+    },
+    {
+      "from": "chain/consensus/double-spending",
+      "kind": "requires",
+      "to": "chain/consensus/proof-of-work"
+    },
+    {
+      "from": "chain/consensus/proof-of-work",
+      "kind": "requires",
+      "to": "chain/consensus/nakamoto-consensus"
+    },
+    {
+      "from": "chain/consensus/byzantine-generals",
+      "kind": "requires",
+      "to": "chain/consensus/nakamoto-consensus"
+    },
+    {
+      "from": "chain/consensus/nakamoto-consensus",
+      "kind": "requires",
+      "to": "chain/consensus/proof-of-stake"
+    },
+    {
+      "from": "chain/consensus/nakamoto-consensus",
+      "kind": "requires",
+      "to": "chain/consensus/finality"
+    },
+    {
+      "from": "chain/consensus/finality",
+      "kind": "example_of",
+      "to": "worldfin/payments/rtgs-neft"
+    },
+    {
+      "from": "chain/consensus/nakamoto-consensus",
+      "kind": "requires",
+      "to": "chain/consensus/majority-attack"
+    },
+    {
+      "from": "chain/consensus/nakamoto-consensus",
+      "kind": "requires",
+      "to": "chain/bitcoin/whitepaper"
+    },
+    {
+      "from": "chain/bitcoin/whitepaper",
+      "kind": "requires",
+      "to": "chain/bitcoin/utxo"
+    },
+    {
+      "from": "chain/primitives/keys-addresses",
+      "kind": "requires",
+      "to": "chain/bitcoin/utxo"
+    },
+    {
+      "from": "chain/bitcoin/utxo",
+      "kind": "requires",
+      "to": "chain/bitcoin/transactions"
+    },
+    {
+      "from": "chain/bitcoin/transactions",
+      "kind": "example_of",
+      "to": "world/payments/crypto"
+    },
+    {
+      "from": "chain/consensus/proof-of-work",
+      "kind": "requires",
+      "to": "chain/bitcoin/mining"
+    },
+    {
+      "from": "chain/bitcoin/transactions",
+      "kind": "requires",
+      "to": "chain/bitcoin/mining"
+    },
+    {
+      "from": "chain/bitcoin/mining",
+      "kind": "requires",
+      "to": "chain/bitcoin/halving"
+    },
+    {
+      "from": "chain/bitcoin/utxo",
+      "kind": "requires",
+      "to": "chain/bitcoin/script"
+    },
+    {
+      "from": "chain/bitcoin/script",
+      "kind": "example_of",
+      "to": "math/crypto/secret-sharing"
+    },
+    {
+      "from": "chain/bitcoin/script",
+      "kind": "requires",
+      "to": "chain/bitcoin/lightning"
+    },
+    {
+      "from": "chain/bitcoin/mining",
+      "kind": "requires",
+      "to": "chain/bitcoin/energy"
+    },
+    {
+      "from": "chain/bitcoin/whitepaper",
+      "kind": "requires",
+      "to": "chain/ethereum/ethereum"
+    },
+    {
+      "from": "chain/ethereum/ethereum",
+      "kind": "requires",
+      "to": "chain/ethereum/accounts-state"
+    },
+    {
+      "from": "chain/bitcoin/utxo",
+      "kind": "requires",
+      "to": "chain/ethereum/accounts-state"
+    },
+    {
+      "from": "chain/ethereum/accounts-state",
+      "kind": "requires",
+      "to": "chain/ethereum/evm"
+    },
+    {
+      "from": "math/foundations/turing-machine",
+      "kind": "requires",
+      "to": "chain/ethereum/evm"
+    },
+    {
+      "from": "chain/ethereum/evm",
+      "kind": "requires",
+      "to": "chain/ethereum/gas"
+    },
+    {
+      "from": "chain/ethereum/evm",
+      "kind": "requires",
+      "to": "chain/ethereum/smart-contracts"
+    },
+    {
+      "from": "ledger/law/contract",
+      "kind": "requires",
+      "to": "chain/ethereum/smart-contracts"
+    },
+    {
+      "from": "chain/ethereum/smart-contracts",
+      "kind": "requires",
+      "to": "chain/ethereum/solidity"
+    },
+    {
+      "from": "chain/consensus/proof-of-stake",
+      "kind": "requires",
+      "to": "chain/ethereum/the-merge"
+    },
+    {
+      "from": "chain/ethereum/ethereum",
+      "kind": "requires",
+      "to": "chain/ethereum/the-merge"
+    },
+    {
+      "from": "chain/ethereum/the-merge",
+      "kind": "example_of",
+      "to": "chain/bitcoin/energy"
+    },
+    {
+      "from": "chain/ethereum/gas",
+      "kind": "requires",
+      "to": "chain/ethereum/mev"
+    },
+    {
+      "from": "chain/bitcoin/transactions",
+      "kind": "requires",
+      "to": "chain/ethereum/mev"
+    },
+    {
+      "from": "chain/ethereum/smart-contracts",
+      "kind": "requires",
+      "to": "chain/contracts/tokens"
+    },
+    {
+      "from": "chain/contracts/tokens",
+      "kind": "requires",
+      "to": "chain/contracts/nfts"
+    },
+    {
+      "from": "chain/contracts/tokens",
+      "kind": "requires",
+      "to": "chain/contracts/amm"
+    },
+    {
+      "from": "life/econ/supply-demand",
+      "kind": "requires",
+      "to": "chain/contracts/amm"
+    },
+    {
+      "from": "chain/contracts/tokens",
+      "kind": "requires",
+      "to": "chain/contracts/defi-lending"
+    },
+    {
+      "from": "chain/contracts/oracles",
+      "kind": "requires",
+      "to": "chain/contracts/defi-lending"
+    },
+    {
+      "from": "chain/ethereum/smart-contracts",
+      "kind": "requires",
+      "to": "chain/contracts/oracles"
+    },
+    {
+      "from": "chain/contracts/defi-lending",
+      "kind": "requires",
+      "to": "chain/contracts/flash-loans"
+    },
+    {
+      "from": "chain/contracts/tokens",
+      "kind": "requires",
+      "to": "chain/contracts/daos"
+    },
+    {
+      "from": "math/games/arrow",
+      "kind": "requires",
+      "to": "chain/contracts/daos"
+    },
+    {
+      "from": "chain/primitives/replicated-ledger",
+      "kind": "requires",
+      "to": "chain/scaling/trilemma"
+    },
+    {
+      "from": "chain/ethereum/gas",
+      "kind": "requires",
+      "to": "chain/scaling/trilemma"
+    },
+    {
+      "from": "chain/scaling/trilemma",
+      "kind": "example_of",
+      "to": "tech/hld/cap"
+    },
+    {
+      "from": "chain/scaling/trilemma",
+      "kind": "requires",
+      "to": "chain/scaling/rollups"
+    },
+    {
+      "from": "chain/scaling/rollups",
+      "kind": "requires",
+      "to": "chain/scaling/optimistic-rollups"
+    },
+    {
+      "from": "chain/scaling/rollups",
+      "kind": "requires",
+      "to": "chain/scaling/zk-rollups"
+    },
+    {
+      "from": "chain/zk/snarks",
+      "kind": "requires",
+      "to": "chain/scaling/zk-rollups"
+    },
+    {
+      "from": "chain/scaling/rollups",
+      "kind": "requires",
+      "to": "chain/scaling/data-availability"
+    },
+    {
+      "from": "math/applied/reed-solomon",
+      "kind": "requires",
+      "to": "chain/scaling/data-availability"
+    },
+    {
+      "from": "chain/scaling/rollups",
+      "kind": "requires",
+      "to": "chain/scaling/bridges"
+    },
+    {
+      "from": "chain/contracts/tokens",
+      "kind": "requires",
+      "to": "chain/scaling/bridges"
+    },
+    {
+      "from": "chain/ethereum/smart-contracts",
+      "kind": "requires",
+      "to": "chain/security/reentrancy"
+    },
+    {
+      "from": "chain/contracts/oracles",
+      "kind": "requires",
+      "to": "chain/security/oracle-manipulation"
+    },
+    {
+      "from": "chain/contracts/flash-loans",
+      "kind": "requires",
+      "to": "chain/security/oracle-manipulation"
+    },
+    {
+      "from": "chain/ethereum/solidity",
+      "kind": "requires",
+      "to": "chain/security/audits"
+    },
+    {
+      "from": "tech/testing/why",
+      "kind": "requires",
+      "to": "chain/security/audits"
+    },
+    {
+      "from": "chain/primitives/wallets",
+      "kind": "requires",
+      "to": "chain/security/key-management"
+    },
+    {
+      "from": "tech/sec/secrets",
+      "kind": "requires",
+      "to": "chain/security/key-management"
+    },
+    {
+      "from": "chain/security/key-management",
+      "kind": "requires",
+      "to": "chain/security/scams"
+    },
+    {
+      "from": "ledger/audit/fraud",
+      "kind": "requires",
+      "to": "chain/security/scams"
+    },
+    {
+      "from": "math/crypto/zero-knowledge",
+      "kind": "requires",
+      "to": "chain/zk/snarks"
+    },
+    {
+      "from": "math/structures/polynomials",
+      "kind": "requires",
+      "to": "chain/zk/snarks"
+    },
+    {
+      "from": "chain/zk/snarks",
+      "kind": "requires",
+      "to": "chain/zk/starks"
+    },
+    {
+      "from": "chain/zk/snarks",
+      "kind": "requires",
+      "to": "chain/zk/applications"
+    },
+    {
+      "from": "chain/zk/applications",
+      "kind": "example_of",
+      "to": "math/crypto/zero-knowledge"
+    },
+    {
+      "from": "chain/security/scams",
+      "kind": "requires",
+      "to": "chain/society/regulation"
+    },
+    {
+      "from": "ledger/tax-direct/tds",
+      "kind": "requires",
+      "to": "chain/society/regulation"
+    },
+    {
+      "from": "chain/primitives/replicated-ledger",
+      "kind": "requires",
+      "to": "chain/society/when-blockchain"
+    },
+    {
+      "from": "chain/contracts/oracles",
+      "kind": "requires",
+      "to": "chain/society/when-blockchain"
+    },
+    {
+      "from": "chain/security/scams",
+      "kind": "requires",
+      "to": "chain/society/booms-busts"
+    },
+    {
+      "from": "markets/valuation/bubbles",
+      "kind": "requires",
+      "to": "chain/society/booms-busts"
+    },
+    {
+      "from": "chain/primitives/replicated-ledger",
+      "kind": "part_of",
+      "to": "upsc/scitech/blockchain"
+    }
+  ],
+  "cards": [
+    {
+      "id": "chn-primitives-hash-chains-01",
+      "concept": "chain/primitives/hash-chains",
+      "prompt": "Why does changing an old block in a hash chain get detected?",
+      "answer": "Its hash changes, so it no longer matches the hash recorded in the next block, breaking every later link."
+    },
+    {
+      "id": "chn-primitives-hash-chains-02",
+      "concept": "chain/primitives/hash-chains",
+      "prompt": "Which familiar developer tool uses the same structure as a blockchain's hash chain?",
+      "answer": "Git, whose commit ids are hashes that cover the whole history behind them."
+    },
+    {
+      "id": "chn-primitives-merkle-trees-01",
+      "concept": "chain/primitives/merkle-trees",
+      "prompt": "How many hashes does a Merkle inclusion proof need for one item among a million?",
+      "answer": "About twenty, since log₂ of a million is about 20."
+    },
+    {
+      "id": "chn-primitives-merkle-trees-02",
+      "concept": "chain/primitives/merkle-trees",
+      "prompt": "Why do light clients rely on Merkle proofs?",
+      "answer": "They can verify a transaction is in a block using a few hashes instead of downloading the whole block."
+    },
+    {
+      "id": "chn-primitives-keys-addresses-01",
+      "concept": "chain/primitives/keys-addresses",
+      "prompt": "What does controlling a blockchain address actually mean?",
+      "answer": "Holding the private key that can sign transactions spending from it."
+    },
+    {
+      "id": "chn-primitives-keys-addresses-02",
+      "concept": "chain/primitives/keys-addresses",
+      "prompt": "Are blockchain addresses anonymous?",
+      "answer": "No. They are pseudonymous: transactions are public and can often be linked to real identities."
+    },
+    {
+      "id": "chn-primitives-wallets-01",
+      "concept": "chain/primitives/wallets",
+      "prompt": "What does a seed phrase back up?",
+      "answer": "The secret from which all of a wallet's keys are derived, and so control of all its funds."
+    },
+    {
+      "id": "chn-primitives-wallets-02",
+      "concept": "chain/primitives/wallets",
+      "prompt": "What is the trade-off of a custodial wallet?",
+      "answer": "Convenience and recovery help, in exchange for trusting the custodian not to fail, be hacked or freeze funds."
+    },
+    {
+      "id": "chn-primitives-replicated-ledger-01",
+      "concept": "chain/primitives/replicated-ledger",
+      "prompt": "Why is a blockchain slower than a centralised database?",
+      "answer": "Every node independently stores and verifies everything, duplicating the work many times."
+    },
+    {
+      "id": "chn-primitives-replicated-ledger-02",
+      "concept": "chain/primitives/replicated-ledger",
+      "prompt": "When is a replicated, decentralised ledger worth its cost?",
+      "answer": "When mutually distrusting parties need a shared record and do not want to trust a single operator."
+    },
+    {
+      "id": "chn-consensus-double-spending-01",
+      "concept": "chain/consensus/double-spending",
+      "prompt": "What is the double-spending problem?",
+      "answer": "Preventing the same digital money from being spent twice when digital data can be copied."
+    },
+    {
+      "id": "chn-consensus-double-spending-02",
+      "concept": "chain/consensus/double-spending",
+      "prompt": "How do banks solve double spending?",
+      "answer": "A trusted central ledger records balances and rejects a second spend of the same money."
+    },
+    {
+      "id": "chn-consensus-byzantine-generals-01",
+      "concept": "chain/consensus/byzantine-generals",
+      "prompt": "What fraction of faulty participants can Byzantine agreement tolerate?",
+      "answer": "Fewer than one third: with n participants, at most (n − 1) ÷ 3 can be faulty."
+    },
+    {
+      "id": "chn-consensus-byzantine-generals-02",
+      "concept": "chain/consensus/byzantine-generals",
+      "prompt": "How do Byzantine faults differ from crash faults?",
+      "answer": "Byzantine components can behave arbitrarily or maliciously, not just stop working."
+    },
+    {
+      "id": "chn-consensus-pbft-01",
+      "concept": "chain/consensus/pbft",
+      "prompt": "How many replicas does PBFT need to tolerate f faulty ones?",
+      "answer": "3f + 1."
+    },
+    {
+      "id": "chn-consensus-pbft-02",
+      "concept": "chain/consensus/pbft",
+      "prompt": "Why does PBFT not scale to thousands of nodes?",
+      "answer": "Its message count grows with the square of the number of replicas."
+    },
+    {
+      "id": "chn-consensus-proof-of-work-01",
+      "concept": "chain/consensus/proof-of-work",
+      "prompt": "What property makes proof of work useful?",
+      "answer": "Solutions are very costly to find but trivial to verify."
+    },
+    {
+      "id": "chn-consensus-proof-of-work-02",
+      "concept": "chain/consensus/proof-of-work",
+      "prompt": "Why does proof of work resist fake identities?",
+      "answer": "Influence depends on computation spent, not on how many identities someone creates."
+    },
+    {
+      "id": "chn-consensus-nakamoto-consensus-01",
+      "concept": "chain/consensus/nakamoto-consensus",
+      "prompt": "Which chain do nodes follow under Nakamoto consensus?",
+      "answer": "The valid chain with the most accumulated proof of work."
+    },
+    {
+      "id": "chn-consensus-nakamoto-consensus-02",
+      "concept": "chain/consensus/nakamoto-consensus",
+      "prompt": "Why does Nakamoto consensus work with open membership?",
+      "answer": "Influence comes from computation rather than identity, so anyone can join without being known."
+    },
+    {
+      "id": "chn-consensus-proof-of-stake-01",
+      "concept": "chain/consensus/proof-of-stake",
+      "prompt": "What is slashing in proof of stake?",
+      "answer": "Destroying part of a validator's staked coins as a penalty for provable misbehaviour."
+    },
+    {
+      "id": "chn-consensus-proof-of-stake-02",
+      "concept": "chain/consensus/proof-of-stake",
+      "prompt": "What is proof of stake's main advantage over proof of work?",
+      "answer": "It secures the chain with economic deposits instead of energy-intensive computation."
+    },
+    {
+      "id": "chn-consensus-finality-01",
+      "concept": "chain/consensus/finality",
+      "prompt": "Why is finality probabilistic under proof of work?",
+      "answer": "A block can be replaced by a longer chain, though the chance shrinks exponentially as blocks are added."
+    },
+    {
+      "id": "chn-consensus-finality-02",
+      "concept": "chain/consensus/finality",
+      "prompt": "Why do exchanges wait for several confirmations before crediting deposits?",
+      "answer": "So the deposit is very unlikely to be reversed by a chain reorganisation."
+    },
+    {
+      "id": "chn-consensus-majority-attack-01",
+      "concept": "chain/consensus/majority-attack",
+      "prompt": "What can a 51% attacker do, and what can't they do?",
+      "answer": "They can reverse their own recent transactions and censor others, but cannot forge signatures or spend others' coins."
+    },
+    {
+      "id": "chn-consensus-majority-attack-02",
+      "concept": "chain/consensus/majority-attack",
+      "prompt": "Why are small proof-of-work chains more vulnerable to majority attacks?",
+      "answer": "Their total computation is small enough to rent or buy a majority cheaply."
+    },
+    {
+      "id": "chn-bitcoin-whitepaper-01",
+      "concept": "chain/bitcoin/whitepaper",
+      "prompt": "What problem did the Bitcoin white paper solve?",
+      "answer": "Double spending without a trusted third party, enabling decentralised electronic cash."
+    },
+    {
+      "id": "chn-bitcoin-whitepaper-02",
+      "concept": "chain/bitcoin/whitepaper",
+      "prompt": "What message does Bitcoin's genesis block contain?",
+      "answer": "A Times headline of 3 January 2009 about a second bank bailout."
+    },
+    {
+      "id": "chn-bitcoin-utxo-01",
+      "concept": "chain/bitcoin/utxo",
+      "prompt": "How is a Bitcoin balance determined?",
+      "answer": "As the total of unspent transaction outputs that the owner's keys can unlock."
+    },
+    {
+      "id": "chn-bitcoin-utxo-02",
+      "concept": "chain/bitcoin/utxo",
+      "prompt": "Why do Bitcoin transactions often create a change output?",
+      "answer": "Inputs must be spent in full, so any excess beyond the payment and fee returns to the sender."
+    },
+    {
+      "id": "chn-bitcoin-transactions-01",
+      "concept": "chain/bitcoin/transactions",
+      "prompt": "What is the mempool?",
+      "answer": "The pool of valid transactions that have been broadcast but not yet included in a block."
+    },
+    {
+      "id": "chn-bitcoin-transactions-02",
+      "concept": "chain/bitcoin/transactions",
+      "prompt": "How do miners mostly choose which transactions to include?",
+      "answer": "By fee per byte, since block space is limited."
+    },
+    {
+      "id": "chn-bitcoin-mining-01",
+      "concept": "chain/bitcoin/mining",
+      "prompt": "How often does Bitcoin's difficulty adjust, and to what end?",
+      "answer": "Every 2,016 blocks, about two weeks, to keep the average block time near ten minutes."
+    },
+    {
+      "id": "chn-bitcoin-mining-02",
+      "concept": "chain/bitcoin/mining",
+      "prompt": "Why doesn't adding more mining power create bitcoin faster?",
+      "answer": "The difficulty rises to keep the block rate constant."
+    },
+    {
+      "id": "chn-bitcoin-halving-01",
+      "concept": "chain/bitcoin/halving",
+      "prompt": "What is the maximum number of bitcoin that will ever exist?",
+      "answer": "Just under 21 million."
+    },
+    {
+      "id": "chn-bitcoin-halving-02",
+      "concept": "chain/bitcoin/halving",
+      "prompt": "What was the block reward after the April 2024 halving?",
+      "answer": "3.125 bitcoin per block."
+    },
+    {
+      "id": "chn-bitcoin-script-01",
+      "concept": "chain/bitcoin/script",
+      "prompt": "What is a two-of-three multisignature output?",
+      "answer": "An output that can be spent only with signatures from any two of three specified keys."
+    },
+    {
+      "id": "chn-bitcoin-script-02",
+      "concept": "chain/bitcoin/script",
+      "prompt": "Why does Bitcoin Script have no loops?",
+      "answer": "To keep verification predictable and safe from programs that run for ever."
+    },
+    {
+      "id": "chn-bitcoin-lightning-01",
+      "concept": "chain/bitcoin/lightning",
+      "prompt": "How does a payment channel avoid recording every payment on chain?",
+      "answer": "Parties exchange signed balance updates privately and settle only the final state on the blockchain."
+    },
+    {
+      "id": "chn-bitcoin-lightning-02",
+      "concept": "chain/bitcoin/lightning",
+      "prompt": "Why must Lightning users stay online or use a watchtower?",
+      "answer": "To detect and punish a counterparty broadcasting an old, more favourable channel state."
+    },
+    {
+      "id": "chn-bitcoin-energy-01",
+      "concept": "chain/bitcoin/energy",
+      "prompt": "Why does Bitcoin's energy use rise with its price?",
+      "answer": "Higher rewards make more mining machines profitable, increasing total computation."
+    },
+    {
+      "id": "chn-bitcoin-energy-02",
+      "concept": "chain/bitcoin/energy",
+      "prompt": "What alternative showed a blockchain could run on far less energy?",
+      "answer": "Proof of stake, which Ethereum adopted in 2022."
+    },
+    {
+      "id": "chn-ethereum-ethereum-01",
+      "concept": "chain/ethereum/ethereum",
+      "prompt": "How does Ethereum differ from Bitcoin in purpose?",
+      "answer": "It runs general-purpose smart contracts, not just transfers of a currency."
+    },
+    {
+      "id": "chn-ethereum-ethereum-02",
+      "concept": "chain/ethereum/ethereum",
+      "prompt": "When did Ethereum launch?",
+      "answer": "July 2015, following Vitalik Buterin's 2013 white paper."
+    },
+    {
+      "id": "chn-ethereum-accounts-state-01",
+      "concept": "chain/ethereum/accounts-state",
+      "prompt": "What is the purpose of an account's nonce?",
+      "answer": "It counts sent transactions, preventing a signed transaction from being replayed."
+    },
+    {
+      "id": "chn-ethereum-accounts-state-02",
+      "concept": "chain/ethereum/accounts-state",
+      "prompt": "How do externally owned and contract accounts differ?",
+      "answer": "Externally owned accounts are controlled by private keys; contract accounts are controlled by their code."
+    },
+    {
+      "id": "chn-ethereum-evm-01",
+      "concept": "chain/ethereum/evm",
+      "prompt": "Why must the EVM be deterministic?",
+      "answer": "Every node must compute exactly the same result from the same transactions to stay in agreement."
+    },
+    {
+      "id": "chn-ethereum-evm-02",
+      "concept": "chain/ethereum/evm",
+      "prompt": "Why can't a smart contract directly fetch a website's data?",
+      "answer": "Outside data could differ between nodes, breaking determinism; it must come in through transactions or oracles."
+    },
+    {
+      "id": "chn-ethereum-gas-01",
+      "concept": "chain/ethereum/gas",
+      "prompt": "Why does Ethereum charge gas for computation?",
+      "answer": "To prevent infinite loops and make users pay for the network resources their transactions consume."
+    },
+    {
+      "id": "chn-ethereum-gas-02",
+      "concept": "chain/ethereum/gas",
+      "prompt": "What did EIP-1559 change about Ethereum fees?",
+      "answer": "It introduced an adjusting base fee that is burned, plus an optional tip for validators."
+    },
+    {
+      "id": "chn-ethereum-smart-contracts-01",
+      "concept": "chain/ethereum/smart-contracts",
+      "prompt": "Why are bugs in smart contracts especially dangerous?",
+      "answer": "Deployed contracts usually cannot be changed, so flaws can permanently lose or lock funds."
+    },
+    {
+      "id": "chn-ethereum-smart-contracts-02",
+      "concept": "chain/ethereum/smart-contracts",
+      "prompt": "Who coined the idea of smart contracts, and what was his example?",
+      "answer": "Nick Szabo, in 1994, with the vending machine."
+    },
+    {
+      "id": "chn-ethereum-solidity-01",
+      "concept": "chain/ethereum/solidity",
+      "prompt": "Why do smart contract developers favour audited libraries?",
+      "answer": "Contract code is public, permanent and attacked for profit, so proven code reduces the risk of costly bugs."
+    },
+    {
+      "id": "chn-ethereum-solidity-02",
+      "concept": "chain/ethereum/solidity",
+      "prompt": "What does Solidity compile to?",
+      "answer": "EVM bytecode."
+    },
+    {
+      "id": "chn-ethereum-the-merge-01",
+      "concept": "chain/ethereum/the-merge",
+      "prompt": "What did the Merge of September 2022 change?",
+      "answer": "Ethereum switched from proof of work to proof of stake."
+    },
+    {
+      "id": "chn-ethereum-the-merge-02",
+      "concept": "chain/ethereum/the-merge",
+      "prompt": "By roughly how much did Ethereum's energy use fall after the Merge?",
+      "answer": "By more than 99.9%."
+    },
+    {
+      "id": "chn-ethereum-mev-01",
+      "concept": "chain/ethereum/mev",
+      "prompt": "What is a sandwich attack?",
+      "answer": "Placing trades just before and after a victim's visible pending trade to profit from the price movement it causes."
+    },
+    {
+      "id": "chn-ethereum-mev-02",
+      "concept": "chain/ethereum/mev",
+      "prompt": "Why is MEV possible on public blockchains?",
+      "answer": "Pending transactions are visible, and block producers or bots can choose their ordering."
+    },
+    {
+      "id": "chn-contracts-tokens-01",
+      "concept": "chain/contracts/tokens",
+      "prompt": "What does the ERC-20 standard define?",
+      "answer": "A common set of functions for fungible tokens, such as transfers, balances and approvals."
+    },
+    {
+      "id": "chn-contracts-tokens-02",
+      "concept": "chain/contracts/tokens",
+      "prompt": "Why did regulators act against many 2017 token sales?",
+      "answer": "Many were effectively unregistered securities offerings with little disclosure."
+    },
+    {
+      "id": "chn-contracts-nfts-01",
+      "concept": "chain/contracts/nfts",
+      "prompt": "Does owning an NFT give you the copyright of the artwork?",
+      "answer": "Not necessarily; it records ownership of the token, while rights depend on the separate terms."
+    },
+    {
+      "id": "chn-contracts-nfts-02",
+      "concept": "chain/contracts/nfts",
+      "prompt": "What distinguishes an NFT from an ERC-20 token?",
+      "answer": "Each NFT is unique and non-interchangeable, while ERC-20 units are identical."
+    },
+    {
+      "id": "chn-contracts-amm-01",
+      "concept": "chain/contracts/amm",
+      "prompt": "What rule does a constant-product AMM follow?",
+      "answer": "The product of the two token reserves stays constant: x × y = k."
+    },
+    {
+      "id": "chn-contracts-amm-02",
+      "concept": "chain/contracts/amm",
+      "prompt": "What is impermanent loss?",
+      "answer": "The shortfall a liquidity provider suffers versus simply holding the tokens when their relative price changes."
+    },
+    {
+      "id": "chn-contracts-defi-lending-01",
+      "concept": "chain/contracts/defi-lending",
+      "prompt": "Why are DeFi loans overcollateralised?",
+      "answer": "Without credit checks or legal enforcement, collateral worth more than the loan is the only protection for lenders."
+    },
+    {
+      "id": "chn-contracts-defi-lending-02",
+      "concept": "chain/contracts/defi-lending",
+      "prompt": "How can liquidations make a crash worse?",
+      "answer": "Liquidated collateral is sold, pushing prices down further and triggering more liquidations."
+    },
+    {
+      "id": "chn-contracts-oracles-01",
+      "concept": "chain/contracts/oracles",
+      "prompt": "What is the oracle problem?",
+      "answer": "Contracts relying on outside data must trust whoever supplies it, reintroducing a trusted party."
+    },
+    {
+      "id": "chn-contracts-oracles-02",
+      "concept": "chain/contracts/oracles",
+      "prompt": "How do oracle networks reduce manipulation risk?",
+      "answer": "By aggregating many independent sources, often with economic penalties for false reports."
+    },
+    {
+      "id": "chn-contracts-flash-loans-01",
+      "concept": "chain/contracts/flash-loans",
+      "prompt": "Why can flash loans be offered without collateral?",
+      "answer": "If they are not repaid within the same transaction, the whole transaction reverts, so the lender cannot lose."
+    },
+    {
+      "id": "chn-contracts-flash-loans-02",
+      "concept": "chain/contracts/flash-loans",
+      "prompt": "How are flash loans used in attacks?",
+      "answer": "Attackers borrow huge sums to manipulate thin markets or oracles and exploit protocols, then repay in the same transaction."
+    },
+    {
+      "id": "chn-contracts-daos-01",
+      "concept": "chain/contracts/daos",
+      "prompt": "How are decisions usually made in a DAO?",
+      "answer": "By token-holder votes, with approved proposals often executed automatically by smart contracts."
+    },
+    {
+      "id": "chn-contracts-daos-02",
+      "concept": "chain/contracts/daos",
+      "prompt": "What is a common weakness of token-weighted DAO governance?",
+      "answer": "Power concentrates in large holders, and turnout is often low."
+    },
+    {
+      "id": "chn-scaling-trilemma-01",
+      "concept": "chain/scaling/trilemma",
+      "prompt": "What three properties does the blockchain trilemma say are hard to combine?",
+      "answer": "Decentralisation, security and scalability."
+    },
+    {
+      "id": "chn-scaling-trilemma-02",
+      "concept": "chain/scaling/trilemma",
+      "prompt": "Why does raising block size reduce decentralisation?",
+      "answer": "Bigger blocks need more powerful nodes, so fewer people can afford to run them."
+    },
+    {
+      "id": "chn-scaling-rollups-01",
+      "concept": "chain/scaling/rollups",
+      "prompt": "How does a rollup reduce fees?",
+      "answer": "It executes many transactions off chain and posts them as one compressed batch, sharing the main-chain cost."
+    },
+    {
+      "id": "chn-scaling-rollups-02",
+      "concept": "chain/scaling/rollups",
+      "prompt": "Why must a rollup post its transaction data on the main chain?",
+      "answer": "So anyone can reconstruct its state and verify or challenge its results."
+    },
+    {
+      "id": "chn-scaling-optimistic-rollups-01",
+      "concept": "chain/scaling/optimistic-rollups",
+      "prompt": "Why do withdrawals from optimistic rollups take about a week?",
+      "answer": "They must wait out the challenge period in which fraud proofs can be submitted."
+    },
+    {
+      "id": "chn-scaling-optimistic-rollups-02",
+      "concept": "chain/scaling/optimistic-rollups",
+      "prompt": "What does an optimistic rollup's security assume?",
+      "answer": "That at least one honest party monitors batches and will submit a fraud proof if needed."
+    },
+    {
+      "id": "chn-scaling-zk-rollups-01",
+      "concept": "chain/scaling/zk-rollups",
+      "prompt": "How does a ZK rollup convince the main chain a batch is correct?",
+      "answer": "It submits a succinct validity proof that the main chain verifies cheaply."
+    },
+    {
+      "id": "chn-scaling-zk-rollups-02",
+      "concept": "chain/scaling/zk-rollups",
+      "prompt": "What is the main cost of ZK rollups?",
+      "answer": "Generating the proofs requires heavy computation and complex engineering."
+    },
+    {
+      "id": "chn-scaling-data-availability-01",
+      "concept": "chain/scaling/data-availability",
+      "prompt": "Why does a rollup's data need to be available?",
+      "answer": "Without it, users cannot reconstruct balances or prove fraud, even if the main chain holds the state summary."
+    },
+    {
+      "id": "chn-scaling-data-availability-02",
+      "concept": "chain/scaling/data-availability",
+      "prompt": "What did EIP-4844 introduce in 2024?",
+      "answer": "Blobs: cheaper, temporary data slots for rollups, cutting their fees."
+    },
+    {
+      "id": "chn-scaling-bridges-01",
+      "concept": "chain/scaling/bridges",
+      "prompt": "How does a typical lock-and-mint bridge work?",
+      "answer": "It locks tokens on one chain and issues equivalent wrapped tokens on another."
+    },
+    {
+      "id": "chn-scaling-bridges-02",
+      "concept": "chain/scaling/bridges",
+      "prompt": "Why are bridges frequent targets of hacks?",
+      "answer": "They concentrate large locked funds protected by contracts or a few keys."
+    },
+    {
+      "id": "chn-security-reentrancy-01",
+      "concept": "chain/security/reentrancy",
+      "prompt": "How do you prevent reentrancy bugs?",
+      "answer": "Update internal state before making external calls, and use guards that block re-entry."
+    },
+    {
+      "id": "chn-security-reentrancy-02",
+      "concept": "chain/security/reentrancy",
+      "prompt": "What was the consequence of The DAO hack in 2016?",
+      "answer": "Ethereum hard-forked to return the funds, and the original chain continued as Ethereum Classic."
+    },
+    {
+      "id": "chn-security-oracle-manipulation-01",
+      "concept": "chain/security/oracle-manipulation",
+      "prompt": "Why are thinly traded pools dangerous as price sources?",
+      "answer": "Their prices can be moved cheaply by large trades, letting attackers manipulate protocols relying on them."
+    },
+    {
+      "id": "chn-security-oracle-manipulation-02",
+      "concept": "chain/security/oracle-manipulation",
+      "prompt": "Name one defence against oracle manipulation.",
+      "answer": "Using time-weighted average prices or aggregating many independent sources."
+    },
+    {
+      "id": "chn-security-audits-01",
+      "concept": "chain/security/audits",
+      "prompt": "Why can audited protocols still be hacked?",
+      "answer": "Audits can miss bugs, and failures can arise from interactions with other protocols or flawed economic design."
+    },
+    {
+      "id": "chn-security-audits-02",
+      "concept": "chain/security/audits",
+      "prompt": "What does formal verification add beyond an audit?",
+      "answer": "A mathematical proof that the code satisfies a precise specification."
+    },
+    {
+      "id": "chn-security-key-management-01",
+      "concept": "chain/security/key-management",
+      "prompt": "What is the most common cause of crypto losses?",
+      "answer": "Stolen or lost keys through phishing, malware, leaks or insider theft, not broken cryptography."
+    },
+    {
+      "id": "chn-security-key-management-02",
+      "concept": "chain/security/key-management",
+      "prompt": "What is cold storage?",
+      "answer": "Keeping keys entirely offline, so internet-based attacks cannot reach them."
+    },
+    {
+      "id": "chn-security-scams-01",
+      "concept": "chain/security/scams",
+      "prompt": "What is a rug pull?",
+      "answer": "A project whose creators raise funds or liquidity and then abandon it, taking the money."
+    },
+    {
+      "id": "chn-security-scams-02",
+      "concept": "chain/security/scams",
+      "prompt": "Why did FTX collapse in 2022?",
+      "answer": "Customer funds had been used by an affiliated trading firm, and the exchange could not meet withdrawals."
+    },
+    {
+      "id": "chn-zk-snarks-01",
+      "concept": "chain/zk/snarks",
+      "prompt": "What does succinct mean in zk-SNARK?",
+      "answer": "The proof is small and quick to verify, regardless of the size of the computation."
+    },
+    {
+      "id": "chn-zk-snarks-02",
+      "concept": "chain/zk/snarks",
+      "prompt": "What is a trusted setup?",
+      "answer": "A ceremony generating proof parameters whose secret parts must be destroyed for the system to stay secure."
+    },
+    {
+      "id": "chn-zk-starks-01",
+      "concept": "chain/zk/starks",
+      "prompt": "What advantage do STARKs have over many SNARKs?",
+      "answer": "They need no trusted setup and rely only on hash functions, which are believed quantum-resistant."
+    },
+    {
+      "id": "chn-zk-starks-02",
+      "concept": "chain/zk/starks",
+      "prompt": "What is the main drawback of STARKs?",
+      "answer": "Their proofs are much larger, costing more to store or verify on chain."
+    },
+    {
+      "id": "chn-zk-applications-01",
+      "concept": "chain/zk/applications",
+      "prompt": "Give two uses of zero-knowledge proofs outside rollups.",
+      "answer": "Private transactions and proving attributes like age without revealing documents; verifiable computation is another."
+    },
+    {
+      "id": "chn-zk-applications-02",
+      "concept": "chain/zk/applications",
+      "prompt": "How do zero-knowledge credentials reduce data-breach risk?",
+      "answer": "Services verify facts without collecting the underlying personal data."
+    },
+    {
+      "id": "chn-society-regulation-01",
+      "concept": "chain/society/regulation",
+      "prompt": "How did India tax virtual digital assets from 2022?",
+      "answer": "A 30% tax on gains without loss offsets, plus a 1% tax deducted at source on transfers."
+    },
+    {
+      "id": "chn-society-regulation-02",
+      "concept": "chain/society/regulation",
+      "prompt": "What is the EU's MiCA regulation?",
+      "answer": "A licensing and conduct regime for crypto issuers and service providers, applying from 2024."
+    },
+    {
+      "id": "chn-society-when-blockchain-01",
+      "concept": "chain/society/when-blockchain",
+      "prompt": "What is the main question for deciding if a blockchain is useful?",
+      "answer": "Whether mutually distrusting parties need a shared record that no single trusted operator can keep."
+    },
+    {
+      "id": "chn-society-when-blockchain-02",
+      "concept": "chain/society/when-blockchain",
+      "prompt": "Why did many supply-chain blockchain projects fail?",
+      "answer": "The hard problem was getting truthful data into the system, which a blockchain does not solve."
+    },
+    {
+      "id": "chn-society-booms-busts-01",
+      "concept": "chain/society/booms-busts",
+      "prompt": "What marked the 2022 crypto collapse?",
+      "answer": "The TerraUSD failure, bankruptcies of crypto lenders, and the collapse of FTX."
+    },
+    {
+      "id": "chn-society-booms-busts-02",
+      "concept": "chain/society/booms-busts",
+      "prompt": "What features do crypto booms share with older manias?",
+      "answer": "Leverage, a new technology that is hard to value, and stories that this time is different."
+    }
+  ],
+  "lineage": [
+    {
+      "from": "chain/security/scams",
+      "to": "chain/society/regulation",
+      "why": "FTX's fall exposed hidden custody risks and sped up licensing rules for exchanges."
+    },
+    {
+      "from": "chain/society/booms-busts",
+      "to": "chain/society/regulation",
+      "why": "Each crash, above all 2022's, pushed governments to write rules for exchanges and stablecoins."
+    },
+    {
+      "from": "chain/bitcoin/whitepaper",
+      "to": "chain/ethereum/ethereum",
+      "why": "Buterin proposed Ethereum after concluding Bitcoin's limited scripting could not support general applications."
+    },
+    {
+      "from": "chain/ethereum/smart-contracts",
+      "to": "chain/security/reentrancy",
+      "why": "The DAO, a smart contract holding millions in ether, was drained in 2016 through a reentrancy flaw."
+    },
+    {
+      "from": "chain/security/reentrancy",
+      "to": "chain/security/audits",
+      "why": "Losses like The DAO's turned contract auditing and formal verification into a profession."
+    },
+    {
+      "from": "chain/consensus/proof-of-stake",
+      "to": "chain/ethereum/the-merge",
+      "why": "Ethereum spent years developing proof of stake before switching its main chain over in 2022."
+    },
+    {
+      "from": "math/crypto/zero-knowledge",
+      "to": "chain/zk/snarks",
+      "why": "Succinct non-interactive proofs turned the 1985 idea of zero knowledge into something a blockchain can verify cheaply."
+    },
+    {
+      "from": "chain/zk/snarks",
+      "to": "chain/scaling/zk-rollups",
+      "why": "Cheap-to-verify proofs let a rollup prove thousands of transactions correct in one small proof."
+    }
+  ],
+  "exams": [
+    {
+      "id": "chain",
+      "name": "The Chain",
+      "blurb": "Blockchain engineering, from hashes to rollups",
+      "group": "Polymath",
+      "concepts": [
+        {
+          "concept": "chain/primitives/hash-chains",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/primitives/merkle-trees",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/primitives/keys-addresses",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/primitives/wallets",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/primitives/replicated-ledger",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/double-spending",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/byzantine-generals",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/pbft",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/consensus/proof-of-work",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/nakamoto-consensus",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/proof-of-stake",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/consensus/finality",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/consensus/majority-attack",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/bitcoin/whitepaper",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/bitcoin/utxo",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/bitcoin/transactions",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/bitcoin/mining",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/bitcoin/halving",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/bitcoin/script",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/bitcoin/lightning",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/bitcoin/energy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/ethereum/ethereum",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/ethereum/accounts-state",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/ethereum/evm",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/ethereum/gas",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/ethereum/smart-contracts",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/ethereum/solidity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/ethereum/the-merge",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/ethereum/mev",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/contracts/tokens",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/contracts/nfts",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/contracts/amm",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/contracts/defi-lending",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/contracts/oracles",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/contracts/flash-loans",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/contracts/daos",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/scaling/trilemma",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/scaling/rollups",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/scaling/optimistic-rollups",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/scaling/zk-rollups",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/scaling/data-availability",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/scaling/bridges",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/security/reentrancy",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/security/oracle-manipulation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/security/audits",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/security/key-management",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/security/scams",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/zk/snarks",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/zk/starks",
+          "weight": "occasional"
+        },
+        {
+          "concept": "chain/zk/applications",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/society/regulation",
+          "weight": "common"
+        },
+        {
+          "concept": "chain/society/when-blockchain",
+          "weight": "core"
+        },
+        {
+          "concept": "chain/society/booms-busts",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/blockchain",
+          "weight": "core"
+        },
+        {
+          "concept": "math/crypto/hash-functions",
+          "weight": "core"
+        },
+        {
+          "concept": "math/crypto/digital-signatures",
+          "weight": "core"
+        },
+        {
+          "concept": "math/crypto/ecc",
+          "weight": "common"
+        },
+        {
+          "concept": "math/crypto/zero-knowledge",
+          "weight": "core"
+        },
+        {
+          "concept": "math/crypto/post-quantum",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/structures/elliptic-curves",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/structures/polynomials",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/games/game-theory",
+          "weight": "common"
+        },
+        {
+          "concept": "math/games/mechanism-design",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/dsa/hashing",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/dsa/trees",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/hld/consistency",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/hld/replication",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/sec/threat",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/sec/secrets",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/payments/stablecoins",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/payments/cbdc",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/payments/crypto",
+          "weight": "rare"
+        }
+      ]
+    }
+  ]
+}

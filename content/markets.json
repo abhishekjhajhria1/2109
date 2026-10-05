@@ -1,0 +1,2111 @@
+{
+  "format": 1,
+  "about": "Money at Scale: how markets price things, how portfolios manage risk, how banks create money and why they fail, and how world finance works - the gold standard to the dollar system, the IMF and the World Bank, the great crises from 1720 to the eurozone, and the rails payments run on from UPI to SWIFT. Principles and history, never investment advice; any figure that changes carries its year. Every word is written for this app.",
+  "districts": [
+    {
+      "prefix": "markets/instruments",
+      "title": "Instruments",
+      "order": 1
+    },
+    {
+      "prefix": "markets/valuation",
+      "title": "Valuation",
+      "order": 2
+    },
+    {
+      "prefix": "markets/portfolio",
+      "title": "Portfolios and risk",
+      "order": 3
+    },
+    {
+      "prefix": "markets/banks",
+      "title": "Banks",
+      "order": 4
+    },
+    {
+      "prefix": "worldfin/system",
+      "title": "The world monetary system",
+      "order": 5
+    },
+    {
+      "prefix": "worldfin/crises",
+      "title": "Financial crises",
+      "order": 6
+    },
+    {
+      "prefix": "worldfin/payments",
+      "title": "Payment rails",
+      "order": 7
+    }
+  ],
+  "concepts": [
+    {
+      "id": "markets/instruments/shares",
+      "title": "Shares and stock markets",
+      "aliases": [
+        "equities",
+        "stock exchange",
+        "share prices"
+      ],
+      "explanation": "A share is a slice of ownership in a company, with a claim on its future profits and usually a vote. Shares of listed companies trade on stock exchanges, such as India's NSE and BSE, where buyers and sellers meet continuously and the price is whatever the latest trade agreed.\n\nOver long periods, shares have tended to return more than bonds or deposits, compensation for their bigger swings and the risk that a company fails and its shares become worthless. Prices move with expectations about profits, interest rates and sentiment, so they can rise or fall sharply on news that changes the future, not the present.",
+      "example": "When a company announces it has won a large government contract, its share price jumps within minutes, though no extra profit has been earned yet. Traders are pricing in the profits they now expect over the coming years. If the contract is later cancelled, the price falls just as fast.",
+      "hook": "A slice of ownership, priced every second by what people expect next.",
+      "facet": "idea"
+    },
+    {
+      "id": "markets/instruments/bond-pricing",
+      "title": "Bond pricing and duration",
+      "aliases": [
+        "duration",
+        "yield to maturity",
+        "interest rate risk"
+      ],
+      "explanation": "A bond's price is the present value of its future coupon payments and principal, discounted at the current market yield. When interest rates rise, the fixed payments of existing bonds are worth less, so their prices fall; when rates fall, prices rise. Yield to maturity is the single discount rate that makes the payments equal today's price.\n\nDuration measures how sensitive a bond's price is to interest rate changes, roughly the weighted average time until its cash arrives. A bond with a duration of ten years loses about 10% of its value if yields rise one percentage point. Long-dated bonds are therefore far riskier when rates move than short-dated ones.",
+      "example": "An investor buys a ten-year government bond paying 7% just before the RBI raises rates and new bonds start paying 8%. Nobody now wants her 7% bond at full price, so its market value falls until its yield matches 8%. If she holds to maturity she still gets every payment, but selling early means a loss.",
+      "hook": "Rates up, bond prices down; duration says by how much.",
+      "facet": "idea"
+    },
+    {
+      "id": "markets/instruments/funds",
+      "title": "Mutual funds and ETFs",
+      "aliases": [
+        "mutual funds",
+        "exchange-traded funds",
+        "expense ratio"
+      ],
+      "explanation": "A mutual fund pools money from many investors and invests it in a portfolio of shares, bonds or both, managed by professionals and valued daily at its net asset value. An exchange-traded fund does the same but trades on a stock exchange throughout the day like a share; most ETFs simply track an index.\n\nFunds give small investors diversification and professional management, at a cost: the expense ratio, an annual fee. Over long periods most actively managed funds fail to beat their benchmark index after fees, which is why low-cost index funds have grown so quickly. In India, systematic investment plans let investors put in a fixed sum every month.",
+      "example": "With ₹5,000 a month, a young employee cannot buy shares of fifty companies herself. An index fund lets her own a tiny slice of all fifty Nifty companies with each instalment, for a fee of a fraction of a percent a year. A fund charging 2% a year must beat the index by 2% just to match it.",
+      "hook": "Pool the money, spread the risk, and watch the fee, because it compounds against you.",
+      "facet": "idea"
+    },
+    {
+      "id": "markets/instruments/derivatives",
+      "title": "Futures and forwards",
+      "aliases": [
+        "derivatives",
+        "futures contracts",
+        "forward contracts"
+      ],
+      "explanation": "A derivative is a contract whose value depends on something else, such as a commodity, currency, share index or interest rate. A forward is a private agreement to buy or sell at a fixed price on a future date; a futures contract is the standardised, exchange-traded version, settled daily so that gains and losses are paid as prices move.\n\nFarmers, airlines and importers use them to lock in prices and remove uncertainty, which is hedging. Speculators use them to bet on price moves with little money down, which is leverage. That leverage makes small price moves into large gains or losses, which is why derivatives can be both stabilising tools and sources of crises.",
+      "example": "An airline expects to buy jet fuel for the next year and fears prices will rise. It buys fuel futures that gain value if prices rise. If fuel becomes dearer, the futures profit offsets the higher fuel bill; if fuel becomes cheaper, the futures lose but fuel costs less. Either way, its costs are steadier.",
+      "hook": "Fix a price today for a deal tomorrow: insurance for hedgers, leverage for speculators.",
+      "facet": "idea"
+    },
+    {
+      "id": "markets/instruments/options",
+      "title": "Options",
+      "aliases": [
+        "call options",
+        "put options",
+        "option premium"
+      ],
+      "explanation": "An option gives its buyer the right, but not the obligation, to buy, a call, or sell, a put, something at a fixed strike price before or on a set date. The buyer pays a premium for this right; the seller, or writer, collects the premium and takes on the obligation.\n\nOptions are like insurance: a put option on a share protects against a fall below the strike price. Their value depends on the current price, the strike, the time left, interest rates and above all volatility, which Black-Scholes helped price. In India, retail trading in index options has boomed, and regulator studies around 2023 found most individual traders lost money.",
+      "example": "A farmer worried that onion prices will crash before harvest could, in principle, buy a put option guaranteeing a minimum price. If prices collapse, the option pays the difference; if prices rise, he lets the option lapse, losing only the premium, and sells at the higher market price. He paid for protection, not for a promise.",
+      "hook": "A right, not a duty: pay a premium to buy or sell at a set price.",
+      "when": {
+        "from": 1973
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "markets/instruments/ipo",
+      "title": "IPOs and how companies list",
+      "aliases": [
+        "initial public offering",
+        "going public",
+        "listing"
+      ],
+      "explanation": "An initial public offering is when a private company first sells shares to the public and lists them on a stock exchange. It raises capital for growth or lets early investors and founders sell some of their stake. Investment banks help set the price, market the shares and underwrite the issue.\n\nCompanies must publish a detailed offer document approved by the regulator, SEBI in India, disclosing finances and risks. IPO prices are often set below what the market will pay, so shares jump on listing day, which rewards investors who got allotments and is a cost to the company. Many IPOs underperform the market over the following years.",
+      "example": "A food-delivery company lists on the stock exchange. Applications for its shares are many times the number available, so most applicants get none. On listing day the price rises 50% above the issue price. Those who got shares gain; the company, which could have sold them for more, left that money on the table.",
+      "hook": "Sell slices to the public for the first time, disclose everything, and expect a listing-day pop.",
+      "facet": "practice"
+    },
+    {
+      "id": "markets/valuation/dcf",
+      "title": "Discounted cash flow valuation",
+      "aliases": [
+        "DCF",
+        "intrinsic value",
+        "terminal value"
+      ],
+      "explanation": "A discounted cash flow valuation estimates what a business is worth today as the sum of all the free cash it will generate in future, each year's cash discounted back at a rate reflecting its risk, usually the cost of capital. Because cash far in the future matters, a terminal value captures everything beyond the forecast years.\n\nDCF forces explicit assumptions about growth, margins and investment, which is its strength. Its weakness is sensitivity: small changes in the growth rate or discount rate can swing the answer enormously, and the terminal value often makes up most of the total. It is best used to test what you would have to believe for a price to make sense.",
+      "example": "An analyst values a chain of pharmacies by forecasting its free cash flow for ten years, then a steady growth rate after that, discounting everything at 11%. She finds that the market price implies growth of 20% a year for a decade, far above anything in its history, which suggests the shares are expensive.",
+      "hook": "A business is worth its future cash, discounted: and the assumptions are everything.",
+      "facet": "practice"
+    },
+    {
+      "id": "markets/valuation/multiples",
+      "title": "Valuation multiples",
+      "aliases": [
+        "P/E ratio",
+        "EV/EBITDA",
+        "price to book"
+      ],
+      "explanation": "Multiples value a company by comparing its price with a measure of its business and with similar companies. The price-to-earnings ratio divides share price by earnings per share; EV/EBITDA divides enterprise value by operating earnings before depreciation; price-to-book compares market value with book equity.\n\nMultiples are quick and reflect what the market currently pays, but they are only as good as the comparison. A high P/E may signal high expected growth or plain overvaluation; companies with different growth, risk or accounting are not truly comparable. Underneath, every multiple is a compressed DCF with its assumptions hidden.",
+      "example": "Two paint companies earn similar profits, but one trades at 60 times earnings and the other at 30. The market expects the first to grow much faster. An investor buying at 60 times is betting those expectations will be met; if growth disappoints, the multiple can halve even if profits rise.",
+      "hook": "Price relative to earnings, cash or book, against peers: a DCF with its assumptions hidden.",
+      "facet": "practice"
+    },
+    {
+      "id": "markets/valuation/enterprise-value",
+      "title": "Enterprise value",
+      "aliases": [
+        "EV",
+        "market capitalisation",
+        "net debt"
+      ],
+      "explanation": "Market capitalisation, share price times shares, values only the equity. Enterprise value values the whole business, what it would cost to buy it outright: market capitalisation plus debt, minus cash, with adjustments for other claims such as minority interests.\n\nEnterprise value is the right measure for comparing companies with different amounts of debt, and it pairs with measures of operating earnings, such as EBITDA, that belong to all capital providers. A company with a small market capitalisation but huge debts is not cheap: a buyer would have to take on the debts too.",
+      "example": "Two hotel chains each have a market capitalisation of ₹1,000 crore. One has ₹2,000 crore of debt and little cash; the other has no debt and ₹200 crore in the bank. Their enterprise values are about ₹3,000 crore and ₹800 crore. The first is far more expensive to buy, despite the identical share values.",
+      "hook": "Equity plus debt minus cash: the price of the whole business, not just its shares.",
+      "facet": "idea"
+    },
+    {
+      "id": "markets/valuation/capm",
+      "title": "CAPM and the cost of equity",
+      "aliases": [
+        "capital asset pricing model",
+        "beta",
+        "equity risk premium"
+      ],
+      "explanation": "The capital asset pricing model, developed by William Sharpe and others in the 1960s, says investors should be rewarded only for risk they cannot diversify away. A share's expected return is the risk-free rate plus its beta, its sensitivity to market movements, times the equity risk premium, the extra return the market as a whole earns over risk-free assets.\n\nA beta above one means the share tends to swing more than the market; below one, less. CAPM is the standard way to estimate the cost of equity for valuations and project hurdles, despite evidence that it explains real returns imperfectly; later models added factors such as company size and value.",
+      "example": "With a risk-free government bond yielding 7%, an equity risk premium of 6% and a beta of 1.2, CAPM says investors in a steel company should expect 7% + 1.2 × 6% = 14.2%. A utility with a beta of 0.6 would need only 10.6%, because its returns move less with the market.",
+      "hook": "Risk-free rate plus beta times the market premium: reward only for risk you can't diversify.",
+      "when": {
+        "from": 1964
+      },
+      "facet": "theorem"
+    },
+    {
+      "id": "markets/valuation/emh",
+      "title": "The efficient-market hypothesis",
+      "aliases": [
+        "EMH",
+        "market efficiency",
+        "random walk of prices"
+      ],
+      "explanation": "The efficient-market hypothesis, set out by Eugene Fama in 1970, holds that prices quickly reflect available information, so consistently beating the market after costs is very hard. In its weak form, past prices cannot predict future ones; in its semi-strong form, public information is already priced in.\n\nThe evidence is mixed in an instructive way: most professional managers fail to beat index funds over time, supporting efficiency, yet bubbles, crashes and some persistent patterns suggest markets can be wrong for long periods. Fama shared the 2013 Nobel Prize with Robert Shiller, who documented excess volatility and bubbles, a fitting summary of the debate.",
+      "example": "A stock tip shared in a popular WhatsApp group is, by the time you hear it, almost certainly already in the price, because thousands heard it first and professional traders act within seconds. Efficient markets do not mean prices are always right; they mean easy money from public information is gone.",
+      "hook": "Public news is priced in fast: beating the market is hard, though markets aren't always right.",
+      "when": {
+        "from": 1970
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "markets/valuation/bubbles",
+      "title": "Bubbles",
+      "aliases": [
+        "speculative bubbles",
+        "asset bubbles",
+        "irrational exuberance"
+      ],
+      "explanation": "A bubble is a rise in an asset's price far beyond what its fundamentals justify, driven by expectations that prices will keep rising and that someone will buy later at a higher price. Easy credit, new technologies that are hard to value, and stories that this time is different often feed them.\n\nBubbles end when buyers run out, often suddenly, and leave debts behind. Famous examples include Dutch tulip bulbs in 1637, the South Sea Company in 1720, the dotcom boom that peaked in 2000, and the US housing bubble before 2008. They are much easier to identify afterwards than during, which is why central bankers and investors argue about whether to lean against them.",
+      "example": "In a town, plot prices double in two years because everyone expects a new expressway. People borrow to buy plots they never plan to use, only to sell on. When the expressway is delayed, buyers vanish, prices fall by half, and those who borrowed are left owing more than the land is worth.",
+      "hook": "Prices rise because people expect them to rise, until the last buyer is gone.",
+      "facet": "idea"
+    },
+    {
+      "id": "markets/valuation/behavioural-finance",
+      "title": "Behavioural finance",
+      "aliases": [
+        "investor psychology",
+        "herding",
+        "disposition effect"
+      ],
+      "explanation": "Behavioural finance studies how psychology moves markets. Investors sell winners too early and hold losers too long, the disposition effect, partly from loss aversion; they chase recent performance, herd after others, trade too much from overconfidence, and anchor on prices they paid.\n\nThese biases can push prices away from fundamentals, as in bubbles and panics, while limits to arbitrage, such as the risk and cost of betting against a mispricing, let errors persist. Richard Thaler won the 2017 Nobel Prize for work in behavioural economics. The practical lesson for individuals is to automate investing and trade less.",
+      "example": "A new investor buys shares in a rising tech company after reading about its gains, sells his profitable bank shares to fund it, and refuses to sell the tech shares after they fall because he is waiting to break even. In one month he has shown performance chasing, selling winners early and the disposition effect.",
+      "hook": "Chase winners, hold losers, follow the crowd: biases with price tags.",
+      "when": {
+        "from": 1979,
+        "approx": true
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "markets/portfolio/diversification",
+      "title": "Diversification",
+      "aliases": [
+        "spreading risk",
+        "correlation of assets",
+        "idiosyncratic risk"
+      ],
+      "explanation": "Diversification combines investments whose returns do not move perfectly together, so that losses in some are offset by gains in others. A portfolio of many companies' shares has far less risk than any one of them, because company-specific shocks, a failed product, a fraud, a lost lawsuit, tend to cancel out.\n\nWhat cannot be diversified away is market-wide risk, which affects nearly everything at once, such as a recession. Diversification works only as well as the correlations: in severe crises, assets that normally move independently often fall together. It is still described as the closest thing to a free lunch in finance.",
+      "example": "An investor who put all his savings into one company lost most of it when the company's accounting fraud was exposed. His neighbour, who held an index fund of fifty large companies including the same one, barely noticed: one fiftieth of her money fell sharply while the rest carried on.",
+      "hook": "Don't bet everything on one thing: unrelated risks cancel, market risk doesn't.",
+      "facet": "idea"
+    },
+    {
+      "id": "markets/portfolio/modern-portfolio-theory",
+      "title": "Modern portfolio theory",
+      "aliases": [
+        "Markowitz",
+        "efficient frontier",
+        "mean-variance optimisation"
+      ],
+      "explanation": "Harry Markowitz showed in 1952 that investors should judge an investment not on its own risk and return but by how it changes the risk and return of the whole portfolio. Combining assets with low correlation can reduce risk without reducing expected return. The set of portfolios offering the highest expected return for each level of risk forms the efficient frontier.\n\nThe theory founded modern finance and won Markowitz a share of the 1990 Nobel Prize. In practice, its outputs are very sensitive to estimates of expected returns and correlations, which are uncertain, so practitioners use it with constraints and humility rather than taking the optimised weights literally.",
+      "example": "Adding a little gold to a portfolio of shares can lower its overall risk even though gold alone is volatile, because gold often rises when shares fall. Judged alone, gold looks risky; judged by what it does to the whole portfolio, it can make the portfolio safer.",
+      "hook": "Judge each investment by what it does to the whole; the best mixes lie on the efficient frontier.",
+      "when": {
+        "from": 1952
+      },
+      "facet": "theorem"
+    },
+    {
+      "id": "markets/portfolio/asset-allocation",
+      "title": "Asset allocation",
+      "aliases": [
+        "equity and debt mix",
+        "rebalancing",
+        "investment horizon"
+      ],
+      "explanation": "Asset allocation is how a portfolio is split between broad classes such as shares, bonds, gold, property and cash. Studies of fund performance suggest this mix explains much of the variation in returns over time, more than the choice of individual securities.\n\nThe right mix depends on the investor's time horizon, need for income and capacity to bear losses: money needed in two years should not be exposed to a market that can fall 40%. Rebalancing periodically back to the target mix sells assets that have risen and buys those that have fallen, enforcing a disciplined buy-low, sell-high habit.",
+      "example": "A 25-year-old saving for retirement keeps most of her savings in an equity index fund, since she has decades to recover from crashes. Her father, retiring in two years, keeps most of his in bonds and deposits. Each December both rebalance to their target mix, trimming whatever grew most.",
+      "hook": "The mix matters most: match it to when you need the money, and rebalance.",
+      "facet": "practice"
+    },
+    {
+      "id": "markets/portfolio/kelly",
+      "title": "The Kelly criterion",
+      "aliases": [
+        "optimal bet sizing",
+        "fractional Kelly",
+        "growth-optimal betting"
+      ],
+      "explanation": "John Kelly, a Bell Labs scientist, showed in 1956 how much of your wealth to stake on a favourable bet to maximise long-run growth: for a simple bet, the fraction is your edge divided by the odds. Betting more than this, even with an edge, increases the risk of ruin and lowers long-run growth; betting less grows wealth more slowly but more safely.\n\nIt connects information theory to investing and gambling, and was used by Edward Thorp in blackjack and later in markets. Because real edges are uncertain and overestimating them is disastrous, practitioners usually bet a fraction of the Kelly amount, half-Kelly being common.",
+      "example": "A coin is biased to land heads 60% of the time, and you can bet at even money repeatedly. Kelly says stake 20% of your wealth each time. Bet everything each toss and one tails wipes you out; bet 1% and you grow very slowly. Betting 20% grows wealth fastest over many tosses.",
+      "hook": "Bet your edge over the odds: more than that courts ruin even with an edge.",
+      "when": {
+        "from": 1956
+      },
+      "facet": "theorem"
+    },
+    {
+      "id": "markets/portfolio/hedging",
+      "title": "Hedging",
+      "aliases": [
+        "hedge",
+        "currency hedging",
+        "risk transfer"
+      ],
+      "explanation": "Hedging means taking a position that gains when your main exposure loses, reducing risk. An exporter expecting dollar payments can sell dollars forward at a fixed rate; an airline can buy fuel futures; a shareholder can buy put options. The aim is not profit but steadier outcomes.\n\nHedging has costs, premiums, fees, or giving up gains if prices move favourably, and an imperfect hedge can leave basis risk, where the hedge and the exposure diverge. Insurance is a form of hedging, and so is diversification. Badly designed hedges, or speculation disguised as hedging, have caused famous losses.",
+      "example": "An Indian textile exporter will receive $1 million in three months. If the rupee strengthens, those dollars will buy fewer rupees, perhaps wiping out his margin. He agrees today with his bank to sell the dollars at a fixed rate in three months. He gives up any gain if the rupee weakens, but his margin is safe.",
+      "hook": "Take a position that wins when your main bet loses: steadier, not richer.",
+      "facet": "practice"
+    },
+    {
+      "id": "markets/portfolio/risk-measures",
+      "title": "Volatility and drawdowns",
+      "aliases": [
+        "volatility",
+        "maximum drawdown",
+        "value at risk"
+      ],
+      "explanation": "Volatility, the standard deviation of returns, is the usual measure of an investment's risk: how widely its returns swing. A maximum drawdown is the largest fall from a peak to a later trough, which describes the pain an investor actually lives through. Value at risk estimates a loss that will be exceeded only a small fraction of the time, such as on 1 day in 100.\n\nEach has blind spots. Volatility treats upside and downside swings alike; value at risk says nothing about how bad the worst days are, and models based on bell curves underestimate extreme events, since market returns have heavier tails. Stress tests that imagine specific disasters complement them.",
+      "example": "An equity fund that returned 12% a year over a decade fell 38% from its peak during one crash. An investor who sold at the bottom in panic locked in that loss and missed the recovery. Knowing the drawdown history in advance would have prepared him for what holding that fund really felt like.",
+      "hook": "Volatility is the swing, drawdown is the fall you live through, and the tails are worse than bells.",
+      "facet": "idea"
+    },
+    {
+      "id": "markets/banks/maturity-transformation",
+      "title": "Maturity transformation",
+      "aliases": [
+        "borrow short lend long",
+        "liquidity mismatch",
+        "fractional reserve banking"
+      ],
+      "explanation": "Banks take deposits that customers can withdraw at any time and lend them out for years as home loans and business loans. Turning short-term, liquid funding into long-term, illiquid lending is maturity transformation, and it is the core service and core fragility of banking.\n\nIt works because depositors rarely all want their money at once, and it lets savers keep access to their money while borrowers get long loans. But it means no bank can repay every depositor on the same day. That gap is why banks hold liquid reserves, why regulators set liquidity rules, and why confidence matters so much.",
+      "example": "A bank funds a 20-year home loan with deposits from thousands of people who could each withdraw tomorrow. On a normal day withdrawals and new deposits roughly balance, so it works. If rumours sent everyone to the bank at once, the money would be tied up in houses, and the bank could not pay.",
+      "hook": "Borrow on demand, lend for decades: useful, and fragile if everyone asks at once.",
+      "facet": "idea"
+    },
+    {
+      "id": "markets/banks/bank-runs",
+      "title": "Bank runs",
+      "aliases": [
+        "run on the bank",
+        "self-fulfilling panic",
+        "Diamond-Dybvig"
+      ],
+      "explanation": "A bank run happens when many depositors withdraw at once because they fear the bank will fail. Because the bank cannot liquidate its loans quickly, the run can make the fear come true even for a solvent bank. Douglas Diamond and Philip Dybvig modelled this in 1983 as a self-fulfilling equilibrium, sharing the 2022 Nobel Prize with Ben Bernanke.\n\nModern runs move at the speed of phones: Silicon Valley Bank in the US lost about $42 billion of deposits in a single day in March 2023. Deposit insurance, central bank lending and strong capital and liquidity rules exist mainly to make runs pointless, so that nobody needs to rush.",
+      "example": "A rumour spreads on social media that a cooperative bank has made bad loans. Depositors queue at branches the next morning. To pay them, the bank sells assets at a loss, which makes it genuinely weaker, which spreads more panic. The rumour created part of the problem it described.",
+      "hook": "Fear of failure makes everyone withdraw, and the withdrawals cause the failure.",
+      "when": {
+        "from": 1983
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "markets/banks/deposit-insurance",
+      "title": "Deposit insurance",
+      "aliases": [
+        "DICGC",
+        "FDIC",
+        "insured deposits"
+      ],
+      "explanation": "Deposit insurance guarantees depositors' money up to a limit if a bank fails, paid from a fund to which banks contribute. The United States created the FDIC in 1933 after thousands of banks failed in the Depression, and bank runs there became rare. In India, the DICGC insures deposits up to ₹5 lakh per depositor per bank, a limit raised in 2020.\n\nBy removing the reason to run, insurance stabilises banking. Its cost is moral hazard: insured depositors have little reason to watch how risky their bank is, and banks may take more risk. That is why insurance comes with capital rules and supervision.",
+      "example": "When a cooperative bank is placed under restrictions, a schoolteacher with ₹3 lakh there is anxious but, under DICGC rules, her savings are covered and paid out within a set period. A businessman with ₹50 lakh in the same bank is covered only up to ₹5 lakh, so large depositors watch their banks more closely.",
+      "hook": "Guarantee small deposits and runs lose their reason; watch for moral hazard.",
+      "when": {
+        "from": 1933
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "markets/banks/lender-of-last-resort",
+      "title": "The lender of last resort",
+      "aliases": [
+        "central bank lending",
+        "Bagehot's rule",
+        "liquidity support"
+      ],
+      "explanation": "In a panic, even sound banks can run out of cash. A central bank, which can create money, can act as the lender of last resort, lending to solvent banks against good collateral so that a run does not force them to fail. Walter Bagehot set out the rule in 1873: lend freely, at a penalty rate, against good collateral.\n\nThe Bank of England's practice in the nineteenth century made this a central bank's core role. In 2008 and 2020, central banks lent on an enormous scale. The difficulty is telling illiquid but solvent banks, which should be helped, from insolvent ones, whose rescue rewards bad lending.",
+      "example": "A healthy bank faces sudden withdrawals after a rival collapses, though its loans are sound. It pledges government bonds with the central bank and borrows overnight to meet every withdrawal. Depositors see that it is paying, the panic fades, and the loan is repaid with interest within weeks.",
+      "hook": "In a panic, lend freely, at a penalty rate, against good collateral.",
+      "when": {
+        "from": 1873
+      },
+      "sources": [
+        {
+          "title": "Lombard Street",
+          "by": "Walter Bagehot",
+          "year": 1873,
+          "kind": "book"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "markets/banks/shadow-banking",
+      "title": "Shadow banking",
+      "aliases": [
+        "non-bank financial companies",
+        "NBFCs",
+        "money market funds"
+      ],
+      "explanation": "Shadow banking is credit provided outside regular banks: finance companies, money market funds, investment vehicles and others that borrow short-term to lend or invest long-term, doing maturity transformation without deposit insurance or full bank regulation.\n\nThe sector can reach borrowers banks do not, but it can suffer runs without a safety net. Runs on money market funds and short-term funding markets were central to the 2008 crisis. In India, the 2018 default of IL&FS, a large infrastructure lender, froze funding for non-bank finance companies and showed how quickly stress spreads, prompting tighter regulation of large NBFCs.",
+      "example": "A vehicle finance company borrows from mutual funds by issuing 90-day commercial paper and lends five-year truck loans. When a large lender defaults and mutual funds stop rolling over such paper, the company cannot refinance, though its truck loans are fine. It behaves like a bank facing a run, but with no deposit insurance or easy access to central bank lending.",
+      "hook": "Bank-like lending without bank-like rules, or a bank-like safety net.",
+      "when": {
+        "from": 2008,
+        "to": 2018
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "worldfin/system/gold-standard",
+      "title": "The gold standard",
+      "aliases": [
+        "gold convertibility",
+        "classical gold standard",
+        "fixed to gold"
+      ],
+      "explanation": "Under the gold standard, a currency was defined as a fixed weight of gold, and the central bank promised to exchange notes for gold at that rate. Britain adopted it formally in 1821, and from the 1870s most major economies followed, fixing their exchange rates to one another through gold.\n\nIt brought long-run price stability and trust in money, but it tied money supply to gold discoveries and forced countries losing gold to cut spending and wages, deepening recessions. During the Great Depression, countries that left gold early recovered sooner, and by the mid-1930s the classical system had collapsed.",
+      "example": "In 1900 a British pound note could be exchanged at the Bank of England for a fixed weight of gold. A trader paying for American cotton could, in principle, ship gold instead of buying dollars, so exchange rates could barely move. That rigidity built trust, and in the Depression it also locked countries into falling prices.",
+      "hook": "Money as a promise of gold: stable prices, rigid in a crisis.",
+      "when": {
+        "from": 1821,
+        "to": 1936
+      },
+      "facet": "event"
+    },
+    {
+      "id": "worldfin/system/bretton-woods",
+      "title": "The Bretton Woods system",
+      "aliases": [
+        "Bretton Woods",
+        "dollar-gold peg",
+        "1944 conference"
+      ],
+      "explanation": "In July 1944, delegates from 44 countries met at Bretton Woods in the United States to design the post-war monetary order. Currencies were pegged to the US dollar, and the dollar was convertible to gold at $35 an ounce for central banks. Pegs could be adjusted only for fundamental problems. The conference also created the IMF and the World Bank.\n\nThe system supported the fastest growth the world economy had seen, but it had a flaw identified by Robert Triffin: the world needed ever more dollars, yet the more dollars circulated abroad, the less credible the gold promise became. India, a participant, pegged the rupee within it.",
+      "example": "In the 1950s an exporter in Bombay could rely on the rupee's value against the dollar staying nearly fixed for years, so long contracts were easy to plan. Behind that stability stood the dollar's promise of gold, a promise that grew harder to keep as dollars spread around the world.",
+      "hook": "Currencies pegged to the dollar, the dollar pegged to gold: stable, until the dollars outgrew the gold.",
+      "when": {
+        "from": 1944,
+        "to": 1971
+      },
+      "facet": "event"
+    },
+    {
+      "id": "worldfin/system/nixon-shock",
+      "title": "The Nixon shock",
+      "aliases": [
+        "end of gold convertibility",
+        "1971",
+        "floating exchange rates"
+      ],
+      "explanation": "On 15 August 1971, President Richard Nixon suspended the dollar's convertibility into gold. Foreign central banks had been exchanging growing piles of dollars for US gold, and US reserves could not meet the claims. After failed attempts to patch the pegs, major currencies were floating against each other by 1973.\n\nSince then most money has been fiat: valued by trust in the issuing government and central bank rather than by a link to a commodity. Floating rates gave countries more room for independent monetary policy, at the cost of more volatile exchange rates and, in the 1970s, a burst of inflation.",
+      "example": "Before 1971 a French central banker holding surplus dollars could ask the US to swap them for gold. After that August, the gold window was shut: dollars were simply dollars. The money in your wallet today is the same kind of money, backed by trust in institutions rather than a metal.",
+      "hook": "The gold window shut in 1971; money became trust, and currencies began to float.",
+      "when": {
+        "from": 1971,
+        "to": 1973
+      },
+      "facet": "event"
+    },
+    {
+      "id": "worldfin/system/dollar-dominance",
+      "title": "The dollar's global role",
+      "aliases": [
+        "reserve currency",
+        "dollar hegemony",
+        "exorbitant privilege"
+      ],
+      "explanation": "The US dollar remains the world's main currency for trade invoicing, international lending and central bank reserves, holding under 60% of reported reserves as of 2024. Oil and many commodities are priced in dollars, and much global debt is borrowed in them.\n\nThis gives the US what a French minister in the 1960s called an exorbitant privilege: the world's demand for dollars lets it borrow cheaply. It also gives the US power to impose financial sanctions, since dollar payments run through US banks. Rivals and sanctioned countries have sought alternatives, and the dollar's share has slowly drifted down, but deep, trusted US markets keep it central.",
+      "example": "An Indian refinery buying crude oil from the Gulf pays in dollars, though neither country uses dollars at home. A Japanese bank lends to a Brazilian firm in dollars too. Because so much of the world's business runs in dollars, US interest rate changes ripple through India's rupee and borrowing costs almost at once.",
+      "hook": "Most of the world's trade, debt and reserves run in dollars: privilege and power for the US.",
+      "facet": "idea"
+    },
+    {
+      "id": "worldfin/system/impossible-trinity",
+      "title": "The impossible trinity",
+      "aliases": [
+        "trilemma",
+        "Mundell-Fleming",
+        "capital controls"
+      ],
+      "explanation": "A country cannot have all three of these at once: a fixed exchange rate, free movement of capital across its borders, and an independent monetary policy. It can choose at most two. With free capital flows and a fixed rate, interest rates must follow the anchor country's; to set its own rates, it must let the currency float or restrict capital.\n\nThe idea grew from the work of Robert Mundell and Marcus Fleming in the 1960s. It explains many choices: the eurozone gave up independent policy; China long kept capital controls; India runs a managed float, intervening to smooth the rupee while largely setting its own interest rates.",
+      "example": "If India fixed the rupee to the dollar and let money flow freely, raising Indian interest rates would draw in a flood of foreign money and push the rupee up against its peg. To keep the peg, the RBI would have to undo the rate rise. Something has to give: the peg, the free flow or the policy.",
+      "hook": "Fixed rate, free capital, own interest rates: pick any two.",
+      "when": {
+        "from": 1962,
+        "approx": true
+      },
+      "facet": "theorem"
+    },
+    {
+      "id": "worldfin/system/exchange-regimes",
+      "title": "Exchange-rate regimes",
+      "aliases": [
+        "fixed and floating rates",
+        "managed float",
+        "currency board"
+      ],
+      "explanation": "Countries choose how their currency's value is set. A floating rate is set by the market, as with the US dollar and the yen. A hard peg fixes it to another currency, sometimes through a currency board that holds full reserves, as in Hong Kong. Between them lie managed floats, crawling pegs and bands.\n\nPegs give stability for trade and can import a strong central bank's credibility, but they can break violently if markets doubt them, as in 1992 in Britain and 1997 in Asia. Floats absorb shocks through the exchange rate but can swing widely. India's rupee has been market-determined since 1993, with the RBI intervening to dampen volatility.",
+      "example": "Hong Kong's dollar has stayed near 7.8 to the US dollar for decades because its currency board holds US dollars for every Hong Kong dollar issued. The rupee, in contrast, slides and recovers with trade and capital flows, while the RBI buys or sells dollars to stop it swinging too sharply.",
+      "hook": "Float, peg or something between: each buys stability or flexibility at the other's cost.",
+      "facet": "idea"
+    },
+    {
+      "id": "worldfin/system/imf",
+      "title": "The IMF",
+      "aliases": [
+        "International Monetary Fund",
+        "IMF programmes",
+        "special drawing rights"
+      ],
+      "explanation": "The International Monetary Fund, created at Bretton Woods in 1944, watches over the international monetary system, reviews member countries' economic policies, and lends to countries facing balance-of-payments crises, when they cannot pay for imports or service foreign debts. Its loans usually come with conditions, such as cutting deficits or reforming exchange rates.\n\nCritics argue its conditions have sometimes deepened recessions, notably in the 1997 Asian crisis, and that voting power, weighted by quotas, favours rich countries; the US holds an effective veto over major decisions. Supporters say it provides a lender of last resort for countries when private markets will not lend. India borrowed from it in 1991.",
+      "example": "A country's foreign exchange runs so low it cannot pay for oil and medicine imports. Banks refuse to lend. The IMF offers a loan to tide it over, on condition that it cuts subsidies, lets its currency fall and tightens its budget. The money buys time; the conditions are what the arguments are about.",
+      "hook": "Lender to countries in balance-of-payments trouble, with conditions attached.",
+      "when": {
+        "from": 1944
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "worldfin/system/world-bank",
+      "title": "The World Bank",
+      "aliases": [
+        "IBRD",
+        "development finance",
+        "International Development Association"
+      ],
+      "explanation": "The World Bank, also created at Bretton Woods, began by financing Europe's reconstruction after the Second World War and turned to lending for development: roads, dams, power, schools, health and, increasingly, policy reform. Its arm for the poorest countries, the International Development Association, gives very low-interest loans and grants.\n\nIndia has been one of its largest borrowers. Its projects have built infrastructure and spread ideas, from measuring poverty to cash transfers, but some, especially big dams, have drawn criticism for displacing people. Unlike the IMF, which deals with short-term crises, the World Bank focuses on long-term development.",
+      "example": "A state government wants to expand rural roads and improve village schools but cannot borrow cheaply enough on markets. A World Bank loan at a long term and low rate funds the projects, with requirements for procurement, environmental checks and monitoring of how many villages gain all-weather roads.",
+      "hook": "Long-term development lending, from reconstruction after the war to roads and schools today.",
+      "when": {
+        "from": 1944
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "worldfin/system/fx-reserves",
+      "title": "Foreign exchange reserves",
+      "aliases": [
+        "forex reserves",
+        "reserve adequacy",
+        "import cover"
+      ],
+      "explanation": "Foreign exchange reserves are the foreign currencies, gold and other external assets a central bank holds. They let it pay for imports and debts in a crisis, defend the currency against sudden swings, and reassure investors. Adequacy is often judged by import cover, how many months of imports they would pay for.\n\nIndia's reserves were enough for only about two to three weeks of imports in 1991; by the mid-2020s they had grown to several hundred billion dollars, among the largest in the world, much of it built after the lessons of 1991 and the 1997 Asian crisis. Large reserves have a cost: they often earn little compared with what the country pays to borrow.",
+      "example": "When global investors pull money out of emerging markets in a panic, the rupee starts falling fast. The RBI sells some of its dollar reserves to buy rupees, slowing the fall and calming the market. A country without such reserves would have to raise interest rates sharply or let its currency collapse.",
+      "hook": "A war chest of foreign currency to pay bills and steady the currency in a storm.",
+      "facet": "idea"
+    },
+    {
+      "id": "worldfin/system/sovereign-debt",
+      "title": "Sovereign debt and default",
+      "aliases": [
+        "government debt",
+        "sovereign default",
+        "debt restructuring"
+      ],
+      "explanation": "Governments borrow by issuing bonds, at home in their own currency and abroad often in dollars. Debt in a country's own currency can always be repaid by printing money, at the risk of inflation; debt in foreign currency cannot, which is why most sovereign defaults involve foreign-currency debt.\n\nWhen a government cannot or will not pay, it defaults and negotiates a restructuring with creditors, which can take years and shut it out of markets. Argentina has defaulted many times, Greece restructured in 2012, and Sri Lanka defaulted in 2022. No court can force a country to pay, so reputation and access to future borrowing are what keep sovereigns paying.",
+      "example": "In 2022 Sri Lanka ran out of dollars to import fuel and medicine and stopped paying its foreign bonds. Queues stretched for kilometres outside petrol pumps. It took years of talks with bondholders, China, India and the IMF to restructure the debt, while ordinary people bore the hardest part.",
+      "hook": "Own-currency debt risks inflation; foreign-currency debt risks default.",
+      "when": {
+        "from": 2022
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "worldfin/crises/south-sea-bubble",
+      "title": "The South Sea Bubble",
+      "aliases": [
+        "1720 crash",
+        "South Sea Company",
+        "Mississippi bubble"
+      ],
+      "explanation": "In 1720 the South Sea Company, which held a British monopoly on trade with South America, took over much of the government's debt in exchange for shares and promoted dazzling prospects. Its share price rose roughly tenfold in months, fuelled by credit and a crowd of imitators, then collapsed within the year, ruining many investors.\n\nA similar mania struck John Law's Mississippi Company in France the same year. The aftermath brought one of the first laws restricting new joint-stock companies in Britain. The episode is a template for later bubbles: a real but limited opportunity, a story of unlimited gains, easy credit and political connections.",
+      "example": "In London's coffee houses in 1720, people bought shares in companies with vague plans, one famously described as for an undertaking of great advantage, but nobody to know what it is. Everyone was getting rich on paper. By the end of the year, most of those paper fortunes had vanished.",
+      "hook": "1720: a real monopoly, an unlimited story, easy credit, and a crash within the year.",
+      "when": {
+        "from": 1720
+      },
+      "facet": "event"
+    },
+    {
+      "id": "worldfin/crises/crash-1929",
+      "title": "The 1929 crash and the Depression",
+      "aliases": [
+        "Great Depression",
+        "Wall Street Crash",
+        "Black Tuesday"
+      ],
+      "explanation": "The US stock market, inflated by borrowed money, crashed in October 1929. The Great Depression that followed was deepened by thousands of bank failures, a shrinking money supply, falling prices, and trade barriers that spread the slump worldwide. By 1933 about a quarter of the US workforce was unemployed.\n\nEconomists draw lasting lessons from it: central banks should prevent the collapse of the banking system and the money supply, governments can support demand in a slump, and countries tied to gold suffered longest. Its memory shaped responses in 2008 and 2020, when central banks acted quickly to avoid repeating the mistakes.",
+      "example": "In 1932 a farmer in the American Midwest burned his corn for fuel because it was worth less than coal. Prices had fallen so far that growing food lost money, while families in cities went hungry. Falling prices, failing banks and vanished credit had broken the links between people who needed things and people who could make them.",
+      "hook": "A leveraged crash, then failing banks and shrinking money turned a slump into a Depression.",
+      "when": {
+        "from": 1929,
+        "to": 1939
+      },
+      "facet": "event"
+    },
+    {
+      "id": "worldfin/crises/india-1991",
+      "title": "The 1991 balance-of-payments crisis",
+      "aliases": [
+        "India 1991 crisis",
+        "gold pledge",
+        "foreign exchange crisis"
+      ],
+      "explanation": "In 1991 India came close to defaulting on its foreign debt. Years of fiscal deficits, a costly import bill made worse when oil prices spiked during the Gulf War, falling remittances and political instability drained foreign reserves until they covered only a few weeks of imports.\n\nThe government pledged gold with the Bank of England and the Bank of Japan to raise emergency loans, borrowed from the IMF, devalued the rupee and launched reforms: dismantling industrial licensing, cutting tariffs and opening to foreign investment. The crisis turned an emergency into the turning point of India's economic policy.",
+      "example": "In mid-1991, aircraft flew Indian gold reserves to London as collateral for loans so the country could keep paying for oil and essential imports. It was a deeply humiliating moment. Within weeks the new government announced the reforms that reshaped the economy for the following decades.",
+      "hook": "Weeks of imports left, gold flown to London, and reforms born of necessity.",
+      "when": {
+        "from": 1991
+      },
+      "facet": "event"
+    },
+    {
+      "id": "worldfin/crises/asian-1997",
+      "title": "The 1997 Asian financial crisis",
+      "aliases": [
+        "Asian crisis",
+        "baht devaluation",
+        "contagion"
+      ],
+      "explanation": "In July 1997, Thailand could no longer defend the baht's peg to the dollar and let it float; it collapsed. Panic spread to Indonesia, South Korea, Malaysia and others. Many had borrowed heavily in dollars short-term to fund local investments, so falling currencies made their debts unpayable, and foreign money fled.\n\nIMF-led rescues demanded tight budgets and high interest rates, which critics say worsened the slump. Indonesia's economy shrank sharply and its government fell. India, with capital controls and little short-term foreign debt, was largely spared, and Asian countries afterwards built large reserves to protect themselves.",
+      "example": "A Korean company had borrowed dollars to build a factory, expecting to repay from won earnings. When the won lost about half its value against the dollar within months, its debt in won terms nearly doubled overnight, though the factory was the same. Thousands of firms faced the same arithmetic at once.",
+      "hook": "Pegs plus short-term dollar debt: when the currency broke, the debts became unpayable.",
+      "when": {
+        "from": 1997,
+        "to": 1998
+      },
+      "facet": "event"
+    },
+    {
+      "id": "worldfin/crises/gfc-2008",
+      "title": "The 2008 financial crisis",
+      "aliases": [
+        "global financial crisis",
+        "subprime crisis",
+        "Lehman Brothers"
+      ],
+      "explanation": "In the 2000s US lenders made vast numbers of risky mortgages, which were packaged into complex securities, rated safe, and sold worldwide, often financed with short-term borrowing. When house prices fell from 2006, defaults rose, the securities lost value, and nobody knew who held the losses, so lending between banks froze.\n\nOn 15 September 2008 Lehman Brothers failed, and panic spread around the world. Governments and central banks rescued banks, cut rates to zero and bought assets on a huge scale. The crisis led to the Basel III rules, tougher stress tests and new resolution regimes, and its recession and political aftershocks shaped the following decade.",
+      "example": "A worker in Ohio took a mortgage he could not afford, with a low starting rate that later jumped. His loan was bundled with thousands of others into a bond bought by a German bank using borrowed money. When he defaulted, a chain of losses ran from his street to Frankfurt, and banks everywhere stopped trusting each other.",
+      "hook": "Risky mortgages, repackaged, rated safe and bought with borrowed money, until trust froze.",
+      "when": {
+        "from": 2007,
+        "to": 2009
+      },
+      "facet": "event"
+    },
+    {
+      "id": "worldfin/crises/eurozone",
+      "title": "The eurozone debt crisis",
+      "aliases": [
+        "euro crisis",
+        "Greek debt crisis",
+        "whatever it takes"
+      ],
+      "explanation": "From 2010, investors feared that Greece, then Ireland, Portugal, Spain and Italy might not repay their debts. Sharing the euro, these countries could not devalue or set their own interest rates, and banks and governments dragged each other down, a doom loop.\n\nRescue loans from other eurozone countries and the IMF came with severe austerity; Greece's economy shrank by about a quarter and it restructured its private debt in 2012. Calm returned after ECB president Mario Draghi pledged in July 2012 to do whatever it takes to preserve the euro, backed by a bond-buying programme. The crisis is a case study of the impossible trinity in action.",
+      "example": "A Greek pensioner saw her pension cut and her son leave for Germany to find work, while Greece could neither print its own currency nor devalue to make its exports cheaper. Within the euro, the only adjustment left was cutting wages and spending, which took years and deep hardship.",
+      "hook": "One currency, many treasuries: no devaluation, so adjustment came through austerity.",
+      "when": {
+        "from": 2010,
+        "to": 2012
+      },
+      "facet": "event"
+    },
+    {
+      "id": "worldfin/payments/upi",
+      "title": "UPI",
+      "aliases": [
+        "Unified Payments Interface",
+        "NPCI",
+        "real-time payments"
+      ],
+      "explanation": "The Unified Payments Interface, launched in 2016 by the National Payments Corporation of India, is a real-time system that moves money between bank accounts using a simple address and a PIN on any app connected to it. It is an open public infrastructure: banks and apps compete on top of shared rails, which made it cheap and widely available.\n\nGovernment push, free transfers, QR codes and smartphones made it a mass habit; by 2024 it was processing over ten billion transactions a month. India has linked UPI with fast payment systems in other countries, such as Singapore's PayNow in 2023, and the model of public digital infrastructure has drawn international interest.",
+      "example": "A vegetable seller in a village market accepts payments by a printed QR code with no card machine, paying no fee and getting money in her bank account instantly. Ten years ago she would have needed cash or an expensive terminal. Shared public rails made her as payment-ready as a big store.",
+      "hook": "Public rails, private apps on top: instant, nearly free, and used for almost everything.",
+      "when": {
+        "from": 2016
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "worldfin/payments/card-networks",
+      "title": "Card networks",
+      "aliases": [
+        "Visa and Mastercard",
+        "RuPay",
+        "interchange fees"
+      ],
+      "explanation": "A card payment involves four parties: the cardholder, the issuing bank, the merchant, and the merchant's acquiring bank, linked by a card network such as Visa, Mastercard or India's RuPay, launched in 2012. The network routes authorisation requests in seconds and handles clearing and settlement between banks later.\n\nThe merchant pays a fee on each transaction, the merchant discount rate, part of which goes to the issuing bank as interchange, which funds card rewards. Network effects make card networks powerful: merchants accept cards because customers carry them, and customers carry them because merchants accept them. Regulation of these fees is a long-running fight worldwide.",
+      "example": "When a tourist from Japan pays by card in a Jaipur hotel, the authorisation request travels from the hotel's bank across the card network to her bank in Tokyo and back in about two seconds. The hotel pays a small percentage fee, shared among the banks and the network, for that global reach.",
+      "hook": "Four parties and a network in between: approved in seconds, settled later, paid for by fees.",
+      "when": {
+        "from": 2012
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "worldfin/payments/swift",
+      "title": "SWIFT",
+      "aliases": [
+        "SWIFT messaging",
+        "correspondent banking",
+        "cross-border payments"
+      ],
+      "explanation": "SWIFT, founded in Belgium in 1973, is a secure messaging network linking more than eleven thousand financial institutions. It does not move money itself; it carries standardised instructions between banks, which settle payments through accounts they hold with each other, correspondent banking, often across several banks in a chain.\n\nThat chain is why international transfers have been slow and costly. Because nearly all banks rely on SWIFT, disconnecting a country's banks from it, as was done to several Russian banks in 2022, is a powerful sanction. Faster alternatives include direct links between national fast-payment systems and multi-currency settlement projects.",
+      "example": "A university in Pune pays a conference fee to a society in Brazil. Its bank sends a SWIFT message to a correspondent bank in New York that holds dollars for both sides, which forwards instructions to a Brazilian bank. Three banks, two days and several fees later, the money arrives.",
+      "hook": "Secure messages between banks, not money; money hops through correspondent accounts.",
+      "when": {
+        "from": 1973
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "worldfin/payments/cbdc",
+      "title": "Central bank digital currencies",
+      "aliases": [
+        "CBDC",
+        "e-rupee",
+        "digital rupee"
+      ],
+      "explanation": "A central bank digital currency is digital money issued directly by a central bank, like cash in digital form, rather than a deposit at a commercial bank. Designs vary: retail versions for everyday payments, wholesale versions for settlement between banks, with or without interest and with different degrees of privacy.\n\nThe RBI began pilots of the e-rupee in late 2022, wholesale and then retail. Motives include keeping public money relevant as cash use falls, cheaper cross-border settlement, and resilience. Concerns include privacy, the risk that people move deposits out of banks in a panic, and whether CBDCs offer much that fast payment systems like UPI do not already.",
+      "example": "A user loads e-rupees into a wallet app from her bank account and pays a shop by QR code, much as with UPI. The difference is invisible to her but real: her e-rupees are a claim on the RBI itself, like cash, not money owed to her by a commercial bank.",
+      "hook": "Cash in digital form: a direct claim on the central bank, not on a bank.",
+      "when": {
+        "from": 2022
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "worldfin/payments/stablecoins",
+      "title": "Stablecoins",
+      "aliases": [
+        "USDT",
+        "algorithmic stablecoins",
+        "dollar tokens"
+      ],
+      "explanation": "A stablecoin is a crypto token designed to hold a steady value, usually one US dollar. Most are backed by reserves such as cash and short-term government bonds held by the issuer; others tried to hold their value by algorithms and incentives instead. They let traders move dollar value on blockchains quickly, around the clock.\n\nTheir safety depends on the reserves being real, liquid and properly held, which has been questioned at times. The algorithmic stablecoin TerraUSD collapsed in May 2022, wiping out tens of billions of dollars in days. Governments have been writing rules for stablecoin issuers, treating them more like banks or money market funds.",
+      "example": "A freelancer in Lagos paid by a client in Canada receives dollar stablecoins in minutes on a weekend, without a bank transfer. Whether her tokens are as good as dollars depends entirely on whether the issuer really holds safe dollar assets behind each one, something she has to take on trust and on regulators' word.",
+      "hook": "A token pegged to a dollar: only as good as the reserves behind it.",
+      "when": {
+        "from": 2014,
+        "to": 2022
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "worldfin/payments/rtgs-neft",
+      "title": "RTGS and NEFT",
+      "aliases": [
+        "real-time gross settlement",
+        "national electronic funds transfer",
+        "IMPS"
+      ],
+      "explanation": "Behind everyday transfers in India sit systems run or overseen by the RBI. RTGS, real-time gross settlement, settles large payments one by one instantly in central bank money. NEFT settles transfers in frequent batches. IMPS, run by NPCI, gives instant transfers around the clock and underpins UPI.\n\nNEFT became available round the clock in December 2019 and RTGS in December 2020, removing old banking-hours limits. Gross settlement in central bank money matters because it eliminates the risk that a bank fails between promising and paying, which is why large-value systems in every country work this way.",
+      "example": "A company paying a ₹5 crore advance for land uses RTGS, and the seller's bank account shows the funds within moments, final and irrevocable. Paying a supplier ₹40,000, it might use NEFT, settled in the next half-hourly batch. A customer splitting a dinner bill uses UPI, running on IMPS rails.",
+      "hook": "RTGS for big, final, instant; NEFT in batches; IMPS and UPI for instant everyday.",
+      "when": {
+        "from": 2004,
+        "to": 2020
+      },
+      "facet": "practice"
+    }
+  ],
+  "edges": [
+    {
+      "from": "ledger/company/share-capital",
+      "kind": "requires",
+      "to": "markets/instruments/shares"
+    },
+    {
+      "from": "markets/instruments/shares",
+      "kind": "example_of",
+      "to": "world/money/shares"
+    },
+    {
+      "from": "upsc/money-and-banking/bond-yields",
+      "kind": "requires",
+      "to": "markets/instruments/bond-pricing"
+    },
+    {
+      "from": "ledger/fm/time-value",
+      "kind": "requires",
+      "to": "markets/instruments/bond-pricing"
+    },
+    {
+      "from": "markets/instruments/shares",
+      "kind": "requires",
+      "to": "markets/instruments/funds"
+    },
+    {
+      "from": "markets/instruments/funds",
+      "kind": "example_of",
+      "to": "life/money/invest"
+    },
+    {
+      "from": "markets/instruments/shares",
+      "kind": "requires",
+      "to": "markets/instruments/derivatives"
+    },
+    {
+      "from": "markets/instruments/derivatives",
+      "kind": "requires",
+      "to": "markets/instruments/options"
+    },
+    {
+      "from": "math/landmarks/black-scholes",
+      "kind": "requires",
+      "to": "markets/instruments/options"
+    },
+    {
+      "from": "markets/instruments/shares",
+      "kind": "requires",
+      "to": "markets/instruments/ipo"
+    },
+    {
+      "from": "ledger/law/securities-regulation",
+      "kind": "requires",
+      "to": "markets/instruments/ipo"
+    },
+    {
+      "from": "ledger/fm/time-value",
+      "kind": "requires",
+      "to": "markets/valuation/dcf"
+    },
+    {
+      "from": "ledger/fm/cost-of-capital",
+      "kind": "requires",
+      "to": "markets/valuation/dcf"
+    },
+    {
+      "from": "ledger/statements/cash-flow",
+      "kind": "requires",
+      "to": "markets/valuation/dcf"
+    },
+    {
+      "from": "markets/valuation/dcf",
+      "kind": "requires",
+      "to": "markets/valuation/multiples"
+    },
+    {
+      "from": "markets/valuation/multiples",
+      "kind": "requires",
+      "to": "markets/valuation/enterprise-value"
+    },
+    {
+      "from": "ledger/statements/leverage-ratios",
+      "kind": "requires",
+      "to": "markets/valuation/enterprise-value"
+    },
+    {
+      "from": "markets/portfolio/diversification",
+      "kind": "requires",
+      "to": "markets/valuation/capm"
+    },
+    {
+      "from": "ledger/fm/cost-of-capital",
+      "kind": "requires",
+      "to": "markets/valuation/capm"
+    },
+    {
+      "from": "markets/instruments/shares",
+      "kind": "requires",
+      "to": "markets/valuation/emh"
+    },
+    {
+      "from": "math/chance/random-walks",
+      "kind": "requires",
+      "to": "markets/valuation/emh"
+    },
+    {
+      "from": "markets/valuation/emh",
+      "kind": "requires",
+      "to": "markets/valuation/bubbles"
+    },
+    {
+      "from": "markets/valuation/emh",
+      "kind": "requires",
+      "to": "markets/valuation/behavioural-finance"
+    },
+    {
+      "from": "mind/thinking/cognitive-biases",
+      "kind": "requires",
+      "to": "markets/valuation/behavioural-finance"
+    },
+    {
+      "from": "life/money/risk",
+      "kind": "requires",
+      "to": "markets/portfolio/diversification"
+    },
+    {
+      "from": "math/chance/covariance",
+      "kind": "requires",
+      "to": "markets/portfolio/diversification"
+    },
+    {
+      "from": "markets/portfolio/diversification",
+      "kind": "requires",
+      "to": "markets/portfolio/modern-portfolio-theory"
+    },
+    {
+      "from": "math/optimisation/pareto",
+      "kind": "requires",
+      "to": "markets/portfolio/modern-portfolio-theory"
+    },
+    {
+      "from": "markets/portfolio/modern-portfolio-theory",
+      "kind": "requires",
+      "to": "markets/portfolio/asset-allocation"
+    },
+    {
+      "from": "markets/portfolio/asset-allocation",
+      "kind": "example_of",
+      "to": "life/money/risk"
+    },
+    {
+      "from": "math/chance/gamblers-ruin",
+      "kind": "requires",
+      "to": "markets/portfolio/kelly"
+    },
+    {
+      "from": "math/change/logarithms",
+      "kind": "requires",
+      "to": "markets/portfolio/kelly"
+    },
+    {
+      "from": "markets/instruments/derivatives",
+      "kind": "requires",
+      "to": "markets/portfolio/hedging"
+    },
+    {
+      "from": "markets/portfolio/hedging",
+      "kind": "example_of",
+      "to": "world/money/insurance"
+    },
+    {
+      "from": "markets/portfolio/diversification",
+      "kind": "requires",
+      "to": "markets/portfolio/risk-measures"
+    },
+    {
+      "from": "math/dynamics/power-laws",
+      "kind": "requires",
+      "to": "markets/portfolio/risk-measures"
+    },
+    {
+      "from": "upsc/money-and-banking/money-supply",
+      "kind": "requires",
+      "to": "markets/banks/maturity-transformation"
+    },
+    {
+      "from": "markets/banks/maturity-transformation",
+      "kind": "example_of",
+      "to": "world/payments/bank-ledger"
+    },
+    {
+      "from": "markets/banks/maturity-transformation",
+      "kind": "requires",
+      "to": "markets/banks/bank-runs"
+    },
+    {
+      "from": "math/dynamics/feedback",
+      "kind": "requires",
+      "to": "markets/banks/bank-runs"
+    },
+    {
+      "from": "markets/banks/bank-runs",
+      "kind": "example_of",
+      "to": "math/games/nash-equilibrium"
+    },
+    {
+      "from": "markets/banks/bank-runs",
+      "kind": "requires",
+      "to": "markets/banks/deposit-insurance"
+    },
+    {
+      "from": "markets/banks/deposit-insurance",
+      "kind": "example_of",
+      "to": "world/payments/bank-ledger"
+    },
+    {
+      "from": "markets/banks/bank-runs",
+      "kind": "requires",
+      "to": "markets/banks/lender-of-last-resort"
+    },
+    {
+      "from": "upsc/money-and-banking/rbi",
+      "kind": "requires",
+      "to": "markets/banks/lender-of-last-resort"
+    },
+    {
+      "from": "markets/banks/maturity-transformation",
+      "kind": "requires",
+      "to": "markets/banks/shadow-banking"
+    },
+    {
+      "from": "life/econ/inflation",
+      "kind": "requires",
+      "to": "worldfin/system/gold-standard"
+    },
+    {
+      "from": "upsc/external-sector/exchange-rate",
+      "kind": "requires",
+      "to": "worldfin/system/gold-standard"
+    },
+    {
+      "from": "worldfin/system/gold-standard",
+      "kind": "requires",
+      "to": "worldfin/system/bretton-woods"
+    },
+    {
+      "from": "worldfin/system/bretton-woods",
+      "kind": "requires",
+      "to": "worldfin/system/nixon-shock"
+    },
+    {
+      "from": "worldfin/system/nixon-shock",
+      "kind": "requires",
+      "to": "worldfin/system/dollar-dominance"
+    },
+    {
+      "from": "worldfin/system/bretton-woods",
+      "kind": "requires",
+      "to": "worldfin/system/impossible-trinity"
+    },
+    {
+      "from": "upsc/money-and-banking/monetary-tools",
+      "kind": "requires",
+      "to": "worldfin/system/impossible-trinity"
+    },
+    {
+      "from": "worldfin/system/impossible-trinity",
+      "kind": "requires",
+      "to": "worldfin/system/exchange-regimes"
+    },
+    {
+      "from": "worldfin/system/exchange-regimes",
+      "kind": "example_of",
+      "to": "world/money/rupee"
+    },
+    {
+      "from": "worldfin/system/bretton-woods",
+      "kind": "requires",
+      "to": "worldfin/system/imf"
+    },
+    {
+      "from": "upsc/external-sector/bop",
+      "kind": "requires",
+      "to": "worldfin/system/imf"
+    },
+    {
+      "from": "worldfin/system/imf",
+      "kind": "requires",
+      "to": "worldfin/system/world-bank"
+    },
+    {
+      "from": "upsc/external-sector/bop",
+      "kind": "requires",
+      "to": "worldfin/system/fx-reserves"
+    },
+    {
+      "from": "worldfin/system/exchange-regimes",
+      "kind": "requires",
+      "to": "worldfin/system/fx-reserves"
+    },
+    {
+      "from": "worldfin/system/imf",
+      "kind": "requires",
+      "to": "worldfin/system/sovereign-debt"
+    },
+    {
+      "from": "upsc/fiscal/deficits",
+      "kind": "requires",
+      "to": "worldfin/system/sovereign-debt"
+    },
+    {
+      "from": "markets/valuation/bubbles",
+      "kind": "requires",
+      "to": "worldfin/crises/south-sea-bubble"
+    },
+    {
+      "from": "markets/valuation/bubbles",
+      "kind": "requires",
+      "to": "worldfin/crises/crash-1929"
+    },
+    {
+      "from": "markets/banks/bank-runs",
+      "kind": "requires",
+      "to": "worldfin/crises/crash-1929"
+    },
+    {
+      "from": "worldfin/crises/crash-1929",
+      "kind": "example_of",
+      "to": "upsc/national-income/stagflation"
+    },
+    {
+      "from": "worldfin/system/fx-reserves",
+      "kind": "requires",
+      "to": "worldfin/crises/india-1991"
+    },
+    {
+      "from": "worldfin/system/imf",
+      "kind": "requires",
+      "to": "worldfin/crises/india-1991"
+    },
+    {
+      "from": "worldfin/system/exchange-regimes",
+      "kind": "requires",
+      "to": "worldfin/crises/asian-1997"
+    },
+    {
+      "from": "worldfin/system/imf",
+      "kind": "requires",
+      "to": "worldfin/crises/asian-1997"
+    },
+    {
+      "from": "markets/banks/bank-runs",
+      "kind": "requires",
+      "to": "worldfin/crises/gfc-2008"
+    },
+    {
+      "from": "markets/valuation/bubbles",
+      "kind": "requires",
+      "to": "worldfin/crises/gfc-2008"
+    },
+    {
+      "from": "worldfin/crises/gfc-2008",
+      "kind": "example_of",
+      "to": "upsc/money-and-banking/capital-adequacy"
+    },
+    {
+      "from": "worldfin/system/impossible-trinity",
+      "kind": "requires",
+      "to": "worldfin/crises/eurozone"
+    },
+    {
+      "from": "worldfin/system/sovereign-debt",
+      "kind": "requires",
+      "to": "worldfin/crises/eurozone"
+    },
+    {
+      "from": "upsc/money-and-banking/financial-inclusion",
+      "kind": "requires",
+      "to": "worldfin/payments/upi"
+    },
+    {
+      "from": "worldfin/payments/upi",
+      "kind": "example_of",
+      "to": "world/payments/upi"
+    },
+    {
+      "from": "world/payments/card-payment",
+      "kind": "requires",
+      "to": "worldfin/payments/card-networks"
+    },
+    {
+      "from": "worldfin/payments/card-networks",
+      "kind": "example_of",
+      "to": "ledger/strategy/moats"
+    },
+    {
+      "from": "worldfin/system/dollar-dominance",
+      "kind": "requires",
+      "to": "worldfin/payments/swift"
+    },
+    {
+      "from": "worldfin/payments/swift",
+      "kind": "example_of",
+      "to": "world/payments/sending-abroad"
+    },
+    {
+      "from": "world/payments/cash",
+      "kind": "requires",
+      "to": "worldfin/payments/cbdc"
+    },
+    {
+      "from": "worldfin/payments/upi",
+      "kind": "requires",
+      "to": "worldfin/payments/cbdc"
+    },
+    {
+      "from": "world/payments/crypto",
+      "kind": "requires",
+      "to": "worldfin/payments/stablecoins"
+    },
+    {
+      "from": "markets/banks/bank-runs",
+      "kind": "requires",
+      "to": "worldfin/payments/stablecoins"
+    },
+    {
+      "from": "worldfin/payments/upi",
+      "kind": "requires",
+      "to": "worldfin/payments/rtgs-neft"
+    },
+    {
+      "from": "upsc/money-and-banking/rbi",
+      "kind": "requires",
+      "to": "worldfin/payments/rtgs-neft"
+    },
+    {
+      "from": "upsc/external-sector/exchange-rate",
+      "kind": "part_of",
+      "to": "worldfin/system/exchange-regimes"
+    },
+    {
+      "from": "markets/portfolio/risk-measures",
+      "kind": "part_of",
+      "to": "life/money/risk"
+    }
+  ],
+  "cards": [
+    {
+      "id": "mkt-instruments-shares-01",
+      "concept": "markets/instruments/shares",
+      "prompt": "Why do shares tend to return more than deposits over long periods?",
+      "answer": "Investors demand compensation for their greater volatility and the risk of losing everything if a company fails."
+    },
+    {
+      "id": "mkt-instruments-shares-02",
+      "concept": "markets/instruments/shares",
+      "prompt": "Why can a share price jump before any extra profit is earned?",
+      "answer": "Prices reflect expected future profits, so news that changes expectations moves them immediately."
+    },
+    {
+      "id": "mkt-instruments-bond-pricing-01",
+      "concept": "markets/instruments/bond-pricing",
+      "prompt": "Why do bond prices fall when interest rates rise?",
+      "answer": "Their fixed payments are discounted at a higher rate, making them worth less than new bonds paying more."
+    },
+    {
+      "id": "mkt-instruments-bond-pricing-02",
+      "concept": "markets/instruments/bond-pricing",
+      "prompt": "A bond has a duration of 6 years. Roughly how much does its price change if yields rise by 1 percentage point?",
+      "answer": "It falls by about 6%."
+    },
+    {
+      "id": "mkt-instruments-funds-01",
+      "concept": "markets/instruments/funds",
+      "prompt": "What is the difference between a mutual fund and an ETF?",
+      "answer": "An ETF trades on an exchange throughout the day like a share; a mutual fund is bought and sold at its daily net asset value."
+    },
+    {
+      "id": "mkt-instruments-funds-02",
+      "concept": "markets/instruments/funds",
+      "prompt": "Why do many active funds underperform index funds over time?",
+      "answer": "Their higher fees and trading costs eat into returns, and few managers beat the market consistently."
+    },
+    {
+      "id": "mkt-instruments-derivatives-01",
+      "concept": "markets/instruments/derivatives",
+      "prompt": "How does a futures contract differ from a forward?",
+      "answer": "Futures are standardised, exchange-traded and settled daily; forwards are private, customised agreements."
+    },
+    {
+      "id": "mkt-instruments-derivatives-02",
+      "concept": "markets/instruments/derivatives",
+      "prompt": "Why do derivatives involve leverage?",
+      "answer": "A small payment controls exposure to a much larger value, so small price moves cause large gains or losses."
+    },
+    {
+      "id": "mkt-instruments-options-01",
+      "concept": "markets/instruments/options",
+      "prompt": "What is the difference between a call and a put option?",
+      "answer": "A call gives the right to buy at the strike price; a put gives the right to sell at the strike price."
+    },
+    {
+      "id": "mkt-instruments-options-02",
+      "concept": "markets/instruments/options",
+      "prompt": "Why does higher volatility raise an option's price?",
+      "answer": "Bigger price swings make it more likely the option ends up valuable, while the buyer's loss is capped at the premium."
+    },
+    {
+      "id": "mkt-instruments-ipo-01",
+      "concept": "markets/instruments/ipo",
+      "prompt": "Why do companies hold IPOs?",
+      "answer": "To raise capital and to let founders and early investors sell part of their stakes."
+    },
+    {
+      "id": "mkt-instruments-ipo-02",
+      "concept": "markets/instruments/ipo",
+      "prompt": "Why do IPO shares often jump on listing day?",
+      "answer": "Issue prices are commonly set below what the market will pay, to ensure demand."
+    },
+    {
+      "id": "mkt-valuation-dcf-01",
+      "concept": "markets/valuation/dcf",
+      "prompt": "What does a DCF valuation add up?",
+      "answer": "The present values of all expected future free cash flows, including a terminal value for later years."
+    },
+    {
+      "id": "mkt-valuation-dcf-02",
+      "concept": "markets/valuation/dcf",
+      "prompt": "Why are DCF valuations sensitive?",
+      "answer": "Small changes in growth or discount rates change distant cash flows and the terminal value greatly."
+    },
+    {
+      "id": "mkt-valuation-multiples-01",
+      "concept": "markets/valuation/multiples",
+      "prompt": "What does a high P/E ratio usually indicate?",
+      "answer": "That investors expect strong future earnings growth, or that the shares are overvalued."
+    },
+    {
+      "id": "mkt-valuation-multiples-02",
+      "concept": "markets/valuation/multiples",
+      "prompt": "Why can comparing multiples across companies mislead?",
+      "answer": "Differences in growth, risk, accounting or capital structure make the companies not truly comparable."
+    },
+    {
+      "id": "mkt-valuation-enterprise-value-01",
+      "concept": "markets/valuation/enterprise-value",
+      "prompt": "How is enterprise value calculated?",
+      "answer": "Market capitalisation plus debt minus cash, with adjustments for other claims."
+    },
+    {
+      "id": "mkt-valuation-enterprise-value-02",
+      "concept": "markets/valuation/enterprise-value",
+      "prompt": "Why use enterprise value instead of market capitalisation to compare companies?",
+      "answer": "It accounts for differences in debt and cash, valuing the whole business regardless of financing."
+    },
+    {
+      "id": "mkt-valuation-capm-01",
+      "concept": "markets/valuation/capm",
+      "prompt": "What does beta measure?",
+      "answer": "How strongly a share's returns move with the overall market."
+    },
+    {
+      "id": "mkt-valuation-capm-02",
+      "concept": "markets/valuation/capm",
+      "prompt": "Why does CAPM reward only market risk?",
+      "answer": "Company-specific risk can be eliminated by diversifying, so investors are not compensated for bearing it."
+    },
+    {
+      "id": "mkt-valuation-emh-01",
+      "concept": "markets/valuation/emh",
+      "prompt": "What does the semi-strong form of the efficient-market hypothesis claim?",
+      "answer": "That all publicly available information is already reflected in prices."
+    },
+    {
+      "id": "mkt-valuation-emh-02",
+      "concept": "markets/valuation/emh",
+      "prompt": "What evidence supports market efficiency?",
+      "answer": "Most professional fund managers fail to beat index funds after costs over long periods."
+    },
+    {
+      "id": "mkt-valuation-bubbles-01",
+      "concept": "markets/valuation/bubbles",
+      "prompt": "What drives a speculative bubble?",
+      "answer": "Buying in the expectation that prices will keep rising, often fuelled by easy credit and compelling stories."
+    },
+    {
+      "id": "mkt-valuation-bubbles-02",
+      "concept": "markets/valuation/bubbles",
+      "prompt": "Why are bubbles hard to identify in real time?",
+      "answer": "High prices can reflect genuine growth prospects, and the difference is usually clear only after the crash."
+    },
+    {
+      "id": "mkt-valuation-behavioural-finance-01",
+      "concept": "markets/valuation/behavioural-finance",
+      "prompt": "What is the disposition effect?",
+      "answer": "Selling winning investments too early while holding losing ones too long."
+    },
+    {
+      "id": "mkt-valuation-behavioural-finance-02",
+      "concept": "markets/valuation/behavioural-finance",
+      "prompt": "Why can mispricings caused by investor psychology persist?",
+      "answer": "Limits to arbitrage make betting against them risky and costly."
+    },
+    {
+      "id": "mkt-portfolio-diversification-01",
+      "concept": "markets/portfolio/diversification",
+      "prompt": "What kind of risk can diversification remove?",
+      "answer": "Company-specific risk, which tends to cancel out across many holdings."
+    },
+    {
+      "id": "mkt-portfolio-diversification-02",
+      "concept": "markets/portfolio/diversification",
+      "prompt": "Why does diversification sometimes fail in crises?",
+      "answer": "Correlations rise in severe downturns, so assets that usually move independently fall together."
+    },
+    {
+      "id": "mkt-portfolio-modern-portfolio-theory-01",
+      "concept": "markets/portfolio/modern-portfolio-theory",
+      "prompt": "What is the efficient frontier?",
+      "answer": "The set of portfolios with the highest expected return for each level of risk."
+    },
+    {
+      "id": "mkt-portfolio-modern-portfolio-theory-02",
+      "concept": "markets/portfolio/modern-portfolio-theory",
+      "prompt": "How can adding a volatile asset reduce a portfolio's risk?",
+      "answer": "If it has low or negative correlation with the other holdings, it offsets their movements."
+    },
+    {
+      "id": "mkt-portfolio-asset-allocation-01",
+      "concept": "markets/portfolio/asset-allocation",
+      "prompt": "Why should money needed soon not be invested heavily in shares?",
+      "answer": "Shares can fall sharply over short periods, and there may be no time to recover."
+    },
+    {
+      "id": "mkt-portfolio-asset-allocation-02",
+      "concept": "markets/portfolio/asset-allocation",
+      "prompt": "What does rebalancing do?",
+      "answer": "It restores the target mix by selling assets that have risen and buying those that have fallen."
+    },
+    {
+      "id": "mkt-portfolio-kelly-01",
+      "concept": "markets/portfolio/kelly",
+      "prompt": "For an even-money bet that wins 60% of the time, what fraction does Kelly recommend?",
+      "answer": "20% of wealth: the edge of 20 percentage points divided by odds of 1."
+    },
+    {
+      "id": "mkt-portfolio-kelly-02",
+      "concept": "markets/portfolio/kelly",
+      "prompt": "Why do practitioners bet a fraction of the Kelly amount?",
+      "answer": "Edges are uncertain, and overbetting is far more damaging than underbetting."
+    },
+    {
+      "id": "mkt-portfolio-hedging-01",
+      "concept": "markets/portfolio/hedging",
+      "prompt": "What is the purpose of hedging?",
+      "answer": "To reduce risk by taking a position that offsets losses in an existing exposure."
+    },
+    {
+      "id": "mkt-portfolio-hedging-02",
+      "concept": "markets/portfolio/hedging",
+      "prompt": "What is basis risk?",
+      "answer": "The risk that the hedge and the exposure it protects do not move together exactly."
+    },
+    {
+      "id": "mkt-portfolio-risk-measures-01",
+      "concept": "markets/portfolio/risk-measures",
+      "prompt": "What is a maximum drawdown?",
+      "answer": "The largest fall in value from a peak to a subsequent trough."
+    },
+    {
+      "id": "mkt-portfolio-risk-measures-02",
+      "concept": "markets/portfolio/risk-measures",
+      "prompt": "Why do bell-curve risk models underestimate crashes?",
+      "answer": "Market returns have heavier tails than the normal distribution, so extreme moves happen more often."
+    },
+    {
+      "id": "mkt-banks-maturity-transformation-01",
+      "concept": "markets/banks/maturity-transformation",
+      "prompt": "What is maturity transformation?",
+      "answer": "Funding long-term loans with short-term deposits that can be withdrawn at any time."
+    },
+    {
+      "id": "mkt-banks-maturity-transformation-02",
+      "concept": "markets/banks/maturity-transformation",
+      "prompt": "Why does maturity transformation make banks fragile?",
+      "answer": "They cannot repay all depositors at once if many withdraw together, since loans cannot be called in quickly."
+    },
+    {
+      "id": "mkt-banks-bank-runs-01",
+      "concept": "markets/banks/bank-runs",
+      "prompt": "Why can a bank run sink a solvent bank?",
+      "answer": "The bank must sell long-term assets quickly at a loss to pay withdrawals, turning a liquidity problem into insolvency."
+    },
+    {
+      "id": "mkt-banks-bank-runs-02",
+      "concept": "markets/banks/bank-runs",
+      "prompt": "What did Diamond and Dybvig show about bank runs?",
+      "answer": "That runs can be self-fulfilling: if everyone expects a run, withdrawing is each depositor's best choice."
+    },
+    {
+      "id": "mkt-banks-deposit-insurance-01",
+      "concept": "markets/banks/deposit-insurance",
+      "prompt": "How does deposit insurance prevent bank runs?",
+      "answer": "Insured depositors know their money is safe, so they have no reason to rush to withdraw."
+    },
+    {
+      "id": "mkt-banks-deposit-insurance-02",
+      "concept": "markets/banks/deposit-insurance",
+      "prompt": "What is the moral hazard of deposit insurance?",
+      "answer": "Depositors stop monitoring banks' risk, and banks may take more risk knowing deposits are guaranteed."
+    },
+    {
+      "id": "mkt-banks-lender-of-last-resort-01",
+      "concept": "markets/banks/lender-of-last-resort",
+      "prompt": "What is Bagehot's rule?",
+      "answer": "In a crisis, the central bank should lend freely, at a penalty rate, against good collateral."
+    },
+    {
+      "id": "mkt-banks-lender-of-last-resort-02",
+      "concept": "markets/banks/lender-of-last-resort",
+      "prompt": "Why is it hard to apply the lender of last resort role?",
+      "answer": "It is difficult to tell illiquid but solvent banks from insolvent ones in the middle of a crisis."
+    },
+    {
+      "id": "mkt-banks-shadow-banking-01",
+      "concept": "markets/banks/shadow-banking",
+      "prompt": "What is shadow banking?",
+      "answer": "Credit intermediation by non-bank institutions that borrow short and lend long without full bank regulation or deposit insurance."
+    },
+    {
+      "id": "mkt-banks-shadow-banking-02",
+      "concept": "markets/banks/shadow-banking",
+      "prompt": "What happened after IL&FS defaulted in 2018?",
+      "answer": "Funding for Indian non-bank finance companies froze, spreading stress through the sector."
+    },
+    {
+      "id": "mkt-system-gold-standard-01",
+      "concept": "worldfin/system/gold-standard",
+      "prompt": "How did the gold standard fix exchange rates?",
+      "answer": "Each currency was defined as a weight of gold, so their values relative to each other were fixed."
+    },
+    {
+      "id": "mkt-system-gold-standard-02",
+      "concept": "worldfin/system/gold-standard",
+      "prompt": "Why did countries that left the gold standard early recover faster from the Depression?",
+      "answer": "They regained freedom to expand the money supply instead of deflating to defend gold."
+    },
+    {
+      "id": "mkt-system-bretton-woods-01",
+      "concept": "worldfin/system/bretton-woods",
+      "prompt": "What were the main features of the Bretton Woods system?",
+      "answer": "Currencies pegged to the dollar, the dollar convertible to gold at $35 an ounce, and the creation of the IMF and World Bank."
+    },
+    {
+      "id": "mkt-system-bretton-woods-02",
+      "concept": "worldfin/system/bretton-woods",
+      "prompt": "What was the Triffin dilemma?",
+      "answer": "The world needed growing dollar supplies, but more dollars abroad undermined confidence in their gold convertibility."
+    },
+    {
+      "id": "mkt-system-nixon-shock-01",
+      "concept": "worldfin/system/nixon-shock",
+      "prompt": "What did the Nixon shock of 1971 end?",
+      "answer": "The convertibility of US dollars into gold for foreign central banks, effectively ending Bretton Woods."
+    },
+    {
+      "id": "mkt-system-nixon-shock-02",
+      "concept": "worldfin/system/nixon-shock",
+      "prompt": "What is fiat money?",
+      "answer": "Money valued by trust in its issuer, not convertible into a commodity like gold."
+    },
+    {
+      "id": "mkt-system-dollar-dominance-01",
+      "concept": "worldfin/system/dollar-dominance",
+      "prompt": "What is the dollar's exorbitant privilege?",
+      "answer": "Global demand for dollars lets the United States borrow cheaply and finance deficits easily."
+    },
+    {
+      "id": "mkt-system-dollar-dominance-02",
+      "concept": "worldfin/system/dollar-dominance",
+      "prompt": "Why does the dollar's role give the US sanctions power?",
+      "answer": "Most international dollar payments pass through US banks, which the US government can block."
+    },
+    {
+      "id": "mkt-system-impossible-trinity-01",
+      "concept": "worldfin/system/impossible-trinity",
+      "prompt": "What three goals does the impossible trinity say cannot all be achieved?",
+      "answer": "A fixed exchange rate, free capital movement and an independent monetary policy."
+    },
+    {
+      "id": "mkt-system-impossible-trinity-02",
+      "concept": "worldfin/system/impossible-trinity",
+      "prompt": "Which of the three did eurozone countries give up?",
+      "answer": "Independent monetary policy, which passed to the European Central Bank."
+    },
+    {
+      "id": "mkt-system-exchange-regimes-01",
+      "concept": "worldfin/system/exchange-regimes",
+      "prompt": "What is a currency board?",
+      "answer": "An arrangement that fixes a currency to another and backs every unit issued with reserves of the anchor currency."
+    },
+    {
+      "id": "mkt-system-exchange-regimes-02",
+      "concept": "worldfin/system/exchange-regimes",
+      "prompt": "How is the rupee's exchange rate set?",
+      "answer": "Largely by the market since 1993, with RBI intervention to smooth volatility: a managed float."
+    },
+    {
+      "id": "mkt-system-imf-01",
+      "concept": "worldfin/system/imf",
+      "prompt": "What does the IMF lend for?",
+      "answer": "To help countries facing balance-of-payments crises, usually with policy conditions attached."
+    },
+    {
+      "id": "mkt-system-imf-02",
+      "concept": "worldfin/system/imf",
+      "prompt": "What is a common criticism of IMF programmes?",
+      "answer": "Their austerity conditions can deepen recessions, and voting power favours rich countries."
+    },
+    {
+      "id": "mkt-system-world-bank-01",
+      "concept": "worldfin/system/world-bank",
+      "prompt": "How does the World Bank's role differ from the IMF's?",
+      "answer": "The World Bank finances long-term development; the IMF deals with short-term balance-of-payments crises."
+    },
+    {
+      "id": "mkt-system-world-bank-02",
+      "concept": "worldfin/system/world-bank",
+      "prompt": "What is the International Development Association?",
+      "answer": "The World Bank's arm giving low-interest loans and grants to the poorest countries."
+    },
+    {
+      "id": "mkt-system-fx-reserves-01",
+      "concept": "worldfin/system/fx-reserves",
+      "prompt": "Why do central banks hold foreign exchange reserves?",
+      "answer": "To pay for imports and debts in a crisis, smooth currency swings and reassure investors."
+    },
+    {
+      "id": "mkt-system-fx-reserves-02",
+      "concept": "worldfin/system/fx-reserves",
+      "prompt": "What is import cover?",
+      "answer": "The number of months of imports a country's reserves could pay for."
+    },
+    {
+      "id": "mkt-system-sovereign-debt-01",
+      "concept": "worldfin/system/sovereign-debt",
+      "prompt": "Why do most sovereign defaults involve foreign-currency debt?",
+      "answer": "A government can print its own currency to pay domestic debt, but cannot print dollars."
+    },
+    {
+      "id": "mkt-system-sovereign-debt-02",
+      "concept": "worldfin/system/sovereign-debt",
+      "prompt": "What keeps governments paying debts no court can enforce?",
+      "answer": "Reputation and the need for future access to borrowing."
+    },
+    {
+      "id": "mkt-crises-south-sea-bubble-01",
+      "concept": "worldfin/crises/south-sea-bubble",
+      "prompt": "What fuelled the South Sea Bubble of 1720?",
+      "answer": "Promotion of the company's trade prospects, its takeover of government debt, easy credit and speculative imitation."
+    },
+    {
+      "id": "mkt-crises-south-sea-bubble-02",
+      "concept": "worldfin/crises/south-sea-bubble",
+      "prompt": "What did the South Sea Bubble and the Mississippi Company have in common?",
+      "answer": "Both were 1720 speculative manias that collapsed within a year."
+    },
+    {
+      "id": "mkt-crises-crash-1929-01",
+      "concept": "worldfin/crises/crash-1929",
+      "prompt": "What turned the 1929 crash into the Great Depression?",
+      "answer": "Bank failures, a collapsing money supply, deflation and trade barriers spread and deepened the slump."
+    },
+    {
+      "id": "mkt-crises-crash-1929-02",
+      "concept": "worldfin/crises/crash-1929",
+      "prompt": "What lesson did central banks draw from the Depression?",
+      "answer": "To prevent the collapse of the banking system and the money supply in a crisis."
+    },
+    {
+      "id": "mkt-crises-india-1991-01",
+      "concept": "worldfin/crises/india-1991",
+      "prompt": "What caused India's 1991 balance-of-payments crisis?",
+      "answer": "Fiscal deficits, a rising import bill worsened by the Gulf War oil spike, falling remittances and political instability."
+    },
+    {
+      "id": "mkt-crises-india-1991-02",
+      "concept": "worldfin/crises/india-1991",
+      "prompt": "What emergency step did India take with its gold in 1991?",
+      "answer": "It pledged gold with the Bank of England and the Bank of Japan to secure loans."
+    },
+    {
+      "id": "mkt-crises-asian-1997-01",
+      "concept": "worldfin/crises/asian-1997",
+      "prompt": "Why did currency falls in 1997 bankrupt so many Asian firms?",
+      "answer": "They had borrowed in dollars, so a weaker local currency made their debts far larger in local terms."
+    },
+    {
+      "id": "mkt-crises-asian-1997-02",
+      "concept": "worldfin/crises/asian-1997",
+      "prompt": "Why was India largely spared in 1997?",
+      "answer": "Capital controls and little short-term foreign debt limited its exposure."
+    },
+    {
+      "id": "mkt-crises-gfc-2008-01",
+      "concept": "worldfin/crises/gfc-2008",
+      "prompt": "Why did interbank lending freeze in 2008?",
+      "answer": "Mortgage losses were hidden in complex securities, so banks could not tell which counterparties were safe."
+    },
+    {
+      "id": "mkt-crises-gfc-2008-02",
+      "concept": "worldfin/crises/gfc-2008",
+      "prompt": "Name two regulatory responses to the 2008 crisis.",
+      "answer": "Basel III capital and liquidity rules and regular bank stress tests; resolution regimes for failing banks are another."
+    },
+    {
+      "id": "mkt-crises-eurozone-01",
+      "concept": "worldfin/crises/eurozone",
+      "prompt": "Why couldn't Greece devalue its way out of its debt crisis?",
+      "answer": "It used the euro, so it had no national currency to devalue or interest rates to set."
+    },
+    {
+      "id": "mkt-crises-eurozone-02",
+      "concept": "worldfin/crises/eurozone",
+      "prompt": "What calmed the eurozone crisis in 2012?",
+      "answer": "Mario Draghi's pledge that the ECB would do whatever it takes, backed by a bond-buying programme."
+    },
+    {
+      "id": "mkt-payments-upi-01",
+      "concept": "worldfin/payments/upi",
+      "prompt": "Why is UPI described as public digital infrastructure?",
+      "answer": "NPCI runs shared rails that banks and apps build on, competing on top of a common system."
+    },
+    {
+      "id": "mkt-payments-upi-02",
+      "concept": "worldfin/payments/upi",
+      "prompt": "Which country's fast payment system was linked with UPI in 2023?",
+      "answer": "Singapore's PayNow."
+    },
+    {
+      "id": "mkt-payments-card-networks-01",
+      "concept": "worldfin/payments/card-networks",
+      "prompt": "Who are the four parties in a card payment?",
+      "answer": "The cardholder, the issuing bank, the merchant and the acquiring bank, linked by a card network."
+    },
+    {
+      "id": "mkt-payments-card-networks-02",
+      "concept": "worldfin/payments/card-networks",
+      "prompt": "Why are card networks hard to displace?",
+      "answer": "Network effects: merchants accept widely carried cards, and people carry widely accepted cards."
+    },
+    {
+      "id": "mkt-payments-swift-01",
+      "concept": "worldfin/payments/swift",
+      "prompt": "Does SWIFT transfer money between banks?",
+      "answer": "No. It carries payment messages; settlement happens through banks' accounts with each other."
+    },
+    {
+      "id": "mkt-payments-swift-02",
+      "concept": "worldfin/payments/swift",
+      "prompt": "Why is cutting a country's banks off from SWIFT a powerful sanction?",
+      "answer": "Almost all international bank payments rely on SWIFT messaging."
+    },
+    {
+      "id": "mkt-payments-cbdc-01",
+      "concept": "worldfin/payments/cbdc",
+      "prompt": "How does a CBDC differ from money in a bank account?",
+      "answer": "It is a direct liability of the central bank, while deposits are liabilities of commercial banks."
+    },
+    {
+      "id": "mkt-payments-cbdc-02",
+      "concept": "worldfin/payments/cbdc",
+      "prompt": "When did the RBI begin e-rupee pilots?",
+      "answer": "In late 2022."
+    },
+    {
+      "id": "mkt-payments-stablecoins-01",
+      "concept": "worldfin/payments/stablecoins",
+      "prompt": "What keeps a reserve-backed stablecoin worth one dollar?",
+      "answer": "The issuer's holdings of cash and safe short-term assets that it can pay out for each token."
+    },
+    {
+      "id": "mkt-payments-stablecoins-02",
+      "concept": "worldfin/payments/stablecoins",
+      "prompt": "What happened to TerraUSD in May 2022?",
+      "answer": "The algorithmic stablecoin lost its peg and collapsed, wiping out tens of billions of dollars."
+    },
+    {
+      "id": "mkt-payments-rtgs-neft-01",
+      "concept": "worldfin/payments/rtgs-neft",
+      "prompt": "Why do large-value payment systems use real-time gross settlement?",
+      "answer": "Settling each payment individually in central bank money removes the risk of a bank failing before it pays."
+    },
+    {
+      "id": "mkt-payments-rtgs-neft-02",
+      "concept": "worldfin/payments/rtgs-neft",
+      "prompt": "When did NEFT and RTGS become available round the clock?",
+      "answer": "NEFT in December 2019 and RTGS in December 2020."
+    }
+  ],
+  "lineage": [
+    {
+      "from": "worldfin/crises/gfc-2008",
+      "to": "worldfin/crises/eurozone",
+      "why": "The 2008 crisis left European banks and governments weakened, and doubts about their debts became the euro crisis."
+    },
+    {
+      "from": "worldfin/system/gold-standard",
+      "to": "worldfin/system/bretton-woods",
+      "why": "The gold standard's collapse in the 1930s Depression led planners in 1944 to a looser system tying currencies to gold through the dollar."
+    },
+    {
+      "from": "worldfin/system/bretton-woods",
+      "to": "worldfin/system/nixon-shock",
+      "why": "As dollars piled up abroad faster than US gold, the promise to convert them at $35 an ounce became impossible to keep."
+    },
+    {
+      "from": "worldfin/system/nixon-shock",
+      "to": "worldfin/system/dollar-dominance",
+      "why": "Floating rates did not end the dollar's central role; oil and trade kept being priced and financed in dollars."
+    },
+    {
+      "from": "worldfin/crises/crash-1929",
+      "to": "markets/banks/deposit-insurance",
+      "why": "Thousands of US bank failures in the Depression led to federal deposit insurance in 1933."
+    },
+    {
+      "from": "worldfin/crises/india-1991",
+      "to": "upsc/growth-and-planning/reforms-1991",
+      "why": "With reserves for only weeks of imports, India turned the emergency into liberalising reforms."
+    },
+    {
+      "from": "worldfin/crises/asian-1997",
+      "to": "worldfin/system/fx-reserves",
+      "why": "Asian economies that ran out of dollars in 1997 built up large reserves afterwards to never be caught short again."
+    },
+    {
+      "from": "worldfin/crises/gfc-2008",
+      "to": "markets/banks/shadow-banking",
+      "why": "The 2008 crisis exposed runs in short-term funding markets and pushed regulators to watch non-bank lenders."
+    },
+    {
+      "from": "worldfin/system/bretton-woods",
+      "to": "worldfin/system/imf",
+      "why": "The IMF was created at Bretton Woods in 1944 to oversee the new system of exchange rates."
+    },
+    {
+      "from": "markets/valuation/bubbles",
+      "to": "worldfin/crises/south-sea-bubble",
+      "why": "The South Sea mania of 1720 is one of the earliest well-recorded bubbles, fed by easy credit and a compelling story."
+    }
+  ],
+  "exams": [
+    {
+      "id": "money-at-scale",
+      "name": "Money at Scale",
+      "blurb": "Markets, banks and the world's money, and its crises",
+      "group": "Polymath",
+      "concepts": [
+        {
+          "concept": "markets/instruments/shares",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/instruments/bond-pricing",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/instruments/funds",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/instruments/derivatives",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/instruments/options",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/instruments/ipo",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/valuation/dcf",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/valuation/multiples",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/valuation/enterprise-value",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/valuation/capm",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/valuation/emh",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/valuation/bubbles",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/valuation/behavioural-finance",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/portfolio/diversification",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/portfolio/modern-portfolio-theory",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/portfolio/asset-allocation",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/portfolio/kelly",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/portfolio/hedging",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/portfolio/risk-measures",
+          "weight": "occasional"
+        },
+        {
+          "concept": "markets/banks/maturity-transformation",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/banks/bank-runs",
+          "weight": "core"
+        },
+        {
+          "concept": "markets/banks/deposit-insurance",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/banks/lender-of-last-resort",
+          "weight": "common"
+        },
+        {
+          "concept": "markets/banks/shadow-banking",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/system/gold-standard",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/system/bretton-woods",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/system/nixon-shock",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/system/dollar-dominance",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/system/impossible-trinity",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/system/exchange-regimes",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/system/imf",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/system/world-bank",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/system/fx-reserves",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/system/sovereign-debt",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/crises/south-sea-bubble",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/crises/crash-1929",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/crises/india-1991",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/crises/asian-1997",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/crises/gfc-2008",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/crises/eurozone",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/payments/upi",
+          "weight": "core"
+        },
+        {
+          "concept": "worldfin/payments/card-networks",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/payments/swift",
+          "weight": "common"
+        },
+        {
+          "concept": "worldfin/payments/cbdc",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/payments/stablecoins",
+          "weight": "occasional"
+        },
+        {
+          "concept": "worldfin/payments/rtgs-neft",
+          "weight": "occasional"
+        },
+        {
+          "concept": "life/money/compound",
+          "weight": "common"
+        },
+        {
+          "concept": "life/money/invest",
+          "weight": "core"
+        },
+        {
+          "concept": "life/money/risk",
+          "weight": "common"
+        },
+        {
+          "concept": "life/econ/supply-demand",
+          "weight": "common"
+        },
+        {
+          "concept": "life/econ/inflation",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/money-supply",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/rbi",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/monetary-tools",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/repo",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/capital-adequacy",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/bond-yields",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/money-and-banking/money-capital-markets",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/money-and-banking/npa",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/external-sector/bop",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/external-sector/exchange-rate",
+          "weight": "core"
+        },
+        {
+          "concept": "upsc/external-sector/fdi-fpi",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/growth-and-planning/reforms-1991",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/ir/wto",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/blockchain",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/landmarks/black-scholes",
+          "weight": "common"
+        },
+        {
+          "concept": "math/chance/random-walks",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/dynamics/power-laws",
+          "weight": "occasional"
+        },
+        {
+          "concept": "math/optimisation/pareto",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ledger/fm/time-value",
+          "weight": "core"
+        },
+        {
+          "concept": "ledger/fm/cost-of-capital",
+          "weight": "common"
+        },
+        {
+          "concept": "ledger/fm/npv-irr",
+          "weight": "common"
+        },
+        {
+          "concept": "ledger/statements/cash-flow",
+          "weight": "common"
+        },
+        {
+          "concept": "ledger/company/share-capital",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/thinking/cognitive-biases",
+          "weight": "occasional"
+        }
+      ]
+    }
+  ]
+}
