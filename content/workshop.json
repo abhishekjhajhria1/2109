@@ -1,0 +1,2418 @@
+{
+  "format": 1,
+  "about": "The Workshop: building like an inventor - storing and converting energy, choosing materials, making things move, robots that sense and plan, flight from wings to orbits, fabrication from CAD to the factory floor, interfaces between people and machines, the AI inside modern devices, and the method that turns a prototype into a product. It stands on the electronics, mechanics and machine learning already in the library. Every word is written for this app.",
+  "districts": [
+    {
+      "prefix": "make/energy",
+      "title": "Storing energy",
+      "order": 1
+    },
+    {
+      "prefix": "make/materials",
+      "title": "Materials",
+      "order": 2
+    },
+    {
+      "prefix": "make/motion",
+      "title": "Making things move",
+      "order": 3
+    },
+    {
+      "prefix": "make/robots",
+      "title": "Robots",
+      "order": 4
+    },
+    {
+      "prefix": "make/flight",
+      "title": "Flight and orbits",
+      "order": 5
+    },
+    {
+      "prefix": "make/fabrication",
+      "title": "Fabrication",
+      "order": 6
+    },
+    {
+      "prefix": "make/interfaces",
+      "title": "Interfaces",
+      "order": 7
+    },
+    {
+      "prefix": "make/ai",
+      "title": "AI in machines",
+      "order": 8
+    },
+    {
+      "prefix": "make/method",
+      "title": "The inventor's method",
+      "order": 9
+    }
+  ],
+  "concepts": [
+    {
+      "id": "make/energy/energy-density",
+      "title": "Energy density",
+      "aliases": [
+        "energy per kilogram",
+        "watt-hours per kilogram",
+        "why batteries are heavy"
+      ],
+      "explanation": "Energy density measures how much energy a store holds per kilogram or per litre. Petrol holds roughly 12,000 watt-hours per kilogram; good lithium-ion cells about 250. Even allowing that electric motors are three times more efficient than engines, batteries carry far less useful energy per kilogram.\n\nThat single number shapes engineering: why electric cars are heavy, why long-haul aircraft still burn kerosene, why drones fly for minutes not hours, and why phones fight for every millimetre of battery. Power density, how fast energy can be delivered, is a separate figure, and the best store for a job balances the two with cost, safety and lifetime.",
+      "example": "A litre of petrol in a scooter's tank, about three-quarters of a kilogram, carries the scooter fifty kilometres. A battery carrying the same scooter the same distance weighs several kilograms. Electric scooters work because they are light and efficient; an electric aeroplane to London faces the same arithmetic with no such escape yet.",
+      "hook": "Petrol ~12,000 Wh/kg, batteries ~250: that gap shapes cars, planes and drones.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/energy/lithium-ion",
+      "title": "How a lithium-ion cell works",
+      "aliases": [
+        "lithium-ion battery",
+        "intercalation",
+        "Goodenough Whittingham Yoshino"
+      ],
+      "explanation": "A lithium-ion cell stores energy by moving lithium ions between two electrodes: on charging, ions leave a metal-oxide cathode and slot between layers of graphite in the anode; on discharging, they travel back through an electrolyte while electrons flow through the device. Because the ions slip into existing structures rather than rebuilding them, cells can be cycled hundreds or thousands of times.\n\nStanley Whittingham, John Goodenough and Akira Yoshino developed the key pieces in the 1970s and 1980s and shared the 2019 Chemistry Nobel; Sony sold the first commercial cells in 1991. They power phones, laptops and electric vehicles, and their flammable electrolyte is why damaged cells can catch fire.",
+      "example": "Charging a phone overnight pushes lithium ions from the cathode into the graphite anode, like water pumped uphill into a tank. During the day the ions flow back, and the electrons they release run the screen and radio. A puffed-up old battery is a sign of side reactions in that shuttle, and a reason to replace it.",
+      "hook": "Lithium ions shuttle between cathode and graphite; electrons do the work outside.",
+      "when": {
+        "from": 1991
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/energy/battery-chemistries",
+      "title": "Battery chemistries",
+      "aliases": [
+        "LFP and NMC",
+        "sodium-ion",
+        "cathode materials"
+      ],
+      "explanation": "Lithium-ion is a family, not a single chemistry. Nickel-manganese-cobalt cathodes pack more energy, giving longer range, but use costly and ethically fraught cobalt and are more prone to overheating. Lithium iron phosphate stores less per kilogram but is cheaper, safer and lasts many more cycles, and it has spread in cars and grid storage.\n\nNewer chemistries aim at specific gaps: sodium-ion uses abundant sodium for cheap stationary storage, solid-state batteries promise more energy and safety, and lead-acid still starts most petrol cars. Choosing a battery is a trade-off among energy, power, cost, cycle life, temperature tolerance and safety.",
+      "example": "An electric autorickshaw fleet chooses lithium iron phosphate batteries: they are slightly heavier for the range, but cheaper, tolerate Indian summers better and survive thousands of daily charges. A premium long-range car might choose a nickel-rich chemistry instead, paying more for every extra kilometre.",
+      "hook": "More energy or more life and safety: pick the chemistry for the job.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/energy/solar-cells",
+      "title": "Solar cells",
+      "aliases": [
+        "photovoltaics",
+        "Shockley-Queisser limit",
+        "perovskites"
+      ],
+      "explanation": "A solar cell is a p-n junction in a semiconductor, usually silicon. Photons with enough energy free electrons, and the junction's built-in field sweeps them into a current. Photons with too little energy pass through; those with too much waste the excess as heat. For a single junction, this caps efficiency near 33%, the Shockley-Queisser limit of 1961.\n\nCommercial silicon panels reach about 20 to 23% as of the mid-2020s, and their price fell roughly a hundredfold over four decades, making solar the cheapest new electricity in many places. Stacking materials that capture different colours, as in tandem cells with perovskites, aims to beat the single-junction limit.",
+      "example": "A rooftop panel in Gujarat receives about a kilowatt of sunlight per square metre at noon and turns about a fifth into electricity. The rest becomes heat, which is why panels perform slightly worse on the hottest afternoons and why air gaps behind them help keep them cooler.",
+      "hook": "Light frees electrons, the junction herds them; one junction can't beat about 33%.",
+      "when": {
+        "from": 1954,
+        "to": 1961
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/energy/fuel-cells",
+      "title": "Fuel cells and hydrogen",
+      "aliases": [
+        "hydrogen fuel cell",
+        "green hydrogen",
+        "electrolysis"
+      ],
+      "explanation": "A fuel cell turns a fuel, usually hydrogen, and oxygen directly into electricity, with water as the only exhaust. Unlike a battery it does not run down while fuel is supplied. Hydrogen can be made by splitting water with electricity, electrolysis, which is green hydrogen when the electricity is renewable.\n\nHydrogen stores a lot of energy per kilogram but very little per litre unless compressed or chilled, and each conversion, electricity to hydrogen and back, loses energy. So it suits uses that batteries struggle with, such as steelmaking, fertiliser, long-haul shipping and seasonal storage, more than passenger cars. India launched a National Green Hydrogen Mission in 2023.",
+      "example": "A steel plant currently uses coal to strip oxygen from iron ore, emitting huge amounts of carbon dioxide. Using green hydrogen instead does the same chemistry and emits water. Batteries cannot do that job at all, which is why hydrogen matters more in factories than in cars.",
+      "hook": "Hydrogen plus oxygen makes electricity and water; best where batteries can't go.",
+      "when": {
+        "from": 1839
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/energy/supercapacitors",
+      "title": "Supercapacitors",
+      "aliases": [
+        "ultracapacitors",
+        "power versus energy",
+        "regenerative braking storage"
+      ],
+      "explanation": "A supercapacitor stores energy as charge separated at the surface of porous electrodes, not in chemical reactions. It charges and discharges in seconds, survives hundreds of thousands of cycles, and works in the cold, but holds only a fraction of a battery's energy per kilogram.\n\nSo supercapacitors handle bursts: capturing braking energy in buses and cranes, smoothing power for a moment when the grid flickers, or powering a camera flash. Many systems pair them with batteries, letting the capacitor handle peaks so the battery handles the steady load and lasts longer.",
+      "example": "An electric city bus brakes dozens of times an hour. Each stop dumps a burst of energy that a battery cannot soak up fast enough without wear. Supercapacitors catch the burst in a second and release it again when the bus pulls away, sparing the battery and the brakes.",
+      "hook": "Charge in seconds, cycle for ever, store little: built for bursts.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/materials/material-families",
+      "title": "Families of materials",
+      "aliases": [
+        "metals ceramics polymers composites",
+        "material properties",
+        "materials science"
+      ],
+      "explanation": "Engineering materials fall into a few families. Metals are strong, tough and conduct heat and electricity, because their electrons move freely. Ceramics and glasses are hard, heat-resistant and corrosion-proof but brittle. Polymers are light, cheap and easily shaped but soft and heat-sensitive. Composites combine families to get the best of each.\n\nTheir behaviour comes from how atoms bond and arrange: the same carbon is soft graphite or hard diamond depending on structure. Materials science studies those links, and much engineering progress, from jet engines to phones, has been new materials making new designs possible.",
+      "example": "A kitchen shows all four families: a steel knife that bends before breaking, a ceramic mug that shatters when dropped, a plastic box that melts near the stove, and a non-stick pan whose coating sits on aluminium. Each was chosen for what its family does well.",
+      "hook": "Metals bend, ceramics shatter, polymers soften, composites combine.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/materials/alloys-heat-treatment",
+      "title": "Alloys and heat treatment",
+      "aliases": [
+        "steel",
+        "quenching and tempering",
+        "wootz steel"
+      ],
+      "explanation": "An alloy mixes a metal with other elements to change its properties: a little carbon turns soft iron into steel; chromium makes it stainless. Heat treatment then sets the microstructure: quenching, rapid cooling, traps a hard, brittle structure, and tempering, gentle reheating, trades some hardness back for toughness.\n\nSmiths learned this by experience long before chemistry explained it. Wootz steel, made in South India from around the early centuries CE and exported widely, produced the famous patterned Damascus blades. Today alloy design and heat treatment decide the properties of everything from bridges to turbine blades.",
+      "example": "A blacksmith heats a sickle blade red-hot and plunges it into water with a hiss: now it is hard enough to hold an edge but brittle. He reheats it gently until it shows a straw colour and lets it cool slowly: tempered, it stays sharp without snapping when it hits a stone.",
+      "hook": "Add carbon for steel, quench for hardness, temper for toughness.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/materials/composites",
+      "title": "Composite materials",
+      "aliases": [
+        "carbon fibre",
+        "fibreglass",
+        "reinforced plastics"
+      ],
+      "explanation": "A composite embeds strong fibres in a softer binding material, the matrix, so each does what it is good at: fibres carry load, the matrix holds them in place and spreads stress. Fibreglass uses glass fibres in resin; carbon fibre composites use carbon fibres and are extremely stiff and light.\n\nComposites can be laid up so fibres follow the directions of greatest load, which metals cannot do. Modern airliners such as the Boeing 787 are about half composite by weight, and cricket bats, bicycle frames and wind turbine blades use them. They are costly, hard to repair and recycle, and can fail suddenly by delamination.",
+      "example": "Reinforced concrete, steel bars in concrete, is a composite: the concrete takes squeezing, the steel takes stretching. Carbon fibre in a racing bicycle frame works the same way with lighter partners, fibres aligned along the tubes where pedalling forces run, so the frame is stiff yet weighs less than a kilogram.",
+      "hook": "Strong fibres in a binding matrix, laid along the loads: stiff and light.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/materials/polymers",
+      "title": "Polymers",
+      "aliases": [
+        "thermoplastics",
+        "thermosets",
+        "elastomers"
+      ],
+      "explanation": "Polymers are long chain molecules made of repeating units. Thermoplastics, such as polyethylene, PET and nylon, soften when heated and can be reshaped and recycled. Thermosets, such as epoxy and the resin in circuit boards, form cross-linked networks that set permanently. Elastomers, such as rubber, are lightly cross-linked chains that stretch and spring back.\n\nChain length, branching and how chains pack decide stiffness, strength and melting point. Polymers are cheap and versatile, which made them the dominant manufactured material by volume, and also created a waste problem, since most degrade very slowly and mixed plastics are hard to recycle.",
+      "example": "A PET water bottle can be shredded, melted and spun into fibre for a jacket, because it is a thermoplastic. A broken electrical switch made of thermoset plastic cannot be melted down at all; it would char first. The chemistry of the chains decides whether a plastic has a second life.",
+      "hook": "Chains that melt and reform, chains locked in a network, chains that stretch back.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/materials/choosing-materials",
+      "title": "Choosing materials",
+      "aliases": [
+        "Ashby charts",
+        "material selection",
+        "performance indices"
+      ],
+      "explanation": "Choosing a material starts from what the part must do: be stiff but light, strong and cheap, survive heat, resist corrosion. Michael Ashby's method plots families of materials on charts of two properties, such as stiffness against density, and uses performance indices to find which perform best for a given shape and load.\n\nFor a light, stiff beam, what matters is not stiffness alone but stiffness relative to density in a particular combination, which favours wood, carbon fibre and aluminium over steel. Cost, manufacturability and availability then narrow the choice. The method replaces habit with reasoning from first principles.",
+      "example": "A team building a drone arm wants it stiff and as light as possible. On an Ashby chart of stiffness against density, carbon fibre composite and even certain woods beat steel for this job, because the arm's stiffness per gram is what matters. They pick carbon fibre tubes; a beam in a building, where weight matters less and cost more, would be steel.",
+      "hook": "Plot property against property, rank by the index your design needs, then check cost.",
+      "when": {
+        "from": 1990,
+        "approx": true
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "make/materials/fatigue",
+      "title": "Fatigue and fracture",
+      "aliases": [
+        "metal fatigue",
+        "crack growth",
+        "de Havilland Comet"
+      ],
+      "explanation": "A part can fail under loads far below its strength if they are repeated many times. Tiny cracks start at stress concentrations, sharp corners, holes, scratches, and grow a little with each cycle until the remaining material snaps. This is fatigue, and it causes most mechanical failures in service.\n\nThe de Havilland Comet, the first jet airliner, suffered fatal crashes in 1954 when fatigue cracks grew from the corners of square openings in the pressurised cabin; aircraft windows have had rounded corners since. Engineers design for fatigue with smooth shapes, safety factors, and regular inspections that find cracks before they grow critical.",
+      "example": "Bend a paper clip once and nothing happens; bend it back and forth twenty times and it breaks, though no single bend was hard. A bicycle crank, an aircraft wing and a bridge carry millions of smaller bends over their lives, which is why their designs avoid sharp corners where cracks like to start.",
+      "hook": "Small loads, repeated, grow cracks from sharp corners until snap.",
+      "when": {
+        "from": 1954
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/materials/smart-materials",
+      "title": "Smart materials",
+      "aliases": [
+        "shape-memory alloys",
+        "piezoelectric materials",
+        "nitinol"
+      ],
+      "explanation": "Smart materials change their properties in response to their surroundings. Shape-memory alloys such as nitinol, developed around 1960, can be bent and then return to their original shape when warmed. Piezoelectric materials generate a voltage when squeezed and change shape when a voltage is applied.\n\nThey make sensors and actuators without motors: piezo elements light gas stoves, make phone speakers and buzzers, and position lenses with nanometre precision; nitinol makes stents that expand inside arteries at body temperature and eyeglass frames that spring back. Other smart materials change colour, stiffness or viscosity on demand.",
+      "example": "Pressing the button on a gas lighter squeezes a small piezoelectric crystal, which produces a spark of several thousand volts with no battery at all. Inside the chest, a nitinol stent folded tightly on a catheter opens to its remembered shape as it warms to body temperature, holding the artery open.",
+      "hook": "Squeeze it for a spark, warm it to remember its shape: materials that act.",
+      "when": {
+        "from": 1880,
+        "to": 1962,
+        "approx": true
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/motion/actuators",
+      "title": "Actuators",
+      "aliases": [
+        "hydraulics",
+        "pneumatics",
+        "linear actuators"
+      ],
+      "explanation": "An actuator turns energy into motion. Electric motors are the most common; hydraulic actuators push with pressurised oil and deliver enormous force in small packages, which is why excavators and aircraft control surfaces use them; pneumatic actuators use compressed air, fast and cheap but hard to control precisely.\n\nChoosing one is a trade-off of force, speed, precision, size, cost and safety. Hydraulics can leak; pneumatics are springy; electric systems need gearing for high force. Modern machines increasingly move towards electric actuation with clever control, because electricity is clean and easy to route.",
+      "example": "An excavator's bucket rips into rock using hydraulic cylinders, because a small cylinder of high-pressure oil exerts tonnes of force. A factory robot that places phone screens uses electric servo motors, because it needs precision more than brute force. A bus door hisses open on compressed air: fast, simple, and nobody minds a little bounce.",
+      "hook": "Electric for precision, hydraulic for brute force, pneumatic for fast and cheap.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/motion/servos-steppers",
+      "title": "Servos, steppers and brushless motors",
+      "aliases": [
+        "servo motor",
+        "stepper motor",
+        "BLDC motor"
+      ],
+      "explanation": "A brushless DC motor switches its coils electronically instead of with brushes, so it is efficient, quiet and long-lived: it spins drones, fans and electric scooters. A stepper motor moves in exact steps, such as 200 per revolution, so it can position things without feedback, which suits 3D printers and camera sliders, if not overloaded.\n\nA servo combines a motor with a sensor and a feedback controller that drives it to a commanded position or speed, correcting errors continuously. Hobby servos steer model cars; industrial servos run robot joints. The pattern, actuator plus sensor plus controller, is the basis of most precise motion.",
+      "example": "A 3D printer's nozzle moves in exact steps driven by stepper motors, counting steps with no position sensor. If the nozzle hits something and the motor skips steps, the printer does not know, and the print shifts sideways. A servo-driven machine would sense the error and correct it.",
+      "hook": "Brushless for efficient spin, steppers for open-loop steps, servos for feedback precision.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/motion/torque-power",
+      "title": "Torque, speed and power",
+      "aliases": [
+        "gear ratio",
+        "P = τω",
+        "mechanical advantage"
+      ],
+      "explanation": "Torque is turning force; power is torque times rotational speed, P = τω. A motor delivers a certain power, and gears trade speed for torque: a 10-to-1 reduction makes the output turn ten times slower with roughly ten times the torque, minus friction losses.\n\nThat is why bicycles have gears, why drills have speed settings, and why electric cars often need only one gear: electric motors make strong torque across a wide speed range. Matching a motor's sweet spot to the load through gearing is one of the first calculations in any machine design.",
+      "example": "Climbing a steep hill on a cycle, you shift to a low gear: your legs spin fast and the wheel turns slowly but with more force. On a flat road you shift up, and each pedal stroke turns the wheel further. Your legs give roughly the same power either way; the gears trade speed for force.",
+      "hook": "Power = torque × speed; gears trade one for the other.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/motion/linkages",
+      "title": "Linkages and mechanisms",
+      "aliases": [
+        "four-bar linkage",
+        "cams",
+        "mechanisms"
+      ],
+      "explanation": "A linkage is a set of rigid bars joined by pivots that converts one motion into another. The four-bar linkage, four bars in a loop, turns rotation into rocking or a particular path, and appears in windscreen wipers, bicycle suspensions and excavator arms. Cams turn rotation into a timed push, opening an engine's valves at exactly the right moments.\n\nBefore electronics, clever mechanisms did all of a machine's thinking, as in sewing machines, looms and clocks. Mechanisms are still cheaper, more reliable and faster than sensors and software for many fixed motions, so good engineers reach for them first when the motion never changes.",
+      "example": "A car's windscreen wiper is driven by a motor that only spins in one direction. A four-bar linkage behind the dashboard turns that spinning into the back-and-forth sweep of the blades, with no electronics deciding when to reverse. The geometry of the bars does the thinking.",
+      "hook": "Bars and pivots turn spinning into sweeping, pushing or tracing a path, with no code.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/robots/degrees-of-freedom",
+      "title": "Degrees of freedom",
+      "aliases": [
+        "DOF",
+        "robot arm joints",
+        "six-axis robot"
+      ],
+      "explanation": "The degrees of freedom of a mechanism are the independent ways it can move. An object floating in space has six: three for position and three for orientation. A robot arm needs at least six joints to place its tool at any position and orientation within its reach, which is why industrial arms usually have six axes.\n\nFewer joints are cheaper and simpler when the task is limited, such as a robot that only picks from a table. More than six give redundancy, letting the arm reach around obstacles or avoid awkward poses, as the human arm with seven does. Counting degrees of freedom is the first step in designing any robot.",
+      "example": "Hold a cup and you can move it up, sideways and forward, and also tilt, twist and roll it: six independent movements. A car-factory robot welding a curved door frame needs all six to aim its torch at every seam, while a pick-and-place machine sliding parts across a flat tray manages with four.",
+      "hook": "Three to place, three to orient: six for full freedom, more for dodging obstacles.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/robots/kinematics",
+      "title": "Forward and inverse kinematics",
+      "aliases": [
+        "inverse kinematics",
+        "joint space and task space",
+        "robot arm maths"
+      ],
+      "explanation": "Forward kinematics computes where a robot's hand ends up from its joint angles: a chain of rotations and translations, neatly expressed with matrices. Inverse kinematics solves the harder reverse problem: which joint angles put the hand at a desired position and orientation.\n\nInverse kinematics can have several solutions, elbow up or elbow down, or none if the target is out of reach, and near certain poses, singularities, small hand movements demand huge joint movements. Robots, animation software and game characters all solve it many times a second, often numerically using the Jacobian.",
+      "example": "To pick up a glass, you think about where your hand should go, not the angles of your shoulder, elbow and wrist. Your brain solves inverse kinematics without effort. A robot arm must calculate those angles explicitly, choosing between several ways to reach the same glass and avoiding knocking over the jug beside it.",
+      "hook": "Forward: angles to hand position. Inverse: hand position to angles, harder and not unique.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/robots/sensors",
+      "title": "Robot sensors",
+      "aliases": [
+        "IMU",
+        "lidar",
+        "encoders"
+      ],
+      "explanation": "Robots sense themselves and the world. Encoders measure how far each joint or wheel has turned; inertial measurement units combine accelerometers and gyroscopes to sense tilt and motion; lidar measures distances with laser pulses; cameras give rich images; and force sensors feel contact.\n\nEach sensor has errors: encoders slip, gyroscopes drift, cameras struggle in the dark, lidar dislikes glass and rain. So robots fuse several, weighting each by its reliability, often with Kalman filters. Better sensors, shrunk and cheapened by phones, are a large part of why drones and robots improved so fast after 2010.",
+      "example": "A delivery robot on a pavement counts its wheel turns, but they slip on gravel; its gyroscope senses turns but slowly drifts; its camera sees landmarks but is dazzled by low sun. Combining all three gives a position estimate better than any one, the same way a driver uses mirrors, speedometer and road signs together.",
+      "hook": "Encoders, IMUs, lidar, cameras: each flawed, fused into something trustworthy.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/robots/slam",
+      "title": "SLAM",
+      "aliases": [
+        "simultaneous localisation and mapping",
+        "visual SLAM",
+        "robot mapping"
+      ],
+      "explanation": "Simultaneous localisation and mapping solves a chicken-and-egg problem: to locate itself, a robot needs a map, and to build a map, it needs to know where it is. SLAM estimates both together, using landmarks seen repeatedly from different places to correct accumulated drift.\n\nThe key moment is loop closure: recognising a place visited before, which snaps the whole map and trajectory into consistency. Methods range from filters to graph optimisation over all poses. SLAM runs in robot vacuums, drones, self-driving cars and phone augmented reality, which builds a map of the room from the camera as you move.",
+      "example": "Walking through an unfamiliar market without a map, you note landmarks, a red awning, a temple gate, and estimate your path from your steps. When you find yourself back at the temple gate, you realise your mental map was skewed and correct it. Robots do this loop closure mathematically.",
+      "hook": "Map and locate at once; recognising a place you've been snaps everything straight.",
+      "when": {
+        "from": 1986,
+        "approx": true
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/robots/motion-planning",
+      "title": "Motion planning",
+      "aliases": [
+        "path planning",
+        "RRT",
+        "configuration space"
+      ],
+      "explanation": "Motion planning finds a collision-free path for a robot from start to goal. It is usually done in configuration space, where each point is a full set of joint values, so the robot becomes a point and obstacles become forbidden regions. For a wheeled robot on a grid, graph searches such as A* work well.\n\nFor arms with many joints, configuration space is too large to grid, so sampling methods such as rapidly exploring random trees, introduced by Steven LaValle in 1998, grow a tree of random reachable configurations until one connects to the goal. Paths are then smoothed and checked against the robot's speed and force limits.",
+      "example": "A warehouse robot arm must move a box from a shelf to a cart without hitting the shelf above. Its planner randomly samples arm positions, keeps those that do not collide, links them into a growing tree, and stops when a branch reaches a pose holding the box over the cart. The smoothed path is what you see it follow.",
+      "hook": "Turn the robot into a point in configuration space, then search or sample a path around the forbidden zones.",
+      "when": {
+        "from": 1998
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/robots/feedback-control",
+      "title": "Feedback control in robots",
+      "aliases": [
+        "closed-loop control",
+        "control loops",
+        "model-based control"
+      ],
+      "explanation": "A robot follows a plan by measuring where it is, comparing with where it should be, and correcting, many times a second. Low-level loops, often PID, keep each motor at its commanded position or speed; higher-level loops adjust the plan as the world changes.\n\nGood control needs fast, accurate sensing and a sense of the robot's dynamics: heavier arms overshoot, flexible ones vibrate, delays cause oscillation. Balancing robots and drones are unstable on their own and stay upright only through feedback, the same principle that lets you balance a stick on your palm.",
+      "example": "A self-balancing two-wheeled scooter is always on the point of falling. Hundreds of times a second, its gyroscope senses the lean and its motors roll the wheels under the rider just enough to catch it. Switch off the control loop and it topples at once.",
+      "hook": "Measure, compare, correct, hundreds of times a second: how unstable machines stay up.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/flight/lift-drag",
+      "title": "Lift and drag",
+      "aliases": [
+        "lift equation",
+        "angle of attack",
+        "stall"
+      ],
+      "explanation": "A wing makes lift by turning the air flowing past it downwards; by Newton's third law, the air pushes the wing up, and the faster flow over its curved top lowers pressure there. Lift grows with the square of speed, with air density, wing area and the angle at which the wing meets the air: L = ½ρv²SC_L.\n\nRaising the angle of attack increases lift until, at around fifteen degrees for many wings, the flow separates from the upper surface and lift collapses: a stall. Drag, the air's resistance, also grows with the square of speed, so aircraft balance the two, which is why planes need long runways and fly faster high up where air is thin.",
+      "example": "Hold your flat hand out of a moving car's window and tilt it slightly up: your hand rises as air is deflected downwards. Tilt it too steeply and it suddenly buffets and drops, a stall in miniature. Double the car's speed and the push on your hand roughly quadruples.",
+      "hook": "Push air down, get pushed up: lift and drag both grow with speed squared, and too steep stalls.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/flight/quadcopters",
+      "title": "How a quadcopter flies",
+      "aliases": [
+        "drone flight",
+        "multirotor",
+        "differential thrust"
+      ],
+      "explanation": "A quadcopter has four fixed propellers, two spinning clockwise and two anticlockwise so their twisting forces cancel. It controls everything by changing their speeds: all faster to climb; faster on one side to tilt and move that way; faster on the clockwise pair to yaw.\n\nIt is unstable by nature, so a flight controller reads an inertial sensor hundreds of times a second and adjusts the four motors through feedback loops to stay level. Brushless motors, cheap sensors from phones and small powerful processors made quadcopters practical in the 2010s. Battery energy density limits most flights to tens of minutes.",
+      "example": "A farmer's drone hovers over a field of cotton and sways in a gust. Within milliseconds its controller senses the tilt and speeds up the two motors on the low side to level it. To fly forward it does the same deliberately, tilting slightly so part of the thrust pushes it ahead.",
+      "hook": "Four propellers, speeds varied in pairs: tilt to move, all faster to climb, feedback to stay level.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/flight/jet-engines",
+      "title": "Jet engines",
+      "aliases": [
+        "turbofan",
+        "Brayton cycle",
+        "gas turbine"
+      ],
+      "explanation": "A jet engine draws in air, compresses it, burns fuel in it, and expands the hot gas through a turbine that drives the compressor, before the gas leaves at high speed, pushing the plane forward. Frank Whittle in Britain and Hans von Ohain in Germany developed jet engines independently in the 1930s; the first jet-powered flight was in 1939.\n\nModern airliners use turbofans: a large fan driven by the core pushes most of the air around the engine rather than through it, which is quieter and far more fuel-efficient. Engine efficiency improves with higher pressures and temperatures, limited by turbine blade materials, which is why blades are single crystals cooled by internal air passages.",
+      "example": "Standing behind a jet airliner's engine on a ground run, the blast is mostly air pushed by the giant front fan around the hot core. That bypass air makes modern planes quieter and cheaper to fly than the screaming jets of the 1960s, which pushed all their air through the core at much higher speed.",
+      "hook": "Suck, squeeze, burn, blow; a big fan moving lots of air slowly beats a small jet moving little fast.",
+      "when": {
+        "from": 1930,
+        "to": 1939
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/flight/rocket-equation",
+      "title": "The rocket equation",
+      "aliases": [
+        "Tsiolkovsky equation",
+        "delta-v",
+        "why rockets have stages"
+      ],
+      "explanation": "A rocket gains speed by throwing mass backwards. Konstantin Tsiolkovsky showed in 1903 that the change in speed it can achieve, delta-v, is the exhaust speed times the natural logarithm of the ratio of full mass to empty mass: Δv = v_e ln(m₀/m_f).\n\nThe logarithm is the cruelty. Reaching low Earth orbit needs roughly 9 to 10 km/s including losses to gravity and drag, and with chemical exhaust speeds of 3 to 4.5 km/s, most of a rocket's launch mass must be propellant. Carrying empty tanks wastes delta-v, so rockets drop them in stages, and every kilogram of payload costs many kilograms of fuel.",
+      "example": "A rocket that is 90% propellant by mass, with exhaust at 3 km/s, can gain about 3 × ln(10) ≈ 6.9 km/s, not quite orbit. Drop the first stage's empty tanks halfway and the remaining rocket starts fresh with a better mass ratio. That is why PSLV has four stages.",
+      "hook": "Δv = v_e ln(m₀/m_f): the logarithm makes rockets mostly fuel, and staging cheats it.",
+      "when": {
+        "from": 1903
+      },
+      "sources": [
+        {
+          "title": "Exploration of Outer Space by Means of Reaction Devices",
+          "by": "Konstantin Tsiolkovsky",
+          "year": 1903,
+          "kind": "paper"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "make/flight/orbital-transfers",
+      "title": "Orbital transfers",
+      "aliases": [
+        "Hohmann transfer",
+        "delta-v budget",
+        "slingshot"
+      ],
+      "explanation": "Moving between orbits is done by changing speed at the right moments, not by pointing at the destination. Speeding up at one point raises the opposite side of the orbit; a Hohmann transfer, described by Walter Hohmann in 1925, uses two burns to move between circular orbits with little fuel.\n\nMission planners add up every burn into a delta-v budget, which the rocket equation turns into fuel. Gravity assists borrow speed from a planet's motion around the Sun. Cheap trajectories are slow and must wait for launch windows when planets line up, which is why Mars missions launch about every 26 months.",
+      "example": "India's Mars Orbiter Mission in 2013 could not afford a rocket powerful enough to fling it straight towards Mars. Instead it fired its engine repeatedly near the lowest point of its Earth orbit, stretching the orbit each time, then a final burn sent it on a transfer path that reached Mars about ten months later.",
+      "hook": "Burn at the right point, raise the far side; planners count fuel in delta-v.",
+      "when": {
+        "from": 1925
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/flight/reentry",
+      "title": "Coming back: reentry",
+      "aliases": [
+        "heat shields",
+        "ablative shield",
+        "blunt body"
+      ],
+      "explanation": "A spacecraft returning from orbit carries the speed it took a rocket to give it, about 7.8 km/s, and must lose nearly all of it in the atmosphere. Most of that energy becomes heat in a shock wave in front of the vehicle, where the air glows as plasma.\n\nIn the early 1950s H. Julian Allen showed that a blunt shape pushes the shock away from the surface so most heat stays in the air, the opposite of the pointed shapes engineers first expected. Ablative heat shields then char and erode, carrying heat away as they go. Return capsules, from Apollo to India's Gaganyaan crew module, follow this design.",
+      "example": "A returning capsule hits the upper atmosphere faster than a rifle bullet. Its rounded heat shield faces forward and a glowing shock forms ahead of it; radio contact drops for minutes in the plasma. Parachutes then slow it for the final descent to the sea, where a recovery ship waits.",
+      "hook": "Shed orbital speed as heat: blunt shapes push the fire away, ablative shields burn off.",
+      "when": {
+        "from": 1951,
+        "approx": true
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/fabrication/3d-printing",
+      "title": "3D printing",
+      "aliases": [
+        "additive manufacturing",
+        "stereolithography",
+        "FDM"
+      ],
+      "explanation": "3D printing builds an object layer by layer from a digital model, adding material only where it is needed. Charles Hull patented stereolithography, curing liquid resin with ultraviolet light, in 1984; fused deposition modelling, extruding melted plastic, followed in 1989; other methods sinter metal or nylon powder with lasers.\n\nIts strengths are making complex shapes, internal channels and one-off parts with no tooling. Its limits are speed, surface finish, and strength that is weaker between layers than along them. It transformed prototyping and makes custom implants, dental aligners and rocket engine parts, but moulding is still far cheaper for thousands of identical parts.",
+      "example": "A student designs a phone stand in free CAD software, slices it into layers, and prints it overnight in PLA plastic. If it snaps, it snaps along a layer line, so she rotates the design to lay the layers along the bending direction and prints again. The second version holds.",
+      "hook": "Add, don't cut: layer by layer from a file, weakest between the layers.",
+      "when": {
+        "from": 1984
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/fabrication/cnc",
+      "title": "CNC machining",
+      "aliases": [
+        "numerical control",
+        "G-code",
+        "subtractive manufacturing"
+      ],
+      "explanation": "Computer numerical control moves a cutting tool along coordinates from a program, carving a part out of a solid block. Numerical control was developed at MIT in the early 1950s for aircraft parts; today a CAD model becomes toolpaths in CAM software and then G-code, a list of moves the machine follows.\n\nMachining gives strong parts with tight tolerances and fine finish in metals and plastics. Its limits are what a tool can reach, the cost of material removed as chips, and set-up time, which makes it ideal for prototypes and medium volumes. Mills, lathes, routers and laser cutters all work on the same principle.",
+      "example": "A drone maker needs ten aluminium motor mounts. A CNC mill reads the program, clamps a block, and cuts each mount in fifteen minutes to within a few hundredths of a millimetre. For ten thousand, they would redesign the mount for die casting instead, since machining each one would cost too much.",
+      "hook": "Coordinates move the cutter; the part is what's left.",
+      "when": {
+        "from": 1952,
+        "approx": true
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/fabrication/injection-moulding",
+      "title": "Injection moulding",
+      "aliases": [
+        "moulded plastic",
+        "mould tooling",
+        "draft angles"
+      ],
+      "explanation": "Injection moulding forces molten plastic into a steel mould, cools it, and ejects a finished part, often in under a minute. Almost every plastic object you own was made this way, from bottle caps to phone cases.\n\nThe economics are the lesson: a hardened steel mould can cost lakhs or crores of rupees and take weeks to make, but each part then costs very little. So designs must suit the process: uniform wall thickness so parts cool evenly without sinking or warping, slight tapers called draft so parts release, and no undercuts unless the mould has moving sections. Changing a design after the mould is cut is expensive.",
+      "example": "A startup's speaker case costs ₹900 each to 3D print and ₹40 each to mould, but the mould costs ₹8 lakh. At 500 units printing wins; at 20,000 the mould pays for itself many times over. Before cutting steel, they thicken a thin wall that would have warped and add draft to every side.",
+      "hook": "An expensive mould, then pennies a part: design for the mould before you cut it.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/fabrication/tolerances",
+      "title": "Tolerances and fits",
+      "aliases": [
+        "tolerance stack-up",
+        "interchangeable parts",
+        "GD&T"
+      ],
+      "explanation": "No part is made to an exact size, so drawings state a tolerance: how far a dimension may vary and still work, such as 10.00 ± 0.05 mm. Tighter tolerances cost more, so good designs make them tight only where it matters.\n\nWhen parts assemble, their variations add up, called tolerance stack-up, and a design that works with nominal sizes can fail with real ones. Fits specify how shafts and holes mate: clearance fits slide, interference fits are pressed together. Interchangeable parts, pursued in French and American armouries from the late eighteenth century, were possible only once tolerances were controlled.",
+      "example": "A phone case has a slot for a button made of three stacked parts, each ± 0.1 mm. On paper the button has 0.2 mm of clearance; in the worst case the three errors add to 0.3 mm and it jams. The engineer either tightens one tolerance or widens the slot.",
+      "hook": "Say how wrong a size may be; stacked errors add up.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/fabrication/pcb-assembly",
+      "title": "Making a circuit board",
+      "aliases": [
+        "SMT assembly",
+        "pick and place",
+        "reflow soldering"
+      ],
+      "explanation": "A printed circuit board is etched copper layers on fibreglass. To assemble one, a stencil spreads solder paste on the pads, a pick-and-place machine sets thousands of tiny surface-mount components per hour, and a reflow oven melts the paste so every joint solders at once.\n\nAutomated optical inspection and X-ray check joints; test fixtures power each board to confirm it works. Designing for this line matters: standard part sizes, enough spacing, fiducial marks for the machine's cameras, and test points. Small batches can now be ordered online from a design file, which put custom electronics within reach of students.",
+      "example": "A student sends her sensor board's design files to an online fabricator and gets ten assembled boards in a week. Inside the factory, a machine placed 400 parts per board in seconds and an oven soldered them together. One board's chip sits crooked; the X-ray caught it before shipping.",
+      "hook": "Paste, place, reflow, inspect: a board soldered all at once by machines.",
+      "facet": "practice"
+    },
+    {
+      "id": "make/fabrication/design-for-assembly",
+      "title": "Design for assembly",
+      "aliases": [
+        "DFA",
+        "part count reduction",
+        "snap fits"
+      ],
+      "explanation": "Every part in a product must be made, stocked, handled and fitted, so cost and failure grow with part count. Design for assembly, systematised by Geoffrey Boothroyd and Peter Dewhurst in the 1980s, asks of each part whether it must be separate: does it move, need a different material, or need to come apart for service? If not, merge it.\n\nOther rules follow: parts that can only go in one way, assembly from one direction, snap fits instead of screws, and fewer fastener types. Applied together, these often cut assembly time and cost substantially. The same reasoning applies to code, where fewer moving pieces fail less.",
+      "example": "An early design for a desk lamp has 32 parts, including 11 screws of four sizes. A redesign moulds the base and arm clips into one piece, uses snap fits for the cover, and leaves two screws of one size. Assembly drops from six minutes to ninety seconds, and fewer parts can rattle loose.",
+      "hook": "Can this part merge with its neighbour? Fewer parts, one direction, one way in.",
+      "when": {
+        "from": 1983,
+        "approx": true
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "make/fabrication/scaling-production",
+      "title": "From prototype to production",
+      "aliases": [
+        "EVT DVT PVT",
+        "manufacturing ramp",
+        "yield"
+      ],
+      "explanation": "A prototype that works once is far from a product made by the thousand. Hardware firms move through stages: engineering validation proves the design works, design validation proves it survives testing such as drops, heat and certification, and production validation proves the factory line can build it reliably.\n\nYield, the share of units that pass, starts low and must climb. Suppliers, tooling lead times, test fixtures and spare parts all have to be ready. Many hardware startups have failed not on invention but on this ramp, because each stage reveals problems costing time and money, and tooling changes late are slow.",
+      "example": "A smart-lock startup's hand-built prototypes work perfectly. The first factory run of 200 has a yield of 70%: a connector seated loosely on some boards. They redesign a bracket, retool, and the next run reaches 97%. Only then do they build ten thousand.",
+      "hook": "Works once, works tested, works on the line: each stage costs and reveals.",
+      "facet": "practice"
+    },
+    {
+      "id": "make/interfaces/displays",
+      "title": "How screens make pictures",
+      "aliases": [
+        "LCD and OLED",
+        "pixels and subpixels",
+        "refresh rate"
+      ],
+      "explanation": "A screen is a grid of pixels, each made of red, green and blue subpixels whose brightness mixes into any colour. An LCD shines a backlight through liquid crystals that twist to let more or less polarised light through coloured filters. An OLED has no backlight: each subpixel is an organic diode that glows itself, so black pixels are truly off.\n\nOLEDs give deeper blacks and thinner screens and save power on dark images, but can suffer burn-in. LCDs are cheaper and brighter. Refresh rate, how many times a second the image updates, typically 60 or 120 Hz, decides how smooth scrolling and animation look.",
+      "example": "Open a dark photo on an OLED phone in a dark room and the black sky disappears into the bezel, because those pixels are off. On an LCD laptop the same black glows faintly grey, because the backlight leaks through crystals that cannot fully block it.",
+      "hook": "Red, green, blue subpixels; LCD filters a backlight, OLED pixels glow themselves.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/interfaces/haptics",
+      "title": "Haptics",
+      "aliases": [
+        "vibration motors",
+        "linear resonant actuator",
+        "touch feedback"
+      ],
+      "explanation": "Haptics communicates through touch. Older phones vibrated with an eccentric rotating mass, a lopsided weight on a motor, which buzzes slowly and imprecisely. Linear resonant actuators move a mass back and forth on a spring at its resonant frequency, starting and stopping in milliseconds, so they can produce crisp taps that feel like clicks.\n\nGood haptics confirms an action at the moment it happens, such as a switch toggled or a scroll reaching its end, and stays rare enough to mean something. Poorly used, vibration becomes noise or nagging. Haptics also aids accessibility, carrying information for people who cannot see the screen.",
+      "example": "A phone's trackpad-like button does not move at all. When you press it, a linear actuator gives a sharp tap a few milliseconds long, and your finger believes something clicked. Turn the phone off and press again: nothing gives, because the click was always a vibration.",
+      "hook": "A tuned mass on a spring makes taps feel like clicks; use it sparingly to mean something.",
+      "facet": "idea"
+    },
+    {
+      "id": "make/interfaces/response-time",
+      "title": "Response time",
+      "aliases": [
+        "latency thresholds",
+        "100 milliseconds",
+        "perceived speed"
+      ],
+      "explanation": "How fast a system feels depends on thresholds in human perception. Robert Miller described them in 1968: a response within about 100 milliseconds feels instantaneous, as if the user caused it directly; up to about a second keeps the flow of thought; beyond about ten seconds attention wanders.\n\nSo designers respond visibly to every touch immediately, even if the real work takes longer, and show progress for longer waits. Perceived speed can differ from measured speed: showing content as it arrives, or animating while loading, makes waits feel shorter. Touch latency matters even more for drawing, where tens of milliseconds of lag feel like dragging ink.",
+      "example": "Tap a button that highlights instantly and loads in 800 milliseconds, and the app feels fast. Tap one that does nothing visible for 300 milliseconds and then responds, and it feels broken, though it was quicker overall. The first answered within the threshold that makes an action feel like yours.",
+      "hook": "Under 0.1 s feels instant, under 1 s keeps flow, over 10 s loses attention.",
+      "when": {
+        "from": 1968
+      },
+      "sources": [
+        {
+          "title": "Response time in man-computer conversational transactions",
+          "by": "Robert B. Miller",
+          "year": 1968,
+          "kind": "paper"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "make/interfaces/affordances",
+      "title": "Affordances and signifiers",
+      "aliases": [
+        "Norman doors",
+        "The Design of Everyday Things",
+        "discoverability"
+      ],
+      "explanation": "An affordance is what an object lets you do; a signifier tells you that, and how. Don Norman's book The Design of Everyday Things, first published in 1988 as The Psychology of Everyday Things, argued that when people struggle with a device, the design has usually failed, not the person.\n\nGood design makes the possible actions visible, gives immediate feedback, and maps controls naturally to what they affect. A flat plate says push; a handle says pull; a stove whose knobs are laid out like its burners needs no labels. On screens, signifiers matter more, because a flat glass surface affords touching everywhere.",
+      "example": "A glass office door has identical handles on both sides, but opens only inward. People pull it from inside every day and feel foolish. Replacing the inside handle with a flat push plate fixes it without a sign, because the plate signals pushing and offers nothing to pull.",
+      "hook": "Make the possible action visible: a plate says push, a handle says pull.",
+      "when": {
+        "from": 1988
+      },
+      "sources": [
+        {
+          "title": "The Design of Everyday Things",
+          "by": "Don Norman",
+          "year": 1988,
+          "kind": "book"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "make/ai/cnn",
+      "title": "Convolutional neural networks",
+      "aliases": [
+        "CNN",
+        "computer vision networks",
+        "AlexNet"
+      ],
+      "explanation": "A convolutional network looks at images through small filters that slide across them, detecting the same pattern wherever it appears. Early layers learn edges and colours, middle layers textures and parts, later layers whole objects. Sharing one filter's weights across the image makes the network far smaller than a fully connected one.\n\nYann LeCun and colleagues trained one with backpropagation to read handwritten postcodes in 1989. In 2012, AlexNet, trained on a million labelled ImageNet photos with graphics processors, beat other methods by a wide margin and set off the deep learning boom. CNNs power face unlock, medical image screening and photo search.",
+      "example": "A phone sorts your gallery into 'dogs' and 'documents'. A network inside it has filters that fire on fur textures, ear shapes and snouts, which later layers combine into 'dog'. The same filters work wherever the dog sits in the frame, because each filter slides over the whole image.",
+      "hook": "Slide small learned filters over the picture: edges, then parts, then things.",
+      "when": {
+        "from": 1989,
+        "to": 2012
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/ai/transformer",
+      "title": "The transformer architecture",
+      "aliases": [
+        "self-attention",
+        "Attention Is All You Need",
+        "how language models work"
+      ],
+      "explanation": "A transformer processes a sequence, such as the tokens of a sentence, by letting every token look at every other and decide how much each matters: self-attention. Each token's representation is updated by a weighted blend of the others, layer after layer, so meaning can flow across long distances.\n\nIntroduced by Vaswani and colleagues at Google in 2017, it replaced recurrent networks that read one word at a time, and its parallel design trained efficiently on graphics processors. Large language models are transformers trained to predict the next token on vast text, and the same architecture now handles images, audio and protein structures.",
+      "example": "In 'The trophy did not fit in the suitcase because it was too big', a transformer working out 'it' weighs 'trophy' heavily and 'suitcase' less. Change 'big' to 'small' and the weights shift towards 'suitcase'. Attention lets each word gather the context that settles its meaning.",
+      "hook": "Every token looks at every other and decides what matters: attention, stacked and parallel.",
+      "when": {
+        "from": 2017
+      },
+      "sources": [
+        {
+          "title": "Attention Is All You Need",
+          "by": "Ashish Vaswani and colleagues",
+          "year": 2017,
+          "kind": "paper"
+        }
+      ],
+      "facet": "idea"
+    },
+    {
+      "id": "make/ai/reinforcement-learning",
+      "title": "Reinforcement learning",
+      "aliases": [
+        "reward signals",
+        "Q-learning",
+        "AlphaGo"
+      ],
+      "explanation": "In reinforcement learning an agent learns by acting and receiving rewards, not by copying labelled answers. It must discover which actions lead to good outcomes later, balancing exploring new moves against exploiting known good ones.\n\nMost methods estimate the value of states or actions using Bellman's equation, learned from experience; Christopher Watkins's Q-learning of 1989 is a classic. Combined with deep networks, it beat world champions at Go when AlphaGo defeated Lee Sedol in 2016, and it controls robots and data-centre cooling. A version that rewards outputs people prefer helps tune today's chatbots.",
+      "example": "A robot dog learning to walk in simulation falls thousands of times. Each step forward earns a small reward and each fall a penalty. Gradually its policy shifts towards movements that kept it upright and moving, with no one ever showing it how a dog walks.",
+      "hook": "Act, get rewarded, adjust: learn what pays off later, explore versus exploit.",
+      "when": {
+        "from": 1989,
+        "to": 2016
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/ai/diffusion-models",
+      "title": "Diffusion models",
+      "aliases": [
+        "image generation",
+        "denoising",
+        "text-to-image"
+      ],
+      "explanation": "A diffusion model generates images by learning to reverse noise. In training, real images are gradually buried in random noise over many steps, and a network learns to predict and remove a little noise at each step. To generate, it starts from pure noise and denoises step by step until an image emerges.\n\nThe idea appeared in 2015 and became practical with Ho, Jain and Abbeel's denoising method in 2020; guiding the denoising with a text description gave text-to-image tools from 2022. The same approach generates audio, video and molecules. These systems raise real questions about training data, consent and fake media.",
+      "example": "Ask for 'a monsoon street in Mumbai at night, watercolour'. The model begins with a screen of static and removes noise in perhaps thirty steps, each nudged by your words. Early steps settle rough shapes and colours; later ones add reflections in puddles and the texture of the paint.",
+      "hook": "Learn to remove noise, then start from noise: images emerge step by step.",
+      "when": {
+        "from": 2015,
+        "to": 2022
+      },
+      "facet": "idea"
+    },
+    {
+      "id": "make/ai/scaling-laws",
+      "title": "Scaling laws",
+      "aliases": [
+        "compute-optimal training",
+        "Chinchilla",
+        "bigger models"
+      ],
+      "explanation": "Researchers found that a language model's error falls smoothly and predictably as a power law when model size, training data and compute grow, as Kaplan and colleagues reported in 2020. That let labs forecast what a bigger model would achieve before spending to train it.\n\nIn 2022 the Chinchilla study showed many models were too large for their data: for a fixed compute budget, it is better to grow parameters and training tokens together, roughly twenty tokens per parameter. Scaling laws describe average loss, not which specific abilities appear, and they say nothing about whether data or energy will keep up.",
+      "example": "A lab plots the error of small models trained with ten times more compute each time. The points fall on a straight line on log-log axes. Extending the line predicts how good a model a hundred times larger will be, and the prediction turns out roughly right.",
+      "hook": "Error falls on a power law with compute, data and size: predictable, until it isn't.",
+      "when": {
+        "from": 2020,
+        "to": 2022
+      },
+      "facet": "discovery"
+    },
+    {
+      "id": "make/ai/on-device-ai",
+      "title": "AI on the device",
+      "aliases": [
+        "edge AI",
+        "quantisation",
+        "neural processing unit"
+      ],
+      "explanation": "Running a model on a phone or a gadget instead of a server means answers without a network, lower latency, no per-request cost, and data that never leaves the device. The price is tight limits on memory, battery and heat.\n\nEngineers shrink models to fit: quantisation stores weights as 8-bit or 4-bit integers instead of 32-bit floats; distillation trains a small model to imitate a large one; pruning removes weights that matter little. Phones now carry neural processing units designed for this arithmetic. The choice between device and cloud is a design decision about privacy, cost and capability.",
+      "example": "A phone transcribes a voice note in airplane mode. The speech model inside was trained on servers, then quantised from 32-bit to 8-bit numbers, cutting its size by three-quarters with little loss of accuracy. It runs on the phone's neural unit, and the recording never leaves your pocket.",
+      "hook": "Smaller numbers, smaller models, local answers: private and fast, within a battery's budget.",
+      "facet": "practice"
+    },
+    {
+      "id": "make/method/requirements",
+      "title": "Requirements",
+      "aliases": [
+        "specifications",
+        "measurable specs",
+        "what must it do"
+      ],
+      "explanation": "Before building, an inventor writes down what the thing must do and how they will know it does it. Good requirements are measurable: 'runs for eight hours on one charge', 'survives a 1.5 metre drop onto concrete', 'costs under ₹2,000 to make'. Vague ones like 'long battery life' cannot be tested or traded off.\n\nRequirements also record constraints, from regulations and safety standards to the user's environment. They change as prototypes teach you things, and that is healthy if changes are deliberate. Most failed projects trace back to building the wrong thing well, not the right thing badly.",
+      "example": "A team designing a water-quality sensor for village wells writes: reads within 5% of a lab test, runs a year on two AA cells, works from 5 to 50 °C, costs under ₹1,500. Every later choice, from the chip to the case, is checked against those numbers.",
+      "hook": "Write what it must do, in numbers you can test, before you build.",
+      "facet": "practice"
+    },
+    {
+      "id": "make/method/prototyping",
+      "title": "Prototyping",
+      "aliases": [
+        "works-like and looks-like",
+        "rapid prototyping",
+        "build to learn"
+      ],
+      "explanation": "A prototype is a question built in material. Early ones should be cheap and quick, made to answer one question each: does the mechanism work, does it fit the hand, will people use it? A works-like prototype tests function and can be ugly; a looks-like prototype tests form and can be hollow.\n\nThe skill is choosing the cheapest prototype that answers the current question, then learning from it before the next. James Dyson reported building 5,127 prototypes of his bagless cyclone vacuum over about five years before one worked well enough. Cardboard, foam, breadboards and 3D prints make each round fast.",
+      "example": "A team designing a crutch handle makes six foam grips in an afternoon and asks patients to hold each for a minute. Two shapes are clearly preferred. Only then do they build a working crutch with the winning grip, saving weeks of machining on shapes nobody liked.",
+      "hook": "Build the cheapest thing that answers this question; learn; build the next.",
+      "facet": "practice"
+    },
+    {
+      "id": "make/method/fmea",
+      "title": "Failure mode and effects analysis",
+      "aliases": [
+        "FMEA",
+        "risk priority number",
+        "what could go wrong"
+      ],
+      "explanation": "FMEA asks systematically, for each part or step: how could this fail, what would happen, and how likely and detectable is it? The US military formalised it in 1949, and it spread through aerospace, cars and medical devices.\n\nTeams score each failure mode for severity, occurrence and detection, often multiplying them into a risk priority number, and attack the highest scores first with design changes, tests or warnings. Its value lies less in the numbers than in forcing people to imagine failure before it happens, when fixing it is cheap.",
+      "example": "Reviewing an electric kettle, a team asks what happens if it boils dry. Effect: element overheats, possible fire; severity high. Occurrence: common, because people forget kettles. Detection: none built in. Top of the list, so they add a thermal cutoff that switches off a dry kettle, now standard in kettles.",
+      "hook": "For every part ask: how could it fail, how bad, how likely, would we notice?",
+      "when": {
+        "from": 1949
+      },
+      "facet": "practice"
+    },
+    {
+      "id": "make/method/bill-of-materials",
+      "title": "Bill of materials and cost",
+      "aliases": [
+        "BOM",
+        "cost of goods",
+        "unit cost"
+      ],
+      "explanation": "The bill of materials lists every part in a product, with quantities, suppliers and prices. Adding assembly, testing, packaging, shipping and defects gives the cost of goods for each unit, and the selling price must cover that plus design, tooling, marketing, support, retail margins and profit.\n\nThe gap is large: many hardware products sell for several times their parts cost. Early decisions lock in most of the cost, so engineers track the BOM from the first prototype. Volume changes prices sharply, and a single scarce component can halt production, so good BOMs list alternate parts.",
+      "example": "A fitness band's parts cost ₹900: sensor, battery, chip, strap, case. Assembly, testing and packaging add ₹300; returns and failures, ₹100. The retailer wants 40% of the shelf price, and the company needs to recover the mould and app costs. The price lands at ₹3,999.",
+      "hook": "Every part, every rupee, every alternate: the price must cover far more than the parts.",
+      "facet": "practice"
+    },
+    {
+      "id": "make/method/invention-factory",
+      "title": "The invention factory",
+      "aliases": [
+        "Menlo Park",
+        "industrial research lab",
+        "Edison's laboratory"
+      ],
+      "explanation": "In 1876 Thomas Edison opened a laboratory at Menlo Park, New Jersey, staffed by machinists, chemists and glassblowers, with the stated aim of producing inventions steadily. It turned invention from a lone inventor's flash into an organised process of teams, workshops and systematic trial.\n\nThe search for a lasting light bulb filament there tested many materials before carbonised cotton thread and later bamboo worked in 1879 and 1880. The model spread: corporate research labs such as Bell Labs, founded in 1925, gave the world the transistor, information theory and the solar cell. Teams, tools and iteration beat isolated genius.",
+      "example": "Edison's team needed a filament that glowed for hundreds of hours without burning out. Rather than wait for insight, they carbonised material after material, recorded each result in notebooks, and kept the best. A workshop on site meant a new design could be built and tested within days.",
+      "hook": "Organise invention: teams, a workshop, notebooks and systematic trial.",
+      "when": {
+        "from": 1876
+      },
+      "facet": "place"
+    },
+    {
+      "id": "make/method/patenting",
+      "title": "Patenting an invention",
+      "aliases": [
+        "prior art",
+        "patent claims",
+        "novelty and inventive step"
+      ],
+      "explanation": "A patent gives an inventor the right to stop others making, using or selling the invention for about twenty years, in exchange for publishing how it works. To qualify, an invention must be new, not obvious to a skilled person, and useful or industrially applicable. What is protected is defined by the claims, carefully worded statements of the invention's boundaries.\n\nBefore filing, inventors search prior art, everything already published anywhere, because public disclosure, including your own talk or post, can destroy novelty. Patents are territorial, costly to obtain and enforce, and many inventors choose trade secrets, open designs or speed instead.",
+      "example": "A student invents a clever hinge and posts a video of it online, then decides to patent it a year later. In many countries that video is now prior art against her own application. Had she filed first, the video would have been safe to post.",
+      "hook": "Twenty years' exclusivity for full disclosure; new, non-obvious, useful; file before you show.",
+      "facet": "practice"
+    },
+    {
+      "id": "make/method/open-hardware",
+      "title": "Open hardware",
+      "aliases": [
+        "Arduino",
+        "maker movement",
+        "open-source hardware"
+      ],
+      "explanation": "Open hardware publishes the designs of physical things, schematics, board files, CAD models and firmware, so anyone can study, change, build and sell them. Arduino, started in 2005 at the Interaction Design Institute Ivrea in Italy as a cheap, simple microcontroller board for design students, became the best-known example.\n\nOpen designs let communities improve products quickly, as RepRap did with 3D printers, and let students learn from real products. Makers earn money by selling kits, assembled boards, support or a trusted brand rather than by restricting the design. The trade-off is that copies are legal, so speed and community become the advantage.",
+      "example": "A school robotics club buys a ₹500 Arduino-compatible board, copies a published circuit for a line-following robot, and changes the code so it also avoids obstacles. They post their changes online, and a club in another city builds on them the following month.",
+      "hook": "Publish the design, let anyone build it; win on speed, community and trust.",
+      "when": {
+        "from": 2005
+      },
+      "facet": "practice"
+    }
+  ],
+  "edges": [
+    {
+      "from": "engg/thermodynamics/first-law",
+      "kind": "requires",
+      "to": "make/energy/energy-density"
+    },
+    {
+      "from": "world/energy/kilowatt-hours",
+      "kind": "requires",
+      "to": "make/energy/energy-density"
+    },
+    {
+      "from": "make/energy/energy-density",
+      "kind": "example_of",
+      "to": "world/energy/storing-electricity"
+    },
+    {
+      "from": "make/energy/energy-density",
+      "kind": "requires",
+      "to": "make/energy/lithium-ion"
+    },
+    {
+      "from": "world/made/battery",
+      "kind": "requires",
+      "to": "make/energy/lithium-ion"
+    },
+    {
+      "from": "make/energy/lithium-ion",
+      "kind": "example_of",
+      "to": "world/phone/battery-wear"
+    },
+    {
+      "from": "make/energy/lithium-ion",
+      "kind": "requires",
+      "to": "make/energy/battery-chemistries"
+    },
+    {
+      "from": "ee/analog/semiconductor",
+      "kind": "requires",
+      "to": "make/energy/solar-cells"
+    },
+    {
+      "from": "ee/analog/diode",
+      "kind": "requires",
+      "to": "make/energy/solar-cells"
+    },
+    {
+      "from": "make/energy/solar-cells",
+      "kind": "example_of",
+      "to": "world/energy/solar-panels"
+    },
+    {
+      "from": "make/energy/energy-density",
+      "kind": "requires",
+      "to": "make/energy/fuel-cells"
+    },
+    {
+      "from": "ee/circuits/capacitance",
+      "kind": "requires",
+      "to": "make/energy/supercapacitors"
+    },
+    {
+      "from": "make/energy/energy-density",
+      "kind": "requires",
+      "to": "make/energy/supercapacitors"
+    },
+    {
+      "from": "engg/strength-of-materials/stress-strain",
+      "kind": "requires",
+      "to": "make/materials/material-families"
+    },
+    {
+      "from": "make/materials/material-families",
+      "kind": "requires",
+      "to": "make/materials/alloys-heat-treatment"
+    },
+    {
+      "from": "make/materials/material-families",
+      "kind": "requires",
+      "to": "make/materials/composites"
+    },
+    {
+      "from": "make/materials/composites",
+      "kind": "example_of",
+      "to": "world/made/concrete"
+    },
+    {
+      "from": "make/materials/material-families",
+      "kind": "requires",
+      "to": "make/materials/polymers"
+    },
+    {
+      "from": "make/materials/polymers",
+      "kind": "example_of",
+      "to": "world/made/plastics"
+    },
+    {
+      "from": "make/materials/composites",
+      "kind": "requires",
+      "to": "make/materials/choosing-materials"
+    },
+    {
+      "from": "mind/thinking/first-principles",
+      "kind": "requires",
+      "to": "make/materials/choosing-materials"
+    },
+    {
+      "from": "engg/strength-of-materials/stress-strain",
+      "kind": "requires",
+      "to": "make/materials/fatigue"
+    },
+    {
+      "from": "make/materials/material-families",
+      "kind": "requires",
+      "to": "make/materials/fatigue"
+    },
+    {
+      "from": "make/materials/alloys-heat-treatment",
+      "kind": "requires",
+      "to": "make/materials/smart-materials"
+    },
+    {
+      "from": "ee/power/motors",
+      "kind": "requires",
+      "to": "make/motion/actuators"
+    },
+    {
+      "from": "engg/fluid-mechanics/fluid-properties",
+      "kind": "requires",
+      "to": "make/motion/actuators"
+    },
+    {
+      "from": "make/motion/actuators",
+      "kind": "requires",
+      "to": "make/motion/servos-steppers"
+    },
+    {
+      "from": "ee/control/pid",
+      "kind": "requires",
+      "to": "make/motion/servos-steppers"
+    },
+    {
+      "from": "ee/power/pwm",
+      "kind": "requires",
+      "to": "make/motion/servos-steppers"
+    },
+    {
+      "from": "engg/theory-of-machines/gears",
+      "kind": "requires",
+      "to": "make/motion/torque-power"
+    },
+    {
+      "from": "math/landmarks/newton-laws",
+      "kind": "requires",
+      "to": "make/motion/torque-power"
+    },
+    {
+      "from": "make/motion/torque-power",
+      "kind": "requires",
+      "to": "make/motion/linkages"
+    },
+    {
+      "from": "math/linear/vectors",
+      "kind": "requires",
+      "to": "make/robots/degrees-of-freedom"
+    },
+    {
+      "from": "make/robots/degrees-of-freedom",
+      "kind": "requires",
+      "to": "make/robots/kinematics"
+    },
+    {
+      "from": "math/linear/matrix-multiplication",
+      "kind": "requires",
+      "to": "make/robots/kinematics"
+    },
+    {
+      "from": "math/shape/trigonometry",
+      "kind": "requires",
+      "to": "make/robots/kinematics"
+    },
+    {
+      "from": "ee/embedded/adc",
+      "kind": "requires",
+      "to": "make/robots/sensors"
+    },
+    {
+      "from": "math/applied/kalman-filter",
+      "kind": "requires",
+      "to": "make/robots/sensors"
+    },
+    {
+      "from": "make/robots/sensors",
+      "kind": "requires",
+      "to": "make/robots/slam"
+    },
+    {
+      "from": "math/chance/bayesian-inference",
+      "kind": "requires",
+      "to": "make/robots/slam"
+    },
+    {
+      "from": "make/robots/slam",
+      "kind": "example_of",
+      "to": "world/made/robot-vacuums"
+    },
+    {
+      "from": "make/robots/kinematics",
+      "kind": "requires",
+      "to": "make/robots/motion-planning"
+    },
+    {
+      "from": "dsa/graph-paths/a-star",
+      "kind": "requires",
+      "to": "make/robots/motion-planning"
+    },
+    {
+      "from": "make/robots/motion-planning",
+      "kind": "example_of",
+      "to": "math/shape/manifolds"
+    },
+    {
+      "from": "ee/control/pid",
+      "kind": "requires",
+      "to": "make/robots/feedback-control"
+    },
+    {
+      "from": "make/robots/sensors",
+      "kind": "requires",
+      "to": "make/robots/feedback-control"
+    },
+    {
+      "from": "make/robots/feedback-control",
+      "kind": "example_of",
+      "to": "math/dynamics/feedback"
+    },
+    {
+      "from": "engg/fluid-mechanics/bernoulli",
+      "kind": "requires",
+      "to": "make/flight/lift-drag"
+    },
+    {
+      "from": "math/landmarks/newton-laws",
+      "kind": "requires",
+      "to": "make/flight/lift-drag"
+    },
+    {
+      "from": "world/motion/pressure",
+      "kind": "requires",
+      "to": "make/flight/lift-drag"
+    },
+    {
+      "from": "make/flight/lift-drag",
+      "kind": "requires",
+      "to": "make/flight/quadcopters"
+    },
+    {
+      "from": "make/robots/feedback-control",
+      "kind": "requires",
+      "to": "make/flight/quadcopters"
+    },
+    {
+      "from": "make/motion/servos-steppers",
+      "kind": "requires",
+      "to": "make/flight/quadcopters"
+    },
+    {
+      "from": "engg/thermodynamics/second-law",
+      "kind": "requires",
+      "to": "make/flight/jet-engines"
+    },
+    {
+      "from": "make/flight/lift-drag",
+      "kind": "requires",
+      "to": "make/flight/jet-engines"
+    },
+    {
+      "from": "math/change/logarithms",
+      "kind": "requires",
+      "to": "make/flight/rocket-equation"
+    },
+    {
+      "from": "math/landmarks/newton-laws",
+      "kind": "requires",
+      "to": "make/flight/rocket-equation"
+    },
+    {
+      "from": "make/flight/rocket-equation",
+      "kind": "requires",
+      "to": "make/flight/orbital-transfers"
+    },
+    {
+      "from": "upsc/scitech/orbits",
+      "kind": "requires",
+      "to": "make/flight/orbital-transfers"
+    },
+    {
+      "from": "math/landmarks/gravitation",
+      "kind": "requires",
+      "to": "make/flight/orbital-transfers"
+    },
+    {
+      "from": "make/flight/orbital-transfers",
+      "kind": "requires",
+      "to": "make/flight/reentry"
+    },
+    {
+      "from": "make/flight/lift-drag",
+      "kind": "requires",
+      "to": "make/flight/reentry"
+    },
+    {
+      "from": "make/materials/polymers",
+      "kind": "requires",
+      "to": "make/fabrication/3d-printing"
+    },
+    {
+      "from": "engg/manufacturing/processes",
+      "kind": "requires",
+      "to": "make/fabrication/3d-printing"
+    },
+    {
+      "from": "engg/manufacturing/machining",
+      "kind": "requires",
+      "to": "make/fabrication/cnc"
+    },
+    {
+      "from": "make/materials/polymers",
+      "kind": "requires",
+      "to": "make/fabrication/injection-moulding"
+    },
+    {
+      "from": "engg/manufacturing/processes",
+      "kind": "requires",
+      "to": "make/fabrication/injection-moulding"
+    },
+    {
+      "from": "make/fabrication/cnc",
+      "kind": "requires",
+      "to": "make/fabrication/tolerances"
+    },
+    {
+      "from": "ee/pcb/dfm",
+      "kind": "requires",
+      "to": "make/fabrication/pcb-assembly"
+    },
+    {
+      "from": "ee/pcb/footprints",
+      "kind": "requires",
+      "to": "make/fabrication/pcb-assembly"
+    },
+    {
+      "from": "make/fabrication/pcb-assembly",
+      "kind": "example_of",
+      "to": "world/made/microchips"
+    },
+    {
+      "from": "make/fabrication/injection-moulding",
+      "kind": "requires",
+      "to": "make/fabrication/design-for-assembly"
+    },
+    {
+      "from": "make/fabrication/tolerances",
+      "kind": "requires",
+      "to": "make/fabrication/design-for-assembly"
+    },
+    {
+      "from": "make/fabrication/design-for-assembly",
+      "kind": "requires",
+      "to": "make/fabrication/scaling-production"
+    },
+    {
+      "from": "world/light/colour-vision",
+      "kind": "requires",
+      "to": "make/interfaces/displays"
+    },
+    {
+      "from": "world/light/led",
+      "kind": "requires",
+      "to": "make/interfaces/displays"
+    },
+    {
+      "from": "make/motion/actuators",
+      "kind": "requires",
+      "to": "make/interfaces/haptics"
+    },
+    {
+      "from": "design/ux/flows",
+      "kind": "requires",
+      "to": "make/interfaces/response-time"
+    },
+    {
+      "from": "design/ux/hierarchy",
+      "kind": "requires",
+      "to": "make/interfaces/affordances"
+    },
+    {
+      "from": "math/applied/neural-networks",
+      "kind": "requires",
+      "to": "make/ai/cnn"
+    },
+    {
+      "from": "ee/signals/convolution",
+      "kind": "requires",
+      "to": "make/ai/cnn"
+    },
+    {
+      "from": "make/ai/cnn",
+      "kind": "example_of",
+      "to": "world/phone/face-unlock"
+    },
+    {
+      "from": "math/applied/neural-networks",
+      "kind": "requires",
+      "to": "make/ai/transformer"
+    },
+    {
+      "from": "math/applied/embeddings",
+      "kind": "requires",
+      "to": "make/ai/transformer"
+    },
+    {
+      "from": "tech/llm/tokens",
+      "kind": "requires",
+      "to": "make/ai/transformer"
+    },
+    {
+      "from": "math/optimisation/bellman",
+      "kind": "requires",
+      "to": "make/ai/reinforcement-learning"
+    },
+    {
+      "from": "math/applied/neural-networks",
+      "kind": "requires",
+      "to": "make/ai/reinforcement-learning"
+    },
+    {
+      "from": "make/ai/reinforcement-learning",
+      "kind": "example_of",
+      "to": "bio/neuro/dopamine-prediction-error"
+    },
+    {
+      "from": "math/applied/neural-networks",
+      "kind": "requires",
+      "to": "make/ai/diffusion-models"
+    },
+    {
+      "from": "math/chance/random-walks",
+      "kind": "requires",
+      "to": "make/ai/diffusion-models"
+    },
+    {
+      "from": "make/ai/transformer",
+      "kind": "requires",
+      "to": "make/ai/scaling-laws"
+    },
+    {
+      "from": "math/change/logarithms",
+      "kind": "requires",
+      "to": "make/ai/scaling-laws"
+    },
+    {
+      "from": "tech/ml/deployment",
+      "kind": "requires",
+      "to": "make/ai/on-device-ai"
+    },
+    {
+      "from": "ee/dsp/quantisation",
+      "kind": "requires",
+      "to": "make/ai/on-device-ai"
+    },
+    {
+      "from": "make/ai/on-device-ai",
+      "kind": "example_of",
+      "to": "world/phone/voice"
+    },
+    {
+      "from": "mind/thinking/first-principles",
+      "kind": "requires",
+      "to": "make/method/requirements"
+    },
+    {
+      "from": "make/method/requirements",
+      "kind": "requires",
+      "to": "make/method/prototyping"
+    },
+    {
+      "from": "make/method/requirements",
+      "kind": "requires",
+      "to": "make/method/fmea"
+    },
+    {
+      "from": "mind/thinking/inversion",
+      "kind": "requires",
+      "to": "make/method/fmea"
+    },
+    {
+      "from": "tech/gtm/unit-economics",
+      "kind": "requires",
+      "to": "make/method/bill-of-materials"
+    },
+    {
+      "from": "make/method/prototyping",
+      "kind": "requires",
+      "to": "make/method/invention-factory"
+    },
+    {
+      "from": "upsc/scitech/patents",
+      "kind": "requires",
+      "to": "make/method/patenting"
+    },
+    {
+      "from": "ee/embedded/mcu",
+      "kind": "requires",
+      "to": "make/method/open-hardware"
+    }
+  ],
+  "cards": [
+    {
+      "id": "mk-energy-energy-density-01",
+      "concept": "make/energy/energy-density",
+      "prompt": "Roughly how does petrol's energy density compare with a lithium-ion battery's?",
+      "answer": "About 12,000 Wh/kg against about 250 Wh/kg, nearly fifty times more."
+    },
+    {
+      "id": "mk-energy-energy-density-02",
+      "concept": "make/energy/energy-density",
+      "prompt": "What is the difference between energy density and power density?",
+      "answer": "Energy density is how much energy is stored per kilogram; power density is how fast it can be delivered."
+    },
+    {
+      "id": "mk-energy-lithium-ion-01",
+      "concept": "make/energy/lithium-ion",
+      "prompt": "What moves between the electrodes of a lithium-ion cell?",
+      "answer": "Lithium ions, through the electrolyte, while electrons flow through the external circuit."
+    },
+    {
+      "id": "mk-energy-lithium-ion-02",
+      "concept": "make/energy/lithium-ion",
+      "prompt": "Who shared the 2019 Chemistry Nobel for lithium-ion batteries?",
+      "answer": "John Goodenough, Stanley Whittingham and Akira Yoshino."
+    },
+    {
+      "id": "mk-energy-battery-chemistries-01",
+      "concept": "make/energy/battery-chemistries",
+      "prompt": "What is lithium iron phosphate's main trade-off?",
+      "answer": "Lower energy density in exchange for lower cost, better safety and longer cycle life."
+    },
+    {
+      "id": "mk-energy-battery-chemistries-02",
+      "concept": "make/energy/battery-chemistries",
+      "prompt": "Why is sodium-ion attractive for grid storage?",
+      "answer": "Sodium is abundant and cheap, and weight matters less for stationary batteries."
+    },
+    {
+      "id": "mk-energy-solar-cells-01",
+      "concept": "make/energy/solar-cells",
+      "prompt": "What is the Shockley-Queisser limit?",
+      "answer": "The maximum efficiency of about 33% for a single-junction solar cell."
+    },
+    {
+      "id": "mk-energy-solar-cells-02",
+      "concept": "make/energy/solar-cells",
+      "prompt": "Why do tandem solar cells promise higher efficiency?",
+      "answer": "Layers with different band gaps capture different parts of the spectrum, wasting less energy."
+    },
+    {
+      "id": "mk-energy-fuel-cells-01",
+      "concept": "make/energy/fuel-cells",
+      "prompt": "What does a hydrogen fuel cell emit?",
+      "answer": "Water, as hydrogen and oxygen combine to produce electricity."
+    },
+    {
+      "id": "mk-energy-fuel-cells-02",
+      "concept": "make/energy/fuel-cells",
+      "prompt": "Why is green hydrogen better suited to steelmaking than to cars?",
+      "answer": "Batteries can power cars more efficiently, but steelmaking needs a chemical reducing agent that hydrogen can provide."
+    },
+    {
+      "id": "mk-energy-supercapacitors-01",
+      "concept": "make/energy/supercapacitors",
+      "prompt": "How does a supercapacitor differ from a battery?",
+      "answer": "It stores charge physically at electrode surfaces, allowing very fast cycling but much lower energy density."
+    },
+    {
+      "id": "mk-energy-supercapacitors-02",
+      "concept": "make/energy/supercapacitors",
+      "prompt": "Why pair a supercapacitor with a battery?",
+      "answer": "The capacitor handles short power peaks, reducing strain and wear on the battery."
+    },
+    {
+      "id": "mk-materials-material-families-01",
+      "concept": "make/materials/material-families",
+      "prompt": "Why do metals conduct electricity well?",
+      "answer": "Their outer electrons are free to move through the material."
+    },
+    {
+      "id": "mk-materials-material-families-02",
+      "concept": "make/materials/material-families",
+      "prompt": "What is the main weakness of ceramics?",
+      "answer": "They are brittle, cracking rather than bending under load."
+    },
+    {
+      "id": "mk-materials-alloys-heat-treatment-01",
+      "concept": "make/materials/alloys-heat-treatment",
+      "prompt": "Why is a quenched steel tempered afterwards?",
+      "answer": "Quenching leaves it hard but brittle; tempering trades some hardness for toughness."
+    },
+    {
+      "id": "mk-materials-alloys-heat-treatment-02",
+      "concept": "make/materials/alloys-heat-treatment",
+      "prompt": "What was wootz steel?",
+      "answer": "A high-carbon crucible steel made in South India, prized for blades and exported widely."
+    },
+    {
+      "id": "mk-materials-composites-01",
+      "concept": "make/materials/composites",
+      "prompt": "What roles do fibres and matrix play in a composite?",
+      "answer": "Fibres carry the load; the matrix binds them and transfers stress between them."
+    },
+    {
+      "id": "mk-materials-composites-02",
+      "concept": "make/materials/composites",
+      "prompt": "Why are composites hard to recycle?",
+      "answer": "Fibres and matrix are bonded together and difficult to separate."
+    },
+    {
+      "id": "mk-materials-polymers-01",
+      "concept": "make/materials/polymers",
+      "prompt": "What is the difference between a thermoplastic and a thermoset?",
+      "answer": "Thermoplastics soften and can be reshaped when heated; thermosets set permanently through cross-linking."
+    },
+    {
+      "id": "mk-materials-polymers-02",
+      "concept": "make/materials/polymers",
+      "prompt": "What makes an elastomer stretchy?",
+      "answer": "Its long chains are only lightly cross-linked, letting them uncoil under tension and spring back."
+    },
+    {
+      "id": "mk-materials-choosing-materials-01",
+      "concept": "make/materials/choosing-materials",
+      "prompt": "What do Ashby charts plot?",
+      "answer": "Classes of materials on axes of two properties, such as stiffness and density."
+    },
+    {
+      "id": "mk-materials-choosing-materials-02",
+      "concept": "make/materials/choosing-materials",
+      "prompt": "Why is steel not always best for a light, stiff part?",
+      "answer": "Its high density means other materials give more stiffness per unit weight."
+    },
+    {
+      "id": "mk-materials-fatigue-01",
+      "concept": "make/materials/fatigue",
+      "prompt": "Why do aircraft windows have rounded corners?",
+      "answer": "Sharp corners concentrate stress where fatigue cracks start, as the Comet disasters of 1954 showed."
+    },
+    {
+      "id": "mk-materials-fatigue-02",
+      "concept": "make/materials/fatigue",
+      "prompt": "What is metal fatigue?",
+      "answer": "Failure from cracks that grow under repeated loads well below the material's strength."
+    },
+    {
+      "id": "mk-materials-smart-materials-01",
+      "concept": "make/materials/smart-materials",
+      "prompt": "How does a piezoelectric gas lighter make a spark?",
+      "answer": "Squeezing a piezoelectric crystal generates a high voltage that jumps a gap."
+    },
+    {
+      "id": "mk-materials-smart-materials-02",
+      "concept": "make/materials/smart-materials",
+      "prompt": "Why are nitinol stents useful in medicine?",
+      "answer": "They can be compressed for insertion and return to their remembered shape at body temperature."
+    },
+    {
+      "id": "mk-motion-actuators-01",
+      "concept": "make/motion/actuators",
+      "prompt": "Why do excavators use hydraulic actuators?",
+      "answer": "Pressurised oil delivers very large forces from compact cylinders."
+    },
+    {
+      "id": "mk-motion-actuators-02",
+      "concept": "make/motion/actuators",
+      "prompt": "What is the main drawback of pneumatic actuators?",
+      "answer": "Compressed air is springy, making precise control difficult."
+    },
+    {
+      "id": "mk-motion-servos-steppers-01",
+      "concept": "make/motion/servos-steppers",
+      "prompt": "Why can a stepper motor position without a sensor?",
+      "answer": "It moves in fixed, countable steps, so position is known by counting, unless steps are skipped."
+    },
+    {
+      "id": "mk-motion-servos-steppers-02",
+      "concept": "make/motion/servos-steppers",
+      "prompt": "What does a servo add to a motor?",
+      "answer": "A position or speed sensor and a feedback controller that corrects errors."
+    },
+    {
+      "id": "mk-motion-torque-power-01",
+      "concept": "make/motion/torque-power",
+      "prompt": "A motor makes 2 newton-metres at 3,000 rpm through a 10-to-1 reduction. What comes out, ignoring losses?",
+      "answer": "About 20 newton-metres at 300 rpm."
+    },
+    {
+      "id": "mk-motion-torque-power-02",
+      "concept": "make/motion/torque-power",
+      "prompt": "Why do many electric cars need only one gear?",
+      "answer": "Electric motors deliver strong torque over a wide range of speeds."
+    },
+    {
+      "id": "mk-motion-linkages-01",
+      "concept": "make/motion/linkages",
+      "prompt": "What does a four-bar linkage do?",
+      "answer": "Converts one motion, such as rotation, into another, such as rocking or a specific path."
+    },
+    {
+      "id": "mk-motion-linkages-02",
+      "concept": "make/motion/linkages",
+      "prompt": "What does a cam do in an engine?",
+      "answer": "Converts rotation into precisely timed pushes that open and close the valves."
+    },
+    {
+      "id": "mk-robots-degrees-of-freedom-01",
+      "concept": "make/robots/degrees-of-freedom",
+      "prompt": "How many degrees of freedom does a rigid body in space have?",
+      "answer": "Six: three translational and three rotational."
+    },
+    {
+      "id": "mk-robots-degrees-of-freedom-02",
+      "concept": "make/robots/degrees-of-freedom",
+      "prompt": "Why do many industrial robot arms have six axes?",
+      "answer": "Six independent joints let the tool reach any position and orientation within the workspace."
+    },
+    {
+      "id": "mk-robots-kinematics-01",
+      "concept": "make/robots/kinematics",
+      "prompt": "What is the difference between forward and inverse kinematics?",
+      "answer": "Forward computes hand position from joint angles; inverse finds joint angles for a desired hand position."
+    },
+    {
+      "id": "mk-robots-kinematics-02",
+      "concept": "make/robots/kinematics",
+      "prompt": "Why can inverse kinematics have several solutions?",
+      "answer": "Different joint configurations, such as elbow up or down, can place the hand in the same pose."
+    },
+    {
+      "id": "mk-robots-sensors-01",
+      "concept": "make/robots/sensors",
+      "prompt": "What does an inertial measurement unit contain?",
+      "answer": "Accelerometers and gyroscopes, sensing linear acceleration and rotation."
+    },
+    {
+      "id": "mk-robots-sensors-02",
+      "concept": "make/robots/sensors",
+      "prompt": "Why do robots fuse several sensors?",
+      "answer": "Each has different errors and blind spots, so combining them gives more reliable estimates."
+    },
+    {
+      "id": "mk-robots-slam-01",
+      "concept": "make/robots/slam",
+      "prompt": "What problem does SLAM solve?",
+      "answer": "Building a map of unknown surroundings while simultaneously estimating the robot's position in it."
+    },
+    {
+      "id": "mk-robots-slam-02",
+      "concept": "make/robots/slam",
+      "prompt": "What is loop closure?",
+      "answer": "Recognising a previously visited place, which corrects drift in both the map and the trajectory."
+    },
+    {
+      "id": "mk-robots-motion-planning-01",
+      "concept": "make/robots/motion-planning",
+      "prompt": "What is configuration space?",
+      "answer": "The space of all possible joint values, where the robot is a point and obstacles are forbidden regions."
+    },
+    {
+      "id": "mk-robots-motion-planning-02",
+      "concept": "make/robots/motion-planning",
+      "prompt": "Why are sampling methods like RRT used for robot arms?",
+      "answer": "Their configuration spaces are too high-dimensional to search exhaustively on a grid."
+    },
+    {
+      "id": "mk-robots-feedback-control-01",
+      "concept": "make/robots/feedback-control",
+      "prompt": "Why can drones and balancing robots not stay up without feedback control?",
+      "answer": "They are inherently unstable, so continuous measured corrections are needed to keep them balanced."
+    },
+    {
+      "id": "mk-robots-feedback-control-02",
+      "concept": "make/robots/feedback-control",
+      "prompt": "What does a low-level control loop in a robot typically do?",
+      "answer": "Keeps each motor at its commanded position or speed, often using PID."
+    },
+    {
+      "id": "mk-flight-lift-drag-01",
+      "concept": "make/flight/lift-drag",
+      "prompt": "How does lift change if airspeed doubles?",
+      "answer": "It roughly quadruples, since lift grows with the square of speed."
+    },
+    {
+      "id": "mk-flight-lift-drag-02",
+      "concept": "make/flight/lift-drag",
+      "prompt": "What happens when a wing stalls?",
+      "answer": "The airflow separates from the upper surface at too high an angle of attack, and lift collapses."
+    },
+    {
+      "id": "mk-flight-quadcopters-01",
+      "concept": "make/flight/quadcopters",
+      "prompt": "Why do a quadcopter's propellers spin in opposite pairs?",
+      "answer": "So their torques cancel and the drone does not spin; varying the pairs controls yaw."
+    },
+    {
+      "id": "mk-flight-quadcopters-02",
+      "concept": "make/flight/quadcopters",
+      "prompt": "How does a quadcopter move forward?",
+      "answer": "It speeds up the rear motors to tilt forward, directing part of the thrust horizontally."
+    },
+    {
+      "id": "mk-flight-jet-engines-01",
+      "concept": "make/flight/jet-engines",
+      "prompt": "Why are turbofans more efficient than early turbojets?",
+      "answer": "Their large fans move much more air at lower speed, giving thrust more efficiently."
+    },
+    {
+      "id": "mk-flight-jet-engines-02",
+      "concept": "make/flight/jet-engines",
+      "prompt": "What limits jet engine efficiency?",
+      "answer": "Turbine inlet temperature, constrained by what blade materials and cooling can withstand."
+    },
+    {
+      "id": "mk-flight-rocket-equation-01",
+      "concept": "make/flight/rocket-equation",
+      "prompt": "What does the rocket equation say?",
+      "answer": "Δv = v_e ln(m₀/m_f): achievable speed change is exhaust speed times the log of full mass over empty mass."
+    },
+    {
+      "id": "mk-flight-rocket-equation-02",
+      "concept": "make/flight/rocket-equation",
+      "prompt": "Why do rockets use stages?",
+      "answer": "Dropping empty tanks improves the mass ratio, so the remaining rocket gains more delta-v."
+    },
+    {
+      "id": "mk-flight-orbital-transfers-01",
+      "concept": "make/flight/orbital-transfers",
+      "prompt": "What is a Hohmann transfer?",
+      "answer": "A two-burn manoeuvre that moves a spacecraft between circular orbits along an ellipse touching both, using little fuel."
+    },
+    {
+      "id": "mk-flight-orbital-transfers-02",
+      "concept": "make/flight/orbital-transfers",
+      "prompt": "Why do Mars missions launch only about every 26 months?",
+      "answer": "Efficient transfers need Earth and Mars in a particular alignment, which recurs at that interval."
+    },
+    {
+      "id": "mk-flight-reentry-01",
+      "concept": "make/flight/reentry",
+      "prompt": "Why do reentry capsules have blunt fronts?",
+      "answer": "A blunt shape holds the shock wave away from the surface, so most heat stays in the air."
+    },
+    {
+      "id": "mk-flight-reentry-02",
+      "concept": "make/flight/reentry",
+      "prompt": "How does an ablative heat shield work?",
+      "answer": "It chars and erodes away, carrying heat off with the lost material."
+    },
+    {
+      "id": "mk-fabrication-3d-printing-01",
+      "concept": "make/fabrication/3d-printing",
+      "prompt": "What did Charles Hull patent in 1984?",
+      "answer": "Stereolithography: building objects layer by layer by curing liquid resin with ultraviolet light."
+    },
+    {
+      "id": "mk-fabrication-3d-printing-02",
+      "concept": "make/fabrication/3d-printing",
+      "prompt": "Where are 3D-printed parts usually weakest?",
+      "answer": "Between layers, where bonding is weaker than within a layer."
+    },
+    {
+      "id": "mk-fabrication-cnc-01",
+      "concept": "make/fabrication/cnc",
+      "prompt": "What is G-code?",
+      "answer": "The list of coordinate moves and commands a CNC machine executes."
+    },
+    {
+      "id": "mk-fabrication-cnc-02",
+      "concept": "make/fabrication/cnc",
+      "prompt": "When is CNC machining a good choice?",
+      "answer": "For strong, precise parts in prototype to medium volumes, especially in metal."
+    },
+    {
+      "id": "mk-fabrication-injection-moulding-01",
+      "concept": "make/fabrication/injection-moulding",
+      "prompt": "Why is injection moulding cheap only at high volume?",
+      "answer": "The mould is expensive up front, but each part afterwards costs very little."
+    },
+    {
+      "id": "mk-fabrication-injection-moulding-02",
+      "concept": "make/fabrication/injection-moulding",
+      "prompt": "Why do moulded parts have draft angles?",
+      "answer": "Slight tapers let parts release from the mould without dragging."
+    },
+    {
+      "id": "mk-fabrication-tolerances-01",
+      "concept": "make/fabrication/tolerances",
+      "prompt": "What is tolerance stack-up?",
+      "answer": "The accumulation of dimensional variations across assembled parts, which can make a design fail."
+    },
+    {
+      "id": "mk-fabrication-tolerances-02",
+      "concept": "make/fabrication/tolerances",
+      "prompt": "Why not specify tight tolerances everywhere?",
+      "answer": "Tighter tolerances raise manufacturing cost, so they should be used only where function needs them."
+    },
+    {
+      "id": "mk-fabrication-pcb-assembly-01",
+      "concept": "make/fabrication/pcb-assembly",
+      "prompt": "What happens in reflow soldering?",
+      "answer": "The whole board is heated so solder paste melts and forms every joint at once."
+    },
+    {
+      "id": "mk-fabrication-pcb-assembly-02",
+      "concept": "make/fabrication/pcb-assembly",
+      "prompt": "Why do PCBs carry fiducial marks?",
+      "answer": "They let pick-and-place machine cameras locate the board precisely."
+    },
+    {
+      "id": "mk-fabrication-design-for-assembly-01",
+      "concept": "make/fabrication/design-for-assembly",
+      "prompt": "What three questions justify keeping a part separate in design for assembly?",
+      "answer": "Does it move relative to others, need a different material, or need to be removed for service?"
+    },
+    {
+      "id": "mk-fabrication-design-for-assembly-02",
+      "concept": "make/fabrication/design-for-assembly",
+      "prompt": "Why do snap fits often replace screws?",
+      "answer": "They cut assembly time and part count."
+    },
+    {
+      "id": "mk-fabrication-scaling-production-01",
+      "concept": "make/fabrication/scaling-production",
+      "prompt": "What do EVT, DVT and PVT stand for?",
+      "answer": "Engineering, design and production validation tests: proving the design works, survives testing, and can be built at volume."
+    },
+    {
+      "id": "mk-fabrication-scaling-production-02",
+      "concept": "make/fabrication/scaling-production",
+      "prompt": "What is manufacturing yield?",
+      "answer": "The fraction of units produced that pass inspection and testing."
+    },
+    {
+      "id": "mk-interfaces-displays-01",
+      "concept": "make/interfaces/displays",
+      "prompt": "Why can OLED screens show true black?",
+      "answer": "Each pixel emits its own light and can switch off completely."
+    },
+    {
+      "id": "mk-interfaces-displays-02",
+      "concept": "make/interfaces/displays",
+      "prompt": "What does an LCD's liquid crystal layer do?",
+      "answer": "Twists to control how much polarised backlight passes through each subpixel's filter."
+    },
+    {
+      "id": "mk-interfaces-haptics-01",
+      "concept": "make/interfaces/haptics",
+      "prompt": "Why do linear resonant actuators feel crisper than rotating-mass motors?",
+      "answer": "They start and stop within milliseconds, producing sharp taps rather than a slow buzz."
+    },
+    {
+      "id": "mk-interfaces-haptics-02",
+      "concept": "make/interfaces/haptics",
+      "prompt": "When does haptic feedback work best?",
+      "answer": "When it confirms an action at the moment it happens and is used sparingly enough to stay meaningful."
+    },
+    {
+      "id": "mk-interfaces-response-time-01",
+      "concept": "make/interfaces/response-time",
+      "prompt": "Below roughly what delay does a response feel instantaneous?",
+      "answer": "About 100 milliseconds."
+    },
+    {
+      "id": "mk-interfaces-response-time-02",
+      "concept": "make/interfaces/response-time",
+      "prompt": "Why respond visibly to a tap before the work is done?",
+      "answer": "Immediate feedback keeps the action feeling direct, even if the result takes longer."
+    },
+    {
+      "id": "mk-interfaces-affordances-01",
+      "concept": "make/interfaces/affordances",
+      "prompt": "What is the difference between an affordance and a signifier?",
+      "answer": "An affordance is an action an object allows; a signifier communicates that action to the user."
+    },
+    {
+      "id": "mk-interfaces-affordances-02",
+      "concept": "make/interfaces/affordances",
+      "prompt": "What did Norman argue about users who struggle with a device?",
+      "answer": "The design usually failed them, not the other way round."
+    },
+    {
+      "id": "mk-ai-cnn-01",
+      "concept": "make/ai/cnn",
+      "prompt": "Why do convolutional networks share weights across an image?",
+      "answer": "A filter detects the same pattern anywhere, and sharing keeps the network small."
+    },
+    {
+      "id": "mk-ai-cnn-02",
+      "concept": "make/ai/cnn",
+      "prompt": "Why was AlexNet in 2012 a turning point?",
+      "answer": "It beat other image-recognition methods by a wide margin using deep networks trained on GPUs, starting the deep learning boom."
+    },
+    {
+      "id": "mk-ai-transformer-01",
+      "concept": "make/ai/transformer",
+      "prompt": "What does self-attention do in a transformer?",
+      "answer": "Lets each token weigh every other token and update its representation with a weighted blend of them."
+    },
+    {
+      "id": "mk-ai-transformer-02",
+      "concept": "make/ai/transformer",
+      "prompt": "Why did transformers train faster than recurrent networks?",
+      "answer": "They process all positions in parallel rather than one step at a time."
+    },
+    {
+      "id": "mk-ai-reinforcement-learning-01",
+      "concept": "make/ai/reinforcement-learning",
+      "prompt": "How does reinforcement learning differ from supervised learning?",
+      "answer": "The agent learns from rewards for its actions rather than from labelled correct answers."
+    },
+    {
+      "id": "mk-ai-reinforcement-learning-02",
+      "concept": "make/ai/reinforcement-learning",
+      "prompt": "What is the exploration-exploitation trade-off?",
+      "answer": "Choosing between trying new actions to learn more and using actions already known to work."
+    },
+    {
+      "id": "mk-ai-diffusion-models-01",
+      "concept": "make/ai/diffusion-models",
+      "prompt": "How does a diffusion model generate an image?",
+      "answer": "It starts from random noise and removes it step by step, guided by what it learned in training."
+    },
+    {
+      "id": "mk-ai-diffusion-models-02",
+      "concept": "make/ai/diffusion-models",
+      "prompt": "What does a diffusion model learn during training?",
+      "answer": "To predict and remove noise that was added gradually to real images."
+    },
+    {
+      "id": "mk-ai-scaling-laws-01",
+      "concept": "make/ai/scaling-laws",
+      "prompt": "What did scaling laws show about language model error?",
+      "answer": "It falls predictably as a power law with model size, data and compute."
+    },
+    {
+      "id": "mk-ai-scaling-laws-02",
+      "concept": "make/ai/scaling-laws",
+      "prompt": "What did the Chinchilla study conclude?",
+      "answer": "For a fixed compute budget, parameters and training data should grow together, about twenty tokens per parameter."
+    },
+    {
+      "id": "mk-ai-on-device-ai-01",
+      "concept": "make/ai/on-device-ai",
+      "prompt": "What is quantisation in model deployment?",
+      "answer": "Storing weights and activations at lower precision, such as 8-bit integers, to save memory and compute."
+    },
+    {
+      "id": "mk-ai-on-device-ai-02",
+      "concept": "make/ai/on-device-ai",
+      "prompt": "Name two benefits of running AI on the device.",
+      "answer": "Privacy, since data stays local, and lower latency without a network; also no per-request server cost."
+    },
+    {
+      "id": "mk-method-requirements-01",
+      "concept": "make/method/requirements",
+      "prompt": "What makes a requirement good?",
+      "answer": "It is specific and measurable, so it can be tested and traded off."
+    },
+    {
+      "id": "mk-method-requirements-02",
+      "concept": "make/method/requirements",
+      "prompt": "Why do requirements change during a project?",
+      "answer": "Prototypes reveal new information; changes are healthy when made deliberately."
+    },
+    {
+      "id": "mk-method-prototyping-01",
+      "concept": "make/method/prototyping",
+      "prompt": "What is the difference between a works-like and a looks-like prototype?",
+      "answer": "A works-like prototype tests function; a looks-like prototype tests appearance and form."
+    },
+    {
+      "id": "mk-method-prototyping-02",
+      "concept": "make/method/prototyping",
+      "prompt": "What makes a prototype well chosen?",
+      "answer": "It is the cheapest, fastest build that answers the current question."
+    },
+    {
+      "id": "mk-method-fmea-01",
+      "concept": "make/method/fmea",
+      "prompt": "What three factors does FMEA usually score?",
+      "answer": "Severity, occurrence and detection of each failure mode."
+    },
+    {
+      "id": "mk-method-fmea-02",
+      "concept": "make/method/fmea",
+      "prompt": "What is FMEA's main value?",
+      "answer": "It forces teams to imagine failures early, when fixing them is cheap."
+    },
+    {
+      "id": "mk-method-bill-of-materials-01",
+      "concept": "make/method/bill-of-materials",
+      "prompt": "What is a bill of materials?",
+      "answer": "A list of every part in a product with quantities, sources and costs."
+    },
+    {
+      "id": "mk-method-bill-of-materials-02",
+      "concept": "make/method/bill-of-materials",
+      "prompt": "Why should a BOM list alternate parts?",
+      "answer": "A single scarce component can halt production; alternates reduce supply risk."
+    },
+    {
+      "id": "mk-method-invention-factory-01",
+      "concept": "make/method/invention-factory",
+      "prompt": "What was new about Edison's Menlo Park laboratory?",
+      "answer": "It organised invention as a team process with workshops and systematic trial."
+    },
+    {
+      "id": "mk-method-invention-factory-02",
+      "concept": "make/method/invention-factory",
+      "prompt": "Name two inventions from Bell Labs.",
+      "answer": "The transistor and the silicon solar cell; also information theory."
+    },
+    {
+      "id": "mk-method-patenting-01",
+      "concept": "make/method/patenting",
+      "prompt": "What three tests must an invention usually pass to be patentable?",
+      "answer": "Novelty, non-obviousness (inventive step) and usefulness or industrial applicability."
+    },
+    {
+      "id": "mk-method-patenting-02",
+      "concept": "make/method/patenting",
+      "prompt": "Why can posting your invention online harm a patent application?",
+      "answer": "Public disclosure can become prior art that destroys the invention's novelty."
+    },
+    {
+      "id": "mk-method-open-hardware-01",
+      "concept": "make/method/open-hardware",
+      "prompt": "Where and when did Arduino begin?",
+      "answer": "At the Interaction Design Institute Ivrea in Italy, in 2005."
+    },
+    {
+      "id": "mk-method-open-hardware-02",
+      "concept": "make/method/open-hardware",
+      "prompt": "How do open hardware makers earn money if designs are free?",
+      "answer": "By selling kits, assembled products, support and a trusted brand."
+    }
+  ],
+  "lineage": [
+    {
+      "from": "math/landmarks/newton-laws",
+      "to": "make/flight/rocket-equation",
+      "why": "Tsiolkovsky's equation is Newton's third law summed over a burn in which the rocket keeps getting lighter."
+    },
+    {
+      "from": "make/flight/rocket-equation",
+      "to": "upsc/scitech/launch-vehicles",
+      "why": "Every launch vehicle is staged because the rocket equation punishes carrying empty tanks."
+    },
+    {
+      "from": "make/energy/solar-cells",
+      "to": "world/space/satellites",
+      "why": "Vanguard 1 in 1958 was the first satellite powered by solar cells; nearly every satellite since has been."
+    },
+    {
+      "from": "make/energy/lithium-ion",
+      "to": "make/flight/quadcopters",
+      "why": "Light, rechargeable lithium cells made small electric multirotors practical."
+    },
+    {
+      "from": "make/fabrication/cnc",
+      "to": "make/fabrication/3d-printing",
+      "why": "3D printers inherited numerical control's tool moved by coordinates, and most still read G-code."
+    },
+    {
+      "from": "math/applied/backpropagation",
+      "to": "make/ai/cnn",
+      "why": "LeCun's 1989 postcode reader trained a convolutional network end to end with backpropagation."
+    },
+    {
+      "from": "math/optimisation/bellman",
+      "to": "make/ai/reinforcement-learning",
+      "why": "Reinforcement learning estimates Bellman's value function from experience instead of from a known model."
+    },
+    {
+      "from": "make/ai/transformer",
+      "to": "make/ai/scaling-laws",
+      "why": "The transformer trained in parallel so well that scaling it up became the experiment."
+    },
+    {
+      "from": "make/ai/transformer",
+      "to": "world/internet/chatbots",
+      "why": "Every widely used chatbot since 2022 is a transformer trained to predict the next token."
+    }
+  ],
+  "exams": [
+    {
+      "id": "workshop",
+      "name": "The Workshop",
+      "blurb": "Build like an inventor: energy to robots to AI",
+      "group": "Polymath",
+      "concepts": [
+        {
+          "concept": "make/energy/energy-density",
+          "weight": "core"
+        },
+        {
+          "concept": "make/energy/lithium-ion",
+          "weight": "core"
+        },
+        {
+          "concept": "make/energy/battery-chemistries",
+          "weight": "common"
+        },
+        {
+          "concept": "make/energy/solar-cells",
+          "weight": "common"
+        },
+        {
+          "concept": "make/energy/fuel-cells",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/energy/supercapacitors",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/materials/material-families",
+          "weight": "core"
+        },
+        {
+          "concept": "make/materials/alloys-heat-treatment",
+          "weight": "common"
+        },
+        {
+          "concept": "make/materials/composites",
+          "weight": "common"
+        },
+        {
+          "concept": "make/materials/polymers",
+          "weight": "common"
+        },
+        {
+          "concept": "make/materials/choosing-materials",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/materials/fatigue",
+          "weight": "common"
+        },
+        {
+          "concept": "make/materials/smart-materials",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/motion/actuators",
+          "weight": "common"
+        },
+        {
+          "concept": "make/motion/servos-steppers",
+          "weight": "common"
+        },
+        {
+          "concept": "make/motion/torque-power",
+          "weight": "core"
+        },
+        {
+          "concept": "make/motion/linkages",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/robots/degrees-of-freedom",
+          "weight": "core"
+        },
+        {
+          "concept": "make/robots/kinematics",
+          "weight": "common"
+        },
+        {
+          "concept": "make/robots/sensors",
+          "weight": "common"
+        },
+        {
+          "concept": "make/robots/slam",
+          "weight": "common"
+        },
+        {
+          "concept": "make/robots/motion-planning",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/robots/feedback-control",
+          "weight": "common"
+        },
+        {
+          "concept": "make/flight/lift-drag",
+          "weight": "core"
+        },
+        {
+          "concept": "make/flight/quadcopters",
+          "weight": "common"
+        },
+        {
+          "concept": "make/flight/jet-engines",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/flight/rocket-equation",
+          "weight": "core"
+        },
+        {
+          "concept": "make/flight/orbital-transfers",
+          "weight": "common"
+        },
+        {
+          "concept": "make/flight/reentry",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/fabrication/3d-printing",
+          "weight": "core"
+        },
+        {
+          "concept": "make/fabrication/cnc",
+          "weight": "common"
+        },
+        {
+          "concept": "make/fabrication/injection-moulding",
+          "weight": "common"
+        },
+        {
+          "concept": "make/fabrication/tolerances",
+          "weight": "common"
+        },
+        {
+          "concept": "make/fabrication/pcb-assembly",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/fabrication/design-for-assembly",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/fabrication/scaling-production",
+          "weight": "common"
+        },
+        {
+          "concept": "make/interfaces/displays",
+          "weight": "common"
+        },
+        {
+          "concept": "make/interfaces/haptics",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/interfaces/response-time",
+          "weight": "common"
+        },
+        {
+          "concept": "make/interfaces/affordances",
+          "weight": "common"
+        },
+        {
+          "concept": "make/ai/cnn",
+          "weight": "common"
+        },
+        {
+          "concept": "make/ai/transformer",
+          "weight": "core"
+        },
+        {
+          "concept": "make/ai/reinforcement-learning",
+          "weight": "common"
+        },
+        {
+          "concept": "make/ai/diffusion-models",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/ai/scaling-laws",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/ai/on-device-ai",
+          "weight": "common"
+        },
+        {
+          "concept": "make/method/requirements",
+          "weight": "core"
+        },
+        {
+          "concept": "make/method/prototyping",
+          "weight": "core"
+        },
+        {
+          "concept": "make/method/fmea",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/method/bill-of-materials",
+          "weight": "common"
+        },
+        {
+          "concept": "make/method/invention-factory",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/method/patenting",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/method/open-hardware",
+          "weight": "occasional"
+        },
+        {
+          "concept": "world/made/battery",
+          "weight": "common"
+        },
+        {
+          "concept": "ee/power/motors",
+          "weight": "core"
+        },
+        {
+          "concept": "ee/power/smps",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/power/pwm",
+          "weight": "common"
+        },
+        {
+          "concept": "ee/control/pid",
+          "weight": "core"
+        },
+        {
+          "concept": "ee/control/feedback",
+          "weight": "common"
+        },
+        {
+          "concept": "ee/control/statespace",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/embedded/mcu",
+          "weight": "core"
+        },
+        {
+          "concept": "ee/embedded/serial",
+          "weight": "common"
+        },
+        {
+          "concept": "ee/embedded/adc",
+          "weight": "common"
+        },
+        {
+          "concept": "ee/analog/semiconductor",
+          "weight": "common"
+        },
+        {
+          "concept": "ee/pcb/dfm",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/strength-of-materials/stress-strain",
+          "weight": "core"
+        },
+        {
+          "concept": "engg/strength-of-materials/elastic-constants",
+          "weight": "common"
+        },
+        {
+          "concept": "engg/theory-of-machines/gears",
+          "weight": "common"
+        },
+        {
+          "concept": "engg/manufacturing/processes",
+          "weight": "common"
+        },
+        {
+          "concept": "engg/manufacturing/machining",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/fluid-mechanics/bernoulli",
+          "weight": "common"
+        },
+        {
+          "concept": "engg/thermodynamics/first-law",
+          "weight": "common"
+        },
+        {
+          "concept": "engg/thermodynamics/second-law",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/orbits",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/launch-vehicles",
+          "weight": "common"
+        },
+        {
+          "concept": "upsc/scitech/patents",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/ml/fitting",
+          "weight": "common"
+        },
+        {
+          "concept": "tech/ml/deployment",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/llm/tokens",
+          "weight": "common"
+        },
+        {
+          "concept": "math/applied/neural-networks",
+          "weight": "core"
+        },
+        {
+          "concept": "math/applied/backpropagation",
+          "weight": "common"
+        },
+        {
+          "concept": "math/applied/kalman-filter",
+          "weight": "common"
+        },
+        {
+          "concept": "math/landmarks/newton-laws",
+          "weight": "core"
+        },
+        {
+          "concept": "dsa/graph-paths/a-star",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/gtm/unit-economics",
+          "weight": "common"
+        },
+        {
+          "concept": "mind/thinking/first-principles",
+          "weight": "common"
+        }
+      ]
+    }
+  ]
+}

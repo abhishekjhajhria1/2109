@@ -7,10 +7,12 @@
       "patterns",
       "life-deep",
       "cave",
+      "library",
       "ledger",
       "money-at-scale",
       "chain",
-      "blueprint"
+      "blueprint",
+      "workshop"
     ],
     "spine": [
       "math/number/unique-factorisation",
@@ -156,6 +158,31 @@
       "life/fitness/overload",
       "life/fitness/sleep",
       "life/fitness/consistency",
+      "works/ancient/homer",
+      "works/ancient/euclid-elements",
+      "works/greece-rome/plato-republic",
+      "works/greece-rome/aristotle-ethics",
+      "works/greece-rome/marcus-aurelius",
+      "works/india/rigveda",
+      "works/india/ramayana",
+      "works/india/mahabharata",
+      "works/india/bhagavad-gita",
+      "works/india/arthashastra",
+      "works/east-asia/analects",
+      "works/east-asia/tao-te-ching",
+      "works/east-asia/art-of-war",
+      "works/islamic-world/al-khwarizmi",
+      "works/medieval-renaissance/dante-divine-comedy",
+      "works/medieval-renaissance/magna-carta",
+      "works/medieval-renaissance/machiavelli-prince",
+      "works/medieval-renaissance/shakespeare",
+      "works/medieval-renaissance/copernicus",
+      "works/science/galileo-dialogue",
+      "works/science/newton-principia",
+      "works/science/darwin-origin",
+      "works/science/einstein-1905",
+      "works/science/turing-1936",
+      "works/science/shannon-1948",
       "ledger/basics/accounting-equation",
       "ledger/basics/double-entry",
       "ledger/basics/debits-credits",
@@ -247,7 +274,22 @@
       "tech/lld/idempotency",
       "tech/db/transactions",
       "roles/sre/slo",
-      "math/applied/consistent-hashing"
+      "math/applied/consistent-hashing",
+      "make/energy/energy-density",
+      "make/energy/lithium-ion",
+      "make/materials/material-families",
+      "make/motion/torque-power",
+      "make/robots/degrees-of-freedom",
+      "make/flight/lift-drag",
+      "make/flight/rocket-equation",
+      "make/fabrication/3d-printing",
+      "make/ai/transformer",
+      "make/method/requirements",
+      "make/method/prototyping",
+      "ee/power/motors",
+      "ee/control/pid",
+      "ee/embedded/mcu",
+      "engg/strength-of-materials/stress-strain"
     ],
     "doors": [
       "curious"
@@ -1137,7 +1179,7 @@
         },
         {
           "concept": "engg/thermodynamics/second-law",
-          "weight": "rare"
+          "weight": "occasional"
         },
         {
           "concept": "engg/numerical-methods/newton-raphson",
@@ -2516,6 +2558,338 @@
           "weight": "occasional"
         },
         {
+          "concept": "works/ancient/gilgamesh",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/ancient/hammurabi",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/ancient/homer",
+          "weight": "core"
+        },
+        {
+          "concept": "works/ancient/hebrew-bible",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/ancient/herodotus",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/ancient/thucydides",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/ancient/euclid-elements",
+          "weight": "core"
+        },
+        {
+          "concept": "works/ancient/new-testament",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/greece-rome/plato-republic",
+          "weight": "core"
+        },
+        {
+          "concept": "works/greece-rome/aristotle-ethics",
+          "weight": "core"
+        },
+        {
+          "concept": "works/greece-rome/aristotle-politics",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/greece-rome/sophocles",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/greece-rome/lucretius",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/greece-rome/virgil-aeneid",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/greece-rome/epictetus",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/greece-rome/marcus-aurelius",
+          "weight": "core"
+        },
+        {
+          "concept": "works/greece-rome/plutarch-lives",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/greece-rome/ptolemy-almagest",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/india/rigveda",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/upanishads",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/ramayana",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/mahabharata",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/bhagavad-gita",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/arthashastra",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/yoga-sutras",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/tirukkural",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/panchatantra",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/charaka-sushruta",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/aryabhatiya",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/brahmasphutasiddhanta",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/ashtadhyayi",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/natyashastra",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/india/kalidasa",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/india/dhammapada",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/east-asia/analects",
+          "weight": "core"
+        },
+        {
+          "concept": "works/east-asia/tao-te-ching",
+          "weight": "core"
+        },
+        {
+          "concept": "works/east-asia/art-of-war",
+          "weight": "core"
+        },
+        {
+          "concept": "works/east-asia/zhuangzi",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/east-asia/sima-qian",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/east-asia/nine-chapters",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/east-asia/tale-of-genji",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/east-asia/journey-to-the-west",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/east-asia/dream-of-red-chamber",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/east-asia/five-rings",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/east-asia/basho",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/east-asia/hunminjeongeum",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/quran",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/kalila-wa-dimna",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/islamic-world/al-khwarizmi",
+          "weight": "core"
+        },
+        {
+          "concept": "works/islamic-world/thousand-and-one-nights",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/shahnameh",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/islamic-world/ibn-al-haytham",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/ibn-sina-canon",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/al-biruni-india",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/rumi-masnavi",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/islamic-world/ibn-battuta",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/islamic-world/muqaddimah",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/medieval-renaissance/augustine-confessions",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/medieval-renaissance/aquinas-summa",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/medieval-renaissance/dante-divine-comedy",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/magna-carta",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/machiavelli-prince",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/more-utopia",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/medieval-renaissance/montaigne-essays",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/medieval-renaissance/shakespeare",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/don-quixote",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/medieval-renaissance/copernicus",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/vesalius-fabrica",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/science/kepler-new-astronomy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/galileo-dialogue",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/bacon-novum-organum",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/harvey-circulation",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/science/descartes-discourse",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/hooke-micrographia",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/science/newton-principia",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/lavoisier-chemistry",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/darwin-origin",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/mendel-peas",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/maxwell-field",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/curie-radioactivity",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/einstein-1905",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/turing-1936",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/shannon-1948",
+          "weight": "core"
+        },
+        {
           "concept": "ledger/basics/accounting-equation",
           "weight": "core"
         },
@@ -3660,6 +4034,318 @@
           "weight": "occasional"
         },
         {
+          "concept": "make/energy/energy-density",
+          "weight": "core"
+        },
+        {
+          "concept": "make/energy/lithium-ion",
+          "weight": "core"
+        },
+        {
+          "concept": "make/energy/battery-chemistries",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/energy/solar-cells",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/energy/fuel-cells",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/energy/supercapacitors",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/materials/material-families",
+          "weight": "core"
+        },
+        {
+          "concept": "make/materials/alloys-heat-treatment",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/materials/composites",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/materials/polymers",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/materials/choosing-materials",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/materials/fatigue",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/materials/smart-materials",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/motion/actuators",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/motion/servos-steppers",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/motion/torque-power",
+          "weight": "core"
+        },
+        {
+          "concept": "make/motion/linkages",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/robots/degrees-of-freedom",
+          "weight": "core"
+        },
+        {
+          "concept": "make/robots/kinematics",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/robots/sensors",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/robots/slam",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/robots/motion-planning",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/robots/feedback-control",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/flight/lift-drag",
+          "weight": "core"
+        },
+        {
+          "concept": "make/flight/quadcopters",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/flight/jet-engines",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/flight/rocket-equation",
+          "weight": "core"
+        },
+        {
+          "concept": "make/flight/orbital-transfers",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/flight/reentry",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/fabrication/3d-printing",
+          "weight": "core"
+        },
+        {
+          "concept": "make/fabrication/cnc",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/fabrication/injection-moulding",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/fabrication/tolerances",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/fabrication/pcb-assembly",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/fabrication/design-for-assembly",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/fabrication/scaling-production",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/interfaces/displays",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/interfaces/haptics",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/interfaces/response-time",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/interfaces/affordances",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/ai/cnn",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/ai/transformer",
+          "weight": "core"
+        },
+        {
+          "concept": "make/ai/reinforcement-learning",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/ai/diffusion-models",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/ai/scaling-laws",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/ai/on-device-ai",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/method/requirements",
+          "weight": "core"
+        },
+        {
+          "concept": "make/method/prototyping",
+          "weight": "core"
+        },
+        {
+          "concept": "make/method/fmea",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/method/bill-of-materials",
+          "weight": "occasional"
+        },
+        {
+          "concept": "make/method/invention-factory",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/method/patenting",
+          "weight": "rare"
+        },
+        {
+          "concept": "make/method/open-hardware",
+          "weight": "rare"
+        },
+        {
+          "concept": "world/made/battery",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/power/motors",
+          "weight": "core"
+        },
+        {
+          "concept": "ee/power/smps",
+          "weight": "rare"
+        },
+        {
+          "concept": "ee/power/pwm",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/control/pid",
+          "weight": "core"
+        },
+        {
+          "concept": "ee/control/feedback",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/control/statespace",
+          "weight": "rare"
+        },
+        {
+          "concept": "ee/embedded/mcu",
+          "weight": "core"
+        },
+        {
+          "concept": "ee/embedded/serial",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/embedded/adc",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/analog/semiconductor",
+          "weight": "occasional"
+        },
+        {
+          "concept": "ee/pcb/dfm",
+          "weight": "rare"
+        },
+        {
+          "concept": "engg/strength-of-materials/stress-strain",
+          "weight": "core"
+        },
+        {
+          "concept": "engg/strength-of-materials/elastic-constants",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/theory-of-machines/gears",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/manufacturing/processes",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/manufacturing/machining",
+          "weight": "rare"
+        },
+        {
+          "concept": "engg/fluid-mechanics/bernoulli",
+          "weight": "occasional"
+        },
+        {
+          "concept": "engg/thermodynamics/first-law",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/orbits",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/launch-vehicles",
+          "weight": "occasional"
+        },
+        {
+          "concept": "upsc/scitech/patents",
+          "weight": "rare"
+        },
+        {
+          "concept": "tech/ml/fitting",
+          "weight": "occasional"
+        },
+        {
+          "concept": "tech/ml/deployment",
+          "weight": "rare"
+        },
+        {
+          "concept": "tech/llm/tokens",
+          "weight": "occasional"
+        },
+        {
           "concept": "world/light/waves",
           "weight": "rare"
         },
@@ -3733,10 +4419,6 @@
         },
         {
           "concept": "world/made/noise",
-          "weight": "rare"
-        },
-        {
-          "concept": "world/made/battery",
           "weight": "rare"
         },
         {

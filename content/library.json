@@ -1,0 +1,3604 @@
+{
+  "format": 1,
+  "about": "The Library: the great works of every civilisation, one page each, saying what the work argued or told, why it mattered, and what it led to. Ancient Mesopotamia, Greece and Rome, India, East Asia, the Islamic world, the Renaissance, the scientific revolution, the Enlightenment, the novel, modern thought, strategy, and science written for everyone. A modern work is described, never quoted at length. Every word is written for this app.",
+  "districts": [
+    {
+      "prefix": "works/ancient",
+      "title": "The ancient world",
+      "order": 1
+    },
+    {
+      "prefix": "works/greece-rome",
+      "title": "Greece and Rome",
+      "order": 2
+    },
+    {
+      "prefix": "works/india",
+      "title": "India",
+      "order": 3
+    },
+    {
+      "prefix": "works/east-asia",
+      "title": "China, Japan and Korea",
+      "order": 4
+    },
+    {
+      "prefix": "works/islamic-world",
+      "title": "The Islamic world",
+      "order": 5
+    },
+    {
+      "prefix": "works/medieval-renaissance",
+      "title": "Medieval and Renaissance",
+      "order": 6
+    },
+    {
+      "prefix": "works/science",
+      "title": "The works of science",
+      "order": 7
+    },
+    {
+      "prefix": "works/enlightenment",
+      "title": "The Enlightenment",
+      "order": 8
+    },
+    {
+      "prefix": "works/novels",
+      "title": "Novels and poetry",
+      "order": 9
+    },
+    {
+      "prefix": "works/modern-thought",
+      "title": "Modern thought",
+      "order": 10
+    },
+    {
+      "prefix": "works/strategy",
+      "title": "Strategy and the conduct of life",
+      "order": 11
+    },
+    {
+      "prefix": "works/science-for-all",
+      "title": "Science for everyone",
+      "order": 12
+    }
+  ],
+  "concepts": [
+    {
+      "id": "works/ancient/gilgamesh",
+      "title": "The Epic of Gilgamesh",
+      "aliases": [
+        "Gilgamesh",
+        "Utnapishtim",
+        "the oldest epic"
+      ],
+      "explanation": "The Epic of Gilgamesh is among the oldest surviving works of literature, from Mesopotamia, in what is now Iraq. Sumerian poems about Gilgamesh, a king of Uruk, date to around 2100 BCE; the best-known version, in Akkadian on twelve clay tablets, was compiled by around 1200 BCE.\n\nGilgamesh, arrogant and restless, befriends the wild man Enkidu. When Enkidu dies, grief drives Gilgamesh to seek immortality from Utnapishtim, survivor of a great flood sent by the gods. He fails, and returns home to the walls of his city, having learned that what lasts is what we build and leave. Its flood story closely parallels the one in Genesis.",
+      "example": "In 1872 George Smith, working on tablets from the library of the Assyrian king Ashurbanipal at the British Museum, read a story of a flood, a boat, and birds sent out to find land. He realised it was older than Genesis, and the news caused a sensation in Victorian London.",
+      "hook": "A king loses his friend, chases immortality, fails, and finds meaning in the city he leaves.",
+      "when": {
+        "from": -2100,
+        "to": -1200,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "The Epic of Gilgamesh",
+          "by": "Anonymous; standard version attributed to Sîn-lēqi-unninni",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/ancient/hammurabi",
+      "title": "The Code of Hammurabi",
+      "aliases": [
+        "Hammurabi's laws",
+        "an eye for an eye",
+        "Babylonian law"
+      ],
+      "explanation": "Around 1754 BCE, Hammurabi, king of Babylon, had nearly 300 laws carved on a tall basalt stele, now in the Louvre. They cover trade, wages, property, marriage, inheritance, theft, injury and the duties of builders and doctors, each in the form 'if someone does this, then that follows'.\n\nPunishments were often proportional, an eye for an eye, but varied by social rank: harming a noble cost more than harming a commoner or slave. The prologue claims the gods appointed Hammurabi to make justice visible so the strong would not oppress the weak. It is one of the earliest known attempts to write law down publicly, so that rules did not depend on a ruler's mood.",
+      "example": "One law says that if a builder's house collapses and kills its owner, the builder shall be put to death. Modern building codes are gentler, but the principle that a builder answers for a building's safety, written in stone nearly four thousand years ago, runs through liability law today.",
+      "hook": "Law carved in public stone: if this, then that; proportional, but ranked by class.",
+      "when": {
+        "from": -1754,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Code of Hammurabi",
+          "by": "Hammurabi of Babylon",
+          "kind": "law"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/ancient/homer",
+      "title": "The Iliad and the Odyssey",
+      "aliases": [
+        "Homer",
+        "Achilles",
+        "Odysseus"
+      ],
+      "explanation": "The two Greek epics attributed to Homer took shape in an oral tradition and were probably written down around the eighth or seventh century BCE. The Iliad covers a few weeks in the tenth year of the Trojan War, built around the rage of Achilles and its terrible cost. The Odyssey follows Odysseus's ten-year journey home and his return to a household overrun by suitors.\n\nComposed for performance, they use repeated formulas such as 'rosy-fingered dawn' that helped singers improvise in verse. Greeks learned them in school for centuries; they shaped Greek religion, ethics and storytelling, and lie behind much of Western literature, from Virgil to James Joyce.",
+      "example": "In the 1930s the scholar Milman Parry recorded singers in Yugoslavia who could perform epics thousands of lines long without writing, using stock phrases to fill each line. His recordings showed how the Homeric poems could have been composed and passed on long before they were written.",
+      "hook": "Achilles' rage and Odysseus's homecoming: the epics Greece learned by heart.",
+      "when": {
+        "from": -750,
+        "to": -650,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "The Iliad; The Odyssey",
+          "by": "Homer",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/ancient/hebrew-bible",
+      "title": "The Hebrew Bible",
+      "aliases": [
+        "Tanakh",
+        "the Torah",
+        "the Old Testament"
+      ],
+      "explanation": "The Hebrew Bible is the scripture of Judaism and, as the Old Testament, part of the Christian Bible. Its books were written, collected and edited over many centuries, roughly from the tenth to the second centuries BCE. Jewish tradition divides it into the Torah, the five books of teaching and law; the Prophets; and the Writings, which include Psalms, Proverbs and Job.\n\nIts narratives, from creation and the exodus from Egypt to the kings of Israel, its laws, and the prophets' demands for justice for the poor shaped Judaism, Christianity and Islam. Through them it became one of the most influential texts in human history, in law, ethics, literature and politics.",
+      "example": "When abolitionists in nineteenth-century America sang of Moses leading his people out of Egypt, and when Martin Luther King spoke of reaching the promised land, both drew on the exodus story. A narrative from the Hebrew Bible became a language for freedom movements thousands of years later.",
+      "hook": "Torah, Prophets and Writings: law, story and the demand for justice, shared by three faiths.",
+      "when": {
+        "from": -1000,
+        "to": -150,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Tanakh",
+          "by": "Many authors and editors",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/ancient/herodotus",
+      "title": "Herodotus's Histories",
+      "aliases": [
+        "Herodotus",
+        "the father of history",
+        "Greco-Persian wars"
+      ],
+      "explanation": "Herodotus of Halicarnassus, writing around 430 BCE, set out to record the great deeds of Greeks and Persians and why they fought. His Histories, a word that meant 'inquiries', trace the Persian Empire's rise and its invasions of Greece, defeated at Marathon, Salamis and Plataea.\n\nHe travelled widely, interviewing people and describing the customs of Egyptians, Scythians and others, often reporting several versions of a story and saying which he believed. Cicero called him the father of history; critics have called him the father of lies for his tall tales. Both reflect what was new: an attempt to explain the past by inquiry rather than by myth alone.",
+      "example": "Herodotus tells how the Persian king Darius asked Greeks if they would eat their dead fathers, and they were horrified; then asked the Callatians of India, who did so, if they would burn them, and they were equally horrified. He concludes that custom is king, an early lesson in cultural relativism.",
+      "hook": "Inquiry, not myth: why Greeks and Persians fought, told with many voices.",
+      "when": {
+        "from": -430,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Histories",
+          "by": "Herodotus",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/ancient/thucydides",
+      "title": "Thucydides's History of the Peloponnesian War",
+      "aliases": [
+        "Thucydides",
+        "the Melian dialogue",
+        "Peloponnesian War"
+      ],
+      "explanation": "Thucydides, an Athenian general, wrote the history of the war between Athens and Sparta that began in 431 BCE, intending it as 'a possession for all time'. He demanded stricter evidence than Herodotus, left the gods out of his explanations, and looked for the underlying causes: the growth of Athenian power and the fear it caused in Sparta.\n\nHis reconstructed speeches show how leaders argued, from Pericles' funeral oration to the Melian dialogue, where Athenians tell a small island that the strong do what they can and the weak suffer what they must. Students of international relations still read him as an early analyst of power and fear between states.",
+      "example": "Commentators on rising and established powers today often invoke Thucydides: when a newcomer grows fast, the incumbent's fear can make war more likely even if neither wants it. The argument is contested, but it shows how a history of two Greek cities still frames debates about great powers.",
+      "hook": "Power rises, fear grows, war follows: history as cause and evidence, without gods.",
+      "when": {
+        "from": -431,
+        "to": -400,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "History of the Peloponnesian War",
+          "by": "Thucydides",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/ancient/euclid-elements",
+      "title": "Euclid's Elements",
+      "aliases": [
+        "Euclid",
+        "the Elements",
+        "axiomatic method"
+      ],
+      "explanation": "Euclid, working in Alexandria around 300 BCE, gathered Greek mathematics into thirteen books. The Elements starts from definitions, five postulates and common notions, and proves hundreds of propositions from them step by step, covering plane geometry, ratios, number theory and solid geometry.\n\nIts method mattered as much as its results: state your assumptions, then derive everything else by logic. For two thousand years it was the standard way to learn mathematics and reasoning, translated into Arabic, Latin and many other languages. The fifth postulate, about parallel lines, resisted proof for centuries, and the struggle with it eventually produced non-Euclidean geometry.",
+      "example": "Abraham Lincoln, as a young lawyer, studied the first six books of Euclid at night to learn what it meant to demonstrate something. He wanted to be able to argue from agreed premises to conclusions nobody could deny, the method he later used in his speeches.",
+      "hook": "Definitions and postulates first, then prove everything: the template for rigour.",
+      "when": {
+        "from": -300,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Elements",
+          "by": "Euclid",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/ancient/new-testament",
+      "title": "The New Testament",
+      "aliases": [
+        "the Gospels",
+        "letters of Paul",
+        "Christian scripture"
+      ],
+      "explanation": "The New Testament is the second part of the Christian Bible, twenty-seven books written in Greek between roughly 50 and 120 CE. The four Gospels, Matthew, Mark, Luke and John, tell the life, teaching, death and resurrection of Jesus of Nazareth; Acts follows the early church; letters, many by Paul, address young Christian communities; and Revelation is a visionary prophecy.\n\nIts teachings, such as love of neighbour, forgiveness, and care for the poor and outcast, together with its account of Jesus, became the foundation of Christianity, now the world's largest religion. It shaped European law, art, music and language, and the Bible that contains it was the first major book printed with movable type in Europe.",
+      "example": "The parable of the Good Samaritan, in which a traveller from a despised group helps a wounded stranger whom others pass by, gave English the phrase 'good Samaritan'. Many countries have Good Samaritan laws that protect people who help in emergencies from being sued.",
+      "hook": "Gospels, Acts, letters, Revelation: the life and teaching at Christianity's foundation.",
+      "when": {
+        "from": 50,
+        "to": 120,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "New Testament",
+          "by": "Several authors",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/plato-republic",
+      "title": "Plato's Republic",
+      "aliases": [
+        "The Republic",
+        "philosopher-kings",
+        "allegory of the cave"
+      ],
+      "explanation": "Written around 375 BCE as a dialogue led by Socrates, the Republic asks what justice is and whether a just person is happier than an unjust one. To answer, Socrates imagines a just city ruled by philosopher-kings, guarded by trained soldiers and supplied by producers, each class doing its own work, and finds the same three parts in the soul: reason, spirit and appetite.\n\nIts allegory of the cave pictures people mistaking shadows for reality until education turns them towards the light. The Republic founded political philosophy and has been read as a utopia, a warning, and an argument that knowledge, not wealth or force, should rule.",
+      "example": "Debates about whether experts should make decisions instead of voters, in central banks or courts, echo the Republic. Plato argued that ruling is a skill like medicine, so only the trained should do it; critics from Aristotle to Karl Popper replied that unchecked experts become tyrants.",
+      "hook": "What is justice? A city ruled by knowledge, a soul in three parts, prisoners watching shadows.",
+      "when": {
+        "from": -375,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "The Republic",
+          "by": "Plato",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/aristotle-ethics",
+      "title": "Aristotle's Nicomachean Ethics",
+      "aliases": [
+        "Nicomachean Ethics",
+        "eudaimonia"
+      ],
+      "explanation": "Aristotle's lectures on ethics, compiled around 340 BCE, ask what a good human life is. His answer is eudaimonia, flourishing: living well through activity that expresses virtue over a whole life, not a passing feeling of pleasure.\n\nVirtues are traits of character between extremes: courage between cowardice and recklessness, generosity between meanness and extravagance. They are learned by habit, as one becomes a builder by building, and guided by practical wisdom about particular situations. Friendship gets two of the ten books. Revived in the twentieth century as virtue ethics, the book still offers an alternative to theories built on rules or consequences.",
+      "example": "A junior doctor who is brave enough to question a senior's dosing error, but not so reckless as to override the senior without checking, shows Aristotle's mean. Practical wisdom is knowing which situation calls for which response, which no rulebook can fully specify.",
+      "hook": "Flourishing, not pleasure; virtue as a habit between extremes, guided by practical wisdom.",
+      "when": {
+        "from": -340,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Nicomachean Ethics",
+          "by": "Aristotle",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/aristotle-politics",
+      "title": "Aristotle's Politics",
+      "aliases": [
+        "political animal",
+        "forms of constitution",
+        "polity"
+      ],
+      "explanation": "In the Politics, written around 350 BCE, Aristotle calls humans political animals, beings who fulfil their nature only in a community. With his students he collected the constitutions of about 158 Greek cities, and he classified governments by who rules, one, few or many, and whether they rule for the common good or for themselves.\n\nGood forms are monarchy, aristocracy and polity; their corrupt twins are tyranny, oligarchy and democracy, which he meant as rule by the poor for their own interest. He favoured a mixed constitution resting on a large middle class. The book also defends slavery, which later readers rejected, while keeping his method of comparing constitutions.",
+      "example": "When political scientists today compare democracies and autocracies across dozens of countries to see which institutions survive, they follow a method Aristotle began by collecting the constitutions of Greek cities and asking which lasted and why.",
+      "hook": "One, few or many; for all or for themselves: six forms, and a large middle class to steady them.",
+      "when": {
+        "from": -350,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Politics",
+          "by": "Aristotle",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/sophocles",
+      "title": "Sophocles's Theban plays",
+      "aliases": [
+        "Oedipus the King",
+        "Antigone",
+        "Greek tragedy"
+      ],
+      "explanation": "Sophocles wrote over a hundred plays for Athenian festivals in the fifth century BCE; seven survive. Oedipus the King, around 429 BCE, follows a king who investigates a plague and discovers that he himself killed his father and married his mother, as a prophecy foretold. Antigone sets a woman who buries her brother, obeying divine law and family duty, against a king who forbade it for the city's sake.\n\nAristotle treated Oedipus as the model tragedy: a good person, a fatal error, a reversal and a recognition that produce pity and fear. Antigone remains a touchstone in debates on conscience against the state.",
+      "example": "Oedipus searches relentlessly for the murderer who has brought plague on Thebes, ignoring warnings to stop, until the evidence points to himself. Audiences knew the story already; the power lies in watching him walk towards a truth everyone else can see coming. That is dramatic irony.",
+      "hook": "A king hunts a killer who is himself; a sister defies the state for her brother.",
+      "when": {
+        "from": -441,
+        "to": -401,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Oedipus the King; Antigone",
+          "by": "Sophocles",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/lucretius",
+      "title": "Lucretius's On the Nature of Things",
+      "aliases": [
+        "De Rerum Natura",
+        "Epicurean atomism",
+        "Lucretius"
+      ],
+      "explanation": "Around 55 BCE the Roman poet Lucretius set out the philosophy of Epicurus in a long Latin poem. Everything, he argued, is made of tiny, indivisible atoms moving in the void, combining and separating by natural laws; the gods, if they exist, do not interfere; and the soul, made of atoms too, dissolves at death.\n\nSo death is nothing to fear, since we will not be there to experience it, and the purpose of knowledge is to free people from superstitious terror. Nearly lost, the poem was rediscovered in a German monastery in 1417 and spread through Renaissance Europe, where its atomism and naturalism helped prepare the ground for modern science.",
+      "example": "Lucretius notes that a ring worn on the finger grows thinner over years, and stone steps hollow under feet, though no one sees any particle leave. Invisible bits must be wearing away. It is a two-thousand-year-old argument from everyday evidence for things too small to see.",
+      "hook": "Atoms and void, no meddling gods, nothing to fear in death: science as freedom from terror.",
+      "when": {
+        "from": -55,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "De Rerum Natura",
+          "by": "Lucretius",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/virgil-aeneid",
+      "title": "Virgil's Aeneid",
+      "aliases": [
+        "Aeneid",
+        "Virgil",
+        "Aeneas"
+      ],
+      "explanation": "Virgil wrote the Aeneid between about 29 and 19 BCE, under the emperor Augustus. It tells how Aeneas, a Trojan prince, escapes burning Troy carrying his father, wanders the Mediterranean, loves and abandons Queen Dido of Carthage, visits the underworld, and fights a war in Italy to found the people who will become Rome.\n\nIt gave Rome a founding epic to rival Homer, celebrating duty, pietas, to gods, family and country, while counting the human cost of empire. It was the central school text of Europe for centuries, and Dante chose Virgil as his guide through Hell and Purgatory.",
+      "example": "In Carthage, Aeneas loves Dido but leaves at the gods' command to fulfil his duty to found Rome. Dido, abandoned, curses him and kills herself, and Virgil makes readers feel both the necessity of his duty and its cruelty. Empire, the poem suggests, is built on such sacrifices.",
+      "hook": "A Trojan exile chooses duty over love and founds Rome; empire counted in its human cost.",
+      "when": {
+        "from": -29,
+        "to": -19
+      },
+      "sources": [
+        {
+          "title": "Aeneid",
+          "by": "Virgil",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/epictetus",
+      "title": "Epictetus's Discourses and Handbook",
+      "aliases": [
+        "Enchiridion",
+        "Stoic teaching"
+      ],
+      "explanation": "Epictetus was born a slave around 50 CE and became a Stoic teacher in Greece. He wrote nothing; his student Arrian recorded his lectures around 108 CE as the Discourses and condensed them into the Enchiridion, or Handbook.\n\nIts opening teaching is that some things are up to us, our judgements, intentions and desires, and others are not, our bodies, property, reputation and other people. Distress comes from treating the second kind as if it were the first. People are disturbed not by events but by their judgements about them. The Handbook guided Roman emperors, Christian monks and, in the twentieth century, the founders of cognitive therapy.",
+      "example": "A student who fails an exam cannot change the mark, but can change how she judges it: a disaster that proves she is stupid, or information about what to study next. Epictetus would say the second judgement is up to her, and that the suffering lay in the first.",
+      "hook": "Some things are up to us, some aren't; we suffer from our judgements, not from events.",
+      "when": {
+        "from": 108,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Discourses; Enchiridion",
+          "by": "Epictetus, recorded by Arrian",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/marcus-aurelius",
+      "title": "Marcus Aurelius's Meditations",
+      "aliases": [
+        "Meditations",
+        "the Stoic emperor"
+      ],
+      "explanation": "Marcus Aurelius, Roman emperor from 161 to 180 CE, kept private notes in Greek, much of them written on military campaigns along the Danube. Never meant for publication, the Meditations are reminders to himself: to act justly, accept what he cannot change, remember that life is short and fame empty, and treat others, even the difficult, as kin.\n\nThey show Stoicism practised under pressure by the most powerful man in the world, who still had to talk himself into patience each morning. Their plain honesty has made them one of the most widely read works of ancient philosophy.",
+      "example": "Marcus reminds himself each morning that he will meet people who are rude, ungrateful and deceitful, and that they act from ignorance of good and evil, and are his kin. A manager facing a difficult team today might use the same exercise before a hard meeting.",
+      "hook": "An emperor's notes to himself: act justly, accept what you can't change, life is short.",
+      "when": {
+        "from": 170,
+        "to": 180,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Meditations",
+          "by": "Marcus Aurelius",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/plutarch-lives",
+      "title": "Plutarch's Parallel Lives",
+      "aliases": [
+        "Plutarch",
+        "Parallel Lives",
+        "biography as character"
+      ],
+      "explanation": "Plutarch, a Greek writer and priest at Delphi, wrote around 100 CE a series of paired biographies, each matching a famous Greek with a Roman: Alexander with Julius Caesar, Demosthenes with Cicero. He was less interested in battles than in character, revealed, he said, more by a small act or a joke than by great deeds.\n\nTranslated into French by Amyot and English by Thomas North in the sixteenth century, the Lives became a handbook of moral examples for Renaissance readers and statesmen, and the source for Shakespeare's Roman plays. Plutarch helped invent biography as the study of how character shapes history.",
+      "example": "Shakespeare's description of Cleopatra on her barge, with its purple sails and silver oars, follows North's English translation of Plutarch closely, sometimes nearly word for word. A Greek biographer's details became some of the most famous lines of English drama.",
+      "hook": "A Greek and a Roman side by side: character shown in small acts more than battles.",
+      "when": {
+        "from": 100,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Parallel Lives",
+          "by": "Plutarch",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/greece-rome/ptolemy-almagest",
+      "title": "Ptolemy's Almagest",
+      "aliases": [
+        "Almagest",
+        "epicycles",
+        "geocentric model"
+      ],
+      "explanation": "Claudius Ptolemy, working in Alexandria around 150 CE, wrote a complete mathematical astronomy. It placed a stationary Earth at the centre and explained the planets' wandering, including their apparent backward loops, with combinations of circles: each planet moved on a small circle, an epicycle, whose centre moved on a larger one.\n\nIt predicted positions well enough to dominate astronomy for about fourteen hundred years. Translated into Arabic, it gained its name from al-majisti, 'the greatest', and Islamic astronomers refined it. Its accuracy is a lesson: a wrong model can make good predictions, which is why Copernicus's Sun-centred alternative took so long to win.",
+      "example": "Mars sometimes appears to stop and move backwards across the stars for a few weeks. Ptolemy explained this with Mars riding a circle on a circle. Copernicus later explained it more simply: Earth overtakes Mars on an inside track, as a fast car makes a slower one seem to slide backwards.",
+      "hook": "Earth at the centre, circles on circles: wrong, yet accurate enough to rule fourteen centuries.",
+      "when": {
+        "from": 150,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Almagest",
+          "by": "Claudius Ptolemy",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/rigveda",
+      "title": "The Rigveda",
+      "aliases": [
+        "Rig Veda",
+        "Nasadiya Sukta",
+        "Vedic hymns"
+      ],
+      "explanation": "The Rigveda is the oldest of the four Vedas and among the oldest texts in any Indo-European language, composed in early Vedic Sanskrit roughly between 1500 and 1000 BCE. Its 1,028 hymns in ten books praise deities such as Agni, fire; Indra, the storm-warrior; and Soma, the sacred drink, for use in ritual.\n\nFor some three thousand years it was passed on by memory, with chanting methods that recite each verse in several interlocking patterns, so faithfully that versions across India agree almost syllable for syllable. Its tenth book includes the Nasadiya Sukta, a creation hymn that ends by wondering whether even the highest being knows how the world began.",
+      "example": "A Vedic student learns a verse not once but in several patterns: word by word, in pairs forward and back, in braided sequences. A mistake in one pattern clashes with the others and is caught at once. This is error correction by redundancy, centuries before anyone wrote down a code.",
+      "hook": "India's oldest hymns, kept by memory for three thousand years, ending in a question about creation.",
+      "when": {
+        "from": -1500,
+        "to": -1000,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Rigveda",
+          "by": "Many Vedic poets",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/upanishads",
+      "title": "The Upanishads",
+      "aliases": [
+        "Vedanta texts",
+        "atman and brahman",
+        "tat tvam asi"
+      ],
+      "explanation": "The Upanishads are philosophical texts that close the Vedic corpus, the principal ones composed roughly between 800 and 200 BCE. They turn from ritual to inquiry, often as dialogues between teachers and students, sages and kings, and in one famous exchange, the philosopher Gargi questioning Yajnavalkya.\n\nTheir central idea is that the self at the core of each person, atman, is identical with brahman, the ground of all reality: 'that thou art'. Knowing this frees one from the cycle of rebirth. They are the foundation of Vedanta and much of Hindu thought, and through a Persian translation commissioned by Dara Shikoh in 1657 they reached European philosophers.",
+      "example": "In the Chandogya Upanishad, a father asks his son to dissolve salt in water, then taste it from the top, middle and bottom. It is salty everywhere, though the salt cannot be seen. So, the father teaches, the subtle essence pervades everything, and that is you.",
+      "hook": "The self within is the ground of everything: that thou art.",
+      "when": {
+        "from": -800,
+        "to": -200,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Upanishads",
+          "by": "Many teachers",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/ramayana",
+      "title": "The Ramayana",
+      "aliases": [
+        "Valmiki Ramayana",
+        "Rama and Sita",
+        "Ramcharitmanas"
+      ],
+      "explanation": "The Ramayana, attributed to the sage Valmiki and composed in Sanskrit over several centuries before and around the turn of the common era, tells of Rama, prince of Ayodhya, exiled for fourteen years with his wife Sita and brother Lakshmana. Sita is abducted by Ravana, king of Lanka, and rescued with the help of Hanuman and an army of monkeys.\n\nIts roughly 24,000 verses in seven books explore dharma: duty as son, king and husband, and its costs. It was retold endlessly: in Tamil by Kamban, in Awadhi by Tulsidas, and in Thailand, Indonesia and Cambodia. It shapes festivals, theatre, names and ethics across South and Southeast Asia.",
+      "example": "Every autumn, towns across northern India stage Ramlila, acting out the Ramayana over many nights, ending at Dussehra with giant effigies of Ravana set on fire. In Thailand, the same story is the Ramakien, painted along the walls of Bangkok's royal temple.",
+      "hook": "A prince exiled, a wife abducted, a monkey army: dharma's duties and costs, retold across Asia.",
+      "when": {
+        "from": -500,
+        "to": 300,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Ramayana",
+          "by": "Valmiki",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/mahabharata",
+      "title": "The Mahabharata",
+      "aliases": [
+        "Vyasa",
+        "Kurukshetra war",
+        "Pandavas and Kauravas"
+      ],
+      "explanation": "The Mahabharata, attributed to the sage Vyasa and built up between roughly 400 BCE and 400 CE, is one of the longest poems ever composed, around 100,000 couplets in its fullest form. Its core is a succession dispute between two sets of cousins, the five Pandava brothers and the hundred Kauravas, ending in the catastrophic war at Kurukshetra.\n\nAround that story it gathers philosophy, law, myths and teachings, including the Bhagavad Gita. It is famous for moral ambiguity: heroes cheat, the virtuous suffer, and nearly everyone dies. It claims of itself that what is found here may be found elsewhere, but what is not here is nowhere.",
+      "example": "When Yudhishthira, famous for never lying, is asked to confirm that Ashwatthama is dead, he says that Ashwatthama the elephant is dead, mumbling the last words so that the enemy commander hears only the name. His chariot, which had floated above the ground, sinks to earth. The epic weighs even small deceptions.",
+      "hook": "Cousins at war, heroes who cheat, a whole world's teachings inside one story.",
+      "when": {
+        "from": -400,
+        "to": 400,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Mahabharata",
+          "by": "Vyasa",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/bhagavad-gita",
+      "title": "The Bhagavad Gita",
+      "aliases": [
+        "the Gita",
+        "Krishna and Arjuna"
+      ],
+      "explanation": "The Bhagavad Gita is a 700-verse dialogue in eighteen chapters within the Mahabharata, probably composed around the turn of the common era. On the battlefield of Kurukshetra, the warrior Arjuna, seeing relatives in the opposing army, refuses to fight. His charioteer Krishna, revealed as divine, teaches him.\n\nKrishna's answer combines several paths: action performed as duty without attachment to its results, knowledge of the eternal self, and devotion to God. It became one of the most commented-on texts in Hinduism, translated into English by Charles Wilkins in 1785, and guided figures as different as Gandhi, who called it his dictionary of daily reference, and Tilak, who read it as a call to action.",
+      "example": "A surgeon about to perform a risky operation cannot let fear of the outcome freeze her hands. The Gita's teaching would be to do the work as well as she can, because it is hers to do, and release the result. Many readers find in this a cure for anxiety about outcomes.",
+      "hook": "On the battlefield, a warrior freezes; Krishna teaches duty without clinging to results.",
+      "when": {
+        "from": -200,
+        "to": 200,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Bhagavad Gita",
+          "by": "Vyasa (attributed)",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/arthashastra",
+      "title": "Kautilya's Arthashastra",
+      "aliases": [
+        "Chanakya",
+        "mandala theory of states",
+        "the science of statecraft"
+      ],
+      "explanation": "The Arthashastra is an ancient Sanskrit treatise on statecraft, economics and law, traditionally attributed to Kautilya, also called Chanakya, adviser to Chandragupta Maurya around 300 BCE; scholars think the text was expanded over the following centuries. Lost for long, a manuscript was identified by R. Shamasastry in Mysore in 1905.\n\nIt covers taxation, treasury, trade, agriculture, courts, punishments, spies and diplomacy with striking realism. Its mandala theory says your neighbour is a natural enemy and your neighbour's neighbour a natural friend. The king's welfare lies in his subjects' welfare, it insists, but almost any means may serve the state's survival. It is often compared with Machiavelli's Prince.",
+      "example": "India's foreign-policy commentators still use the mandala idea: a country bordering a rival tends to court the rival's other neighbours. Reading alliances across a map as rings of likely friends and enemies is Kautilya's method, applied to modern states.",
+      "hook": "Statecraft without illusion: tax, spy, ally with your neighbour's neighbour, serve the people to keep the state.",
+      "when": {
+        "from": -300,
+        "to": 150,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Arthashastra",
+          "by": "Kautilya",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/yoga-sutras",
+      "title": "Patanjali's Yoga Sutras",
+      "aliases": [
+        "Yoga Sutras",
+        "eight limbs of yoga",
+        "ashtanga"
+      ],
+      "explanation": "The Yoga Sutras, attributed to Patanjali and compiled roughly in the early centuries of the common era, are 196 terse aphorisms on training the mind. Yoga, they define at the start, is the stilling of the fluctuations of the mind.\n\nThey lay out eight limbs: ethical restraints and observances, posture, breath control, withdrawing the senses, concentration, meditation, and absorption. Posture here means a steady, comfortable seat for meditation; the flowing sequences of modern posture yoga developed mostly in the twentieth century. The Sutras became the classic text of yoga philosophy, and are widely read again now that meditation and attention are studied in laboratories.",
+      "example": "A student sits to meditate and notices her mind racing through tomorrow's exam, an argument, a song. The Sutras' method is to return attention, again and again, to one object, such as the breath, until the fluctuations settle. Modern attention-training apps teach the same exercise.",
+      "hook": "Yoga is stilling the mind's fluctuations; posture was the seat, meditation the point.",
+      "when": {
+        "from": 200,
+        "to": 400,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Yoga Sutras",
+          "by": "Patanjali",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/tirukkural",
+      "title": "The Tirukkural",
+      "aliases": [
+        "Thirukkural",
+        "Thiruvalluvar",
+        "Kural"
+      ],
+      "explanation": "The Tirukkural, by the Tamil poet Thiruvalluvar, is a collection of 1,330 couplets in 133 chapters of ten, composed some time between the last centuries BCE and about 500 CE. Its three books address virtue, wealth and love: personal ethics and household life, government and economics, and courtship and marriage.\n\nEach two-line verse is compact and practical: on gratitude, patience, speaking kindly, the duties of rulers, the value of learning and the danger of debt. It refers to no particular god or sect, which has helped it be claimed by people of many faiths. It has been translated into dozens of languages and its verses are displayed in Tamil Nadu's buses and offices.",
+      "example": "A verse on speech says that using harsh words when kind ones are available is like picking unripe fruit when ripe fruit is there. Tamil schoolchildren memorise such couplets, and a bus passenger may find one painted above the window, a two-line ethics lesson for the commute.",
+      "hook": "1,330 two-line verses on virtue, wealth and love, belonging to no single sect.",
+      "when": {
+        "from": -100,
+        "to": 500,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Tirukkural",
+          "by": "Thiruvalluvar",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/panchatantra",
+      "title": "The Panchatantra",
+      "aliases": [
+        "Vishnu Sharma",
+        "animal fables",
+        "niti stories"
+      ],
+      "explanation": "The Panchatantra, attributed to Vishnu Sharma and composed roughly between 200 BCE and 300 CE, is a collection of animal fables nested inside a frame story: a king hands his three dull sons to a wise teacher, who teaches them practical wisdom, niti, in five books of stories, about losing friends, winning friends, war and peace, losing what you gained, and acting rashly.\n\nStories nest within stories, as characters tell each other tales to make a point. Translated into Pahlavi in the sixth century and then into Arabic, its fables travelled to Europe and became one of the most widely translated books before modern times.",
+      "example": "A monkey befriends a crocodile, who later lures him onto his back to take his heart to the crocodile's wife. Midstream, the monkey says he left his heart on the tree and must fetch it. Safe on the branch, he ends the friendship. The lesson: keep your wits in danger.",
+      "hook": "Five books of fables teaching princes practical wisdom; stories inside stories, carried round the world.",
+      "when": {
+        "from": -200,
+        "to": 300,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Panchatantra",
+          "by": "Vishnu Sharma (attributed)",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/charaka-sushruta",
+      "title": "The Charaka and Sushruta Samhitas",
+      "aliases": [
+        "Sushruta",
+        "ancient Indian surgery",
+        "Ayurvedic classics"
+      ],
+      "explanation": "Two Sanskrit compendia, compiled and revised over centuries around the turn of the common era, founded classical Indian medicine. The Charaka Samhita focuses on internal medicine: diagnosis, diet, drugs and the balance of three bodily principles, the doshas. It insists on observation, reasoning and the physician's ethics.\n\nThe Sushruta Samhita focuses on surgery, describing over a hundred instruments, the training of surgeons on fruits and dead animals, couching for cataracts, and reconstructing a nose with a flap of skin from the cheek or forehead. When British surgeons saw such a nose operation in India, reported in 1794, it helped spur modern plastic surgery.",
+      "example": "Sushruta describes students practising incisions on gourds and watermelons, and stitching on cloth and leather, before touching a patient. Surgical trainees today practise on simulators and models for the same reason: skill must be built where mistakes cost nothing.",
+      "hook": "Charaka for medicine, Sushruta for surgery: rhinoplasty, cataract couching, and practice on gourds.",
+      "when": {
+        "from": -300,
+        "to": 500,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Charaka Samhita; Sushruta Samhita",
+          "by": "Charaka; Sushruta",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/aryabhatiya",
+      "title": "The Aryabhatiya",
+      "aliases": [
+        "Aryabhata",
+        "Indian astronomy",
+        "sine tables"
+      ],
+      "explanation": "Aryabhata wrote the Aryabhatiya in 499 CE, at the age of twenty-three he tells us, in 121 compact Sanskrit verses on mathematics and astronomy. It uses a place-value system, gives π as 62,832 divided by 20,000, about 3.1416, tabulates sines, and solves equations by a method called kuttaka.\n\nIts astronomy is bold: the Earth spins on its axis, making the stars appear to move, and eclipses are caused by the shadows of the Earth and Moon, not by a demon swallowing the Sun. Later astronomers argued with it, and its methods travelled to the Islamic world. India named its first satellite, launched in 1975, Aryabhata.",
+      "example": "A passenger on a boat sees the riverbank moving backwards, though it is the boat that moves. Aryabhata used this very image to argue that the stars seem to move westward because the Earth turns eastward, a thousand years before Copernicus.",
+      "hook": "In 499, at twenty-three: π to four places, sine tables, and a spinning Earth.",
+      "when": {
+        "from": 499
+      },
+      "sources": [
+        {
+          "title": "Aryabhatiya",
+          "by": "Aryabhata",
+          "year": 499,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/brahmasphutasiddhanta",
+      "title": "Brahmagupta's Brahmasphutasiddhanta",
+      "aliases": [
+        "Brahmagupta",
+        "rules for zero",
+        "negative numbers"
+      ],
+      "explanation": "Brahmagupta finished this astronomical treatise in 628 CE. Its mathematics chapters give the first known rules for computing with zero as a number, and for negative numbers, which he called debts against fortunes: a debt minus zero is a debt, the product of two debts is a fortune.\n\nHe also solved quadratic equations, found integer solutions to equations now called Pell's, and gave a formula for the area of a cyclic quadrilateral. Some of his rules were wrong; he said zero divided by zero is zero. Translated into Arabic in Baghdad in the eighth century, his work carried Indian numerals and methods to the Islamic world and, through it, to Europe.",
+      "example": "A trader owes 5 and owes 3 more: a debt of 8. He has a fortune of 10 and pays off a debt of 4: a fortune of 6. Brahmagupta wrote such rules down as arithmetic, treating debts as numbers in their own right, the start of negative numbers on an equal footing.",
+      "hook": "Zero as a number, debts as negatives: rules written down in 628.",
+      "when": {
+        "from": 628
+      },
+      "sources": [
+        {
+          "title": "Brahmasphutasiddhanta",
+          "by": "Brahmagupta",
+          "year": 628,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/ashtadhyayi",
+      "title": "Panini's Ashtadhyayi",
+      "aliases": [
+        "Panini",
+        "Sanskrit grammar",
+        "generative grammar"
+      ],
+      "explanation": "Panini, working in the north-west of the subcontinent around the fourth century BCE, described Sanskrit in about 4,000 short rules, the Ashtadhyayi, 'eight chapters'. Applied in sequence to roots and suffixes, the rules generate correct words and sentences.\n\nThe system uses meta-rules about how rules apply, abbreviations for sets of sounds, ordering principles for conflicts, and recursion, making it a formal system in the modern sense. Linguists consider it one of the greatest intellectual achievements of the ancient world, and the notation computer scientists use to define programming languages has been compared to it closely enough that some call it Panini-Backus form.",
+      "example": "A rule might say: when this suffix follows a root ending in that sound, replace the sound with another, unless a more specific rule applies. Programmers writing a compiler use the same structure, general rules with exceptions that take priority, to turn source text into something a machine can run.",
+      "hook": "About 4,000 rules that generate a language: a formal grammar, millennia early.",
+      "when": {
+        "from": -400,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Ashtadhyayi",
+          "by": "Panini",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/natyashastra",
+      "title": "Bharata's Natyashastra",
+      "aliases": [
+        "rasa theory",
+        "Bharata Muni",
+        "Indian aesthetics"
+      ],
+      "explanation": "The Natyashastra, attributed to the sage Bharata and compiled roughly between 200 BCE and 200 CE, is an encyclopaedic Sanskrit treatise on theatre, covering acting, dance, music, costume, stage design and audience. It catalogues gestures of the hands, eyes and body that later shaped classical dance.\n\nIts most influential idea is rasa: the aesthetic flavour an audience tastes when a performance transforms emotions into something to be savoured. Eight rasas, such as the erotic, heroic, comic and compassionate, were later joined by a ninth, peace. Rasa theory, developed by Abhinavagupta around 1000 CE, became the central idea of Indian aesthetics.",
+      "example": "A Bharatanatyam dancer depicting a mother searching for her lost child uses precise hand gestures and eye movements catalogued in the Natyashastra. The audience feels grief, but as a savoured experience, compassion turned into art. That transformed emotion is what the treatise calls rasa.",
+      "hook": "Theatre's encyclopaedia: gestures for every feeling, and rasa, the taste of emotion turned into art.",
+      "when": {
+        "from": -200,
+        "to": 200,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Natyashastra",
+          "by": "Bharata Muni",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/kalidasa",
+      "title": "Kalidasa's Shakuntala",
+      "aliases": [
+        "Abhijnanashakuntalam",
+        "Kalidasa",
+        "Meghaduta"
+      ],
+      "explanation": "Kalidasa, the greatest poet of classical Sanskrit, probably wrote in the fourth or fifth century CE, in the Gupta age. His play Abhijnanashakuntalam, The Recognition of Shakuntala, tells how King Dushyanta marries Shakuntala in a forest hermitage, forgets her because of a sage's curse, and recognises her again only when a lost ring is found inside a fish.\n\nHis poem Meghaduta, The Cloud Messenger, has an exiled lover send a message to his wife by a monsoon cloud, describing the landscape it will cross. William Jones's English translation of Shakuntala in 1789 delighted European readers, including Goethe, and helped awaken European interest in Sanskrit.",
+      "example": "In The Cloud Messenger, the exile tells the cloud which mountains to rest on, which rivers to drink from, and which city's women will look up at it. Readers in central India still trace the route on maps, a love letter that doubles as a monsoon travel guide.",
+      "hook": "A forgotten wife, a ring in a fish, a love letter carried by a cloud: Sanskrit's greatest poet.",
+      "when": {
+        "from": 350,
+        "to": 450,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Abhijnanashakuntalam; Meghaduta",
+          "by": "Kalidasa",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/india/dhammapada",
+      "title": "The Dhammapada",
+      "aliases": [
+        "sayings of the Buddha",
+        "Pali canon verses",
+        "Dhammapada verses"
+      ],
+      "explanation": "The Dhammapada is an anthology of 423 verses attributed to the Buddha, preserved in the Pali canon of Theravada Buddhism and in versions in other ancient languages. It was probably compiled in the third century BCE from older oral teachings.\n\nIts verses, grouped by theme such as the mind, the wise, anger and happiness, stress that our thoughts shape what we become, that hatred is never ended by hatred but only by its absence, and that each person must make the effort, for teachers only show the way. Short, direct and practical, it is one of the most widely read Buddhist texts and an accessible doorway into Buddhist ethics.",
+      "example": "Two neighbours have feuded for years, each insult answered by another. The Dhammapada's teaching is that the cycle ends only when one of them stops replying in kind. Peace-building programmes after civil conflicts sometimes quote this verse when asking communities to break cycles of revenge.",
+      "hook": "Mind shapes what we become; hatred ends only by non-hatred; you must walk the path yourself.",
+      "when": {
+        "from": -300,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Dhammapada",
+          "by": "Attributed to the Buddha",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/analects",
+      "title": "The Analects of Confucius",
+      "aliases": [
+        "Analects",
+        "Confucius",
+        "ren and li"
+      ],
+      "explanation": "The Analects are short sayings and conversations of Confucius, a teacher who lived from about 551 to 479 BCE, collected by his disciples over the following generations. Confucius taught that a good society rests on good people: the exemplary person, junzi, cultivates ren, humaneness, and practises li, the rituals and courtesies that give relationships their form.\n\nFamily duty, especially respect for parents, is the root of virtue; rulers should govern by example rather than punishment; and words must match reality. Asked for one word to live by, he chose reciprocity: do not impose on others what you would not want for yourself. The Analects shaped China, Korea, Japan and Vietnam for two thousand years.",
+      "example": "Confucius argues that a ruler who governs by laws and punishments gets people who avoid crime but feel no shame, while one who governs by example and ritual gets people who correct themselves. A school that relies only on detention versus one whose teachers model respect shows the difference.",
+      "hook": "Cultivate humaneness, practise ritual, govern by example, never impose what you wouldn't want.",
+      "when": {
+        "from": -475,
+        "to": -221,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Analects",
+          "by": "Disciples of Confucius",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/tao-te-ching",
+      "title": "The Tao Te Ching",
+      "aliases": [
+        "Daodejing",
+        "Laozi",
+        "wu wei"
+      ],
+      "explanation": "The Tao Te Ching, traditionally attributed to the sage Laozi and probably compiled between the fourth and third centuries BCE, is about 5,000 Chinese characters in 81 short chapters. It opens by warning that the Tao, the way, that can be named is not the constant Tao.\n\nIt praises softness over hardness, emptiness over fullness, and wu wei, acting without forcing, like water, which yields yet wears away stone. Rulers should govern lightly, it advises, like cooking a small fish without stirring too much. It became a founding text of Taoism and is one of the most translated books in the world.",
+      "example": "A wheel works because of the empty hub at its centre; a pot is useful because of the space inside it. The Tao Te Ching uses such images to argue that emptiness and restraint have their own power, a lesson designers rediscover when they leave white space on a page.",
+      "hook": "The way that can be named is not the way; be like water, soft and unforcing.",
+      "when": {
+        "from": -400,
+        "to": -250,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Tao Te Ching",
+          "by": "Laozi (attributed)",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/art-of-war",
+      "title": "Sunzi's The Art of War",
+      "aliases": [
+        "Sun Tzu",
+        "The Art of War",
+        "win without fighting"
+      ],
+      "explanation": "The Art of War, attributed to Sunzi and compiled around the fifth to fourth centuries BCE, is a short treatise of thirteen chapters on strategy. Its highest aim is to win without fighting, by defeating the enemy's plans and alliances before armies clash; a siege of walled cities is the worst option.\n\nIt stresses knowledge, know the enemy and know yourself and you need not fear a hundred battles, as well as deception, speed, and using terrain and morale. Translated into French in 1772, it is studied in military academies and widely borrowed by business and sports, often more loosely than its careful reasoning deserves.",
+      "example": "A small company facing a giant rival does not attack its strongest product. It finds a market the giant ignores, wins loyal customers there, and makes alliances with suppliers the giant mistreats. By the time the giant notices, the contest is half decided, as Sunzi advises.",
+      "hook": "Win without fighting; know the enemy and yourself; all warfare rests on deception.",
+      "when": {
+        "from": -500,
+        "to": -300,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "The Art of War",
+          "by": "Sunzi",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/zhuangzi",
+      "title": "The Zhuangzi",
+      "aliases": [
+        "Zhuangzi",
+        "butterfly dream",
+        "Cook Ding"
+      ],
+      "explanation": "The Zhuangzi, named after the thinker Zhuang Zhou of the fourth century BCE, with chapters added by later followers, is a book of stories, jokes and arguments that loosen the grip of fixed ideas. Zhuangzi dreams he is a butterfly and on waking wonders whether he is a man who dreamed of being a butterfly or a butterfly dreaming of being a man.\n\nIt doubts that any one viewpoint is final, mocks officials and logic-choppers, and praises spontaneous skill: Cook Ding carves an ox so effortlessly that his knife never dulls, because he follows the natural gaps. With the Tao Te Ching, it is a founding text of Taoism.",
+      "example": "Cook Ding says that a good cook changes his knife once a year because he cuts, and an ordinary cook once a month because he hacks, but his own knife is nineteen years old and still sharp. A skilled programmer working with a system's design rather than against it shows the same ease.",
+      "hook": "Am I a man dreaming a butterfly or a butterfly dreaming a man? Follow the natural gaps.",
+      "when": {
+        "from": -350,
+        "to": -250,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Zhuangzi",
+          "by": "Zhuang Zhou and followers",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/sima-qian",
+      "title": "Sima Qian's Records of the Grand Historian",
+      "aliases": [
+        "Shiji",
+        "Sima Qian",
+        "Chinese historiography"
+      ],
+      "explanation": "Sima Qian completed the Shiji, the Records of the Grand Historian, around 94 BCE under the Han dynasty. Its 130 chapters cover some two thousand years, from the legendary Yellow Emperor to his own day, arranged in imperial annals, chronological tables, treatises on subjects like music and economics, histories of noble houses, and biographies of every kind of person, including assassins, merchants and jesters.\n\nPunished with castration for defending a disgraced general, he chose to live and finish the work rather than take his own life. His structure became the model for China's official dynastic histories for the next two millennia.",
+      "example": "Sima Qian's biography of the assassin Jing Ke, sent to kill the king who would become China's first emperor, describes the farewell at the Yi River and the failed attack in the throne room in vivid detail. Films and plays still retell the scene from his account.",
+      "hook": "Two thousand years in 130 chapters, finished in disgrace: the model for China's histories.",
+      "when": {
+        "from": -109,
+        "to": -91,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Records of the Grand Historian",
+          "by": "Sima Qian",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/nine-chapters",
+      "title": "The Nine Chapters on the Mathematical Art",
+      "aliases": [
+        "Jiuzhang suanshu",
+        "fangcheng",
+        "Chinese mathematics"
+      ],
+      "explanation": "The Nine Chapters, compiled in China by about the first century CE, is a collection of 246 practical problems with solutions: surveying fields, distributing taxes fairly, building canals, and exchanging grain. Its chapter on fangcheng solves systems of linear equations by arranging the numbers in a grid and eliminating step by step, the method Europe later called Gaussian elimination.\n\nIt uses negative numbers, with red and black counting rods for positive and negative, and gives rules for square and cube roots. Liu Hui's commentary of 263 CE added proofs and calculated π by inscribing polygons in a circle. It shaped mathematics across East Asia for over a thousand years.",
+      "example": "One problem: three bundles of good grain, two of medium and one of poor yield 39 measures, and two similar combinations give other totals; how much does each kind yield? The solver lays out counting rods in columns and subtracts columns to eliminate unknowns, exactly as a student solves simultaneous equations with a matrix today.",
+      "hook": "Grids of counting rods, red for positive and black for negative: elimination, two thousand years early.",
+      "when": {
+        "from": -100,
+        "to": 100,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Nine Chapters on the Mathematical Art",
+          "by": "Anonymous; commentary by Liu Hui",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/tale-of-genji",
+      "title": "The Tale of Genji",
+      "aliases": [
+        "Murasaki Shikibu",
+        "Genji Monogatari",
+        "mono no aware"
+      ],
+      "explanation": "The Tale of Genji was written in the early eleventh century by Murasaki Shikibu, a lady-in-waiting at the Heian court of Japan. Its fifty-four chapters follow the brilliant, handsome Prince Genji through his loves and losses, then, after his death, the next generation.\n\nWritten in Japanese kana rather than the Chinese used for official writing, it describes inner life, poetry, seasons and the courtly world with subtlety. It is often called the world's first novel, and its pervading sense of mono no aware, a gentle sadness at the passing of things, became central to Japanese aesthetics, from poetry to film.",
+      "example": "Genji's world measures feeling through seasons: cherry blossoms that fall too soon, autumn moons viewed with an absent lover. When Japanese audiences gather for cherry-blossom viewing, savouring beauty because it lasts only days, they are in the mood that Genji made literary.",
+      "hook": "A Heian prince's loves and losses, written by a court lady: the first novel, tinged with mono no aware.",
+      "when": {
+        "from": 1000,
+        "to": 1012,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "The Tale of Genji",
+          "by": "Murasaki Shikibu",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/journey-to-the-west",
+      "title": "Journey to the West",
+      "aliases": [
+        "the Monkey King",
+        "Sun Wukong",
+        "Xuanzang's pilgrimage"
+      ],
+      "explanation": "Journey to the West, published in 1592 and usually attributed to Wu Cheng'en, turns a real seventh-century pilgrimage into a comic fantasy. The monk Xuanzang travelled from China to India between 629 and 645 to bring back Buddhist scriptures, studying at Nalanda; the novel gives him three disciples: Sun Wukong, the rebellious Monkey King; Zhu Bajie, a greedy pig; and the quiet Sha Wujing.\n\nOn the way they defeat eighty-one ordeals of monsters and demons. Beneath the adventure lies Buddhist and Taoist allegory of a mind being disciplined. It is one of the four great classical Chinese novels and has inspired countless films, comics and games.",
+      "example": "Sun Wukong can leap thousands of miles in a single somersault, yet cannot escape the Buddha's palm; he finds that what he thought were the pillars at the end of the world were the Buddha's fingers. Readers take it as a lesson about pride and the limits of cleverness.",
+      "hook": "A real monk's walk to India, given a Monkey King, a pig and eighty-one ordeals.",
+      "when": {
+        "from": 1592
+      },
+      "sources": [
+        {
+          "title": "Journey to the West",
+          "by": "Wu Cheng'en (attributed)",
+          "year": 1592,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/dream-of-red-chamber",
+      "title": "Dream of the Red Chamber",
+      "aliases": [
+        "The Story of the Stone",
+        "Cao Xueqin",
+        "Hongloumeng"
+      ],
+      "explanation": "Dream of the Red Chamber, by Cao Xueqin, written in the mid-eighteenth century and published in 1791 with chapters completed by others, follows the slow decline of the wealthy Jia family. At its centre is Jia Baoyu, a sensitive young man, his love for his frail cousin Lin Daiyu, and his arranged marriage to another cousin.\n\nWith hundreds of characters, it portrays a household's rituals, poetry, servants and intrigues in rich detail, framed by Buddhist and Taoist reflections on illusion. Considered the greatest Chinese novel, it has its own field of scholarship, 'Redology'.",
+      "example": "A reader in Beijing can open the novel at almost any page and find a feast, a poetry contest among cousins, or a servant's quarrel, all signs of a great family's wealth. Knowing the family will fall gives every pleasure a shadow, as the title's dream suggests.",
+      "hook": "A great family's slow fall, a young man's doomed love, life as a dream: China's greatest novel.",
+      "when": {
+        "from": 1750,
+        "to": 1791,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Dream of the Red Chamber",
+          "by": "Cao Xueqin",
+          "year": 1791,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/five-rings",
+      "title": "Musashi's The Book of Five Rings",
+      "aliases": [
+        "Go Rin no Sho",
+        "Miyamoto Musashi",
+        "the way of strategy"
+      ],
+      "explanation": "Miyamoto Musashi, the most famous swordsman in Japanese history, wrote The Book of Five Rings in 1645, shortly before his death, claiming over sixty duels without defeat. Its five books, Earth, Water, Fire, Wind and Void, teach the strategy of combat, from footwork and the gaze to timing, rhythm and reading an opponent.\n\nMusashi insists on practice over theory, on using every weapon, on seeing both the distant and the near, and on mastering one way so thoroughly that its principles apply to all things. It is read today as a guide to strategy and discipline in business and sport as well as martial arts.",
+      "example": "Musashi advises looking at an opponent with a broad gaze that takes in the whole person rather than fixing on the sword. A goalkeeper facing a penalty taker who watches the hips and stance, not just the ball, follows the same advice and reacts sooner.",
+      "hook": "Earth, Water, Fire, Wind, Void: a swordsman's strategy, practised until it applies to everything.",
+      "when": {
+        "from": 1645
+      },
+      "sources": [
+        {
+          "title": "The Book of Five Rings",
+          "by": "Miyamoto Musashi",
+          "year": 1645,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/basho",
+      "title": "Bashō's The Narrow Road to the Deep North",
+      "aliases": [
+        "Matsuo Bashō",
+        "haiku",
+        "Oku no Hosomichi"
+      ],
+      "explanation": "In 1689 the poet Matsuo Bashō set out on foot from Edo with a companion on a journey of about five months through northern Japan. His travel diary, The Narrow Road to the Deep North, published in 1702, mixes prose with short poems in the 5-7-5 syllable form later called haiku.\n\nBashō turned the playful linked verse of his time into a serious art: a few words catching a moment in nature that opens onto something larger, often with a sense of loneliness and impermanence. His poem of an old pond and a frog jumping in, written a few years earlier, is perhaps the most famous haiku of all.",
+      "example": "At an old battlefield, Bashō sees summer grasses growing over the place where warriors fought for glory, and writes a three-line poem setting the grasses against the warriors' dreams. A tourist at any ruin today feels the same jolt of time passing that his seventeen syllables capture.",
+      "hook": "A walking journey in prose and haiku: seventeen syllables that open onto impermanence.",
+      "when": {
+        "from": 1689,
+        "to": 1702
+      },
+      "sources": [
+        {
+          "title": "Oku no Hosomichi",
+          "by": "Matsuo Bashō",
+          "year": 1702,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/east-asia/hunminjeongeum",
+      "title": "The Hunminjeongeum",
+      "aliases": [
+        "King Sejong",
+        "the invention of hangul",
+        "Korean alphabet document"
+      ],
+      "explanation": "In 1446 King Sejong of Korea published the Hunminjeongeum, 'the correct sounds for instructing the people', announcing a new alphabet. Until then Koreans wrote in Chinese characters, which took years to learn, so most people could not read. Sejong's preface says he pitied them and made 28 letters that anyone could learn in days.\n\nThe accompanying explanation shows the design: consonants are drawn from the shape of the mouth and tongue making each sound, and vowels from three symbols for heaven, earth and humanity. Letters group into syllable blocks. Resisted by scholars for centuries, hangul is now Korea's script, and the document is in UNESCO's Memory of the World register.",
+      "example": "The letter for the k sound pictures the back of the tongue touching the roof of the mouth, and the letter for n pictures the tongue tip touching behind the teeth. A learner who knows this can guess related letters, which is one reason visitors can learn to read hangul in an afternoon.",
+      "hook": "A king's alphabet for everyone: letters shaped like the mouth that makes each sound.",
+      "when": {
+        "from": 1446
+      },
+      "sources": [
+        {
+          "title": "Hunminjeongeum",
+          "by": "King Sejong and scholars of the Hall of Worthies",
+          "year": 1446,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/quran",
+      "title": "The Quran",
+      "aliases": [
+        "Qur'an",
+        "the recitation",
+        "Islamic scripture"
+      ],
+      "explanation": "The Quran is the scripture of Islam, believed by Muslims to be the word of God revealed to the Prophet Muhammad through the angel Gabriel between about 610 and 632 CE. Its text was gathered into a standard written form under the caliph Uthman around 650. Its 114 chapters, suras, address God's oneness, prophets from Abraham to Jesus, ethics, law, worship and the Day of Judgement.\n\nIts name means 'recitation', and it is meant to be heard; millions memorise it entirely. Its Arabic set the standard for the language's grammar and style, and it is the foundation of Islamic law, theology and daily practice for nearly two billion people.",
+      "example": "During Ramadan, mosques around the world recite the whole Quran over the month's night prayers, a portion each night. A worshipper in Hyderabad and another in Jakarta may hear the same verses in the same Arabic on the same evening, though their everyday languages differ.",
+      "hook": "The recitation: 114 suras, at the centre of Islamic belief, law and the Arabic language.",
+      "when": {
+        "from": 610,
+        "to": 650,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Quran",
+          "by": "Revealed to Muhammad, in Islamic belief",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/kalila-wa-dimna",
+      "title": "Kalila wa-Dimna",
+      "aliases": [
+        "Ibn al-Muqaffa",
+        "Kalila and Dimna",
+        "fables of Bidpai"
+      ],
+      "explanation": "Around 750, Ibn al-Muqaffa, a Persian-born writer in the early Abbasid empire, translated a Middle Persian version of the Panchatantra into Arabic as Kalila wa-Dimna, named after two jackals whose scheming drives the first story. He added his own introduction and chapters, and his clear, elegant prose became a model for Arabic literature.\n\nIt served as a mirror for princes, teaching rulers and courtiers through animal fables about loyalty, flattery and prudence. From Arabic it was translated into Persian, Hebrew, Greek, Latin, Spanish and many other languages, and its fables reached medieval and early modern Europe as the fables of Bidpai.",
+      "example": "In one story, the jackal Dimna, ambitious for influence at the lion king's court, poisons the king's trust in his loyal ox minister through whispered lies, and the lion kills the ox. Readers at Abbasid courts recognised the warning about flatterers, and so do readers of office politics today.",
+      "hook": "The Panchatantra in Arabic: two jackals and a court of animals teaching princes about flatterers.",
+      "when": {
+        "from": 750,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Kalila wa-Dimna",
+          "by": "Ibn al-Muqaffa",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/al-khwarizmi",
+      "title": "Al-Khwarizmi's algebra",
+      "aliases": [
+        "al-jabr",
+        "Muhammad ibn Musa al-Khwarizmi",
+        "origin of the word algorithm"
+      ],
+      "explanation": "Around 820, at the House of Wisdom in Baghdad, Muhammad ibn Musa al-Khwarizmi wrote The Compendious Book on Calculation by Completion and Balancing. It solved linear and quadratic equations systematically, in words and with geometric proofs, for practical problems of inheritance, trade and land. Its word al-jabr, restoring or completing, gave us 'algebra'.\n\nHis other book explained calculation with the Indian decimal numerals; its Latin translation began 'Algoritmi de numero Indorum', and his Latinised name became 'algorithm'. Through these translations, Europe learned both algebra and the numerals now used worldwide.",
+      "example": "An inheritance problem divides an estate among sons and daughters after a bequest to a stranger. Al-Khwarizmi turned such cases into equations and showed step-by-step procedures for solving them. Every time a computer runs an algorithm, it bears his name.",
+      "hook": "Completion and balancing gave us 'algebra'; his Latinised name gave us 'algorithm'.",
+      "when": {
+        "from": 820,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "The Compendious Book on Calculation by Completion and Balancing",
+          "by": "Muhammad ibn Musa al-Khwarizmi",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/thousand-and-one-nights",
+      "title": "The Thousand and One Nights",
+      "aliases": [
+        "Arabian Nights",
+        "Shahrazad",
+        "Scheherazade"
+      ],
+      "explanation": "The Thousand and One Nights is a vast collection of stories gathered over centuries from Persian, Indian, Arabic and other sources, with Arabic manuscripts surviving from the fourteenth century and fragments from the ninth. In the frame story, King Shahryar, betrayed by his wife, marries a new bride each night and kills her at dawn, until Shahrazad tells him stories, breaking each off at a cliffhanger so he spares her for another night.\n\nThe tales nest within tales, from Sindbad's voyages to fables and crime stories. Antoine Galland's French version of 1704 to 1717 added Aladdin and Ali Baba, which he heard from a Syrian storyteller, Hanna Diyab.",
+      "example": "Each morning Shahrazad stops at the moment of greatest suspense, and the king must let her live to hear the end. Television series that end episodes on a cliffhanger so viewers return use the same device, and streaming services count on it.",
+      "hook": "Tell a story, stop at the cliffhanger, live another night: tales within tales.",
+      "when": {
+        "from": 850,
+        "to": 1450,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Alf Layla wa-Layla",
+          "by": "Many storytellers",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/shahnameh",
+      "title": "Ferdowsi's Shahnameh",
+      "aliases": [
+        "Book of Kings",
+        "Ferdowsi",
+        "Rostam"
+      ],
+      "explanation": "Ferdowsi completed the Shahnameh, the Book of Kings, around 1010 after some thirty years' work. In about 50,000 couplets of Persian verse it tells the history of Iran from the creation of the world through mythical and legendary kings and heroes to the Arab conquest in the seventh century.\n\nIts best-known hero is Rostam, whose tragic duel with his unknown son Sohrab is one of its most famous episodes. Written largely in Persian with few Arabic words, at a time when Arabic dominated learning, it helped preserve the Persian language and identity, and it remains central to Iranian culture, recited in teahouses and illustrated in exquisite manuscripts.",
+      "example": "Rostam fights a young champion of the enemy army, mortally wounds him, and only then sees the armband he once gave the boy's mother. He has killed his own son, Sohrab. Iranian storytellers still perform the scene, and audiences who know the ending weep anyway.",
+      "hook": "Iran's history in 50,000 couplets; a hero kills the son he never knew; a language preserved.",
+      "when": {
+        "from": 977,
+        "to": 1010,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Shahnameh",
+          "by": "Ferdowsi",
+          "year": 1010,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/ibn-al-haytham",
+      "title": "Ibn al-Haytham's Book of Optics",
+      "aliases": [
+        "Kitab al-Manazir",
+        "Alhazen",
+        "camera obscura"
+      ],
+      "explanation": "Ibn al-Haytham, working in Cairo between about 1011 and 1021, wrote the Book of Optics in seven volumes. He rejected the ancient idea that eyes see by sending out rays, arguing instead that light travels in straight lines from every point of an object into the eye.\n\nWhat set the book apart was its method: he tested claims with controlled experiments, using darkened rooms with small holes, the camera obscura, and carefully arranged lamps and screens, and he insisted on doubting authorities, including himself. Translated into Latin as De aspectibus, it shaped European optics through Roger Bacon, Witelo and Kepler, and he is often called a pioneer of experimental science.",
+      "example": "Ibn al-Haytham placed several lamps outside a darkened room with a small hole in the wall. Each lamp made its own spot of light on the opposite wall, and covering a lamp removed only its spot. Light from each source, he concluded, travels separately in straight lines.",
+      "hook": "Light comes into the eye in straight lines; test it in a dark room; doubt every authority.",
+      "when": {
+        "from": 1011,
+        "to": 1021,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Book of Optics",
+          "by": "Ibn al-Haytham",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/ibn-sina-canon",
+      "title": "Ibn Sina's Canon of Medicine",
+      "aliases": [
+        "Avicenna",
+        "al-Qanun fi al-Tibb",
+        "Canon of Medicine"
+      ],
+      "explanation": "Ibn Sina, known in Europe as Avicenna, completed the Canon of Medicine in 1025. Its five books organised all the medical knowledge of his time, Greek, Persian and Indian, into a system: anatomy and physiology, diseases from head to toe, fevers, and hundreds of drugs.\n\nIt recognised that some diseases spread by contagion, described conditions such as meningitis, and set out rules for testing drugs that resemble modern trial design: test on a pure substance, on simple diseases, repeat the results, and confirm in humans. Translated into Latin in the twelfth century, it was a standard textbook in European universities into the seventeenth century.",
+      "example": "Ibn Sina advised that a drug's effect should be observed many times, and that the timing of the improvement should match taking the drug, or the recovery might be coincidence. A modern trial with a control group and repeated measurements guards against the same error.",
+      "hook": "All medicine organised in five books, with rules for testing drugs; Europe's textbook for 500 years.",
+      "when": {
+        "from": 1025
+      },
+      "sources": [
+        {
+          "title": "The Canon of Medicine",
+          "by": "Ibn Sina",
+          "year": 1025,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/al-biruni-india",
+      "title": "Al-Biruni's India",
+      "aliases": [
+        "Kitab al-Hind",
+        "al-Biruni",
+        "Tarikh al-Hind"
+      ],
+      "explanation": "Al-Biruni, a scholar from Khwarazm in Central Asia, came to India with Mahmud of Ghazni's campaigns, learned Sanskrit, and around 1030 wrote a long study of Indian religion, philosophy, astronomy, mathematics, calendars, geography and customs.\n\nIts method was remarkable: he read Sanskrit sources himself, compared Indian ideas with Greek ones, tried to describe Hindus as they understood themselves, and criticised prejudice on all sides, including among his own people. It is a founding work of what would later be called anthropology. Al-Biruni also estimated the Earth's radius from the dip of the horizon seen from a hill fort at Nandana in the Punjab.",
+      "example": "Explaining Hindu image worship to Muslim readers, al-Biruni notes that educated Hindus regard images as aids for the uneducated, much as some Greeks did, and that his readers should understand before they judge. A good journalist reporting on an unfamiliar culture today attempts the same fairness.",
+      "hook": "A Central Asian scholar learns Sanskrit and describes India fairly: an early anthropology.",
+      "when": {
+        "from": 1030,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Kitab al-Hind",
+          "by": "Abu Rayhan al-Biruni",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/rumi-masnavi",
+      "title": "Rumi's Masnavi",
+      "aliases": [
+        "Rumi",
+        "Masnavi-i Ma'navi",
+        "Sufi poetry"
+      ],
+      "explanation": "Jalal al-Din Rumi, a Persian-speaking scholar and mystic in Konya, Anatolia, composed the Masnavi between about 1258 and his death in 1273. Its six books, some 25,000 rhyming couplets, weave stories, fables, jokes and Quranic commentary into teaching about the soul's longing for God.\n\nIt opens with a reed flute lamenting its separation from the reed bed, an image of the soul cut off from its source. Persian tradition has called it the Quran in the Persian tongue. His followers founded the Mevlevi order, known for its whirling ceremony, and loose modern versions have made him one of the most read poets in the West.",
+      "example": "In one tale, people in a dark room each touch an elephant and argue about what it is, a fan, a pillar, a pipe. Rumi says a candle would end the argument. The story, also found in older Indian sources, warns that partial views mistake themselves for the whole.",
+      "hook": "A reed flute mourns its reed bed: six books of stories about the soul's longing.",
+      "when": {
+        "from": 1258,
+        "to": 1273,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Masnavi",
+          "by": "Jalal al-Din Rumi",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/ibn-battuta",
+      "title": "Ibn Battuta's Rihla",
+      "aliases": [
+        "Ibn Battuta",
+        "The Travels",
+        "medieval travel"
+      ],
+      "explanation": "Ibn Battuta left Tangier in Morocco in 1325 for the pilgrimage to Mecca and kept travelling for nearly thirty years, through North and East Africa, Arabia, Persia, Central Asia, India, the Maldives, Southeast Asia and China, and later to Mali. He covered some 120,000 kilometres, more than any known traveller before the age of steam.\n\nIn India he served as a judge in Delhi under Sultan Muhammad bin Tughluq for several years. His account, dictated to the scholar Ibn Juzayy in 1355, describes courts, customs, food and dangers across the Islamic world and beyond, and is an invaluable, if sometimes embellished, source on the fourteenth century.",
+      "example": "Ibn Battuta describes the Delhi sultan's postal relay, runners stationed every third of a mile who carried letters and fresh fruit from Khurasan faster than horses. Historians use such details to reconstruct how the sultanate actually worked, checking them against other sources.",
+      "hook": "Thirty years, 120,000 kilometres, a judge in Delhi: the medieval world through one traveller's eyes.",
+      "when": {
+        "from": 1325,
+        "to": 1355
+      },
+      "sources": [
+        {
+          "title": "Rihla",
+          "by": "Ibn Battuta, written by Ibn Juzayy",
+          "year": 1355,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/islamic-world/muqaddimah",
+      "title": "Ibn Khaldun's Muqaddimah",
+      "aliases": [
+        "Ibn Khaldun",
+        "asabiyya",
+        "rise and fall of dynasties"
+      ],
+      "explanation": "Ibn Khaldun, a North African scholar and statesman, wrote the Muqaddimah, the Introduction to his universal history, in 1377. Criticising historians who repeated impossible reports, he set out to explain society itself: how economies, cities, crafts and states work.\n\nHis central idea is asabiyya, group solidarity. Hardy groups from the desert, bound by strong solidarity, conquer settled lands, found dynasties, grow comfortable in cities and lose their solidarity within about three or four generations, to be overthrown by a new hardy group. He also observed that high tax rates can reduce total revenue by discouraging enterprise. He is often called a founder of sociology and economics.",
+      "example": "A family business founded by determined siblings grows rich; their children manage it well; the grandchildren, raised in comfort, quarrel and sell. The saying 'shirtsleeves to shirtsleeves in three generations' describes what Ibn Khaldun saw happening to whole dynasties.",
+      "hook": "Solidarity wins power, comfort dissolves it, in about three generations: history explained by society.",
+      "when": {
+        "from": 1377
+      },
+      "sources": [
+        {
+          "title": "Muqaddimah",
+          "by": "Ibn Khaldun",
+          "year": 1377,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/augustine-confessions",
+      "title": "Augustine's Confessions",
+      "aliases": [
+        "Confessions",
+        "Augustine of Hippo",
+        "take up and read"
+      ],
+      "explanation": "Augustine, a North African teacher of rhetoric who became a bishop, wrote the Confessions around 397 to 400 CE as a long prayer addressed to God. It tells his restless youth, his ambition, his search through philosophies, and his conversion to Christianity in a garden in Milan, when he heard a child's voice chanting 'take up and read' and opened the letters of Paul.\n\nIt is often called the first autobiography in the Western tradition, remarkable for its psychological honesty about desire, habit and divided will. Its later books explore memory and the puzzle of time. With his City of God, it shaped Christian thought for a thousand years.",
+      "example": "Augustine recalls stealing pears as a boy, not because he was hungry, since he threw them to pigs, but for the thrill of doing what was forbidden with friends. Psychologists of peer influence describe the same pattern; Augustine examined it in himself sixteen centuries ago.",
+      "hook": "A restless soul writes its own history as a prayer: desire, habit, and the puzzle of time.",
+      "when": {
+        "from": 397,
+        "to": 400,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Confessions",
+          "by": "Augustine of Hippo",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/aquinas-summa",
+      "title": "Aquinas's Summa Theologiae",
+      "aliases": [
+        "Thomas Aquinas",
+        "Summa Theologica",
+        "natural law"
+      ],
+      "explanation": "Thomas Aquinas, a Dominican friar and teacher in Paris and Italy, wrote the Summa Theologiae between 1265 and his death in 1274, leaving it unfinished. Its method is precise: pose a question, state the strongest objections, give an authority, answer, then reply to each objection.\n\nAquinas combined Christian theology with the philosophy of Aristotle, recently recovered in Latin, arguing that faith and reason cannot truly conflict. His five ways argue for God's existence from motion, causation and order. His account of natural law, moral principles knowable by reason, and of the conditions for a just war, still shapes Catholic teaching, legal philosophy and international ethics.",
+      "example": "Aquinas's just war conditions, legitimate authority, a just cause and right intention, were later extended to include last resort and proportionality. When governments debate whether a military intervention is justified, lawyers and ethicists still test it against criteria descended from his.",
+      "hook": "Question, objections, answer, replies: Aristotle and Christianity reconciled by reason.",
+      "when": {
+        "from": 1265,
+        "to": 1274
+      },
+      "sources": [
+        {
+          "title": "Summa Theologiae",
+          "by": "Thomas Aquinas",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/dante-divine-comedy",
+      "title": "Dante's Divine Comedy",
+      "aliases": [
+        "Inferno",
+        "Divine Comedy",
+        "Dante Alighieri"
+      ],
+      "explanation": "Dante Alighieri, exiled from Florence, wrote the Divine Comedy between about 1308 and 1321. It narrates his journey, at Easter 1300, through Hell, Purgatory and Paradise: guided first by the Roman poet Virgil, then by Beatrice, the woman he loved, and finally drawn to the vision of God.\n\nHell is a funnel of nine circles where punishments mirror sins; Purgatory a mountain of penance; Paradise a series of heavenly spheres. Written in a Tuscan vernacular instead of Latin, in interlocking three-line stanzas, it helped establish Italian as a literary language. Its imagery of the afterlife shaped European art and imagination for centuries.",
+      "example": "In Dante's Hell, the lustful are blown about forever by a storm, as in life they were tossed by passion. Punishment that mirrors the sin, called contrapasso, appears in every circle, and the idea that the punishment should fit the crime still echoes in debates about justice.",
+      "hook": "Through Hell, up the mountain, into Paradise: a journey that made Tuscan into Italian.",
+      "when": {
+        "from": 1308,
+        "to": 1321,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Divina Commedia",
+          "by": "Dante Alighieri",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/magna-carta",
+      "title": "Magna Carta",
+      "aliases": [
+        "the Great Charter",
+        "Runnymede",
+        "law of the land"
+      ],
+      "explanation": "In June 1215, at Runnymede near London, England's rebellious barons forced King John to agree a charter limiting his power. Most of its clauses dealt with feudal grievances, but two became famous: no free man shall be imprisoned, stripped of rights or punished except by the lawful judgement of his peers or by the law of the land; and to no one will justice be sold, denied or delayed.\n\nThe pope annulled it within weeks, but it was reissued in 1216, 1217 and 1225. Centuries later, lawyers and revolutionaries reread it as a founding statement that even rulers are under the law, influencing English common law and the American Bill of Rights.",
+      "example": "When a court orders the government to bring a detained person before it and justify the detention, it applies the principle that nobody may be imprisoned except by lawful process. The writ of habeas corpus grew from that soil, and India's Constitution provides it among its writs.",
+      "hook": "Even the king is under the law: no punishment without lawful judgement, no justice sold or delayed.",
+      "when": {
+        "from": 1215
+      },
+      "sources": [
+        {
+          "title": "Magna Carta",
+          "by": "King John and the barons of England",
+          "year": 1215,
+          "kind": "law"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/machiavelli-prince",
+      "title": "Machiavelli's The Prince",
+      "aliases": [
+        "The Prince",
+        "Machiavellian",
+        "virtù and fortuna"
+      ],
+      "explanation": "Niccolò Machiavelli, a Florentine official thrown out of office and briefly tortured, wrote The Prince in 1513 to win favour with the Medici; it was published in 1532. Instead of describing ideal rulers, he described how power is actually gained and kept.\n\nA prince must be willing to be cruel when needed, to break promises when keeping them would ruin him, and, if he cannot be both loved and feared, to prefer being feared, though never hated. Success depends on virtù, energetic skill, meeting fortuna, chance. 'Machiavellian' became a byword for cunning, but scholars also read him as founding political science as the study of what is, not what ought to be.",
+      "example": "A new manager inherits a failing team and must make painful job cuts. Machiavelli would advise doing them all at once, at the start, rather than dribbling them out, so fear ends quickly and later favours can be given gradually and remembered.",
+      "hook": "Power as it is, not as it should be: better feared than loved, but never hated.",
+      "when": {
+        "from": 1513,
+        "to": 1532
+      },
+      "sources": [
+        {
+          "title": "The Prince",
+          "by": "Niccolò Machiavelli",
+          "year": 1532,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/more-utopia",
+      "title": "Thomas More's Utopia",
+      "aliases": [
+        "Utopia",
+        "Thomas More",
+        "ideal society"
+      ],
+      "explanation": "Thomas More, an English lawyer and later Lord Chancellor, published Utopia in Latin in 1516. A traveller describes an island where property is held in common, everyone works about six hours a day, gold is used for chamber pots and prisoners' chains, and many religions are tolerated.\n\nThe name is a Greek pun: 'no place' and 'good place'. The first part sharply criticises England, where enclosures of land for sheep were driving poor farmers into theft, and then hanging them. Whether More meant Utopia as a blueprint or a satire is still debated. The book gave its name to a genre, and its opposite, dystopia, later followed.",
+      "example": "In Utopia, children play with pearls and jewels, and ambassadors who arrive dripping with gold are mistaken for servants. More uses the reversal to make readers ask why they value what they value, the same move a satirist makes today with a fictional country.",
+      "hook": "No place, good place: an island of common property, built to criticise England.",
+      "when": {
+        "from": 1516
+      },
+      "sources": [
+        {
+          "title": "Utopia",
+          "by": "Thomas More",
+          "year": 1516,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/montaigne-essays",
+      "title": "Montaigne's Essays",
+      "aliases": [
+        "Essais",
+        "Michel de Montaigne",
+        "what do I know"
+      ],
+      "explanation": "Michel de Montaigne, a French nobleman who retired to his tower library, published his Essays in 1580, expanded until his death in 1592. He invented the form: an essai is an attempt, a trial of his judgement on any subject, from friendship and cruelty to cannibals, thumbs and how to die.\n\nHis motto was a question, 'What do I know?'. He examined himself frankly as an example of the human condition, quoted ancient authors constantly, and doubted dogmatic certainty in an age of religious war. In 'Of Cannibals' he argued that Europeans who tortured in the name of religion had little right to call Brazilian peoples barbarous. Every personal essay and blog descends from him.",
+      "example": "Montaigne writes that when he plays with his cat, he wonders whether she is not passing time with him more than he with her. In one sentence he questions human superiority, a theme philosophers of animal minds now treat at book length.",
+      "hook": "What do I know? Attempts at judgement on everything, with himself as the specimen.",
+      "when": {
+        "from": 1580,
+        "to": 1592
+      },
+      "sources": [
+        {
+          "title": "Essais",
+          "by": "Michel de Montaigne",
+          "year": 1580,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/shakespeare",
+      "title": "Shakespeare's tragedies",
+      "aliases": [
+        "Hamlet",
+        "King Lear",
+        "the First Folio"
+      ],
+      "explanation": "William Shakespeare wrote about thirty-nine plays for the London stage between about 1590 and 1613. The great tragedies came in a burst around 1600 to 1606: Hamlet, Othello, King Lear and Macbeth. Each takes a powerful figure undone by a flaw, a situation or other people's malice, and gives characters inner lives through soliloquies, speeches in which we hear them think.\n\nHamlet's 'To be, or not to be' debates whether to endure suffering or end it. Eighteen of his plays survive only because two fellow actors collected them in the First Folio of 1623. He added hundreds of words and phrases to English and is the most performed playwright in the world.",
+      "example": "King Lear divides his kingdom between the two daughters who flatter him and banishes the one who honestly says she loves him as a daughter should. A leader who rewards flattery and punishes candour, then is betrayed, is the story Shakespeare tells at full tragic scale.",
+      "hook": "Hamlet, Othello, Lear, Macbeth: the great flawed, thinking aloud, undone.",
+      "when": {
+        "from": 1600,
+        "to": 1623
+      },
+      "sources": [
+        {
+          "title": "Mr. William Shakespeares Comedies, Histories, & Tragedies (the First Folio)",
+          "by": "William Shakespeare",
+          "year": 1623,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/don-quixote",
+      "title": "Cervantes's Don Quixote",
+      "aliases": [
+        "Don Quixote",
+        "Miguel de Cervantes",
+        "tilting at windmills"
+      ],
+      "explanation": "Miguel de Cervantes published Don Quixote in two parts, in 1605 and 1615. A Spanish gentleman reads so many tales of chivalry that he decides to become a knight-errant, renames himself Don Quixote, and rides out with the practical peasant Sancho Panza, charging windmills he takes for giants.\n\nBeginning as a parody, it deepens into a study of how people see the world through stories, and of friendship between an idealist and a realist. In Part Two, characters have read Part One and play tricks on Quixote because of it. It is often called the first modern novel, and 'quixotic' means idealistic to the point of folly.",
+      "example": "Don Quixote sees a barber's brass basin and insists it is the famous golden helmet of Mambrino. People today who read every event through one theory, seeing a conspiracy in every coincidence, are doing what Quixote did with chivalry books.",
+      "hook": "A man who read too many romances charges windmills: the first modern novel.",
+      "when": {
+        "from": 1605,
+        "to": 1615
+      },
+      "sources": [
+        {
+          "title": "Don Quixote",
+          "by": "Miguel de Cervantes",
+          "year": 1605,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/copernicus",
+      "title": "Copernicus's On the Revolutions",
+      "aliases": [
+        "De revolutionibus",
+        "Nicolaus Copernicus",
+        "heliocentrism"
+      ],
+      "explanation": "Nicolaus Copernicus, a Polish cleric and astronomer, published On the Revolutions of the Heavenly Spheres in 1543, the year he died. It placed the Sun near the centre, with the Earth as a planet spinning daily on its axis and orbiting yearly, which explained the planets' backward loops simply, as effects of our own motion.\n\nHe still used perfect circles and needed epicycles, so his predictions were not much better than Ptolemy's. An unsigned preface by Andreas Osiander presented it as a mere calculating device. Its real force came later, when Kepler, Galileo and Newton built on it. 'Copernican revolution' now means any shift that moves us from the centre.",
+      "example": "Riding a fast train, you see a slower train beside you appear to slide backwards. Copernicus argued the planets' backward loops are the same illusion: Earth on its faster inner orbit overtakes Mars, so Mars seems to reverse against the stars.",
+      "hook": "Move the Sun to the centre and the backward loops become our own motion.",
+      "when": {
+        "from": 1543
+      },
+      "sources": [
+        {
+          "title": "De revolutionibus orbium coelestium",
+          "by": "Nicolaus Copernicus",
+          "year": 1543,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/medieval-renaissance/vesalius-fabrica",
+      "title": "Vesalius's Fabric of the Human Body",
+      "aliases": [
+        "De humani corporis fabrica",
+        "Andreas Vesalius",
+        "Renaissance anatomy"
+      ],
+      "explanation": "Andreas Vesalius, a professor at Padua, published De humani corporis fabrica in 1543. Unlike professors who read Galen aloud while a barber cut, Vesalius dissected human bodies himself and found that Galen, who had mostly dissected animals, was wrong in over two hundred details: the human lower jaw is one bone, not two, and the network of vessels Galen placed at the base of the brain is absent in humans.\n\nThe book's detailed woodcut illustrations, made in Titian's circle in Venice, set a new standard for scientific images. It taught that anatomy should be learned from the body, not from authorities, and founded modern anatomy.",
+      "example": "Galen had described a network of blood vessels, the rete mirabile, at the base of the brain, because it exists in oxen. Vesalius looked for it in human corpses and could not find it. Trust the body, not the book, became the lesson of modern medicine.",
+      "hook": "Look at the body, not the book: Galen corrected in 1543 with knife and woodcut.",
+      "when": {
+        "from": 1543
+      },
+      "sources": [
+        {
+          "title": "De humani corporis fabrica",
+          "by": "Andreas Vesalius",
+          "year": 1543,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/kepler-new-astronomy",
+      "title": "Kepler's New Astronomy",
+      "aliases": [
+        "Astronomia Nova",
+        "Johannes Kepler",
+        "elliptical orbits"
+      ],
+      "explanation": "Johannes Kepler inherited Tycho Brahe's precise observations of Mars and spent years trying to fit them with circles. One model came within eight minutes of arc, a quarter of the Moon's width, and Kepler refused to accept the error, because he trusted Tycho's data.\n\nIn Astronomia Nova, published in 1609, he announced that Mars moves in an ellipse with the Sun at one focus, and sweeps out equal areas in equal times, moving faster when closer to the Sun. He added a third law in 1619. Abandoning perfect circles after two thousand years, and letting data overrule beauty, was a turning point in science.",
+      "example": "Kepler's equal-areas law explains why a comet whips quickly round the Sun and then crawls through the outer solar system for decades. Halley's comet passes the Sun in a few months and spends most of its seventy-six years far out, moving slowly.",
+      "hook": "Eight minutes of arc that wouldn't go away: orbits are ellipses, swept at equal areas.",
+      "when": {
+        "from": 1609
+      },
+      "sources": [
+        {
+          "title": "Astronomia Nova",
+          "by": "Johannes Kepler",
+          "year": 1609,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/galileo-dialogue",
+      "title": "Galileo's Dialogue",
+      "aliases": [
+        "Dialogue Concerning the Two Chief World Systems",
+        "Galileo Galilei",
+        "Galileo's trial"
+      ],
+      "explanation": "Galileo had turned a telescope to the sky in 1609 and seen moons orbiting Jupiter and phases of Venus, evidence against an Earth-centred cosmos. In 1632 he published, in Italian rather than Latin, a Dialogue in which three characters discuss the Ptolemaic and Copernican systems; the defender of the old view, Simplicio, comes off badly.\n\nThe Inquisition tried him in 1633, forced him to recant, and confined him to house arrest for the rest of his life. There he wrote Two New Sciences, on motion and the strength of materials. His case became a lasting symbol of conflict between authority and evidence; the Church formally acknowledged its error in 1992.",
+      "example": "In the Dialogue, Galileo argues that a ball dropped from a moving ship's mast lands at the mast's foot, not behind it, because it shares the ship's motion. That is why Earth's spin does not leave falling objects behind, and why passengers in a smooth plane can pour drinks normally.",
+      "hook": "Moons round Jupiter, a dialogue in Italian, a trial in Rome: evidence against authority.",
+      "when": {
+        "from": 1632,
+        "to": 1638
+      },
+      "sources": [
+        {
+          "title": "Dialogue Concerning the Two Chief World Systems",
+          "by": "Galileo Galilei",
+          "year": 1632,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/bacon-novum-organum",
+      "title": "Bacon's Novum Organum",
+      "aliases": [
+        "Francis Bacon",
+        "the idols of the mind",
+        "inductive method"
+      ],
+      "explanation": "Francis Bacon, English lawyer and Lord Chancellor, published the Novum Organum, the 'new instrument', in 1620, aiming to replace Aristotle's logic as the tool of knowledge. He argued that science should build up slowly from careful observations and experiments to general laws, testing them against cases that could disprove them.\n\nHe catalogued the idols that mislead the mind: of the tribe, errors natural to all humans; of the cave, personal biases; of the marketplace, confusions of language; and of the theatre, dogmatic systems. Knowledge, he held, should be useful, giving power over nature for human benefit. The Royal Society, founded in 1660, took him as its inspiration.",
+      "example": "Bacon notes that people remember the times a prophecy came true and forget the times it failed. A doctor who recalls the patients a remedy helped but not those it did not is caught by the same idol of the tribe, which modern psychologists call confirmation bias.",
+      "hook": "Build knowledge up from experiments, and beware the idols of tribe, cave, marketplace and theatre.",
+      "when": {
+        "from": 1620
+      },
+      "sources": [
+        {
+          "title": "Novum Organum",
+          "by": "Francis Bacon",
+          "year": 1620,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/harvey-circulation",
+      "title": "Harvey's On the Motion of the Heart",
+      "aliases": [
+        "De motu cordis",
+        "William Harvey",
+        "circulation of the blood"
+      ],
+      "explanation": "In 1628 the English physician William Harvey published a short book showing that blood circulates: the heart pumps it out through arteries and it returns through veins, round and round. Galen had taught that blood was made continuously in the liver and consumed by the body.\n\nHarvey's decisive argument was arithmetic. Estimating how much blood the heart expels with each beat, he showed it pumps more in half an hour than the whole body contains, far too much to be newly made. He confirmed the direction of flow with experiments, including pressing on arm veins. Combining measurement with experiment, the book is a landmark in physiology.",
+      "example": "Tie a band around your upper arm and the veins below swell; press a finger along a vein towards the hand and it empties and stays empty until you lift your finger. Harvey used this simple demonstration to show that valves let venous blood flow only towards the heart.",
+      "hook": "The heart pumps more in half an hour than the body holds: blood must go round.",
+      "when": {
+        "from": 1628
+      },
+      "sources": [
+        {
+          "title": "De motu cordis",
+          "by": "William Harvey",
+          "year": 1628,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/descartes-discourse",
+      "title": "Descartes's Discourse on Method",
+      "aliases": [
+        "I think, therefore I am",
+        "René Descartes",
+        "cogito"
+      ],
+      "explanation": "René Descartes published the Discourse on Method in French in 1637, as a preface to three scientific essays, one of which introduced coordinate geometry. He describes resolving to doubt everything that could possibly be doubted, the senses, even mathematics, to find something certain.\n\nWhat survives doubt is the doubting itself: I think, therefore I am. From that foundation he tried to rebuild knowledge, with four rules: accept only what is clear and distinct, divide problems into parts, proceed from simple to complex, and review everything. His sharp division of mind from body framed philosophy's mind-body problem for centuries, and his coordinates joined algebra to geometry.",
+      "example": "A detective who suspects every witness might be lying asks what remains certain: someone is giving her false statements, so someone exists with a motive to deceive. Descartes pushed the same move to the limit and found that even being deceived proves the deceived one exists.",
+      "hook": "Doubt everything; what's left is the doubter: I think, therefore I am.",
+      "when": {
+        "from": 1637
+      },
+      "sources": [
+        {
+          "title": "Discours de la méthode",
+          "by": "René Descartes",
+          "year": 1637,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/hooke-micrographia",
+      "title": "Hooke's Micrographia",
+      "aliases": [
+        "Micrographia",
+        "Robert Hooke",
+        "the first cells"
+      ],
+      "explanation": "Robert Hooke, curator of experiments at the Royal Society, published Micrographia in 1665, a book of detailed engravings of what he saw through his microscope: a flea, a louse, the compound eye of a fly, mould, the edge of a razor and the point of a needle, rough and blunt under magnification.\n\nLooking at a thin slice of cork, he saw tiny empty compartments and called them cells, the first use of the word in biology. The large, beautiful plates astonished readers; Samuel Pepys sat up until two in the morning reading it. It opened a hidden world and showed how much instruments could extend the senses.",
+      "example": "Under Hooke's microscope a needle point, which looks perfectly sharp to the eye, appears pitted and blunt, while a fly's eye shows thousands of neat lenses. The man-made object looks crude and the natural one exquisite, a reversal that delighted and unsettled readers.",
+      "hook": "A flea the size of a page, cork full of 'cells': the hidden world revealed in 1665.",
+      "when": {
+        "from": 1665
+      },
+      "sources": [
+        {
+          "title": "Micrographia",
+          "by": "Robert Hooke",
+          "year": 1665,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/newton-principia",
+      "title": "Newton's Principia",
+      "aliases": [
+        "Philosophiæ Naturalis Principia Mathematica",
+        "Isaac Newton"
+      ],
+      "explanation": "Isaac Newton's Mathematical Principles of Natural Philosophy, published in 1687 with Edmond Halley paying for the printing, set out three laws of motion and a law of universal gravitation: every mass attracts every other with a force proportional to their masses and inversely to the square of their distance.\n\nFrom these few principles Newton derived Kepler's laws of planetary motion, the tides, the paths of comets and the flattening of the Earth. The same physics governed an apple and the Moon. Written in the geometric style of Euclid, it became the model of a scientific theory: few assumptions, precise mathematics, and predictions that match the world.",
+      "example": "In 1846, Uranus was drifting from its predicted orbit. Using Newton's gravitation, Urbain Le Verrier calculated where an unseen planet must be to cause the drift. Astronomers in Berlin pointed a telescope there and found Neptune within about a degree of the prediction.",
+      "hook": "Three laws and one force explain apples, moons, tides and comets.",
+      "when": {
+        "from": 1687
+      },
+      "sources": [
+        {
+          "title": "Philosophiæ Naturalis Principia Mathematica",
+          "by": "Isaac Newton",
+          "year": 1687,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/lavoisier-chemistry",
+      "title": "Lavoisier's Elementary Treatise of Chemistry",
+      "aliases": [
+        "Antoine Lavoisier",
+        "the end of phlogiston"
+      ],
+      "explanation": "Antoine Lavoisier published his Elementary Treatise of Chemistry in 1789. Using careful weighing in sealed vessels, he showed that in chemical reactions matter is neither created nor destroyed: the products weigh the same as what went in. Burning is combination with oxygen, which he named, not the release of a substance called phlogiston, as chemists had believed.\n\nThe book listed thirty-three elements, defined as substances not yet broken down, and, with colleagues, introduced the systematic names chemists still use, such as iron oxide. It turned chemistry into a quantitative science. Lavoisier, also a tax collector, was guillotined during the French Revolution in 1794.",
+      "example": "Burn a candle in a sealed jar on a balance and the total weight does not change, though the candle shrinks; the missing wax has joined oxygen to become carbon dioxide and water vapour. Lavoisier's sealed-vessel experiments tracked exactly this kind of hidden bookkeeping.",
+      "hook": "Weigh everything in sealed vessels: mass is conserved, and burning is joining oxygen.",
+      "when": {
+        "from": 1789
+      },
+      "sources": [
+        {
+          "title": "Traité élémentaire de chimie",
+          "by": "Antoine Lavoisier",
+          "year": 1789,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/darwin-origin",
+      "title": "Darwin's On the Origin of Species",
+      "aliases": [
+        "Charles Darwin",
+        "descent with modification"
+      ],
+      "explanation": "Charles Darwin published On the Origin of Species in November 1859, after twenty years of gathering evidence, hurried into print when Alfred Russel Wallace reached the same idea. He argued that species are not fixed but descend from common ancestors with modification.\n\nThe mechanism is natural selection: individuals vary, much variation is inherited, more are born than can survive, and those whose traits suit their circumstances leave more offspring, so traits accumulate over many generations. Darwin called it one long argument, built from breeding, fossils, geography and embryos. It transformed biology and changed how humans understood their place in nature.",
+      "example": "Pigeon breeders, by choosing which birds to breed, produced fantails, pouters and tumblers from one wild rock pigeon in a few centuries. Darwin opened the Origin with such breeding, then asked what nature's own selection could do over millions of years.",
+      "hook": "Variation, inheritance, struggle, selection: species change, and all life shares ancestors.",
+      "when": {
+        "from": 1859
+      },
+      "sources": [
+        {
+          "title": "On the Origin of Species",
+          "by": "Charles Darwin",
+          "year": 1859,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/mendel-peas",
+      "title": "Mendel's Experiments on Plant Hybridisation",
+      "aliases": [
+        "Gregor Mendel",
+        "pea experiments"
+      ],
+      "explanation": "Gregor Mendel, a friar in Brno, crossed thousands of pea plants in his monastery garden between 1856 and 1863 and counted their offspring for traits such as seed colour and shape. In 1866 he published his results: crossing pure yellow with pure green gave all yellow; crossing those offspring gave yellow and green in a ratio close to three to one.\n\nHe explained this with paired, discrete factors, now called genes, one inherited from each parent, with dominant ones masking recessive ones. Inheritance was not blending but particulate. Ignored for thirty-four years, the paper was rediscovered in 1900 and became the foundation of genetics.",
+      "example": "Two brown-eyed parents can have a blue-eyed child if both carry a hidden blue-eye factor; on average a quarter of their children would show it. Real eye colour involves several genes, but the hidden-factor logic is Mendel's, worked out with peas.",
+      "hook": "Count the peas: three to one means discrete factors, dominant and recessive, one from each parent.",
+      "when": {
+        "from": 1866
+      },
+      "sources": [
+        {
+          "title": "Versuche über Pflanzen-Hybriden",
+          "by": "Gregor Mendel",
+          "year": 1866,
+          "kind": "paper"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/maxwell-field",
+      "title": "Maxwell's Dynamical Theory of the Electromagnetic Field",
+      "aliases": [
+        "James Clerk Maxwell",
+        "light is electromagnetic"
+      ],
+      "explanation": "In 1865 James Clerk Maxwell published a paper that united electricity and magnetism in one set of equations. Building on Michael Faraday's idea of fields, he showed that changing electric fields create magnetic fields and vice versa, so a disturbance can travel through space as a wave.\n\nCalculating that wave's speed from laboratory measurements of electricity and magnetism, he got almost exactly the measured speed of light, and concluded that light itself is an electromagnetic wave. Heinrich Hertz produced and detected radio waves in 1887, confirming the prediction. Radio, radar, mobile phones and Wi-Fi all rest on Maxwell's equations.",
+      "example": "Maxwell had two numbers from bench experiments with magnets and electric charges. Combining them gave a speed of about 300,000 kilometres a second, the speed of light. No light was involved in either experiment; the match revealed that light is electricity and magnetism in motion.",
+      "hook": "Electricity and magnetism, one field; its waves travel at the speed of light, because they are light.",
+      "when": {
+        "from": 1865
+      },
+      "sources": [
+        {
+          "title": "A Dynamical Theory of the Electromagnetic Field",
+          "by": "James Clerk Maxwell",
+          "year": 1865,
+          "kind": "paper"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/curie-radioactivity",
+      "title": "Marie Curie's Research on Radioactive Substances",
+      "aliases": [
+        "Marie Curie",
+        "radium and polonium",
+        "radioactivity"
+      ],
+      "explanation": "Marie Skłodowska Curie, a Polish-born physicist in Paris, presented her doctoral thesis, Research on Radioactive Substances, in 1903. Following Henri Becquerel's discovery that uranium emits rays, she measured radiation precisely with an electrometer and found it came from atoms themselves, not chemistry, a property she named radioactivity.\n\nPitchblende ore was more radioactive than its uranium could explain, so with Pierre Curie she hunted for new elements, discovering polonium and radium in 1898 after processing tonnes of ore by hand. She shared the 1903 Physics Nobel and won the 1911 Chemistry Nobel alone, the first person to win two. Radioactivity revealed that atoms have inner structure and energy.",
+      "example": "Curie's own notebooks from the 1890s are still too radioactive to handle without protection, and are kept in lead-lined boxes in Paris. The danger she did not yet understand eventually contributed to her death, a reminder that discoveries can outrun knowledge of their risks.",
+      "hook": "Rays from inside the atom: radioactivity named, two elements found, two Nobels won.",
+      "when": {
+        "from": 1898,
+        "to": 1903
+      },
+      "sources": [
+        {
+          "title": "Recherches sur les substances radioactives",
+          "by": "Marie Curie",
+          "year": 1903,
+          "kind": "paper"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/einstein-1905",
+      "title": "Einstein's 1905 papers",
+      "aliases": [
+        "annus mirabilis",
+        "Albert Einstein"
+      ],
+      "explanation": "In 1905, working as a clerk at the Swiss patent office, Albert Einstein published four papers that transformed physics. One explained the photoelectric effect by treating light as packets of energy, quanta, a founding step of quantum theory that won him the Nobel Prize. Another explained the jittering of pollen grains in water, Brownian motion, as collisions with molecules, convincing doubters that atoms are real.\n\nThe third, special relativity, took the speed of light as the same for all observers and showed that time and length depend on motion. The fourth derived that mass and energy are equivalent, E = mc². He was twenty-six.",
+      "example": "Particles in accelerators reach close to light speed, and fast-moving unstable particles called muons, made high in the atmosphere, survive long enough to reach the ground only because their clocks run slow from our point of view. Special relativity, from a 1905 paper, is measured every day.",
+      "hook": "One year, four papers: light quanta, atoms made real, relativity, and E = mc².",
+      "when": {
+        "from": 1905
+      },
+      "sources": [
+        {
+          "title": "Annalen der Physik papers of 1905",
+          "by": "Albert Einstein",
+          "year": 1905,
+          "kind": "paper"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/turing-1936",
+      "title": "Turing's On Computable Numbers",
+      "aliases": [
+        "Turing machine",
+        "Alan Turing",
+        "Entscheidungsproblem"
+      ],
+      "explanation": "In 1936, aged twenty-four, Alan Turing published a paper answering a question of David Hilbert: is there a mechanical procedure that can decide whether any mathematical statement is provable? To make 'mechanical procedure' precise, he imagined a machine reading and writing symbols on an endless tape according to a table of rules.\n\nHe showed that one universal machine can imitate any other if given its rules as data, the idea behind every stored-program computer, and that some questions, such as whether a given machine will ever halt, no machine can answer. Hilbert's question had a negative answer: there are limits to what computation can decide.",
+      "example": "Your phone runs a calculator, a game and a map with the same hardware, because each app is just instructions fed to one general machine. That is Turing's universal machine. And no antivirus can perfectly predict what every program will do, a limit that follows from the halting problem.",
+      "hook": "A tape, a head, a table of rules: one universal machine, and questions no machine can settle.",
+      "when": {
+        "from": 1936
+      },
+      "sources": [
+        {
+          "title": "On Computable Numbers, with an Application to the Entscheidungsproblem",
+          "by": "Alan Turing",
+          "year": 1936,
+          "kind": "paper"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science/shannon-1948",
+      "title": "Shannon's Mathematical Theory of Communication",
+      "aliases": [
+        "Claude Shannon",
+        "the bit"
+      ],
+      "explanation": "Claude Shannon, an engineer at Bell Labs, published 'A Mathematical Theory of Communication' in 1948. He separated information from meaning and measured it as the reduction of uncertainty, counted in bits, a word coined by his colleague John Tukey.\n\nHe defined the entropy of a source, the average information per symbol, which sets the limit of lossless compression, and the capacity of a noisy channel, the most information it can carry reliably. His noisy-channel theorem proved that, below capacity, clever coding can make errors as rare as you like. Every phone call, zip file, streaming video and space probe signal works within limits Shannon set.",
+      "example": "English text is predictable: after 'q' almost always comes 'u'. That redundancy is why a zip file can shrink a novel to about a third of its size, and why you can read a message with some letters missing. Shannon measured exactly how much each language could be compressed.",
+      "hook": "Information as surprise, measured in bits; every channel has a capacity; coding beats noise.",
+      "when": {
+        "from": 1948
+      },
+      "sources": [
+        {
+          "title": "A Mathematical Theory of Communication",
+          "by": "Claude Shannon",
+          "year": 1948,
+          "kind": "paper"
+        }
+      ],
+      "facet": "work"
+    }
+  ],
+  "edges": [
+    {
+      "from": "works/india/rigveda",
+      "kind": "part_of",
+      "to": "upsc/ancient-india/vedic-literature"
+    },
+    {
+      "from": "works/india/upanishads",
+      "kind": "part_of",
+      "to": "upsc/ancient-india/vedic-literature"
+    },
+    {
+      "from": "works/india/bhagavad-gita",
+      "kind": "part_of",
+      "to": "works/india/mahabharata"
+    }
+  ],
+  "cards": [
+    {
+      "id": "lib-ancient-gilgamesh-01",
+      "concept": "works/ancient/gilgamesh",
+      "prompt": "What does Gilgamesh seek after Enkidu dies?",
+      "answer": "Immortality, from Utnapishtim, survivor of the flood; he fails and returns to Uruk."
+    },
+    {
+      "id": "lib-ancient-gilgamesh-02",
+      "concept": "works/ancient/gilgamesh",
+      "prompt": "Why did the Gilgamesh flood tablet cause a sensation in 1872?",
+      "answer": "It told a flood story closely parallel to Genesis, but was older."
+    },
+    {
+      "id": "lib-ancient-hammurabi-01",
+      "concept": "works/ancient/hammurabi",
+      "prompt": "Roughly when and where was the Code of Hammurabi written?",
+      "answer": "Around 1754 BCE in Babylon."
+    },
+    {
+      "id": "lib-ancient-hammurabi-02",
+      "concept": "works/ancient/hammurabi",
+      "prompt": "How did punishments in Hammurabi's code depend on social rank?",
+      "answer": "Harming a noble was punished more severely than harming a commoner or slave."
+    },
+    {
+      "id": "lib-ancient-homer-01",
+      "concept": "works/ancient/homer",
+      "prompt": "What is the Iliad's central subject?",
+      "answer": "The rage of Achilles during the Trojan War and its consequences."
+    },
+    {
+      "id": "lib-ancient-homer-02",
+      "concept": "works/ancient/homer",
+      "prompt": "Why do the Homeric poems repeat phrases like 'rosy-fingered dawn'?",
+      "answer": "They come from oral composition, where stock formulas helped singers improvise in verse."
+    },
+    {
+      "id": "lib-ancient-hebrew-bible-01",
+      "concept": "works/ancient/hebrew-bible",
+      "prompt": "What are the three divisions of the Hebrew Bible in Jewish tradition?",
+      "answer": "The Torah, the Prophets and the Writings."
+    },
+    {
+      "id": "lib-ancient-hebrew-bible-02",
+      "concept": "works/ancient/hebrew-bible",
+      "prompt": "Which three religions draw on the Hebrew Bible?",
+      "answer": "Judaism, Christianity and Islam."
+    },
+    {
+      "id": "lib-ancient-herodotus-01",
+      "concept": "works/ancient/herodotus",
+      "prompt": "What did the Greek word historia originally mean?",
+      "answer": "Inquiry or investigation."
+    },
+    {
+      "id": "lib-ancient-herodotus-02",
+      "concept": "works/ancient/herodotus",
+      "prompt": "What war is the main subject of Herodotus's Histories?",
+      "answer": "The Greco-Persian wars."
+    },
+    {
+      "id": "lib-ancient-thucydides-01",
+      "concept": "works/ancient/thucydides",
+      "prompt": "What did Thucydides name as the truest cause of the Peloponnesian War?",
+      "answer": "The growth of Athenian power and the fear this caused in Sparta."
+    },
+    {
+      "id": "lib-ancient-thucydides-02",
+      "concept": "works/ancient/thucydides",
+      "prompt": "What does the Melian dialogue illustrate?",
+      "answer": "Power politics: the strong do what they can, the weak suffer what they must."
+    },
+    {
+      "id": "lib-ancient-euclid-elements-01",
+      "concept": "works/ancient/euclid-elements",
+      "prompt": "What method does Euclid's Elements model?",
+      "answer": "The axiomatic method: start from definitions and postulates and derive propositions by proof."
+    },
+    {
+      "id": "lib-ancient-euclid-elements-02",
+      "concept": "works/ancient/euclid-elements",
+      "prompt": "Which postulate of Euclid led, much later, to non-Euclidean geometry?",
+      "answer": "The fifth, or parallel, postulate."
+    },
+    {
+      "id": "lib-ancient-new-testament-01",
+      "concept": "works/ancient/new-testament",
+      "prompt": "In what language was the New Testament written?",
+      "answer": "Greek."
+    },
+    {
+      "id": "lib-ancient-new-testament-02",
+      "concept": "works/ancient/new-testament",
+      "prompt": "What do the four Gospels tell?",
+      "answer": "The life, teaching, death and resurrection of Jesus."
+    },
+    {
+      "id": "lib-greece-rome-plato-republic-01",
+      "concept": "works/greece-rome/plato-republic",
+      "prompt": "Who rules Plato's ideal city in the Republic?",
+      "answer": "Philosopher-kings, trained in knowledge of the good."
+    },
+    {
+      "id": "lib-greece-rome-plato-republic-02",
+      "concept": "works/greece-rome/plato-republic",
+      "prompt": "What are the three parts of the soul in the Republic?",
+      "answer": "Reason, spirit and appetite."
+    },
+    {
+      "id": "lib-greece-rome-aristotle-ethics-01",
+      "concept": "works/greece-rome/aristotle-ethics",
+      "prompt": "What does Aristotle mean by eudaimonia?",
+      "answer": "Flourishing: living well through virtuous activity over a whole life."
+    },
+    {
+      "id": "lib-greece-rome-aristotle-ethics-02",
+      "concept": "works/greece-rome/aristotle-ethics",
+      "prompt": "How does Aristotle say virtues are acquired?",
+      "answer": "By habit and practice, guided by practical wisdom."
+    },
+    {
+      "id": "lib-greece-rome-aristotle-politics-01",
+      "concept": "works/greece-rome/aristotle-politics",
+      "prompt": "What two questions did Aristotle use to classify governments?",
+      "answer": "How many rule, one, few or many, and whether they rule for the common good or their own interest."
+    },
+    {
+      "id": "lib-greece-rome-aristotle-politics-02",
+      "concept": "works/greece-rome/aristotle-politics",
+      "prompt": "What did Aristotle see as a source of political stability?",
+      "answer": "A mixed constitution resting on a large middle class."
+    },
+    {
+      "id": "lib-greece-rome-sophocles-01",
+      "concept": "works/greece-rome/sophocles",
+      "prompt": "What does Oedipus discover in Oedipus the King?",
+      "answer": "That he killed his father and married his mother, fulfilling a prophecy."
+    },
+    {
+      "id": "lib-greece-rome-sophocles-02",
+      "concept": "works/greece-rome/sophocles",
+      "prompt": "What conflict is at the heart of Antigone?",
+      "answer": "Duty to family and divine law against obedience to the state's command."
+    },
+    {
+      "id": "lib-greece-rome-lucretius-01",
+      "concept": "works/greece-rome/lucretius",
+      "prompt": "What does Lucretius say everything is made of?",
+      "answer": "Tiny indivisible atoms moving in the void."
+    },
+    {
+      "id": "lib-greece-rome-lucretius-02",
+      "concept": "works/greece-rome/lucretius",
+      "prompt": "Why, according to Lucretius, should we not fear death?",
+      "answer": "The soul dissolves at death, so there is no one left to experience anything."
+    },
+    {
+      "id": "lib-greece-rome-virgil-aeneid-01",
+      "concept": "works/greece-rome/virgil-aeneid",
+      "prompt": "What does the Aeneid tell?",
+      "answer": "How the Trojan Aeneas escapes Troy and journeys to Italy to found the line of Rome."
+    },
+    {
+      "id": "lib-greece-rome-virgil-aeneid-02",
+      "concept": "works/greece-rome/virgil-aeneid",
+      "prompt": "What Roman virtue does Aeneas embody?",
+      "answer": "Pietas: duty to the gods, family and country."
+    },
+    {
+      "id": "lib-greece-rome-epictetus-01",
+      "concept": "works/greece-rome/epictetus",
+      "prompt": "According to Epictetus, what is up to us?",
+      "answer": "Our judgements, intentions and desires, not external things like body, property or reputation."
+    },
+    {
+      "id": "lib-greece-rome-epictetus-02",
+      "concept": "works/greece-rome/epictetus",
+      "prompt": "Who recorded Epictetus's teachings?",
+      "answer": "His student Arrian."
+    },
+    {
+      "id": "lib-greece-rome-marcus-aurelius-01",
+      "concept": "works/greece-rome/marcus-aurelius",
+      "prompt": "Why were the Meditations written?",
+      "answer": "As private notes and reminders to himself, not for publication."
+    },
+    {
+      "id": "lib-greece-rome-marcus-aurelius-02",
+      "concept": "works/greece-rome/marcus-aurelius",
+      "prompt": "Which philosophy do the Meditations practise?",
+      "answer": "Stoicism."
+    },
+    {
+      "id": "lib-greece-rome-plutarch-lives-01",
+      "concept": "works/greece-rome/plutarch-lives",
+      "prompt": "How are Plutarch's Lives arranged?",
+      "answer": "In pairs, each matching a famous Greek with a comparable Roman."
+    },
+    {
+      "id": "lib-greece-rome-plutarch-lives-02",
+      "concept": "works/greece-rome/plutarch-lives",
+      "prompt": "Which playwright drew his Roman plays from Plutarch?",
+      "answer": "Shakespeare, through Thomas North's translation."
+    },
+    {
+      "id": "lib-greece-rome-ptolemy-almagest-01",
+      "concept": "works/greece-rome/ptolemy-almagest",
+      "prompt": "What device did Ptolemy use to explain planets' backward loops?",
+      "answer": "Epicycles: small circles carried on larger circles around the Earth."
+    },
+    {
+      "id": "lib-greece-rome-ptolemy-almagest-02",
+      "concept": "works/greece-rome/ptolemy-almagest",
+      "prompt": "Where does the name Almagest come from?",
+      "answer": "The Arabic al-majisti, meaning 'the greatest'."
+    },
+    {
+      "id": "lib-india-rigveda-01",
+      "concept": "works/india/rigveda",
+      "prompt": "How was the Rigveda preserved before writing?",
+      "answer": "By memory, with chanting patterns that recite verses in several interlocking orders to catch errors."
+    },
+    {
+      "id": "lib-india-rigveda-02",
+      "concept": "works/india/rigveda",
+      "prompt": "What does the Nasadiya Sukta question?",
+      "answer": "How the world began, wondering whether even the highest being knows."
+    },
+    {
+      "id": "lib-india-upanishads-01",
+      "concept": "works/india/upanishads",
+      "prompt": "What is the central teaching of the Upanishads about atman and brahman?",
+      "answer": "The inner self, atman, is identical with the ultimate reality, brahman."
+    },
+    {
+      "id": "lib-india-upanishads-02",
+      "concept": "works/india/upanishads",
+      "prompt": "How did the Upanishads reach European thinkers?",
+      "answer": "Through a Persian translation commissioned by Dara Shikoh in 1657, later rendered into Latin."
+    },
+    {
+      "id": "lib-india-ramayana-01",
+      "concept": "works/india/ramayana",
+      "prompt": "Who abducts Sita in the Ramayana?",
+      "answer": "Ravana, king of Lanka."
+    },
+    {
+      "id": "lib-india-ramayana-02",
+      "concept": "works/india/ramayana",
+      "prompt": "Name two later retellings of the Ramayana.",
+      "answer": "Kamban's Tamil Ramayana and Tulsidas's Ramcharitmanas; also the Thai Ramakien."
+    },
+    {
+      "id": "lib-india-mahabharata-01",
+      "concept": "works/india/mahabharata",
+      "prompt": "Who fight the Kurukshetra war in the Mahabharata?",
+      "answer": "The five Pandava brothers and their cousins, the hundred Kauravas."
+    },
+    {
+      "id": "lib-india-mahabharata-02",
+      "concept": "works/india/mahabharata",
+      "prompt": "What is the Mahabharata known for morally?",
+      "answer": "Its ambiguity: heroes compromise, the virtuous suffer, and duty conflicts with duty."
+    },
+    {
+      "id": "lib-india-bhagavad-gita-01",
+      "concept": "works/india/bhagavad-gita",
+      "prompt": "Why does Arjuna refuse to fight at the start of the Gita?",
+      "answer": "He sees relatives and teachers in the opposing army."
+    },
+    {
+      "id": "lib-india-bhagavad-gita-02",
+      "concept": "works/india/bhagavad-gita",
+      "prompt": "What does the Gita teach about action and its results?",
+      "answer": "Act according to duty without attachment to the outcome."
+    },
+    {
+      "id": "lib-india-arthashastra-01",
+      "concept": "works/india/arthashastra",
+      "prompt": "What does Kautilya's mandala theory say about neighbours?",
+      "answer": "Your neighbour is a natural enemy, and your neighbour's neighbour a natural ally."
+    },
+    {
+      "id": "lib-india-arthashastra-02",
+      "concept": "works/india/arthashastra",
+      "prompt": "When was the Arthashastra manuscript rediscovered?",
+      "answer": "In 1905, identified by R. Shamasastry in Mysore."
+    },
+    {
+      "id": "lib-india-yoga-sutras-01",
+      "concept": "works/india/yoga-sutras",
+      "prompt": "How do the Yoga Sutras define yoga?",
+      "answer": "As the stilling of the fluctuations of the mind."
+    },
+    {
+      "id": "lib-india-yoga-sutras-02",
+      "concept": "works/india/yoga-sutras",
+      "prompt": "What did posture mean in the Yoga Sutras?",
+      "answer": "A steady, comfortable seat for meditation, not a sequence of exercises."
+    },
+    {
+      "id": "lib-india-tirukkural-01",
+      "concept": "works/india/tirukkural",
+      "prompt": "What are the three books of the Tirukkural about?",
+      "answer": "Virtue, wealth and love."
+    },
+    {
+      "id": "lib-india-tirukkural-02",
+      "concept": "works/india/tirukkural",
+      "prompt": "Why has the Tirukkural been claimed by people of many faiths?",
+      "answer": "It refers to no particular god or sect."
+    },
+    {
+      "id": "lib-india-panchatantra-01",
+      "concept": "works/india/panchatantra",
+      "prompt": "What is the Panchatantra's frame story?",
+      "answer": "A wise teacher instructs a king's three dull sons in practical wisdom through fables."
+    },
+    {
+      "id": "lib-india-panchatantra-02",
+      "concept": "works/india/panchatantra",
+      "prompt": "How did the Panchatantra reach Europe?",
+      "answer": "Through Pahlavi and then Arabic translations, which were translated again into European languages."
+    },
+    {
+      "id": "lib-india-charaka-sushruta-01",
+      "concept": "works/india/charaka-sushruta",
+      "prompt": "Which compendium focuses on surgery, Charaka's or Sushruta's?",
+      "answer": "Sushruta's."
+    },
+    {
+      "id": "lib-india-charaka-sushruta-02",
+      "concept": "works/india/charaka-sushruta",
+      "prompt": "What operation from the Sushruta tradition influenced modern plastic surgery?",
+      "answer": "Reconstruction of the nose using a flap of skin from the forehead or cheek."
+    },
+    {
+      "id": "lib-india-aryabhatiya-01",
+      "concept": "works/india/aryabhatiya",
+      "prompt": "What value did Aryabhata give for π?",
+      "answer": "62,832 divided by 20,000, about 3.1416."
+    },
+    {
+      "id": "lib-india-aryabhatiya-02",
+      "concept": "works/india/aryabhatiya",
+      "prompt": "How did Aryabhata explain the apparent motion of the stars?",
+      "answer": "The Earth rotates on its axis."
+    },
+    {
+      "id": "lib-india-brahmasphutasiddhanta-01",
+      "concept": "works/india/brahmasphutasiddhanta",
+      "prompt": "What did Brahmagupta call negative and positive numbers?",
+      "answer": "Debts and fortunes."
+    },
+    {
+      "id": "lib-india-brahmasphutasiddhanta-02",
+      "concept": "works/india/brahmasphutasiddhanta",
+      "prompt": "What did Brahmagupta's work give for the first time?",
+      "answer": "Rules for arithmetic with zero as a number, and with negative numbers."
+    },
+    {
+      "id": "lib-india-ashtadhyayi-01",
+      "concept": "works/india/ashtadhyayi",
+      "prompt": "What does Panini's Ashtadhyayi do?",
+      "answer": "Generates correct Sanskrit through about 4,000 ordered, formal rules."
+    },
+    {
+      "id": "lib-india-ashtadhyayi-02",
+      "concept": "works/india/ashtadhyayi",
+      "prompt": "Why is the Ashtadhyayi compared with modern computer science?",
+      "answer": "It is a formal generative system with meta-rules and recursion, like grammars for programming languages."
+    },
+    {
+      "id": "lib-india-natyashastra-01",
+      "concept": "works/india/natyashastra",
+      "prompt": "What is rasa in the Natyashastra?",
+      "answer": "The aesthetic flavour an audience experiences when emotions are transformed by performance."
+    },
+    {
+      "id": "lib-india-natyashastra-02",
+      "concept": "works/india/natyashastra",
+      "prompt": "Which later thinker developed rasa theory around 1000 CE?",
+      "answer": "Abhinavagupta."
+    },
+    {
+      "id": "lib-india-kalidasa-01",
+      "concept": "works/india/kalidasa",
+      "prompt": "Why does Dushyanta forget Shakuntala?",
+      "answer": "Because of a sage's curse, broken when a lost ring is found."
+    },
+    {
+      "id": "lib-india-kalidasa-02",
+      "concept": "works/india/kalidasa",
+      "prompt": "Who translated Shakuntala into English in 1789?",
+      "answer": "William Jones."
+    },
+    {
+      "id": "lib-india-dhammapada-01",
+      "concept": "works/india/dhammapada",
+      "prompt": "According to the Dhammapada, how is hatred ended?",
+      "answer": "Not by hatred, but by its absence."
+    },
+    {
+      "id": "lib-india-dhammapada-02",
+      "concept": "works/india/dhammapada",
+      "prompt": "In which Buddhist canon is the Dhammapada preserved?",
+      "answer": "The Pali canon of Theravada Buddhism, among other versions."
+    },
+    {
+      "id": "lib-east-asia-analects-01",
+      "concept": "works/east-asia/analects",
+      "prompt": "What are ren and li in Confucian thought?",
+      "answer": "Ren is humaneness; li is ritual propriety, the courtesies that shape relationships."
+    },
+    {
+      "id": "lib-east-asia-analects-02",
+      "concept": "works/east-asia/analects",
+      "prompt": "What one word did Confucius choose to live by?",
+      "answer": "Reciprocity: do not impose on others what you would not want for yourself."
+    },
+    {
+      "id": "lib-east-asia-tao-te-ching-01",
+      "concept": "works/east-asia/tao-te-ching",
+      "prompt": "What is wu wei in the Tao Te Ching?",
+      "answer": "Acting without forcing, in harmony with the natural way."
+    },
+    {
+      "id": "lib-east-asia-tao-te-ching-02",
+      "concept": "works/east-asia/tao-te-ching",
+      "prompt": "Why does the Tao Te Ching praise water?",
+      "answer": "It yields and is soft, yet overcomes the hardest things."
+    },
+    {
+      "id": "lib-east-asia-art-of-war-01",
+      "concept": "works/east-asia/art-of-war",
+      "prompt": "What does the Art of War call the highest form of victory?",
+      "answer": "Winning without fighting, by defeating the enemy's plans and alliances."
+    },
+    {
+      "id": "lib-east-asia-art-of-war-02",
+      "concept": "works/east-asia/art-of-war",
+      "prompt": "What does Sunzi say about knowing the enemy and yourself?",
+      "answer": "If you know both, you need not fear the result of a hundred battles."
+    },
+    {
+      "id": "lib-east-asia-zhuangzi-01",
+      "concept": "works/east-asia/zhuangzi",
+      "prompt": "What question does Zhuangzi's butterfly dream raise?",
+      "answer": "Whether he is a man who dreamed of a butterfly or a butterfly dreaming of a man: how we know what is real."
+    },
+    {
+      "id": "lib-east-asia-zhuangzi-02",
+      "concept": "works/east-asia/zhuangzi",
+      "prompt": "What does Cook Ding's story teach?",
+      "answer": "Mastery comes from following the natural structure of things, so effort becomes effortless."
+    },
+    {
+      "id": "lib-east-asia-sima-qian-01",
+      "concept": "works/east-asia/sima-qian",
+      "prompt": "Why did Sima Qian accept castration rather than suicide?",
+      "answer": "So that he could complete his history."
+    },
+    {
+      "id": "lib-east-asia-sima-qian-02",
+      "concept": "works/east-asia/sima-qian",
+      "prompt": "What did the Shiji become a model for?",
+      "answer": "China's official dynastic histories."
+    },
+    {
+      "id": "lib-east-asia-nine-chapters-01",
+      "concept": "works/east-asia/nine-chapters",
+      "prompt": "What method in the Nine Chapters resembles Gaussian elimination?",
+      "answer": "Fangcheng: solving linear systems by arranging coefficients in a grid and eliminating step by step."
+    },
+    {
+      "id": "lib-east-asia-nine-chapters-02",
+      "concept": "works/east-asia/nine-chapters",
+      "prompt": "How were negative numbers shown with counting rods?",
+      "answer": "By colour: red and black rods for positive and negative."
+    },
+    {
+      "id": "lib-east-asia-tale-of-genji-01",
+      "concept": "works/east-asia/tale-of-genji",
+      "prompt": "Who wrote The Tale of Genji?",
+      "answer": "Murasaki Shikibu, a lady-in-waiting at the Heian court, in the early eleventh century."
+    },
+    {
+      "id": "lib-east-asia-tale-of-genji-02",
+      "concept": "works/east-asia/tale-of-genji",
+      "prompt": "What is mono no aware?",
+      "answer": "A gentle sadness at the transience of things, central to Genji and Japanese aesthetics."
+    },
+    {
+      "id": "lib-east-asia-journey-to-the-west-01",
+      "concept": "works/east-asia/journey-to-the-west",
+      "prompt": "Which real journey is Journey to the West based on?",
+      "answer": "Xuanzang's pilgrimage from China to India from 629 to 645 to fetch Buddhist scriptures."
+    },
+    {
+      "id": "lib-east-asia-journey-to-the-west-02",
+      "concept": "works/east-asia/journey-to-the-west",
+      "prompt": "Who is Sun Wukong?",
+      "answer": "The Monkey King, Xuanzang's rebellious, powerful disciple."
+    },
+    {
+      "id": "lib-east-asia-dream-of-red-chamber-01",
+      "concept": "works/east-asia/dream-of-red-chamber",
+      "prompt": "What is Dream of the Red Chamber about?",
+      "answer": "The decline of the wealthy Jia family and Jia Baoyu's tragic love for Lin Daiyu."
+    },
+    {
+      "id": "lib-east-asia-dream-of-red-chamber-02",
+      "concept": "works/east-asia/dream-of-red-chamber",
+      "prompt": "What is 'Redology'?",
+      "answer": "The scholarly study of Dream of the Red Chamber."
+    },
+    {
+      "id": "lib-east-asia-five-rings-01",
+      "concept": "works/east-asia/five-rings",
+      "prompt": "What are the five books of Musashi's Book of Five Rings?",
+      "answer": "Earth, Water, Fire, Wind and Void."
+    },
+    {
+      "id": "lib-east-asia-five-rings-02",
+      "concept": "works/east-asia/five-rings",
+      "prompt": "What does Musashi stress over theory?",
+      "answer": "Constant practice."
+    },
+    {
+      "id": "lib-east-asia-basho-01",
+      "concept": "works/east-asia/basho",
+      "prompt": "What poetic form did Bashō raise to a serious art?",
+      "answer": "The haiku, short poems of 5-7-5 syllables."
+    },
+    {
+      "id": "lib-east-asia-basho-02",
+      "concept": "works/east-asia/basho",
+      "prompt": "What is The Narrow Road to the Deep North?",
+      "answer": "Bashō's travel diary of a 1689 walking journey through northern Japan, mixing prose and haiku."
+    },
+    {
+      "id": "lib-east-asia-hunminjeongeum-01",
+      "concept": "works/east-asia/hunminjeongeum",
+      "prompt": "Why did King Sejong create hangul?",
+      "answer": "Chinese characters were hard to learn, so most people could not read; he wanted a script anyone could learn quickly."
+    },
+    {
+      "id": "lib-east-asia-hunminjeongeum-02",
+      "concept": "works/east-asia/hunminjeongeum",
+      "prompt": "How are hangul consonant shapes designed?",
+      "answer": "They depict the shape of the mouth and tongue when making each sound."
+    },
+    {
+      "id": "lib-islamic-world-quran-01",
+      "concept": "works/islamic-world/quran",
+      "prompt": "What does the word Quran mean?",
+      "answer": "Recitation."
+    },
+    {
+      "id": "lib-islamic-world-quran-02",
+      "concept": "works/islamic-world/quran",
+      "prompt": "Under which caliph was the Quran's standard written text compiled?",
+      "answer": "Uthman, around 650 CE."
+    },
+    {
+      "id": "lib-islamic-world-kalila-wa-dimna-01",
+      "concept": "works/islamic-world/kalila-wa-dimna",
+      "prompt": "What is Kalila wa-Dimna translated from?",
+      "answer": "A Middle Persian version of the Indian Panchatantra."
+    },
+    {
+      "id": "lib-islamic-world-kalila-wa-dimna-02",
+      "concept": "works/islamic-world/kalila-wa-dimna",
+      "prompt": "Who translated Kalila wa-Dimna into Arabic around 750?",
+      "answer": "Ibn al-Muqaffa."
+    },
+    {
+      "id": "lib-islamic-world-al-khwarizmi-01",
+      "concept": "works/islamic-world/al-khwarizmi",
+      "prompt": "Which word comes from al-Khwarizmi's al-jabr?",
+      "answer": "Algebra."
+    },
+    {
+      "id": "lib-islamic-world-al-khwarizmi-02",
+      "concept": "works/islamic-world/al-khwarizmi",
+      "prompt": "How does the word algorithm come from al-Khwarizmi?",
+      "answer": "From the Latin form of his name, Algoritmi, in the translation of his book on Indian numerals."
+    },
+    {
+      "id": "lib-islamic-world-thousand-and-one-nights-01",
+      "concept": "works/islamic-world/thousand-and-one-nights",
+      "prompt": "Why does Shahrazad tell King Shahryar stories?",
+      "answer": "To stay alive: she breaks off each night at a cliffhanger so he spares her."
+    },
+    {
+      "id": "lib-islamic-world-thousand-and-one-nights-02",
+      "concept": "works/islamic-world/thousand-and-one-nights",
+      "prompt": "Which famous tales were added by Galland's French translation?",
+      "answer": "Aladdin and Ali Baba, heard from the Syrian storyteller Hanna Diyab."
+    },
+    {
+      "id": "lib-islamic-world-shahnameh-01",
+      "concept": "works/islamic-world/shahnameh",
+      "prompt": "What does the Shahnameh tell?",
+      "answer": "The history of Iran from creation to the Arab conquest, through myth and legend, in verse."
+    },
+    {
+      "id": "lib-islamic-world-shahnameh-02",
+      "concept": "works/islamic-world/shahnameh",
+      "prompt": "Why does the Shahnameh matter to the Persian language?",
+      "answer": "Written with few Arabic words, it helped preserve Persian language and identity."
+    },
+    {
+      "id": "lib-islamic-world-ibn-al-haytham-01",
+      "concept": "works/islamic-world/ibn-al-haytham",
+      "prompt": "What theory of vision did Ibn al-Haytham argue for?",
+      "answer": "Light travels in straight lines from objects into the eye, rather than rays leaving the eye."
+    },
+    {
+      "id": "lib-islamic-world-ibn-al-haytham-02",
+      "concept": "works/islamic-world/ibn-al-haytham",
+      "prompt": "What experimental device did he use to study light?",
+      "answer": "The camera obscura, a darkened room with a small hole."
+    },
+    {
+      "id": "lib-islamic-world-ibn-sina-canon-01",
+      "concept": "works/islamic-world/ibn-sina-canon",
+      "prompt": "How long did the Canon of Medicine remain a European textbook?",
+      "answer": "Into the seventeenth century, about five hundred years."
+    },
+    {
+      "id": "lib-islamic-world-ibn-sina-canon-02",
+      "concept": "works/islamic-world/ibn-sina-canon",
+      "prompt": "Name one of Ibn Sina's rules for testing drugs.",
+      "answer": "Test a pure substance, on a simple disease, repeat the observation, and confirm the timing matches; finally test in humans."
+    },
+    {
+      "id": "lib-islamic-world-al-biruni-india-01",
+      "concept": "works/islamic-world/al-biruni-india",
+      "prompt": "What was unusual about al-Biruni's method in his book on India?",
+      "answer": "He learned Sanskrit, read sources himself, compared ideas fairly, and tried to describe Hindus as they understood themselves."
+    },
+    {
+      "id": "lib-islamic-world-al-biruni-india-02",
+      "concept": "works/islamic-world/al-biruni-india",
+      "prompt": "What did al-Biruni measure from a hill fort at Nandana?",
+      "answer": "The radius of the Earth, from the dip of the horizon."
+    },
+    {
+      "id": "lib-islamic-world-rumi-masnavi-01",
+      "concept": "works/islamic-world/rumi-masnavi",
+      "prompt": "What image opens Rumi's Masnavi?",
+      "answer": "A reed flute lamenting its separation from the reed bed, like the soul from its source."
+    },
+    {
+      "id": "lib-islamic-world-rumi-masnavi-02",
+      "concept": "works/islamic-world/rumi-masnavi",
+      "prompt": "Which Sufi order did Rumi's followers found?",
+      "answer": "The Mevlevi order, known for the whirling ceremony."
+    },
+    {
+      "id": "lib-islamic-world-ibn-battuta-01",
+      "concept": "works/islamic-world/ibn-battuta",
+      "prompt": "What position did Ibn Battuta hold in Delhi?",
+      "answer": "A judge, under Sultan Muhammad bin Tughluq."
+    },
+    {
+      "id": "lib-islamic-world-ibn-battuta-02",
+      "concept": "works/islamic-world/ibn-battuta",
+      "prompt": "How was Ibn Battuta's Rihla written?",
+      "answer": "He dictated it to the scholar Ibn Juzayy in 1355."
+    },
+    {
+      "id": "lib-islamic-world-muqaddimah-01",
+      "concept": "works/islamic-world/muqaddimah",
+      "prompt": "What is asabiyya in Ibn Khaldun's theory?",
+      "answer": "Group solidarity, which drives the rise of dynasties and fades as they settle into comfort."
+    },
+    {
+      "id": "lib-islamic-world-muqaddimah-02",
+      "concept": "works/islamic-world/muqaddimah",
+      "prompt": "What did Ibn Khaldun observe about high tax rates?",
+      "answer": "They can discourage enterprise and so reduce total revenue."
+    },
+    {
+      "id": "lib-medieval-renaissance-augustine-confessions-01",
+      "concept": "works/medieval-renaissance/augustine-confessions",
+      "prompt": "What words prompted Augustine's conversion in the Confessions?",
+      "answer": "A child's voice chanting 'take up and read'."
+    },
+    {
+      "id": "lib-medieval-renaissance-augustine-confessions-02",
+      "concept": "works/medieval-renaissance/augustine-confessions",
+      "prompt": "Why is the Confessions often called the first Western autobiography?",
+      "answer": "It examines the author's inner life, desires and divided will in depth."
+    },
+    {
+      "id": "lib-medieval-renaissance-aquinas-summa-01",
+      "concept": "works/medieval-renaissance/aquinas-summa",
+      "prompt": "Whose philosophy did Aquinas combine with Christian theology?",
+      "answer": "Aristotle's."
+    },
+    {
+      "id": "lib-medieval-renaissance-aquinas-summa-02",
+      "concept": "works/medieval-renaissance/aquinas-summa",
+      "prompt": "What is the structure of each article in the Summa?",
+      "answer": "A question, objections, an authority, Aquinas's answer, and replies to each objection."
+    },
+    {
+      "id": "lib-medieval-renaissance-dante-divine-comedy-01",
+      "concept": "works/medieval-renaissance/dante-divine-comedy",
+      "prompt": "Who guides Dante through Hell and Purgatory?",
+      "answer": "The Roman poet Virgil."
+    },
+    {
+      "id": "lib-medieval-renaissance-dante-divine-comedy-02",
+      "concept": "works/medieval-renaissance/dante-divine-comedy",
+      "prompt": "Why does the Divine Comedy matter for the Italian language?",
+      "answer": "Written in the Tuscan vernacular, it helped establish Italian as a literary language."
+    },
+    {
+      "id": "lib-medieval-renaissance-magna-carta-01",
+      "concept": "works/medieval-renaissance/magna-carta",
+      "prompt": "What does Magna Carta's most famous clause guarantee?",
+      "answer": "No free man may be imprisoned or punished except by lawful judgement of his peers or the law of the land."
+    },
+    {
+      "id": "lib-medieval-renaissance-magna-carta-02",
+      "concept": "works/medieval-renaissance/magna-carta",
+      "prompt": "What happened to Magna Carta within weeks of 1215?",
+      "answer": "The pope annulled it, though it was reissued in later years."
+    },
+    {
+      "id": "lib-medieval-renaissance-machiavelli-prince-01",
+      "concept": "works/medieval-renaissance/machiavelli-prince",
+      "prompt": "What does Machiavelli advise if a prince cannot be both loved and feared?",
+      "answer": "To prefer being feared, but never hated."
+    },
+    {
+      "id": "lib-medieval-renaissance-machiavelli-prince-02",
+      "concept": "works/medieval-renaissance/machiavelli-prince",
+      "prompt": "What are virtù and fortuna in The Prince?",
+      "answer": "Virtù is the ruler's energetic skill; fortuna is chance, which virtù must master."
+    },
+    {
+      "id": "lib-medieval-renaissance-more-utopia-01",
+      "concept": "works/medieval-renaissance/more-utopia",
+      "prompt": "What pun does the name Utopia contain?",
+      "answer": "Greek for both 'no place' and 'good place'."
+    },
+    {
+      "id": "lib-medieval-renaissance-more-utopia-02",
+      "concept": "works/medieval-renaissance/more-utopia",
+      "prompt": "What English problem does Utopia's first part criticise?",
+      "answer": "Enclosures for sheep pushing poor farmers into theft, then hanging them."
+    },
+    {
+      "id": "lib-medieval-renaissance-montaigne-essays-01",
+      "concept": "works/medieval-renaissance/montaigne-essays",
+      "prompt": "What does the word essai mean?",
+      "answer": "An attempt or trial, of one's judgement on a subject."
+    },
+    {
+      "id": "lib-medieval-renaissance-montaigne-essays-02",
+      "concept": "works/medieval-renaissance/montaigne-essays",
+      "prompt": "What was Montaigne's motto?",
+      "answer": "What do I know?"
+    },
+    {
+      "id": "lib-medieval-renaissance-shakespeare-01",
+      "concept": "works/medieval-renaissance/shakespeare",
+      "prompt": "Which four plays are usually counted as Shakespeare's great tragedies?",
+      "answer": "Hamlet, Othello, King Lear and Macbeth."
+    },
+    {
+      "id": "lib-medieval-renaissance-shakespeare-02",
+      "concept": "works/medieval-renaissance/shakespeare",
+      "prompt": "Why does the First Folio of 1623 matter?",
+      "answer": "Eighteen of Shakespeare's plays survive only because it collected them."
+    },
+    {
+      "id": "lib-medieval-renaissance-don-quixote-01",
+      "concept": "works/medieval-renaissance/don-quixote",
+      "prompt": "Why does Don Quixote attack windmills?",
+      "answer": "He mistakes them for giants, seeing the world through tales of chivalry."
+    },
+    {
+      "id": "lib-medieval-renaissance-don-quixote-02",
+      "concept": "works/medieval-renaissance/don-quixote",
+      "prompt": "What is unusual about Don Quixote Part Two?",
+      "answer": "Its characters have read Part One and treat Quixote accordingly."
+    },
+    {
+      "id": "lib-medieval-renaissance-copernicus-01",
+      "concept": "works/medieval-renaissance/copernicus",
+      "prompt": "How did Copernicus explain the planets' backward loops?",
+      "answer": "As an effect of Earth's own orbital motion overtaking or being overtaken by other planets."
+    },
+    {
+      "id": "lib-medieval-renaissance-copernicus-02",
+      "concept": "works/medieval-renaissance/copernicus",
+      "prompt": "Why were Copernicus's predictions not much better than Ptolemy's?",
+      "answer": "He still used perfect circles with epicycles."
+    },
+    {
+      "id": "lib-medieval-renaissance-vesalius-fabrica-01",
+      "concept": "works/medieval-renaissance/vesalius-fabrica",
+      "prompt": "How did Vesalius's teaching differ from his predecessors'?",
+      "answer": "He dissected human bodies himself rather than reading Galen while an assistant cut."
+    },
+    {
+      "id": "lib-medieval-renaissance-vesalius-fabrica-02",
+      "concept": "works/medieval-renaissance/vesalius-fabrica",
+      "prompt": "Why were many of Galen's anatomical claims wrong?",
+      "answer": "Galen had mostly dissected animals, not humans."
+    },
+    {
+      "id": "lib-science-kepler-new-astronomy-01",
+      "concept": "works/science/kepler-new-astronomy",
+      "prompt": "What are Kepler's first two laws?",
+      "answer": "Planets move in ellipses with the Sun at one focus, and sweep out equal areas in equal times."
+    },
+    {
+      "id": "lib-science-kepler-new-astronomy-02",
+      "concept": "works/science/kepler-new-astronomy",
+      "prompt": "Whose observations did Kepler use?",
+      "answer": "Tycho Brahe's."
+    },
+    {
+      "id": "lib-science-galileo-dialogue-01",
+      "concept": "works/science/galileo-dialogue",
+      "prompt": "Why was Galileo tried by the Inquisition in 1633?",
+      "answer": "For defending the Copernican, Sun-centred system in his Dialogue."
+    },
+    {
+      "id": "lib-science-galileo-dialogue-02",
+      "concept": "works/science/galileo-dialogue",
+      "prompt": "What did Galileo see through his telescope that challenged the Earth-centred view?",
+      "answer": "Moons orbiting Jupiter and the phases of Venus."
+    },
+    {
+      "id": "lib-science-bacon-novum-organum-01",
+      "concept": "works/science/bacon-novum-organum",
+      "prompt": "Name Bacon's four idols of the mind.",
+      "answer": "The tribe, the cave, the marketplace and the theatre."
+    },
+    {
+      "id": "lib-science-bacon-novum-organum-02",
+      "concept": "works/science/bacon-novum-organum",
+      "prompt": "Which scientific body took Bacon as its inspiration?",
+      "answer": "The Royal Society, founded in 1660."
+    },
+    {
+      "id": "lib-science-harvey-circulation-01",
+      "concept": "works/science/harvey-circulation",
+      "prompt": "What calculation did Harvey use to show that blood circulates?",
+      "answer": "The heart pumps more blood in about half an hour than the body contains, so blood cannot be made anew."
+    },
+    {
+      "id": "lib-science-harvey-circulation-02",
+      "concept": "works/science/harvey-circulation",
+      "prompt": "What had Galen taught about blood?",
+      "answer": "That it was made continuously in the liver and consumed by the body."
+    },
+    {
+      "id": "lib-science-descartes-discourse-01",
+      "concept": "works/science/descartes-discourse",
+      "prompt": "What certainty did Descartes reach by systematic doubt?",
+      "answer": "I think, therefore I am: the act of doubting proves the doubter exists."
+    },
+    {
+      "id": "lib-science-descartes-discourse-02",
+      "concept": "works/science/descartes-discourse",
+      "prompt": "Which mathematical idea appeared in an essay attached to the Discourse?",
+      "answer": "Coordinate geometry, joining algebra and geometry."
+    },
+    {
+      "id": "lib-science-hooke-micrographia-01",
+      "concept": "works/science/hooke-micrographia",
+      "prompt": "What did Hooke name 'cells' in Micrographia?",
+      "answer": "The tiny compartments he saw in a thin slice of cork."
+    },
+    {
+      "id": "lib-science-hooke-micrographia-02",
+      "concept": "works/science/hooke-micrographia",
+      "prompt": "What instrument does Micrographia celebrate?",
+      "answer": "The microscope."
+    },
+    {
+      "id": "lib-science-newton-principia-01",
+      "concept": "works/science/newton-principia",
+      "prompt": "Who paid for printing the Principia?",
+      "answer": "Edmond Halley."
+    },
+    {
+      "id": "lib-science-newton-principia-02",
+      "concept": "works/science/newton-principia",
+      "prompt": "What did Newton derive from his law of gravitation in the Principia?",
+      "answer": "Kepler's laws, the tides, comets' paths and the Earth's flattening."
+    },
+    {
+      "id": "lib-science-lavoisier-chemistry-01",
+      "concept": "works/science/lavoisier-chemistry",
+      "prompt": "What did Lavoisier show about mass in chemical reactions?",
+      "answer": "It is conserved: products weigh the same as reactants."
+    },
+    {
+      "id": "lib-science-lavoisier-chemistry-02",
+      "concept": "works/science/lavoisier-chemistry",
+      "prompt": "What theory of burning did Lavoisier overturn?",
+      "answer": "The phlogiston theory; burning is combination with oxygen."
+    },
+    {
+      "id": "lib-science-darwin-origin-01",
+      "concept": "works/science/darwin-origin",
+      "prompt": "Who independently reached the theory of natural selection, prompting Darwin to publish?",
+      "answer": "Alfred Russel Wallace."
+    },
+    {
+      "id": "lib-science-darwin-origin-02",
+      "concept": "works/science/darwin-origin",
+      "prompt": "With what example did Darwin open the Origin?",
+      "answer": "Variation under domestication, such as pigeon breeding."
+    },
+    {
+      "id": "lib-science-mendel-peas-01",
+      "concept": "works/science/mendel-peas",
+      "prompt": "What ratio did Mendel find in the second generation of his pea crosses?",
+      "answer": "About three dominant to one recessive."
+    },
+    {
+      "id": "lib-science-mendel-peas-02",
+      "concept": "works/science/mendel-peas",
+      "prompt": "When was Mendel's work rediscovered?",
+      "answer": "In 1900, thirty-four years after publication."
+    },
+    {
+      "id": "lib-science-maxwell-field-01",
+      "concept": "works/science/maxwell-field",
+      "prompt": "What did Maxwell conclude light is?",
+      "answer": "An electromagnetic wave."
+    },
+    {
+      "id": "lib-science-maxwell-field-02",
+      "concept": "works/science/maxwell-field",
+      "prompt": "Who confirmed Maxwell's prediction by producing radio waves in 1887?",
+      "answer": "Heinrich Hertz."
+    },
+    {
+      "id": "lib-science-curie-radioactivity-01",
+      "concept": "works/science/curie-radioactivity",
+      "prompt": "Which two elements did the Curies discover in 1898?",
+      "answer": "Polonium and radium."
+    },
+    {
+      "id": "lib-science-curie-radioactivity-02",
+      "concept": "works/science/curie-radioactivity",
+      "prompt": "What was Marie Curie's distinction among Nobel laureates?",
+      "answer": "She was the first person to win two Nobel Prizes, in physics and chemistry."
+    },
+    {
+      "id": "lib-science-einstein-1905-01",
+      "concept": "works/science/einstein-1905",
+      "prompt": "For which 1905 work did Einstein receive the Nobel Prize?",
+      "answer": "His explanation of the photoelectric effect using light quanta."
+    },
+    {
+      "id": "lib-science-einstein-1905-02",
+      "concept": "works/science/einstein-1905",
+      "prompt": "What did Einstein's Brownian motion paper help establish?",
+      "answer": "That atoms and molecules are real."
+    },
+    {
+      "id": "lib-science-turing-1936-01",
+      "concept": "works/science/turing-1936",
+      "prompt": "What is a universal Turing machine?",
+      "answer": "A machine that can simulate any other machine when given its rules as input."
+    },
+    {
+      "id": "lib-science-turing-1936-02",
+      "concept": "works/science/turing-1936",
+      "prompt": "What did Turing show about deciding whether a machine will halt?",
+      "answer": "No general mechanical procedure can decide it for all machines."
+    },
+    {
+      "id": "lib-science-shannon-1948-01",
+      "concept": "works/science/shannon-1948",
+      "prompt": "What did Shannon measure information as?",
+      "answer": "Reduction of uncertainty, measured in bits."
+    },
+    {
+      "id": "lib-science-shannon-1948-02",
+      "concept": "works/science/shannon-1948",
+      "prompt": "What does Shannon's noisy-channel theorem promise?",
+      "answer": "Below a channel's capacity, coding can make errors arbitrarily rare."
+    }
+  ],
+  "lineage": [
+    {
+      "from": "works/india/rigveda",
+      "to": "works/india/upanishads",
+      "why": "The Upanishads close the Vedic corpus, turning the Rigveda's ritual hymns inward to ask about the self."
+    },
+    {
+      "from": "works/india/upanishads",
+      "to": "works/india/bhagavad-gita",
+      "why": "The Gita draws on the Upanishads' teaching of the eternal self, and tradition calls it their essence."
+    },
+    {
+      "from": "works/india/bhagavad-gita",
+      "to": "mind/stoic/nishkama-karma",
+      "why": "Nishkama karma, action without attachment to its fruits, is the Gita's best-known teaching."
+    },
+    {
+      "from": "works/india/aryabhatiya",
+      "to": "works/india/brahmasphutasiddhanta",
+      "why": "Brahmagupta built on and argued with Aryabhata's astronomy, then went further with rules for zero."
+    },
+    {
+      "from": "works/india/natyashastra",
+      "to": "upsc/culture/classical-dances",
+      "why": "Every Indian classical dance traces its grammar of gesture and its theory of rasa to the Natyashastra."
+    },
+    {
+      "from": "works/east-asia/tao-te-ching",
+      "to": "works/east-asia/zhuangzi",
+      "why": "Zhuangzi carried the Tao Te Ching's way into stories, jokes and doubt, and the two became Taoism's founding pair."
+    },
+    {
+      "from": "works/india/panchatantra",
+      "to": "works/islamic-world/kalila-wa-dimna",
+      "why": "Ibn al-Muqaffa translated a Persian version of the Panchatantra, carrying its fables into Arabic and on to Europe."
+    },
+    {
+      "from": "works/india/panchatantra",
+      "to": "works/islamic-world/thousand-and-one-nights",
+      "why": "The Nights' tales nested inside a frame story follow a pattern older Indian collections carried west through Persia."
+    },
+    {
+      "from": "works/india/brahmasphutasiddhanta",
+      "to": "works/islamic-world/al-khwarizmi",
+      "why": "Brahmagupta's astronomy, translated in Baghdad, brought the Indian numerals and methods al-Khwarizmi then explained."
+    },
+    {
+      "from": "works/greece-rome/ptolemy-almagest",
+      "to": "works/islamic-world/ibn-al-haytham",
+      "why": "Ibn al-Haytham's Doubts Concerning Ptolemy tested the Almagest and the ancient optics against observation."
+    },
+    {
+      "from": "works/greece-rome/aristotle-ethics",
+      "to": "works/medieval-renaissance/aquinas-summa",
+      "why": "Aquinas built his ethics on Aristotle's, newly available in Latin, calling him simply 'the Philosopher'."
+    },
+    {
+      "from": "works/greece-rome/virgil-aeneid",
+      "to": "works/medieval-renaissance/dante-divine-comedy",
+      "why": "Dante chose Virgil as his guide through Hell and Purgatory, calling him his master and his author."
+    },
+    {
+      "from": "works/greece-rome/plato-republic",
+      "to": "works/medieval-renaissance/more-utopia",
+      "why": "More's imagined island answers Plato's ideal city and borrows its common property."
+    },
+    {
+      "from": "works/greece-rome/lucretius",
+      "to": "works/medieval-renaissance/montaigne-essays",
+      "why": "Montaigne quoted Lucretius again and again, and his own annotated copy of the poem survives."
+    },
+    {
+      "from": "works/greece-rome/plutarch-lives",
+      "to": "works/medieval-renaissance/shakespeare",
+      "why": "Shakespeare took Julius Caesar and Antony and Cleopatra from North's translation of Plutarch's Lives."
+    },
+    {
+      "from": "works/greece-rome/ptolemy-almagest",
+      "to": "works/medieval-renaissance/copernicus",
+      "why": "Copernicus modelled De revolutionibus on the Almagest's plan, to overturn its centre."
+    },
+    {
+      "from": "works/medieval-renaissance/copernicus",
+      "to": "works/science/kepler-new-astronomy",
+      "why": "Kepler was a Copernican from his student days and set out to find the true shape of the Sun-centred orbits."
+    },
+    {
+      "from": "works/medieval-renaissance/copernicus",
+      "to": "works/science/galileo-dialogue",
+      "why": "Galileo's Dialogue defended Copernicus's Sun-centred system, and was condemned for it."
+    },
+    {
+      "from": "works/science/kepler-new-astronomy",
+      "to": "works/science/newton-principia",
+      "why": "Newton showed that Kepler's ellipses and equal areas follow from an inverse-square gravity."
+    },
+    {
+      "from": "works/science/galileo-dialogue",
+      "to": "works/science/newton-principia",
+      "why": "Newton's first law generalises Galileo's finding that motion continues unless something acts to change it."
+    },
+    {
+      "from": "works/ancient/euclid-elements",
+      "to": "works/science/newton-principia",
+      "why": "Newton set out the Principia as Euclid did: definitions and axioms first, then propositions proved."
+    },
+    {
+      "from": "works/ancient/euclid-elements",
+      "to": "math/shape/non-euclidean",
+      "why": "Two thousand years of trying to prove Euclid's fifth postulate ended in geometries where it fails."
+    },
+    {
+      "from": "works/science/bacon-novum-organum",
+      "to": "works/science/darwin-origin",
+      "why": "Darwin said he worked on true Baconian principles, collecting facts on a wholesale scale before theorising."
+    },
+    {
+      "from": "works/science/mendel-peas",
+      "to": "bio/molecular/double-helix",
+      "why": "The double helix gave Mendel's discrete factors of inheritance a physical form that copies itself."
+    },
+    {
+      "from": "works/science/maxwell-field",
+      "to": "works/science/einstein-1905",
+      "why": "Special relativity began from taking seriously the constant speed of light that Maxwell's equations predict."
+    },
+    {
+      "from": "works/science/einstein-1905",
+      "to": "math/landmarks/general-relativity",
+      "why": "Ten years after special relativity, Einstein extended it to gravity and acceleration."
+    },
+    {
+      "from": "works/science/shannon-1948",
+      "to": "tech/info/entropy",
+      "why": "Every measure of information entropy in bits descends from Shannon's 1948 paper."
+    },
+    {
+      "from": "works/islamic-world/ibn-sina-canon",
+      "to": "works/medieval-renaissance/vesalius-fabrica",
+      "why": "Vesalius trained on a medicine still taught from Ibn Sina and Galen, and his dissections corrected that tradition."
+    }
+  ],
+  "exams": [
+    {
+      "id": "library",
+      "name": "The Library",
+      "blurb": "The great works of every civilisation, and what each led to",
+      "group": "Polymath",
+      "concepts": [
+        {
+          "concept": "works/ancient/gilgamesh",
+          "weight": "common"
+        },
+        {
+          "concept": "works/ancient/hammurabi",
+          "weight": "common"
+        },
+        {
+          "concept": "works/ancient/homer",
+          "weight": "core"
+        },
+        {
+          "concept": "works/ancient/hebrew-bible",
+          "weight": "common"
+        },
+        {
+          "concept": "works/ancient/herodotus",
+          "weight": "common"
+        },
+        {
+          "concept": "works/ancient/thucydides",
+          "weight": "common"
+        },
+        {
+          "concept": "works/ancient/euclid-elements",
+          "weight": "core"
+        },
+        {
+          "concept": "works/ancient/new-testament",
+          "weight": "common"
+        },
+        {
+          "concept": "works/greece-rome/plato-republic",
+          "weight": "core"
+        },
+        {
+          "concept": "works/greece-rome/aristotle-ethics",
+          "weight": "core"
+        },
+        {
+          "concept": "works/greece-rome/aristotle-politics",
+          "weight": "common"
+        },
+        {
+          "concept": "works/greece-rome/sophocles",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/greece-rome/lucretius",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/greece-rome/virgil-aeneid",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/greece-rome/epictetus",
+          "weight": "common"
+        },
+        {
+          "concept": "works/greece-rome/marcus-aurelius",
+          "weight": "core"
+        },
+        {
+          "concept": "works/greece-rome/plutarch-lives",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/greece-rome/ptolemy-almagest",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/rigveda",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/upanishads",
+          "weight": "common"
+        },
+        {
+          "concept": "works/india/ramayana",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/mahabharata",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/bhagavad-gita",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/arthashastra",
+          "weight": "core"
+        },
+        {
+          "concept": "works/india/yoga-sutras",
+          "weight": "common"
+        },
+        {
+          "concept": "works/india/tirukkural",
+          "weight": "common"
+        },
+        {
+          "concept": "works/india/panchatantra",
+          "weight": "common"
+        },
+        {
+          "concept": "works/india/charaka-sushruta",
+          "weight": "common"
+        },
+        {
+          "concept": "works/india/aryabhatiya",
+          "weight": "common"
+        },
+        {
+          "concept": "works/india/brahmasphutasiddhanta",
+          "weight": "common"
+        },
+        {
+          "concept": "works/india/ashtadhyayi",
+          "weight": "common"
+        },
+        {
+          "concept": "works/india/natyashastra",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/kalidasa",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/india/dhammapada",
+          "weight": "common"
+        },
+        {
+          "concept": "works/east-asia/analects",
+          "weight": "core"
+        },
+        {
+          "concept": "works/east-asia/tao-te-ching",
+          "weight": "core"
+        },
+        {
+          "concept": "works/east-asia/art-of-war",
+          "weight": "core"
+        },
+        {
+          "concept": "works/east-asia/zhuangzi",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/east-asia/sima-qian",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/east-asia/nine-chapters",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/east-asia/tale-of-genji",
+          "weight": "common"
+        },
+        {
+          "concept": "works/east-asia/journey-to-the-west",
+          "weight": "common"
+        },
+        {
+          "concept": "works/east-asia/dream-of-red-chamber",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/east-asia/five-rings",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/east-asia/basho",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/east-asia/hunminjeongeum",
+          "weight": "common"
+        },
+        {
+          "concept": "works/islamic-world/quran",
+          "weight": "common"
+        },
+        {
+          "concept": "works/islamic-world/kalila-wa-dimna",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/al-khwarizmi",
+          "weight": "core"
+        },
+        {
+          "concept": "works/islamic-world/thousand-and-one-nights",
+          "weight": "common"
+        },
+        {
+          "concept": "works/islamic-world/shahnameh",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/ibn-al-haytham",
+          "weight": "common"
+        },
+        {
+          "concept": "works/islamic-world/ibn-sina-canon",
+          "weight": "common"
+        },
+        {
+          "concept": "works/islamic-world/al-biruni-india",
+          "weight": "common"
+        },
+        {
+          "concept": "works/islamic-world/rumi-masnavi",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/ibn-battuta",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/islamic-world/muqaddimah",
+          "weight": "common"
+        },
+        {
+          "concept": "works/medieval-renaissance/augustine-confessions",
+          "weight": "common"
+        },
+        {
+          "concept": "works/medieval-renaissance/aquinas-summa",
+          "weight": "common"
+        },
+        {
+          "concept": "works/medieval-renaissance/dante-divine-comedy",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/magna-carta",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/machiavelli-prince",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/more-utopia",
+          "weight": "common"
+        },
+        {
+          "concept": "works/medieval-renaissance/montaigne-essays",
+          "weight": "common"
+        },
+        {
+          "concept": "works/medieval-renaissance/shakespeare",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/don-quixote",
+          "weight": "common"
+        },
+        {
+          "concept": "works/medieval-renaissance/copernicus",
+          "weight": "core"
+        },
+        {
+          "concept": "works/medieval-renaissance/vesalius-fabrica",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/kepler-new-astronomy",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science/galileo-dialogue",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/bacon-novum-organum",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science/harvey-circulation",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/descartes-discourse",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science/hooke-micrographia",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science/newton-principia",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/lavoisier-chemistry",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science/darwin-origin",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/mendel-peas",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science/maxwell-field",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science/curie-radioactivity",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science/einstein-1905",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/turing-1936",
+          "weight": "core"
+        },
+        {
+          "concept": "works/science/shannon-1948",
+          "weight": "core"
+        },
+        {
+          "concept": "mind/stoic/dichotomy-of-control",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/stoic/nishkama-karma",
+          "weight": "occasional"
+        },
+        {
+          "concept": "mind/stoic/virtue",
+          "weight": "occasional"
+        }
+      ]
+    }
+  ]
+}
