@@ -1553,6 +1553,109 @@ pub unsafe extern "C" fn brain_note_titled_op(
     })
 }
 
+/// The notes on one shelf, each with a glimpse, and the shelf's labels
+/// (ADR-0110).
+///
+/// One answer for Today's band and for the grid: `archived` picks the shelf,
+/// `label` narrows it to one `#tag` (empty or null for all), `limit` is how
+/// many notes (zero for all) and `lines` how much of each note's glimpse.
+///
+/// # Safety
+/// `handle` must be live; `label` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_shelf(
+    handle: *mut Brain,
+    archived: bool,
+    label: *const c_char,
+    limit: u32,
+    lines: u32,
+) -> *mut c_char {
+    let label = borrow(label).map(str::to_owned).unwrap_or_default();
+    answering(handle, "note_shelf", move |brain| {
+        brain_wire::note_shelf(&brain.session, archived, &label, limit, lines)
+    })
+}
+
+/// Builds a `NotePinned` op: a note kept at the top, or let go of (ADR-0110).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_pinned_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    pinned: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    answering(handle, "note_pinned_op", move |_| {
+        brain_wire::note_pinned_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            pinned,
+        )
+    })
+}
+
+/// Builds a `NoteArchived` op: a note put away, or brought back (ADR-0110).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_archived_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    archived: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    answering(handle, "note_archived_op", move |_| {
+        brain_wire::note_archived_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            archived,
+        )
+    })
+}
+
+/// Ticks or unticks one box in a note, as the ops that do it (ADR-0110).
+///
+/// The box's own block, rewritten in the one character inside the box, so the
+/// block keeps its id (I-7). A JSON array of ops to append, empty when the box
+/// was already in that state; an error for a block that is not a box.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_check_ops(
+    handle: *mut Brain,
+    op_id_prefix: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    block_id: *const c_char,
+    done: bool,
+) -> *mut c_char {
+    let op_id_prefix = borrow(op_id_prefix).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    answering(handle, "note_check_ops", move |brain| {
+        brain_wire::note_check_ops(
+            &brain.session,
+            &op_id_prefix.ok_or("op_id_prefix was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+            done,
+        )
+    })
+}
+
 /// Builds a `BlockUpserted` op - a block written or rewritten.
 ///
 /// `parent` may be null for a block at the top level.
@@ -3147,6 +3250,18 @@ mod tests {
             assert!(brain_map_edges(std::ptr::null_mut()).is_null());
             assert!(brain_notes(std::ptr::null_mut()).is_null());
             assert!(brain_wanted_notes(std::ptr::null_mut()).is_null());
+            assert!(
+                brain_note_shelf(std::ptr::null_mut(), false, std::ptr::null(), 4, 3).is_null()
+            );
+            assert!(brain_note_check_ops(
+                std::ptr::null_mut(),
+                c("op").as_ptr(),
+                0.0,
+                c("n").as_ptr(),
+                c("b").as_ptr(),
+                true,
+            )
+            .is_null());
             assert!(brain_diagnose(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_due_cards(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_check_in(std::ptr::null_mut(), 0.0, 30, 0).is_null());
@@ -3543,6 +3658,69 @@ mod tests {
                     c("op-b").as_ptr(),
                     now,
                     c("waiting,next").as_ptr(),
+                )),
+            );
+
+            // ADR-0110. A note pinned on the phone that leads the grid there
+            // and not in the browser, or a box that ticks into different text
+            // through the two boundaries, is two second brains rather than one.
+            let note_ops = [
+                brain_wire::note_created_op("op-nn", now, "note-k").expect("n"),
+                brain_wire::block_upserted_op(
+                    "op-nb",
+                    now,
+                    "note-k",
+                    "box-1",
+                    None,
+                    0,
+                    "- [ ] pack #trip",
+                )
+                .expect("b"),
+            ];
+            for op in &note_ops {
+                wasm.append(op).expect("appends");
+                take(brain_append(ffi, c(op).as_ptr())).expect("appends");
+            }
+            same(
+                "a pin",
+                brain_wasm::note_pinned_op("op-np", now, "note-k", true).expect("p"),
+                take(brain_note_pinned_op(
+                    ffi,
+                    c("op-np").as_ptr(),
+                    now,
+                    c("note-k").as_ptr(),
+                    true,
+                )),
+            );
+            same(
+                "an archive",
+                brain_wasm::note_archived_op("op-na", now, "note-k", false).expect("a"),
+                take(brain_note_archived_op(
+                    ffi,
+                    c("op-na").as_ptr(),
+                    now,
+                    c("note-k").as_ptr(),
+                    false,
+                )),
+            );
+            let pin = brain_wasm::note_pinned_op("op-np", now, "note-k", true).expect("p");
+            wasm.append(&pin).expect("appends");
+            take(brain_append(ffi, c(&pin).as_ptr())).expect("appends");
+            same(
+                "the notes' shelf, so Today and the grid lead with the same note",
+                wasm.note_shelf(false, "trip", 4, 3).expect("shelf"),
+                take(brain_note_shelf(ffi, false, c("trip").as_ptr(), 4, 3)),
+            );
+            same(
+                "a tick, so a box ticks into the same line through either door",
+                wasm.note_check_ops("op-nx", now, "note-k", "box-1", true).expect("x"),
+                take(brain_note_check_ops(
+                    ffi,
+                    c("op-nx").as_ptr(),
+                    now,
+                    c("note-k").as_ptr(),
+                    c("box-1").as_ptr(),
+                    true,
                 )),
             );
 

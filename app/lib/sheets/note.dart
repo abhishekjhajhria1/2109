@@ -37,6 +37,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
+import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -242,6 +243,74 @@ class _NoteSheetState extends State<NoteSheet> {
     go();
   }
 
+  /// Ticks or unticks one box (ADR-0110).
+  ///
+  /// **Saved first, reloaded after**, and only then: whatever was typed is
+  /// written before the core rewrites the box's line, and the text the editor
+  /// holds is replaced with the core's own source only once the tick has
+  /// landed - so a tick can never lose a word, and the editor never shows a
+  /// box the log disagrees with.
+  void _tick(NoteBox box) {
+    _save();
+    final CoreHostState? host = _host;
+    if (host == null) return;
+    host.act(
+      (Brain brain) => brain.checkNote(
+        noteId: widget.noteId,
+        blockId: box.block,
+        done: !box.done,
+        at: DateTime.now(),
+      ),
+    );
+    _read();
+    final NotePage? page = _page;
+    if (page != null) {
+      _body.removeListener(_touched);
+      _savedBody = page.source;
+      _body.text = page.source;
+      _body.addListener(_touched);
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// Keeps it at the top of the shelf and of Today, or lets go of it.
+  void _pin(bool pinned) {
+    _save();
+    _host?.act(
+      (Brain brain) => brain.pinNote(widget.noteId, pinned, DateTime.now()),
+    );
+    _read();
+    if (mounted) setState(() {});
+  }
+
+  /// Puts it away at once, and offers it back from the toast. **Undo beats
+  /// confirm** (`mobile-ux`): nothing is lost by archiving, so nothing is asked.
+  void _archive() {
+    _save();
+    final CoreHostState? host = _host;
+    if (host == null) return;
+    final String note = widget.noteId;
+    host.act((Brain brain) => brain.archiveNote(note, true, DateTime.now()));
+    final ShellScope? shell = ShellScope.maybeOf(context);
+    shell?.dismissTop();
+    shell?.say?.call(
+      'Put away',
+      action: 'Undo',
+      onAction: () => host.act(
+        (Brain brain) => brain.archiveNote(note, false, DateTime.now()),
+      ),
+    );
+  }
+
+  /// Brings it back to the shelf, pinned again if it was.
+  void _restore() {
+    _host?.act(
+      (Brain brain) => brain.archiveNote(widget.noteId, false, DateTime.now()),
+    );
+    _read();
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
@@ -271,6 +340,22 @@ class _NoteSheetState extends State<NoteSheet> {
           _standing(page: page, dirty: dirty),
           style: Typo.caption.copyWith(color: p.inkFaint),
         ),
+        // **The note's boxes, to tick** (ADR-0110). The core found them and
+        // says which line each one is; a tap rewrites that line and nothing
+        // else, so a card made from it survives.
+        if (page != null && page.boxes.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 18),
+          Heading(
+            'To tick · ${page.boxes.where((NoteBox b) => b.done).length} of '
+            '${page.boxes.length} done',
+          ),
+          Ledger(
+            children: <Widget>[
+              for (final NoteBox box in page.boxes)
+                _BoxRow(box: box, onTap: () => _tick(box)),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         Ledger(
           children: <Widget>[
@@ -281,6 +366,46 @@ class _NoteSheetState extends State<NoteSheet> {
               onTap: _done,
               chevron: false,
             ),
+            // **Kept like Keep** (ADR-0110): first on Today and in the grid,
+            // a time to come back, and put away - each one tap, each undone
+            // the same way. Offered once there is something to keep.
+            if (page != null &&
+                (page.words > 0 || page.title != null)) ...<Widget>[
+              if (!page.archived)
+                AppRow(
+                  flat: true,
+                  title: page.pinned ? 'Unpin' : 'Pin to the top',
+                  subtitle: page.pinned
+                      ? 'Back in its place by when you wrote it'
+                      : 'First in your notes and on Today',
+                  onTap: () => _pin(!page.pinned),
+                  chevron: false,
+                ),
+              AppRow(
+                flat: true,
+                title: 'Remind me',
+                subtitle: 'Come back to it at a time you pick',
+                onTap: () => _follow(
+                  () => showComeBack(
+                    context,
+                    note: widget.noteId,
+                    line: _title.text.trim().isNotEmpty
+                        ? _title.text.trim()
+                        : page.name,
+                  ),
+                ),
+                chevron: false,
+              ),
+              AppRow(
+                flat: true,
+                title: page.archived ? 'Bring it back' : 'Archive',
+                subtitle: page.archived
+                    ? 'Back with your notes'
+                    : 'Off Today and your notes. Still searched, still asked',
+                onTap: page.archived ? _restore : _archive,
+                chevron: false,
+              ),
+            ],
             // What turns writing into practice (ADR-0090). Offered once there
             // is something written to practise.
             if (page != null && page.words > 0)
@@ -391,6 +516,64 @@ class _NoteSheetState extends State<NoteSheet> {
     if (dirty) return 'Not saved yet';
     if (page == null || page.words == 0) return 'Nothing written yet';
     return '${page.words} ${page.words == 1 ? "word" : "words"} · saved';
+  }
+}
+
+/// One box in the note, drawn as a box and tapped to tick (ADR-0110).
+///
+/// **Shape and words say ticked, never colour**: the box gains a tick and the
+/// words a line through them (I-35). A screen reader hears the state first.
+class _BoxRow extends StatelessWidget {
+  const _BoxRow({required this.box, required this.onTap});
+
+  final NoteBox box;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    return Semantics(
+      button: true,
+      checked: box.done,
+      label: box.text,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        builder: (BuildContext context, bool down, Duration follow) =>
+            AnimatedContainer(
+              duration: follow,
+              color: down ? p.surfaceHover : const Color(0x00000000),
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Padding(
+                    padding: EdgeInsets.only(right: 12, top: 1 * k),
+                    child: Glyph(
+                      box.done ? Glyphs.ticked : Glyphs.box,
+                      size: 20 * k,
+                      color: box.done ? p.inkFaint : p.ink,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      box.text,
+                      style: Typo.body.copyWith(
+                        color: box.done ? p.inkFaint : p.ink,
+                        decoration: box.done
+                            ? TextDecoration.lineThrough
+                            : null,
+                        decorationColor: p.inkFaint,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      ),
+    );
   }
 }
 

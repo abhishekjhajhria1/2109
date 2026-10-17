@@ -29,30 +29,64 @@ import 'fonts.dart';
 
 /// `brain_notes` for a reader with two notes, one linking to the other.
 const String _notes =
-    '[{"note":"note-1","title":"Bayes","opening":"Bayes","words":12,'
-    '"blocks":5,"links":[],"backlinks":["note-2"]},'
-    '{"note":"note-2","title":"Medical testing","opening":"Base rates matter '
-    'here more than the test does. See Bayes and Base rate.","words":14,'
-    '"blocks":1,"links":["Base rate","Bayes"],"backlinks":[]}]';
+    '[{"note":"note-1","title":"Bayes","opening":"Bayes","words":12,"bloc'
+    'ks":5,"links":[],"backlinks":["note-2"],"pinned":false,"archived":fa'
+    'lse},{"note":"note-2","title":"Medical testing","opening":"Base rate'
+    's matter here more than the test does. See Bayes and Base rate.","wo'
+    'rds":14,"blocks":1,"links":["Base rate","Bayes"],"backlinks":[],"pin'
+    'ned":false,"archived":false}]';
 
 /// `brain_note_page note-1` — a heading, a paragraph, two bullets and a tag.
 const String _page =
     '{"note":"note-1","title":"Bayes","source":"# Bayes\\n\\nConditional '
-    'probability, but backwards.\\n\\n- prior\\n- likelihood\\n\\nWorth '
-    'revisiting #stats","words":12,"blocks":['
-    '{"block":"b-1-0","parent":null,"order":0,"text":"# Bayes"},'
-    '{"block":"b-1-1","parent":"b-1-0","order":0,"text":"Conditional '
-    'probability, but backwards."},'
-    '{"block":"b-1-2","parent":"b-1-0","order":1,"text":"- prior"},'
-    '{"block":"b-1-3","parent":"b-1-0","order":2,"text":"- likelihood"},'
-    '{"block":"b-1-4","parent":"b-1-0","order":3,"text":"Worth revisiting '
-    '#stats"}],"links":[],"tags":["stats"],'
-    '"backlinks":[{"note":"note-2","title":"Medical testing",'
-    '"opening":"Base rates matter here more than the test does. See '
-    'Bayes…"}]}';
+    'probability, but backwards.\\n\\n- prior\\n- likelihood\\n\\nWorth r'
+    'evisiting #stats","words":12,"blocks":[{"block":"b-1-0","parent":nul'
+    'l,"order":0,"text":"# Bayes"},{"block":"b-1-1","parent":"b-1-0","ord'
+    'er":0,"text":"Conditional probability, but backwards."},{"block":"b-'
+    '1-2","parent":"b-1-0","order":1,"text":"- prior"},{"block":"b-1-3","'
+    'parent":"b-1-0","order":2,"text":"- likelihood"},{"block":"b-1-4","p'
+    'arent":"b-1-0","order":3,"text":"Worth revisiting #stats"}],"links":'
+    '[],"tags":["stats"],"pinned":false,"archived":false,"boxes":[],"back'
+    'links":[{"note":"note-2","title":"Medical testing","opening":"Base r'
+    'ates matter here more than the test does. See Bayes…"}]}';
 
 /// `brain_wanted_notes` — a name linked to and never written.
 const String _wanted = '["Base rate"]';
+
+/// `brain_note_shelf false "" 4 3` — Today's band for a reader with a pinned
+/// packing list and one ordinary note (ADR-0110). With two notes the grid's
+/// answer is the same shelf, so one fixture serves both.
+const String _onTheShelf =
+    '{"notes":[{"note":"note-3","title":"Packing","glimpse":[{"look":"box'
+    '","done":true,"text":"passport"},{"look":"box","done":false,"text":"'
+    'charger"},{"look":"box","done":false,"text":"adapter #trip"}],"more"'
+    ':false,"pinned":true,"labels":["trip"],"boxes":3,"boxes_done":1,"edi'
+    'ted_ms":1757000120000},{"note":"note-1","title":"Bayes","glimpse":[{'
+    '"look":"line","done":false,"text":"Conditional probability, but back'
+    'wards. #stats"}],"more":false,"pinned":false,"labels":["stats"],"box'
+    'es":0,"boxes_done":0,"edited_ms":1757000120000}],"total":2,"labels":'
+    '[{"label":"stats","notes":1},{"label":"trip","notes":1}],"archived":'
+    '0}';
+
+/// `brain_note_page note-3` — the packing list opened: its boxes, each with
+/// the block a tick rewrites.
+const String _packing =
+    '{"note":"note-3","title":"Packing","source":"- [x] passport\\n- [ ] '
+    'charger\\n- [ ] adapter #trip","words":8,"blocks":[{"block":"b-3-0",'
+    '"parent":null,"order":0,"text":"- [x] passport"},{"block":"b-3-1","p'
+    'arent":null,"order":1,"text":"- [ ] charger"},{"block":"b-3-2","pare'
+    'nt":null,"order":2,"text":"- [ ] adapter #trip"}],"links":[],"tags":'
+    '["trip"],"pinned":true,"archived":false,"boxes":[{"block":"b-3-0","d'
+    'one":true,"text":"passport"},{"block":"b-3-1","done":false,"text":"c'
+    'harger"},{"block":"b-3-2","done":false,"text":"adapter #trip"}],"bac'
+    'klinks":[]}';
+
+/// [_onTheShelf] with the packing list let go of, so both notes share one grid -
+/// the core's own answer with one flag changed, for the tests that measure the
+/// grid's columns.
+NoteShelf _unpinned() => NoteShelf.parse(
+  _onTheShelf.replaceFirst('"pinned":true', '"pinned":false'),
+);
 
 /// The markdown that produced [_page], character for character.
 const String _typed =
@@ -154,20 +188,180 @@ void main() {
     expect(parseWanted('[]'), isEmpty);
   });
 
-  testWidgets('the list shows what is written and what was only reached for', (
+  // ---- ADR-0110: kept like Keep ----
+
+  test('a note on the shelf carries what the core chose, boxes as boxes', () {
+    final NoteShelf shelf = NoteShelf.parse(_onTheShelf);
+    expect(shelf.total, 2);
+    expect(shelf.archived, 0);
+    final ShelfNote packing = shelf.notes.first;
+    // Pinned leads, because the core put it first - nothing here sorts.
+    expect(packing.title, 'Packing');
+    expect(packing.pinned, isTrue);
+    expect(packing.glimpse.first.look, GlimpseLook.box);
+    expect(packing.glimpse.first.done, isTrue);
+    expect(packing.glimpse.first.text, 'passport');
+    // A tag keeps its hash in a glimpse; the label is the same word.
+    expect(packing.glimpse.last.text, 'adapter #trip');
+    expect(packing.labels, <String>['trip']);
+    // Two counts, whole numbers from JSON, never a percentage.
+    expect((packing.boxesDone, packing.boxes), (1, 3));
+    expect(shelf.labels.map((NoteLabel l) => '${l.label} ${l.notes}'), <String>[
+      'stats 1',
+      'trip 1',
+    ]);
+  });
+
+  test('an opened note says which line each box is', () {
+    final NotePage page = NotePage.parse(_packing)!;
+    expect(page.pinned, isTrue);
+    expect(page.archived, isFalse);
+    expect(page.boxes.map((NoteBox b) => '${b.block} ${b.done}'), <String>[
+      'b-3-0 true',
+      'b-3-1 false',
+      'b-3-2 false',
+    ]);
+    // The block a box names is a real block of the note, so a tick rewrites
+    // the line the reader tapped.
+    expect(
+      page.blocks.map((NoteBlock b) => b.id),
+      contains(page.boxes[1].block),
+    );
+  });
+
+  test('a note before ADR-0110 reads as unpinned, kept and boxless', () {
+    // An older core sent none of the three; the surface reads their absence
+    // as the plain answer rather than throwing.
+    const String older =
+        '{"note":"n","title":"Old","source":"x","words":1,"blocks":[],'
+        '"links":[],"tags":[],"backlinks":[]}';
+    final NotePage page = NotePage.parse(older)!;
+    expect(page.pinned, isFalse);
+    expect(page.archived, isFalse);
+    expect(page.boxes, isEmpty);
+  });
+
+  testWidgets('the grid leads with what is pinned and says how much is done', (
     WidgetTester tester,
   ) async {
-    await _pump(tester, _NotesSheetUnder(view: _view()));
+    await _pump(
+      tester,
+      _NotesSheetUnder(
+        view: _view(),
+        shelf: (_, _) => NoteShelf.parse(_onTheShelf),
+      ),
+    );
 
+    // Section headings are drawn in capitals, as every heading in a sheet is.
+    expect(find.text('PINNED · 1'), findsOneWidget);
+    expect(find.text('OTHERS · 1'), findsOneWidget);
+    expect(find.text('PINNED'), findsOneWidget);
+    expect(find.text('Packing'), findsOneWidget);
     expect(find.text('Bayes'), findsOneWidget);
-    expect(find.text('Medical testing'), findsOneWidget);
-    // Counts, never a percentage — and what points *at* a note is counted too,
-    // because that is the thing a second brain is for.
-    expect(find.text('12 words · 1 in'), findsOneWidget);
+    // Counts, never a percentage.
+    expect(find.text('1 of 3 done'), findsOneWidget);
+    expect(find.textContaining('%'), findsNothing);
+    // Labels are words on chips, and one of them is everything.
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('#trip · 1'), findsOneWidget);
+    expect(find.text('#stats · 1'), findsOneWidget);
 
     // The unwritten name, as a writing prompt rather than as an error.
     expect(find.text('Base rate'), findsOneWidget);
     expect(find.text('Not written yet'), findsOneWidget);
+  });
+
+  testWidgets('a label is asked of the core, never filtered here', (
+    WidgetTester tester,
+  ) async {
+    final List<String> asked = <String>[];
+    await _pump(
+      tester,
+      _NotesSheetUnder(
+        view: _view(),
+        shelf: (bool archived, String label) {
+          asked.add('$archived $label');
+          return NoteShelf.parse(_onTheShelf);
+        },
+      ),
+    );
+    await tester.tap(find.text('#trip · 1'));
+    await tester.pump();
+    expect(asked.last, 'false trip');
+  });
+
+  testWidgets('the archive is offered only when something is put away', (
+    WidgetTester tester,
+  ) async {
+    final List<String> asked = <String>[];
+    NoteShelf shelf(bool archived, String label) {
+      asked.add('$archived $label');
+      return NoteShelf.parse(
+        _onTheShelf.replaceFirst('"archived":0}', '"archived":2}'),
+      );
+    }
+
+    await _pump(tester, _NotesSheetUnder(view: _view(), shelf: shelf));
+    expect(find.text('Archive'), findsOneWidget);
+    expect(find.text('2 put away'), findsOneWidget);
+
+    await tester.tap(find.text('Archive'));
+    await tester.pump();
+    expect(asked.last, 'true ');
+    expect(find.text('Back to your notes'), findsOneWidget);
+    // Nothing to write from the archive, and no names to reach for.
+    expect(find.text('Write a note'), findsNothing);
+  });
+
+  testWidgets('at 200% on the narrow phone the grid is one column and whole', (
+    WidgetTester tester,
+  ) async {
+    // A note half of 360pt at double size holds three letters to a line, so
+    // the grid measures the reader's words and becomes a list instead.
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(
+      tester,
+      _NotesSheetUnder(view: _view(), shelf: (_, _) => _unpinned()),
+      size: const Size(360, 800),
+    );
+    expect(tester.takeException(), isNull, reason: 'nothing overflows');
+    final Offset packing = tester.getTopLeft(find.text('Packing'));
+    final Offset bayes = tester.getTopLeft(find.text('Bayes'));
+    expect(packing.dx, bayes.dx, reason: 'one column: both start at one edge');
+    expect(
+      bayes.dy,
+      greaterThan(packing.dy),
+      reason: 'and one is below the other',
+    );
+  });
+
+  testWidgets('at ordinary size the grid is two columns', (
+    WidgetTester tester,
+  ) async {
+    await _pump(
+      tester,
+      _NotesSheetUnder(view: _view(), shelf: (_, _) => _unpinned()),
+      size: const Size(360, 800),
+    );
+    expect(tester.takeException(), isNull);
+    final Offset packing = tester.getTopLeft(find.text('Packing'));
+    final Offset bayes = tester.getTopLeft(find.text('Bayes'));
+    expect(bayes.dx, greaterThan(packing.dx + 100), reason: 'side by side');
+    expect(bayes.dy, packing.dy, reason: 'in one row');
+  });
+
+  testWidgets('with nothing put away there is no archive to go to', (
+    WidgetTester tester,
+  ) async {
+    await _pump(
+      tester,
+      _NotesSheetUnder(
+        view: _view(),
+        shelf: (_, _) => NoteShelf.parse(_onTheShelf),
+      ),
+    );
+    expect(find.text('Archive'), findsNothing);
   });
 
   testWidgets('a wanted name that is also a concept says so', (
@@ -221,15 +415,34 @@ void main() {
     expect(find.text('2 notes · 1 linked to, not written'), findsOneWidget);
   });
 
-  testWidgets('Today no longer carries the writing', (
+  testWidgets('Today carries notes once there are some, through one door', (
     WidgetTester tester,
   ) async {
-    // The instrument pass (ADR-0054) gave Today one object and moved writing to
-    // You. Asserted, because a block that quietly came back would put two
-    // doors to one place on the screen with the least room.
-    await _pump(tester, _TodayUnder(view: _view()));
-    expect(find.text('All notes'), findsNothing);
+    // ADR-0110 put writing back on Today (superseding ADR-0054 §6), and
+    // answered that ADR's reason: one door, not three. The notes and the row
+    // to the rest - never *Say it instead* or a second way to write.
+    await _pump(
+      tester,
+      _TodayUnder(view: _view(noteShelf: NoteShelf.parse(_onTheShelf))),
+    );
+    await tester.scrollUntilVisible(find.text('All notes'), 300);
+    expect(find.text('NOTES'), findsOneWidget);
+    expect(find.text('Packing'), findsOneWidget);
+    expect(find.text('All notes'), findsOneWidget);
+    expect(
+      find.text('2 notes · pinned, labelled and put away'),
+      findsOneWidget,
+    );
     expect(find.text('Say it instead'), findsNothing);
+  });
+
+  testWidgets('a reader who has written nothing sees no notes band', (
+    WidgetTester tester,
+  ) async {
+    // Absent beats empty: the capture key is how the first note is written.
+    await _pump(tester, _TodayUnder(view: _view()));
+    expect(find.text('NOTES'), findsNothing);
+    expect(find.text('All notes'), findsNothing);
   });
 }
 
@@ -238,6 +451,7 @@ void main() {
 CoreView _view({
   List<NoteRow>? notes,
   Map<String, String> titles = const <String, String>{},
+  NoteShelf noteShelf = NoteShelf.none,
 }) => CoreView(
   today: TodayView.parse(
     '{"headline":"Nothing due.","due_cards":0,"due_minutes":0,'
@@ -259,12 +473,17 @@ CoreView _view({
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
   notes: notes ?? NoteRow.parseAll(_notes),
+  noteShelf: noteShelf,
   wanted: parseWanted(_wanted),
 );
 
-Future<void> _pump(WidgetTester tester, Widget child) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  Size size = const Size(412, 915),
+}) async {
   tester.view
-    ..physicalSize = const Size(412, 915)
+    ..physicalSize = size
     ..devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -280,14 +499,15 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 
 /// The sheet's content, in a scroll view, the way [Sheet] presents it.
 class _NotesSheetUnder extends StatelessWidget {
-  const _NotesSheetUnder({required this.view});
+  const _NotesSheetUnder({required this.view, this.shelf});
 
   final CoreView view;
+  final NoteShelf Function(bool archived, String label)? shelf;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
-    child: NotesSheet(view: view),
+    child: NotesSheet(view: view, shelf: shelf),
   );
 }
 

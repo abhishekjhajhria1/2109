@@ -22,10 +22,18 @@
 ///   by that name should exist. Those names are the best writing prompts this
 ///   app can offer, because the reader wrote them.
 ///
-/// It is **not** a folder tree, a tag browser or a graph view. A folder tree is
-/// a filing decision made before you know what you are filing; the graph here
-/// is the Atlas, and it is about what somebody knows rather than about what
-/// they have typed.
+/// It is **not** a folder tree or a graph view. A folder tree is a filing
+/// decision made before you know what you are filing; the graph here is the
+/// Atlas, and it is about what somebody knows rather than about what they have
+/// typed.
+///
+/// ## Kept like Keep (ADR-0110)
+///
+/// Since 17 Oct 2026 it is a grid: pinned notes first, a row of labels to
+/// filter by - a label is a `#tag`, typed in the note, so filing still happens
+/// while writing and never before it - and the archive one row below. Keep's
+/// colours became those labels, because a colour here says how well somebody
+/// knows something.
 library;
 
 import 'package:flutter/widgets.dart';
@@ -41,6 +49,7 @@ import '../design/type.dart';
 import '../shell/sheet.dart';
 import 'concept.dart';
 import 'note.dart';
+import 'shelf_note.dart';
 import 'speak.dart';
 
 /// Opens the list of notes.
@@ -71,66 +80,173 @@ void writeNote(BuildContext context, {String? titled}) {
   if (id != null) showNote(context, id);
 }
 
-/// The list.
-class NotesSheet extends StatelessWidget {
-  const NotesSheet({super.key, required this.view});
+/// The grid (ADR-0110): your notes, pinned first, filtered by a label, and the
+/// archive one row below them.
+///
+/// **Every note's place and every count is the core's** (`note_shelf`), asked again
+/// whenever the reader picks a label or a shelf, so the grid and Today's band
+/// can never disagree about which note leads.
+class NotesSheet extends StatefulWidget {
+  const NotesSheet({super.key, required this.view, this.shelf});
 
   /// Everything the core currently says. Passed in rather than read from the
   /// scope, like every other sheet, so the camera can photograph this standing
   /// alone and a test can mount it without a live log.
   final CoreView view;
 
+  /// The shelf, for a test or the camera with no live core: given which shelf
+  /// and which label, the core's answer. Null in the app, which asks the core.
+  final NoteShelf Function(bool archived, String label)? shelf;
+
+  @override
+  State<NotesSheet> createState() => _NotesSheetState();
+}
+
+class _NotesSheetState extends State<NotesSheet> {
+  /// Whether this is the archive rather than the reader's own shelf.
+  bool _archived = false;
+
+  /// The label in force, or empty for every note.
+  String _label = '';
+
+  NoteShelf _ask() {
+    final NoteShelf Function(bool, String)? given = widget.shelf;
+    if (given != null) return given(_archived, _label);
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return NoteShelf.none;
+    return NoteShelf.parse(
+      brain.noteShelf(archived: _archived, label: _label, lines: 6),
+    );
+  }
+
+  void _choose(String label) => setState(() => _label = label);
+
+  void _shelve(bool archived) => setState(() {
+    _archived = archived;
+    _label = '';
+  });
+
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final List<NoteRow> notes = view.notes;
+    final CoreView view = widget.view;
+    final NoteShelf shelf = _ask();
+    final List<ShelfNote> pinned = <ShelfNote>[
+      for (final ShelfNote note in shelf.notes)
+        if (note.pinned && !_archived) note,
+    ];
+    final List<ShelfNote> rest = <ShelfNote>[
+      for (final ShelfNote note in shelf.notes)
+        if (!note.pinned || _archived) note,
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text('Notes', style: Typo.title(context).copyWith(color: p.ink)),
+        Text(
+          _archived ? 'Archive' : 'Notes',
+          style: Typo.title(context).copyWith(color: p.ink),
+        ),
         const SizedBox(height: 4),
         Text(
-          notes.isEmpty
+          _archived
+              ? 'Put away, never lost. Still searched and linked, and their '
+                    'cards are still asked.'
+              : shelf.notes.isEmpty && _label.isEmpty
               ? 'Write anything. Put a name in double brackets to link it to '
-                    'another note, and the link works both ways.'
-              : 'Links are typed as [[a name in double brackets]], and they '
-                    'work both ways.',
+                    'another note, and #tag it to give it a label.'
+              : 'Pin a note to keep it first, here and on Today. A #tag is a '
+                    'label.',
           style: Typo.body.copyWith(color: p.inkSoft),
         ),
         const SizedBox(height: 16),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              title: 'Write something',
-              subtitle: 'A blank page',
-              onTap: () => writeNote(context),
-            ),
-            AppRow(
-              flat: true,
-              title: 'Say it instead',
-              subtitle: 'Hold, talk, read it back',
-              onTap: () => showSpeak(context),
-            ),
-          ],
-        ),
-        if (notes.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 26),
-          Heading('Written · ${notes.length}'),
+        if (!_archived)
           Ledger(
             children: <Widget>[
-              for (final NoteRow note in notes)
-                AppRow(
-                  flat: true,
-                  title: note.name,
-                  subtitle: _about(note),
-                  onTap: () => showNote(context, note.id),
+              AppRow(
+                flat: true,
+                title: 'Write a note',
+                subtitle: 'A blank page',
+                onTap: () => writeNote(context),
+              ),
+              AppRow(
+                flat: true,
+                title: 'Say it instead',
+                subtitle: 'Hold, talk, read it back',
+                onTap: () => showSpeak(context),
+              ),
+            ],
+          ),
+        if (shelf.labels.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _Choice(
+                chosen: _label.isEmpty,
+                onTap: () => _choose(''),
+                child: LabelChip(
+                  label: '',
+                  words: 'All',
+                  chosen: _label.isEmpty,
+                ),
+              ),
+              for (final NoteLabel label in shelf.labels)
+                _Choice(
+                  chosen: _label == label.label,
+                  onTap: () => _choose(label.label),
+                  child: LabelChip(
+                    label: label.label,
+                    count: label.notes,
+                    chosen: _label == label.label,
+                  ),
                 ),
             ],
           ),
         ],
-        if (view.wanted.isNotEmpty) ...<Widget>[
+        if (pinned.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 22),
+          Heading('Pinned · ${pinned.length}'),
+          NoteGrid(notes: pinned),
+        ],
+        if (rest.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 22),
+          Heading(
+            pinned.isEmpty
+                ? (_archived
+                      ? 'Put away · ${rest.length}'
+                      : 'Written · ${rest.length}')
+                : 'Others · ${rest.length}',
+          ),
+          NoteGrid(notes: rest),
+        ],
+        if (!_archived && shelf.archived > 0) ...<Widget>[
+          const SizedBox(height: 22),
+          Ledger(
+            children: <Widget>[
+              AppRow(
+                flat: true,
+                title: 'Archive',
+                subtitle: '${shelf.archived} put away',
+                onTap: () => _shelve(true),
+              ),
+            ],
+          ),
+        ],
+        if (_archived) ...<Widget>[
+          const SizedBox(height: 22),
+          Ledger(
+            children: <Widget>[
+              AppRow(
+                flat: true,
+                title: 'Back to your notes',
+                onTap: () => _shelve(false),
+              ),
+            ],
+          ),
+        ],
+        if (!_archived && view.wanted.isNotEmpty) ...<Widget>[
           const SizedBox(height: 26),
           const Heading('Reached for, never written'),
           Text(
@@ -149,26 +265,35 @@ class NotesSheet extends StatelessWidget {
       ],
     );
   }
+}
 
-  /// How long it is and what it is joined to. **Counts, never a percentage.**
-  ///
-  /// A blank note says so rather than saying "0 words", which reads as a
-  /// failure to write rather than as a page waiting.
-  static String _about(NoteRow note) {
-    if (note.isBlank) return 'Empty';
-    final List<String> parts = <String>[
-      '${note.words} ${note.words == 1 ? "word" : "words"}',
-    ];
-    if (note.links.isNotEmpty) {
-      parts.add(
-        '${note.links.length} ${note.links.length == 1 ? "link" : "links"}',
-      );
-    }
-    if (note.backlinks.isNotEmpty) {
-      parts.add('${note.backlinks.length} in');
-    }
-    return parts.join(' · ');
-  }
+/// A chip that filters the shelf. **The whole chip is the target**, padded to
+/// 44pt tall however small the chip draws, and it says which filter is in force
+/// in words a screen reader hears.
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.chosen,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool chosen;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: chosen,
+    child: Pressable(
+      onTap: onTap,
+      builder: (BuildContext context, bool down, Duration follow) =>
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Align(widthFactor: 1, child: child),
+          ),
+    ),
+  );
 }
 
 /// A name somebody linked to and never wrote.

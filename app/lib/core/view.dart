@@ -227,6 +227,7 @@ class CoreView {
     this.territory = Territory.empty,
     this.diagnoses = const <Diagnosis>[],
     this.notes = const <NoteRow>[],
+    this.noteShelf = NoteShelf.none,
     this.wanted = const <String>[],
     this.usage = UsageView.none,
     this.catching = CatchingView.none,
@@ -381,6 +382,11 @@ class CoreView {
   /// Defaulted rather than required so a screen can be photographed without a
   /// log behind it. Empty is the honest day-one answer.
   final List<NoteRow> notes;
+
+  /// Today's notes, as the core chose them: pinned first, then the newest,
+  /// four of them, three lines each (ADR-0110). `total` says how many the grid
+  /// holds. Empty is a reader who has written nothing, and the band is absent.
+  final NoteShelf noteShelf;
 
   /// Titles that are linked to and have not been written.
   ///
@@ -1146,6 +1152,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       toDo: ToDoView.parse(brain.toDo(now)),
       diagnoses: Diagnosis.parseAll(brain.diagnose(now)),
       notes: NoteRow.parseAll(brain.notes()),
+      noteShelf: NoteShelf.parse(brain.noteShelf(limit: 4, lines: 3)),
       wanted: parseWanted(brain.wantedNotes()),
       usage: UsageView.parse(brain.usage()),
       catching: CatchingView.parse(brain.catching()),

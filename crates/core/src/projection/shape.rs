@@ -47,6 +47,10 @@ pub const DEFAULT_BANDS: &[Band] = &[
     Band::Day,
     Band::Asked,
     Band::Waiting,
+    // What the reader wrote, after what they saved (ADR-0110). Added on
+    // 17 Oct 2026, so every reader who never composed Today gains it and
+    // every reader who did keeps the Today they chose.
+    Band::Notes,
     Band::Next,
     Band::Curiosity,
 ];
@@ -282,10 +286,14 @@ pub fn needs(band: Band) -> Option<Feature> {
     match band {
         Band::Missing => Some(Feature::PrerequisiteDiagnosis),
         Band::Fading => Some(Feature::DecayView),
+        // A note is written from the first day, so its band has nothing to
+        // wait for. Whether there is a note to draw is the band's own
+        // business, answered by `note_shelf`: an empty shelf draws nothing.
         Band::Noticed
         | Band::Day
         | Band::Asked
         | Band::Waiting
+        | Band::Notes
         | Band::Next
         | Band::Curiosity => None,
     }
@@ -494,6 +502,28 @@ mod tests {
         let quiet = Ops::default().shape();
         assert_eq!(quiet.bands(), DEFAULT_BANDS);
         assert!(quiet.is_default());
+    }
+
+    #[test]
+    fn notes_are_on_the_default_today_after_what_was_saved() {
+        // ADR-0110: a reader who never composed Today gains the band, drawn
+        // straight after the inbox and arriving with nothing to earn.
+        let ops = Ops::default();
+        let drawn = ops.shape().drawable(&ops.readiness());
+        let at = |band: Band| drawn.iter().position(|b| *b == band);
+        assert_eq!(at(Band::Notes), at(Band::Waiting).map(|waiting| waiting + 1));
+        assert_eq!(needs(Band::Notes), None);
+    }
+
+    #[test]
+    fn a_today_the_reader_composed_does_not_gain_notes_but_is_offered_them() {
+        // A choice made stays made (ADR-0081): the band joins the composer's
+        // list, switched off, and the drawn screen is the one they chose.
+        let ops = Ops::default()
+            .push(0, OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Next] });
+        let shape = ops.shape();
+        assert_eq!(shape.drawable(&ops.readiness()), vec![Band::Waiting, Band::Next]);
+        assert!(shape.composable(&ops.readiness()).contains(&(Band::Notes, false)));
     }
 
     #[test]

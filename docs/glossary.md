@@ -38,6 +38,43 @@ item, a heading. Has a **stable ID** that survives edits to surrounding blocks.
 Blocks are what Cards and Highlights anchor to. **Not** a synonym for "paragraph"
 in the display sense.
 
+**Pinned** *(a note, ADR-0110)*
+A note the reader keeps first: at the top of the notes grid and of Today's
+Notes band. `NotePinned { pinned }`, and the last one for a note is its state.
+**Pinning never makes a note newer** - `edited` is when a word changed, and
+arranging the shelf is not writing.
+
+**Archived** *(a note, ADR-0110)*, and **the archive**
+A note the reader put away: off Today and the grid's own shelf, on the archive
+instead. **About the shelf and nothing else** - it is still searched, linked
+and backlinked, and its cards are still asked and its concepts still lit
+(I-81). Not deleted: nothing in this log is, and the archive is the only
+delete a note has. Brought back, it is pinned again if it was.
+
+**Shelf** *(ADR-0110)*
+Which notes the grid draws: the reader's own, pinned first and then newest
+work, or the archive - optionally narrowed to one Label. A query
+(`note_shelf`), never stored. Today's band is the first four of the reader's
+own shelf.
+
+**Glimpse** *(ADR-0110)*
+The first few lines of a note as the shelf draws them: a heading, a Box, or
+plain words cut on a word. The core chooses them. **A note on a shelf is never
+called a Card** - a Card is asked in review, and the two words colliding once
+already produced two `CardDto`s in one file.
+
+**Label** *(ADR-0110)*
+A `#tag`, seen as a filter on the shelf. Case-folded, so `#Exam` and `#exam`
+are one label. **Not a colour and not a folder**: typed in the note, so filing
+happens while writing and never before it; and a colour here means a
+Temperature.
+
+**Box** *(ADR-0110)*
+A `- [ ]` line in a note, drawn as a box. **Ticked by rewriting that one line**
+- the same block, the one character inside the brackets - so a card or a
+highlight anchored to it survives (I-7). Not a Task: a box is ticked inside a
+note; a task is something to do, on the list.
+
 ## Knowledge
 
 **Concept**

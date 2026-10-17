@@ -476,6 +476,7 @@ class CompositionView {
       'day',
       'asked',
       'waiting',
+      'notes',
       'next',
       'curiosity',
     ],
@@ -1977,6 +1978,154 @@ class NoteRef {
   String get name => title ?? opening ?? id;
 }
 
+/// One box in an opened note (ADR-0110).
+class NoteBox {
+  const NoteBox({required this.block, required this.done, required this.text});
+
+  /// The block a tick rewrites, in the one character inside the box.
+  final String block;
+
+  /// Whether it is ticked.
+  final bool done;
+
+  /// Its words, plain.
+  final String text;
+}
+
+/// How a line of a glimpse looks: the core's three words for it.
+enum GlimpseLook { heading, box, line }
+
+/// One line of a note as its glimpse shows it (ADR-0110).
+class Glimpse {
+  const Glimpse({required this.look, required this.done, required this.text});
+
+  final GlimpseLook look;
+
+  /// Whether a box is ticked. False for anything that is not a box.
+  final bool done;
+
+  /// Its plain words, already cut on a word by the core.
+  final String text;
+}
+
+/// One note on a shelf, on Today or in the grid (ADR-0110). **Not a card**:
+/// a card is asked in review (`docs/glossary.md`).
+class ShelfNote {
+  const ShelfNote({
+    required this.id,
+    required this.title,
+    required this.glimpse,
+    required this.more,
+    required this.pinned,
+    required this.labels,
+    required this.boxes,
+    required this.boxesDone,
+  });
+
+  final String id;
+
+  /// What the reader named it, or null. An untitled note is drawn by its glimpse.
+  final String? title;
+
+  /// The first few lines, boxes kept as boxes.
+  final List<Glimpse> glimpse;
+
+  /// Whether the note holds more than [glimpse] shows.
+  final bool more;
+
+  final bool pinned;
+
+  /// Its `#tags` - its labels, in this app's words.
+  final List<String> labels;
+
+  /// How many boxes it holds, and how many are ticked. **Two counts, never a
+  /// percentage**: a list is not graded.
+  final int boxes;
+  final int boxesDone;
+}
+
+/// One label on a shelf, and how many of its notes carry it.
+class NoteLabel {
+  const NoteLabel({required this.label, required this.notes});
+
+  final String label;
+  final int notes;
+}
+
+/// What `note_shelf` answers: one shelf of notes (ADR-0110).
+class NoteShelf {
+  const NoteShelf({
+    required this.notes,
+    required this.total,
+    required this.labels,
+    required this.archived,
+  });
+
+  static const NoteShelf none = NoteShelf(
+    notes: <ShelfNote>[],
+    total: 0,
+    labels: <NoteLabel>[],
+    archived: 0,
+  );
+
+  /// The notes asked for, in the core's order: pinned first, then newest work.
+  final List<ShelfNote> notes;
+
+  /// How many notes the shelf holds before the limit.
+  final int total;
+
+  /// The shelf's labels, alphabetical, each with its count.
+  final List<NoteLabel> labels;
+
+  /// How many notes are put away, so the grid offers its archive only when
+  /// there is one.
+  final int archived;
+
+  static NoteShelf parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    return NoteShelf(
+      notes: ((decoded['notes'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => ShelfNote(
+              id: _str(m, 'note'),
+              title: _maybe(m, 'title'),
+              glimpse: ((m['glimpse'] as List?) ?? const <Object?>[])
+                  .whereType<Map<String, dynamic>>()
+                  .map(
+                    (Map<String, dynamic> g) => Glimpse(
+                      look: switch (_str(g, 'look')) {
+                        'heading' => GlimpseLook.heading,
+                        'box' => GlimpseLook.box,
+                        _ => GlimpseLook.line,
+                      },
+                      done: (g['done'] as bool?) ?? false,
+                      text: _str(g, 'text'),
+                    ),
+                  )
+                  .toList(growable: false),
+              more: (m['more'] as bool?) ?? false,
+              pinned: (m['pinned'] as bool?) ?? false,
+              labels: _strings(m, 'labels'),
+              boxes: _int(m, 'boxes'),
+              boxesDone: _int(m, 'boxes_done'),
+            ),
+          )
+          .toList(growable: false),
+      total: _int(decoded, 'total'),
+      labels: ((decoded['labels'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) =>
+                NoteLabel(label: _str(m, 'label'), notes: _int(m, 'notes')),
+          )
+          .toList(growable: false),
+      archived: _int(decoded, 'archived'),
+    );
+  }
+}
+
 /// One note, opened.
 class NotePage {
   const NotePage({
@@ -1988,6 +2137,9 @@ class NotePage {
     required this.links,
     required this.tags,
     required this.backlinks,
+    this.pinned = false,
+    this.archived = false,
+    this.boxes = const <NoteBox>[],
   });
 
   /// The note's id.
@@ -1995,6 +2147,16 @@ class NotePage {
 
   /// What the reader named it, or null.
   final String? title;
+
+  /// Whether it is kept at the top of the shelf (ADR-0110).
+  final bool pinned;
+
+  /// Whether it was put away (ADR-0110). Its cards stay due either way.
+  final bool archived;
+
+  /// Its boxes, in reading order, each with the block a tick rewrites. **The
+  /// core found them**: this screen never reads the markdown for a `[ ]`.
+  final List<NoteBox> boxes;
 
   /// **The whole note as markdown — what an editor loads and saves.**
   ///
@@ -2047,6 +2209,18 @@ class NotePage {
           .toList(growable: false),
       links: _strings(decoded, 'links'),
       tags: _strings(decoded, 'tags'),
+      pinned: (decoded['pinned'] as bool?) ?? false,
+      archived: (decoded['archived'] as bool?) ?? false,
+      boxes: ((decoded['boxes'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => NoteBox(
+              block: _str(m, 'block'),
+              done: (m['done'] as bool?) ?? false,
+              text: _str(m, 'text'),
+            ),
+          )
+          .toList(growable: false),
       backlinks: ((decoded['backlinks'] as List?) ?? const <Object?>[])
           .whereType<Map<String, dynamic>>()
           .map(

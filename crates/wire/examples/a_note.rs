@@ -76,4 +76,25 @@ fn main() {
     println!();
     println!("---- brain_wanted_notes ----");
     println!("{}", brain_wire::wanted_notes(&session).expect("wanted"));
+
+    // ADR-0110: a pinned list beside an ordinary note, as Today and the grid
+    // each ask for them. A second session so the answers above stay the ones
+    // `notes_test.dart` pasted.
+    let mut kept = Session::new();
+    write(&mut kept, 1, "Bayes", "Conditional probability, but backwards. #stats");
+    write(&mut kept, 3, "Packing", "- [x] passport\n- [ ] charger\n- [ ] adapter #trip");
+    record(
+        &mut kept,
+        &brain_wire::note_pinned_op("op-p3", AT + MINUTE * 9.0, "note-3", true).expect("op"),
+    );
+
+    println!();
+    println!("---- brain_note_shelf false \"\" 4 3 (Today) ----");
+    println!("{}", brain_wire::note_shelf(&kept, false, "", 4, 3).expect("shelf"));
+    println!();
+    println!("---- brain_note_shelf false \"\" 0 6 (the grid) ----");
+    println!("{}", brain_wire::note_shelf(&kept, false, "", 0, 6).expect("shelf"));
+    println!();
+    println!("---- brain_note_page note-3 ----");
+    println!("{}", brain_wire::note_page(&kept, "note-3").expect("page"));
 }

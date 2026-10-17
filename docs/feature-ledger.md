@@ -1,7 +1,7 @@
 # Feature ledger: everything the owner asked for, and where it stands
 
 Compiled on 26 Sep 2026 from **every message the owner has written in every
-session**, 28 Aug to 26 Sep 2026, and kept since (last: 4 Oct 2026) (205 messages, automated review prompts
+session**, 28 Aug to 26 Sep 2026, and kept since (last: 17 Oct 2026) (205 messages, automated review prompts
 excluded), checked against the code, the ADRs and `WHAT-WE-ARE-BUILDING.md`
 Part 14. Update the status column in the same change that moves a row.
 
@@ -18,6 +18,7 @@ decision on record, with what was built instead).
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
 | A second brain that is more than an Obsidian clone | 28 Aug | **Built** | Notes, captures, library, search, highlights; the Atlas |
+| **More like a second brain: Google Keep's notes and OnePlus Plus Mind's features** | 17 Oct | **Partly** - part 1 of 3 **built, unproven** | The owner's four answers, 17 Oct: all three parts in order, notes on Today, labels not colours, a Quick Settings tile for the screen. **Part 1, Keep's basics (ADR-0110):** a Notes band on Today (pinned first, four at most, one door to the rest), the grid with *Pinned*, labels from `#tags` and an archive, boxes ticked in the note, pin / remind me / archive with undo. Core, wire and both boundaries tested; Flutter tests pass; **not yet on a device** (no emulator in the session that built it), and the camera's Today frames not re-shot. **Part 2** (Mind Space, dates and places pulled out into a task, reminder or calendar entry) and **part 3** (keep the screen from a tile) not built |
 | A learning roadmap that keeps you on track, plus a mind map | 28 Aug | **Built** | Path (the road), Atlas, roadmaps from the content host |
 | Exam prep: GMAT, GRE, CAT; UPSC later | 28 Aug | **Built, unproven** | GMAT/GRE/CAT quant; since 28 Sep **UPSC** (history, geography, polity, economy, ethics, and *Domain Expansion* over all five), **MBBS pre-clinical** (anatomy, physiology, biochemistry), **engineering** (maths, mechanical, civil, chemical) and **eight career roles** - 72 roadmaps (ADR-0097). Checked by the core and the content checker; not yet seen on a phone. GMAT/GRE/CAT verbal and MBBS para-clinical and clinical are not written |
 | Features revealed as the reader grows into them | 28 Aug | **Built**, then changed | The ladder volunteers features; since 17 Sep nothing is hidden, only not promoted (ADR-0071); *Turn everything on* in You |

@@ -48,6 +48,8 @@ import '../design/zone.dart';
 import '../sheets/capture.dart';
 import '../sheets/concept.dart';
 import '../sheets/library.dart';
+import '../sheets/shelf_note.dart';
+import '../sheets/notes.dart';
 import '../sheets/remind.dart';
 import '../sheets/tasks.dart';
 import '../shell/shell.dart';
@@ -230,6 +232,12 @@ class Today extends StatelessWidget {
         return _Asked(view: view);
       case 'waiting':
         return _Waiting(today: today);
+      // **What the reader wrote**, after what they saved (ADR-0110): pinned
+      // first, then the newest, four at most, and one door to the rest.
+      // Absent until there is a note - the capture key is how the first one
+      // is written.
+      case 'notes':
+        return _Notes(shelf: view.noteShelf);
       case 'next':
         if (next.isEmpty && today.pacing == null) {
           return const SizedBox.shrink();
@@ -1038,6 +1046,47 @@ class _Waiting extends StatelessWidget {
         'Nothing is due, and nothing is slipping.',
         style: Typo.body.copyWith(color: Skin.of(context).inkSoft),
       ),
+    );
+  }
+}
+
+/// What the reader wrote, pinned first (ADR-0110).
+///
+/// **One door, not three.** ADR-0054 took writing off Today because it was the
+/// second and third way into one place on the most crowded screen; this band
+/// is the only one, the capture key stays the way to write, and a reader who
+/// wants the screen as it was turns the band off in *What Today shows*.
+class _Notes extends StatelessWidget {
+  const _Notes({required this.shelf});
+
+  final NoteShelf shelf;
+
+  @override
+  Widget build(BuildContext context) {
+    if (shelf.notes.isEmpty) return const SizedBox.shrink();
+    final int total = shelf.total;
+    final int more = total - shelf.notes.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: M.sectionGap),
+        const SectionLabel('Notes'),
+        NoteGrid(notes: shelf.notes),
+        const SizedBox(height: 10),
+        Ledger(
+          children: <Widget>[
+            AppRow(
+              flat: true,
+              title: 'All notes',
+              subtitle: more > 0
+                  ? '$more more · pinned, labelled and put away'
+                  : '$total ${total == 1 ? 'note' : 'notes'} · pinned, '
+                        'labelled and put away',
+              onTap: () => showNotes(context),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

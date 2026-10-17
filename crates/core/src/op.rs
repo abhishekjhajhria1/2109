@@ -219,6 +219,31 @@ pub enum OpKind {
         /// The block being superseded.
         block: BlockId,
     },
+    /// A note was pinned to the top of the shelf, or let go of (ADR-0110).
+    ///
+    /// **The state, not the gesture**: the last one for a note is whether it
+    /// is pinned, as [`OpKind::TaskDone`] is whether a task is done, so two
+    /// devices disagreeing is the later op with nothing to merge. Pinning is
+    /// not writing, so it never moves when a note was last edited.
+    NotePinned {
+        /// The note.
+        note: NoteId,
+        /// Pinned, or let go of.
+        pinned: bool,
+    },
+    /// A note was put away, or brought back (ADR-0110).
+    ///
+    /// **About the shelf and nothing else.** An archived note leaves Today and
+    /// the grid's main shelf; it is still searched and linked, and its cards
+    /// stay due - putting a note away is not forgetting what it taught (I-81).
+    /// Nothing is erased: in an append-only log this is the only delete a note
+    /// has, and it says so rather than pretending to be one.
+    NoteArchived {
+        /// The note.
+        note: NoteId,
+        /// Put away, or brought back.
+        archived: bool,
+    },
 
     // ---- Knowledge: the graph ----
     /// A concept was engaged with.
@@ -718,10 +743,14 @@ impl OpKind {
                 Category::Annotation
             }
 
+            // Pinning and archiving are the reader arranging what they wrote,
+            // which is still authoring: nothing here is about what they know.
             OpKind::NoteCreated { .. }
             | OpKind::NoteTitled { .. }
             | OpKind::BlockUpserted { .. }
-            | OpKind::BlockRemoved { .. } => Category::Authoring,
+            | OpKind::BlockRemoved { .. }
+            | OpKind::NotePinned { .. }
+            | OpKind::NoteArchived { .. } => Category::Authoring,
 
             OpKind::ConceptTouched { .. }
             | OpKind::EdgeAsserted { .. }
@@ -814,6 +843,8 @@ impl OpKind {
             | OpKind::NoteTitled { .. }
             | OpKind::BlockUpserted { .. }
             | OpKind::BlockRemoved { .. }
+            | OpKind::NotePinned { .. }
+            | OpKind::NoteArchived { .. }
             | OpKind::ConceptTouched { .. }
             | OpKind::EdgeAsserted { .. }
             | OpKind::EdgeRetracted { .. }
@@ -1131,6 +1162,10 @@ pub enum Band {
     Asked,
     /// The inbox, and how long it would take.
     Waiting,
+    /// What the reader wrote: pinned notes, then the newest, a few at most
+    /// (ADR-0110). After the inbox because what was saved and what was
+    /// written are the two halves of one second brain, read in that order.
+    Notes,
     /// What to learn next, and why this order.
     Next,
     /// The way into the half nobody assigned.

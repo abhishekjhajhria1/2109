@@ -71,6 +71,7 @@ use brain_core::op::{
     NoticeKind, Op, OpKind, PendingOp, Place, ShareGrain, SuggestionKind, TextAnchor, Tone,
     TouchDepth, TouchSource, TriageState, Weekday,
 };
+use brain_core::projection::notes::Look;
 use brain_core::projection::{
     Archetype, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
 };
@@ -1324,6 +1325,8 @@ pub fn notes(session: &Session) -> Result<String, String> {
                 .into_iter()
                 .map(|id| id.as_str().to_owned())
                 .collect(),
+            pinned: page.pinned,
+            archived: page.archived,
         })
         .collect();
 
@@ -1360,6 +1363,15 @@ pub fn note_page(session: &Session, note_id: &str) -> Result<String, String> {
             .collect(),
         links: page.links(),
         tags: page.tags(),
+        pinned: page.pinned,
+        archived: page.archived,
+        // The note's boxes with the block each one is, so a sheet can draw a
+        // box to tick without reading the markdown itself (ADR-0110).
+        boxes: page
+            .checklist()
+            .into_iter()
+            .map(|(block, done, text)| BoxDto { block: block.as_str().to_owned(), done, text })
+            .collect(),
         backlinks: notes
             .backlinks(&note)
             .into_iter()
@@ -1385,6 +1397,74 @@ pub fn note_page(session: &Session, note_id: &str) -> Result<String, String> {
 /// reached for is a note they already believe should exist.
 pub fn wanted_notes(session: &Session) -> Result<String, String> {
     encode(&session.notes().wanted())
+}
+
+/// The notes on one shelf, each with a glimpse, and the shelf's labels
+/// (ADR-0110).
+///
+/// **One answer for Today's band and for the grid**, so the two can never
+/// disagree about which note leads: Today asks for four notes of three lines,
+/// the grid for all of them. `archived` picks the reader's shelf or the ones
+/// they put away; `label` narrows it to one `#tag`, empty for every note;
+/// `limit` is how many notes, zero for all; `lines` is how much of each note's
+/// glimpse to show, between one and twelve.
+///
+/// `total` is how many notes the shelf holds before the limit, so Today can
+/// say how many the grid has; `archived` is how many are put away, so the
+/// grid offers its *Archive* shelf only when there is one.
+pub fn note_shelf(
+    session: &Session,
+    archived: bool,
+    label: &str,
+    limit: u32,
+    lines: u32,
+) -> Result<String, String> {
+    let notes = session.notes();
+    let label = label.trim().trim_start_matches('#');
+    let shelf = notes.shelf(archived, (!label.is_empty()).then_some(label));
+    let total = shelf.len();
+    let take = if limit == 0 { total } else { limit as usize };
+    let lines = lines.clamp(1, 12) as usize;
+
+    encode(&ShelfDto {
+        notes: shelf
+            .into_iter()
+            .take(take)
+            .map(|page| {
+                let (glimpse, more) = page.glimpse(lines, 80);
+                let (done, boxes) = page.boxes();
+                ShelfNoteDto {
+                    note: page.note.as_str().to_owned(),
+                    title: page.title.clone(),
+                    glimpse: glimpse
+                        .into_iter()
+                        .map(|line| GlimpseDto {
+                            look: match line.look {
+                                Look::Heading => "heading",
+                                Look::Box { .. } => "box",
+                                Look::Line => "line",
+                            },
+                            done: matches!(line.look, Look::Box { done: true }),
+                            text: line.text,
+                        })
+                        .collect(),
+                    more,
+                    pinned: page.pinned,
+                    labels: page.tags(),
+                    boxes,
+                    boxes_done: done,
+                    edited_ms: page.edited.as_millis(),
+                }
+            })
+            .collect(),
+        total,
+        labels: notes
+            .labels(archived)
+            .into_iter()
+            .map(|(label, notes)| LabelDto { label, notes })
+            .collect(),
+        archived: notes.shelf(true, None).len(),
+    })
 }
 
 /// Why the repeatedly-failed cards are being failed.
@@ -2596,6 +2676,73 @@ pub fn note_titled_op(
     )
 }
 
+/// Builds a `NotePinned` op: a note kept at the top of the shelf, or let go of
+/// (ADR-0110).
+pub fn note_pinned_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    pinned: bool,
+) -> Result<String, String> {
+    encode_op(op_id, at_ms, OpKind::NotePinned { note: NoteId::new(note_id), pinned })
+}
+
+/// Builds a `NoteArchived` op: a note put away, or brought back (ADR-0110).
+pub fn note_archived_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    archived: bool,
+) -> Result<String, String> {
+    encode_op(op_id, at_ms, OpKind::NoteArchived { note: NoteId::new(note_id), archived })
+}
+
+/// Ticks or unticks one box in a note, as the ops that do it (ADR-0110).
+///
+/// **The box's own block, rewritten in place**: the same id, parent and order,
+/// and a source that differs in the one character inside the box
+/// ([`markdown::check`]), so a card or highlight anchored to that line
+/// survives (I-7). A box already in the state asked for writes nothing - an
+/// empty array, as an unchanged save is. A block that is not a box is refused
+/// rather than edited, because ticking a paragraph is not a thing to do
+/// quietly.
+///
+/// Returns a JSON array of ops, as [`note_save_ops`] does, so a surface
+/// appends both the same way.
+pub fn note_check_ops(
+    session: &Session,
+    op_id_prefix: &str,
+    at_ms: f64,
+    note_id: &str,
+    block_id: &str,
+    done: bool,
+) -> Result<String, String> {
+    let note = NoteId::new(note_id);
+    let block = BlockId::new(block_id);
+    let notes = session.notes();
+    let page = notes.page(&note).ok_or_else(|| format!("no note {note_id}"))?;
+    let held = page.block(&block).ok_or_else(|| format!("{block_id} is not in {note_id}"))?;
+    let text =
+        markdown::check(&held.text, done).ok_or_else(|| format!("{block_id} is not a box"))?;
+
+    let ops: Vec<PendingOp> = if text == held.text {
+        Vec::new()
+    } else {
+        vec![PendingOp::new(
+            OpId::new(format!("{op_id_prefix}-0")),
+            Timestamp::from_millis(at_ms as i64),
+            OpKind::BlockUpserted {
+                note,
+                block,
+                parent: held.parent.clone(),
+                order: held.order,
+                text,
+            },
+        )]
+    };
+    serde_json::to_string(&ops).map_err(|e| format!("could not encode ops: {e}"))
+}
+
 /// Builds a `BlockUpserted` op - a block written or rewritten.
 ///
 /// **Upsert, so a surface never has to know whether the block exists.** The
@@ -3240,6 +3387,7 @@ pub fn today_composed_op(op_id: &str, at_ms: f64, bands: &str) -> Result<String,
             "fading" => Band::Fading,
             "asked" => Band::Asked,
             "waiting" => Band::Waiting,
+            "notes" => Band::Notes,
             "next" => Band::Next,
             "curiosity" => Band::Curiosity,
             "day" => Band::Day,
@@ -3652,6 +3800,7 @@ fn name_of(band: Band) -> &'static str {
         Band::Fading => "fading",
         Band::Asked => "asked",
         Band::Waiting => "waiting",
+        Band::Notes => "notes",
         Band::Next => "next",
         Band::Curiosity => "curiosity",
         Band::Day => "day",
@@ -3969,6 +4118,8 @@ struct NoteDto {
     blocks: usize,
     links: Vec<String>,
     backlinks: Vec<String>,
+    pinned: bool,
+    archived: bool,
 }
 
 /// One note, opened.
@@ -3981,7 +4132,59 @@ struct PageDto {
     blocks: Vec<BlockDto>,
     links: Vec<String>,
     tags: Vec<String>,
+    pinned: bool,
+    archived: bool,
+    boxes: Vec<BoxDto>,
     backlinks: Vec<NoteRefDto>,
+}
+
+/// One box in an opened note: the block a tick rewrites (ADR-0110).
+#[derive(Serialize)]
+struct BoxDto {
+    block: String,
+    done: bool,
+    text: String,
+}
+
+/// What [`note_shelf`] answers.
+#[derive(Serialize)]
+struct ShelfDto {
+    notes: Vec<ShelfNoteDto>,
+    total: usize,
+    labels: Vec<LabelDto>,
+    archived: usize,
+}
+
+/// One note on a shelf, on Today or in the grid. **Not a card**: a card is
+/// asked in review (`docs/glossary.md`).
+#[derive(Serialize)]
+struct ShelfNoteDto {
+    note: String,
+    title: Option<String>,
+    glimpse: Vec<GlimpseDto>,
+    more: bool,
+    pinned: bool,
+    labels: Vec<String>,
+    /// How many boxes the note holds, and how many are ticked. Two counts and
+    /// never a percentage: a list is not graded.
+    boxes: usize,
+    boxes_done: usize,
+    edited_ms: i64,
+}
+
+/// One line of a glimpse: `heading`, `box` or `line`, and whether a box is ticked.
+#[derive(Serialize)]
+struct GlimpseDto {
+    look: &'static str,
+    done: bool,
+    text: String,
+}
+
+/// One label on a shelf, and how many of its notes carry it.
+#[derive(Serialize)]
+struct LabelDto {
+    label: String,
+    notes: usize,
 }
 
 /// One block of a note.

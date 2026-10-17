@@ -183,6 +183,33 @@ abstract final class Glyphs {
       ..lineTo(6, 18),
   );
 
+  /// A box in a note, not ticked (ADR-0110). Drawn rather than typed, as
+  /// [arrow] is: a `☐` from a font is a character a fallback may colour.
+  static final GlyphSpec box = GlyphSpec(
+    build: () => Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(4.5, 4.5, 15, 15),
+          const Radius.circular(3.5),
+        ),
+      ),
+  );
+
+  /// The same box, ticked. **Shape, never colour**, says it is done: the tick
+  /// is ink like the box around it (I-35).
+  static final GlyphSpec ticked = GlyphSpec(
+    build: () => Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(4.5, 4.5, 15, 15),
+          const Radius.circular(3.5),
+        ),
+      )
+      ..moveTo(8.2, 12.3)
+      ..lineTo(10.9, 15)
+      ..lineTo(15.9, 9.2),
+  );
+
   /// The chevron that ends a row. **Not square** — an 8x13 box.
   static final GlyphSpec chevron = GlyphSpec(
     build: () => Path()

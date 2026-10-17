@@ -199,6 +199,28 @@ char *brain_note_created_op(BrainHandle *handle, const char *op_id, double at_ms
 char *brain_note_titled_op(BrainHandle *handle, const char *op_id, double at_ms,
                            const char *note_id, const char *title);
 
+/* The notes on one shelf, each with a glimpse, and the shelf's labels
+ * (ADR-0110): one answer for Today's band and for the grid. `archived` picks
+ * the shelf; `label` narrows it to one #tag, NULL or empty for all; `limit` is
+ * how many notes, zero for all; `lines` is how much of each glimpse. */
+char *brain_note_shelf(BrainHandle *handle, bool archived, const char *label,
+                       uint32_t limit, uint32_t lines);
+
+/* A note kept at the top of the shelf, or let go of (ADR-0110). */
+char *brain_note_pinned_op(BrainHandle *handle, const char *op_id, double at_ms,
+                           const char *note_id, bool pinned);
+
+/* A note put away, or brought back. About the shelf only: its cards stay due
+ * and its concepts stay lit (I-81). */
+char *brain_note_archived_op(BrainHandle *handle, const char *op_id, double at_ms,
+                             const char *note_id, bool archived);
+
+/* Ticks or unticks one box in a note: the box's own block, rewritten in the one
+ * character inside the box so it keeps its id (I-7). A JSON array of ops to
+ * append, empty when the box was already in that state. */
+char *brain_note_check_ops(BrainHandle *handle, const char *op_id_prefix, double at_ms,
+                           const char *note_id, const char *block_id, bool done);
+
 /* A block written or rewritten. Upsert, so a surface never has to know whether
  * the block exists yet. `parent` may be NULL for a top-level block. The block
  * id is minted at the edge and is stable across edits to its neighbours (I-7),

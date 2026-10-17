@@ -261,6 +261,14 @@ pub const STEPS: &[Step] = &[
                  do (ADR-0103); and KeywordsSet, the words they want found in \
                  what they record (ADR-0104)",
     },
+    Step {
+        from: 14,
+        to: 15,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "NotePinned and NoteArchived, a note kept at the top or put \
+                 away; and the Notes band on Today (ADR-0110)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

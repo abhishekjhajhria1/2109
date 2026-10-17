@@ -372,6 +372,33 @@ impl Brain {
         brain_wire::tasks::keywords_in_notes(&self.session)
     }
 
+    /// The notes on one shelf, each with a glimpse, and its labels
+    /// (ADR-0110). See `brain_wire::note_shelf`.
+    #[wasm_bindgen(js_name = noteShelf)]
+    pub fn note_shelf(
+        &self,
+        archived: bool,
+        label: &str,
+        limit: u32,
+        lines: u32,
+    ) -> Result<String, String> {
+        brain_wire::note_shelf(&self.session, archived, label, limit, lines)
+    }
+
+    /// The ops that tick or untick one box (ADR-0110). See
+    /// `brain_wire::note_check_ops`.
+    #[wasm_bindgen(js_name = noteCheckOps)]
+    pub fn note_check_ops(
+        &self,
+        op_id_prefix: &str,
+        at_ms: f64,
+        note_id: &str,
+        block_id: &str,
+        done: bool,
+    ) -> Result<String, String> {
+        brain_wire::note_check_ops(&self.session, op_id_prefix, at_ms, note_id, block_id, done)
+    }
+
     /// A call that explains a concept. See `brain_wire::ai::explain`. The key
     /// is attached by the caller and never crosses this boundary.
     #[wasm_bindgen(js_name = aiExplain)]
@@ -1173,6 +1200,28 @@ pub fn task_dropped_op(op_id: &str, at_ms: f64, task: &str) -> Result<String, St
 #[wasm_bindgen(js_name = keywordsSetOp)]
 pub fn keywords_set_op(op_id: &str, at_ms: f64, words_json: &str) -> Result<String, String> {
     brain_wire::tasks::keywords_set_op(op_id, at_ms, words_json)
+}
+
+/// Builds the op of the same name. See `brain_wire::note_pinned_op`.
+#[wasm_bindgen(js_name = notePinnedOp)]
+pub fn note_pinned_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    pinned: bool,
+) -> Result<String, String> {
+    brain_wire::note_pinned_op(op_id, at_ms, note_id, pinned)
+}
+
+/// Builds the op of the same name. See `brain_wire::note_archived_op`.
+#[wasm_bindgen(js_name = noteArchivedOp)]
+pub fn note_archived_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    archived: bool,
+) -> Result<String, String> {
+    brain_wire::note_archived_op(op_id, at_ms, note_id, archived)
 }
 
 /// Builds the op of the same name. See `brain_wire::today_composed_op`.

@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 14;
+const int expectedSchema = 15;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -481,6 +481,34 @@ typedef _TaskDoneD =
       Pointer<Void>,
       Pointer<Utf8>,
       double,
+      Pointer<Utf8>,
+      bool,
+    );
+
+/// `brain_note_shelf`: which shelf, a label, how many notes and how much of
+/// each glimpse (ADR-0110).
+typedef _NoteShelfC =
+    Pointer<Utf8> Function(Pointer<Void>, Bool, Pointer<Utf8>, Uint32, Uint32);
+typedef _NoteShelfD =
+    Pointer<Utf8> Function(Pointer<Void>, bool, Pointer<Utf8>, int, int);
+
+/// `brain_note_check_ops`: a prefix, an instant, a note, one of its blocks and
+/// whether its box is ticked (ADR-0110).
+typedef _NoteCheckC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Bool,
+    );
+typedef _NoteCheckD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
       Pointer<Utf8>,
       bool,
     );
@@ -1010,6 +1038,34 @@ class Brain {
   /// Obsidian's unresolved links, and here also a writing prompt: a name
   /// somebody reached for is a note they already believe should exist.
   String wantedNotes() => _plain('brain_wanted_notes');
+
+  /// The notes on one shelf, each with a glimpse, and its labels (ADR-0110).
+  ///
+  /// **One answer for Today and for the grid**, so the two can never disagree
+  /// about which note leads. [limit] zero is every note; [label] empty is
+  /// every note.
+  String noteShelf({
+    bool archived = false,
+    String label = '',
+    int limit = 0,
+    int lines = 6,
+  }) {
+    final Pointer<Utf8> cLabel = label.toNativeUtf8();
+    try {
+      return _take(
+        'brain_note_shelf',
+        _lib.lookupFunction<_NoteShelfC, _NoteShelfD>('brain_note_shelf')(
+          _handle,
+          archived,
+          cLabel,
+          limit,
+          lines,
+        ),
+      );
+    } finally {
+      calloc.free(cLabel);
+    }
+  }
 
   /// Records that the reader has just read about something.
   ///
@@ -1795,6 +1851,76 @@ class Brain {
     required String title,
     required DateTime at,
   }) => append(_twoTextOp('brain_note_titled_op', noteId, title, at));
+
+  /// Keeps a note at the top of the shelf, or lets go of it (ADR-0110).
+  void pinNote(String noteId, bool pinned, DateTime at) =>
+      _noteFlag('brain_note_pinned_op', noteId, pinned, at);
+
+  /// Puts a note away, or brings it back (ADR-0110). About the shelf only:
+  /// its cards stay due and its concepts stay lit (I-81).
+  void archiveNote(String noteId, bool archived, DateTime at) =>
+      _noteFlag('brain_note_archived_op', noteId, archived, at);
+
+  void _noteFlag(String name, String noteId, bool value, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    try {
+      append(
+        _take(
+          name,
+          _lib.lookupFunction<_TaskDoneC, _TaskDoneD>(name)(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            note,
+            value,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(note);
+    }
+  }
+
+  /// Ticks or unticks one box in a note, and answers how many ops that took.
+  ///
+  /// **The core rewrites the box's own line**, in the one character inside the
+  /// box, so the block keeps its id (I-7). A box already in that state writes
+  /// nothing and answers zero, as an unchanged save does.
+  int checkNote({
+    required String noteId,
+    required String blockId,
+    required bool done,
+    required DateTime at,
+  }) {
+    final Pointer<Utf8> prefix = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    final Pointer<Utf8> block = blockId.toNativeUtf8();
+    final String built;
+    try {
+      built = _take(
+        'brain_note_check_ops',
+        _lib.lookupFunction<_NoteCheckC, _NoteCheckD>('brain_note_check_ops')(
+          _handle,
+          prefix,
+          at.millisecondsSinceEpoch.toDouble(),
+          note,
+          block,
+          done,
+        ),
+      );
+    } finally {
+      calloc.free(prefix);
+      calloc.free(note);
+      calloc.free(block);
+    }
+    final List<Map<String, dynamic>> ops = committedOps(built);
+    for (final Map<String, dynamic> op in ops) {
+      append(jsonEncode(op));
+    }
+    return ops.length;
+  }
 
   /// Saves a whole note, and answers how many ops that took.
   ///

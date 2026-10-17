@@ -833,6 +833,17 @@ the audit found that the tests cannot.*
       each behind its own consent op; the refusals overruled by ADR-0109).
       The names stand, content first, published wave by wave, and
       `richer-map` reached `master` with the first wave.
+- [x] **Notes kept like Keep - ADR-0110, accepted and built 17 Oct 2026.** The
+      owner asked for Google Keep's and OnePlus Plus Mind's features and chose,
+      the same day: all three parts in order, notes **on Today**, **labels not
+      colours**, and a **Quick Settings tile** for keeping the screen. Part 1
+      is built: `NotePinned` and `NoteArchived` (schema 14 → 15),
+      `Band::Notes`, the shelf (`note_shelf`) with labels from `#tags`, a box
+      ticked by rewriting its own line. It supersedes ADR-0054 §6's *writing
+      left Today*. Open: **Part 2** (Mind Space; dates, times and places pulled
+      out of what is kept and offered as a task, a reminder or a calendar
+      entry, which builds ADR-0108's `CalendarAllowed`) and **Part 3** (the
+      tile), each its own ADR before code.
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
       yet accepted.** Each needs the owner's yes before code:
       - **The first session walks the graph** (ADR-0085): day one's review picks
