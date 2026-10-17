@@ -2088,6 +2088,1501 @@
         }
       ],
       "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/hobbes-leviathan",
+      "title": "Hobbes's Leviathan",
+      "aliases": [
+        "Leviathan",
+        "Thomas Hobbes",
+        "the state of nature"
+      ],
+      "explanation": "Thomas Hobbes published Leviathan in 1651, after the English Civil War had shown him what happens when authority breaks down. He asked why anyone should obey a government at all.\n\nHis answer starts from the state of nature, life with no power set over anyone. Since people are roughly equal, fearful and competing for scarce things, it would be a war of every man against every man, and life would be 'solitary, poor, nasty, brutish, and short'. To escape it, people agree to hand their power to one sovereign, a single person or an assembly, which keeps the peace. The book founded modern social contract theory: authority rests on agreement, not on divine right.",
+      "example": "Picture a hostel with no warden and no rules: food goes missing, nobody sleeps, and the strongest take the best rooms. The residents soon agree to appoint a warden and obey her, giving up some freedom to get peace. That bargain, freedom traded for security, is Hobbes's social contract in miniature.",
+      "hook": "No ruler means a war of all against all, so we trade freedom for a sovereign who keeps the peace.",
+      "when": {
+        "from": 1651
+      },
+      "sources": [
+        {
+          "title": "Leviathan",
+          "by": "Thomas Hobbes",
+          "year": 1651,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/locke-two-treatises",
+      "title": "Locke's Two Treatises of Government",
+      "aliases": [
+        "John Locke",
+        "Second Treatise of Government",
+        "life, liberty and property"
+      ],
+      "explanation": "John Locke's Two Treatises of Government appeared anonymously in 1689, soon after the Glorious Revolution replaced James II with William and Mary. The first treatise attacks Robert Filmer's claim that kings inherit their power from Adam; the second sets out Locke's own theory.\n\nPeople in the state of nature already have natural rights to life, liberty and property, which reason teaches them. They form governments by consent, only to protect those rights better. A government that betrays this trust, taking property without consent or ruling arbitrarily, may be resisted and replaced. These ideas of consent, limited government and a right of revolution echo through the American Declaration of Independence.",
+      "example": "When a housing society's committee starts spending the maintenance fund on its own members' flats, the residents call a general meeting and vote it out. The committee's power came from the residents, to protect their shared property, and it lost that power by abusing it. That is Locke's government by consent, and his right to replace it.",
+      "hook": "Rights come first, government second, and a government that breaks the trust can be replaced.",
+      "when": {
+        "from": 1689
+      },
+      "sources": [
+        {
+          "title": "Two Treatises of Government",
+          "by": "John Locke",
+          "year": 1689,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/hume-treatise",
+      "title": "Hume's A Treatise of Human Nature",
+      "aliases": [
+        "David Hume",
+        "An Enquiry Concerning Human Understanding",
+        "the problem of induction"
+      ],
+      "explanation": "David Hume, a Scottish philosopher, published A Treatise of Human Nature in 1739 and 1740, while still in his twenties. He said it 'fell dead-born from the press', and recast its argument as the shorter Enquiry Concerning Human Understanding in 1748.\n\nHume tried to build a science of the mind from experience alone, and it led him to scepticism. We never observe one event causing another, only that one regularly follows the other; our belief that it must happen again is a habit of the mind, not something reason can prove. That is the problem of induction. He also argued that no statement about what ought to be follows from statements only about what is.",
+      "example": "Every morning for a year your bus has come at 8.10, so you leave home at 8.05. Hume would ask what proves it will come tomorrow. Nothing you have seen guarantees it; your confidence is a habit built from repetition, which is why a strike can still surprise you.",
+      "hook": "We see one thing follow another, never the cause itself: our faith in tomorrow is habit, not proof.",
+      "when": {
+        "from": 1739,
+        "to": 1748
+      },
+      "sources": [
+        {
+          "title": "A Treatise of Human Nature",
+          "by": "David Hume",
+          "year": 1739,
+          "kind": "book"
+        },
+        {
+          "title": "An Enquiry Concerning Human Understanding",
+          "by": "David Hume",
+          "year": 1748,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/montesquieu-spirit-of-laws",
+      "title": "Montesquieu's The Spirit of the Laws",
+      "aliases": [
+        "De l'esprit des lois",
+        "Montesquieu",
+        "Spirit of Laws"
+      ],
+      "explanation": "Charles de Secondat, baron de Montesquieu, a French magistrate and nobleman, published The Spirit of the Laws in 1748. He asked why different peoples have different laws, and answered that laws must suit a nation's climate, customs, religion, trade and form of government.\n\nHe sorted governments into republics, sustained by virtue, monarchies, sustained by honour, and despotisms, sustained by fear. His most famous chapter, on the English constitution, argued that liberty survives only when the power to make laws, the power to carry them out and the power to judge are held by separate hands, each able to check the others. The framers of the United States Constitution treated him as the authority on the subject.",
+      "example": "In a school, if the principal wrote the rules, enforced them and also heard every appeal against her own punishments, a student treated unfairly would have nowhere to turn. Give the rules to a council, enforcement to the principal and appeals to a committee, and each can check the others. That is Montesquieu's separation of powers.",
+      "hook": "Who makes the law, who enforces it, who judges: keep them in separate hands and liberty survives.",
+      "when": {
+        "from": 1748
+      },
+      "sources": [
+        {
+          "title": "The Spirit of the Laws",
+          "by": "Montesquieu",
+          "year": 1748,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/voltaire-candide",
+      "title": "Voltaire's Candide",
+      "aliases": [
+        "Candide, or Optimism",
+        "Voltaire",
+        "Pangloss"
+      ],
+      "explanation": "Voltaire, the pen name of François-Marie Arouet, published Candide anonymously in 1759. It was banned almost at once and sold in huge numbers. It is a short, fast and savagely funny novel.\n\nIts innocent hero is taught by his tutor Pangloss that this is the best of all possible worlds, a parody of the philosopher Leibniz's optimism. Then the world falls on him: war, an earthquake, the Inquisition, slavery, shipwreck and theft, while Pangloss keeps explaining why it is all for the best. The Lisbon earthquake of 1755, which killed tens of thousands, had shaken Voltaire's own faith in providence. The book ends with plain advice: we must cultivate our garden.",
+      "example": "A friend who loses a job is told by an aunt that everything happens for a reason and it must be for the best. A week later the friend has stopped listening to explanations and started applying for work and fixing up the flat. Candide makes the same turn, from comforting theory to cultivating the garden.",
+      "hook": "Best of all possible worlds? After war, earthquake and Inquisition, Candide says: cultivate your garden.",
+      "when": {
+        "from": 1759
+      },
+      "sources": [
+        {
+          "title": "Candide",
+          "by": "Voltaire",
+          "year": 1759,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/encyclopedie",
+      "title": "Diderot's Encyclopédie",
+      "aliases": [
+        "Encyclopédie",
+        "Denis Diderot",
+        "d'Alembert"
+      ],
+      "explanation": "The Encyclopédie, edited by Denis Diderot and, for its first years, the mathematician Jean le Rond d'Alembert, appeared in France between 1751 and 1772: seventeen volumes of articles and eleven of engraved plates. Its subtitle called it a reasoned dictionary of the sciences, the arts and the crafts.\n\nIt aimed to gather all human knowledge and, in Diderot's words, 'to change the common way of thinking'. Its writers, Voltaire, Rousseau and Montesquieu among them, treated religion and authority as subjects for reason, and its plates showed in careful detail how trades actually worked, from pin-making to printing. The authorities banned it in 1759, but the work went on in secret and was finished. It became the Enlightenment's great collective project.",
+      "example": "A video channel that shows exactly how a tailor cuts cloth, how a mechanic rebuilds a gearbox and how a potter centres clay treats craft knowledge as worth recording beside physics. The Encyclopédie did the same in 1751, printing careful engravings of workshops next to its articles on philosophy.",
+      "hook": "All knowledge, reasoned and in print, from philosophy to pin-making: banned, and finished anyway.",
+      "when": {
+        "from": 1751,
+        "to": 1772
+      },
+      "sources": [
+        {
+          "title": "Encyclopédie, ou dictionnaire raisonné des sciences, des arts et des métiers",
+          "by": "Denis Diderot and Jean le Rond d'Alembert",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/rousseau-social-contract",
+      "title": "Rousseau's The Social Contract",
+      "aliases": [
+        "Du contrat social",
+        "Jean-Jacques Rousseau",
+        "the general will"
+      ],
+      "explanation": "Jean-Jacques Rousseau, born in Geneva, published The Social Contract in 1762, the same year as Emile, his book on education; both were condemned in Paris and in Geneva. It opens: 'Man is born free; and everywhere he is in chains.'\n\nRousseau asked how people can live under laws and still be free. His answer is a contract in which each person gives himself wholly to the community, so that all are equal and none is subject to another. The community is guided by the general will, what is truly in the common interest, which is not the same as the sum of private wishes. Since everyone shares in making the law, obeying it is obeying oneself. The French revolutionaries made him their prophet.",
+      "example": "Flatmates draw up rules for the kitchen together, and each agrees to follow whatever they decide as a household. When one of them washes up on her day, she is not obeying a boss but a rule she helped make. Rousseau's general will asks what the household needs, not what each flatmate would prefer.",
+      "hook": "Born free, everywhere in chains: freedom returns when everyone obeys only the laws they all made.",
+      "when": {
+        "from": 1762
+      },
+      "sources": [
+        {
+          "title": "The Social Contract",
+          "by": "Jean-Jacques Rousseau",
+          "year": 1762,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/smith-wealth-of-nations",
+      "title": "Adam Smith's The Wealth of Nations",
+      "aliases": [
+        "An Inquiry into the Nature and Causes of the Wealth of Nations",
+        "Adam Smith",
+        "the invisible hand"
+      ],
+      "explanation": "Adam Smith, a Scottish moral philosopher, published The Wealth of Nations in March 1776. It is usually counted as the founding book of economics.\n\nSmith argued, against the mercantilist policy of his day, that a nation's wealth is what its people produce, not the gold its treasury hoards. Wealth grows through the division of labour: in his famous pin factory, workers who each do one step make far more pins than the same workers each making whole pins. Markets coordinate this specialisation through self-interest: 'It is not from the benevolence of the butcher, the brewer, or the baker, that we expect our dinner, but from their regard to their own interest.' He also warned that people in the same trade seldom meet without plotting to raise prices.",
+      "example": "In a busy dhaba kitchen one cook rolls rotis, another works the tandoor and a third makes dal, and together they feed far more people than three cooks each making whole meals. None of them is trying to feed the city; each wants a wage or a profit. That is Smith's division of labour and his invisible hand.",
+      "hook": "Wealth is what people make, not gold hoarded: division of labour multiplies it, self-interest coordinates it.",
+      "when": {
+        "from": 1776
+      },
+      "sources": [
+        {
+          "title": "An Inquiry into the Nature and Causes of the Wealth of Nations",
+          "by": "Adam Smith",
+          "year": 1776,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/paine-common-sense",
+      "title": "Paine's Common Sense",
+      "aliases": [
+        "Thomas Paine",
+        "Paine's Rights of Man",
+        "Common Sense pamphlet"
+      ],
+      "explanation": "Thomas Paine, an Englishman who had arrived in America barely a year before, published Common Sense in January 1776. In plain, angry prose any farmer could follow, it argued that the colonies should stop seeking better treatment from Britain and instead declare independence and form a republic.\n\nPaine mocked hereditary monarchy as absurd, an island ruling a continent as unnatural, and reconciliation as a delusion. The pamphlet sold in vast numbers and was reprinted across the colonies, and it helped turn colonial grievance into a demand for independence within six months. Paine later defended the French Revolution against Edmund Burke in Rights of Man, in 1791, and was imprisoned in Paris during the Terror, narrowly escaping the guillotine.",
+      "example": "A long, careful report on a city's failing buses changes little; a short post that says plainly why the system is broken and what to do now is shared until the council has to act. Common Sense was that post in 1776: plain words that made independence feel obvious.",
+      "hook": "A short pamphlet of plain anger in January 1776; by July, independence.",
+      "when": {
+        "from": 1776,
+        "to": 1791
+      },
+      "sources": [
+        {
+          "title": "Common Sense",
+          "by": "Thomas Paine",
+          "year": 1776,
+          "kind": "book"
+        },
+        {
+          "title": "Rights of Man",
+          "by": "Thomas Paine",
+          "year": 1791,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/kant-critique",
+      "title": "Kant's Critique of Pure Reason",
+      "aliases": [
+        "Kritik der reinen Vernunft",
+        "the first Critique",
+        "Copernican revolution in philosophy"
+      ],
+      "explanation": "Immanuel Kant, who spent almost his whole life in Königsberg, published the Critique of Pure Reason in 1781 and revised it in 1787. He said that reading David Hume had woken him from his 'dogmatic slumber'.\n\nKant's move, which he compared to Copernicus's, was to stop assuming that knowledge must conform to objects, and to ask instead whether objects must conform to the mind. Space, time and categories such as cause and effect are the forms through which we experience anything at all, so we can know some things about all experience in advance. But we know only things as they appear to us, never things as they are in themselves. His Groundwork of 1785 went on to set out the categorical imperative.",
+      "example": "Someone wearing blue-tinted glasses that never come off would see everything blue, and could predict before opening any door that the next room will look blue. That tells them about the glasses, not the room. Kant thought space, time and cause work like those glasses: built into how we experience anything.",
+      "hook": "The mind shapes what it knows: we know things as they appear, never as they are in themselves.",
+      "when": {
+        "from": 1781,
+        "to": 1787
+      },
+      "sources": [
+        {
+          "title": "Critique of Pure Reason",
+          "by": "Immanuel Kant",
+          "year": 1781,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/federalist",
+      "title": "The Federalist Papers",
+      "aliases": [
+        "The Federalist",
+        "Publius",
+        "Hamilton, Madison and Jay"
+      ],
+      "explanation": "The Federalist is a series of 85 essays published in New York newspapers in 1787 and 1788 under the pen name Publius, to persuade voters to ratify the new United States Constitution. Alexander Hamilton wrote most of them, James Madison most of the rest, and John Jay five.\n\nThey explain how the Constitution's machinery was meant to work. In Number 10, Madison argued that a large republic controls faction better than a small one, because so many interests check each other that no single group can dominate. In Number 51 he argued that 'ambition must be made to counteract ambition', since 'if men were angels, no government would be necessary'. American courts still cite the essays when reading the Constitution.",
+      "example": "A college society writes its constitution, then circulates a series of short notes explaining each rule: why the treasurer cannot also be president, why spending needs two signatures. Years later, members arguing over a rule go back to the notes to see what was meant. The Federalist is that set of notes for the American Constitution.",
+      "hook": "Ambition must counteract ambition: 85 essays by Publius on why the Constitution splits power.",
+      "when": {
+        "from": 1787,
+        "to": 1788
+      },
+      "sources": [
+        {
+          "title": "The Federalist",
+          "by": "Alexander Hamilton, James Madison and John Jay",
+          "year": 1788,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/burke-reflections",
+      "title": "Burke's Reflections",
+      "aliases": [
+        "Reflections on the Revolution in France",
+        "Edmund Burke",
+        "founding text of conservatism"
+      ],
+      "explanation": "Edmund Burke, an Irish-born member of the British Parliament who had defended the American colonists, published Reflections on the Revolution in France in November 1790, before the Terror. Many expected him to welcome the Revolution; instead he attacked it.\n\nBurke argued that a society is not a machine to be redesigned from abstract principles but an inheritance, 'a partnership not only between those who are living, but between those who are living, those who are dead, and those who are to be born'. Institutions hold practical wisdom no single generation can see whole, so reform should be gradual and keep what works. He predicted the Revolution would end in bloodshed and military rule. The book is often called the founding text of modern conservatism.",
+      "example": "A new manager arrives at an old firm and wants to scrap every procedure that looks pointless. A veteran warns that the odd double-check on invoices exists because of a fraud twenty years ago. Burke's case is that old institutions often hold reasons nobody remembers, so change them carefully.",
+      "hook": "Society is a partnership of the dead, the living and the unborn: reform it, never tear it down.",
+      "when": {
+        "from": 1790
+      },
+      "sources": [
+        {
+          "title": "Reflections on the Revolution in France",
+          "by": "Edmund Burke",
+          "year": 1790,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/wollstonecraft-vindication",
+      "title": "A Vindication of the Rights of Woman",
+      "aliases": [
+        "Mary Wollstonecraft",
+        "Rights of Woman",
+        "Wollstonecraft"
+      ],
+      "explanation": "Mary Wollstonecraft, an English writer who had worked as a governess and run a school, published A Vindication of the Rights of Woman in 1792. Two years before, she had answered Burke with A Vindication of the Rights of Men.\n\nShe argued that women seem weaker in mind only because they are denied the education men receive and are trained from girlhood to please. Reason belongs to both sexes, so girls should be educated alongside boys and women treated as rational beings and citizens, which would make them better partners, mothers and members of society. It is one of the founding works of feminism. She died in 1797, days after giving birth to the daughter who became Mary Shelley.",
+      "example": "In a village where girls are taken out of school at twelve, people later say women are not good with accounts. When a new school keeps girls in class till eighteen, the next generation runs the cooperative's books. That was Wollstonecraft's point exactly: the difference was made by education, not by nature.",
+      "hook": "Women seem lesser only because they are kept from learning: educate them as reasoning beings.",
+      "when": {
+        "from": 1792
+      },
+      "sources": [
+        {
+          "title": "A Vindication of the Rights of Woman",
+          "by": "Mary Wollstonecraft",
+          "year": 1792,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/tocqueville-democracy",
+      "title": "Tocqueville's Democracy in America",
+      "aliases": [
+        "De la démocratie en Amérique",
+        "Alexis de Tocqueville",
+        "tyranny of the majority"
+      ],
+      "explanation": "Alexis de Tocqueville, a young French aristocrat, travelled through the United States in 1831 and 1832, officially to study its prisons. He published Democracy in America in two volumes, in 1835 and 1840.\n\nHe saw in America the future that was coming to Europe: a society built on equality of conditions, where no birth placed one person above another. He admired its local self-government, its free press and its habit of forming voluntary associations for every purpose. But he warned that equality brings its own dangers: a tyranny of the majority, which crushes dissent through opinion rather than force, and a soft despotism, in which people absorbed in private life let a mild, all-providing state think for them.",
+      "example": "In an apartment block's group chat, nobody bans a resident's unpopular view, but every message from her is met with silence or mockery until she stops posting. No rule was broken and no force was used. Tocqueville called this the tyranny of the majority: conformity enforced by opinion.",
+      "hook": "Equality is coming everywhere: guard against a majority that silences and a state that smothers.",
+      "when": {
+        "from": 1835,
+        "to": 1840
+      },
+      "sources": [
+        {
+          "title": "Democracy in America",
+          "by": "Alexis de Tocqueville",
+          "year": 1835,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/enlightenment/mill-on-liberty",
+      "title": "Mill's On Liberty",
+      "aliases": [
+        "On Liberty",
+        "John Stuart Mill",
+        "the harm principle"
+      ],
+      "explanation": "John Stuart Mill, an English philosopher taught Greek by his father from the age of three, published On Liberty in 1859. He called it the joint work of himself and Harriet Taylor, his wife, who had died the year before.\n\nIts central claim is the harm principle: the only reason society may use force against an individual is to prevent harm to others, never to protect him from himself or to impose its morals. Mill defended free speech above all, because a silenced opinion may be true, a false one sharpens the truth, and a truth never challenged decays into dead dogma. He also feared the tyranny of the majority that Tocqueville had named. Utilitarianism followed in 1861 and The Subjection of Women in 1869.",
+      "example": "A housing society can stop a resident from parking across the fire exit, because that endangers others. Mill would say it may not fine him for eating junk food or for holding odd political views. Prevent harm to others, and leave a person's own life to him: that is the harm principle.",
+      "hook": "Your liberty ends where harm to others begins; silence no opinion, because it might be true.",
+      "when": {
+        "from": 1859,
+        "to": 1869
+      },
+      "sources": [
+        {
+          "title": "On Liberty",
+          "by": "John Stuart Mill",
+          "year": 1859,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/goethe-faust",
+      "title": "Goethe's Faust",
+      "aliases": [
+        "Johann Wolfgang von Goethe",
+        "Mephistopheles",
+        "Faustian bargain"
+      ],
+      "explanation": "Johann Wolfgang von Goethe worked on Faust for some sixty years. Part One, published in 1808, is often called the greatest work of German literature; Part Two appeared in 1832, the year he died.\n\nFaust, a scholar who has mastered every field and is still dissatisfied, makes a wager with the devil Mephistopheles: if Faust ever finds a moment so fulfilling that he wishes it to last, the devil may take his soul. Part One follows his seduction of the young Gretchen, which ends in her ruin. In Part Two Faust ranges through politics, classical myth and a vast project to win land from the sea. His restless striving is both his sin and, in the end, what saves him.",
+      "example": "A founder who sells a stake in her company for fast money, knowing the investor will one day take control, is said to have made a Faustian bargain. The phrase comes from the legend Goethe made immortal: great gain now, at a price paid later in full.",
+      "hook": "A scholar who knows everything bets his soul he will never be satisfied: striving as sin and salvation.",
+      "when": {
+        "from": 1808,
+        "to": 1832
+      },
+      "sources": [
+        {
+          "title": "Faust",
+          "by": "Johann Wolfgang von Goethe",
+          "year": 1808,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/austen-pride-and-prejudice",
+      "title": "Austen's Pride and Prejudice",
+      "aliases": [
+        "Jane Austen",
+        "Elizabeth Bennet",
+        "Mr Darcy"
+      ],
+      "explanation": "Jane Austen published Pride and Prejudice anonymously in 1813, as by the author of Sense and Sensibility. It began in the late 1790s as a manuscript called First Impressions. It opens: 'It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.'\n\nElizabeth Bennet, the second of five daughters in a family whose house will pass to a male cousin, meets the rich and haughty Mr Darcy and despises him. He proposes; she refuses, accusing him of wrecking her sister's happiness. A letter, a visit to his estate and his quiet rescue of her disgraced youngest sister show that each judged the other wrongly. Austen's irony, and her narrator slipping into a character's thoughts, shaped the modern novel.",
+      "example": "On the first day of college you decide the quiet student who ignored your hello is arrogant, and for a term you see only arrogance. Then you learn he is shy and was helping a friend through a crisis. Elizabeth Bennet makes the same journey with Darcy: from first impression to judgement corrected.",
+      "hook": "First impressions mislead: pride and prejudice blind both sides until each learns the other's truth.",
+      "when": {
+        "from": 1813
+      },
+      "sources": [
+        {
+          "title": "Pride and Prejudice",
+          "by": "Jane Austen",
+          "year": 1813,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/shelley-frankenstein",
+      "title": "Mary Shelley's Frankenstein",
+      "aliases": [
+        "Frankenstein",
+        "The Modern Prometheus",
+        "Mary Shelley"
+      ],
+      "explanation": "Mary Shelley began Frankenstein in the summer of 1816, aged eighteen, when Lord Byron challenged his guests at a villa near Geneva to each write a ghost story. It was published anonymously in 1818 and revised in 1831.\n\nVictor Frankenstein, a young student of science, assembles a creature from dead matter and brings it to life, then flees in horror at what he has made. Abandoned, the creature teaches itself to speak and read, is driven off by everyone it approaches, and turns on its maker. The novel asks what a creator owes the life he makes, and it is often called the first science fiction novel. Frankenstein is the scientist; the creature is never given a name.",
+      "example": "A team builds a powerful app, launches it and then stops maintaining it, though millions rely on it. When it starts causing harm, they blame the users. Frankenstein's warning fits: making something is the start of a responsibility, not the end of one.",
+      "hook": "Frankenstein is the maker, not the monster, and the creature turns cruel only after its creator abandons it.",
+      "when": {
+        "from": 1818,
+        "to": 1831
+      },
+      "sources": [
+        {
+          "title": "Frankenstein; or, The Modern Prometheus",
+          "by": "Mary Shelley",
+          "year": 1818,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/melville-moby-dick",
+      "title": "Melville's Moby-Dick",
+      "aliases": [
+        "Moby-Dick",
+        "Captain Ahab",
+        "Herman Melville"
+      ],
+      "explanation": "Herman Melville, who had sailed on a whaling ship in his early twenties, published Moby-Dick in 1851. It sold poorly, and he died in 1891 almost forgotten; only in the 1920s was it recognised as one of the great American novels.\n\nIt opens: 'Call me Ishmael.' The narrator signs on to the whaler Pequod, whose captain, Ahab, lost a leg to a white sperm whale called Moby Dick and now bends the whole crew to hunting it across the oceans. Chapters of adventure alternate with chapters on whales, ropes and the business of whaling. The novel is about obsession: what a person will sacrifice to strike at something he cannot understand.",
+      "example": "A manager who once lost a big client to a rival spends years and the firm's money trying to beat that one rival, ignoring every other opportunity until the company sinks. Colleagues call it his white whale: an obsession that drags everyone down with it, as Ahab's did.",
+      "hook": "Call me Ishmael: one captain's hunt for one white whale becomes an obsession that sinks the ship.",
+      "when": {
+        "from": 1851
+      },
+      "sources": [
+        {
+          "title": "Moby-Dick; or, The Whale",
+          "by": "Herman Melville",
+          "year": 1851,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/dostoevsky-crime-and-punishment",
+      "title": "Dostoevsky's Crime and Punishment",
+      "aliases": [
+        "Fyodor Dostoevsky",
+        "Raskolnikov",
+        "The Brothers Karamazov"
+      ],
+      "explanation": "Fyodor Dostoevsky had faced a mock execution and four years of hard labour in Siberia for belonging to a radical circle before he wrote Crime and Punishment, published in 1866.\n\nRaskolnikov, a poor former student in St Petersburg, persuades himself that an extraordinary man may step over moral law for a greater good, and murders an old pawnbroker to prove he is one. Instead of freedom he finds fever, dread and isolation, while a patient investigator circles him. Through Sonya, forced into prostitution to feed her family, he comes at last to confess and accept his punishment. Dostoevsky's last novel, The Brothers Karamazov of 1880, pursued the same questions of faith, freedom and guilt.",
+      "example": "A student tells himself that copying an essay is fine, because the course is pointless and he is cleverer than its rules. Weeks later he cannot stop checking his email for a summons, and he avoids his friends. Raskolnikov's story is that gap between a wrong justified in theory and lived in the body.",
+      "hook": "Kill to prove you are above morality, and your conscience proves that you are not.",
+      "when": {
+        "from": 1866
+      },
+      "sources": [
+        {
+          "title": "Crime and Punishment",
+          "by": "Fyodor Dostoevsky",
+          "year": 1866,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/tolstoy-war-and-peace",
+      "title": "Tolstoy's War and Peace",
+      "aliases": [
+        "Leo Tolstoy",
+        "Anna Karenina",
+        "Pierre Bezukhov"
+      ],
+      "explanation": "Leo Tolstoy, a Russian count who had fought in the Crimean War, published War and Peace between 1865 and 1869. It follows several aristocratic families through the Napoleonic Wars, up to and after Napoleon's invasion of Russia in 1812.\n\nAmong hundreds of characters, it centres on Pierre Bezukhov searching for meaning, Prince Andrei Bolkonsky seeking glory and finding it empty, and Natasha Rostova growing up. In essays inside the novel Tolstoy argued that history is moved not by great men but by countless ordinary acts. Anna Karenina followed in 1878. In old age he preached non-violence and simple living, and his writings, including a letter of 1908 that Gandhi translated, helped shape Gandhi's thought.",
+      "example": "A cricket team wins a series and the papers credit the captain's genius. But the win came from hundreds of small things: a fielder's dive, a groundsman's pitch, a bowler's extra over. Tolstoy argued that history works the same way, made by countless acts that no general commands.",
+      "hook": "Not great men but millions of small acts move history; and a count who learned to live simply.",
+      "when": {
+        "from": 1865,
+        "to": 1869
+      },
+      "sources": [
+        {
+          "title": "War and Peace",
+          "by": "Leo Tolstoy",
+          "year": 1869,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/eliot-middlemarch",
+      "title": "George Eliot's Middlemarch",
+      "aliases": [
+        "Middlemarch",
+        "Mary Ann Evans",
+        "Dorothea Brooke"
+      ],
+      "explanation": "George Eliot was the pen name of Mary Ann Evans, who chose a man's name so that her novels would be taken seriously and judged apart from the scandal of her life with a married man. Middlemarch appeared in eight parts in 1871 and 1872.\n\nSet in an English market town around 1830, it weaves many lives together: Dorothea Brooke, who marries a dry old scholar hoping to serve his great work and finds it worthless; the ambitious young doctor Lydgate, slowly trapped by debt and a shallow marriage; and the town that judges them both. Eliot's narrator explains each character from the inside, with sympathy even for the least likable, and shows how small choices and a community's pressures shape a life.",
+      "example": "A new doctor in a small town wants to reform the hospital, but he borrows to keep his wife happy, and one favour from a powerful man ties him down. Ten years later he is a fashionable physician who gave up on reform. Middlemarch shows how ordinary pressures quietly bend an ambitious life.",
+      "hook": "A whole town in one novel: good intentions, small compromises, and the quiet ways a life is shaped.",
+      "when": {
+        "from": 1871,
+        "to": 1872
+      },
+      "sources": [
+        {
+          "title": "Middlemarch",
+          "by": "George Eliot",
+          "year": 1872,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/tagore-gitanjali",
+      "title": "Tagore's Gitanjali",
+      "aliases": [
+        "Rabindranath Tagore",
+        "Song Offerings",
+        "Gurudev"
+      ],
+      "explanation": "Rabindranath Tagore, a Bengali poet, songwriter, novelist and painter, published Gitanjali in Bengali in 1910. In 1912 an English Gitanjali, his own prose translations drawn from it and other collections, appeared with an introduction by W. B. Yeats. In 1913 he became the first non-European to win the Nobel Prize in Literature.\n\nThe poems are songs of devotion to a god met in nature, in work and in ordinary people rather than in temples. Tagore wrote more than two thousand songs, among them the national anthems of India and Bangladesh, and novels such as Gora and The Home and the World. He founded the school at Santiniketan that grew into Visva-Bharati University, and he gave up his knighthood after the Jallianwala Bagh massacre of 1919.",
+      "example": "On a school morning in India, students stand still for Jana Gana Mana; across the border in Bangladesh, children sing Amar Shonar Bangla. Both anthems were written by one man, who also wrote the poems that made him the first Asian to win a Nobel Prize: Rabindranath Tagore.",
+      "hook": "One poet, two national anthems and Asia's first Nobel: Gitanjali's songs find God in ordinary life.",
+      "when": {
+        "from": 1910,
+        "to": 1912
+      },
+      "sources": [
+        {
+          "title": "Gitanjali",
+          "by": "Rabindranath Tagore",
+          "year": 1910,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/premchand-godaan",
+      "title": "Premchand's Godaan",
+      "aliases": [
+        "Munshi Premchand",
+        "Dhanpat Rai",
+        "Godan"
+      ],
+      "explanation": "Premchand, the pen name of Dhanpat Rai Srivastava, wrote first in Urdu and then in Hindi, and is counted among the greatest fiction writers in both. When the British authorities seized and burned his first collection of patriotic stories, he took a new pen name, Premchand, to keep writing.\n\nGodaan, The Gift of a Cow, published in 1936, the year he died, follows Hori, a poor farmer in a village in what is now Uttar Pradesh, whose one dream is to own a cow. Debt, caste, moneylenders and the landlord grind him down, and he dies with the dream unmet. Premchand's hundreds of short stories, such as Kafan, The Shroud, brought the village and the poor into Indian literature and spoke against caste and exploitation.",
+      "example": "A farmer borrows from a moneylender for a daughter's wedding, then borrows again to repay the first loan, and the interest outgrows the harvest year after year. Anyone who has seen a family trapped like that in rural debt has seen Hori's life in Godaan, a novel that still reads like a report.",
+      "hook": "Hori wants only a cow; debt, caste and the moneylender keep it from him until he dies.",
+      "when": {
+        "from": 1936
+      },
+      "sources": [
+        {
+          "title": "Godaan",
+          "by": "Premchand",
+          "year": 1936,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/kafka-trial",
+      "title": "Kafka's The Trial",
+      "aliases": [
+        "Franz Kafka",
+        "Kafkaesque",
+        "The Metamorphosis"
+      ],
+      "explanation": "Franz Kafka, a German-speaking Jewish lawyer who worked for an insurance institute in Prague, published little in his lifetime. The Metamorphosis, in which a travelling salesman named Gregor Samsa wakes to find himself turned into a monstrous insect, appeared in 1915.\n\nThe Trial was published in 1925, the year after Kafka died, by his friend Max Brod, who ignored his request that all his manuscripts be burned. One morning a bank official, Josef K., is arrested though he has done nothing wrong. He is never told the charge; the court meets in attics and nobody can explain its rules, yet it slowly consumes his life. Kafkaesque now means any nightmare of faceless, senseless authority.",
+      "example": "You are told your account is blocked for a compliance issue. Customer care cannot say what the issue is, the form asks for a reference number nobody will give you, and each office sends you to another. People call this Kafkaesque, after Josef K., tried on a charge he is never told.",
+      "hook": "Arrested, never told why, judged by a court no one can find: the Kafkaesque nightmare.",
+      "when": {
+        "from": 1915,
+        "to": 1925
+      },
+      "sources": [
+        {
+          "title": "The Trial",
+          "by": "Franz Kafka",
+          "year": 1925,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/soseki-kokoro",
+      "title": "Natsume Soseki's Kokoro",
+      "aliases": [
+        "Kokoro",
+        "Natsume Sōseki",
+        "Sensei"
+      ],
+      "explanation": "Natsume Soseki, who had studied English literature in London and is counted among the greatest modern Japanese novelists, published Kokoro as a newspaper serial in 1914. The title means the heart, or the heart of things.\n\nA young student befriends an older man he calls Sensei, who lives quietly and seems to carry a secret. In the last part, Sensei's long letter reveals it: as a student he betrayed his closest friend, K, to win the woman they both loved, and K killed himself. Set at the death of the Emperor Meiji in 1912, the novel mourns the passing of an era, and weighs the loneliness of the modern individual against the loyalties of the old.",
+      "example": "An old teacher who never speaks of his youth seems kind but distant. Years later, a letter explains that he once betrayed a friend and has never forgiven himself. Kokoro is built just this way, the quiet first and the confession last, so the reader understands the silence only at the end.",
+      "hook": "A quiet teacher, a friend betrayed, and a confession by letter as the Meiji era dies.",
+      "when": {
+        "from": 1914
+      },
+      "sources": [
+        {
+          "title": "Kokoro",
+          "by": "Natsume Soseki",
+          "year": 1914,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/lu-xun-madman",
+      "title": "Lu Xun's A Madman's Diary",
+      "aliases": [
+        "Lu Xun",
+        "Kuangren Riji",
+        "The True Story of Ah Q"
+      ],
+      "explanation": "Lu Xun, the pen name of Zhou Shuren, went to Japan to study medicine, then gave it up, deciding that China's spirit needed healing more than its bodies. A Madman's Diary, published in 1918, was among the first major stories written in everyday spoken Chinese rather than the classical written language.\n\nIts narrator becomes convinced that everyone around him wants to eat him. Reading an old history book, he finds that between the lines praising benevolence and righteousness are the words eat people. The story attacks a tradition that, Lu Xun felt, devoured its own people while preaching virtue, and it ends with a plea to save the children. The True Story of Ah Q, begun in 1921, mocked a man who turns every humiliation into an imagined victory.",
+      "example": "A man loses an argument at work, then tells himself the other person was too ignorant to understand him, so he really won. Chinese readers still call this an Ah Q victory, after Lu Xun's hero, who turned every defeat into an imagined triumph.",
+      "hook": "Between lines praising virtue, a madman reads eat people: modern Chinese fiction begins with a diagnosis.",
+      "when": {
+        "from": 1918,
+        "to": 1921
+      },
+      "sources": [
+        {
+          "title": "A Madman's Diary",
+          "by": "Lu Xun",
+          "year": 1918,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/orwell-nineteen-eighty-four",
+      "title": "Orwell's Nineteen Eighty-Four",
+      "aliases": [
+        "George Orwell",
+        "Big Brother",
+        "Animal Farm"
+      ],
+      "explanation": "George Orwell, the pen name of Eric Blair, was born in 1903 in Motihari, in Bihar, where his father worked in the colonial opium department. He fought against fascism in the Spanish Civil War and wrote Animal Farm, a fable of a revolution betrayed, in 1945. Nineteen Eighty-Four followed in 1949, the year before he died.\n\nIn the superstate of Oceania, the Party watches everyone through telescreens, rewrites the past to fit the present, and shrinks the language, Newspeak, so that rebellious thoughts can no longer be expressed. Winston Smith, whose job is rewriting old newspapers, tries to keep his mind his own. The book gave the world Big Brother, doublethink and thoughtcrime as words for how power can control not just acts but truth itself.",
+      "example": "A government that deletes old press releases once a policy changes, so that an earlier promise can no longer be found, is doing something people at once call Orwellian. It is the Ministry of Truth's job in Nineteen Eighty-Four: whoever controls the record of the past controls what people believe now.",
+      "hook": "Big Brother watches, the past is rewritten, and words are cut until dissent cannot be thought.",
+      "when": {
+        "from": 1945,
+        "to": 1949
+      },
+      "sources": [
+        {
+          "title": "Nineteen Eighty-Four",
+          "by": "George Orwell",
+          "year": 1949,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/achebe-things-fall-apart",
+      "title": "Achebe's Things Fall Apart",
+      "aliases": [
+        "Things Fall Apart",
+        "Chinua Achebe",
+        "Okonkwo"
+      ],
+      "explanation": "Chinua Achebe, a Nigerian writer, published Things Fall Apart in 1958, two years before Nigeria's independence. Written in English but rich with Igbo proverbs and customs, it is among the most widely read novels from Africa. Its title comes from a poem by W. B. Yeats.\n\nOkonkwo, a proud wrestler and farmer in the Igbo village of Umuofia, has built his life on not being weak like his father. The first part shows Igbo society whole, with its own law, religion and politics; the second shows it broken apart by Christian missionaries and a British colonial government. Achebe wrote it partly to answer European novels that had shown Africans as people without history or culture.",
+      "example": "A grandmother remembers when the village settled disputes under the banyan tree, before elders who knew every family. Then a court arrived in town, with laws in a foreign language, and the elders stopped mattering. Things Fall Apart shows that loss from inside: a complete world, then what colonial rule did to it.",
+      "hook": "First a whole Igbo world in its own words, then its breaking: Africa's story told from inside.",
+      "when": {
+        "from": 1958
+      },
+      "sources": [
+        {
+          "title": "Things Fall Apart",
+          "by": "Chinua Achebe",
+          "year": 1958,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/novels/garcia-marquez-solitude",
+      "title": "One Hundred Years of Solitude",
+      "aliases": [
+        "Gabriel García Márquez",
+        "Macondo",
+        "magic realism"
+      ],
+      "explanation": "Gabriel García Márquez, a Colombian journalist and novelist, published One Hundred Years of Solitude in 1967, in Buenos Aires. It became the best-known novel of Latin America's literary boom, and he won the Nobel Prize in Literature in 1982.\n\nIt follows seven generations of the Buendía family in Macondo, a town founded in a swamp, from its innocent beginnings through civil wars, the arrival of a banana company and a massacre of its workers, to its end. Impossible things are told as plainly as ordinary ones: a rain of yellow flowers, a girl who rises to heaven while folding sheets. This magic realism lets the novel tell the history of a continent as its people remembered and imagined it.",
+      "example": "A grandmother tells how, in the year of the great flood, her uncle's mule swam home by itself carrying the wedding gold, and the family repeats it as fact. Family stories mix the true and the marvellous without a seam. Magic realism writes that way, and One Hundred Years of Solitude made it famous.",
+      "hook": "Seven generations, one town, yellow flowers falling like rain: history told the way families remember it.",
+      "when": {
+        "from": 1967
+      },
+      "sources": [
+        {
+          "title": "One Hundred Years of Solitude",
+          "by": "Gabriel García Márquez",
+          "year": 1967,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/communist-manifesto",
+      "title": "The Communist Manifesto",
+      "aliases": [
+        "Manifesto of the Communist Party",
+        "Marx and Engels",
+        "class struggle"
+      ],
+      "explanation": "Karl Marx and Friedrich Engels wrote the Manifesto of the Communist Party for a small workers' group, the Communist League, and published it in London in February 1848, just as revolutions broke out across Europe. It opens: 'A spectre is haunting Europe, the spectre of communism.'\n\nIts argument is that 'the history of all hitherto existing society is the history of class struggles'. Capitalism, run by the bourgeoisie, the owners, has transformed the world more than any earlier system, but it also creates the proletariat, the class of wage workers, who will overthrow it and abolish private ownership of the means of production. It ends: 'Working men of all countries, unite!' Few pamphlets have shaped the twentieth century more.",
+      "example": "When delivery riders across a city discover they all earn less after the app changes its rates, they form a group, compare payslips and strike together. They act as a class with shared interests against the platform's owners. That shift, from separate grievances to collective action, is what the Manifesto predicted.",
+      "hook": "All history is class struggle, capitalism makes its own gravediggers: workers of all countries, unite.",
+      "when": {
+        "from": 1848
+      },
+      "sources": [
+        {
+          "title": "Manifesto of the Communist Party",
+          "by": "Karl Marx and Friedrich Engels",
+          "year": 1848,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/marx-capital",
+      "title": "Marx's Capital",
+      "aliases": [
+        "Das Kapital",
+        "Karl Marx",
+        "surplus value"
+      ],
+      "explanation": "Karl Marx, a German exile who spent years researching in the British Museum's reading room, published the first volume of Capital in 1867. Friedrich Engels edited the second and third volumes from his notes after Marx's death, in 1885 and 1894. Its subtitle is A Critique of Political Economy.\n\nMarx took from Adam Smith and David Ricardo the idea that labour creates value, and asked where profit comes from. His answer is surplus value: a worker is paid roughly what it costs to keep himself alive, but works longer than it takes to produce that much, and the owner keeps the rest. Competition drives capitalists to accumulate and to mechanise, he argued, bringing recurring crises and gathering wealth into fewer hands.",
+      "example": "A garment worker sews enough shirts in the first three hours of her shift to cover her day's wage, but the shift lasts nine. Marx would say the shirts from the last six hours are surplus value: produced by her labour, kept by the owner. That gap, for him, is where profit comes from.",
+      "hook": "Labour makes value, wages pay only part of it, and the rest, surplus value, becomes profit.",
+      "when": {
+        "from": 1867,
+        "to": 1894
+      },
+      "sources": [
+        {
+          "title": "Capital: A Critique of Political Economy",
+          "by": "Karl Marx",
+          "year": 1867,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/fukuzawa-encouragement",
+      "title": "Fukuzawa's An Encouragement of Learning",
+      "aliases": [
+        "Gakumon no Susume",
+        "Fukuzawa Yukichi",
+        "Keio"
+      ],
+      "explanation": "Fukuzawa Yukichi, who had sailed with Japan's first missions to the United States and Europe, published An Encouragement of Learning in seventeen short parts between 1872 and 1876, and it sold in vast numbers. It opens by saying that heaven does not create one person above or below another.\n\nIn a country just leaving behind rigid feudal rank, Fukuzawa argued that the differences between people come from learning, not birth, and that the learning that matters is practical: reading, arithmetic, economics, science. A nation can be independent only when its people are independent in mind. He founded the school that became Keio University, and his face was on Japan's ten-thousand-yen note for forty years.",
+      "example": "A boy from a poor family, in a town where jobs once went by family name, learns accounting at night school and becomes the factory's chief accountant. Fukuzawa's book told Meiji Japan to expect exactly that: what you learn, not the house you were born into, decides where you stand.",
+      "hook": "Heaven makes no one above or below another: learning, not birth, makes the difference.",
+      "when": {
+        "from": 1872,
+        "to": 1876
+      },
+      "sources": [
+        {
+          "title": "An Encouragement of Learning",
+          "by": "Fukuzawa Yukichi",
+          "year": 1872,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/nietzsche-zarathustra",
+      "title": "Nietzsche's Thus Spoke Zarathustra",
+      "aliases": [
+        "Friedrich Nietzsche",
+        "God is dead",
+        "the Übermensch"
+      ],
+      "explanation": "Friedrich Nietzsche, a German philosopher who became a professor at twenty-four and left the post through ill health, wrote Thus Spoke Zarathustra between 1883 and 1885. Its prophet comes down from the mountains to announce that God is dead, a phrase Nietzsche had first used in The Gay Science in 1882.\n\nHe meant that belief in God no longer held European culture together, and that the values built on it would collapse too, leaving nihilism. Zarathustra's answer is the Übermensch, a person who creates new values, and the test of eternal recurrence: could you will your life to repeat forever? Nietzsche collapsed mentally in 1889. His sister later bent his work to serve German nationalism and antisemitism, both of which he had despised.",
+      "example": "A student raised to become a doctor, because the family always valued it, realises at twenty that she does not believe in that path. Nobody now hands her a meaning; she must choose one and own it. Nietzsche's question is whether she can build values worth living by, rather than drift.",
+      "hook": "God is dead, so make your own values, and live so you would gladly repeat your life forever.",
+      "when": {
+        "from": 1883,
+        "to": 1885
+      },
+      "sources": [
+        {
+          "title": "Thus Spoke Zarathustra",
+          "by": "Friedrich Nietzsche",
+          "year": 1883,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/freud-dreams",
+      "title": "Freud's The Interpretation of Dreams",
+      "aliases": [
+        "Sigmund Freud",
+        "Die Traumdeutung",
+        "psychoanalysis"
+      ],
+      "explanation": "Sigmund Freud, a Viennese doctor who treated nervous illness, published The Interpretation of Dreams in November 1899, dated 1900 to mark the new century. He called dreams the royal road to the unconscious mind.\n\nFreud argued that a dream is the disguised fulfilment of a wish the waking mind will not admit. The dream as remembered, its manifest content, hides a latent content, transformed by the dream-work through condensation, several ideas packed into one image, and displacement, feeling moved onto a harmless detail. He went on to found psychoanalysis, the talking cure, and the model of id, ego and superego. Many of his claims have failed scientific tests, but the idea of unconscious motives changed how the world thinks about the mind.",
+      "example": "Someone who never admits envying a colleague's promotion dreams that the colleague's new office is flooded, and wakes up oddly cheerful. Freud would say the dream fulfilled a wish the waking mind hid, disguising it as an accident so the dreamer did not have to own it.",
+      "hook": "Dreams are disguised wishes, and the royal road to the unconscious.",
+      "when": {
+        "from": 1899,
+        "to": 1900
+      },
+      "sources": [
+        {
+          "title": "The Interpretation of Dreams",
+          "by": "Sigmund Freud",
+          "year": 1899,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/du-bois-souls",
+      "title": "Du Bois's The Souls of Black Folk",
+      "aliases": [
+        "W. E. B. Du Bois",
+        "double consciousness",
+        "the color line"
+      ],
+      "explanation": "W. E. B. Du Bois, a historian and sociologist and the first Black American to earn a doctorate at Harvard, published The Souls of Black Folk in 1903, a book of essays mixing history, sociology, music and memoir. It declared that 'the problem of the Twentieth Century is the problem of the color-line'.\n\nDu Bois described double consciousness: the sense of always looking at oneself through the eyes of a society that looks on in contempt, of being both Black and American and torn between the two. He challenged Booker T. Washington's advice that Black Americans accept segregation for now and seek trades, demanding instead higher education and full civil and political rights. He helped found the NAACP, the National Association for the Advancement of Colored People, in 1909.",
+      "example": "A student from a small town at a big-city college speaks one way at home and another in class, always checking how others will judge her accent. Du Bois described a far heavier form of this split for Black Americans: always seeing oneself through the eyes of a society that looks down on you.",
+      "hook": "The color-line is the century's problem; double consciousness is seeing yourself through contemptuous eyes.",
+      "when": {
+        "from": 1903
+      },
+      "sources": [
+        {
+          "title": "The Souls of Black Folk",
+          "by": "W. E. B. Du Bois",
+          "year": 1903,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/weber-protestant-ethic",
+      "title": "Weber's The Protestant Ethic",
+      "aliases": [
+        "Max Weber",
+        "The Protestant Ethic and the Spirit of Capitalism",
+        "iron cage"
+      ],
+      "explanation": "Max Weber, a German sociologist, published The Protestant Ethic and the Spirit of Capitalism as two essays in 1904 and 1905. He asked why modern capitalism, with its disciplined, endless pursuit of profit, arose first in the Protestant parts of north-western Europe.\n\nHis answer lay in Calvinism. Its believers held that God had already chosen who would be saved, and could not know whether they were among them. Hard, methodical work in a calling, and wealth reinvested rather than spent, came to be read as signs of being chosen. This worldly asceticism built the habits capitalism needed. Once capitalism ran on its own, Weber warned, its cold rationality became an iron cage. He also defined the state by its monopoly on the legitimate use of force.",
+      "example": "A trader who works fourteen hours a day, lives frugally and ploughs every rupee of profit back into the business, though he could retire, is following an ethic, not just a calculation. Weber argued that such disciplined, reinvesting work first spread as a religious duty before it became capitalism's ordinary habit.",
+      "hook": "Calvinists worked and saved as signs of salvation; their habits built capitalism, which became an iron cage.",
+      "when": {
+        "from": 1904,
+        "to": 1905
+      },
+      "sources": [
+        {
+          "title": "The Protestant Ethic and the Spirit of Capitalism",
+          "by": "Max Weber",
+          "year": 1905,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/gandhi-hind-swaraj",
+      "title": "Gandhi's Hind Swaraj",
+      "aliases": [
+        "Hind Swaraj",
+        "Indian Home Rule",
+        "M. K. Gandhi"
+      ],
+      "explanation": "Mohandas Gandhi wrote Hind Swaraj, Indian Home Rule, in Gujarati in ten days in November 1909, on a ship returning from London to South Africa. The British banned it in India the next year, and Gandhi published his own English translation.\n\nWritten as a dialogue between a reader and an editor, it argues that real swaraj is not driving out the British only to keep their system under Indian rulers, but self-rule in the full sense: each person ruling himself. Gandhi attacked modern civilisation, with its railways, lawyers and doctors, as a disease, and rejected the violence some Indian revolutionaries preached. Means and ends are inseparable, he argued, as a seed is to a tree, so freedom must be won by passive resistance, satyagraha.",
+      "example": "A cooperative of weavers wins control of a mill from its owners, but keeps the same harsh hours and a new boss who shouts just as loudly. The workers say nothing has changed. Gandhi's warning in Hind Swaraj was the same: Indian rulers running the same system is not swaraj.",
+      "hook": "Swaraj is ruling yourself, not English rule without the English; means shape ends, so resist without violence.",
+      "when": {
+        "from": 1909
+      },
+      "sources": [
+        {
+          "title": "Hind Swaraj",
+          "by": "M. K. Gandhi",
+          "year": 1909,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/keynes-general-theory",
+      "title": "Keynes's The General Theory",
+      "aliases": [
+        "The General Theory of Employment, Interest and Money",
+        "John Maynard Keynes",
+        "Keynesian economics"
+      ],
+      "explanation": "John Maynard Keynes, a Cambridge economist, published The General Theory of Employment, Interest and Money in 1936, in the depths of the Great Depression. Classical economics held that falling wages and prices would restore full employment on their own; years of mass unemployment said otherwise.\n\nKeynes argued that output and jobs depend on total spending, called aggregate demand. When fearful households and firms all cut spending at once, demand falls, firms cut jobs, and the economy can stay stuck with high unemployment for years. Government can fill the gap by spending more or taxing less, and since money spent becomes someone's income and is spent again, the effect is multiplied. Investment swings with what he called animal spirits. Keynes later helped design the Bretton Woods system.",
+      "example": "In a small town, the factory lays off workers, so they stop eating out; restaurants then cut staff, who stop buying clothes, and shops close. Each cut in spending causes the next. Keynes argued that in such a slump a government building a road, paying wages that get spent in town, can break the chain.",
+      "hook": "Spending makes jobs: when everyone stops spending at once, government must step in to restart demand.",
+      "when": {
+        "from": 1936
+      },
+      "sources": [
+        {
+          "title": "The General Theory of Employment, Interest and Money",
+          "by": "John Maynard Keynes",
+          "year": 1936,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/ambedkar-annihilation-of-caste",
+      "title": "Ambedkar's Annihilation of Caste",
+      "aliases": [
+        "Annihilation of Caste",
+        "B. R. Ambedkar",
+        "Babasaheb Ambedkar"
+      ],
+      "explanation": "B. R. Ambedkar wrote Annihilation of Caste in 1936 as a speech for a caste-reform society in Lahore, the Jat-Pat-Todak Mandal. When the organisers read the text, they asked him to change it; he refused, the conference was cancelled, and he printed the speech himself.\n\nAmbedkar argued that caste is not a division of labour but a division of labourers into graded, closed groups, and that it has stopped Hindus from becoming one society. Since caste rests on the authority of the shastras, it cannot be reformed while that authority stands; the authority itself must be rejected. Gandhi replied in his journal Harijan, and Ambedkar answered him in later editions. Ambedkar went on to chair the drafting committee of India's Constitution.",
+      "example": "Picture a housing colony where each block marries, eats and celebrates only within itself, and ranks itself above the next. Nothing about this organises any useful work; it simply divides the residents. Ambedkar's point about caste was the same: it divides the workers, not the work, and keeps a society from becoming one.",
+      "hook": "Caste divides labourers, not labour; it rests on scripture, so ending it means rejecting that authority.",
+      "when": {
+        "from": 1936
+      },
+      "sources": [
+        {
+          "title": "Annihilation of Caste",
+          "by": "B. R. Ambedkar",
+          "year": 1936,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/hayek-road-to-serfdom",
+      "title": "Hayek's The Road to Serfdom",
+      "aliases": [
+        "Friedrich Hayek",
+        "F. A. Hayek",
+        "The Use of Knowledge in Society"
+      ],
+      "explanation": "Friedrich Hayek, an Austrian economist at the London School of Economics, published The Road to Serfdom in 1944, while Britain was planning its post-war economy. A condensed version in Reader's Digest reached millions of readers.\n\nHayek argued that central economic planning, however well meant, leads toward tyranny. A plan needs agreement on which goals come first; a free society never has that agreement, so planners must impose their own choices, and power gathers in fewer hands. In a 1945 essay, The Use of Knowledge in Society, he explained why markets do better: the knowledge an economy needs is scattered among millions of people, and prices gather it into signals no planner could. He shared the Nobel Prize in economics in 1974.",
+      "example": "When a cyclone is forecast, onion prices in faraway markets rise within hours, and traders start moving stock before any official has acted. No planner told them; the price carried the news. Hayek argued that prices work this way everywhere, gathering knowledge scattered across millions of people into one signal.",
+      "hook": "No planner can know what millions know: prices gather that knowledge, and planning gathers power.",
+      "when": {
+        "from": 1944,
+        "to": 1945
+      },
+      "sources": [
+        {
+          "title": "The Road to Serfdom",
+          "by": "F. A. Hayek",
+          "year": 1944,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/beauvoir-second-sex",
+      "title": "Beauvoir's The Second Sex",
+      "aliases": [
+        "Simone de Beauvoir",
+        "Le Deuxième Sexe",
+        "woman as the Other"
+      ],
+      "explanation": "Simone de Beauvoir, a French philosopher and novelist, published The Second Sex in two volumes in 1949. It drew on biology, history, myth, literature and women's own lives, and the Vatican placed it on its index of forbidden books.\n\nHer central claim is that being a woman is not a fact of nature but something a society makes: girls are brought up into a role defined by men. Man is treated as the standard human, the Subject, and woman as the Other, defined only in relation to him. Using the existentialist idea that people are free and make themselves through their choices, she argued that women had been denied that freedom and could claim it. The book became a founding text of second-wave feminism.",
+      "example": "A toy shop puts science kits on one shelf for boys and dolls on another for girls, and relatives buy accordingly. By ten, the children say girls are not interested in science. Beauvoir would say nobody discovered that fact about girls; a society made it, one gift at a time.",
+      "hook": "Woman is made, not born: treated as the Other to man, she must claim the freedom to define herself.",
+      "when": {
+        "from": 1949
+      },
+      "sources": [
+        {
+          "title": "The Second Sex",
+          "by": "Simone de Beauvoir",
+          "year": 1949,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/arendt-origins",
+      "title": "Arendt's The Origins of Totalitarianism",
+      "aliases": [
+        "Hannah Arendt",
+        "banality of evil",
+        "Eichmann in Jerusalem"
+      ],
+      "explanation": "Hannah Arendt, a German-Jewish political thinker who fled the Nazis and became an American citizen, published The Origins of Totalitarianism in 1951. It traces how antisemitism and imperialism prepared the way for a new form of rule in Nazi Germany and Stalin's Soviet Union.\n\nTotalitarianism, she argued, is not just harsh tyranny. It uses terror, and an ideology claiming to know the laws of history, to dominate every part of life, and it feeds on masses of lonely, uprooted people with no shared world to hold on to. Reporting on the 1961 trial of the Nazi official Adolf Eichmann, she described the banality of evil: monstrous crimes carried out by an ordinary, thoughtless functionary following orders and his career.",
+      "example": "An office clerk processes forms that order families evicted, never meeting them and never asking where they go, because it is his job and he wants a promotion. Nobody would call him a monster. Arendt's banality of evil names how great harm is often done by such thoughtless, ordinary people.",
+      "hook": "Terror plus an ideology of history, feeding on lonely masses; and evil done by thoughtless clerks.",
+      "when": {
+        "from": 1951,
+        "to": 1963
+      },
+      "sources": [
+        {
+          "title": "The Origins of Totalitarianism",
+          "by": "Hannah Arendt",
+          "year": 1951,
+          "kind": "book"
+        },
+        {
+          "title": "Eichmann in Jerusalem",
+          "by": "Hannah Arendt",
+          "year": 1963,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/kuhn-structure",
+      "title": "The Structure of Scientific Revolutions",
+      "aliases": [
+        "Thomas Kuhn",
+        "paradigm shift",
+        "normal science"
+      ],
+      "explanation": "Thomas Kuhn, an American physicist turned historian of science, published The Structure of Scientific Revolutions in 1962. It changed how people think about the way science advances.\n\nKuhn argued that most science is normal science: solving puzzles inside a paradigm, a shared framework of theory, methods and model examples that decides which questions are worth asking. Anomalies, results the paradigm cannot explain, pile up until there is a crisis, and then a revolution replaces the old paradigm with a new one, as Newton's physics gave way to Einstein's. Rival paradigms can be so different that they are hard even to compare. Against Karl Popper's picture of scientists constantly trying to refute their theories, Kuhn said they defend them until a crisis forces change.",
+      "example": "Doctors long treated stomach ulcers as caused by stress and acid, and evidence that bacteria were to blame was dismissed for years. When the case for Helicobacter pylori became overwhelming, treatment switched to antibiotics. That is Kuhn's pattern: anomaly, resistance, then a paradigm shift.",
+      "hook": "Normal science solves puzzles, anomalies pile up, crisis, revolution: the paradigm shift.",
+      "when": {
+        "from": 1962
+      },
+      "sources": [
+        {
+          "title": "The Structure of Scientific Revolutions",
+          "by": "Thomas S. Kuhn",
+          "year": 1962,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/modern-thought/rawls-theory-of-justice",
+      "title": "Rawls's A Theory of Justice",
+      "aliases": [
+        "John Rawls",
+        "veil of ignorance",
+        "justice as fairness"
+      ],
+      "explanation": "John Rawls, an American philosopher at Harvard, published A Theory of Justice in 1971, and it revived political philosophy in English. He called his view justice as fairness, and offered it as an alternative to utilitarianism.\n\nRawls asked what principles people would choose for their society from an original position behind a veil of ignorance: not knowing whether they would be rich or poor, talented or not, or of which race or sex. He argued they would choose two principles. First, equal basic liberties for everyone. Second, inequalities are allowed only with fair equality of opportunity, and only if they work to the benefit of the least advantaged, the difference principle. Robert Nozick answered him in 1974 with Anarchy, State, and Utopia.",
+      "example": "Two children must divide a cake: one cuts, the other chooses. The cutter, not knowing which piece will be his, cuts fairly. Rawls's veil of ignorance works the same way for a whole society: design the rules without knowing which place in it will be yours, and you will design them fairly.",
+      "hook": "Choose the rules not knowing who you will be: liberty for all, inequality only if it helps the worst-off.",
+      "when": {
+        "from": 1971
+      },
+      "sources": [
+        {
+          "title": "A Theory of Justice",
+          "by": "John Rawls",
+          "year": 1971,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/strategy/seneca-letters",
+      "title": "Seneca's Letters to Lucilius",
+      "aliases": [
+        "Lucius Annaeus Seneca",
+        "Moral Letters",
+        "On the Shortness of Life"
+      ],
+      "explanation": "Lucius Annaeus Seneca, a Roman Stoic philosopher and playwright, was tutor and then adviser to the young emperor Nero. In the last years of his life, around 63 to 65 CE, he wrote 124 letters to his friend Lucilius. In 65 Nero, suspecting him of a plot, ordered him to kill himself.\n\nEach letter takes one practical matter, how to use time, deal with fear, read well, treat slaves, face death, and works it through with the Stoic idea that only our own judgements and choices are truly ours. In an earlier essay, On the Shortness of Life, Seneca argues that life is long enough if we stop wasting it. His advice to rehearse misfortune in advance, so that it loses its power to shock, is still taught.",
+      "example": "A student checks her phone every few minutes and then complains she has no time to study. Seneca, writing to a friend nearly two thousand years ago, made exactly this complaint about busy Romans: life is not short, he said; we make it short by giving our hours away without noticing.",
+      "hook": "Life is long enough if you use it; rehearse misfortune so it cannot take you by surprise.",
+      "when": {
+        "from": 49,
+        "to": 65,
+        "approx": true
+      },
+      "sources": [
+        {
+          "title": "Moral Letters to Lucilius",
+          "by": "Seneca",
+          "kind": "book"
+        },
+        {
+          "title": "On the Shortness of Life",
+          "by": "Seneca",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/strategy/gracian-worldly-wisdom",
+      "title": "Gracián's The Art of Worldly Wisdom",
+      "aliases": [
+        "Baltasar Gracián",
+        "Oráculo manual",
+        "The Pocket Oracle"
+      ],
+      "explanation": "Baltasar Gracián, a Spanish Jesuit priest, published Oráculo manual y arte de prudencia in 1647: three hundred short maxims, each with a few lines of comment, on how to live and succeed among other people. It is known in English as The Art of Worldly Wisdom, and the philosopher Arthur Schopenhauer translated it into German.\n\nGracián's world is a court full of rivals, and his advice is prudence: keep your plans hidden until they are done, always keep something in reserve, avoid outshining those above you, and know when to withdraw while you are still admired. It joins a sharp, worldly realism to a concern for virtue and reputation, and it is still read as one of the shrewdest books of practical advice.",
+      "example": "A junior engineer with a clever idea tells the whole office before it is tested; a rival rushes out a version and the idea is spoiled. Another keeps quiet, builds hers, and shows it finished. Gracián would side with the second: let your work be seen when it is done.",
+      "hook": "Three hundred maxims for living among rivals: hide your plans, keep something in reserve, know when to withdraw.",
+      "when": {
+        "from": 1647
+      },
+      "sources": [
+        {
+          "title": "Oráculo manual y arte de prudencia",
+          "by": "Baltasar Gracián",
+          "year": 1647,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/strategy/franklin-autobiography",
+      "title": "Franklin's Autobiography",
+      "aliases": [
+        "Benjamin Franklin",
+        "the thirteen virtues",
+        "Poor Richard's Almanack"
+      ],
+      "explanation": "Benjamin Franklin, the American printer, scientist and statesman, wrote his Autobiography in stages between 1771 and 1790 and never finished it. It tells how a runaway apprentice with little schooling became one of the most famous men in the world.\n\nIts best-known passage describes his plan for moral perfection. Franklin listed thirteen virtues, from temperance, order and frugality to industry, sincerity and humility, and kept a small book with a table for each week. He worked on one virtue a week, marking every lapse, so he went through the whole list four times a year. He admits he never reached perfection, but says he became better and happier for trying. His almanac's maxims spread the same habits of thrift and industry.",
+      "example": "Someone trying to improve picks one habit a week, say, no snacking, or replying to emails the same day, and marks a small calendar each evening with every slip. After thirteen weeks she starts the list again. Benjamin Franklin ran exactly this system with thirteen virtues around 1730, and later wrote it up for others.",
+      "hook": "Thirteen virtues, one a week, every lapse marked: four rounds a year, never perfect, always better.",
+      "when": {
+        "from": 1771,
+        "to": 1790
+      },
+      "sources": [
+        {
+          "title": "The Autobiography of Benjamin Franklin",
+          "by": "Benjamin Franklin",
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/strategy/clausewitz-on-war",
+      "title": "Clausewitz's On War",
+      "aliases": [
+        "Vom Kriege",
+        "Carl von Clausewitz",
+        "fog of war"
+      ],
+      "explanation": "Carl von Clausewitz, a Prussian general who fought against Napoleon, spent his last years writing On War. He died of cholera in 1831 with it unfinished, and his widow, Marie von Brühl, published it in 1832.\n\nIts most famous claim is that war is the continuation of politics by other means: it serves a political purpose, and that purpose must govern it. Clausewitz also described friction, the countless small difficulties that make the simplest thing hard in war, and the uncertainty in which every commander must act. War, he said, is shaped by a trinity of passion, chance and reason, roughly the people, the army and the government. It remains central to the study of strategy in military colleges.",
+      "example": "A college fest looks simple on paper: book the hall, invite the band, sell tickets. Then the band's van breaks down, the permit is delayed and it rains. Clausewitz called this friction: in war, as in any plan, countless small troubles make the simplest thing hard.",
+      "hook": "War is politics by other means, and in war everything simple becomes hard: friction.",
+      "when": {
+        "from": 1832
+      },
+      "sources": [
+        {
+          "title": "On War",
+          "by": "Carl von Clausewitz",
+          "year": 1832,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/strategy/thoreau-walden",
+      "title": "Thoreau's Walden",
+      "aliases": [
+        "Henry David Thoreau",
+        "Civil Disobedience",
+        "Walden Pond"
+      ],
+      "explanation": "Henry David Thoreau, an American writer, lived for two years and two months in a cabin he built himself by Walden Pond, near Concord in Massachusetts, from July 1845. Walden, published in 1854, distils that time.\n\nHe went to the woods, he wrote, to live deliberately, and to find out how little a person needs. 'The mass of men lead lives of quiet desperation,' he thought, working to buy things they do not need. In 1846 he spent a night in jail for refusing to pay a tax to a government that permitted slavery and was waging war on Mexico. His essay on it, Resistance to Civil Government, later called Civil Disobedience, argued that a person must refuse to take part in injustice.",
+      "example": "A software engineer who sells her car, moves to a small flat near work and stops buying gadgets finds she can work four days a week and read on the fifth. She has asked Thoreau's question: how much do I actually need, and what am I trading my life for?",
+      "hook": "Live deliberately and need little; and when a law demands injustice, refuse it.",
+      "when": {
+        "from": 1849,
+        "to": 1854
+      },
+      "sources": [
+        {
+          "title": "Walden; or, Life in the Woods",
+          "by": "Henry David Thoreau",
+          "year": 1854,
+          "kind": "book"
+        },
+        {
+          "title": "Resistance to Civil Government",
+          "by": "Henry David Thoreau",
+          "year": 1849,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/strategy/smiles-self-help",
+      "title": "Smiles's Self-Help",
+      "aliases": [
+        "Samuel Smiles",
+        "Self-Help",
+        "Saigoku Risshi Hen"
+      ],
+      "explanation": "Samuel Smiles, a Scottish doctor and journalist, published Self-Help in 1859, the same year as Darwin's Origin. It opens with the saying 'Heaven helps those who help themselves', and it sold in huge numbers.\n\nThe book is a gallery of short lives, of engineers, inventors, potters and scientists, most from poor beginnings, who rose by perseverance, patience and steady work rather than by genius or luck. Smiles meant it as a case for self-improvement and character, not for getting rich. Translated into Japanese in 1871 as Saigoku Risshi Hen, it became one of the most widely read books of the Meiji era, when Japan was remaking itself. It gave its name to a whole kind of book.",
+      "example": "A boy who left school at fourteen to work in a cycle repair shop studies engineering at night, saves for years and eventually builds his own scooter company. Stories like his fill Self-Help, which argued that steady effort and character, more than talent or luck, made such lives.",
+      "hook": "Heaven helps those who help themselves: lives built by perseverance, read by a Meiji Japan remaking itself.",
+      "when": {
+        "from": 1859
+      },
+      "sources": [
+        {
+          "title": "Self-Help",
+          "by": "Samuel Smiles",
+          "year": 1859,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/strategy/mahan-sea-power",
+      "title": "Mahan's The Influence of Sea Power",
+      "aliases": [
+        "Alfred Thayer Mahan",
+        "The Influence of Sea Power upon History",
+        "command of the sea"
+      ],
+      "explanation": "Alfred Thayer Mahan, an American naval officer teaching at the Naval War College, published The Influence of Sea Power upon History, 1660 to 1783, in 1890. He argued, from the history of Britain's rise, that command of the sea decides the fate of nations.\n\nSea power, for Mahan, joins a strong navy, a merchant fleet, overseas bases and the trade they protect. A nation that controls the main sea lanes can grow rich and starve its enemies, and the way to win that control is a concentrated battle fleet that defeats the enemy's. The book was read closely by Theodore Roosevelt, by Germany's Kaiser Wilhelm II and by Japan's naval leaders, and it helped drive the naval race before the First World War.",
+      "example": "Look at a map of the world's busiest shipping lanes: the Strait of Malacca, Suez, Hormuz. Most of India's trade by volume travels by sea, much of it past such narrow passages, which is why navies watch them. Mahan's argument that whoever commands the sea lanes commands trade and war still shapes how countries plan their fleets.",
+      "hook": "Navies, merchant ships, bases and trade: whoever commands the sea lanes commands the nations.",
+      "when": {
+        "from": 1890
+      },
+      "sources": [
+        {
+          "title": "The Influence of Sea Power upon History, 1660-1783",
+          "by": "Alfred Thayer Mahan",
+          "year": 1890,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science-for-all/faraday-candle",
+      "title": "Faraday's Chemical History of a Candle",
+      "aliases": [
+        "Michael Faraday",
+        "The Chemical History of a Candle",
+        "Christmas Lectures"
+      ],
+      "explanation": "Michael Faraday, a blacksmith's son with almost no schooling who became one of the greatest experimental scientists, gave six lectures on a candle to young people at the Royal Institution in London over Christmas 1860. They were published in 1861 as The Chemical History of a Candle.\n\nStarting from a single burning candle, Faraday shows much of the chemistry and physics of his day: why the flame has its shape, how melted wax climbs the wick, what the parts of the flame are, and how burning, like breathing, joins carbon and hydrogen with oxygen to make carbon dioxide and water. Every step is a demonstration on the bench. It remains a model of how to explain science, starting from the familiar.",
+      "example": "A teacher lights a candle in class and asks why the flame points up, where the wax goes, and why a glass jar placed over it fogs before the flame goes out. A dozen questions about one candle teach heat, gases and burning better than a chapter. Faraday taught exactly this way in 1860.",
+      "hook": "One burning candle, six lectures, and much of chemistry: start from what everyone has seen.",
+      "when": {
+        "from": 1860,
+        "to": 1861
+      },
+      "sources": [
+        {
+          "title": "The Chemical History of a Candle",
+          "by": "Michael Faraday",
+          "year": 1861,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science-for-all/schrodinger-what-is-life",
+      "title": "Schrödinger's What Is Life?",
+      "aliases": [
+        "Erwin Schrödinger",
+        "What Is Life?",
+        "aperiodic crystal"
+      ],
+      "explanation": "Erwin Schrödinger, a founder of quantum mechanics living in exile in Ireland, gave public lectures at Trinity College Dublin in 1943 and published them in 1944 as What Is Life? He asked how physics and chemistry could account for what happens inside a living cell.\n\nHe argued that heredity must be stored in a molecule, which he called an aperiodic crystal: a structure that, unlike a repeating salt crystal, varies along its length and so can carry a code-script for the whole organism. He also asked how life keeps itself ordered against the universe's drift toward disorder, and answered that it feeds on order drawn from its surroundings. Francis Crick and James Watson both said the little book drew them to the problem of the gene.",
+      "example": "A barcode and a row of identical bricks are both regular, but only the barcode carries information, because its stripes vary in a meaningful order. Schrödinger guessed in 1944 that the gene must be like the barcode, a molecule whose varying sequence spells out instructions. Nine years later DNA was shown to be exactly that.",
+      "hook": "A physicist guessed the gene: an aperiodic crystal carrying a code-script, nine years before the double helix.",
+      "when": {
+        "from": 1944
+      },
+      "sources": [
+        {
+          "title": "What Is Life?",
+          "by": "Erwin Schrödinger",
+          "year": 1944,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science-for-all/carson-silent-spring",
+      "title": "Carson's Silent Spring",
+      "aliases": [
+        "Rachel Carson",
+        "Silent Spring",
+        "DDT"
+      ],
+      "explanation": "Rachel Carson, an American marine biologist and writer, published Silent Spring in 1962. It opens with a fable of a town where spring comes and no birds sing.\n\nCarson documented how DDT and other synthetic pesticides, sprayed widely after the Second World War, persist in the environment, build up through food chains and kill far more than their targets, from insects to fish and birds. She did not call for banning all pesticides, but for using them carefully and studying their effects first. The chemical industry attacked her fiercely. The book helped launch the modern environmental movement; the United States created its Environmental Protection Agency in 1970 and banned most uses of DDT in 1972. Carson died of cancer in 1964.",
+      "example": "Farmers spray a lake against gnats. The poison barely registers in the water, more in the plankton, more again in the fish, and the grebes that eat the fish die. It happened at Clear Lake in California, and Carson used it in Silent Spring to show how poisons concentrate up a food chain.",
+      "hook": "A spring with no birdsong: poisons that persist climb the food chain, and the environmental movement begins.",
+      "when": {
+        "from": 1962
+      },
+      "sources": [
+        {
+          "title": "Silent Spring",
+          "by": "Rachel Carson",
+          "year": 1962,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science-for-all/feynman-lectures",
+      "title": "The Feynman Lectures on Physics",
+      "aliases": [
+        "Richard Feynman",
+        "QED: The Strange Theory of Light and Matter",
+        "Surely You're Joking, Mr. Feynman!"
+      ],
+      "explanation": "Richard Feynman, an American physicist who shared the 1965 Nobel Prize for his work on quantum electrodynamics, taught Caltech's introductory physics course from 1961 to 1963. His lectures were published as The Feynman Lectures on Physics, in three volumes from 1963 to 1965.\n\nFeynman built physics from simple pictures and everyday puzzles, always asking how we know, and he was honest about what nobody understands. The first lecture asks which single sentence should be passed on if all scientific knowledge were destroyed, and answers that all things are made of atoms. The books proved hard for the students they were written for, but became a lasting favourite of teachers and the curious. His later popular books, QED and Surely You're Joking, Mr. Feynman!, were bestsellers.",
+      "example": "Asked why a balloon rubbed on your hair sticks to the wall, a good teacher does not recite a definition but asks what the rubbing moved and where it went, until the student sees the charges for herself. Feynman taught the whole of physics that way, and his lectures are still read for it.",
+      "hook": "If all science were lost, keep one sentence: everything is made of atoms. Then explain from there.",
+      "when": {
+        "from": 1963,
+        "to": 1965
+      },
+      "sources": [
+        {
+          "title": "The Feynman Lectures on Physics",
+          "by": "Richard P. Feynman, Robert B. Leighton and Matthew Sands",
+          "year": 1963,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science-for-all/dawkins-selfish-gene",
+      "title": "Dawkins's The Selfish Gene",
+      "aliases": [
+        "Richard Dawkins",
+        "The Selfish Gene",
+        "meme"
+      ],
+      "explanation": "Richard Dawkins, a British evolutionary biologist at Oxford, published The Selfish Gene in 1976. It explained for general readers a shift that biologists such as W. D. Hamilton and George Williams had made in the decade before.\n\nIts central idea is to see evolution from the gene's point of view. Genes are the units that copy themselves across generations, and bodies are the vehicles they build to survive and reproduce. A gene is called selfish only in the sense that it spreads if it makes more copies of itself, which can mean building animals that cooperate, or sacrifice themselves for relatives. The book also coined the word meme for an idea that spreads by copying. Critics argue that it overstates the gene's role.",
+      "example": "A worker bee dies stinging an intruder and never has young of her own, which seems to make no sense for that one bee. Seen from the gene's side it does: the queen she protects carries copies of the same genes, and the sacrifice helps them survive. The Selfish Gene made this view famous.",
+      "hook": "Bodies are the gene's vehicles, and a selfish gene can build a generous animal.",
+      "when": {
+        "from": 1976
+      },
+      "sources": [
+        {
+          "title": "The Selfish Gene",
+          "by": "Richard Dawkins",
+          "year": 1976,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science-for-all/sagan-cosmos",
+      "title": "Sagan's Cosmos",
+      "aliases": [
+        "Carl Sagan",
+        "Cosmos: A Personal Voyage",
+        "Pale Blue Dot"
+      ],
+      "explanation": "Carl Sagan, an American astronomer who worked on NASA's planetary missions, wrote and presented the television series Cosmos: A Personal Voyage in 1980, and published the book Cosmos the same year. The series was watched by hundreds of millions of people around the world.\n\nCosmos tells the story of the universe and of how humans came to understand it, from the ancient library of Alexandria to the Voyager spacecraft, joining astronomy to history, biology and the search for life elsewhere. Sagan insisted that the more extraordinary a claim, the stronger the evidence it needs. In 1990 he persuaded NASA to turn Voyager 1 back to photograph Earth from about six billion kilometres away, and later wrote Pale Blue Dot about that single pixel.",
+      "example": "A friend shares a video claiming a remedy cures every illness overnight. Before forwarding it, ask what evidence would be strong enough for a claim that big; a few testimonials will not do. Sagan taught millions to ask that question, and to be amazed by whatever survives it.",
+      "hook": "From Alexandria's library to Voyager's pale blue dot: the universe, and how we came to know it.",
+      "when": {
+        "from": 1980,
+        "to": 1994
+      },
+      "sources": [
+        {
+          "title": "Cosmos",
+          "by": "Carl Sagan",
+          "year": 1980,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science-for-all/hawking-brief-history",
+      "title": "Hawking's A Brief History of Time",
+      "aliases": [
+        "Stephen Hawking",
+        "A Brief History of Time",
+        "Hawking radiation"
+      ],
+      "explanation": "Stephen Hawking, a Cambridge physicist who had motor neurone disease and spoke through a computer, published A Brief History of Time in 1988. It stayed on best-seller lists for years and made him one of the most famous scientists in the world.\n\nThe book explains, with almost no mathematics, what physics knew about the beginning and the end of the universe: the big bang, the expanding universe, black holes, and the search for one theory joining relativity and quantum mechanics. Hawking's own discovery is part of it: black holes are not entirely black, but slowly give off radiation and can evaporate. He wrote that he was told each equation would halve his sales, so he kept just one, E = mc².",
+      "example": "A reader with no physics beyond school picks up a paperback on a train and, by the end, can explain to a friend why looking at a distant galaxy means looking into the past. A Brief History of Time was written for that reader, and millions bought it.",
+      "hook": "The universe's beginning and end, black holes that glow, and only one equation: E = mc².",
+      "when": {
+        "from": 1988
+      },
+      "sources": [
+        {
+          "title": "A Brief History of Time",
+          "by": "Stephen Hawking",
+          "year": 1988,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
+    },
+    {
+      "id": "works/science-for-all/kahneman-thinking",
+      "title": "Kahneman's Thinking, Fast and Slow",
+      "aliases": [
+        "Daniel Kahneman",
+        "Thinking, Fast and Slow",
+        "prospect theory"
+      ],
+      "explanation": "Daniel Kahneman, an Israeli-American psychologist who shared the 2002 Nobel Prize in economics, published Thinking, Fast and Slow in 2011. It gathers the work he did over decades, much of it with Amos Tversky, on how people actually judge and choose.\n\nThe book describes two modes of thought: System 1, fast, automatic and intuitive, and System 2, slow, effortful and deliberate. Most of the time System 1 runs us, and its shortcuts produce predictable errors, such as anchoring on an irrelevant number or judging likelihood by what comes easily to mind. Prospect theory adds that losses weigh more than gains of the same size. Some studies the book cites, on priming, later failed to replicate, which Kahneman acknowledged.",
+      "example": "A shop marks a shirt down from 4,000 rupees to 1,999, and it feels like a bargain, though you would never have paid 1,999 for it unmarked. The first number anchored your judgement before you thought. Kahneman's book explains that fast System 1 did the deciding, and why such errors are predictable.",
+      "hook": "System 1 is fast and easily fooled, System 2 slow and lazy: know which one is deciding.",
+      "when": {
+        "from": 2011
+      },
+      "sources": [
+        {
+          "title": "Thinking, Fast and Slow",
+          "by": "Daniel Kahneman",
+          "year": 2011,
+          "kind": "book"
+        }
+      ],
+      "facet": "work"
     }
   ],
   "edges": [
@@ -2105,6 +3600,31 @@
       "from": "works/india/bhagavad-gita",
       "kind": "part_of",
       "to": "works/india/mahabharata"
+    },
+    {
+      "from": "works/enlightenment/paine-common-sense",
+      "kind": "part_of",
+      "to": "upsc/world-history/american-revolution"
+    },
+    {
+      "from": "works/novels/orwell-nineteen-eighty-four",
+      "kind": "example_of",
+      "to": "works/modern-thought/arendt-origins"
+    },
+    {
+      "from": "works/modern-thought/ambedkar-annihilation-of-caste",
+      "kind": "part_of",
+      "to": "upsc/colonial-india/anti-caste-movements"
+    },
+    {
+      "from": "works/strategy/seneca-letters",
+      "kind": "example_of",
+      "to": "mind/stoic/negative-visualisation"
+    },
+    {
+      "from": "works/science-for-all/carson-silent-spring",
+      "kind": "example_of",
+      "to": "upsc/ecology/biomagnification"
     }
   ],
   "cards": [
@@ -3103,6 +4623,726 @@
       "concept": "works/science/shannon-1948",
       "prompt": "What does Shannon's noisy-channel theorem promise?",
       "answer": "Below a channel's capacity, coding can make errors arbitrarily rare."
+    },
+    {
+      "id": "lib-enlightenment-hobbes-leviathan-01",
+      "concept": "works/enlightenment/hobbes-leviathan",
+      "prompt": "In Hobbes's Leviathan, what is life like in the state of nature?",
+      "answer": "A war of every man against every man: solitary, poor, nasty, brutish and short, because nobody holds power over anyone."
+    },
+    {
+      "id": "lib-enlightenment-hobbes-leviathan-02",
+      "concept": "works/enlightenment/hobbes-leviathan",
+      "prompt": "Why, for Hobbes, do people agree to obey a sovereign?",
+      "answer": "To escape the fear and war of the state of nature; they hand over their power in exchange for peace and security."
+    },
+    {
+      "id": "lib-enlightenment-locke-two-treatises-01",
+      "concept": "works/enlightenment/locke-two-treatises",
+      "prompt": "Which three natural rights does Locke say government exists to protect?",
+      "answer": "Life, liberty and property; people form a government by consent to protect them better than they can alone."
+    },
+    {
+      "id": "lib-enlightenment-locke-two-treatises-02",
+      "concept": "works/enlightenment/locke-two-treatises",
+      "prompt": "For Locke, when may a people resist and replace its government?",
+      "answer": "When the government betrays the trust it was given, ruling arbitrarily or taking property without consent."
+    },
+    {
+      "id": "lib-enlightenment-hume-treatise-01",
+      "concept": "works/enlightenment/hume-treatise",
+      "prompt": "What is Hume's problem of induction?",
+      "answer": "Past regularities cannot prove that the future will resemble the past; expecting it to is a habit of mind, not a conclusion of reason."
+    },
+    {
+      "id": "lib-enlightenment-hume-treatise-02",
+      "concept": "works/enlightenment/hume-treatise",
+      "prompt": "What does Hume's gap between is and ought say?",
+      "answer": "No conclusion about what ought to be done follows from facts only about what is; a value has to come in from somewhere else."
+    },
+    {
+      "id": "lib-enlightenment-montesquieu-spirit-of-laws-01",
+      "concept": "works/enlightenment/montesquieu-spirit-of-laws",
+      "prompt": "What principle did Montesquieu say sustains each of his three kinds of government?",
+      "answer": "Virtue sustains a republic, honour sustains a monarchy, and fear sustains a despotism."
+    },
+    {
+      "id": "lib-enlightenment-montesquieu-spirit-of-laws-02",
+      "concept": "works/enlightenment/montesquieu-spirit-of-laws",
+      "prompt": "Why, for Montesquieu, must the legislative, executive and judicial powers be held separately?",
+      "answer": "Whoever holds all three can rule arbitrarily; held apart, each power checks the others, and liberty survives."
+    },
+    {
+      "id": "lib-enlightenment-voltaire-candide-01",
+      "concept": "works/enlightenment/voltaire-candide",
+      "prompt": "Whose philosophy does Pangloss parody in Candide?",
+      "answer": "Leibniz's optimism, the claim that this is the best of all possible worlds."
+    },
+    {
+      "id": "lib-enlightenment-voltaire-candide-02",
+      "concept": "works/enlightenment/voltaire-candide",
+      "prompt": "What does Candide conclude at the end of the novel, and why?",
+      "answer": "That we must cultivate our garden: after endless disasters, useful work close at hand beats grand theories about providence."
+    },
+    {
+      "id": "lib-enlightenment-encyclopedie-01",
+      "concept": "works/enlightenment/encyclopedie",
+      "prompt": "What did the Encyclopédie's plates show, and why was that new?",
+      "answer": "How trades and crafts actually worked, in detailed engravings; it treated practical skill as knowledge worth recording beside science and philosophy."
+    },
+    {
+      "id": "lib-enlightenment-encyclopedie-02",
+      "concept": "works/enlightenment/encyclopedie",
+      "prompt": "What happened to the Encyclopédie in 1759, and how did it end?",
+      "answer": "The French authorities banned it, but Diderot carried on in secret, and the remaining volumes were finished by 1772."
+    },
+    {
+      "id": "lib-enlightenment-rousseau-social-contract-01",
+      "concept": "works/enlightenment/rousseau-social-contract",
+      "prompt": "What is Rousseau's general will?",
+      "answer": "What is truly in the community's common interest, which is not the same as the sum of everyone's private wishes."
+    },
+    {
+      "id": "lib-enlightenment-rousseau-social-contract-02",
+      "concept": "works/enlightenment/rousseau-social-contract",
+      "prompt": "How can a person obey the law and still be free, according to Rousseau?",
+      "answer": "If everyone shares in making the law, obeying it is obeying oneself, so no one is subject to another's will."
+    },
+    {
+      "id": "lib-enlightenment-smith-wealth-of-nations-01",
+      "concept": "works/enlightenment/smith-wealth-of-nations",
+      "prompt": "What does Smith's pin factory show?",
+      "answer": "The division of labour: workers who each do one step make far more pins together than the same workers each making whole pins."
+    },
+    {
+      "id": "lib-enlightenment-smith-wealth-of-nations-02",
+      "concept": "works/enlightenment/smith-wealth-of-nations",
+      "prompt": "Why, according to Smith, does the baker sell us bread?",
+      "answer": "From regard to his own interest, not from benevolence; markets turn each person's self-interest into service to others."
+    },
+    {
+      "id": "lib-enlightenment-paine-common-sense-01",
+      "concept": "works/enlightenment/paine-common-sense",
+      "prompt": "What did Paine's Common Sense urge the American colonies to do?",
+      "answer": "Stop seeking reconciliation with Britain and declare independence as a republic, since hereditary monarchy and an island ruling a continent were absurd."
+    },
+    {
+      "id": "lib-enlightenment-paine-common-sense-02",
+      "concept": "works/enlightenment/paine-common-sense",
+      "prompt": "Why did Common Sense reach so many people?",
+      "answer": "It was written in plain, forceful language that ordinary readers could follow, and it was cheap, widely sold and reprinted across the colonies."
+    },
+    {
+      "id": "lib-enlightenment-kant-critique-01",
+      "concept": "works/enlightenment/kant-critique",
+      "prompt": "What was Kant's Copernican revolution in philosophy?",
+      "answer": "Instead of assuming knowledge conforms to objects, he argued that objects as we experience them conform to the mind's own forms, such as space, time and cause."
+    },
+    {
+      "id": "lib-enlightenment-kant-critique-02",
+      "concept": "works/enlightenment/kant-critique",
+      "prompt": "What, for Kant, can we never know?",
+      "answer": "Things as they are in themselves; we know only things as they appear to us through the mind's forms."
+    },
+    {
+      "id": "lib-enlightenment-federalist-01",
+      "concept": "works/enlightenment/federalist",
+      "prompt": "Why did Madison argue in Federalist No. 10 that a large republic controls faction better?",
+      "answer": "With many interests spread over a large territory, they check one another, so no single faction can easily become a majority and oppress the rest."
+    },
+    {
+      "id": "lib-enlightenment-federalist-02",
+      "concept": "works/enlightenment/federalist",
+      "prompt": "Who wrote The Federalist, and why?",
+      "answer": "Hamilton, Madison and Jay, writing as Publius in 1787 and 1788, to persuade New York to ratify the US Constitution."
+    },
+    {
+      "id": "lib-enlightenment-burke-reflections-01",
+      "concept": "works/enlightenment/burke-reflections",
+      "prompt": "Why did Burke oppose rebuilding a society from abstract principles?",
+      "answer": "Institutions carry practical wisdom built up over generations that no one can fully see, so tearing them down loses it; reform should be gradual."
+    },
+    {
+      "id": "lib-enlightenment-burke-reflections-02",
+      "concept": "works/enlightenment/burke-reflections",
+      "prompt": "What did Burke predict the French Revolution would lead to?",
+      "answer": "Bloodshed and, in the end, military rule; he wrote in 1790, before the Terror and before Napoleon."
+    },
+    {
+      "id": "lib-enlightenment-wollstonecraft-vindication-01",
+      "concept": "works/enlightenment/wollstonecraft-vindication",
+      "prompt": "Why, according to Wollstonecraft, did women appear less rational than men?",
+      "answer": "Because they were denied men's education and trained to please, not because of any difference in nature; reason belongs to both sexes."
+    },
+    {
+      "id": "lib-enlightenment-wollstonecraft-vindication-02",
+      "concept": "works/enlightenment/wollstonecraft-vindication",
+      "prompt": "What education did Wollstonecraft propose for girls?",
+      "answer": "The same education as boys, taught together, so that women could think and act as rational beings and citizens."
+    },
+    {
+      "id": "lib-enlightenment-tocqueville-democracy-01",
+      "concept": "works/enlightenment/tocqueville-democracy",
+      "prompt": "What is Tocqueville's tyranny of the majority?",
+      "answer": "Majority opinion pressing so hard on dissenters that it silences them, even without laws or force."
+    },
+    {
+      "id": "lib-enlightenment-tocqueville-democracy-02",
+      "concept": "works/enlightenment/tocqueville-democracy",
+      "prompt": "Which American habit did Tocqueville think protected liberty?",
+      "answer": "Forming voluntary associations for every purpose, which taught citizens to act together without waiting for the state."
+    },
+    {
+      "id": "lib-enlightenment-mill-on-liberty-01",
+      "concept": "works/enlightenment/mill-on-liberty",
+      "prompt": "What is Mill's harm principle?",
+      "answer": "Society may use force against a person only to prevent harm to others, never just for that person's own good."
+    },
+    {
+      "id": "lib-enlightenment-mill-on-liberty-02",
+      "concept": "works/enlightenment/mill-on-liberty",
+      "prompt": "Give one of Mill's reasons for not silencing an opinion, even one that seems false.",
+      "answer": "It may be true; and even if it is false, challenging it keeps the truth alive and understood instead of a dead dogma."
+    },
+    {
+      "id": "lib-novels-goethe-faust-01",
+      "concept": "works/novels/goethe-faust",
+      "prompt": "What is the wager between Faust and Mephistopheles?",
+      "answer": "If Faust ever finds a moment so fulfilling that he wants it to last, Mephistopheles may take his soul."
+    },
+    {
+      "id": "lib-novels-goethe-faust-02",
+      "concept": "works/novels/goethe-faust",
+      "prompt": "What is a Faustian bargain?",
+      "answer": "Trading something of ultimate value, such as one's integrity, for power or pleasure now, with a heavy price to come; named after the Faust legend Goethe retold."
+    },
+    {
+      "id": "lib-novels-austen-pride-and-prejudice-01",
+      "concept": "works/novels/austen-pride-and-prejudice",
+      "prompt": "What was Pride and Prejudice first called, and why does that title fit?",
+      "answer": "First Impressions; Elizabeth and Darcy each judge the other wrongly on first meeting and must revise those judgements."
+    },
+    {
+      "id": "lib-novels-austen-pride-and-prejudice-02",
+      "concept": "works/novels/austen-pride-and-prejudice",
+      "prompt": "Why must the Bennet daughters marry well?",
+      "answer": "Their father's estate will pass to a male cousin, so on his death they would lose their home and most of their income."
+    },
+    {
+      "id": "lib-novels-shelley-frankenstein-01",
+      "concept": "works/novels/shelley-frankenstein",
+      "prompt": "In Mary Shelley's novel, who is Frankenstein?",
+      "answer": "Victor Frankenstein, the scientist who makes the creature; the creature itself is never given a name."
+    },
+    {
+      "id": "lib-novels-shelley-frankenstein-02",
+      "concept": "works/novels/shelley-frankenstein",
+      "prompt": "Why does Frankenstein's creature turn violent?",
+      "answer": "Its maker abandons it and everyone it approaches rejects it, so its loneliness and suffering turn into revenge."
+    },
+    {
+      "id": "lib-novels-melville-moby-dick-01",
+      "concept": "works/novels/melville-moby-dick",
+      "prompt": "Why does Captain Ahab hunt Moby Dick?",
+      "answer": "The white whale took his leg, and his revenge becomes an obsession he forces on the whole crew of the Pequod."
+    },
+    {
+      "id": "lib-novels-melville-moby-dick-02",
+      "concept": "works/novels/melville-moby-dick",
+      "prompt": "How was Moby-Dick received in Melville's lifetime?",
+      "answer": "It sold poorly and he died nearly forgotten; it was recognised as a great American novel only in the 1920s."
+    },
+    {
+      "id": "lib-novels-dostoevsky-crime-and-punishment-01",
+      "concept": "works/novels/dostoevsky-crime-and-punishment",
+      "prompt": "Why does Raskolnikov commit murder?",
+      "answer": "To prove his theory that an extraordinary person may step over moral law for a greater purpose."
+    },
+    {
+      "id": "lib-novels-dostoevsky-crime-and-punishment-02",
+      "concept": "works/novels/dostoevsky-crime-and-punishment",
+      "prompt": "What brings Raskolnikov to confess?",
+      "answer": "His own torment of guilt and isolation, and the love and faith of Sonya, who urges him to accept his punishment."
+    },
+    {
+      "id": "lib-novels-tolstoy-war-and-peace-01",
+      "concept": "works/novels/tolstoy-war-and-peace",
+      "prompt": "What view of history does Tolstoy argue in War and Peace?",
+      "answer": "That history is moved by countless ordinary actions, not by the will of great men such as Napoleon."
+    },
+    {
+      "id": "lib-novels-tolstoy-war-and-peace-02",
+      "concept": "works/novels/tolstoy-war-and-peace",
+      "prompt": "How did Tolstoy influence Gandhi?",
+      "answer": "His writings on non-violence and simple living, including a 1908 letter that Gandhi translated, helped shape Gandhi's thinking; the two corresponded."
+    },
+    {
+      "id": "lib-novels-eliot-middlemarch-01",
+      "concept": "works/novels/eliot-middlemarch",
+      "prompt": "Why did Mary Ann Evans write as George Eliot?",
+      "answer": "So that her novels would be taken seriously when women writers were often dismissed, and judged apart from her unconventional private life."
+    },
+    {
+      "id": "lib-novels-eliot-middlemarch-02",
+      "concept": "works/novels/eliot-middlemarch",
+      "prompt": "What becomes of Dorothea Brooke's hopes in her first marriage?",
+      "answer": "She marries the scholar Casaubon to help with his great work, then finds the work pointless and the marriage cold."
+    },
+    {
+      "id": "lib-novels-tagore-gitanjali-01",
+      "concept": "works/novels/tagore-gitanjali",
+      "prompt": "What distinction did Tagore win in 1913?",
+      "answer": "The Nobel Prize in Literature, the first awarded to a non-European, largely for the English Gitanjali."
+    },
+    {
+      "id": "lib-novels-tagore-gitanjali-02",
+      "concept": "works/novels/tagore-gitanjali",
+      "prompt": "Why did Tagore give up his knighthood in 1919?",
+      "answer": "In protest against the Jallianwala Bagh massacre, when British troops fired on an unarmed crowd in Amritsar."
+    },
+    {
+      "id": "lib-novels-premchand-godaan-01",
+      "concept": "works/novels/premchand-godaan",
+      "prompt": "What is the one wish of Hori, the farmer in Godaan?",
+      "answer": "To own a cow; debt, caste and exploitation keep him from it, and he dies without it."
+    },
+    {
+      "id": "lib-novels-premchand-godaan-02",
+      "concept": "works/novels/premchand-godaan",
+      "prompt": "Why did Dhanpat Rai start writing as Premchand?",
+      "answer": "The British authorities seized and burned his first collection of patriotic stories, so he took a new pen name to keep publishing."
+    },
+    {
+      "id": "lib-novels-kafka-trial-01",
+      "concept": "works/novels/kafka-trial",
+      "prompt": "What is never revealed to Josef K. in The Trial?",
+      "answer": "The charge against him; he is arrested and tried by a hidden court whose rules no one can explain."
+    },
+    {
+      "id": "lib-novels-kafka-trial-02",
+      "concept": "works/novels/kafka-trial",
+      "prompt": "Why do we have Kafka's novels at all?",
+      "answer": "His friend Max Brod ignored Kafka's request to burn his manuscripts and published them after his death in 1924."
+    },
+    {
+      "id": "lib-novels-soseki-kokoro-01",
+      "concept": "works/novels/soseki-kokoro",
+      "prompt": "What secret does Sensei reveal in his letter in Kokoro?",
+      "answer": "As a student he betrayed his friend K to win the woman they both loved, and K then took his own life."
+    },
+    {
+      "id": "lib-novels-soseki-kokoro-02",
+      "concept": "works/novels/soseki-kokoro",
+      "prompt": "What historical moment frames Kokoro?",
+      "answer": "The death of the Emperor Meiji in 1912, marking the end of an era and of the old loyalties it stood for."
+    },
+    {
+      "id": "lib-novels-lu-xun-madman-01",
+      "concept": "works/novels/lu-xun-madman",
+      "prompt": "Why did Lu Xun give up medicine for writing?",
+      "answer": "He decided China's spirit needed healing more than its bodies, and that literature could change minds where medicine could not."
+    },
+    {
+      "id": "lib-novels-lu-xun-madman-02",
+      "concept": "works/novels/lu-xun-madman",
+      "prompt": "What does the narrator of A Madman's Diary find between the lines of a history book?",
+      "answer": "The words eat people, hidden behind praise of benevolence and righteousness: a tradition devouring its people while preaching virtue."
+    },
+    {
+      "id": "lib-novels-orwell-nineteen-eighty-four-01",
+      "concept": "works/novels/orwell-nineteen-eighty-four",
+      "prompt": "What is Newspeak for, in Nineteen Eighty-Four?",
+      "answer": "Shrinking the language so that rebellious ideas cannot even be expressed, and so cannot be thought."
+    },
+    {
+      "id": "lib-novels-orwell-nineteen-eighty-four-02",
+      "concept": "works/novels/orwell-nineteen-eighty-four",
+      "prompt": "Where was George Orwell born?",
+      "answer": "In Motihari, Bihar, in 1903, where his father served in the colonial opium department."
+    },
+    {
+      "id": "lib-novels-achebe-things-fall-apart-01",
+      "concept": "works/novels/achebe-things-fall-apart",
+      "prompt": "What drives Okonkwo throughout Things Fall Apart?",
+      "answer": "A fear of being weak or a failure like his father, which makes him harsh and proud."
+    },
+    {
+      "id": "lib-novels-achebe-things-fall-apart-02",
+      "concept": "works/novels/achebe-things-fall-apart",
+      "prompt": "Why did Achebe write Things Fall Apart?",
+      "answer": "Partly to answer European novels that showed Africans without history or culture, by showing a complete Igbo society from within."
+    },
+    {
+      "id": "lib-novels-garcia-marquez-solitude-01",
+      "concept": "works/novels/garcia-marquez-solitude",
+      "prompt": "What is magic realism, as in One Hundred Years of Solitude?",
+      "answer": "Telling impossible events in the same plain, matter-of-fact voice as ordinary ones, so the marvellous sits inside everyday history."
+    },
+    {
+      "id": "lib-novels-garcia-marquez-solitude-02",
+      "concept": "works/novels/garcia-marquez-solitude",
+      "prompt": "Whose story does One Hundred Years of Solitude tell?",
+      "answer": "Seven generations of the Buendía family in the town of Macondo, from its founding to its end."
+    },
+    {
+      "id": "lib-modern-thought-communist-manifesto-01",
+      "concept": "works/modern-thought/communist-manifesto",
+      "prompt": "According to the Communist Manifesto, what is the history of all existing society?",
+      "answer": "The history of class struggles, such as lord against serf and, under capitalism, the bourgeoisie against the proletariat."
+    },
+    {
+      "id": "lib-modern-thought-communist-manifesto-02",
+      "concept": "works/modern-thought/communist-manifesto",
+      "prompt": "Why does the Manifesto say capitalism will be overthrown?",
+      "answer": "It creates and gathers a growing class of wage workers whose shared interests will unite them against the owners."
+    },
+    {
+      "id": "lib-modern-thought-marx-capital-01",
+      "concept": "works/modern-thought/marx-capital",
+      "prompt": "What is surplus value, in Marx's Capital?",
+      "answer": "The value a worker produces beyond what she is paid to live on, which the owner keeps as profit."
+    },
+    {
+      "id": "lib-modern-thought-marx-capital-02",
+      "concept": "works/modern-thought/marx-capital",
+      "prompt": "Who published the second and third volumes of Capital, and how?",
+      "answer": "Friedrich Engels, editing Marx's notes after Marx died in 1883; they appeared in 1885 and 1894."
+    },
+    {
+      "id": "lib-modern-thought-fukuzawa-encouragement-01",
+      "concept": "works/modern-thought/fukuzawa-encouragement",
+      "prompt": "What did Fukuzawa say makes the difference between people, in An Encouragement of Learning?",
+      "answer": "Learning, not birth: heaven makes no one above or below another, so practical study decides a person's place."
+    },
+    {
+      "id": "lib-modern-thought-fukuzawa-encouragement-02",
+      "concept": "works/modern-thought/fukuzawa-encouragement",
+      "prompt": "How did Fukuzawa link the individual to the nation?",
+      "answer": "A nation can be independent only when its people are independent in mind, through practical learning."
+    },
+    {
+      "id": "lib-modern-thought-nietzsche-zarathustra-01",
+      "concept": "works/modern-thought/nietzsche-zarathustra",
+      "prompt": "What did Nietzsche mean by God is dead?",
+      "answer": "That belief in God no longer held European culture together, so the values built on it would collapse too."
+    },
+    {
+      "id": "lib-modern-thought-nietzsche-zarathustra-02",
+      "concept": "works/modern-thought/nietzsche-zarathustra",
+      "prompt": "What is the test of eternal recurrence?",
+      "answer": "Asking whether you could will your life to repeat exactly, forever: a way to judge whether you are living as you truly want."
+    },
+    {
+      "id": "lib-modern-thought-freud-dreams-01",
+      "concept": "works/modern-thought/freud-dreams",
+      "prompt": "What, according to Freud, is a dream?",
+      "answer": "The disguised fulfilment of a wish the waking mind will not admit, hidden by the dream-work."
+    },
+    {
+      "id": "lib-modern-thought-freud-dreams-02",
+      "concept": "works/modern-thought/freud-dreams",
+      "prompt": "Manifest or latent content: the hidden wish a dream disguises. Which?",
+      "answer": "Latent content; the manifest content is the dream as remembered, which is the disguise."
+    },
+    {
+      "id": "lib-modern-thought-du-bois-souls-01",
+      "concept": "works/modern-thought/du-bois-souls",
+      "prompt": "What did Du Bois mean by double consciousness?",
+      "answer": "Always seeing oneself through the eyes of a society that looks on in contempt, torn between being Black and being American."
+    },
+    {
+      "id": "lib-modern-thought-du-bois-souls-02",
+      "concept": "works/modern-thought/du-bois-souls",
+      "prompt": "Why did Du Bois disagree with Booker T. Washington?",
+      "answer": "Washington urged accepting segregation for now and learning trades; Du Bois demanded higher education and full civil and political rights."
+    },
+    {
+      "id": "lib-modern-thought-weber-protestant-ethic-01",
+      "concept": "works/modern-thought/weber-protestant-ethic",
+      "prompt": "How did Weber link Calvinism to capitalism?",
+      "answer": "Calvinists, unsure whether they were saved, saw disciplined work and reinvested wealth as signs of salvation, and those habits suited capitalism."
+    },
+    {
+      "id": "lib-modern-thought-weber-protestant-ethic-02",
+      "concept": "works/modern-thought/weber-protestant-ethic",
+      "prompt": "How did Weber define the state?",
+      "answer": "As the community that successfully claims a monopoly on the legitimate use of physical force within a territory."
+    },
+    {
+      "id": "lib-modern-thought-gandhi-hind-swaraj-01",
+      "concept": "works/modern-thought/gandhi-hind-swaraj",
+      "prompt": "What did Gandhi mean by swaraj in Hind Swaraj?",
+      "answer": "Self-rule in the full sense: each person governing himself, not just Indians running the same system the British built."
+    },
+    {
+      "id": "lib-modern-thought-gandhi-hind-swaraj-02",
+      "concept": "works/modern-thought/gandhi-hind-swaraj",
+      "prompt": "Why did Gandhi reject violence as a path to freedom in Hind Swaraj?",
+      "answer": "Means and ends are inseparable, like seed and tree, so freedom won by violence would carry violence into it; satyagraha was the way."
+    },
+    {
+      "id": "lib-modern-thought-keynes-general-theory-01",
+      "concept": "works/modern-thought/keynes-general-theory",
+      "prompt": "Why can an economy stay stuck with high unemployment, according to Keynes?",
+      "answer": "If households and firms cut spending together, aggregate demand falls and firms cut jobs, and nothing automatically restores full employment."
+    },
+    {
+      "id": "lib-modern-thought-keynes-general-theory-02",
+      "concept": "works/modern-thought/keynes-general-theory",
+      "prompt": "What is the multiplier in Keynes's theory?",
+      "answer": "Money the government spends becomes income that is spent again, so the total rise in output is larger than the first outlay."
+    },
+    {
+      "id": "lib-modern-thought-ambedkar-annihilation-of-caste-01",
+      "concept": "works/modern-thought/ambedkar-annihilation-of-caste",
+      "prompt": "Why did Ambedkar say caste is not a division of labour?",
+      "answer": "Because it divides labourers into graded, closed groups by birth, rather than dividing work by ability, and so stops a society from being one."
+    },
+    {
+      "id": "lib-modern-thought-ambedkar-annihilation-of-caste-02",
+      "concept": "works/modern-thought/ambedkar-annihilation-of-caste",
+      "prompt": "Why was Annihilation of Caste never delivered as a speech?",
+      "answer": "The Lahore organisers, alarmed by the text, asked Ambedkar to change it; he refused, the event was cancelled, and he printed it himself."
+    },
+    {
+      "id": "lib-modern-thought-hayek-road-to-serfdom-01",
+      "concept": "works/modern-thought/hayek-road-to-serfdom",
+      "prompt": "Why did Hayek think central planning leads to tyranny?",
+      "answer": "A plan needs agreement on goals that a free society lacks, so planners must impose their own choices, concentrating power."
+    },
+    {
+      "id": "lib-modern-thought-hayek-road-to-serfdom-02",
+      "concept": "works/modern-thought/hayek-road-to-serfdom",
+      "prompt": "What do prices do, in Hayek's The Use of Knowledge in Society?",
+      "answer": "They gather knowledge scattered among millions of people into signals everyone can act on, which no central planner could collect."
+    },
+    {
+      "id": "lib-modern-thought-beauvoir-second-sex-01",
+      "concept": "works/modern-thought/beauvoir-second-sex",
+      "prompt": "What does Beauvoir mean by calling woman the Other?",
+      "answer": "Society treats man as the standard human and defines woman only in relation to him, as what he is not."
+    },
+    {
+      "id": "lib-modern-thought-beauvoir-second-sex-02",
+      "concept": "works/modern-thought/beauvoir-second-sex",
+      "prompt": "What is Beauvoir's central claim in The Second Sex?",
+      "answer": "That being a woman is made by society rather than given by nature: girls are raised into a role that men have defined."
+    },
+    {
+      "id": "lib-modern-thought-arendt-origins-01",
+      "concept": "works/modern-thought/arendt-origins",
+      "prompt": "What, for Arendt, makes totalitarianism different from ordinary tyranny?",
+      "answer": "It uses terror and an ideology claiming to know history's laws to dominate every part of life, not just political opposition."
+    },
+    {
+      "id": "lib-modern-thought-arendt-origins-02",
+      "concept": "works/modern-thought/arendt-origins",
+      "prompt": "What did Arendt mean by the banality of evil?",
+      "answer": "That monstrous crimes can be committed by ordinary, thoughtless people like Eichmann, following orders and careers rather than hatred."
+    },
+    {
+      "id": "lib-modern-thought-kuhn-structure-01",
+      "concept": "works/modern-thought/kuhn-structure",
+      "prompt": "What is normal science, in Kuhn's account?",
+      "answer": "Puzzle-solving inside an accepted paradigm, a shared framework that decides which questions and answers count."
+    },
+    {
+      "id": "lib-modern-thought-kuhn-structure-02",
+      "concept": "works/modern-thought/kuhn-structure",
+      "prompt": "What leads to a scientific revolution, according to Kuhn?",
+      "answer": "Anomalies the paradigm cannot explain pile up into a crisis, until a new paradigm replaces the old one."
+    },
+    {
+      "id": "lib-modern-thought-rawls-theory-of-justice-01",
+      "concept": "works/modern-thought/rawls-theory-of-justice",
+      "prompt": "What is Rawls's veil of ignorance?",
+      "answer": "Choosing principles for society without knowing your own place in it, such as your wealth, talent, race or sex, so the choice is fair."
+    },
+    {
+      "id": "lib-modern-thought-rawls-theory-of-justice-02",
+      "concept": "works/modern-thought/rawls-theory-of-justice",
+      "prompt": "What does Rawls's difference principle allow?",
+      "answer": "Inequalities only if, with fair equality of opportunity, they work to the benefit of the least advantaged members of society."
+    },
+    {
+      "id": "lib-strategy-seneca-letters-01",
+      "concept": "works/strategy/seneca-letters",
+      "prompt": "What is Seneca's argument in On the Shortness of Life?",
+      "answer": "Life is long enough if it is well used; it feels short because we waste it on things that do not matter."
+    },
+    {
+      "id": "lib-strategy-seneca-letters-02",
+      "concept": "works/strategy/seneca-letters",
+      "prompt": "Why did Seneca advise imagining misfortunes in advance?",
+      "answer": "Setbacks that were rehearsed lose their power to shock, and picturing a loss makes you value what you have now."
+    },
+    {
+      "id": "lib-strategy-gracian-worldly-wisdom-01",
+      "concept": "works/strategy/gracian-worldly-wisdom",
+      "prompt": "What form does Gracián's The Art of Worldly Wisdom take?",
+      "answer": "Three hundred short maxims, each with a brief comment, on living prudently and succeeding among other people."
+    },
+    {
+      "id": "lib-strategy-gracian-worldly-wisdom-02",
+      "concept": "works/strategy/gracian-worldly-wisdom",
+      "prompt": "Why does Gracián advise always keeping something in reserve?",
+      "answer": "Others measure you by what they have seen; holding something back keeps them uncertain of your limits and protects your standing."
+    },
+    {
+      "id": "lib-strategy-franklin-autobiography-01",
+      "concept": "works/strategy/franklin-autobiography",
+      "prompt": "How did Franklin work on his thirteen virtues?",
+      "answer": "He focused on one virtue a week, marking every lapse in a small book, and went through the whole list four times a year."
+    },
+    {
+      "id": "lib-strategy-franklin-autobiography-02",
+      "concept": "works/strategy/franklin-autobiography",
+      "prompt": "Did Franklin's plan for moral perfection succeed?",
+      "answer": "Not fully, he admits; but he says he became a better and happier man for the attempt."
+    },
+    {
+      "id": "lib-strategy-clausewitz-on-war-01",
+      "concept": "works/strategy/clausewitz-on-war",
+      "prompt": "What did Clausewitz mean by war as the continuation of politics by other means?",
+      "answer": "War serves a political purpose, and that purpose, not fighting for its own sake, must govern how it is waged."
+    },
+    {
+      "id": "lib-strategy-clausewitz-on-war-02",
+      "concept": "works/strategy/clausewitz-on-war",
+      "prompt": "What is friction, in Clausewitz's On War?",
+      "answer": "The countless small difficulties and accidents that make even simple actions hard in war, separating real war from war on paper."
+    },
+    {
+      "id": "lib-strategy-thoreau-walden-01",
+      "concept": "works/strategy/thoreau-walden",
+      "prompt": "Why did Thoreau go to live by Walden Pond?",
+      "answer": "To live deliberately: to strip life to its essentials and learn how little a person really needs."
+    },
+    {
+      "id": "lib-strategy-thoreau-walden-02",
+      "concept": "works/strategy/thoreau-walden",
+      "prompt": "Why was Thoreau jailed in 1846, and what did he write about it?",
+      "answer": "He refused to pay a tax to a government that allowed slavery and fought Mexico; his essay Civil Disobedience argued for refusing to take part in injustice."
+    },
+    {
+      "id": "lib-strategy-smiles-self-help-01",
+      "concept": "works/strategy/smiles-self-help",
+      "prompt": "According to Smiles's Self-Help, what made the lives in it succeed?",
+      "answer": "Perseverance, patience and steady work, more than genius or luck; most of them began poor."
+    },
+    {
+      "id": "lib-strategy-smiles-self-help-02",
+      "concept": "works/strategy/smiles-self-help",
+      "prompt": "Why does Self-Help matter to Japanese history?",
+      "answer": "Translated in 1871 as Saigoku Risshi Hen, it became one of the most widely read books of Meiji Japan as the country modernised."
+    },
+    {
+      "id": "lib-strategy-mahan-sea-power-01",
+      "concept": "works/strategy/mahan-sea-power",
+      "prompt": "What did Mahan argue decides the fate of nations?",
+      "answer": "Command of the sea: a strong navy, a merchant fleet, bases and trade, as Britain's rise had shown."
+    },
+    {
+      "id": "lib-strategy-mahan-sea-power-02",
+      "concept": "works/strategy/mahan-sea-power",
+      "prompt": "How did Mahan's book shape the years before 1914?",
+      "answer": "Leaders in the United States, Germany and Japan read it closely, and it helped drive the naval arms race before the First World War."
+    },
+    {
+      "id": "lib-science-for-all-faraday-candle-01",
+      "concept": "works/science-for-all/faraday-candle",
+      "prompt": "What does Faraday say a burning candle produces, and what else does the same?",
+      "answer": "Water and carbon dioxide, from the wax's hydrogen and carbon joining oxygen; he compared it to breathing, which does the same."
+    },
+    {
+      "id": "lib-science-for-all-faraday-candle-02",
+      "concept": "works/science-for-all/faraday-candle",
+      "prompt": "Why is The Chemical History of a Candle still admired?",
+      "answer": "It explains deep science to young people by starting from one familiar object and demonstrating every step."
+    },
+    {
+      "id": "lib-science-for-all-schrodinger-what-is-life-01",
+      "concept": "works/science-for-all/schrodinger-what-is-life",
+      "prompt": "What did Schrödinger mean by an aperiodic crystal?",
+      "answer": "A molecule whose structure varies along its length, unlike a repeating crystal, so that it can store a code-script for heredity."
+    },
+    {
+      "id": "lib-science-for-all-schrodinger-what-is-life-02",
+      "concept": "works/science-for-all/schrodinger-what-is-life",
+      "prompt": "Why does What Is Life? matter to the history of DNA?",
+      "answer": "Its idea of a hereditary code held in a molecule drew young scientists, including Crick and Watson, to search for the gene's structure."
+    },
+    {
+      "id": "lib-science-for-all-carson-silent-spring-01",
+      "concept": "works/science-for-all/carson-silent-spring",
+      "prompt": "Why, according to Silent Spring, are persistent pesticides like DDT dangerous beyond their targets?",
+      "answer": "They do not break down and they build up through food chains, poisoning fish and birds far from where they were sprayed."
+    },
+    {
+      "id": "lib-science-for-all-carson-silent-spring-02",
+      "concept": "works/science-for-all/carson-silent-spring",
+      "prompt": "What did Carson actually call for in Silent Spring?",
+      "answer": "Not a ban on all pesticides, but careful use and study of their effects before spraying them widely."
+    },
+    {
+      "id": "lib-science-for-all-feynman-lectures-01",
+      "concept": "works/science-for-all/feynman-lectures",
+      "prompt": "Which single idea did Feynman say should be passed on if all scientific knowledge were lost?",
+      "answer": "The atomic hypothesis: all things are made of atoms, from which much of the rest could be rebuilt."
+    },
+    {
+      "id": "lib-science-for-all-feynman-lectures-02",
+      "concept": "works/science-for-all/feynman-lectures",
+      "prompt": "For whom were The Feynman Lectures on Physics first given?",
+      "answer": "First- and second-year undergraduates at Caltech, from 1961 to 1963; they proved hard for them but became a classic for teachers."
+    },
+    {
+      "id": "lib-science-for-all-dawkins-selfish-gene-01",
+      "concept": "works/science-for-all/dawkins-selfish-gene",
+      "prompt": "In what sense is a gene selfish, in Dawkins's book?",
+      "answer": "Only in that it spreads if it makes more copies of itself, which can produce animals that cooperate or sacrifice for relatives."
+    },
+    {
+      "id": "lib-science-for-all-dawkins-selfish-gene-02",
+      "concept": "works/science-for-all/dawkins-selfish-gene",
+      "prompt": "What word did The Selfish Gene coin, and for what?",
+      "answer": "Meme: an idea or behaviour that spreads from mind to mind by copying, as a gene spreads by reproduction."
+    },
+    {
+      "id": "lib-science-for-all-sagan-cosmos-01",
+      "concept": "works/science-for-all/sagan-cosmos",
+      "prompt": "What was Cosmos, and when did it appear?",
+      "answer": "Carl Sagan's 1980 television series and book, telling the story of the universe and of how humans came to understand it."
+    },
+    {
+      "id": "lib-science-for-all-sagan-cosmos-02",
+      "concept": "works/science-for-all/sagan-cosmos",
+      "prompt": "What is the Pale Blue Dot?",
+      "answer": "Earth as a single pixel in a 1990 photograph Voyager 1 took from about six billion kilometres away, at Sagan's urging."
+    },
+    {
+      "id": "lib-science-for-all-hawking-brief-history-01",
+      "concept": "works/science-for-all/hawking-brief-history",
+      "prompt": "What is Hawking radiation?",
+      "answer": "Radiation that Hawking showed black holes slowly give off, so they are not entirely black and can eventually evaporate."
+    },
+    {
+      "id": "lib-science-for-all-hawking-brief-history-02",
+      "concept": "works/science-for-all/hawking-brief-history",
+      "prompt": "Why does A Brief History of Time contain only one equation?",
+      "answer": "Hawking was told that each equation would halve the sales, so he kept just E = mc²."
+    },
+    {
+      "id": "lib-science-for-all-kahneman-thinking-01",
+      "concept": "works/science-for-all/kahneman-thinking",
+      "prompt": "System 1 or System 2: carefully checking a tax calculation step by step. Which?",
+      "answer": "System 2, the slow, effortful and deliberate mode; System 1 is fast, automatic and intuitive."
+    },
+    {
+      "id": "lib-science-for-all-kahneman-thinking-02",
+      "concept": "works/science-for-all/kahneman-thinking",
+      "prompt": "What does prospect theory say about losses and gains?",
+      "answer": "Losses weigh more heavily than gains of the same size, so people often take risks to avoid a loss that they would not take for a gain."
     }
   ],
   "lineage": [
@@ -3245,6 +5485,216 @@
       "from": "works/islamic-world/ibn-sina-canon",
       "to": "works/medieval-renaissance/vesalius-fabrica",
       "why": "Vesalius trained on a medicine still taught from Ibn Sina and Galen, and his dissections corrected that tradition."
+    },
+    {
+      "from": "works/ancient/thucydides",
+      "to": "works/enlightenment/hobbes-leviathan",
+      "why": "Hobbes's first published work was an English translation of Thucydides, whose picture of fear and power in war runs through Leviathan."
+    },
+    {
+      "from": "works/enlightenment/hobbes-leviathan",
+      "to": "works/enlightenment/locke-two-treatises",
+      "why": "Locke took up Hobbes's state of nature and social contract, but made the contract limited and revocable."
+    },
+    {
+      "from": "works/enlightenment/locke-two-treatises",
+      "to": "upsc/world-history/american-revolution",
+      "why": "The Declaration of Independence's unalienable rights and government by consent echo Locke's Second Treatise."
+    },
+    {
+      "from": "works/enlightenment/hume-treatise",
+      "to": "works/enlightenment/kant-critique",
+      "why": "Kant said Hume woke him from his dogmatic slumber, and the Critique answers Hume's doubt about cause."
+    },
+    {
+      "from": "works/enlightenment/montesquieu-spirit-of-laws",
+      "to": "upsc/constitution/separation-of-powers",
+      "why": "Montesquieu's chapter on the English constitution gave the separation of powers its classic statement."
+    },
+    {
+      "from": "works/enlightenment/montesquieu-spirit-of-laws",
+      "to": "works/enlightenment/federalist",
+      "why": "Madison's Federalist No. 47 calls Montesquieu the oracle always consulted on separating powers."
+    },
+    {
+      "from": "works/science/bacon-novum-organum",
+      "to": "works/enlightenment/encyclopedie",
+      "why": "The Encyclopédie arranged all knowledge by Bacon's division into memory, reason and imagination, and its editors honoured him as a founder."
+    },
+    {
+      "from": "works/enlightenment/rousseau-social-contract",
+      "to": "upsc/world-history/french-revolution",
+      "why": "The Declaration of the Rights of Man of 1789 calls law the expression of the general will, Rousseau's phrase."
+    },
+    {
+      "from": "works/enlightenment/smith-wealth-of-nations",
+      "to": "life/econ/advantage",
+      "why": "Smith's case that free trade lets each nation specialise was sharpened by David Ricardo into comparative advantage in 1817."
+    },
+    {
+      "from": "works/enlightenment/kant-critique",
+      "to": "upsc/ethics/kant",
+      "why": "Four years after the first Critique, Kant's Groundwork of 1785 set out the categorical imperative."
+    },
+    {
+      "from": "upsc/world-history/french-revolution",
+      "to": "works/enlightenment/burke-reflections",
+      "why": "Burke wrote the Reflections against the Revolution's first year and the English radicals who cheered it."
+    },
+    {
+      "from": "works/enlightenment/burke-reflections",
+      "to": "works/enlightenment/wollstonecraft-vindication",
+      "why": "Wollstonecraft first answered Burke in A Vindication of the Rights of Men, two years before her Rights of Woman."
+    },
+    {
+      "from": "works/enlightenment/burke-reflections",
+      "to": "works/enlightenment/paine-common-sense",
+      "why": "Paine wrote Rights of Man in 1791 as a reply to Burke's Reflections."
+    },
+    {
+      "from": "works/enlightenment/tocqueville-democracy",
+      "to": "works/enlightenment/mill-on-liberty",
+      "why": "Mill reviewed both volumes of Democracy in America and took its tyranny of the majority into On Liberty."
+    },
+    {
+      "from": "works/enlightenment/mill-on-liberty",
+      "to": "upsc/ethics/utilitarianism",
+      "why": "Mill's Utilitarianism of 1861 gave Bentham's greatest happiness principle its classic defence, ranking higher pleasures above lower."
+    },
+    {
+      "from": "works/india/kalidasa",
+      "to": "works/novels/tagore-gitanjali",
+      "why": "Tagore returned to Kalidasa all his life, in a poem on The Cloud Messenger and in essays on Shakuntala and the Meghaduta."
+    },
+    {
+      "from": "works/india/kalidasa",
+      "to": "works/novels/goethe-faust",
+      "why": "Goethe praised Shakuntala in a famous verse of 1791, and Heine noticed that Faust opens, as Kalidasa's play does, with a prelude in the theatre."
+    },
+    {
+      "from": "works/east-asia/analects",
+      "to": "works/novels/lu-xun-madman",
+      "why": "Lu Xun's madman finds eat people written behind benevolence and righteousness, the Confucian virtues the Analects taught."
+    },
+    {
+      "from": "upsc/world-history/industrial-revolution",
+      "to": "works/modern-thought/communist-manifesto",
+      "why": "Engels wrote the Manifesto with Marx after studying Manchester's factory workers, the new class the Industrial Revolution made."
+    },
+    {
+      "from": "works/modern-thought/communist-manifesto",
+      "to": "works/modern-thought/marx-capital",
+      "why": "Capital set out at length the economics of the class struggle the Manifesto had announced."
+    },
+    {
+      "from": "works/enlightenment/smith-wealth-of-nations",
+      "to": "works/modern-thought/marx-capital",
+      "why": "Capital is subtitled A Critique of Political Economy, the science Smith founded, and takes from it the idea that labour creates value."
+    },
+    {
+      "from": "works/enlightenment/smith-wealth-of-nations",
+      "to": "works/modern-thought/hayek-road-to-serfdom",
+      "why": "Hayek's prices carrying knowledge that no one holds whole is a twentieth-century account of Smith's invisible hand."
+    },
+    {
+      "from": "works/novels/tolstoy-war-and-peace",
+      "to": "works/modern-thought/gandhi-hind-swaraj",
+      "why": "Gandhi translated Tolstoy's Letter to a Hindu in 1909, the year he wrote Hind Swaraj, and listed it among the book's sources."
+    },
+    {
+      "from": "works/modern-thought/gandhi-hind-swaraj",
+      "to": "upsc/ethics/gandhi",
+      "why": "Gandhian ethics' insistence that means are to ends as a seed is to a tree is first argued in Hind Swaraj."
+    },
+    {
+      "from": "works/modern-thought/gandhi-hind-swaraj",
+      "to": "upsc/freedom-struggle/early-satyagrahas",
+      "why": "Gandhi returned to India in 1915 with Hind Swaraj's method of passive resistance, and tested it at Champaran in 1917."
+    },
+    {
+      "from": "worldfin/crises/crash-1929",
+      "to": "works/modern-thought/keynes-general-theory",
+      "why": "The General Theory was written to explain the Depression's mass unemployment, which classical economics said should cure itself."
+    },
+    {
+      "from": "works/modern-thought/keynes-general-theory",
+      "to": "worldfin/system/bretton-woods",
+      "why": "Keynes led Britain's delegation at Bretton Woods in 1944, and his ideas shaped the IMF."
+    },
+    {
+      "from": "upsc/colonial-india/anti-caste-movements",
+      "to": "works/modern-thought/ambedkar-annihilation-of-caste",
+      "why": "Ambedkar wrote Annihilation of Caste as the anti-caste movement's leading voice, nine years after leading the Mahad satyagraha."
+    },
+    {
+      "from": "upsc/world-history/second-world-war",
+      "to": "works/modern-thought/arendt-origins",
+      "why": "Arendt wrote Origins to understand how Nazi rule and its death camps, the catastrophe of the war years, had come about."
+    },
+    {
+      "from": "mind/deduction/falsifiability",
+      "to": "works/modern-thought/kuhn-structure",
+      "why": "Kuhn argued against Popper that scientists defend their paradigm rather than try to refute it, until a crisis comes."
+    },
+    {
+      "from": "works/medieval-renaissance/copernicus",
+      "to": "works/modern-thought/kuhn-structure",
+      "why": "Kuhn first worked out his account of a paradigm overturned in The Copernican Revolution, his study of 1957."
+    },
+    {
+      "from": "works/enlightenment/locke-two-treatises",
+      "to": "works/modern-thought/rawls-theory-of-justice",
+      "why": "Rawls's original position recasts the social contract of Locke, whom he named as a forerunner, at a higher level of abstraction."
+    },
+    {
+      "from": "works/enlightenment/rousseau-social-contract",
+      "to": "works/modern-thought/rawls-theory-of-justice",
+      "why": "Rawls named Rousseau, with Locke and Kant, as the social contract tradition his justice as fairness generalised."
+    },
+    {
+      "from": "works/strategy/seneca-letters",
+      "to": "works/medieval-renaissance/montaigne-essays",
+      "why": "Montaigne named Seneca and Plutarch as the authors he returned to most, and the Essays quote Seneca constantly."
+    },
+    {
+      "from": "works/india/bhagavad-gita",
+      "to": "works/strategy/thoreau-walden",
+      "why": "Thoreau read the Gita at Walden, and wrote that each morning he bathed his intellect in its philosophy."
+    },
+    {
+      "from": "works/strategy/thoreau-walden",
+      "to": "works/modern-thought/gandhi-hind-swaraj",
+      "why": "Gandhi read Thoreau's Civil Disobedience in South Africa and listed it among the books behind Hind Swaraj."
+    },
+    {
+      "from": "works/strategy/mahan-sea-power",
+      "to": "upsc/world-history/first-world-war",
+      "why": "Mahan's case for great battle fleets fed the Anglo-German naval race that raised tensions before the First World War."
+    },
+    {
+      "from": "works/science-for-all/schrodinger-what-is-life",
+      "to": "bio/molecular/double-helix",
+      "why": "Crick and Watson both said What Is Life? drew them to the problem the double helix solved in 1953."
+    },
+    {
+      "from": "works/science-for-all/feynman-lectures",
+      "to": "mind/learning/explaining",
+      "why": "The study method called the Feynman technique is named for his habit of explaining an idea simply until its gaps show."
+    },
+    {
+      "from": "bio/evolution/kin-selection",
+      "to": "works/science-for-all/dawkins-selfish-gene",
+      "why": "The Selfish Gene carried Hamilton's kin selection to general readers as evolution seen from the gene's side."
+    },
+    {
+      "from": "world/space/black-holes",
+      "to": "works/science-for-all/hawking-brief-history",
+      "why": "Hawking's book carried black holes, and his discovery that they glow, to millions of general readers."
+    },
+    {
+      "from": "mind/thinking/cognitive-biases",
+      "to": "works/science-for-all/kahneman-thinking",
+      "why": "Thinking, Fast and Slow gathered for general readers the heuristics and biases research Kahneman and Tversky published from the 1970s."
     }
   ],
   "exams": [
@@ -3585,6 +6035,246 @@
         {
           "concept": "works/science/shannon-1948",
           "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/hobbes-leviathan",
+          "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/locke-two-treatises",
+          "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/hume-treatise",
+          "weight": "common"
+        },
+        {
+          "concept": "works/enlightenment/montesquieu-spirit-of-laws",
+          "weight": "common"
+        },
+        {
+          "concept": "works/enlightenment/voltaire-candide",
+          "weight": "common"
+        },
+        {
+          "concept": "works/enlightenment/encyclopedie",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/rousseau-social-contract",
+          "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/smith-wealth-of-nations",
+          "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/paine-common-sense",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/kant-critique",
+          "weight": "common"
+        },
+        {
+          "concept": "works/enlightenment/federalist",
+          "weight": "common"
+        },
+        {
+          "concept": "works/enlightenment/burke-reflections",
+          "weight": "common"
+        },
+        {
+          "concept": "works/enlightenment/wollstonecraft-vindication",
+          "weight": "common"
+        },
+        {
+          "concept": "works/enlightenment/tocqueville-democracy",
+          "weight": "common"
+        },
+        {
+          "concept": "works/enlightenment/mill-on-liberty",
+          "weight": "core"
+        },
+        {
+          "concept": "works/novels/goethe-faust",
+          "weight": "common"
+        },
+        {
+          "concept": "works/novels/austen-pride-and-prejudice",
+          "weight": "common"
+        },
+        {
+          "concept": "works/novels/shelley-frankenstein",
+          "weight": "common"
+        },
+        {
+          "concept": "works/novels/melville-moby-dick",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/dostoevsky-crime-and-punishment",
+          "weight": "common"
+        },
+        {
+          "concept": "works/novels/tolstoy-war-and-peace",
+          "weight": "core"
+        },
+        {
+          "concept": "works/novels/eliot-middlemarch",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/tagore-gitanjali",
+          "weight": "core"
+        },
+        {
+          "concept": "works/novels/premchand-godaan",
+          "weight": "common"
+        },
+        {
+          "concept": "works/novels/kafka-trial",
+          "weight": "common"
+        },
+        {
+          "concept": "works/novels/soseki-kokoro",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/lu-xun-madman",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/orwell-nineteen-eighty-four",
+          "weight": "common"
+        },
+        {
+          "concept": "works/novels/achebe-things-fall-apart",
+          "weight": "common"
+        },
+        {
+          "concept": "works/novels/garcia-marquez-solitude",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/communist-manifesto",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/marx-capital",
+          "weight": "common"
+        },
+        {
+          "concept": "works/modern-thought/fukuzawa-encouragement",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/nietzsche-zarathustra",
+          "weight": "common"
+        },
+        {
+          "concept": "works/modern-thought/freud-dreams",
+          "weight": "common"
+        },
+        {
+          "concept": "works/modern-thought/du-bois-souls",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/weber-protestant-ethic",
+          "weight": "common"
+        },
+        {
+          "concept": "works/modern-thought/gandhi-hind-swaraj",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/keynes-general-theory",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/ambedkar-annihilation-of-caste",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/hayek-road-to-serfdom",
+          "weight": "common"
+        },
+        {
+          "concept": "works/modern-thought/beauvoir-second-sex",
+          "weight": "common"
+        },
+        {
+          "concept": "works/modern-thought/arendt-origins",
+          "weight": "common"
+        },
+        {
+          "concept": "works/modern-thought/kuhn-structure",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/rawls-theory-of-justice",
+          "weight": "common"
+        },
+        {
+          "concept": "works/strategy/seneca-letters",
+          "weight": "common"
+        },
+        {
+          "concept": "works/strategy/gracian-worldly-wisdom",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/strategy/franklin-autobiography",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/strategy/clausewitz-on-war",
+          "weight": "common"
+        },
+        {
+          "concept": "works/strategy/thoreau-walden",
+          "weight": "common"
+        },
+        {
+          "concept": "works/strategy/smiles-self-help",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/strategy/mahan-sea-power",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science-for-all/faraday-candle",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science-for-all/schrodinger-what-is-life",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science-for-all/carson-silent-spring",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science-for-all/feynman-lectures",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science-for-all/dawkins-selfish-gene",
+          "weight": "common"
+        },
+        {
+          "concept": "works/science-for-all/sagan-cosmos",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science-for-all/hawking-brief-history",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science-for-all/kahneman-thinking",
+          "weight": "common"
         },
         {
           "concept": "mind/stoic/dichotomy-of-control",

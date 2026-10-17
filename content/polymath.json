@@ -183,6 +183,18 @@
       "works/science/einstein-1905",
       "works/science/turing-1936",
       "works/science/shannon-1948",
+      "works/enlightenment/hobbes-leviathan",
+      "works/enlightenment/locke-two-treatises",
+      "works/enlightenment/rousseau-social-contract",
+      "works/enlightenment/smith-wealth-of-nations",
+      "works/enlightenment/mill-on-liberty",
+      "works/novels/tolstoy-war-and-peace",
+      "works/novels/tagore-gitanjali",
+      "works/modern-thought/communist-manifesto",
+      "works/modern-thought/gandhi-hind-swaraj",
+      "works/modern-thought/keynes-general-theory",
+      "works/modern-thought/ambedkar-annihilation-of-caste",
+      "works/modern-thought/kuhn-structure",
       "ledger/basics/accounting-equation",
       "ledger/basics/double-entry",
       "ledger/basics/debits-credits",
@@ -2888,6 +2900,246 @@
         {
           "concept": "works/science/shannon-1948",
           "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/hobbes-leviathan",
+          "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/locke-two-treatises",
+          "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/hume-treatise",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/montesquieu-spirit-of-laws",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/voltaire-candide",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/encyclopedie",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/enlightenment/rousseau-social-contract",
+          "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/smith-wealth-of-nations",
+          "weight": "core"
+        },
+        {
+          "concept": "works/enlightenment/paine-common-sense",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/enlightenment/kant-critique",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/federalist",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/burke-reflections",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/wollstonecraft-vindication",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/tocqueville-democracy",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/enlightenment/mill-on-liberty",
+          "weight": "core"
+        },
+        {
+          "concept": "works/novels/goethe-faust",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/austen-pride-and-prejudice",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/shelley-frankenstein",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/melville-moby-dick",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/novels/dostoevsky-crime-and-punishment",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/tolstoy-war-and-peace",
+          "weight": "core"
+        },
+        {
+          "concept": "works/novels/eliot-middlemarch",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/novels/tagore-gitanjali",
+          "weight": "core"
+        },
+        {
+          "concept": "works/novels/premchand-godaan",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/kafka-trial",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/soseki-kokoro",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/novels/lu-xun-madman",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/novels/orwell-nineteen-eighty-four",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/achebe-things-fall-apart",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/novels/garcia-marquez-solitude",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/modern-thought/communist-manifesto",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/marx-capital",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/fukuzawa-encouragement",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/modern-thought/nietzsche-zarathustra",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/freud-dreams",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/du-bois-souls",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/modern-thought/weber-protestant-ethic",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/gandhi-hind-swaraj",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/keynes-general-theory",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/ambedkar-annihilation-of-caste",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/hayek-road-to-serfdom",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/beauvoir-second-sex",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/arendt-origins",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/modern-thought/kuhn-structure",
+          "weight": "core"
+        },
+        {
+          "concept": "works/modern-thought/rawls-theory-of-justice",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/strategy/seneca-letters",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/strategy/gracian-worldly-wisdom",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/strategy/franklin-autobiography",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/strategy/clausewitz-on-war",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/strategy/thoreau-walden",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/strategy/smiles-self-help",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/strategy/mahan-sea-power",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/science-for-all/faraday-candle",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/science-for-all/schrodinger-what-is-life",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/science-for-all/carson-silent-spring",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science-for-all/feynman-lectures",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science-for-all/dawkins-selfish-gene",
+          "weight": "occasional"
+        },
+        {
+          "concept": "works/science-for-all/sagan-cosmos",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/science-for-all/hawking-brief-history",
+          "weight": "rare"
+        },
+        {
+          "concept": "works/science-for-all/kahneman-thinking",
+          "weight": "occasional"
         },
         {
           "concept": "ledger/basics/accounting-equation",
