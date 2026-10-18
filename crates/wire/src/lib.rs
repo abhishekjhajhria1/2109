@@ -917,6 +917,7 @@ pub fn append(session: &mut Session, pending_json: &str) -> Result<String, Strin
 }
 
 pub mod ai;
+pub mod finding;
 pub mod found_dates;
 pub mod link;
 pub mod party;
@@ -4828,7 +4829,7 @@ fn weight_name(weight: brain_core::syllabus::Weight) -> &'static str {
     }
 }
 
-fn temperature_name(temperature: Temperature) -> &'static str {
+pub(crate) fn temperature_name(temperature: Temperature) -> &'static str {
     match temperature {
         Temperature::Unlit => "unlit",
         Temperature::Seen => "seen",

@@ -399,6 +399,35 @@ impl Brain {
         brain_wire::note_check_ops(&self.session, op_id_prefix, at_ms, note_id, block_id, done)
     }
 
+    /// Searches everything kept (ADR-0115). See `brain_wire::finding::search`.
+    #[wasm_bindgen(js_name = search)]
+    pub fn search(
+        &self,
+        query: &str,
+        captures: bool,
+        notes: bool,
+        highlights: bool,
+        limit: u32,
+        now_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::finding::search(
+            &self.session,
+            query,
+            captures,
+            notes,
+            highlights,
+            limit,
+            now_ms,
+        )
+    }
+
+    /// What else is about the same thing (ADR-0115). See
+    /// `brain_wire::finding::related`.
+    #[wasm_bindgen(js_name = related)]
+    pub fn related(&self, kind: &str, id: &str, limit: u32) -> Result<String, String> {
+        brain_wire::finding::related(&self.session, kind, id, limit)
+    }
+
     /// Dates still ahead in the reader's notes (ADR-0111). See
     /// `brain_wire::found_dates::found_dates`.
     #[wasm_bindgen(js_name = foundDates)]
@@ -1269,6 +1298,18 @@ pub fn note_archived_op(
     archived: bool,
 ) -> Result<String, String> {
     brain_wire::note_archived_op(op_id, at_ms, note_id, archived)
+}
+
+/// Builds the op of the same name from a page's HTML. See
+/// `brain_wire::finding::capture_read_op`.
+#[wasm_bindgen(js_name = captureReadOp)]
+pub fn capture_read_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+    html: &str,
+) -> Result<String, String> {
+    brain_wire::finding::capture_read_op(op_id, at_ms, capture_id, html)
 }
 
 /// Builds the op of the same name. See `brain_wire::found_dates::date_hidden_op`.

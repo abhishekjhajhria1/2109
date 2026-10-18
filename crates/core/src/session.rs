@@ -31,7 +31,7 @@ use crate::deck::{CardDeck, DeckCard};
 use crate::drift;
 use crate::fsrs::{Budget, Effort, FitAll, Fitted, Params};
 use crate::graph::ConceptGraph;
-use crate::ids::{CardId, ConceptId, ExamId, Seq};
+use crate::ids::{CaptureId, CardId, ConceptId, ExamId, NoteId, Seq};
 use crate::ingest::{Shot, Sort};
 use crate::lexicon::{Lexicon, Why};
 use crate::log::{Appended, LogError, MemoryLog, OpLog};
@@ -48,7 +48,7 @@ use crate::search::{Match, Ranked, Scope, Where};
 use crate::shared::Shared;
 use crate::syllabus::{SyllabusSet, Weight};
 use crate::time::Now;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The most concepts one save is filed against (ADR-0090).
 ///
@@ -2442,6 +2442,123 @@ impl Session {
         found
     }
 
+    /// What else the reader has that is about the same thing as `of`: their
+    /// notes and their saved pages, each with why, most related first.
+    ///
+    /// **Asked of the index, not of a model** (ADR-0115's search, and
+    /// `search.rs`'s reasons): the subject's own most distinctive words are
+    /// the query, so a note about base rates finds the page that explained
+    /// them - and the reason said is the strongest one the core can prove: a
+    /// concept both name, else a `#tag` both carry, else the words both use.
+    /// Nothing is stored; it is asked again whenever it is drawn.
+    pub fn related(&self, of: &Owner, limit: usize) -> Vec<Related> {
+        let subject = self.owner_text(of);
+        if subject.trim().is_empty() || limit == 0 {
+            return Vec::new();
+        }
+        let index = &self.projections.index;
+        let words = index.distinctive(&subject, RELATED_WORDS);
+        if words.is_empty() {
+            return Vec::new();
+        }
+
+        // Every hit, gathered by what holds it: a note's blocks are the note,
+        // a page's words and its highlights are the page.
+        let mut held: BTreeMap<Owner, (f64, BTreeSet<String>)> = BTreeMap::new();
+        for hit in index.look(&words.join(" "), Scope::everything(), RELATED_HITS) {
+            let owner = match hit.at {
+                Where::Capture(capture)
+                | Where::Page(capture)
+                | Where::Highlight(capture, _) => Owner::Capture(capture),
+                Where::Note(note) | Where::Block(note, _) => Owner::Note(note),
+            };
+            if &owner == of {
+                continue;
+            }
+            let entry = held.entry(owner).or_insert_with(|| (0.0, BTreeSet::new()));
+            entry.0 += hit.score;
+            entry.1.extend(hit.matched);
+        }
+        let mut ranked: Vec<(Owner, f64, BTreeSet<String>)> =
+            held.into_iter().map(|(owner, (score, matched))| (owner, score, matched)).collect();
+        ranked.sort_by(|(a, x, _), (b, y, _)| y.total_cmp(x).then_with(|| a.cmp(b)));
+
+        let lexicon = self.lexicon();
+        let named: BTreeSet<ConceptId> = lexicon.concepts_in(&subject).into_iter().collect();
+        let tagged: BTreeSet<String> = self.owner_tags(of);
+        ranked
+            .into_iter()
+            .filter(|(owner, _, _)| !self.owner_text(owner).trim().is_empty())
+            .take(limit)
+            .map(|(owner, score, matched)| {
+                let text = self.owner_text(&owner);
+                let both: Vec<String> = lexicon
+                    .concepts_in(&text)
+                    .into_iter()
+                    .filter(|concept| named.contains(concept))
+                    .map(|concept| lexicon.title(&concept))
+                    .take(2)
+                    .collect();
+                let tags: Vec<String> =
+                    self.owner_tags(&owner).intersection(&tagged).take(2).cloned().collect();
+                let why = if !both.is_empty() {
+                    format!("Both about {}", both.join(" and "))
+                } else if !tags.is_empty() {
+                    let tags: Vec<String> = tags.iter().map(|tag| format!("#{tag}")).collect();
+                    format!("Both tagged {}", tags.join(" and "))
+                } else {
+                    let words: Vec<&str> = matched.iter().map(String::as_str).take(3).collect();
+                    format!("Both mention {}", words.join(", "))
+                };
+                Related { title: self.owner_title(&owner), owner, why, score }
+            })
+            .collect()
+    }
+
+    /// Everything a note or a saved page says, plain.
+    fn owner_text(&self, owner: &Owner) -> String {
+        match owner {
+            Owner::Note(note) => {
+                self.projections.notes.page(note).map_or_else(String::new, |page| {
+                    format!("{} {}", page.title.clone().unwrap_or_default(), page.plain())
+                })
+            }
+            Owner::Capture(capture) => {
+                self.library().item(capture).map_or_else(String::new, |item| {
+                    format!("{} {}", item.title, item.page.clone().unwrap_or_default())
+                })
+            }
+        }
+    }
+
+    /// What to call it: its title, or a note's opening words.
+    fn owner_title(&self, owner: &Owner) -> String {
+        match owner {
+            Owner::Note(note) => self
+                .projections
+                .notes
+                .page(note)
+                .and_then(|page| page.title.clone().or_else(|| page.opening(48)))
+                .unwrap_or_default(),
+            Owner::Capture(capture) => {
+                self.library().item(capture).map(|item| item.title.clone()).unwrap_or_default()
+            }
+        }
+    }
+
+    /// A note's `#tags`, folded; a saved page has none.
+    fn owner_tags(&self, owner: &Owner) -> BTreeSet<String> {
+        match owner {
+            Owner::Note(note) => self
+                .projections
+                .notes
+                .page(note)
+                .map(|page| page.tags().into_iter().map(|tag| tag.to_lowercase()).collect())
+                .unwrap_or_default(),
+            Owner::Capture(_) => BTreeSet::new(),
+        }
+    }
+
     /// Puts a title, an excerpt and the reader's own temperatures on a hit.
     fn dress(&self, hit: Ranked, now: Now) -> Found {
         let library = self.library();
@@ -2451,6 +2568,10 @@ impl Session {
             Where::Capture(capture) => (
                 library.item(capture).map(|item| item.title.clone()).unwrap_or_default(),
                 String::new(),
+            ),
+            Where::Page(capture) => (
+                library.item(capture).map(|item| item.title.clone()).unwrap_or_default(),
+                library.item(capture).and_then(|item| item.page.clone()).unwrap_or_default(),
             ),
             Where::Note(note) => (
                 notes.page(note).and_then(|page| page.title.clone()).unwrap_or_default(),
@@ -2477,8 +2598,8 @@ impl Session {
             ),
         };
 
-        // A capture's body is never stored (ADR-0006), so its only text is its
-        // title - which the excerpt would then repeat underneath itself.
+        // A title match has no excerpt - it would repeat the title underneath
+        // itself. A match in a page's words (ADR-0115) is shown where it is.
         let excerpt = if text.is_empty() {
             String::new()
         } else {
@@ -2506,6 +2627,33 @@ impl Session {
 /// it, short enough that a row stays a row.
 const EXCERPT: usize = 128;
 
+/// Something the reader has: one of their notes, or one of their saved pages.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Owner {
+    /// A note.
+    Note(NoteId),
+    /// A saved page.
+    Capture(CaptureId),
+}
+
+/// One answer to [`Session::related`].
+#[derive(Clone, PartialEq, Debug)]
+pub struct Related {
+    /// Which note or page.
+    pub owner: Owner,
+    /// What to call it.
+    pub title: String,
+    /// Why it is related, in a sentence the log proves.
+    pub why: String,
+    /// How strongly, for ordering.
+    pub score: f64,
+}
+
+/// How many of a subject's own words are asked with, and how many hits are
+/// gathered before they are grouped by what holds them.
+const RELATED_WORDS: usize = 12;
+const RELATED_HITS: usize = 80;
+
 /// One search result, with everything a row needs on it.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Found {
@@ -2517,8 +2665,8 @@ pub struct Found {
     pub how: Match,
     /// What to call it.
     pub title: String,
-    /// A passage around the matched word. Empty for a capture, which has a
-    /// title and no stored body.
+    /// A passage around the matched word. Empty for a match on a title, which
+    /// the row already shows.
     pub excerpt: String,
     /// The concepts this text names, and how warm each is for this reader.
     ///

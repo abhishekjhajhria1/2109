@@ -8,11 +8,13 @@
 /// is what comes *after* keeping: when to be brought back to it.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 
 import '../core/brain.dart';
+import '../core/reading.dart';
 import '../core/view.dart';
 
 import '../design/instrument.dart' show Ledger;
@@ -31,6 +33,9 @@ import 'remind.dart';
 /// which is appended and then filed against the concepts its words name, the
 /// same filing a page saved in the browser gets; words with no link go to the
 /// note offer; a link already kept writes nothing. Dart decides none of it.
+///
+/// **Then its page is fetched and its words kept** (ADR-0115), so it is found
+/// by what it says and gains a reading time - unless it is a video.
 void keepShared(BuildContext context, String text, String subject) {
   final CoreHostState? host = CoreHost.maybeActOn(context);
   if (host == null) return;
@@ -60,6 +65,10 @@ void keepShared(BuildContext context, String text, String subject) {
   final Object? title = read['title'];
   switch (read['kind']) {
     case 'link' when capture is String && title is String:
+      final Object? url = read['url'];
+      if (read['video'] != true && url is String) {
+        unawaited(_readKept(host, capture, url));
+      }
       showKept(
         context,
         capture: capture,
@@ -76,6 +85,18 @@ void keepShared(BuildContext context, String text, String subject) {
         showCaught(context, words, heading: 'Keep what you shared?');
       }
   }
+}
+
+/// Fetches the page a link just kept points at, and keeps its words
+/// (ADR-0115) - after the receipt is up, so the receipt never waits on the
+/// network. A page that does not load stays a bookmark, and nothing is said.
+Future<void> _readKept(CoreHostState host, String capture, String url) async {
+  final String? html = await fetchPage(url);
+  if (html == null || !host.mounted) return;
+  host.act(
+    (Brain brain) =>
+        brain.readPage(capture: capture, html: html, at: DateTime.now()),
+  );
 }
 
 /// What happened to a shared link.

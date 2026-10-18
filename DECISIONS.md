@@ -883,8 +883,8 @@ the audit found that the tests cannot.*
       actions, imports, the widget, alarms; ask your second brain (with an
       in-app report, which Play's AI policy requires), resurfacing, a Sunday
       review; the notification catch. **Built so far:** store readiness
-      (ADR-0113) and the assistant (ADR-0114), both compiled and neither run
-      on a device. **Open for the owner:** the application
+      (ADR-0113), the assistant (ADR-0114), and a link's words, related
+      things and one search (ADR-0115) - all compiled, none run on a device. **Open for the owner:** the application
       id before the first upload (`ship-it.md`, stage 2½), and the contact
       address the drafts in `docs/store/` leave blank.
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not

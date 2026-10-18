@@ -23,7 +23,7 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
-import 'remind.dart';
+import 'page.dart';
 
 /// Opens the library.
 void showLibrary(BuildContext context) {
@@ -129,13 +129,14 @@ class _ItemRow extends StatelessWidget {
       title: title,
       subtitle: sub,
       temperature: sub == t.word ? t : null,
-      chevron: false,
-      // What happens to it next: back later, or done with.
-      onTap: () => showRemind(
+      // The page itself (ADR-0115): open it, be brought back to it, and see
+      // what else is about the same thing.
+      onTap: () => showKeptPage(
         context,
         capture: item.id,
-        title: title,
-        current: item.remindAt,
+        title: item.title,
+        url: item.url.isEmpty ? null : item.url,
+        remindAt: item.remindAt,
       ),
     );
   }

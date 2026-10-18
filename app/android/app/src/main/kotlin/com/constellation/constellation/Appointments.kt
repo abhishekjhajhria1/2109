@@ -10,7 +10,8 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * A date found in a note, handed to the reader's own calendar; a place found
- * beside it, handed to their own map (ADR-0111).
+ * beside it, handed to their own map (ADR-0111); a kept page, handed to their
+ * own browser (ADR-0115).
  *
  * The edge half, and the smallest one this app has. **It reads nothing and
  * writes nothing.** The core found the date, worded the entry and worked out
@@ -24,7 +25,8 @@ import io.flutter.plugin.common.MethodChannel
  * calendar, at the reader's tap. Reading the calendar is a different power,
  * ADR-0108's `CalendarAllowed`, and nothing here asks for it. A `geo:` search
  * opens the map app on a name; no location is read, and Nogging learns nothing
- * about where anyone is.
+ * about where anyone is. A page is opened only if it is a web address: a kept
+ * link is the reader's, but `intent:` and `file:` are not pages.
  *
  * ## Answers
  *
@@ -68,6 +70,18 @@ class Appointments(private val activity: Activity) {
                     return
                 }
                 result.success(open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(place)}"))))
+            }
+
+            "page" -> {
+                val address = call.argument<String>("url")
+                val uri = address?.let { Uri.parse(it) }
+                if (uri == null || (uri.scheme != "http" && uri.scheme != "https")) {
+                    result.error("bad-args", "a page needs an http or https address", null)
+                    return
+                }
+                result.success(
+                    open(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)),
+                )
             }
 
             else -> result.notImplemented()

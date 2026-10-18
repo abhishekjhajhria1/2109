@@ -166,6 +166,20 @@ pub enum OpKind {
         /// What to stop asking about.
         capture: CaptureId,
     },
+    /// The readable words of a saved page, read on the device that kept it
+    /// (ADR-0115).
+    ///
+    /// **The only place a page's words are kept.** Until 18 Oct 2026 nothing
+    /// kept them anywhere, so search, length and filing saw a saved page only
+    /// by its title. The text is what `page::read` found in the page's HTML,
+    /// at most `page::LONGEST` characters, cut at a paragraph. The last one
+    /// for a capture is its text: reading a page again replaces what it said.
+    CaptureRead {
+        /// The capture it is the words of.
+        capture: CaptureId,
+        /// The words, in paragraphs separated by blank lines.
+        text: String,
+    },
     /// A range inside a capture was marked.
     HighlightAdded {
         /// The new highlight.
@@ -755,6 +769,7 @@ impl OpKind {
             // not which page they want back on Thursday.
             OpKind::CaptureSaved { .. }
             | OpKind::CaptureTriaged { .. }
+            | OpKind::CaptureRead { .. }
             | OpKind::ReminderSet { .. }
             | OpKind::ReminderCleared { .. } => Category::Capture,
 
@@ -857,6 +872,7 @@ impl OpKind {
             // with what acts on one. Adding and removing the same highlight in
             // one millisecond is not something a person does.
             OpKind::CaptureTriaged { .. }
+            | OpKind::CaptureRead { .. }
             | OpKind::ReminderSet { .. }
             | OpKind::ReminderCleared { .. }
             | OpKind::HighlightAdded { .. }

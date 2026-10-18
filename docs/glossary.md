@@ -26,6 +26,20 @@ archived), estimated time, and reminders. One Capture, one Item. "Item" is the
 A user-marked range inside a Capture. Has an anchor (so it survives re-rendering),
 an optional colour with meaning, and an optional attached note.
 
+**A page's words** *(a capture, ADR-0115)*
+The readable text of a saved page, read by the core out of its HTML - the
+article, never the navigation - and kept in the log by `CaptureRead`, 60,000
+characters at most. What search reaches inside a page and what gives a shared
+link its reading time. Still the world's words, not the reader's: a Capture's
+text is never a Note, and the connector's *Notes* grant does not carry it.
+
+**Related** *(ADR-0115)*
+What else the reader has about the same thing as one note or one page: found
+by the words that set it apart from everything else kept, a concept both name,
+or a label both carry - always with the core's reason (*"Both mention ..."*).
+Computed, never stored. **Not a Link**: a link is written by the reader in
+`[[brackets]]`; related is found, and is wrong sometimes.
+
 ## Content the user writes
 
 **Note**

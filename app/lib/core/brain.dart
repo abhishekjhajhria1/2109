@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 16;
+const int expectedSchema = 17;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -582,6 +582,35 @@ typedef _DayC =
     );
 typedef _DayD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>, int);
+
+/// `brain_search`: the words, which kinds to look in - none set is all three -
+/// how many, and now (ADR-0115).
+typedef _SearchC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Bool,
+      Bool,
+      Bool,
+      Uint32,
+      Double,
+    );
+typedef _SearchD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      bool,
+      bool,
+      bool,
+      int,
+      double,
+    );
+
+/// `brain_related`: `note` or `capture`, its id, and how many (ADR-0115).
+typedef _RelatedC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>, Uint32);
+typedef _RelatedD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>, int);
 
 /// Something the core refused to do, with the reason it gave.
 ///
@@ -2249,6 +2278,82 @@ class Brain {
       append(jsonEncode(op));
     }
     return ops.length;
+  }
+
+  /// Keeps the words of a saved page, read by the core from its [html]
+  /// (ADR-0115), and answers how many words were kept.
+  ///
+  /// **Zero is a page with nothing to read** - a login wall, a page drawn by
+  /// script - and writes nothing: the capture stays the bookmark it was.
+  int readPage({
+    required String capture,
+    required String html,
+    required DateTime at,
+  }) {
+    final String built;
+    try {
+      built = _twoTextOp('brain_capture_read_op', capture, html, at);
+    } on BrainPoisoned {
+      rethrow;
+    } on BrainError {
+      return 0;
+    }
+    final Object? read = jsonDecode(built);
+    if (read is! Map<String, dynamic> || read['op'] is! Map) return 0;
+    append(jsonEncode(read['op']));
+    return (read['words'] as num?)?.toInt() ?? 0;
+  }
+
+  /// One search across everything kept (ADR-0115): notes, saved pages - their
+  /// titles and their words - and marked passages, best first. Ask for some
+  /// kinds by setting their flags; none set is all three.
+  String search(
+    String query, {
+    bool captures = false,
+    bool notes = false,
+    bool highlights = false,
+    int limit = 0,
+    DateTime? now,
+  }) {
+    final DateTime at = now ?? DateTime.now();
+    final Pointer<Utf8> words = query.toNativeUtf8();
+    try {
+      return _take(
+        'brain_search',
+        _lib.lookupFunction<_SearchC, _SearchD>('brain_search')(
+          _handle,
+          words,
+          captures,
+          notes,
+          highlights,
+          limit,
+          at.millisecondsSinceEpoch.toDouble(),
+        ),
+      );
+    } finally {
+      calloc.free(words);
+    }
+  }
+
+  /// What else the reader has about the same thing as one note or one saved
+  /// page, most related first, each with the core's reason (ADR-0115).
+  String related({required bool note, required String id, int limit = 0}) {
+    final Pointer<Utf8> kind = (note ? 'note' : 'capture').toNativeUtf8();
+    final Pointer<Utf8> of = id.toNativeUtf8();
+    try {
+      return _take(
+        'brain_related',
+        _lib.lookupFunction<_RelatedC, _RelatedD>('brain_related')(
+          _handle,
+          kind,
+          of,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(kind);
+      calloc.free(of);
+    }
   }
 
   /// Everything the reader kept or wrote that speaks of [concept].

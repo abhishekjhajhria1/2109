@@ -277,6 +277,13 @@ pub const STEPS: &[Step] = &[
         reason: "DateHidden, a date found in a note that the reader said \
                  not to offer (ADR-0111)",
     },
+    Step {
+        from: 16,
+        to: 17,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "CaptureRead, the readable words of a saved page (ADR-0115)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

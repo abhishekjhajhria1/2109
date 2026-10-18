@@ -3244,3 +3244,145 @@ List<String> parseKeywords(String json) => <String>[
   for (final Object? word in (jsonDecode(json) as List?) ?? const <Object?>[])
     if (word is String) word,
 ];
+
+/// What a search found (ADR-0115): notes, saved pages and marked passages,
+/// in the core's order.
+class Found {
+  const Found({required this.query, required this.hits});
+
+  static const Found none = Found(query: '', hits: <FoundHit>[]);
+
+  /// What was searched for, as the core read it.
+  final String query;
+
+  final List<FoundHit> hits;
+
+  static Found parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    return Found(
+      query: _str(decoded, 'query'),
+      hits: ((decoded['hits'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => FoundHit(
+              kind: FoundKind.parse(m['kind'] as String?),
+              capture: _maybe(m, 'capture'),
+              url: _maybe(m, 'url'),
+              note: _maybe(m, 'note'),
+              title: _str(m, 'title'),
+              excerpt: _str(m, 'excerpt'),
+              inPage: m['in_page'] == true,
+              guessed: m['guessed'] == true,
+              concepts: ((m['concepts'] as List?) ?? const <Object?>[])
+                  .whereType<Map<String, dynamic>>()
+                  .map(
+                    (Map<String, dynamic> c) => (
+                      title: _str(c, 'title'),
+                      heat: Heat.parse(c['temperature'] as String?),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+}
+
+/// What a hit is, and so what a tap on it opens.
+enum FoundKind {
+  note,
+  capture,
+  highlight;
+
+  /// Unknown kinds read as a page: a new kind in the core should draw as
+  /// something kept, not take the sheet down.
+  static FoundKind parse(String? wire) => switch (wire) {
+    'note' => FoundKind.note,
+    'highlight' => FoundKind.highlight,
+    _ => FoundKind.capture,
+  };
+}
+
+/// One thing a search found.
+class FoundHit {
+  const FoundHit({
+    required this.kind,
+    required this.capture,
+    required this.url,
+    required this.note,
+    required this.title,
+    required this.excerpt,
+    required this.inPage,
+    required this.guessed,
+    required this.concepts,
+  });
+
+  final FoundKind kind;
+
+  /// The saved page it is, or the page a marked passage is in.
+  final String? capture;
+
+  /// That page's address.
+  final String? url;
+
+  /// The note it is, or is in.
+  final String? note;
+
+  final String title;
+
+  /// The passage that matched; empty for a match on a title.
+  final String excerpt;
+
+  /// Whether a saved page matched on its words rather than its title.
+  final bool inPage;
+
+  /// Whether every word matched was a guess at what was typed.
+  final bool guessed;
+
+  /// The concepts it is filed against, with how well each is known.
+  final List<({String title, Heat heat})> concepts;
+}
+
+/// One thing about the same as another, and why (ADR-0115).
+class RelatedRow {
+  const RelatedRow({
+    required this.isNote,
+    required this.id,
+    required this.url,
+    required this.title,
+    required this.why,
+  });
+
+  /// A note, or else a saved page.
+  final bool isNote;
+
+  final String id;
+
+  /// A saved page's address; null for a note.
+  final String? url;
+
+  final String title;
+
+  /// The core's sentence: what the two have in common.
+  final String why;
+
+  static List<RelatedRow> parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return const <RelatedRow>[];
+    return ((decoded['related'] as List?) ?? const <Object?>[])
+        .whereType<Map<String, dynamic>>()
+        .map(
+          (Map<String, dynamic> m) => RelatedRow(
+            isNote: m['kind'] == 'note',
+            id: _str(m, 'id'),
+            url: _maybe(m, 'url'),
+            title: _str(m, 'title'),
+            why: _str(m, 'why'),
+          ),
+        )
+        .where((RelatedRow row) => row.id.isNotEmpty)
+        .toList(growable: false);
+  }
+}

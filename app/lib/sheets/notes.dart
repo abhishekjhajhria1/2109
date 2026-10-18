@@ -41,8 +41,16 @@
 /// notes - a poster kept as a screenshot, a message, a line typed in class -
 /// soonest first, each one tap from the calendar or a reminder. Absent until
 /// there is one.
+///
+/// ## One search, over everything kept (ADR-0115)
+///
+/// At the top, a field that filters as it is typed: notes, kept pages - their
+/// titles and, since a shared link keeps its words, what they say - and marked
+/// passages, ranked by the core. The archive was always *still searched*; now
+/// there is a search to say it of.
 library;
 
+import 'package:flutter/services.dart' show TextCapitalization, TextInputAction;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -57,6 +65,7 @@ import '../shell/sheet.dart';
 import 'concept.dart';
 import 'found_date.dart';
 import 'note.dart';
+import 'page.dart';
 import 'shelf_note.dart';
 import 'speak.dart';
 
@@ -95,7 +104,13 @@ void writeNote(BuildContext context, {String? titled}) {
 /// whenever the reader picks a label or a shelf, so the grid and Today's band
 /// can never disagree about which note leads.
 class NotesSheet extends StatefulWidget {
-  const NotesSheet({super.key, required this.view, this.shelf, this.dates});
+  const NotesSheet({
+    super.key,
+    required this.view,
+    this.shelf,
+    this.dates,
+    this.search,
+  });
 
   /// Everything the core currently says. Passed in rather than read from the
   /// scope, like every other sheet, so the camera can photograph this standing
@@ -108,6 +123,9 @@ class NotesSheet extends StatefulWidget {
 
   /// The dates coming up, likewise: null in the app, which asks the core.
   final FoundDates Function()? dates;
+
+  /// What a search finds, likewise: null in the app, which asks the core.
+  final Found Function(String query)? search;
 
   @override
   State<NotesSheet> createState() => _NotesSheetState();
@@ -125,6 +143,23 @@ class _NotesSheetState extends State<NotesSheet> {
 
   /// How many dates are shown before *more*.
   static const int _fewDates = 3;
+
+  /// What is being searched for. Owned here so it outlives a rebuild.
+  final TextEditingController _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  Found _find(String query) {
+    final Found Function(String)? given = widget.search;
+    if (given != null) return given(query);
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return Found.none;
+    return Found.parse(brain.search(query));
+  }
 
   FoundDates _dates() {
     final FoundDates Function()? given = widget.dates;
@@ -168,6 +203,15 @@ class _NotesSheetState extends State<NotesSheet> {
       for (final ShelfNote note in shelf.notes)
         if (!note.pinned || _archived) note,
     ];
+    // **Offered once there is something to find**: a field over nothing is
+    // a promise of an empty answer.
+    final bool searchable =
+        !_archived &&
+        (shelf.notes.isNotEmpty ||
+            shelf.archived > 0 ||
+            _label.isNotEmpty ||
+            !view.library.isEmpty);
+    final String query = searchable ? _query.text.trim() : '';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -188,134 +232,248 @@ class _NotesSheetState extends State<NotesSheet> {
                     'label.',
           style: Typo.body.copyWith(color: p.inkSoft),
         ),
-        const SizedBox(height: 16),
-        if (!_archived)
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                title: 'Write a note',
-                subtitle: 'A blank page',
-                onTap: () => writeNote(context),
-              ),
-              AppRow(
-                flat: true,
-                title: 'Say it instead',
-                subtitle: 'Hold, talk, read it back',
-                onTap: () => showSpeak(context),
-              ),
-            ],
-          ),
-        if (coming.dates.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 22),
-          Heading('Coming up · ${coming.total}'),
-          Ledger(
-            children: <Widget>[
-              for (final FoundDate date in shownDates)
-                FoundDateRow(
-                  date: date,
-                  // The toast's Undo can come after this sheet has closed.
-                  after: () {
-                    if (mounted) setState(() {});
-                  },
-                ),
-              if (coming.dates.length > shownDates.length)
-                AppRow(
-                  flat: true,
-                  title: '${coming.dates.length - shownDates.length} more',
-                  subtitle: 'Every date in what you kept',
-                  onTap: () => setState(() => _allDates = true),
-                ),
-            ],
+        if (searchable) ...<Widget>[
+          const SizedBox(height: 16),
+          Writing(
+            controller: _query,
+            hint: 'Search notes and what you kept',
+            action: TextInputAction.search,
+            capitalization: TextCapitalization.none,
+            onChanged: (_) => setState(() {}),
           ),
         ],
-        if (shelf.labels.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              _Choice(
-                chosen: _label.isEmpty,
-                onTap: () => _choose(''),
-                child: LabelChip(
-                  label: '',
-                  words: 'All',
-                  chosen: _label.isEmpty,
-                ),
-              ),
-              for (final NoteLabel label in shelf.labels)
-                _Choice(
-                  chosen: _label == label.label,
-                  onTap: () => _choose(label.label),
-                  child: LabelChip(
-                    label: label.label,
-                    count: label.notes,
-                    chosen: _label == label.label,
-                  ),
-                ),
-            ],
+        if (query.isNotEmpty) _Found(found: _find(query)),
+        if (query.isEmpty)
+          ..._shelf(
+            context,
+            shelf: shelf,
+            coming: coming,
+            shownDates: shownDates,
+            pinned: pinned,
+            rest: rest,
           ),
-        ],
-        if (pinned.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 22),
-          Heading('Pinned · ${pinned.length}'),
-          NoteGrid(notes: pinned),
-        ],
-        if (rest.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 22),
-          Heading(
-            pinned.isEmpty
-                ? (_archived
-                      ? 'Put away · ${rest.length}'
-                      : 'Written · ${rest.length}')
-                : 'Others · ${rest.length}',
-          ),
-          NoteGrid(notes: rest),
-        ],
-        if (!_archived && shelf.archived > 0) ...<Widget>[
-          const SizedBox(height: 22),
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                title: 'Archive',
-                subtitle: '${shelf.archived} put away',
-                onTap: () => _shelve(true),
-              ),
-            ],
-          ),
-        ],
-        if (_archived) ...<Widget>[
-          const SizedBox(height: 22),
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                title: 'Back to your notes',
-                onTap: () => _shelve(false),
-              ),
-            ],
-          ),
-        ],
-        if (!_archived && view.wanted.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 26),
-          const Heading('Reached for, never written'),
-          Text(
-            'Names you linked to. Each one is a note you already think should '
-            'exist.',
-            style: Typo.caption.copyWith(color: p.inkFaint),
-          ),
-          const SizedBox(height: 10),
-          Ledger(
-            children: <Widget>[
-              for (final String wanted in view.wanted)
-                _WantedRow(title: wanted, view: view),
-            ],
-          ),
-        ],
       ],
     );
+  }
+
+  /// Everything below the search when nothing is being searched for: the ways
+  /// to write, what is coming up, the labels, the grid and the archive.
+  List<Widget> _shelf(
+    BuildContext context, {
+    required NoteShelf shelf,
+    required FoundDates coming,
+    required List<FoundDate> shownDates,
+    required List<ShelfNote> pinned,
+    required List<ShelfNote> rest,
+  }) {
+    final Palette p = Skin.of(context);
+    final CoreView view = widget.view;
+    return <Widget>[
+      const SizedBox(height: 16),
+      if (!_archived)
+        Ledger(
+          children: <Widget>[
+            AppRow(
+              flat: true,
+              title: 'Write a note',
+              subtitle: 'A blank page',
+              onTap: () => writeNote(context),
+            ),
+            AppRow(
+              flat: true,
+              title: 'Say it instead',
+              subtitle: 'Hold, talk, read it back',
+              onTap: () => showSpeak(context),
+            ),
+          ],
+        ),
+      if (coming.dates.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 22),
+        Heading('Coming up · ${coming.total}'),
+        Ledger(
+          children: <Widget>[
+            for (final FoundDate date in shownDates)
+              FoundDateRow(
+                date: date,
+                // The toast's Undo can come after this sheet has closed.
+                after: () {
+                  if (mounted) setState(() {});
+                },
+              ),
+            if (coming.dates.length > shownDates.length)
+              AppRow(
+                flat: true,
+                title: '${coming.dates.length - shownDates.length} more',
+                subtitle: 'Every date in what you kept',
+                onTap: () => setState(() => _allDates = true),
+              ),
+          ],
+        ),
+      ],
+      if (shelf.labels.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 20),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            _Choice(
+              chosen: _label.isEmpty,
+              onTap: () => _choose(''),
+              child: LabelChip(label: '', words: 'All', chosen: _label.isEmpty),
+            ),
+            for (final NoteLabel label in shelf.labels)
+              _Choice(
+                chosen: _label == label.label,
+                onTap: () => _choose(label.label),
+                child: LabelChip(
+                  label: label.label,
+                  count: label.notes,
+                  chosen: _label == label.label,
+                ),
+              ),
+          ],
+        ),
+      ],
+      if (pinned.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 22),
+        Heading('Pinned · ${pinned.length}'),
+        NoteGrid(notes: pinned),
+      ],
+      if (rest.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 22),
+        Heading(
+          pinned.isEmpty
+              ? (_archived
+                    ? 'Put away · ${rest.length}'
+                    : 'Written · ${rest.length}')
+              : 'Others · ${rest.length}',
+        ),
+        NoteGrid(notes: rest),
+      ],
+      if (!_archived && shelf.archived > 0) ...<Widget>[
+        const SizedBox(height: 22),
+        Ledger(
+          children: <Widget>[
+            AppRow(
+              flat: true,
+              title: 'Archive',
+              subtitle: '${shelf.archived} put away',
+              onTap: () => _shelve(true),
+            ),
+          ],
+        ),
+      ],
+      if (_archived) ...<Widget>[
+        const SizedBox(height: 22),
+        Ledger(
+          children: <Widget>[
+            AppRow(
+              flat: true,
+              title: 'Back to your notes',
+              onTap: () => _shelve(false),
+            ),
+          ],
+        ),
+      ],
+      if (!_archived && view.wanted.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 26),
+        const Heading('Reached for, never written'),
+        Text(
+          'Names you linked to. Each one is a note you already think should '
+          'exist.',
+          style: Typo.caption.copyWith(color: p.inkFaint),
+        ),
+        const SizedBox(height: 10),
+        Ledger(
+          children: <Widget>[
+            for (final String wanted in view.wanted)
+              _WantedRow(title: wanted, view: view),
+          ],
+        ),
+      ],
+    ];
+  }
+}
+
+/// What a search found, in the core's order, or one line saying nothing was.
+class _Found extends StatelessWidget {
+  const _Found({required this.found});
+
+  final Found found;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    if (found.hits.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Text(
+          'Nothing you wrote or kept says “${found.query}”.',
+          style: Typo.body.copyWith(color: p.inkSoft),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Heading('Found · ${found.hits.length}'),
+          Ledger(
+            children: <Widget>[
+              for (final FoundHit hit in found.hits) _HitRow(hit: hit),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One thing found: what it is, and the passage that matched.
+///
+/// **The passage is the content, so it may take two lines** - it is what the
+/// reader recognises the right one by, as a roadmap's blurb is.
+class _HitRow extends StatelessWidget {
+  const _HitRow({required this.hit});
+
+  final FoundHit hit;
+
+  @override
+  Widget build(BuildContext context) {
+    final String what = switch (hit.kind) {
+      FoundKind.note => 'Note',
+      FoundKind.highlight => 'Marked passage',
+      FoundKind.capture when hit.inPage => 'In a kept page',
+      FoundKind.capture => 'Kept page',
+    };
+    final String said = <String>[
+      hit.guessed ? '$what, near what you typed' : what,
+      if (hit.excerpt.isNotEmpty) hit.excerpt,
+    ].join(' · ');
+    return AppRow(
+      flat: true,
+      title: hit.title.isEmpty ? 'Untitled' : hit.title,
+      subtitle: said,
+      subtitleLines: 2,
+      onTap: () => _open(context),
+    );
+  }
+
+  void _open(BuildContext context) {
+    final String? note = hit.note;
+    final String? capture = hit.capture;
+    if (hit.kind == FoundKind.note && note != null) {
+      showNote(context, note);
+    } else if (capture != null) {
+      showKeptPage(
+        context,
+        capture: capture,
+        title: hit.title,
+        url: hit.url,
+        passage: hit.excerpt,
+      );
+    }
   }
 }
 

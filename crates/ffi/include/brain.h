@@ -221,6 +221,21 @@ char *brain_note_archived_op(BrainHandle *handle, const char *op_id, double at_m
 char *brain_note_check_ops(BrainHandle *handle, const char *op_id_prefix, double at_ms,
                            const char *note_id, const char *block_id, bool done);
 
+/* A CaptureRead op from a saved page's HTML (ADR-0115): the core reads the page,
+ * the op keeps its words. Answers {op, words, title}; an error for a page with
+ * no words, which stays a bookmark. */
+char *brain_capture_read_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *capture_id, const char *html);
+
+/* Searches notes, saved pages (titles and words) and marked passages, each
+ * switched by its flag, all three when none is set. `limit` zero is fifty. */
+char *brain_search(BrainHandle *handle, const char *query, bool captures, bool notes,
+                   bool highlights, uint32_t limit, double now_ms);
+
+/* What else is about the same thing as one note or saved page, most related
+ * first, each with why. `kind` is "note" or "capture"; `limit` zero is five. */
+char *brain_related(BrainHandle *handle, const char *kind, const char *id, uint32_t limit);
+
 /* Dates still ahead in the reader's notes, soonest first, each with what a
  * calendar entry and a reminder need (ADR-0111). `note_id` NULL or empty is
  * every note on the shelf; a note's id is that note alone, archived or not.

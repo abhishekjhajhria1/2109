@@ -1750,6 +1750,88 @@ pub unsafe extern "C" fn brain_date_task_op(
     })
 }
 
+/// Builds a `CaptureRead` op from a saved page's HTML (ADR-0115): the core
+/// reads the page and the op keeps its words. Answers `{op, words, title}`, or
+/// null and an error for a page with no words. See
+/// `brain_wire::finding::capture_read_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_capture_read_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    capture_id: *const c_char,
+    html: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let capture_id = borrow(capture_id).map(str::to_owned);
+    let html = borrow(html).map(str::to_owned);
+    answering(handle, "capture_read_op", move |_| {
+        brain_wire::finding::capture_read_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &capture_id.ok_or("capture_id was null or not valid UTF-8")?,
+            &html.ok_or("html was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Searches everything kept - notes, saved pages and their words, marked
+/// passages - each switched by its flag, all three when none is (ADR-0115).
+/// See `brain_wire::finding::search`.
+///
+/// # Safety
+/// `handle` must be live; `query` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_search(
+    handle: *mut Brain,
+    query: *const c_char,
+    captures: bool,
+    notes: bool,
+    highlights: bool,
+    limit: u32,
+    now_ms: f64,
+) -> *mut c_char {
+    let query = borrow(query).map(str::to_owned).unwrap_or_default();
+    answering(handle, "search", move |brain| {
+        brain_wire::finding::search(
+            &brain.session,
+            &query,
+            captures,
+            notes,
+            highlights,
+            limit,
+            now_ms,
+        )
+    })
+}
+
+/// What else is about the same thing as one note or saved page, with why.
+/// `kind` is `note` or `capture`. See `brain_wire::finding::related`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_related(
+    handle: *mut Brain,
+    kind: *const c_char,
+    id: *const c_char,
+    limit: u32,
+) -> *mut c_char {
+    let kind = borrow(kind).map(str::to_owned);
+    let id = borrow(id).map(str::to_owned);
+    answering(handle, "related", move |brain| {
+        brain_wire::finding::related(
+            &brain.session,
+            &kind.ok_or("kind was null or not valid UTF-8")?,
+            &id.ok_or("id was null or not valid UTF-8")?,
+            limit,
+        )
+    })
+}
+
 /// Builds a `BlockUpserted` op - a block written or rewritten.
 ///
 /// `parent` may be null for a block at the top level.
@@ -3371,6 +3453,23 @@ mod tests {
                 0,
             )
             .is_null());
+            assert!(brain_search(
+                std::ptr::null_mut(),
+                c("x").as_ptr(),
+                true,
+                true,
+                true,
+                5,
+                0.0
+            )
+            .is_null());
+            assert!(brain_related(
+                std::ptr::null_mut(),
+                c("note").as_ptr(),
+                c("n").as_ptr(),
+                3
+            )
+            .is_null());
             assert!(brain_diagnose(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_due_cards(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_check_in(std::ptr::null_mut(), 0.0, 30, 0).is_null());
@@ -3847,6 +3946,31 @@ mod tests {
             .expect("d");
             wasm.append(&dated).expect("appends");
             take(brain_append(ffi, c(&dated).as_ptr())).expect("appends");
+            // ADR-0115. A page read on the phone and searched in the browser
+            // must be the same words found the same way.
+            let page = "<article><p>Prevalence and the base rate decide a screening test.</p></article>";
+            same(
+                "a page's words",
+                brain_wasm::capture_read_op("op-pr", now, "cap-1", page).expect("p"),
+                take(brain_capture_read_op(
+                    ffi,
+                    c("op-pr").as_ptr(),
+                    now,
+                    c("cap-1").as_ptr(),
+                    c(page).as_ptr(),
+                )),
+            );
+            same(
+                "a search across everything kept",
+                wasm.search("base rate", false, false, false, 10, now).expect("s"),
+                take(brain_search(ffi, c("base rate").as_ptr(), false, false, false, 10, now)),
+            );
+            same(
+                "what is related to a note",
+                wasm.related("note", "note-k", 3).expect("r"),
+                take(brain_related(ffi, c("note").as_ptr(), c("note-k").as_ptr(), 3)),
+            );
+
             let coming = wasm.found_dates(now, 330, "", 0).expect("m");
             assert!(coming.contains("\"place\":\"Hall B\""), "a date was found: {coming}");
             same(

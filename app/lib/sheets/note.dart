@@ -51,6 +51,7 @@ import 'come_back.dart';
 import 'concept.dart';
 import 'found_date.dart';
 import 'notes.dart';
+import 'page.dart';
 
 /// How long a pause counts as having stopped typing.
 const Duration _idleFor = Duration(seconds: 5);
@@ -99,6 +100,10 @@ class _NoteSheetState extends State<NoteSheet> {
   /// The lines of this note holding the reader's words (ADR-0104), as the
   /// core found them in what was last saved.
   List<KeywordHit> _hits = const <KeywordHit>[];
+
+  /// What else the reader kept about the same thing (ADR-0115), as last saved.
+  /// Asked on a save rather than per build, which is per keystroke.
+  List<RelatedRow> _related = const <RelatedRow>[];
 
   /// What was last written, so an unchanged save can be skipped before it costs
   /// a call rather than after.
@@ -182,6 +187,7 @@ class _NoteSheetState extends State<NoteSheet> {
       for (final NoteHits n in NoteHits.parseAll(brain.keywordsInNotes()))
         if (n.note == widget.noteId) ...n.hits,
     ];
+    _related = RelatedRow.parse(brain.related(note: true, id: widget.noteId));
   }
 
   /// Opens the card maker on this note, saving first so the drafts and the
@@ -533,6 +539,14 @@ class _NoteSheetState extends State<NoteSheet> {
             ),
           ],
         ],
+        // **What else is about this** (ADR-0115): notes and kept pages the core
+        // finds by the words this one says most, each with why.
+        RelatedSection(
+          note: true,
+          id: widget.noteId,
+          given: () => _related,
+          onGo: _follow,
+        ),
       ],
     );
   }

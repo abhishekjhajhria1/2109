@@ -2589,3 +2589,35 @@ process, and taken once; an intent from anywhere else finds nothing to read.
 It also keeps a long page clear of Binder's size limit.
 **If you change it:** another app can open the review sheet on words it chose.
 **See:** ADR-0114 §4.
+
+### A kept page's text is in the log, not beside it
+**Looks like:** `CaptureRead` puts tens of kilobytes into an append-only log
+whose ops were hundreds of bytes, where ADR-0006 assumed a blob store keyed by
+`content_hash`.
+**Actually:** no blob store was ever built on any surface, and one would be
+state the log cannot rebuild (rule 2), that the backup does not carry
+(ADR-0113) and that the export would have to learn. The log holding it is what
+lets search, a reading time and related things be folds.
+**If you change it:** a page's words stop being found after a reinstall, and a
+rebuilt index disagrees with the one it replaced.
+**See:** ADR-0115.
+
+### The phone fetches a kept page with no cookie, on purpose
+**Looks like:** `fetchPage` should send the browser's session so a page
+behind a login reads.
+**Actually:** the app has no browser's cookies to send, and must not acquire
+them; the page is fetched as a stranger would fetch it, so a login wall comes
+back as a login page with nothing to keep, and the link stays a bookmark.
+**If you change it:** the phone holds credentials for other people's sites.
+**See:** ADR-0115 §4; `app/lib/core/reading.dart`.
+
+### A new file in `crates/*/examples/` marks every compiled core stale
+**Looks like:** `core-freshness.cjs` calls both `libbrain.so` stale after an
+example was added, though nothing that ships changed.
+**Actually:** the fingerprint skips `tests/` and `benches/` and still counts
+`examples/`, which reach no `cdylib` either. Rebuilding changes no byte;
+`cargo build` finds nothing to do and the re-stamp is honest.
+**If you change it:** teaching the tool to skip `examples/` is the right fix
+and was left for its own change; until then, rebuild and stamp.
+**See:** `tools/core-freshness.cjs` (`coreSources`); found 18 Oct 2026 adding
+`crates/wire/examples/finding_again.rs`.
