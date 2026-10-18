@@ -113,11 +113,20 @@ Future<bool> canOfferTile() async {
   }
 }
 
-/// Asks the system to offer the tile. The dialog is the platform's, and the
+/// The two Quick Settings tiles.
+enum TileKind {
+  /// The three ways in, offered (ADR-0076).
+  capture,
+
+  /// What is on screen, kept from over any app (ADR-0112).
+  keep,
+}
+
+/// Asks the system to offer [tile]. The dialog is the platform's, and the
 /// answer is the reader's — this returns what they said.
-Future<bool> offerTile() async {
+Future<bool> offerTile([TileKind tile = TileKind.capture]) async {
   try {
-    return await _channel.invokeMethod<bool>('offerTile') ?? false;
+    return await _channel.invokeMethod<bool>('offerTile', tile.name) ?? false;
   } on MissingPluginException {
     return false;
   } on PlatformException {

@@ -840,7 +840,7 @@ the audit found that the tests cannot.*
       is built: `NotePinned` and `NoteArchived` (schema 14 → 15),
       `Band::Notes`, the shelf (`note_shelf`) with labels from `#tags`, a box
       ticked by rewriting its own line. It supersedes ADR-0054 §6's *writing
-      left Today*. Open: **Part 3** (the tile), its own ADR before code.
+      left Today*. Parts 2 and 3 are ADR-0111 and ADR-0112, below.
 - [x] **Dates found in what you keep - ADR-0111, accepted and built 17 Oct
       2026.** Part 2 of the owner's three. The core reads dates, times and
       places out of a note's words (`dates.rs`: English, day first, a
@@ -852,6 +852,15 @@ the audit found that the tests cannot.*
       a task. Shown as *Coming up* in the notes sheet and *Dates in this note*;
       nothing on Today. Open: iOS's calendar editor (EventKitUI), and dates in
       a link's page, whose words are not in the log.
+- [x] **Keep the screen from a Quick Settings tile - ADR-0112, accepted and
+      built 18 Oct 2026.** Part 3 of the owner's three. A second tile; a tap
+      starts nothing but Android's own MediaProjection prompt; one frame, and
+      the projection stops; the frame takes a shared screenshot's pipeline
+      (ADR-0083), so it is read to show the review and written only on
+      *Keep*. Rule 4 holds because it is asked for twice, as a share is - it
+      is not a *caught* thing (ADR-0080 §1). No op. Open: **it has never run
+      on a device**; iOS (a broadcast extension, its own decision); and a
+      capture with no prompt, which would be ADR-0109's `ScreenAllowed`.
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
       yet accepted.** Each needs the owner's yes before code:
       - **The first session walks the graph** (ADR-0085): day one's review picks

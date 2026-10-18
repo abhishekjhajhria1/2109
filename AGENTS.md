@@ -147,6 +147,12 @@ actually finished.
    Android**: a screenshot arrives only by share, as a message does, and
    `Noticing.kt` no longer exists. What the paragraph above says about reading
    before a tap still governs the clipboard, the one source still caught.
+
+   **Since ADR-0112 (18 Oct 2026) the screen can also be kept from the *Keep
+   the screen* tile**, after Android's own prompt, every time. That is asked
+   for, not caught - the tile and *Start* are two explicit taps, as a share
+   is - so it takes the share's path: read to show the review, written only on
+   *Keep*, the image deleted once read. It is not a way back to watching.
 5. **A schema change requires an ADR.** No exceptions. See below.
 
 ## When you make a decision

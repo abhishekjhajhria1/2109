@@ -42,6 +42,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
 
+    <!-- Keep the screen (ADR-0112): Android projects the display only from a
+         foreground service of this type, and only after the reader said Start
+         in Android's own prompt, every time. One frame, then it stops. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+
     <!-- So the recording notice can actually be seen (ADR-0075).
 
          From Android 13 a foreground service still runs without this - its
@@ -210,6 +215,39 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>
             </intent-filter>
         </service>
+
+        <!-- Keep the screen, the second tile (ADR-0112). It does not open the
+             app - what it keeps is the screen behind it - and a tap starts
+             nothing but Android's own prompt. -->
+        <service
+            android:name=".Keeping"
+            android:exported="true"
+            android:icon="@drawable/ic_keep"
+            android:label="@string/tile_keep"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <!-- Asks for the screen and draws nothing, so the frame is the other
+             app's. Its own task, kept out of Recents, and not exported: only
+             the tile opens it. -->
+        <activity
+            android:name=".KeepingScreen"
+            android:exported="false"
+            android:theme="@style/KeepingTheme"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleInstance"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|smallestScreenSize" />
+
+        <!-- The one frame. Not exported, and of the one type that may project
+             the display. -->
+        <service
+            android:name=".ScreenKeeper"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- The claim on the microphone, and the notice that makes it visible.
              Not exported: nothing outside this app may start it, and there is

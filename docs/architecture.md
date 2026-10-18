@@ -10,10 +10,11 @@
 > (1047 on 4 Oct), with clippy silent at `-D warnings` and every compiled core
 > fresh. ADR-0110's notes (pinned, archived, labelled, ticked, a band on Today)
 > and ADR-0111's found dates (*Coming up*, *Add to calendar*, reminders) pass
-> `flutter analyze` and 368 Flutter tests; three more fail exactly as they do
-> on master (two Atlas layout figures and the content site's count), the
-> camera was not run and **neither has been on a device** - *Add to calendar*
-> has never opened a real calendar app. The
+> `flutter analyze` and 368 Flutter tests (369 on 18 Oct, with ADR-0112's
+> *Keep the screen* tile); three more fail exactly as they do on master (two
+> Atlas layout figures and the content site's count), the camera was not run
+> and **none of it has been on a device** - *Add to calendar* has never opened
+> a real calendar app, and the tile has never kept a screen. The
 > extension's eighteen harnesses pass, and `browser.cjs` drives it in **a real
 > Chrome** (16 checks). The Flutter app is in `app/`: `flutter analyze` is clean,
 > **351 tests pass and all 216 goldens match** (5 Oct 2026, after the rename to Nogging, ADR-0105). ADR-0103/0104's tasks, day plan, screen time and words were driven on the emulator on 4 Oct 2026. ADR-0097's lesson page (29 Sep) is in the camera and **has not been on a device**: the emulator would not start that day (`WHPX ... hr=80070005`, see the Android runbook). The 26 Sep changes - the moon,

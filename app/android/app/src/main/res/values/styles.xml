@@ -16,6 +16,17 @@
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
 
+    <!-- Keep the screen (ADR-0112): on top while Android asks, drawing nothing,
+         so the frame is the screen the reader was looking at. No animation in
+         or out - a flash would be in the picture. -->
+    <style name="KeepingTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowNoDisplay">false</item>
+    </style>
+
     <!-- The widget sits on a wallpaper rather than on a screen this app drew,
          so it carries its own dark ground and does not inherit one. Graphite on
          black (ADR-0054), the same near-black the app opens on. -->

@@ -16,6 +16,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /**
  * The edge of the perception boundary (ADR-0027).
@@ -64,6 +65,14 @@ class MainActivity : FlutterActivity() {
 
         /** The Sky widget, tapped: the Atlas (ADR-0078). */
         const val MAP = "com.constellation.constellation.MAP"
+
+        /**
+         * The screen, kept from the tile (ADR-0112): [KeepingScreen] opens the
+         * app on the frame [ScreenKeeper] wrote, at [KEPT_PATH], and it then
+         * takes the path a shared screenshot takes (ADR-0083).
+         */
+        const val KEEP_SCREEN = "com.constellation.constellation.KEEP_SCREEN"
+        const val KEPT_PATH = "path"
 
         /**
          * The one share target (ADR-0083), and the category that joins the
@@ -246,16 +255,20 @@ class MainActivity : FlutterActivity() {
      * cannot add a tile by itself, which is exactly right for something that
      * would otherwise be an app putting a button on somebody's phone.
      */
-    private fun offerTile(result: MethodChannel.Result) {
+    private fun offerTile(result: MethodChannel.Result, which: String?) {
         val bar = getSystemService(StatusBarManager::class.java)
         if (bar == null) {
             result.success(false)
             return
         }
+        // Two tiles (ADR-0076, ADR-0112): *Capture* opens the app, *Keep the
+        // screen* keeps what is behind it. Offered one at a time, each by the
+        // platform's own dialog.
+        val keep = which == "keep"
         bar.requestAddTileService(
-            ComponentName(this, Capturing::class.java),
-            getString(R.string.tile_capture),
-            Icon.createWithResource(this, R.drawable.ic_listening),
+            ComponentName(this, if (keep) Keeping::class.java else Capturing::class.java),
+            getString(if (keep) R.string.tile_keep else R.string.tile_capture),
+            Icon.createWithResource(this, if (keep) R.drawable.ic_keep else R.drawable.ic_listening),
             { it.run() },
             { answer ->
                 // **Back on the platform thread.** A `MethodChannel.Result`
@@ -273,6 +286,14 @@ class MainActivity : FlutterActivity() {
 
     private fun imageFrom(intent: Intent?): Uri? {
         if (intent == null) return null
+        // A frame from the tile. **Only one this app wrote**: the activity is
+        // exported, so any app can send this action, and a path it named
+        // could otherwise be any file this app can see - its own log included.
+        if (intent.action == KEEP_SCREEN) {
+            val path = intent.getStringExtra(KEPT_PATH) ?: return null
+            val file = File(path)
+            return if (ScreenKeeper.holds(this, file) && file.isFile) Uri.fromFile(file) else null
+        }
         if (intent.action != Intent.ACTION_SEND) return null
         if (intent.type?.startsWith("image/") != true) return null
         // A share that came through *Keep in Nogging* says so, and telling the
@@ -376,7 +397,7 @@ class MainActivity : FlutterActivity() {
 
                 "tileOfferable" -> result.success(tileOfferable())
 
-                "offerTile" -> offerTile(result)
+                "offerTile" -> offerTile(result, call.arguments as? String)
 
                 else -> result.notImplemented()
             }
@@ -509,9 +530,13 @@ class MainActivity : FlutterActivity() {
         val image = try {
             InputImage.fromFilePath(this, uri)
         } catch (e: Exception) {
+            forget(uri)
             result.error("unreadable", "that image could not be opened", e.message)
             return
         }
+        // A frame from the tile is read once and not kept (ADR-0112): the
+        // pixels are in `image` now, and only the words the reader keeps last.
+        forget(uri)
 
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             .process(image)
@@ -535,5 +560,12 @@ class MainActivity : FlutterActivity() {
             .addOnFailureListener { e ->
                 result.error("ocr-failed", "text could not be read", e.message)
             }
+    }
+
+    /** Deletes a frame the tile took, once it has been read. Anything else is left. */
+    private fun forget(uri: Uri) {
+        if (uri.scheme != "file") return
+        val file = File(uri.path ?: return)
+        if (ScreenKeeper.holds(this, file)) file.delete()
     }
 }

@@ -584,6 +584,9 @@ class _Writing extends StatelessWidget {
 /// row that cannot work. Android gives no way to ask whether the tile is
 /// already there, so the row stays — offering one that exists costs nothing and
 /// the system answers without a dialog.
+///
+/// **And a second tile, *Keep the screen*** (ADR-0112): what is on screen in
+/// any app, kept in two taps - the tile, then Android's own *Start*.
 class _QuickTile extends StatefulWidget {
   const _QuickTile();
 
@@ -595,8 +598,8 @@ class _QuickTileState extends State<_QuickTile> {
   /// Null until the platform has answered. Nothing is drawn in the meantime.
   bool? _offerable;
 
-  /// Set once the reader has said yes, so the row can stop being an offer.
-  bool _added = false;
+  /// The tiles the reader said yes to, so each row can stop being an offer.
+  final Set<TileKind> _added = <TileKind>{};
 
   @override
   void initState() {
@@ -613,30 +616,59 @@ class _QuickTileState extends State<_QuickTile> {
     if (_offerable != true) return const SizedBox.shrink();
     final Palette p = Skin.of(context);
 
+    Future<void> offer(TileKind tile) async {
+      final bool yes = await offerTile(tile);
+      if (mounted && yes) setState(() => _added.add(tile));
+    }
+
+    final List<String> added = <String>[
+      if (_added.contains(TileKind.capture)) 'Capture',
+      if (_added.contains(TileKind.keep)) 'Keep the screen',
+    ];
+
     return Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: _added
-          ? Text(
-              'Capture is in your Quick Settings.',
-              style: Typo.caption.copyWith(color: p.inkFaint),
-            )
-          : Ledger(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (added.length < 2)
+            Ledger(
               children: <Widget>[
-                AppRow(
-                  flat: true,
-                  chevron: false,
-                  title: 'Capture from anywhere',
-                  subtitle:
-                      'Put it in Quick Settings · one swipe, even from the '
-                      'lock screen',
-                  subtitleLines: 2,
-                  onTap: () async {
-                    final bool yes = await offerTile();
-                    if (mounted && yes) setState(() => _added = true);
-                  },
-                ),
+                if (!_added.contains(TileKind.capture))
+                  AppRow(
+                    flat: true,
+                    chevron: false,
+                    title: 'Capture from anywhere',
+                    subtitle:
+                        'Put it in Quick Settings · one swipe, even from the '
+                        'lock screen',
+                    subtitleLines: 2,
+                    onTap: () => offer(TileKind.capture),
+                  ),
+                if (!_added.contains(TileKind.keep))
+                  AppRow(
+                    flat: true,
+                    chevron: false,
+                    title: 'Keep the screen',
+                    subtitle:
+                        'Put it in Quick Settings · what is on screen in any '
+                        'app, kept after Android asks',
+                    subtitleLines: 2,
+                    onTap: () => offer(TileKind.keep),
+                  ),
               ],
             ),
+          if (added.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(top: added.length < 2 ? 8 : 0),
+              child: Text(
+                '${added.join(' and ')} ${added.length == 1 ? 'is' : 'are'} '
+                'in your Quick Settings.',
+                style: Typo.caption.copyWith(color: p.inkFaint),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

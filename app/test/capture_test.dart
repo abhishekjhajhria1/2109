@@ -188,6 +188,43 @@ void main() {
       expect(find.text('Capture from anywhere'), findsNothing);
       expect(find.text('Capture is in your Quick Settings.'), findsOneWidget);
     });
+
+    testWidgets('and the second tile keeps the screen, asked for by name', (
+      WidgetTester tester,
+    ) async {
+      final List<Object?> offered = <Object?>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(tiles, (MethodCall call) async {
+            if (call.method == 'offerTile') offered.add(call.arguments);
+            return switch (call.method) {
+              'tileOfferable' => true,
+              'offerTile' => true,
+              _ => null,
+            };
+          });
+
+      await _pump(tester, You(view: _view(due: 0)));
+      expect(find.text('Keep the screen'), findsOneWidget);
+
+      await tester.tap(find.text('Keep the screen'));
+      await tester.pumpAndSettle();
+      // ADR-0112: the platform is asked for *this* tile, not the other one.
+      expect(offered, <Object?>['keep']);
+      expect(find.text('Keep the screen'), findsNothing);
+      expect(
+        find.text('Keep the screen is in your Quick Settings.'),
+        findsOneWidget,
+      );
+      expect(find.text('Capture from anywhere'), findsOneWidget);
+
+      await tester.tap(find.text('Capture from anywhere'));
+      await tester.pumpAndSettle();
+      expect(offered, <Object?>['keep', 'capture']);
+      expect(
+        find.text('Capture and Keep the screen are in your Quick Settings.'),
+        findsOneWidget,
+      );
+    });
   });
 
   group('the health store', () {

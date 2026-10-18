@@ -222,6 +222,29 @@ identical.
 For screens that no sequence of taps can reach, see
 [`see-a-state-that-takes-days.md`](see-a-state-that-takes-days.md).
 
+### Notes, found dates and the screen tile (ADR-0110 to 0112)
+
+Written on 17-18 Oct 2026 without an emulator, so **this is the first run any
+of it will get**:
+
+1. **A note with a date.** Write a note: `Talk tomorrow 6 pm at Hall B`. Today
+   gains a *Notes* band after *Waiting*. Open the note: *A date in this note*
+   names it. Open that, tap *Add to calendar* - the phone's calendar app should
+   open on a new event, filled in, an hour long, at Hall B - and *Remind me*
+   should put a task on the day's list.
+2. **The tile.** You → *Keep the screen* asks Android to add the tile. Open
+   any other app showing a date, swipe down, tap the tile: Android's own
+   prompt appears. *Start* should open Nogging on the review of what was on
+   screen, with no trace of the prompt in what was read; *Keep* writes the
+   note, which opens on its dates.
+3. **Nothing left behind.** After the review:
+
+   ```bash
+   adb shell run-as com.constellation.constellation ls cache/kept
+   ```
+
+   is empty. A file there means a frame outlived its reading (ADR-0112 §6).
+
 ## If it goes wrong
 
 - **`Error: Package path is not valid ... null` from `avdmanager`.** You are

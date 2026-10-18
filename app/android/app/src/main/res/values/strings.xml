@@ -27,6 +27,8 @@
     <!-- What the Quick Settings tile is called, where a reader picks it out of
          a list of every tile their phone has. -->
     <string name="tile_capture">Capture</string>
+    <!-- The second tile (ADR-0112), which keeps what is on screen. -->
+    <string name="tile_keep">Keep the screen</string>
 
     <!-- The name this app is known by outside itself: the widget picker, the
          permission sheets, and the widget when its copy has gone stale. -->
