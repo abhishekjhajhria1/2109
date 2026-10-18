@@ -116,11 +116,17 @@
          the shell cannot close its top sheet and back closes the app instead —
          correct on iOS, hostile on Android, and identical code on both. This is
          exactly how the previous build shipped broken. -->
+    <!-- Backup (ADR-0113): the log and the settings travel to a new phone, in
+         cloud backup only when Android can encrypt it end to end; secrets,
+         pairing keys, this phone's own state and refetchable content stay.
+         The rules and the reason for each are in `backup_rules.xml`. -->
     <application
         android:enableOnBackInvokedCallback="true"
         android:label="Nogging"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/backup_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

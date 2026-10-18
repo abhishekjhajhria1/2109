@@ -1,7 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// The upload key, when this machine has one (docs/runbooks/ship-it.md, stage
+// 2). `key.properties` and the keystore are git-ignored and never committed: a
+// keystore in a repository is a keystore anybody who clones it can publish
+// with. Without them a release build is signed with the debug key, as it
+// always was, so `flutter run --release` still works on any machine.
+val upload = Properties().apply {
+    val held = rootProject.file("key.properties")
+    if (held.isFile) held.inputStream().use { load(it) }
+}
+val canSign = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all {
+    !upload.getProperty(it).isNullOrBlank()
 }
 
 android {
@@ -83,11 +98,22 @@ android {
     // guaranteed crash — see `docs/runbooks/android-build.md` before handing
     // anybody an APK by hand. The bundle, which is what Play takes, is clean.
 
+    signingConfigs {
+        if (canSign) {
+            create("upload") {
+                storeFile = rootProject.file(upload.getProperty("storeFile"))
+                storePassword = upload.getProperty("storePassword")
+                keyAlias = upload.getProperty("keyAlias")
+                keyPassword = upload.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // The upload key when there is one; the debug key otherwise, which
+            // installs and runs and can never be updated into a Play build.
+            signingConfig = signingConfigs.getByName(if (canSign) "upload" else "debug")
         }
     }
 }

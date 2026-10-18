@@ -1,0 +1,69 @@
+# Nogging - privacy policy (DRAFT)
+
+> **Draft, written from the code on 18 Oct 2026 for the owner to read, correct
+> and publish** (`docs/runbooks/ship-it.md`, stage 3). Nothing here is
+> published until the owner puts it on the site. Every bracketed item is the
+> owner's to fill in. If the app changes what leaves the phone, this changes
+> in the same release.
+
+**Who we are.** Nogging is made by [owner's name or company], [country].
+Contact: [contact address].
+
+## The short version
+
+Nogging keeps your notes, what you save, and what you study **on your phone**.
+It has no analytics, no advertising and no tracking. Three optional features
+send something off the phone, and only after you turn them on. You can turn
+each of them off, and delete what they sent.
+
+## What stays on your phone
+
+- **Your notes, saves, highlights, tasks, reviews and settings.** They are kept
+  in the app's own storage. If your phone has a screen lock, Android may back
+  them up, end-to-end encrypted, so a new phone has them back; your keys and
+  passwords are never backed up.
+- **What you record.** The microphone is used only while you record, and the
+  audio is turned into words on your phone and then deleted.
+- **What you share or keep from the screen.** A screenshot you share to
+  Nogging, or a screen you keep with the *Keep the screen* tile after Android
+  asks you, is read on your phone. The image is deleted once it has been read.
+  Nothing is saved until you tap *Keep*.
+- **The clipboard.** Read only while Nogging is open, only if you allowed it,
+  and nothing is saved unless you tap *Keep*.
+- **Sleep** from Health Connect, and **today's screen time**, if you allowed
+  them. They are read to plan your day and not kept.
+- **Dates in your notes.** Found on your phone. *Add to calendar* opens your own
+  calendar app; Nogging does not read your calendar.
+
+## What can leave your phone, and only if you turn it on
+
+1. **Studying with someone.** If you join a party, our host [party host
+   address] keeps your party code, who you study with, and the boxes you share.
+   A box is sealed on your phone so that only the person you shared it with can
+   open it; the host cannot read it. Delete your account in the app (*Delete
+   your account*) or at [deletion page URL], and the host deletes your code,
+   links and boxes.
+2. **Connectors.** If you connect an AI app to what you studied or to your
+   notes - each one a separate permission - an encrypted copy is kept on our
+   connector host [connector host address] for the AI app you chose to read.
+   Turn a connector off and it is no longer offered.
+3. **Your own AI key.** If you add a key for an AI provider (for example
+   [providers offered]), the text you ask about is sent from your phone to that
+   provider, under their terms, when you ask. Your key is kept in your phone's
+   secure keystore and is never sent to us.
+
+## What we never do
+
+We do not sell data, show ads, use analytics or tracking SDKs, or read other
+apps' notifications or screens without you asking each time.
+
+## Children
+
+[Statement about the minimum age, decided by the owner.]
+
+## Changes
+
+We will update this page when the app changes what it does with data, and say
+what changed and when.
+
+*Last updated: [date of publication].*

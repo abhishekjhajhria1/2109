@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What travels to a new phone through Android's backup (ADR-0113).
+
+     **The log travels.** `files/ops.jsonl` is everything the reader has
+     written, kept and learned, and losing it on a new phone is losing the
+     second brain. Their settings travel with it.
+
+     **Cloud backup only when it is end-to-end encrypted** -
+     `disableIfNoEncryptionCapabilities`: on a phone with no screen lock,
+     Android cannot encrypt the backup with a key Google does not hold, and
+     then nothing is backed up at all.
+
+     **What stays on this phone, and why:**
+     - `constellation.secrets` - the keyring, encrypted with a Keystore key that
+       never leaves this phone. Restored elsewhere it is unreadable, and the AI
+       key and the party session are simply entered again.
+     - `link.json` and `keyring.json` - the browser pairing's key and the
+       keyring's fallback file. Secrets, and this phone's own.
+     - `launch.json` - this phone's launch record. Restored, two deaths on the
+       old phone would start the new one in safe mode.
+     - `content/` - bundles fetched from the server, fetched again, and the
+       largest thing here: Android gives an app 25 MB of backup.
+     - `nudges` and `constellation.glance` - this phone's alarms and the
+       widget's copy, both rebuilt from the log.
+     - `app_flutter/your-map.png` - an image made from the log in a second.
+     The cache directory, which holds a kept screen until it is read, is never
+     backed up. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <exclude domain="sharedpref" path="constellation.secrets.xml" />
+        <exclude domain="sharedpref" path="constellation.glance.xml" />
+        <exclude domain="sharedpref" path="nudges.xml" />
+        <exclude domain="file" path="link.json" />
+        <exclude domain="file" path="keyring.json" />
+        <exclude domain="file" path="launch.json" />
+        <exclude domain="file" path="content/" />
+        <exclude domain="root" path="app_flutter/your-map.png" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="constellation.secrets.xml" />
+        <exclude domain="sharedpref" path="constellation.glance.xml" />
+        <exclude domain="sharedpref" path="nudges.xml" />
+        <exclude domain="file" path="link.json" />
+        <exclude domain="file" path="keyring.json" />
+        <exclude domain="file" path="launch.json" />
+        <exclude domain="file" path="content/" />
+        <exclude domain="root" path="app_flutter/your-map.png" />
+    </device-transfer>
+</data-extraction-rules>

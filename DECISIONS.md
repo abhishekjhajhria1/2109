@@ -861,6 +861,30 @@ the audit found that the tests cannot.*
       is not a *caught* thing (ADR-0080 §1). No op. Open: **it has never run
       on a device**; iOS (a broadcast extension, its own decision); and a
       capture with no prompt, which would be ADR-0109's `ScreenAllowed`.
+- [x] **What leaves the phone through Android's backup - ADR-0113, 18 Oct
+      2026.** The owner chose: the log travels. Settings with it; the
+      Keystore keyring, pairing key, this phone's own state and the content
+      cache stay. Cloud backup only when Android can encrypt it end to end.
+- [ ] **The second brain as a butler - the plan of 18 Oct 2026, each step its
+      own ADR before code.** The owner asked for more second-brain features,
+      improving every one already here and dropping none, that pass Play and
+      *do tasks*; they chose all four groups, and for the four powers Play
+      would refuse (ADR-0109's screen reader, notification reader, photo
+      watcher, background listening), *"like it happens in a OnePlus Plus
+      Mind ... an assistant, a second brain, a butler"*. So each is delivered
+      the way Play allows: **Nogging as the phone's assistant** (the Assist
+      API's screen text on a long press, not an accessibility service - Play
+      prohibits accessibility-driven autonomous actions since Jan 2026), the
+      tile, share and the photo picker in place of watching the library, the
+      recorder started by the gesture, and an opt-in notification catch with
+      Play's prominent disclosure. In order: store readiness (done, 18 Oct);
+      the assistant; a link's words, related things and one search; actions
+      found in notes and *remind me to...* tasks; Study mode, notification
+      actions, imports, the widget, alarms; ask your second brain (with an
+      in-app report, which Play's AI policy requires), resurfacing, a Sunday
+      review; the notification catch. **Open for the owner:** the application
+      id before the first upload (`ship-it.md`, stage 2½), and the contact
+      address the drafts in `docs/store/` leave blank.
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
       yet accepted.** Each needs the owner's yes before code:
       - **The first session walks the graph** (ADR-0085): day one's review picks
