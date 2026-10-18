@@ -606,6 +606,52 @@ typedef _SearchD =
       double,
     );
 
+/// `brain_intention_task_op`: an op id, a clock, a task id, the words and the
+/// reader's offset (ADR-0116).
+typedef _IntentionTaskC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Int16,
+    );
+typedef _IntentionTaskD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+    );
+
+/// `brain_note_intention_task_op`: as above, naming a note, a block and a line
+/// instead of words (ADR-0116).
+typedef _NoteIntentionTaskC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Int16,
+    );
+typedef _NoteIntentionTaskD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+    );
+
 /// `brain_related`: `note` or `capture`, its id, and how many (ADR-0115).
 typedef _RelatedC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>, Uint32);
@@ -2353,6 +2399,126 @@ class Brain {
     } finally {
       calloc.free(kind);
       calloc.free(of);
+    }
+  }
+
+  /// Reads typed or spoken words as what the reader means to do, and when
+  /// (ADR-0116): the JSON `null` for words that say when and not what.
+  String intentionRead(String text, {DateTime? now}) {
+    final DateTime at = now ?? DateTime.now();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_intention_read',
+        _lib.lookupFunction<_TextAtLocalC, _TextAtLocalD>(
+          'brain_intention_read',
+        )(
+          _handle,
+          words,
+          at.millisecondsSinceEpoch.toDouble(),
+          at.timeZoneOffset.inMinutes,
+        ),
+      );
+    } finally {
+      calloc.free(words);
+    }
+  }
+
+  /// Puts what [text] says the reader will do on the list, titled and timed
+  /// by the core (ADR-0116), and answers the task's id. A refusal - words that
+  /// say when and not what - is a [BrainError].
+  String addIntention(String text, DateTime at) {
+    final String id = 'task-${mintOpId()}';
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> task = id.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_intention_task_op',
+          _lib.lookupFunction<_IntentionTaskC, _IntentionTaskD>(
+            'brain_intention_task_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            task,
+            words,
+            at.timeZoneOffset.inMinutes,
+          ),
+        ),
+      );
+      return id;
+    } finally {
+      calloc.free(opId);
+      calloc.free(task);
+      calloc.free(words);
+    }
+  }
+
+  /// What the reader's notes say they will do (ADR-0116): [note] empty is what
+  /// the task list offers, a note's id every one in that note. [limit] zero
+  /// is all of them.
+  String noteIntentions({String note = '', int limit = 0, DateTime? now}) {
+    final DateTime at = now ?? DateTime.now();
+    final Pointer<Utf8> cNote = note.toNativeUtf8();
+    try {
+      return _take(
+        'brain_note_intentions',
+        _lib.lookupFunction<_FoundDatesC, _FoundDatesD>(
+          'brain_note_intentions',
+        )(
+          _handle,
+          at.millisecondsSinceEpoch.toDouble(),
+          at.timeZoneOffset.inMinutes,
+          cNote,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(cNote);
+    }
+  }
+
+  /// Puts one line of a note on the list, as the core reads it (ADR-0116),
+  /// and answers the task's id. The task's source is the note and the line.
+  String addNoteIntention({
+    required String noteId,
+    required String blockId,
+    required String line,
+    required DateTime at,
+  }) {
+    final String id = 'task-${mintOpId()}';
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> task = id.toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    final Pointer<Utf8> block = blockId.toNativeUtf8();
+    final Pointer<Utf8> words = line.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_note_intention_task_op',
+          _lib.lookupFunction<_NoteIntentionTaskC, _NoteIntentionTaskD>(
+            'brain_note_intention_task_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            task,
+            note,
+            block,
+            words,
+            at.timeZoneOffset.inMinutes,
+          ),
+        ),
+      );
+      return id;
+    } finally {
+      calloc.free(opId);
+      calloc.free(task);
+      calloc.free(note);
+      calloc.free(block);
+      calloc.free(words);
     }
   }
 

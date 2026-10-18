@@ -303,6 +303,15 @@ superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
 card is asked, a capture is read, a task is done. Done is never counted
 anywhere (I-80). See ADR-0103.
 
+**Intention** *(ADR-0116)*
+Words that say the reader means to do something: what they type on the task
+list, what they say to *Say it instead*, or a note's line that opens with
+*remind me*, *remember to*, *need to* and the like - or an open box that says a
+date. The core reads one into a task's title, when it is **due** and when it is
+**planned** (when the phone rings). **Found, never stored**, like a found date;
+it becomes a Task only at a tap. Not an *ask*: asking is the reader's AI
+(ADR-0070).
+
 **Day** (the day plan)
 The rest of today as the core plans it on request — `day::plan`, a Query, never
 stored. Built from the routine, open tasks, the queue, what is slipping, the

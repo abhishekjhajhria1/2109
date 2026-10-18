@@ -3386,3 +3386,127 @@ class RelatedRow {
         .toList(growable: false);
   }
 }
+
+/// What the reader means to do, and when, as the core read it (ADR-0116).
+class IntentionRead {
+  const IntentionRead({
+    required this.title,
+    required this.said,
+    required this.due,
+    required this.planned,
+    required this.allDay,
+    required this.deadline,
+    required this.marked,
+  });
+
+  /// The task's title: the words with the marker and the time taken out.
+  final String title;
+
+  /// The words that said when, as written.
+  final String? said;
+
+  /// When it is due, if it is.
+  final DateTime? due;
+
+  /// When the phone will ring, if that is still ahead.
+  final DateTime? planned;
+
+  /// Whether only a day was said, no time.
+  final bool allDay;
+
+  /// Whether it is a deadline (*by*, *before*, *due*).
+  final bool deadline;
+
+  /// Whether it opened with *remind me*, *remember to* and the like.
+  final bool marked;
+
+  /// Whether it says when at all.
+  bool get timed => due != null || planned != null;
+
+  static IntentionRead? from(Map<String, dynamic> m) {
+    final String title = _str(m, 'title');
+    if (title.isEmpty) return null;
+    return IntentionRead(
+      title: title,
+      said: _maybe(m, 'said'),
+      due: _instant(m['due_ms']),
+      planned: _instant(m['planned_ms']),
+      allDay: m['all_day'] == true,
+      deadline: m['deadline'] == true,
+      marked: m['marked'] == true,
+    );
+  }
+
+  /// The core's answer, or null for words that say when and not what.
+  static IntentionRead? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    return decoded is Map<String, dynamic> ? from(decoded) : null;
+  }
+}
+
+/// A line of a note that says what the reader will do (ADR-0116).
+class NoteIntention {
+  const NoteIntention({
+    required this.note,
+    required this.noteTitle,
+    required this.block,
+    required this.line,
+    required this.boxed,
+    required this.task,
+    required this.read,
+  });
+
+  final String note;
+  final String? noteTitle;
+  final String block;
+
+  /// The line: with [note] and [block], what making it a task names.
+  final String line;
+
+  /// Whether it is an open box.
+  final bool boxed;
+
+  /// The task made from it, when it is on the list.
+  final String? task;
+
+  final IntentionRead read;
+}
+
+/// The intentions in the reader's notes, in the core's order.
+class NoteIntentions {
+  const NoteIntentions({required this.intentions, required this.total});
+
+  static const NoteIntentions none = NoteIntentions(
+    intentions: <NoteIntention>[],
+    total: 0,
+  );
+
+  final List<NoteIntention> intentions;
+
+  /// How many there are before the limit.
+  final int total;
+
+  static NoteIntentions parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final List<NoteIntention> rows = <NoteIntention>[];
+    for (final Map<String, dynamic> m
+        in ((decoded['intentions'] as List?) ?? const <Object?>[])
+            .whereType<Map<String, dynamic>>()) {
+      final IntentionRead? read = IntentionRead.from(m);
+      if (read == null) continue;
+      rows.add(
+        NoteIntention(
+          note: _str(m, 'note'),
+          noteTitle: _maybe(m, 'note_title'),
+          block: _str(m, 'block'),
+          line: _str(m, 'line'),
+          boxed: m['boxed'] == true,
+          task: _maybe(m, 'task'),
+          read: read,
+        ),
+      );
+    }
+    return NoteIntentions(intentions: rows, total: _int(decoded, 'total'));
+  }
+}

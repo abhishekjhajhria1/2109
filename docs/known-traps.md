@@ -2621,3 +2621,27 @@ example was added, though nothing that ships changed.
 and was left for its own change; until then, rebuild and stamp.
 **See:** `tools/core-freshness.cjs` (`coreSources`); found 18 Oct 2026 adding
 `crates/wire/examples/finding_again.rs`.
+
+### *at 6* is six in the evening, and only in an intention
+**Looks like:** `intentions::bare_hour` guesses, and the date reader refuses a
+bare hour, so the two disagree.
+**Actually:** in a note, *10:30* may be a ratio and *at 6* a page number, so
+the date reader needs am, pm or a 24-hour clock (ADR-0111). An intention is the
+reader telling the app when, and a reminder is set for the hour they mean: 1
+to 7 is the afternoon, 8 to 11 the morning, 12 noon. Nobody sets a reminder for
+three in the morning by saying *at 3*.
+**If you change it:** *remind me to call Mum at 6* stops ringing, or rings at
+dawn.
+**See:** ADR-0116 §2.
+
+### A task taken off the list stops its line being offered
+**Looks like:** `Tasks` keeps something about a task after `TaskDropped`
+removed it.
+**Actually:** the note lines of dropped tasks are kept in `let_go`, so an
+intention the reader made into a task and then dropped is not offered back to
+them. It is folded from the log, so a rebuild keeps it, and editing the line's
+words offers it again. It is the dismissal an intention has, with no op of its
+own.
+**If you change it:** the task list offers back every line the reader already
+said no to.
+**See:** ADR-0116 §6; `crates/core/src/projection/tasks.rs`.

@@ -5,11 +5,11 @@
 //! question about the moment, and the moment arrives as an argument to the
 //! queries that ask it ([`crate::todo`], [`crate::day`]).
 
-use crate::ids::{ConceptId, TaskId};
+use crate::ids::{ConceptId, NoteId, TaskId};
 use crate::op::{Op, OpKind, TaskSource};
 use crate::projection::Projection;
 use crate::time::Timestamp;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The longest title kept, in characters. A task is a line, not a document.
 pub const LONGEST_TITLE: usize = 160;
@@ -41,6 +41,10 @@ pub struct Task {
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Tasks {
     tasks: BTreeMap<TaskId, Task>,
+    /// The note lines of tasks the reader took off the list (ADR-0116): an
+    /// intention found on one of these is not offered again. From the log, so
+    /// rebuilt with it.
+    let_go: BTreeSet<(NoteId, String)>,
 }
 
 impl Projection for Tasks {
@@ -76,7 +80,11 @@ impl Projection for Tasks {
                 }
             }
             OpKind::TaskDropped { task } => {
-                self.tasks.remove(task);
+                if let Some(Task { source: Some(TaskSource::Note { note, line }), .. }) =
+                    self.tasks.remove(task)
+                {
+                    self.let_go.insert((note, line));
+                }
             }
             _ => {}
         }
@@ -115,6 +123,19 @@ impl Tasks {
     /// Whether there are none at all.
     pub fn is_empty(&self) -> bool {
         self.tasks.is_empty()
+    }
+
+    /// A task, open or done, made from this line of this note (ADR-0116).
+    pub fn from_line(&self, note: &NoteId, line: &str) -> Option<&Task> {
+        self.tasks.values().find(|task| {
+            matches!(&task.source, Some(TaskSource::Note { note: n, line: l }) if n == note && l == line)
+        })
+    }
+
+    /// Whether the reader took a task made from this line off the list - which
+    /// says the line is not one to be offered again (ADR-0116).
+    pub fn let_go(&self, note: &NoteId, line: &str) -> bool {
+        self.let_go.contains(&(note.clone(), line.to_owned()))
     }
 }
 
@@ -162,6 +183,40 @@ mod tests {
 
         more.push(op(5, 50, OpKind::TaskDropped { task: TaskId::new("t1") }));
         assert!(Tasks::rebuild(&more).is_empty());
+    }
+
+    #[test]
+    fn a_line_let_go_is_remembered_and_rebuilt_with_the_log() {
+        let from = |task: &str| OpKind::TaskSet {
+            task: TaskId::new(task),
+            title: "Renew the card".to_owned(),
+            due: None,
+            planned: None,
+            minutes: None,
+            concept: None,
+            source: Some(TaskSource::Note {
+                note: NoteId::new("n"),
+                line: "need to renew the card".to_owned(),
+            }),
+        };
+        let ops = vec![
+            op(1, 10, from("t1")),
+            op(2, 20, OpKind::TaskDropped { task: TaskId::new("t1") }),
+            op(3, 30, set("t2", "Unrelated", None)),
+            op(4, 40, OpKind::TaskDropped { task: TaskId::new("t2") }),
+        ];
+        let tasks = Tasks::rebuild(&ops);
+        let n = NoteId::new("n");
+        assert!(tasks.let_go(&n, "need to renew the card"));
+        assert!(tasks.from_line(&n, "need to renew the card").is_none());
+        assert!(!tasks.let_go(&n, "need to renew the card today"), "new words, new line");
+        assert_eq!(tasks, Tasks::rebuild(&ops), "the same log, the same projection");
+
+        let kept = Tasks::rebuild(&ops[..1]);
+        assert_eq!(
+            kept.from_line(&n, "need to renew the card").map(|t| t.task.as_str()),
+            Some("t1")
+        );
     }
 
     #[test]

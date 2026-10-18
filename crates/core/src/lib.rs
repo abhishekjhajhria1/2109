@@ -99,6 +99,7 @@ pub mod graph;
 pub mod ids;
 pub mod inbound;
 pub mod ingest;
+pub mod intentions;
 pub mod keywords;
 pub mod lexicon;
 pub mod log;

@@ -360,10 +360,10 @@ fn lines_of(page: &Page) -> Vec<Line> {
 }
 
 /// What one line holds.
-struct Read {
-    dates: Vec<DateHit>,
+pub(crate) struct Read {
+    pub(crate) dates: Vec<DateHit>,
     /// Times on the line that no date on it took.
-    times: Vec<TimeHit>,
+    pub(crate) times: Vec<TimeHit>,
     /// A place said on this line, labelled or after *at*.
     place: Option<String>,
     /// A place on a labelled line - `Venue: ...` - for a dated line nearby.
@@ -380,28 +380,28 @@ impl Read {
 }
 
 /// A date found on a line.
-struct DateHit {
-    when: When,
-    said: String,
-    time: Option<TimeHit>,
-    deadline: bool,
+pub(crate) struct DateHit {
+    pub(crate) when: When,
+    pub(crate) said: String,
+    pub(crate) time: Option<TimeHit>,
+    pub(crate) deadline: bool,
     /// What the line says it is, when the line says more than the date.
     title: Option<String>,
 }
 
 /// A time found on a line.
 #[derive(Clone)]
-struct TimeHit {
-    from: u32,
+pub(crate) struct TimeHit {
+    pub(crate) from: u32,
     to: Option<u32>,
-    said: String,
+    pub(crate) said: String,
     first: usize,
     last: usize,
 }
 
 /// A day, as said.
 #[derive(Clone, Copy, Debug)]
-enum When {
+pub(crate) enum When {
     /// A day of a month, with a year or not, and perhaps a last day.
     On { year: Option<i64>, month: u32, day: u32, to: Option<(u32, u32)> },
     /// So many days after the line was written: *today*, *tomorrow*.
@@ -417,7 +417,7 @@ impl When {
     }
 
     /// The first and last local day, against the day the line was written.
-    fn resolve(self, written: i64) -> Option<(i64, i64)> {
+    pub(crate) fn resolve(self, written: i64) -> Option<(i64, i64)> {
         match self {
             When::After(days) => Some((written + days, written + days)),
             When::Weekday { which, next, .. } => {
@@ -900,7 +900,7 @@ const DEADLINE: [&str; 11] = [
 ];
 
 /// Words that are about the date rather than the thing, taken off a title's ends.
-const FILLER: [&str; 22] = [
+pub(crate) const FILLER: [&str; 22] = [
     "on", "at", "from", "to", "by", "before", "till", "until", "the", "is", "are", "will",
     "be", "this", "next", "of", "in", "and", "for", "starts", "ist", "every",
 ];
@@ -914,7 +914,7 @@ const DATE_LABELS: [&str; 7] = ["date", "dated", "day", "when", "time", "timing"
 /// Words after *at* that are never the start of a place.
 const NOT_A_PLACE: [&str; 6] = ["noon", "midnight", "midday", "today", "tonight", "tomorrow"];
 
-fn read_line(text: &str) -> Read {
+pub(crate) fn read_line(text: &str) -> Read {
     let tokens = tokens(text);
     let mut used = vec![false; tokens.len()];
 

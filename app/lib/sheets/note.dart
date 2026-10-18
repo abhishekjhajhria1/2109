@@ -37,6 +37,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
+import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
@@ -52,6 +53,7 @@ import 'concept.dart';
 import 'found_date.dart';
 import 'notes.dart';
 import 'page.dart';
+import 'tasks.dart';
 
 /// How long a pause counts as having stopped typing.
 const Duration _idleFor = Duration(seconds: 5);
@@ -100,6 +102,10 @@ class _NoteSheetState extends State<NoteSheet> {
   /// The lines of this note holding the reader's words (ADR-0104), as the
   /// core found them in what was last saved.
   List<KeywordHit> _hits = const <KeywordHit>[];
+
+  /// The lines of this note that say what the reader will do (ADR-0116), as
+  /// last saved, each saying whether it is on the list.
+  NoteIntentions _intentions = NoteIntentions.none;
 
   /// What else the reader kept about the same thing (ADR-0115), as last saved.
   /// Asked on a save rather than per build, which is per keystroke.
@@ -188,6 +194,41 @@ class _NoteSheetState extends State<NoteSheet> {
         if (n.note == widget.noteId) ...n.hits,
     ];
     _related = RelatedRow.parse(brain.related(note: true, id: widget.noteId));
+    _intentions = NoteIntentions.parse(
+      brain.noteIntentions(note: widget.noteId),
+    );
+  }
+
+  /// One line onto the list (ADR-0116): saved first, so the core reads the
+  /// line as it is on the page, and undone from the toast.
+  void _take(NoteIntention found) {
+    _save();
+    final CoreHostState? host = _host;
+    if (host == null) return;
+    String? made;
+    host.act(
+      (Brain brain) => made = brain.addNoteIntention(
+        noteId: widget.noteId,
+        blockId: found.block,
+        line: found.line,
+        at: DateTime.now(),
+      ),
+    );
+    final String? task = made;
+    if (task == null) return;
+    Feel.captured();
+    unawaited(host.nudges.ask());
+    _read();
+    if (mounted) setState(() {});
+    ShellScope.maybeOf(context)?.say?.call(
+      'On your list',
+      action: 'Undo',
+      onAction: () {
+        host.act((Brain b) => b.dropTask(task, DateTime.now()));
+        _read();
+        if (mounted) setState(() {});
+      },
+    );
   }
 
   /// Opens the card maker on this note, saving first so the drafts and the
@@ -393,6 +434,24 @@ class _NoteSheetState extends State<NoteSheet> {
             ],
           ),
         ],
+        // **What the note says to do** (ADR-0116): its lines that open with
+        // *remember to* and the like, and its boxes with a date - each one tap
+        // from the list, and the phone's reminder.
+        if (_intentions.intentions.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 18),
+          const Heading('To do in this note'),
+          Ledger(
+            children: <Widget>[
+              for (final NoteIntention found in _intentions.intentions)
+                _IntentionRow(
+                  found: found,
+                  onAdd: () => _take(found),
+                  onOpen: (String task) =>
+                      _follow(() => showTask(context, task)),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         Ledger(
           children: <Widget>[
@@ -561,6 +620,41 @@ class _NoteSheetState extends State<NoteSheet> {
     if (dirty) return 'Not saved yet';
     if (page == null || page.words == 0) return 'Nothing written yet';
     return '${page.words} ${page.words == 1 ? "word" : "words"} · saved';
+  }
+}
+
+/// One line of the note that says what to do (ADR-0116): its task's title and
+/// when, and either *Add* or that it is on the list already.
+class _IntentionRow extends StatelessWidget {
+  const _IntentionRow({
+    required this.found,
+    required this.onAdd,
+    required this.onOpen,
+  });
+
+  final NoteIntention found;
+  final VoidCallback onAdd;
+  final void Function(String task) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final String? task = found.task;
+    final DateTime now = DateTime.now();
+    return AppRow(
+      flat: true,
+      chevron: task != null,
+      title: found.read.title,
+      subtitle: <String>[
+        if (found.read.timed) intentionSaid(found.read, now),
+        if (task != null) 'On your list',
+        if (task == null && !found.read.timed) 'No date',
+      ].join(' · '),
+      trailing: task == null
+          ? Text('Add', style: Typo.sub.copyWith(color: p.ink))
+          : null,
+      onTap: task == null ? onAdd : () => onOpen(task),
+    );
   }
 }
 

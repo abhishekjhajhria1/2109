@@ -919,6 +919,7 @@ pub fn append(session: &mut Session, pending_json: &str) -> Result<String, Strin
 pub mod ai;
 pub mod finding;
 pub mod found_dates;
+pub mod intentions;
 pub mod link;
 pub mod party;
 pub mod sources;

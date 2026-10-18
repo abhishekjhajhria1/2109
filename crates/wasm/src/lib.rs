@@ -428,6 +428,51 @@ impl Brain {
         brain_wire::finding::related(&self.session, kind, id, limit)
     }
 
+    /// The intentions in the reader's notes (ADR-0116). See
+    /// `brain_wire::intentions::note_intentions`.
+    #[wasm_bindgen(js_name = noteIntentions)]
+    pub fn note_intentions(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        note_id: &str,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::intentions::note_intentions(
+            &self.session,
+            now_ms,
+            utc_offset_minutes,
+            note_id,
+            limit,
+        )
+    }
+
+    /// The task for one intention found in a note (ADR-0116). See
+    /// `brain_wire::intentions::note_intention_task_op`.
+    #[wasm_bindgen(js_name = noteIntentionTaskOp)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn note_intention_task_op(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        task_id: &str,
+        note_id: &str,
+        block_id: &str,
+        line: &str,
+        utc_offset_minutes: i16,
+    ) -> Result<String, String> {
+        brain_wire::intentions::note_intention_task_op(
+            &self.session,
+            op_id,
+            at_ms,
+            task_id,
+            note_id,
+            block_id,
+            line,
+            utc_offset_minutes,
+        )
+    }
+
     /// Dates still ahead in the reader's notes (ADR-0111). See
     /// `brain_wire::found_dates::found_dates`.
     #[wasm_bindgen(js_name = foundDates)]
@@ -1310,6 +1355,30 @@ pub fn capture_read_op(
     html: &str,
 ) -> Result<String, String> {
     brain_wire::finding::capture_read_op(op_id, at_ms, capture_id, html)
+}
+
+/// Reads typed or spoken words as an intention (ADR-0116). See
+/// `brain_wire::intentions::intention_read`.
+#[wasm_bindgen(js_name = intentionRead)]
+pub fn intention_read(
+    text: &str,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    brain_wire::intentions::intention_read(text, now_ms, utc_offset_minutes)
+}
+
+/// The task typed or spoken words ask for (ADR-0116). See
+/// `brain_wire::intentions::intention_task_op`.
+#[wasm_bindgen(js_name = intentionTaskOp)]
+pub fn intention_task_op(
+    op_id: &str,
+    at_ms: f64,
+    task_id: &str,
+    text: &str,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    brain_wire::intentions::intention_task_op(op_id, at_ms, task_id, text, utc_offset_minutes)
 }
 
 /// Builds the op of the same name. See `brain_wire::found_dates::date_hidden_op`.

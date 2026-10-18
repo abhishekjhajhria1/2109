@@ -1,0 +1,625 @@
+//! What the reader said they would do, read into a task (ADR-0116).
+//!
+//! *Remind me to call Mum tomorrow at 6*, said to the phone, typed on the task
+//! list or written in a note, is a task planned for six tomorrow evening and
+//! titled *Call Mum*. This reads the words; [`crate::dates`] reads the time in
+//! them, with three rules more that hold only here, because here the reader is
+//! telling the app when:
+//!
+//! - a time alone is today, or tomorrow once it has gone;
+//! - a bare weekday is a date;
+//! - a bare hour after *at* is in the afternoon from 1 to 7, in the morning from
+//!   8 to 11, and noon at 12 - nobody sets a reminder for three in the morning.
+//!
+//! # Which lines of a note
+//!
+//! A line that **opens with a marker** - *remind me*, *remember to*, *don't
+//! forget to*, *need to*, *have to*, *must*, *todo*, *to do:* - and an **open
+//! box that says a date or a time**. A box with neither is a list item, done by
+//! ticking it (ADR-0110); a ticked box is done.
+//!
+//! # Nothing is stored
+//!
+//! An intention is the note's words read again, and wrong the moment they
+//! change, so it is never an op (rule 2). Making one a task is the `TaskSet`
+//! that already exists, with the line as its source (ADR-0104); a line whose
+//! task was taken off the list is not offered again
+//! ([`crate::projection::Tasks::let_go`]).
+
+use crate::dates::{self, FILLER};
+use crate::ids::{BlockId, NoteId, TaskId};
+use crate::markdown;
+use crate::projection::notes::{Held, Notes, Page};
+use crate::projection::tasks::{Tasks, LONGEST_TITLE};
+use crate::time::{Now, Timestamp};
+
+const DAY_MS: i64 = 86_400_000;
+const MINUTE_MS: i64 = 60_000;
+
+/// When a day said without a time rings: nine in the morning.
+pub const MORNING_MINUTES: u32 = 9 * 60;
+
+/// When *tonight* said without a time rings: eight in the evening.
+pub const TONIGHT_MINUTES: u32 = 20 * 60;
+
+/// How far back the task list looks for intentions in notes, in days. A line
+/// written a month ago and never acted on was a thought, not a plan, and a list
+/// that keeps offering it is a nag.
+pub const RECENT_DAYS: i64 = 14;
+
+/// The words that open an intention, longest first so that *remind me to* is
+/// taken whole before *remind me*. Each must end at a word's end: *must-read*
+/// and *reminders* open nothing.
+const MARKERS: [&str; 19] = [
+    "don\u{2019}t forget to",
+    "do not forget to",
+    "don't forget to",
+    "dont forget to",
+    "remind me to",
+    "remember to",
+    "i need to",
+    "i have to",
+    "remind me",
+    "reminder:",
+    "need to",
+    "have to",
+    "to-do:",
+    "to do:",
+    "i must",
+    "todo:",
+    "task:",
+    "must",
+    "todo",
+];
+
+/// Words that join a time to what it is about, dropped with the time:
+/// *meet Raj at 5 pm* is *Meet Raj*.
+const JOINERS: [&str; 11] =
+    ["at", "on", "by", "before", "this", "next", "due", "till", "until", "from", "@"];
+
+/// Words that make a time alone a deadline: *submit it by 5 pm*.
+const DEADLINE: [&str; 5] = ["by", "before", "due", "till", "until"];
+
+/// What the reader said they would do.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Intention {
+    /// What it is, with the marker and the time taken out: *Call Mum*.
+    pub title: String,
+    /// The words that said when, as written: *tomorrow at 6*.
+    pub said: Option<String>,
+    /// The local day it is on, when a day or a time was said.
+    pub day: Option<i64>,
+    /// Minutes after local midnight, when a time was said.
+    pub minutes: Option<u32>,
+    /// Whether it is a deadline - said with *by*, *before*, *due* - rather than
+    /// a time to do it.
+    pub deadline: bool,
+    /// Whether it opened with a marker. What is said aloud is offered as a
+    /// reminder only when it did.
+    pub marked: bool,
+    /// The reader's offset from UTC when it was read, in milliseconds.
+    offset_ms: i64,
+}
+
+impl Intention {
+    /// The instant `minutes` after local midnight on local day `day`.
+    fn local(&self, day: i64, minutes: u32) -> Timestamp {
+        Timestamp::from_millis(day * DAY_MS + i64::from(minutes) * MINUTE_MS - self.offset_ms)
+    }
+
+    /// When it must be done by: a deadline's time, or the last minute of a day
+    /// said without one. None for a time to do it, which is not a deadline.
+    pub fn due(&self) -> Option<Timestamp> {
+        let day = self.day?;
+        match (self.deadline, self.minutes) {
+            (true, Some(minutes)) => Some(self.local(day, minutes)),
+            (_, None) => {
+                Some(Timestamp::from_millis(self.local(day + 1, 0).as_millis() - MINUTE_MS))
+            }
+            (false, Some(_)) => None,
+        }
+    }
+
+    /// When the phone should ring, if that is still ahead of `now`: the time
+    /// said, or nine in the morning of a day said without one - but never after
+    /// it is due, and never in the past. A reminder for the past is no reminder.
+    pub fn planned(&self, now: Now) -> Option<Timestamp> {
+        let day = self.day?;
+        let at = match (self.deadline, self.minutes) {
+            (false, Some(minutes)) => self.local(day, minutes),
+            _ => {
+                let morning = self.local(day, MORNING_MINUTES);
+                if self.due().is_some_and(|due| morning >= due) {
+                    return None;
+                }
+                morning
+            }
+        };
+        (at > now.instant()).then_some(at)
+    }
+}
+
+/// Reads typed or spoken words as an intention, relative words against
+/// `written`. `None` when nothing is left once the marker and the time are
+/// taken out: *remind me tomorrow* says when, and not what.
+pub fn read(text: &str, written: Timestamp, utc_offset_minutes: i16) -> Option<Intention> {
+    let offset_ms = i64::from(utc_offset_minutes) * MINUTE_MS;
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let (marked, rest) = strip_marker(&text);
+    let local = written.as_millis() + offset_ms;
+    let today = local.div_euclid(DAY_MS);
+    let now_minutes = u32::try_from(local.rem_euclid(DAY_MS) / MINUTE_MS).unwrap_or(0);
+
+    let read = dates::read_line(rest);
+    let mut removed: Vec<String> = Vec::new();
+    let (mut day, mut minutes, mut said, mut deadline) = (None, None, None, false);
+
+    if let Some(hit) = read.dates.first() {
+        day = hit.when.resolve(today).map(|(first, _)| first);
+        minutes = hit.time.as_ref().map(|time| time.from);
+        deadline = hit.deadline;
+        said = Some(hit.said.clone());
+        match &hit.time {
+            Some(time) if !rest.contains(&hit.said) => {
+                removed.push(time.said.clone());
+                let date = hit.said.strip_suffix(&format!(", {}", time.said));
+                removed.push(date.unwrap_or(&hit.said).to_owned());
+            }
+            _ => removed.push(hit.said.clone()),
+        }
+    } else if let Some(time) = read.times.first() {
+        minutes = Some(time.from);
+        said = Some(time.said.clone());
+        deadline = word_before(rest, &time.said)
+            .is_some_and(|word| DEADLINE.iter().any(|d| word.eq_ignore_ascii_case(d)));
+        removed.push(time.said.clone());
+    } else if let Some((hour_said, at)) = bare_hour(rest) {
+        minutes = Some(at);
+        said = Some(hour_said.clone());
+        removed.push(hour_said);
+    }
+
+    // A time with no day is the next one: today, or tomorrow once it has gone.
+    if day.is_none() {
+        if let Some(at) = minutes {
+            day = Some(if at > now_minutes { today } else { today + 1 });
+        }
+    }
+    if minutes.is_none() && said.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("tonight")) {
+        minutes = Some(TONIGHT_MINUTES);
+    }
+
+    let title = title_of(rest, &removed)?;
+    Some(Intention { title, said, day, minutes, deadline, marked, offset_ms })
+}
+
+/// Whether the words open with a marker - the test for offering what was said
+/// aloud as a reminder rather than keeping it as a note.
+pub fn is_marked(text: &str) -> bool {
+    strip_marker(text.trim()).0
+}
+
+/// One intention found in a note.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Found {
+    /// The block it is in.
+    pub block: BlockId,
+    /// The line, plain, with its spaces closed up and its list marker and box
+    /// taken off - what a task made from it carries as its source.
+    pub line: String,
+    /// When the line's words were last written.
+    pub written: Timestamp,
+    /// Whether it is an open box.
+    pub boxed: bool,
+    /// What it says the reader will do.
+    pub intention: Intention,
+}
+
+/// Every intention in a note, in reading order.
+pub fn in_page(page: &Page, utc_offset_minutes: i16) -> Vec<Found> {
+    let mut out = Vec::new();
+    for held in page.in_order() {
+        let Held { block, text, written, .. } = held;
+        for raw in text.lines() {
+            let raw = raw.trim_start();
+            let raw =
+                ["- ", "* ", "+ "].iter().find_map(|m| raw.strip_prefix(m)).unwrap_or(raw);
+            let (boxed, raw) = if let Some(rest) = raw.strip_prefix("[ ]") {
+                (true, rest)
+            } else if raw.starts_with("[x]") || raw.starts_with("[X]") {
+                // Ticked: done.
+                continue;
+            } else {
+                (false, raw)
+            };
+            let line = markdown::shown(raw).split_whitespace().collect::<Vec<_>>().join(" ");
+            if line.is_empty() {
+                continue;
+            }
+            let Some(intention) = read(&line, written, utc_offset_minutes) else { continue };
+            let counts = if boxed { intention.day.is_some() } else { intention.marked };
+            if counts {
+                out.push(Found { block: block.clone(), line, written, boxed, intention });
+            }
+        }
+    }
+    out
+}
+
+/// Where a found intention stands with the reader's list.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Standing {
+    /// Not on the list: offered.
+    Offered,
+    /// A task, open or done, was made from this line.
+    OnList(TaskId),
+}
+
+/// The intentions in the reader's notes, with where each stands.
+///
+/// With `only`, every one in that note - archived or not - in reading order.
+/// Without, only those **offered**: not on the list, written within
+/// [`RECENT_DAYS`] of `now`, in notes on the shelf, the newest written first.
+/// Neither ever offers a line whose task the reader took off the list. Ties
+/// break on note, block and line, so every device lists them alike.
+pub fn in_notes<'a>(
+    notes: &'a Notes,
+    tasks: &Tasks,
+    now: Now,
+    utc_offset_minutes: i16,
+    only: Option<&NoteId>,
+) -> Vec<(&'a Page, Found, Standing)> {
+    let pages: Vec<&Page> = match only {
+        Some(note) => notes.page(note).into_iter().collect(),
+        None => notes.pages().into_iter().filter(|page| !page.archived).collect(),
+    };
+    let since = now.instant().as_millis() - RECENT_DAYS * DAY_MS;
+    let mut out: Vec<(&Page, Found, Standing)> = pages
+        .into_iter()
+        .flat_map(|page| {
+            in_page(page, utc_offset_minutes).into_iter().map(move |found| (page, found))
+        })
+        .filter(|(page, found)| !tasks.let_go(&page.note, &found.line))
+        .map(|(page, found)| {
+            let standing = tasks
+                .from_line(&page.note, &found.line)
+                .map_or(Standing::Offered, |task| Standing::OnList(task.task.clone()));
+            (page, found, standing)
+        })
+        .filter(|(_, found, standing)| {
+            only.is_some()
+                || (*standing == Standing::Offered && found.written.as_millis() >= since)
+        })
+        .collect();
+    if only.is_none() {
+        out.sort_by(|(a, x, _), (b, y, _)| {
+            (y.written, &a.note, &x.block, &x.line)
+                .cmp(&(x.written, &b.note, &y.block, &y.line))
+        });
+    }
+    out
+}
+
+/// The marker the words open with, taken off: whether there was one, and the
+/// rest.
+fn strip_marker(text: &str) -> (bool, &str) {
+    let lower = text.to_lowercase();
+    for marker in MARKERS {
+        if !lower.starts_with(marker) {
+            continue;
+        }
+        // Lowercasing can change byte lengths outside ASCII; the markers are
+        // ASCII but for one apostrophe, and `get` refuses a split mid-char.
+        let Some(rest) = text.get(marker.len()..) else { continue };
+        let at_a_boundary = marker.ends_with(':')
+            || rest.is_empty()
+            || rest.starts_with(|c: char| c.is_whitespace() || c == ':' || c == ',');
+        if at_a_boundary {
+            let rest = rest.trim_start_matches([':', ',']).trim_start();
+            return (true, rest);
+        }
+    }
+    (false, text)
+}
+
+/// The word just before `said` in `text`, if any.
+fn word_before<'a>(text: &'a str, said: &str) -> Option<&'a str> {
+    let at = text.find(said)?;
+    text[..at].split_whitespace().last()
+}
+
+/// *at 6*: a bare hour after *at*, read as the hour a reminder is meant for.
+fn bare_hour(text: &str) -> Option<(String, u32)> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    for (at, pair) in words.windows(2).enumerate() {
+        if !pair[0].eq_ignore_ascii_case("at") {
+            continue;
+        }
+        let digits = pair[1].trim_end_matches(|c: char| ",.;!?".contains(c));
+        let Ok(hour) = digits.parse::<u32>() else { continue };
+        if !(1..=12).contains(&hour) {
+            continue;
+        }
+        let oclock = words.get(at + 2).is_some_and(|w| {
+            w.trim_end_matches(|c: char| ",.;!?".contains(c)).eq_ignore_ascii_case("o'clock")
+        });
+        let said = if oclock {
+            format!("{} {} {}", pair[0], pair[1], words[at + 2])
+        } else {
+            format!("{} {}", pair[0], pair[1])
+        };
+        let said = said.trim_end_matches(|c: char| ",.;!?".contains(c)).to_owned();
+        let afternoon = (1..=7).contains(&hour);
+        let minutes = match hour {
+            12 => 12 * 60,
+            _ if afternoon => (hour + 12) * 60,
+            _ => hour * 60,
+        };
+        return Some((said, minutes));
+    }
+    None
+}
+
+/// What it is: the words with the time and its joining words taken out, the
+/// small words about dates off its ends, its first letter capitalised. `None`
+/// when no word with two letters is left.
+fn title_of(text: &str, removed: &[String]) -> Option<String> {
+    const GAP: &str = "\u{1}";
+    let mut marked = text.to_owned();
+    for said in removed {
+        if let Some(at) = marked.find(said.as_str()) {
+            marked.replace_range(at..at + said.len(), &format!(" {GAP} "));
+        }
+    }
+    let mut words: Vec<&str> = Vec::new();
+    for word in marked.split_whitespace() {
+        if word == GAP {
+            let joins = words.last().is_some_and(|last| {
+                let last = last.trim_end_matches(',');
+                JOINERS.iter().any(|joiner| last.eq_ignore_ascii_case(joiner))
+            });
+            if joins {
+                words.pop();
+            }
+            continue;
+        }
+        words.push(word);
+    }
+    let filler = |word: &str| {
+        let bare = word.trim_matches(|c: char| !c.is_alphanumeric());
+        bare.is_empty() || FILLER.iter().any(|f| bare.eq_ignore_ascii_case(f))
+    };
+    while words.first().is_some_and(|w| filler(w)) {
+        words.remove(0);
+    }
+    while words.last().is_some_and(|w| filler(w)) {
+        words.pop();
+    }
+    let joined = words.join(" ");
+    let joined = joined.trim_end_matches(|c: char| ",.;:-\u{2013}\u{2014}".contains(c)).trim();
+    let letters = joined.chars().filter(|c| c.is_alphabetic()).count();
+    if letters < 2 {
+        return None;
+    }
+    let mut chars = joined.chars();
+    let first = chars.next()?;
+    let title: String = first.to_uppercase().chain(chars).collect();
+    Some(title.chars().take(LONGEST_TITLE).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ids::{BlockId, NoteId, OpId, Seq, TaskId};
+    use crate::op::{Op, OpKind, PendingOp, TaskSource};
+    use crate::projection::Projection;
+
+    /// Monday 12 Oct 2026, 10:00 in India (UTC+5:30).
+    const IST: i16 = 330;
+    fn monday_ten() -> Timestamp {
+        at(2026, 10, 12, 10, 0)
+    }
+
+    /// Local wall time in India as an instant.
+    fn at(year: i64, month: u32, day: u32, hour: u32, minute: u32) -> Timestamp {
+        let days = civil(year, month, day);
+        Timestamp::from_millis(
+            days * DAY_MS + i64::from(hour * 60 + minute) * MINUTE_MS
+                - i64::from(IST) * MINUTE_MS,
+        )
+    }
+
+    fn civil(year: i64, month: u32, day: u32) -> i64 {
+        // Howard Hinnant's days_from_civil.
+        let y = if month <= 2 { year - 1 } else { year };
+        let era = y.div_euclid(400);
+        let yoe = y - era * 400;
+        let m = i64::from(month);
+        let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + i64::from(day) - 1;
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        era * 146_097 + doe - 719_468
+    }
+
+    fn said(text: &str) -> Intention {
+        read(text, monday_ten(), IST).unwrap_or_else(|| panic!("{text:?} says nothing"))
+    }
+
+    fn now() -> Now {
+        Now::at(monday_ten())
+    }
+
+    #[test]
+    fn remind_me_to_is_a_task_planned_for_the_time_it_says() {
+        let call = said("remind me to call Mum tomorrow at 6 pm");
+        assert_eq!(call.title, "Call Mum");
+        assert!(call.marked);
+        assert_eq!(call.said.as_deref(), Some("tomorrow at 6 pm"));
+        assert_eq!(call.planned(now()), Some(at(2026, 10, 13, 18, 0)));
+        assert_eq!(call.due(), None, "a time to do it is not a deadline");
+    }
+
+    #[test]
+    fn a_bare_hour_after_at_is_the_hour_a_person_means() {
+        assert_eq!(
+            said("remind me to call Mum at 6").planned(now()),
+            Some(at(2026, 10, 12, 18, 0))
+        );
+        assert_eq!(said("gym at 7").planned(now()), Some(at(2026, 10, 12, 19, 0)));
+        // Nine is gone at ten on Monday, so it is Tuesday's nine.
+        assert_eq!(said("revise at 9").planned(now()), Some(at(2026, 10, 13, 9, 0)));
+        assert_eq!(said("lunch with Asha at 12").planned(now()), Some(at(2026, 10, 12, 12, 0)));
+        assert_eq!(said("lunch with Asha at 12").title, "Lunch with Asha");
+    }
+
+    #[test]
+    fn a_time_alone_is_today_until_it_has_gone() {
+        assert_eq!(
+            said("take the medicine at 4 pm").planned(now()),
+            Some(at(2026, 10, 12, 16, 0))
+        );
+        assert_eq!(
+            said("take the medicine at 8 am").planned(now()),
+            Some(at(2026, 10, 13, 8, 0))
+        );
+    }
+
+    #[test]
+    fn a_deadline_is_due_and_rings_the_morning_of() {
+        let form = said("submit the form by Friday");
+        assert_eq!(form.title, "Submit the form");
+        assert!(form.deadline);
+        // The last minute of Friday 16 Oct, and nine that morning to say so.
+        assert_eq!(form.due(), Some(at(2026, 10, 16, 23, 59)));
+        assert_eq!(form.planned(now()), Some(at(2026, 10, 16, 9, 0)));
+
+        let fee = said("pay the exam fee by 5 pm");
+        assert!(fee.deadline);
+        assert_eq!(fee.due(), Some(at(2026, 10, 12, 17, 0)));
+    }
+
+    #[test]
+    fn a_day_alone_is_due_that_day_and_rings_that_morning() {
+        let bank = said("call the bank on Wednesday");
+        assert_eq!(bank.title, "Call the bank");
+        assert_eq!(bank.due(), Some(at(2026, 10, 14, 23, 59)));
+        assert_eq!(bank.planned(now()), Some(at(2026, 10, 14, 9, 0)));
+        // Today's nine has gone: due tonight, no ring in the past.
+        let today = said("call the bank today");
+        assert_eq!(today.planned(now()), None);
+        assert_eq!(today.due(), Some(at(2026, 10, 12, 23, 59)));
+        assert_eq!(
+            said("remind me to call Asha tonight").planned(now()),
+            Some(at(2026, 10, 12, 20, 0))
+        );
+    }
+
+    #[test]
+    fn the_title_keeps_the_thing_and_the_place_and_drops_the_when() {
+        assert_eq!(
+            said("meet Raj at 5 pm at British Council").title,
+            "Meet Raj at British Council"
+        );
+        assert_eq!(said("Remind me tomorrow to book the tickets").title, "Book the tickets");
+        assert_eq!(said("don't forget to buy milk").title, "Buy milk");
+        assert_eq!(said("todo: email Prof. Rao").title, "Email Prof. Rao");
+        assert_eq!(said("need to finish chapter 4, tomorrow").title, "Finish chapter 4");
+    }
+
+    #[test]
+    fn a_marker_must_end_where_a_word_does() {
+        assert!(!said("must-read books for the GRE").marked);
+        assert!(!said("reminders are useful").marked);
+        assert!(is_marked("Remind me to call Mum"));
+        assert!(!is_marked("Call Mum"));
+    }
+
+    #[test]
+    fn words_that_say_only_when_are_not_an_intention() {
+        assert!(read("remind me tomorrow at 6", monday_ten(), IST).is_none());
+        assert!(read("todo:", monday_ten(), IST).is_none());
+    }
+
+    fn op(seq: u64, kind: OpKind) -> Op {
+        PendingOp::new(OpId::new(format!("op-{seq}")), monday_ten(), kind).commit(Seq::new(seq))
+    }
+
+    fn note(text: &str) -> Notes {
+        let mut notes = Notes::default();
+        notes.apply(&op(1, OpKind::NoteCreated { note: NoteId::new("n") }));
+        for (i, line) in text.split("\n\n").enumerate() {
+            notes.apply(&op(
+                2 + i as u64,
+                OpKind::BlockUpserted {
+                    note: NoteId::new("n"),
+                    block: BlockId::new(format!("b{i}")),
+                    parent: None,
+                    order: i as u32,
+                    text: line.to_owned(),
+                },
+            ));
+        }
+        notes
+    }
+
+    #[test]
+    fn a_note_offers_what_it_says_to_do_and_not_its_shopping_list() {
+        let notes = note(
+            "Remember to email Prof. Rao by Friday\n\n- [ ] passport\n\n- [ ] submit the form \
+             by 24 Oct\n\n- [x] book the hall on Monday\n\nRead the chapter on Bayes",
+        );
+        let page = notes.page(&NoteId::new("n")).expect("note");
+        let found = in_page(page, IST);
+        let lines: Vec<&str> = found.iter().map(|f| f.line.as_str()).collect();
+        assert_eq!(
+            lines,
+            ["Remember to email Prof. Rao by Friday", "submit the form by 24 Oct"]
+        );
+        assert!(found[1].boxed);
+        assert_eq!(found[1].intention.title, "Submit the form");
+    }
+
+    #[test]
+    fn a_line_on_the_list_says_so_and_one_let_go_is_not_offered_again() {
+        let notes =
+            note("Remember to email Prof. Rao by Friday\n\nneed to renew the library card");
+        let mut tasks = Tasks::default();
+        let from = |line: &str| {
+            Some(TaskSource::Note { note: NoteId::new("n"), line: line.to_owned() })
+        };
+        let set = |task: &str, line: &str| OpKind::TaskSet {
+            task: TaskId::new(task),
+            title: "x".to_owned(),
+            due: None,
+            planned: None,
+            minutes: None,
+            concept: None,
+            source: from(line),
+        };
+        let n = NoteId::new("n");
+
+        let offered = in_notes(&notes, &tasks, now(), IST, None);
+        assert_eq!(offered.len(), 2);
+
+        tasks.apply(&op(1, set("t1", "Remember to email Prof. Rao by Friday")));
+        let in_note = in_notes(&notes, &tasks, now(), IST, Some(&n));
+        assert_eq!(in_note[0].2, Standing::OnList(TaskId::new("t1")));
+        assert_eq!(in_notes(&notes, &tasks, now(), IST, None).len(), 1);
+
+        tasks.apply(&op(2, set("t2", "need to renew the library card")));
+        tasks.apply(&op(3, OpKind::TaskDropped { task: TaskId::new("t2") }));
+        assert!(tasks.let_go(&n, "need to renew the library card"));
+        assert!(in_notes(&notes, &tasks, now(), IST, None).is_empty());
+        assert_eq!(in_notes(&notes, &tasks, now(), IST, Some(&n)).len(), 1, "let go is gone");
+    }
+
+    #[test]
+    fn the_task_list_offers_only_what_was_written_lately() {
+        let notes = note("need to renew the library card");
+        let later = Now::at(at(2026, 10, 30, 10, 0));
+        assert!(in_notes(&notes, &Tasks::default(), later, IST, None).is_empty());
+        assert_eq!(
+            in_notes(&notes, &Tasks::default(), later, IST, Some(&NoteId::new("n"))).len(),
+            1
+        );
+    }
+}

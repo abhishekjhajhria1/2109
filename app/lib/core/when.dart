@@ -107,6 +107,22 @@ String daySaid(DateTime at, DateTime now) {
   return whenSaid(at);
 }
 
+/// A day alone, from where the reader is standing: `today`, `tomorrow`, the
+/// weekday within the coming week, or the date - for a deadline said without
+/// a time, whose last minute is not worth naming (ADR-0116).
+String dayNamed(DateTime at, DateTime now) {
+  final DateTime today = DateTime(now.year, now.month, now.day);
+  final int days = DateTime(
+    at.year,
+    at.month,
+    at.day,
+  ).difference(today).inDays;
+  if (days == 0) return 'today';
+  if (days == 1) return 'tomorrow';
+  if (days > 1 && days < 7) return _days[at.weekday - 1];
+  return '${at.day} ${_months[at.month - 1]}';
+}
+
 /// When a line or a task should come back (ADR-0104): in an hour, then the
 /// three times a reminder can always be set for.
 ///

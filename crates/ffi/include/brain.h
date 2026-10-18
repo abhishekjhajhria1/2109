@@ -236,6 +236,33 @@ char *brain_search(BrainHandle *handle, const char *query, bool captures, bool n
  * first, each with why. `kind` is "note" or "capture"; `limit` zero is five. */
 char *brain_related(BrainHandle *handle, const char *kind, const char *id, uint32_t limit);
 
+/* Reads typed or spoken words as an intention - what the reader said they
+ * would do, and when (ADR-0116). Answers {title, said, due_ms, planned_ms,
+ * all_day, deadline, marked}, or the JSON null for words that say when and
+ * not what. */
+char *brain_intention_read(BrainHandle *handle, const char *text, double now_ms,
+                           int16_t utc_offset_minutes);
+
+/* The TaskSet that typed or spoken words ask for: the core's title, due and
+ * planned time. An error for words that are not an intention. */
+char *brain_intention_task_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *task_id, const char *text,
+                              int16_t utc_offset_minutes);
+
+/* The intentions in the reader's notes. `note_id` NULL or empty is what the
+ * task list offers - not on the list, written lately, newest first; a note's
+ * id is every one in it, each with the task made from it. `limit` zero is
+ * all. */
+char *brain_note_intentions(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                            const char *note_id, uint32_t limit);
+
+/* The TaskSet for one intention found in a note, named by note, block and
+ * line; its source is that line. */
+char *brain_note_intention_task_op(BrainHandle *handle, const char *op_id, double at_ms,
+                                   const char *task_id, const char *note_id,
+                                   const char *block_id, const char *line,
+                                   int16_t utc_offset_minutes);
+
 /* Dates still ahead in the reader's notes, soonest first, each with what a
  * calendar entry and a reminder need (ADR-0111). `note_id` NULL or empty is
  * every note on the shelf; a note's id is that note alone, archived or not.

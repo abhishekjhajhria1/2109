@@ -1832,6 +1832,119 @@ pub unsafe extern "C" fn brain_related(
     })
 }
 
+/// Reads typed or spoken words as an intention - what the reader said they
+/// would do, and when (ADR-0116). Answers the JSON `null` for words that say
+/// when and not what. See `brain_wire::intentions::intention_read`.
+///
+/// # Safety
+/// `handle` must be live; `text` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_intention_read(
+    handle: *mut Brain,
+    text: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "intention_read", move |_| {
+        brain_wire::intentions::intention_read(
+            &text.ok_or("text was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
+/// Builds the `TaskSet` that typed or spoken words ask for (ADR-0116). See
+/// `brain_wire::intentions::intention_task_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_intention_task_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    task_id: *const c_char,
+    text: *const c_char,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task_id = borrow(task_id).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "intention_task_op", move |_| {
+        brain_wire::intentions::intention_task_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &task_id.ok_or("task_id was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+            utc_offset_minutes,
+        )
+    })
+}
+
+/// The intentions in the reader's notes (ADR-0116). `note_id` null or empty is
+/// what the task list offers; a note's id is every one in it. `limit` zero is
+/// all. See `brain_wire::intentions::note_intentions`.
+///
+/// # Safety
+/// `handle` must be live; `note_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_intentions(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    note_id: *const c_char,
+    limit: u32,
+) -> *mut c_char {
+    let note_id = borrow(note_id).map(str::to_owned).unwrap_or_default();
+    answering(handle, "note_intentions", move |brain| {
+        brain_wire::intentions::note_intentions(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &note_id,
+            limit,
+        )
+    })
+}
+
+/// Builds the `TaskSet` for one intention found in a note, named by its note,
+/// block and line (ADR-0116). See
+/// `brain_wire::intentions::note_intention_task_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_intention_task_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    task_id: *const c_char,
+    note_id: *const c_char,
+    block_id: *const c_char,
+    line: *const c_char,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task_id = borrow(task_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    let line = borrow(line).map(str::to_owned);
+    answering(handle, "note_intention_task_op", move |brain| {
+        brain_wire::intentions::note_intention_task_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &task_id.ok_or("task_id was null or not valid UTF-8")?,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+            &line.ok_or("line was null or not valid UTF-8")?,
+            utc_offset_minutes,
+        )
+    })
+}
+
 /// Builds a `BlockUpserted` op - a block written or rewritten.
 ///
 /// `parent` may be null for a block at the top level.
@@ -3470,6 +3583,31 @@ mod tests {
                 3
             )
             .is_null());
+            assert!(
+                brain_intention_read(std::ptr::null_mut(), c("x").as_ptr(), 0.0, 0).is_null()
+            );
+            assert!(brain_intention_task_op(
+                std::ptr::null_mut(),
+                c("op").as_ptr(),
+                0.0,
+                c("t").as_ptr(),
+                c("call Mum at 6").as_ptr(),
+                0,
+            )
+            .is_null());
+            assert!(brain_note_intentions(std::ptr::null_mut(), 0.0, 0, std::ptr::null(), 0)
+                .is_null());
+            assert!(brain_note_intention_task_op(
+                std::ptr::null_mut(),
+                c("op").as_ptr(),
+                0.0,
+                c("t").as_ptr(),
+                c("n").as_ptr(),
+                c("b").as_ptr(),
+                c("l").as_ptr(),
+                0,
+            )
+            .is_null());
             assert!(brain_diagnose(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_due_cards(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_check_in(std::ptr::null_mut(), 0.0, 30, 0).is_null());
@@ -3969,6 +4107,68 @@ mod tests {
                 "what is related to a note",
                 wasm.related("note", "note-k", 3).expect("r"),
                 take(brain_related(ffi, c("note").as_ptr(), c("note-k").as_ptr(), 3)),
+            );
+            // ADR-0116. What the reader said they would do must be the same
+            // task on the phone and in the browser, timed the same.
+            let said = "remind me to call Mum tomorrow at 6 pm";
+            same(
+                "an intention read",
+                brain_wasm::intention_read(said, now, 330).expect("i"),
+                take(brain_intention_read(ffi, c(said).as_ptr(), now, 330)),
+            );
+            same(
+                "the task an intention asks for",
+                brain_wasm::intention_task_op("op-it", now, "t-it", said, 330).expect("t"),
+                take(brain_intention_task_op(
+                    ffi,
+                    c("op-it").as_ptr(),
+                    now,
+                    c("t-it").as_ptr(),
+                    c(said).as_ptr(),
+                    330,
+                )),
+            );
+            let todo = brain_wire::block_upserted_op(
+                "op-ni",
+                now,
+                "note-k",
+                "todo-1",
+                None,
+                10,
+                "Remember to email Prof. Rao by Friday",
+            )
+            .expect("n");
+            wasm.append(&todo).expect("appends");
+            take(brain_append(ffi, c(&todo).as_ptr())).expect("appends");
+            let offered = wasm.note_intentions(now, 330, "", 0).expect("o");
+            assert!(offered.contains("Email Prof. Rao"), "an intention was found: {offered}");
+            same(
+                "the intentions in the notes",
+                offered,
+                take(brain_note_intentions(ffi, now, 330, std::ptr::null(), 0)),
+            );
+            same(
+                "the task for one in a note",
+                wasm.note_intention_task_op(
+                    "op-nt",
+                    now,
+                    "t-nt",
+                    "note-k",
+                    "todo-1",
+                    "Remember to email Prof. Rao by Friday",
+                    330,
+                )
+                .expect("nt"),
+                take(brain_note_intention_task_op(
+                    ffi,
+                    c("op-nt").as_ptr(),
+                    now,
+                    c("t-nt").as_ptr(),
+                    c("note-k").as_ptr(),
+                    c("todo-1").as_ptr(),
+                    c("Remember to email Prof. Rao by Friday").as_ptr(),
+                    330,
+                )),
             );
 
             let coming = wasm.found_dates(now, 330, "", 0).expect("m");
