@@ -69,11 +69,24 @@ are one label. **Not a colour and not a folder**: typed in the note, so filing
 happens while writing and never before it; and a colour here means a
 Temperature.
 
-**Box** *(ADR-0110)*
+**Box** *(in a note, ADR-0110)*
 A `- [ ]` line in a note, drawn as a box. **Ticked by rewriting that one line**
 - the same block, the one character inside the brackets - so a card or a
 highlight anchored to it survives (I-7). Not a Task: a box is ticked inside a
-note; a task is something to do, on the list.
+note; a task is something to do, on the list. **Two words share this
+spelling**: the party's Box, below, is a sealed share, and the two never meet
+in one file - in code this one is `Look::Box`, `BoxDto` and `NoteBox`.
+
+**Found date** *(ADR-0111)*
+A date - perhaps a time, perhaps a place - that the core read out of the words
+of a note (`dates::find`): *Fri 23 Oct, 6 pm, British Council*. **Derived,
+never stored**, so it is right again the moment the note is edited; relative
+words are read against when their line was written. Offered while it is ahead,
+and only through a tap does it become anything - a calendar entry the
+reader's own calendar app writes, or a reminder that is an ordinary Task.
+`DateHidden` is the one op about one: the reader saying *not this one*.
+**Never called a Mention**: the Lexicon's `Mention` is a concept named in a
+text, and that one says *what* where this one says *when*.
 
 ## Knowledge
 
@@ -348,7 +361,7 @@ the type name had to be short - the product never says "to-do".
 
 ## The party
 
-**Box**
+**Box** *(the party)*
 What a reader shares (`brain_shared`), sealed on their phone for exactly one
 partner and dropped on the party host, which cannot open it (ADR-0096). Not a
 "message" and not "sync": nothing but the shape travels, and never the log.

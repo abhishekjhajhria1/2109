@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 15;
+const int expectedSchema = 16;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -491,6 +491,63 @@ typedef _NoteShelfC =
     Pointer<Utf8> Function(Pointer<Void>, Bool, Pointer<Utf8>, Uint32, Uint32);
 typedef _NoteShelfD =
     Pointer<Utf8> Function(Pointer<Void>, bool, Pointer<Utf8>, int, int);
+
+/// `brain_found_dates`: now, the reader's offset, a note or none, and how many
+/// (ADR-0111).
+typedef _FoundDatesC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>, Uint32);
+typedef _FoundDatesD =
+    Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>, int);
+
+/// `brain_date_hidden_op`: an op id, an instant, the note, the block, the
+/// words that said it, and whether it is hidden.
+typedef _DateHiddenC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Bool,
+    );
+typedef _DateHiddenD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      bool,
+    );
+
+/// `brain_date_task_op`: an op id, an instant, a task id, the date's note,
+/// block and words, when to be reminded, and the reader's offset.
+typedef _FoundDateTaskC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+    );
+typedef _FoundDateTaskD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
+      int,
+    );
 
 /// `brain_note_check_ops`: a prefix, an instant, a note, one of its blocks and
 /// whether its box is ticked (ADR-0110).
@@ -1880,6 +1937,114 @@ class Brain {
     } finally {
       calloc.free(opId);
       calloc.free(note);
+    }
+  }
+
+  /// The dates still ahead in the reader's notes, soonest first (ADR-0111):
+  /// every note on the shelf, or [note] alone. [limit] zero is all of them.
+  ///
+  /// **Read from the notes' words every time.** Nothing is written to find
+  /// them, and nothing about one is stored but the reader hiding it.
+  String foundDates({String note = '', int limit = 0, DateTime? now}) {
+    final DateTime at = now ?? DateTime.now();
+    final Pointer<Utf8> cNote = note.toNativeUtf8();
+    try {
+      return _take(
+        'brain_found_dates',
+        _lib.lookupFunction<_FoundDatesC, _FoundDatesD>('brain_found_dates')(
+          _handle,
+          at.millisecondsSinceEpoch.toDouble(),
+          at.timeZoneOffset.inMinutes,
+          cNote,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(cNote);
+    }
+  }
+
+  /// Hides a found date - the reader saying it is not one to offer - or
+  /// offers it again. A date is known by its note, its block and the words
+  /// that said it.
+  void hideFoundDate({
+    required String noteId,
+    required String blockId,
+    required String said,
+    required bool hidden,
+    required DateTime at,
+  }) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    final Pointer<Utf8> block = blockId.toNativeUtf8();
+    final Pointer<Utf8> words = said.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_date_hidden_op',
+          _lib.lookupFunction<_DateHiddenC, _DateHiddenD>(
+            'brain_date_hidden_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            note,
+            block,
+            words,
+            hidden,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(note);
+      calloc.free(block);
+      calloc.free(words);
+    }
+  }
+
+  /// A reminder of a found date at [remind]: a task the core titles, makes
+  /// due when the date begins, and files under the note and the line. Returns
+  /// the task's id.
+  String remindOfFoundDate({
+    required String noteId,
+    required String blockId,
+    required String said,
+    required DateTime remind,
+    required DateTime at,
+  }) {
+    final String id = 'task-${mintOpId()}';
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> task = id.toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    final Pointer<Utf8> block = blockId.toNativeUtf8();
+    final Pointer<Utf8> words = said.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_date_task_op',
+          _lib.lookupFunction<_FoundDateTaskC, _FoundDateTaskD>(
+            'brain_date_task_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            task,
+            note,
+            block,
+            words,
+            remind.millisecondsSinceEpoch.toDouble(),
+            at.timeZoneOffset.inMinutes,
+          ),
+        ),
+      );
+      return id;
+    } finally {
+      calloc.free(opId);
+      calloc.free(task);
+      calloc.free(note);
+      calloc.free(block);
+      calloc.free(words);
     }
   }
 

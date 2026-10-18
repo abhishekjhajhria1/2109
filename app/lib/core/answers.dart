@@ -2126,6 +2126,134 @@ class NoteShelf {
   }
 }
 
+/// A time a found date could be a reminder at, worded by the core.
+class DateReminder {
+  const DateReminder({required this.label, required this.at});
+
+  /// `An hour before`, `That morning`.
+  final String label;
+  final DateTime at;
+}
+
+/// A date the core found in a note (ADR-0111): when, perhaps where, what it
+/// is, and everything a calendar entry and a reminder need.
+///
+/// **Read from the note's words every time, never stored.** The only thing a
+/// reader can write about one is that it is not to be offered, and that is
+/// known by [note], [block] and [said] together.
+class FoundDate {
+  const FoundDate({
+    required this.note,
+    required this.noteTitle,
+    required this.block,
+    required this.said,
+    required this.title,
+    required this.line,
+    required this.start,
+    required this.begins,
+    required this.ends,
+    required this.days,
+    required this.allDay,
+    required this.deadline,
+    required this.place,
+    required this.about,
+    required this.remind,
+    required this.reminded,
+  });
+
+  final String note;
+  final String? noteTitle;
+  final String block;
+
+  /// The words that said it, exactly as written: `Fri 23 Oct, 6 pm`.
+  final String said;
+
+  /// What it is: `GMAT info session`.
+  final String title;
+
+  /// The whole line it was found in.
+  final String line;
+
+  /// When it begins: the time said, or the start of its first day.
+  final DateTime start;
+
+  /// Where a calendar entry for it begins and ends.
+  final DateTime begins;
+  final DateTime ends;
+
+  /// How many days it spans.
+  final int days;
+
+  /// Whether only a day was said.
+  final bool allDay;
+
+  /// Whether it is a deadline rather than a thing that happens.
+  final bool deadline;
+
+  final String? place;
+
+  /// The calendar entry's description, worded by the core.
+  final String about;
+
+  /// When it could be a reminder, latest first; only times still ahead.
+  final List<DateReminder> remind;
+
+  /// When an open reminder made from it is planned, if one is.
+  final DateTime? reminded;
+}
+
+/// The dates still ahead in the reader's notes, soonest first.
+class FoundDates {
+  const FoundDates({required this.dates, required this.total});
+
+  static const FoundDates none = FoundDates(dates: <FoundDate>[], total: 0);
+
+  final List<FoundDate> dates;
+
+  /// How many there are before the limit.
+  final int total;
+
+  static FoundDates parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final DateTime epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    return FoundDates(
+      dates: ((decoded['dates'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => FoundDate(
+              note: _str(m, 'note'),
+              noteTitle: _maybe(m, 'note_title'),
+              block: _str(m, 'block'),
+              said: _str(m, 'said'),
+              title: _str(m, 'title'),
+              line: _str(m, 'line'),
+              start: _instant(m['start_ms']) ?? epoch,
+              begins: _instant(m['begins_ms']) ?? epoch,
+              ends: _instant(m['end_ms']) ?? epoch,
+              days: math.max(1, _int(m, 'days')),
+              allDay: m['all_day'] == true,
+              deadline: m['deadline'] == true,
+              place: _maybe(m, 'place'),
+              about: _str(m, 'about'),
+              remind: ((m['remind'] as List?) ?? const <Object?>[])
+                  .whereType<Map<String, dynamic>>()
+                  .map(
+                    (Map<String, dynamic> r) => DateReminder(
+                      label: _str(r, 'label'),
+                      at: _instant(r['at_ms']) ?? epoch,
+                    ),
+                  )
+                  .toList(growable: false),
+              reminded: _instant(m['reminded_ms']),
+            ),
+          )
+          .toList(growable: false),
+      total: _int(decoded, 'total'),
+    );
+  }
+}
+
 /// One note, opened.
 class NotePage {
   const NotePage({

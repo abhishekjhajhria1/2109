@@ -6,12 +6,14 @@
 > app and the content.
 >
 > `crates/core`, `wire`, `link`, `store`, `wasm`, `ffi` and `server` are **built
-> and tested** — **1075 Rust tests across 42 binaries, green on 17 Oct 2026**
+> and tested** — **1104 Rust tests across 43 binaries, green on 17 Oct 2026**
 > (1047 on 4 Oct), with clippy silent at `-D warnings` and every compiled core
 > fresh. ADR-0110's notes (pinned, archived, labelled, ticked, a band on Today)
-> pass `flutter analyze` and 357 Flutter tests; three more fail exactly as they
-> do on master (two Atlas layout figures and the content site's count), the
-> camera was not run and **the notes have not been on a device**. The
+> and ADR-0111's found dates (*Coming up*, *Add to calendar*, reminders) pass
+> `flutter analyze` and 368 Flutter tests; three more fail exactly as they do
+> on master (two Atlas layout figures and the content site's count), the
+> camera was not run and **neither has been on a device** - *Add to calendar*
+> has never opened a real calendar app. The
 > extension's eighteen harnesses pass, and `browser.cjs` drives it in **a real
 > Chrome** (16 checks). The Flutter app is in `app/`: `flutter analyze` is clean,
 > **351 tests pass and all 216 goldens match** (5 Oct 2026, after the rename to Nogging, ADR-0105). ADR-0103/0104's tasks, day plan, screen time and words were driven on the emulator on 4 Oct 2026. ADR-0097's lesson page (29 Sep) is in the camera and **has not been on a device**: the emulator would not start that day (`WHPX ... hr=80070005`, see the Android runbook). The 26 Sep changes - the moon,
@@ -23,7 +25,7 @@
 > The diagram below may still describe the deleted state; it is corrected here
 > only as far as this sweep actually measured.
 >
-> `crates/ffi` exports **142** C functions (counted in both built `libbrain.so`, 17 Oct 2026),
+> `crates/ffi` exports **145** C functions (counted in both built `libbrain.so`, 17 Oct 2026),
 > every one declared in `include/brain.h` and held to it by
 > `crates/ffi/tests/header.rs`. **Its consumer is the Flutter app.** Note the
 > removed iOS export-retention test at the top of that file before building any

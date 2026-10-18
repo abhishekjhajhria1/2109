@@ -840,10 +840,18 @@ the audit found that the tests cannot.*
       is built: `NotePinned` and `NoteArchived` (schema 14 → 15),
       `Band::Notes`, the shelf (`note_shelf`) with labels from `#tags`, a box
       ticked by rewriting its own line. It supersedes ADR-0054 §6's *writing
-      left Today*. Open: **Part 2** (Mind Space; dates, times and places pulled
-      out of what is kept and offered as a task, a reminder or a calendar
-      entry, which builds ADR-0108's `CalendarAllowed`) and **Part 3** (the
-      tile), each its own ADR before code.
+      left Today*. Open: **Part 3** (the tile), its own ADR before code.
+- [x] **Dates found in what you keep - ADR-0111, accepted and built 17 Oct
+      2026.** Part 2 of the owner's three. The core reads dates, times and
+      places out of a note's words (`dates.rs`: English, day first, a
+      four-digit year for a numeric date), relative words against when the line
+      was written; nothing found is stored, and `DateHidden` (schema 15 → 16)
+      is the one op. *Add to calendar* is Android's insert intent, which needs
+      no permission - so it did **not** need ADR-0108's `CalendarAllowed`,
+      which is for reading the calendar and is still not built. A reminder is
+      a task. Shown as *Coming up* in the notes sheet and *Dates in this note*;
+      nothing on Today. Open: iOS's calendar editor (EventKitUI), and dates in
+      a link's page, whose words are not in the log.
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
       yet accepted.** Each needs the owner's yes before code:
       - **The first session walks the graph** (ADR-0085): day one's review picks

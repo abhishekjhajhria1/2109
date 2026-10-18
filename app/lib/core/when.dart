@@ -148,3 +148,62 @@ List<WhenChoice> dueChoices(DateTime now) {
     ),
   ];
 }
+
+const List<String> _shortDays = <String>[
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+];
+
+const List<String> _months = <String>[
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// A date found in a note (ADR-0111), from where the reader is standing:
+/// `Today · 6 pm`, `Tomorrow`, `Fri 23 Oct · 6 pm`, `Sat 24 – Mon 26 Oct`, and
+/// the year only when it is not this one.
+///
+/// The core sent the instant; how a day is written is this reader's, so it is
+/// said here and nowhere else.
+String dateSaid(
+  DateTime start, {
+  required bool allDay,
+  required DateTime now,
+  int days = 1,
+}) {
+  final DateTime today = DateTime(now.year, now.month, now.day);
+  final DateTime first = DateTime(start.year, start.month, start.day);
+  String day(DateTime on, {bool month = true}) {
+    final int away = on.difference(today).inDays;
+    if (days == 1 && away == 0) return 'Today';
+    if (days == 1 && away == 1) return 'Tomorrow';
+    final String year = on.year == now.year ? '' : ' ${on.year}';
+    final String named = '${_shortDays[on.weekday - 1]} ${on.day}';
+    return month ? '$named ${_months[on.month - 1]}$year' : named;
+  }
+
+  if (days > 1) {
+    final DateTime last = DateTime(
+      first.year,
+      first.month,
+      first.day + days - 1,
+    );
+    return '${day(first, month: first.month != last.month)} – ${day(last)}';
+  }
+  return allDay ? day(first) : '${day(first)} · ${_clock(start)}';
+}

@@ -445,6 +445,16 @@ class MainActivity : FlutterActivity() {
         val nudges = Nudges(this)
         nudges.ask = { askToNotify(this) }
         nudging.setMethodCallHandler(guarded("nudges") { call, result -> nudges.handle(call, result) })
+
+        // A date found in a note, handed to the reader's calendar, and its
+        // place to their map (ADR-0111). No permission: the calendar app
+        // writes the event, at the reader's tap, and nothing is read.
+        val dates = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/calendar",
+        )
+        val appointments = Appointments(this)
+        dates.setMethodCallHandler(guarded("calendar") { call, result -> appointments.handle(call, result) })
     }
 
     /** The reply to the microphone dialog, which only [Speech] asks for. */

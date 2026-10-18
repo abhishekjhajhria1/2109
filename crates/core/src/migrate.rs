@@ -269,6 +269,14 @@ pub const STEPS: &[Step] = &[
         reason: "NotePinned and NoteArchived, a note kept at the top or put \
                  away; and the Notes band on Today (ADR-0110)",
     },
+    Step {
+        from: 15,
+        to: 16,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "DateHidden, a date found in a note that the reader said \
+                 not to offer (ADR-0111)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

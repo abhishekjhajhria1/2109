@@ -52,6 +52,13 @@ pub struct Held {
     pub text: String,
     /// How deep it sits, computed from the parent chain when the page is read.
     pub depth: u16,
+    /// When its words last changed (ADR-0111).
+    ///
+    /// Not when the block was last upserted: moving a block, or ticking its
+    /// box, rewrites it without writing anything new in it, and *tomorrow* in
+    /// a line written on Monday must still mean Tuesday after it is ticked on
+    /// Wednesday. [`crate::dates`] reads relative dates against this.
+    pub written: Timestamp,
 }
 
 /// A note and everything in it.
@@ -361,6 +368,9 @@ pub struct Notes {
     /// built by the upserts that came before it. Without it a removal would
     /// have to search every note.
     homes: BTreeMap<BlockId, NoteId>,
+    /// Dates found in a note that the reader said not to offer (ADR-0111):
+    /// the note, the block and the words that said it.
+    hidden: BTreeSet<(NoteId, BlockId, String)>,
 }
 
 impl Projection for Notes {
@@ -390,6 +400,16 @@ impl Projection for Notes {
 
             OpKind::BlockUpserted { note, block, parent, order, text } => {
                 let page = self.page_or_start(note, op.at);
+                // The same words, perhaps with the box ticked the other way, are
+                // not new words: when they were written stays.
+                let unticked = |text: &str| {
+                    markdown::check(text, false).unwrap_or_else(|| text.to_owned())
+                };
+                let written = page
+                    .blocks
+                    .get(block)
+                    .filter(|held| unticked(&held.text) == unticked(text))
+                    .map_or(op.at, |held| held.written);
                 page.blocks.insert(
                     block.clone(),
                     Held {
@@ -401,6 +421,7 @@ impl Projection for Notes {
                         // whole tree is in view. Stored as zero so the field is
                         // never half-true.
                         depth: 0,
+                        written,
                     },
                 );
                 page.edited = op.at;
@@ -440,6 +461,17 @@ impl Projection for Notes {
                 self.page_or_start(note, op.at).archived = *archived;
             }
 
+            // Not a page's state: a hidden date belongs to words that may not
+            // have arrived yet, and to a note that may be archived and back.
+            OpKind::DateHidden { note, block, said, hidden } => {
+                let key = (note.clone(), block.clone(), said.clone());
+                if *hidden {
+                    self.hidden.insert(key);
+                } else {
+                    self.hidden.remove(&key);
+                }
+            }
+
             // Every other op belongs to another projection.
             _ => {}
         }
@@ -458,6 +490,12 @@ impl Notes {
             archived: false,
             blocks: BTreeMap::new(),
         })
+    }
+
+    /// Whether the reader said a date found in `note` is not to be offered
+    /// (ADR-0111).
+    pub fn is_hidden(&self, note: &NoteId, block: &BlockId, said: &str) -> bool {
+        self.hidden.contains(&(note.clone(), block.clone(), said.to_owned()))
     }
 
     /// One note.

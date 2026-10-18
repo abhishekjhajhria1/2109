@@ -49,6 +49,7 @@ import '../shell/sheet.dart';
 import 'card.dart';
 import 'come_back.dart';
 import 'concept.dart';
+import 'found_date.dart';
 import 'notes.dart';
 
 /// How long a pause counts as having stopped typing.
@@ -318,6 +319,12 @@ class _NoteSheetState extends State<NoteSheet> {
     final NotePage? page = _page;
     final bool dirty =
         _body.text != _savedBody || _title.text.trim() != _savedTitle;
+    // Asked on every build rather than kept: the dates follow what was last
+    // saved, and a date hidden from its own sheet above this one must go.
+    final Brain? brain = _host?.brain;
+    final FoundDates found = brain == null || page == null
+        ? FoundDates.none
+        : FoundDates.parse(brain.foundDates(note: widget.noteId));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -340,6 +347,30 @@ class _NoteSheetState extends State<NoteSheet> {
           _standing(page: page, dirty: dirty),
           style: Typo.caption.copyWith(color: p.inkFaint),
         ),
+        // **The dates in it** (ADR-0111): read out of what was saved, each one
+        // tap from the calendar or a reminder. This is also what a screenshot
+        // or a message offers the moment it is kept, because keeping one
+        // opens this.
+        if (found.dates.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 18),
+          Heading(
+            found.total == 1
+                ? 'A date in this note'
+                : 'Dates in this note · ${found.total}',
+          ),
+          Ledger(
+            children: <Widget>[
+              for (final FoundDate date in found.dates)
+                FoundDateRow(
+                  date: date,
+                  inNote: true,
+                  after: () {
+                    if (mounted) setState(() {});
+                  },
+                ),
+            ],
+          ),
+        ],
         // **The note's boxes, to tick** (ADR-0110). The core found them and
         // says which line each one is; a tap rewrites that line and nothing
         // else, so a card made from it survives.

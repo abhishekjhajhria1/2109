@@ -1656,6 +1656,100 @@ pub unsafe extern "C" fn brain_note_check_ops(
     })
 }
 
+/// Dates still ahead in the reader's notes, soonest first (ADR-0111). See
+/// `brain_wire::found_dates::found_dates`. `note_id` null or empty is every note on
+/// the shelf; a note's id is that note alone. `limit` zero is all of them.
+///
+/// # Safety
+/// `handle` must be live; `note_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_found_dates(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    note_id: *const c_char,
+    limit: u32,
+) -> *mut c_char {
+    let note_id = borrow(note_id).map(str::to_owned).unwrap_or_default();
+    answering(handle, "found_dates", move |brain| {
+        brain_wire::found_dates::found_dates(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &note_id,
+            limit,
+        )
+    })
+}
+
+/// Builds a `DateHidden` op: a found date the reader said not to offer, or
+/// took that back (ADR-0111).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_date_hidden_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    block_id: *const c_char,
+    said: *const c_char,
+    hidden: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    let said = borrow(said).map(str::to_owned);
+    answering(handle, "date_hidden_op", move |_| {
+        brain_wire::found_dates::date_hidden_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+            &said.ok_or("said was null or not valid UTF-8")?,
+            hidden,
+        )
+    })
+}
+
+/// Builds the `TaskSet` that reminds the reader of a found date, at
+/// `remind_ms` (ADR-0111). See `brain_wire::found_dates::date_task_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_date_task_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    task_id: *const c_char,
+    note_id: *const c_char,
+    block_id: *const c_char,
+    said: *const c_char,
+    remind_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task_id = borrow(task_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    let said = borrow(said).map(str::to_owned);
+    answering(handle, "date_task_op", move |brain| {
+        brain_wire::found_dates::date_task_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &task_id.ok_or("task_id was null or not valid UTF-8")?,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+            &said.ok_or("said was null or not valid UTF-8")?,
+            remind_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
 /// Builds a `BlockUpserted` op - a block written or rewritten.
 ///
 /// `parent` may be null for a block at the top level.
@@ -3262,6 +3356,21 @@ mod tests {
                 true,
             )
             .is_null());
+            assert!(
+                brain_found_dates(std::ptr::null_mut(), 0.0, 0, std::ptr::null(), 0).is_null()
+            );
+            assert!(brain_date_task_op(
+                std::ptr::null_mut(),
+                c("op").as_ptr(),
+                0.0,
+                c("t").as_ptr(),
+                c("n").as_ptr(),
+                c("b").as_ptr(),
+                c("s").as_ptr(),
+                0.0,
+                0,
+            )
+            .is_null());
             assert!(brain_diagnose(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_due_cards(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_check_in(std::ptr::null_mut(), 0.0, 30, 0).is_null());
@@ -3721,6 +3830,74 @@ mod tests {
                     c("note-k").as_ptr(),
                     c("box-1").as_ptr(),
                     true,
+                )),
+            );
+
+            // ADR-0111. A date the phone finds in a note and the browser does
+            // not is two surfaces disagreeing about the reader's own words.
+            let dated = brain_wire::block_upserted_op(
+                "op-nd",
+                now,
+                "note-k",
+                "dated-1",
+                None,
+                9,
+                "Talk tomorrow 6 pm at Hall B",
+            )
+            .expect("d");
+            wasm.append(&dated).expect("appends");
+            take(brain_append(ffi, c(&dated).as_ptr())).expect("appends");
+            let coming = wasm.found_dates(now, 330, "", 0).expect("m");
+            assert!(coming.contains("\"place\":\"Hall B\""), "a date was found: {coming}");
+            same(
+                "the dates coming up, so both doors offer the same talk",
+                coming,
+                take(brain_found_dates(ffi, now, 330, std::ptr::null(), 0)),
+            );
+            same(
+                "a hidden date",
+                brain_wasm::date_hidden_op(
+                    "op-nh",
+                    now,
+                    "note-k",
+                    "dated-1",
+                    "tomorrow 6 pm",
+                    true,
+                )
+                .expect("h"),
+                take(brain_date_hidden_op(
+                    ffi,
+                    c("op-nh").as_ptr(),
+                    now,
+                    c("note-k").as_ptr(),
+                    c("dated-1").as_ptr(),
+                    c("tomorrow 6 pm").as_ptr(),
+                    true,
+                )),
+            );
+            same(
+                "a reminder of a date",
+                wasm.date_task_op(
+                    "op-nt",
+                    now,
+                    "task-d",
+                    "note-k",
+                    "dated-1",
+                    "tomorrow 6 pm",
+                    now + 3_600_000.0,
+                    330,
+                )
+                .expect("t"),
+                take(brain_date_task_op(
+                    ffi,
+                    c("op-nt").as_ptr(),
+                    now,
+                    c("task-d").as_ptr(),
+                    c("note-k").as_ptr(),
+                    c("dated-1").as_ptr(),
+                    c("tomorrow 6 pm").as_ptr(),
+                    now + 3_600_000.0,
+                    330,
                 )),
             );
 

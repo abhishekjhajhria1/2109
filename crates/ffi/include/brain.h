@@ -221,6 +221,27 @@ char *brain_note_archived_op(BrainHandle *handle, const char *op_id, double at_m
 char *brain_note_check_ops(BrainHandle *handle, const char *op_id_prefix, double at_ms,
                            const char *note_id, const char *block_id, bool done);
 
+/* Dates still ahead in the reader's notes, soonest first, each with what a
+ * calendar entry and a reminder need (ADR-0111). `note_id` NULL or empty is
+ * every note on the shelf; a note's id is that note alone, archived or not.
+ * `limit` is how many, zero for all. */
+char *brain_found_dates(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                     const char *note_id, uint32_t limit);
+
+/* A found date the reader said not to offer, or took that back. Known by the
+ * note, the block and the words that said it. */
+char *brain_date_hidden_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *note_id, const char *block_id,
+                              const char *said, bool hidden);
+
+/* The task that reminds the reader of a found date at `remind_ms`: the core
+ * finds the date again in the note's words, titles the task with it, makes it
+ * due when the date begins, and carries the note and the line as its source. */
+char *brain_date_task_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *task_id, const char *note_id,
+                            const char *block_id, const char *said, double remind_ms,
+                            int16_t utc_offset_minutes);
+
 /* A block written or rewritten. Upsert, so a surface never has to know whether
  * the block exists yet. `parent` may be NULL for a top-level block. The block
  * id is minted at the edge and is stable across edits to its neighbours (I-7),

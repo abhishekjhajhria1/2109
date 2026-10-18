@@ -34,6 +34,13 @@
 /// while writing and never before it - and the archive one row below. Keep's
 /// colours became those labels, because a colour here says how well somebody
 /// knows something.
+///
+/// ## What is coming, read out of what was kept (ADR-0111)
+///
+/// Above the labels, *Coming up*: the dates the core found in the reader's
+/// notes - a poster kept as a screenshot, a message, a line typed in class -
+/// soonest first, each one tap from the calendar or a reminder. Absent until
+/// there is one.
 library;
 
 import 'package:flutter/widgets.dart';
@@ -48,6 +55,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
 import 'concept.dart';
+import 'found_date.dart';
 import 'note.dart';
 import 'shelf_note.dart';
 import 'speak.dart';
@@ -87,7 +95,7 @@ void writeNote(BuildContext context, {String? titled}) {
 /// whenever the reader picks a label or a shelf, so the grid and Today's band
 /// can never disagree about which note leads.
 class NotesSheet extends StatefulWidget {
-  const NotesSheet({super.key, required this.view, this.shelf});
+  const NotesSheet({super.key, required this.view, this.shelf, this.dates});
 
   /// Everything the core currently says. Passed in rather than read from the
   /// scope, like every other sheet, so the camera can photograph this standing
@@ -97,6 +105,9 @@ class NotesSheet extends StatefulWidget {
   /// The shelf, for a test or the camera with no live core: given which shelf
   /// and which label, the core's answer. Null in the app, which asks the core.
   final NoteShelf Function(bool archived, String label)? shelf;
+
+  /// The dates coming up, likewise: null in the app, which asks the core.
+  final FoundDates Function()? dates;
 
   @override
   State<NotesSheet> createState() => _NotesSheetState();
@@ -108,6 +119,20 @@ class _NotesSheetState extends State<NotesSheet> {
 
   /// The label in force, or empty for every note.
   String _label = '';
+
+  /// Whether every date coming up is shown, rather than the first few.
+  bool _allDates = false;
+
+  /// How many dates are shown before *more*.
+  static const int _fewDates = 3;
+
+  FoundDates _dates() {
+    final FoundDates Function()? given = widget.dates;
+    if (given != null) return given();
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return FoundDates.none;
+    return FoundDates.parse(brain.foundDates());
+  }
 
   NoteShelf _ask() {
     final NoteShelf Function(bool, String)? given = widget.shelf;
@@ -131,6 +156,10 @@ class _NotesSheetState extends State<NotesSheet> {
     final Palette p = Skin.of(context);
     final CoreView view = widget.view;
     final NoteShelf shelf = _ask();
+    final FoundDates coming = _archived ? FoundDates.none : _dates();
+    final List<FoundDate> shownDates = _allDates
+        ? coming.dates
+        : coming.dates.take(_fewDates).toList();
     final List<ShelfNote> pinned = <ShelfNote>[
       for (final ShelfNote note in shelf.notes)
         if (note.pinned && !_archived) note,
@@ -177,6 +206,29 @@ class _NotesSheetState extends State<NotesSheet> {
               ),
             ],
           ),
+        if (coming.dates.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 22),
+          Heading('Coming up · ${coming.total}'),
+          Ledger(
+            children: <Widget>[
+              for (final FoundDate date in shownDates)
+                FoundDateRow(
+                  date: date,
+                  // The toast's Undo can come after this sheet has closed.
+                  after: () {
+                    if (mounted) setState(() {});
+                  },
+                ),
+              if (coming.dates.length > shownDates.length)
+                AppRow(
+                  flat: true,
+                  title: '${coming.dates.length - shownDates.length} more',
+                  subtitle: 'Every date in what you kept',
+                  onTap: () => setState(() => _allDates = true),
+                ),
+            ],
+          ),
+        ],
         if (shelf.labels.isNotEmpty) ...<Widget>[
           const SizedBox(height: 20),
           Wrap(

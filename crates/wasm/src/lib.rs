@@ -399,6 +399,53 @@ impl Brain {
         brain_wire::note_check_ops(&self.session, op_id_prefix, at_ms, note_id, block_id, done)
     }
 
+    /// Dates still ahead in the reader's notes (ADR-0111). See
+    /// `brain_wire::found_dates::found_dates`.
+    #[wasm_bindgen(js_name = foundDates)]
+    pub fn found_dates(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        note_id: &str,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::found_dates::found_dates(
+            &self.session,
+            now_ms,
+            utc_offset_minutes,
+            note_id,
+            limit,
+        )
+    }
+
+    /// The task that reminds the reader of a found date (ADR-0111). See
+    /// `brain_wire::found_dates::date_task_op`.
+    #[wasm_bindgen(js_name = dateTaskOp)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn date_task_op(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        task_id: &str,
+        note_id: &str,
+        block_id: &str,
+        said: &str,
+        remind_ms: f64,
+        utc_offset_minutes: i16,
+    ) -> Result<String, String> {
+        brain_wire::found_dates::date_task_op(
+            &self.session,
+            op_id,
+            at_ms,
+            task_id,
+            note_id,
+            block_id,
+            said,
+            remind_ms,
+            utc_offset_minutes,
+        )
+    }
+
     /// A call that explains a concept. See `brain_wire::ai::explain`. The key
     /// is attached by the caller and never crosses this boundary.
     #[wasm_bindgen(js_name = aiExplain)]
@@ -1222,6 +1269,19 @@ pub fn note_archived_op(
     archived: bool,
 ) -> Result<String, String> {
     brain_wire::note_archived_op(op_id, at_ms, note_id, archived)
+}
+
+/// Builds the op of the same name. See `brain_wire::found_dates::date_hidden_op`.
+#[wasm_bindgen(js_name = dateHiddenOp)]
+pub fn date_hidden_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    block_id: &str,
+    said: &str,
+    hidden: bool,
+) -> Result<String, String> {
+    brain_wire::found_dates::date_hidden_op(op_id, at_ms, note_id, block_id, said, hidden)
 }
 
 /// Builds the op of the same name. See `brain_wire::today_composed_op`.

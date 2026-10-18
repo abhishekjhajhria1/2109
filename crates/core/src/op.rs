@@ -244,6 +244,25 @@ pub enum OpKind {
         /// Put away, or brought back.
         archived: bool,
     },
+    /// The reader said a date found in a note is not one to offer, or took
+    /// that back (ADR-0111).
+    ///
+    /// **The only thing about a found date that is stored.** The date itself
+    /// is read from the note's words every time (`dates::find`) and is
+    /// never an op: it would be wrong the moment the note was edited. What
+    /// cannot be read from the words is the reader saying *not this one*.
+    /// Known by the note, the block and the words that said it, so editing
+    /// `6 pm` to `7 pm` offers it again - a different appointment.
+    DateHidden {
+        /// The note it was found in.
+        note: NoteId,
+        /// The block it was found in.
+        block: BlockId,
+        /// The words that said it, exactly as found.
+        said: String,
+        /// Hidden, or offered again.
+        hidden: bool,
+    },
 
     // ---- Knowledge: the graph ----
     /// A concept was engaged with.
@@ -750,7 +769,9 @@ impl OpKind {
             | OpKind::BlockUpserted { .. }
             | OpKind::BlockRemoved { .. }
             | OpKind::NotePinned { .. }
-            | OpKind::NoteArchived { .. } => Category::Authoring,
+            | OpKind::NoteArchived { .. }
+            // What the reader says their own words mean (ADR-0111).
+            | OpKind::DateHidden { .. } => Category::Authoring,
 
             OpKind::ConceptTouched { .. }
             | OpKind::EdgeAsserted { .. }
@@ -845,6 +866,7 @@ impl OpKind {
             | OpKind::BlockRemoved { .. }
             | OpKind::NotePinned { .. }
             | OpKind::NoteArchived { .. }
+            | OpKind::DateHidden { .. }
             | OpKind::ConceptTouched { .. }
             | OpKind::EdgeAsserted { .. }
             | OpKind::EdgeRetracted { .. }
