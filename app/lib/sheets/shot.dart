@@ -43,18 +43,33 @@ void showShot(BuildContext context, String uri) {
   showSheet(context, (BuildContext _) => ShotSheet(uri: uri));
 }
 
+/// Opens the sheet for a screen a long press read (ADR-0114). The lines are
+/// already lines, so nothing is recognised: the core reads them as it reads
+/// OCR's.
+void showScreen(BuildContext context, String scan) {
+  showSheet(context, (BuildContext _) => ShotSheet(scan: scan));
+}
+
 /// The sheet.
 class ShotSheet extends StatefulWidget {
-  const ShotSheet({super.key, required this.uri});
+  const ShotSheet({super.key, this.uri, this.scan})
+    : assert(uri != null || scan != null, 'an image or its lines');
 
-  /// The `content://` uri Android handed over.
-  final String uri;
+  /// The `content://` uri Android handed over, for a shared or kept image.
+  final String? uri;
+
+  /// The screen's lines and boxes, when the assistant read them (ADR-0114).
+  final String? scan;
 
   @override
   State<ShotSheet> createState() => _ShotSheetState();
 }
 
 class _ShotSheetState extends State<ShotSheet> {
+  /// What arrived, in the reader's words: a screen the assistant read, or an
+  /// image.
+  String get _what => widget.scan == null ? 'image' : 'screen';
+
   ShotReading? _read;
   String? _failed;
   bool _working = true;
@@ -72,11 +87,13 @@ class _ShotSheetState extends State<ShotSheet> {
   /// lines exist.
   Future<void> _look() async {
     try {
-      final String? scan = await edge.readShot(widget.uri);
+      final String? uri = widget.uri;
+      final String? scan =
+          widget.scan ?? (uri == null ? null : await edge.readShot(uri));
       if (!mounted) return;
       if (scan == null) {
         setState(() {
-          _failed = 'The text could not be read from that image.';
+          _failed = 'The text could not be read from that $_what.';
           _working = false;
         });
         return;
@@ -117,7 +134,7 @@ class _ShotSheetState extends State<ShotSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _failed ?? 'There was no readable text in that image.',
+              _failed ?? 'There was no readable text on that $_what.',
               style: Typo.body.copyWith(color: p.ink),
             ),
             const SizedBox(height: 8),
@@ -125,7 +142,8 @@ class _ShotSheetState extends State<ShotSheet> {
               // Absence said plainly. A screenshot of a photograph is a
               // perfectly ordinary thing to share and not a failure - and this
               // app keeps words, not images, so there is nothing to offer.
-              'This app keeps what an image says, and this one says nothing it '
+              'This app keeps what ${widget.scan == null ? 'an image' : 'a screen'} '
+              'says, and this one says nothing it '
               'could read.',
               style: Typo.caption.copyWith(color: p.inkFaint),
             ),
@@ -221,7 +239,9 @@ class _ShotSheetState extends State<ShotSheet> {
               flat: true,
               chevron: false,
               title: 'Keep it as a note',
-              subtitle: 'The text, in your notes · the image is not kept',
+              subtitle: widget.scan == null
+                  ? 'The text, in your notes · the image is not kept'
+                  : 'The text, in your notes · nothing else is kept',
               onTap: () => _keep(r),
             ),
             AppRow(

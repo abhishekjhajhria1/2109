@@ -248,6 +248,41 @@
             android:launchMode="singleInstance"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|smallestScreenSize" />
 
+        <!-- Nogging as the phone's assistant (ADR-0114), once the reader
+             chooses it in Android's Digital assistant app setting: a long
+             press of the power button reads the screen they are on, once, for
+             the screenshot's own review. Only the system may bind these. -->
+        <service
+            android:name=".Assisting"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/assistant" />
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".AssistingSessions"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <!-- The recognizer an assistant must name. It passes every request to
+             the phone's own recognizer and hears nothing itself, so voice input
+             elsewhere keeps working (ADR-0114 §5). Exported with no permission
+             of its own, as every recognizer is: any app reaches it through
+             `SpeechRecognizer`, and Android refuses a caller without the
+             microphone permission before it gets here. -->
+        <service
+            android:name=".Hearing"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+        </service>
+
         <!-- The one frame. Not exported, and of the one type that may project
              the display. -->
         <service

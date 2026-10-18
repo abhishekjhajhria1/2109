@@ -2554,3 +2554,38 @@ drag that actually moved it (`_pulling`).
 - both read as velocity 0, so a test of "a short hard flick dismisses" passed
 or failed for reasons unrelated to the flick. `feel_test.dart`'s `_stroke`
 stamps each move.
+
+### Nogging names a speech recognizer it never uses itself
+**Looks like:** `Hearing.kt` is dead weight - a `RecognitionService` that only
+forwards to some other recognizer, which Nogging's own dictation never calls
+(`Speech.kt` asks for the on-device recognizer directly).
+**Actually:** Android will not list an assistant whose
+`voice-interaction-service` names no `recognitionService`, and when the
+reader makes Nogging the assistant Android may make that the phone's default
+recognizer. A stub that refused would break voice input in every app that asks
+the default.
+**If you change it:** removing it takes Nogging out of the Digital assistant
+list with no error anywhere; making it refuse breaks other apps' voice input
+for every reader who chose Nogging.
+**See:** ADR-0114 §5.
+
+### The assistant opens the app with `startActivity`, not `startAssistantActivity`
+**Looks like:** `Assist.open` ignores the API a `VoiceInteractionSession` has
+for exactly this.
+**Actually:** `startAssistantActivity` always makes a new task, and a second
+`MainActivity` is a second Flutter engine and a second core appending to the
+same `ops.jsonl`. A bound `VoiceInteractionService` is one of the services
+Android lets start an activity from the background, so the plain call reaches
+the existing task, as the tiles do.
+**If you change it:** two cores, one log.
+**See:** ADR-0114; `Assisting.kt`.
+
+### A screen the assistant read is never put in an intent
+**Looks like:** `Assist.handed` is a static string where an intent extra would
+do.
+**Actually:** `MainActivity` is exported, so any app can send it
+`ASSIST_SCREEN`. The lines are left in memory by the session, in the same
+process, and taken once; an intent from anywhere else finds nothing to read.
+It also keeps a long page clear of Binder's size limit.
+**If you change it:** another app can open the review sheet on words it chose.
+**See:** ADR-0114 §4.

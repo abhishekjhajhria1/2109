@@ -25,9 +25,11 @@ each of them off, and delete what they sent.
 - **What you record.** The microphone is used only while you record, and the
   audio is turned into words on your phone and then deleted.
 - **What you share or keep from the screen.** A screenshot you share to
-  Nogging, or a screen you keep with the *Keep the screen* tile after Android
-  asks you, is read on your phone. The image is deleted once it has been read.
-  Nothing is saved until you tap *Keep*.
+  Nogging, a screen you keep with the *Keep the screen* tile after Android
+  asks you, or - if you made Nogging your phone's assistant - the screen you
+  are on when you hold the power button, is read on your phone. An image is
+  deleted once it has been read; password fields are never read. Nothing is
+  saved until you tap *Keep*.
 - **The clipboard.** Read only while Nogging is open, only if you allowed it,
   and nothing is saved unless you tap *Keep*.
 - **Sleep** from Health Connect, and **today's screen time**, if you allowed

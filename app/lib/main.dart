@@ -345,7 +345,7 @@ class _SharedState extends State<_Shared> {
   @override
   void initState() {
     super.initState();
-    edge.onSharedShot(_open, onText: _openText);
+    edge.onSharedShot(_open, onText: _openText, onScan: _openScan);
   }
 
   @override
@@ -361,6 +361,17 @@ class _SharedState extends State<_Shared> {
     if (uri != null && mounted) _open(uri);
     final edge.SharedText? text = await edge.pendingText();
     if (text != null && mounted) _openText(text);
+    final String? scan = await edge.pendingScan();
+    if (scan != null && mounted) _openScan(scan);
+  }
+
+  /// A screen a long press read (ADR-0114): already lines, so the same review
+  /// as a screenshot without the reading.
+  void _openScan(String scan) {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showScreen(context, scan);
+    });
   }
 
   /// A link or words from another app (ADR-0102), after the frame for the

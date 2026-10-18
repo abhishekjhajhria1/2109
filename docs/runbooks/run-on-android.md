@@ -237,7 +237,12 @@ of it will get**:
    prompt appears. *Start* should open Nogging on the review of what was on
    screen, with no trace of the prompt in what was read; *Keep* writes the
    note, which opens on its dates.
-3. **Nothing left behind.** After the review:
+3. **The assistant (ADR-0114).** You → *Make Nogging your assistant* opens
+   Android's setting; choose Nogging. Open any app, hold the power button:
+   Nogging should open on the review of that screen's words, in reading order.
+   Then open another app's voice input (a search box's microphone) and check
+   it still hears you - `Hearing` passes speech through.
+4. **Nothing left behind.** After the review:
 
    ```bash
    adb shell run-as com.constellation.constellation ls cache/kept

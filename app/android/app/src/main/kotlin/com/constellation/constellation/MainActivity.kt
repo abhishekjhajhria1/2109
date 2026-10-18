@@ -1,6 +1,7 @@
 package com.constellation.constellation
 
 import android.app.StatusBarManager
+import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -8,6 +9,7 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -75,6 +77,12 @@ class MainActivity : FlutterActivity() {
         const val KEPT_PATH = "path"
 
         /**
+         * A long press read the screen (ADR-0114): the lines are waiting in
+         * [Assist.take], in memory, never in the intent.
+         */
+        const val ASSIST_SCREEN = "com.constellation.constellation.ASSIST_SCREEN"
+
+        /**
          * The one share target (ADR-0083), and the category that joins the
          * dynamic shortcut to the `<share-target>` in `res/xml/shortcuts.xml`.
          * The two strings must match character for character, or the system
@@ -137,6 +145,9 @@ class MainActivity : FlutterActivity() {
     /** The image the app was opened with, if it was opened by a share. */
     private var shared: Uri? = null
 
+    /** The screen's lines, if a long press opened the app (ADR-0114). */
+    private var scanned: String? = null
+
     /**
      * The words or link the app was opened with (ADR-0102), with the subject
      * the sending app gave - a browser sends the page title there.
@@ -152,6 +163,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         shared = imageFrom(intent)
+        scanned = scanFrom(intent)
         sharedText = textFrom(intent)
         opened = openingOf(intent)
         publishKeep()
@@ -212,10 +224,23 @@ class MainActivity : FlutterActivity() {
             channel?.invokeMethod("sharedText", text)
             return
         }
+        scanFrom(intent)?.let { lines ->
+            scanned = lines
+            channel?.invokeMethod("sharedScan", lines)
+            return
+        }
         val uri = imageFrom(intent) ?: return
         shared = uri
         channel?.invokeMethod("shared", uri.toString())
     }
+
+    /**
+     * The screen a long press read (ADR-0114), as the lines OCR would have
+     * produced. Taken from the session in this process, never from the
+     * intent: another app sending this action gets nothing read.
+     */
+    private fun scanFrom(intent: Intent?): String? =
+        if (intent?.action == ASSIST_SCREEN) Assist.take() else null
 
     /**
      * A link or words shared from another app (ADR-0102). The share is the
@@ -284,6 +309,33 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    /** Whether the reader made Nogging the phone's assistant. */
+    private fun assistantHeld(): Boolean = try {
+        val roles = getSystemService(RoleManager::class.java)
+        roles != null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
+            roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+    } catch (_: Throwable) {
+        false
+    }
+
+    /**
+     * Android's *Digital assistant app* setting. The assistant role cannot be
+     * asked for in a dialog the way a tile can, so this opens the page where
+     * the reader chooses it, and the app asks [assistantHeld] when it comes
+     * back to the front.
+     */
+    private fun chooseAssistant(): Boolean {
+        for (action in listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) {
+            try {
+                startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: Exception) {
+                // The next door.
+            }
+        }
+        return false
+    }
+
     private fun imageFrom(intent: Intent?): Uri? {
         if (intent == null) return null
         // A frame from the tile. **Only one this app wrote**: the activity is
@@ -331,6 +383,12 @@ class MainActivity : FlutterActivity() {
                 "pendingText" -> {
                     result.success(sharedText)
                     sharedText = null
+                }
+
+                // The screen a long press read (ADR-0114), already lines.
+                "pendingScan" -> {
+                    result.success(scanned)
+                    scanned = null
                 }
 
                 "read" -> {
@@ -396,6 +454,13 @@ class MainActivity : FlutterActivity() {
                 }
 
                 "tileOfferable" -> result.success(tileOfferable())
+
+                // ADR-0114: whether Nogging is the phone's assistant, and
+                // Android's own setting for choosing one. The role is the
+                // reader's to give; the app can only open the door.
+                "assistantHeld" -> result.success(assistantHeld())
+
+                "chooseAssistant" -> result.success(chooseAssistant())
 
                 "offerTile" -> offerTile(result, call.arguments as? String)
 

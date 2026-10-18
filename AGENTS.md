@@ -153,6 +153,10 @@ actually finished.
    for, not caught - the tile and *Start* are two explicit taps, as a share
    is - so it takes the share's path: read to show the review, written only on
    *Keep*, the image deleted once read. It is not a way back to watching.
+   **Since ADR-0114 the same holds for a long press of the power button**,
+   once the reader has made Nogging the phone's assistant: the press is the
+   asking, the screen's text goes to the same review, and nothing is read
+   without a press.
 5. **A schema change requires an ADR.** No exceptions. See below.
 
 ## When you make a decision

@@ -65,6 +65,20 @@ Future<SharedText?> pendingText() async {
   }
 }
 
+/// The screen a long press read, if Nogging is the phone's assistant and a
+/// press opened the app (ADR-0114): already lines and boxes, the shape
+/// [readShot] returns, so it takes the same road to the core. **Asking clears
+/// it.**
+Future<String?> pendingScan() async {
+  try {
+    return await _channel.invokeMethod<String>('pendingScan');
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
 /// Reads the map `MainActivity` sends. Checked, never cast.
 SharedText? _textOf(Object? raw) {
   if (raw is! Map) return null;
@@ -75,10 +89,12 @@ SharedText? _textOf(Object? raw) {
 }
 
 /// Called when a share arrives while the app is already open: a screenshot to
-/// [handler], words or a link to [onText].
+/// [handler], words or a link to [onText], a screen a long press read to
+/// [onScan].
 void onSharedShot(
   void Function(String uri) handler, {
   void Function(SharedText shared)? onText,
+  void Function(String scan)? onScan,
 }) {
   _channel.setMethodCallHandler((MethodCall call) async {
     if (call.method == 'shared' && call.arguments is String) {
@@ -86,6 +102,8 @@ void onSharedShot(
     } else if (call.method == 'sharedText') {
       final SharedText? shared = _textOf(call.arguments);
       if (shared != null) onText?.call(shared);
+    } else if (call.method == 'sharedScan' && call.arguments is String) {
+      onScan?.call(call.arguments as String);
     }
     return null;
   });

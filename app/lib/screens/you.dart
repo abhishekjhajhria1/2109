@@ -556,6 +556,9 @@ class _Writing extends StatelessWidget {
         // and absent on a phone that cannot be asked, rather than offered and
         // then doing nothing.
         const _QuickTile(),
+        // **Nogging as the phone's assistant** (ADR-0114): the same way in,
+        // from a long press over any app, with the screen's own words.
+        const _PhoneAssistant(),
       ],
     );
   }
@@ -669,6 +672,84 @@ class _QuickTileState extends State<_QuickTile> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Nogging as the phone's assistant (ADR-0114), offered once and said plainly.
+///
+/// **What it replaces is said before the tap**: a long press of the power
+/// button opens whatever assistant the reader chose, usually Gemini, and only
+/// one app can answer it. The role is chosen in Android's own setting - the
+/// app opens the page, and asks again when it comes back to the front.
+///
+/// Absent where the platform cannot say, rather than a row that does nothing.
+class _PhoneAssistant extends StatefulWidget {
+  const _PhoneAssistant();
+
+  @override
+  State<_PhoneAssistant> createState() => _PhoneAssistantState();
+}
+
+class _PhoneAssistantState extends State<_PhoneAssistant>
+    with WidgetsBindingObserver {
+  /// Null until the platform has answered, and where it cannot.
+  bool? _held;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_look());
+  }
+
+  /// **The role is given in another app**, so the answer arrives as this one
+  /// coming back to the front.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _look() async {
+    final bool? held = await assistantHeld();
+    if (mounted) setState(() => _held = held);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool? held = _held;
+    if (held == null) return const SizedBox.shrink();
+    final Palette p = Skin.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: held
+          ? Text(
+              'Nogging is your assistant. Hold the power button over any app '
+              'and it reads what is on screen for you to keep. Change it back '
+              'in Settings, Default apps.',
+              style: Typo.caption.copyWith(color: p.inkFaint),
+            )
+          : Ledger(
+              children: <Widget>[
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'Make Nogging your assistant',
+                  subtitle:
+                      'Hold the power button over any app · it reads what is '
+                      'on screen, instead of Gemini',
+                  subtitleLines: 2,
+                  onTap: () => unawaited(chooseAssistant()),
+                ),
+              ],
+            ),
     );
   }
 }

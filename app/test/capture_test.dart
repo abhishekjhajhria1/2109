@@ -225,6 +225,48 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('the assistant is offered, said plainly, and asked again on '
+        'the way back', (WidgetTester tester) async {
+      bool held = false;
+      final List<String> asked = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(tiles, (MethodCall call) async {
+            asked.add(call.method);
+            return switch (call.method) {
+              'assistantHeld' => held,
+              'chooseAssistant' => true,
+              _ => null,
+            };
+          });
+
+      await _pump(tester, You(view: _view(due: 0)));
+      // ADR-0114: what it replaces is said before the tap.
+      expect(find.text('Make Nogging your assistant'), findsOneWidget);
+      expect(find.textContaining('instead of Gemini'), findsOneWidget);
+
+      await tester.tap(find.text('Make Nogging your assistant'));
+      await tester.pumpAndSettle();
+      expect(asked, contains('chooseAssistant'));
+
+      // The role is given in Android's settings; the answer arrives as the
+      // app coming back to the front.
+      held = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Make Nogging your assistant'), findsNothing);
+      expect(find.textContaining('Nogging is your assistant.'), findsOneWidget);
+    });
+
+    testWidgets('and absent where the platform cannot say', (
+      WidgetTester tester,
+    ) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(tiles, (MethodCall call) async => null);
+      await _pump(tester, You(view: _view(due: 0)));
+      expect(find.text('Make Nogging your assistant'), findsNothing);
+      expect(find.textContaining('your assistant'), findsNothing);
+    });
   });
 
   group('the health store', () {

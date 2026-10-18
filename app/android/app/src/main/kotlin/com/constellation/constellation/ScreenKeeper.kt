@@ -83,6 +83,21 @@ class ScreenKeeper : Service() {
             false
         }
 
+        /**
+         * Writes [frame] as a PNG in [folder], deleting any frame left by a
+         * process that died between writing one and reading it. Shared with
+         * [Assist], whose screenshot takes the same path when a screen gives
+         * no text (ADR-0114).
+         */
+        fun write(context: Context, frame: Bitmap): File {
+            val folder = folder(context)
+            folder.mkdirs()
+            folder.listFiles()?.forEach { it.delete() }
+            val file = File(folder, "screen-${System.currentTimeMillis()}.png")
+            file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            return file
+        }
+
         /** Starts it with Android's answer. False when Android refused. */
         fun begin(context: Context, resultCode: Int, data: Intent): Boolean = try {
             context.startForegroundService(
@@ -221,13 +236,7 @@ class ScreenKeeper : Service() {
         packed.rewind()
         val frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         frame.copyPixelsFromBuffer(packed)
-
-        val folder = folder(this)
-        folder.mkdirs()
-        // Left by a process that died between writing one and reading it.
-        folder.listFiles()?.forEach { it.delete() }
-        val file = File(folder, "screen-${System.currentTimeMillis()}.png")
-        file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val file = write(this, frame)
         frame.recycle()
         return file
     }

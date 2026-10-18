@@ -113,6 +113,30 @@ Future<bool> canOfferTile() async {
   }
 }
 
+/// Whether the reader made Nogging the phone's assistant (ADR-0114), or null
+/// where the platform cannot say - iOS, a test, an older build.
+Future<bool?> assistantHeld() async {
+  try {
+    return await _channel.invokeMethod<bool>('assistantHeld');
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+/// Opens Android's own *Digital assistant app* setting. The role is the
+/// reader's to give there; the app cannot take it or ask for it in a dialog.
+Future<bool> chooseAssistant() async {
+  try {
+    return await _channel.invokeMethod<bool>('chooseAssistant') ?? false;
+  } on MissingPluginException {
+    return false;
+  } on PlatformException {
+    return false;
+  }
+}
+
 /// The two Quick Settings tiles.
 enum TileKind {
   /// The three ways in, offered (ADR-0076).
