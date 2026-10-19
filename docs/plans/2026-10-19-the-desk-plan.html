@@ -1,0 +1,313 @@
+<title>The Desk Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, ~70ch, sections separated by ground and hairlines; glass shown only where the plan puts it (the mock bar). */
+:root{
+  --ground:#F3F3F1; --surface:#FFFFFF; --sunk:#E9E9E6; --ink:#17191D; --soft:#4A4E57; --faint:#767B85;
+  --rule:#D8D9D5; --accent:#2F5D8C; --accent-soft:#E3ECF5; --ok:#2F6B45; --warn:#8A5A12; --bad:#9B2C2C;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --glass:rgba(255,255,255,.72); --glass-edge:rgba(23,25,29,.10);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ground:#121316; --surface:#1B1D21; --sunk:#16181B; --ink:#ECEDEF; --soft:#B4B8C0; --faint:#8C919B;
+  --rule:#2C2F35; --accent:#8CB4DE; --accent-soft:#1E2A38; --ok:#7CC496; --warn:#E0B062; --bad:#EF8B8B;
+  --glass:rgba(27,29,33,.70); --glass-edge:rgba(255,255,255,.10); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --ground:#121316; --surface:#1B1D21; --sunk:#16181B; --ink:#ECEDEF; --soft:#B4B8C0; --faint:#8C919B;
+  --rule:#2C2F35; --accent:#8CB4DE; --accent-soft:#1E2A38; --ok:#7CC496; --warn:#E0B062; --bad:#EF8B8B;
+  --glass:rgba(27,29,33,.70); --glass-edge:rgba(255,255,255,.10); color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:16px/1.6 var(--body);margin:0}
+.wrap{max-width:46rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:2.3rem;letter-spacing:-.01em}
+h2{font-size:1.55rem;margin-top:56px;padding-top:24px;border-top:1px solid var(--rule)}
+h3{font-size:1.15rem;margin-top:28px}
+p{margin:12px 0}
+.eyebrow{font:500 .74rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:0 0 12px}
+.lede{font-size:1.1rem;color:var(--soft)}
+.lede-s{color:var(--soft);margin-top:4px}
+ul,ol{padding-left:1.2rem;margin:10px 0}
+li{margin:6px 0}
+code{font:500 .86em var(--mono);background:var(--sunk);padding:1px 5px;border-radius:5px}
+.decide{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;margin-top:28px}
+.decide h3{margin-top:0}
+.decide ol{margin-bottom:0}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:20px 0}
+.ideas{display:grid;gap:14px;margin-top:18px}
+.idea{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:16px 18px}
+.idea.win{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.idea-top{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;justify-content:space-between}
+.idea h3{margin:0;font-size:1.1rem}
+.tag{font:600 .72rem/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.bar{font:500 .9rem var(--mono);color:var(--soft);margin:8px 0 4px;overflow-x:auto;white-space:nowrap}
+.score{display:grid;grid-template-columns:7.5rem 1fr 2.5rem;gap:8px;align-items:center;font-size:.85rem;color:var(--soft);margin-top:4px}
+.meter{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.mock{margin:22px 0;border-radius:18px;overflow:hidden;border:1px solid var(--rule);background:
+  linear-gradient(180deg,var(--surface),var(--ground))}
+.mock-body{padding:18px 18px 8px}
+.mock-body .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:.95rem}
+.mock-body .row span:last-child{color:var(--faint);white-space:nowrap}
+.mock-label{font:600 .7rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:16px 0 4px}
+.mock-title{font:600 1.5rem var(--display)}
+.mock-foot{display:flex;gap:10px;align-items:center;padding:10px 18px 14px}
+.well{flex:1;background:var(--sunk);border-radius:12px;padding:10px 12px;color:var(--faint);font-size:.9rem;min-width:0}
+.key{width:42px;height:42px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.navglass{margin:0 12px 14px;display:flex;justify-content:space-around;gap:4px;padding:6px;border-radius:24px;background:var(--glass);
+  border:1px solid var(--glass-edge);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.12);font-size:.8rem}
+.navglass span{flex:1;text-align:center;padding:7px 2px;border-radius:19px;color:var(--soft);min-width:0;overflow:hidden;text-overflow:ellipsis}
+.navglass .on{background:var(--sunk);color:var(--ink);font-weight:600}
+.layers{display:grid;gap:10px;margin:16px 0}
+.layer{display:grid;grid-template-columns:7rem 1fr;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--rule)}
+.layer b{font-weight:600}
+.layer.glass{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.tablewrap{overflow-x:auto;margin:16px 0;border:1px solid var(--rule);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:34rem;font-size:.9rem}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--rule)}
+th{font:600 .72rem/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font:600 .72rem/1 var(--body);padding:4px 8px;border-radius:999px;white-space:nowrap}
+.p-ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.p-warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.p-bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.group h3{margin-top:36px}
+.ms-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.ms{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;margin:0}
+.ms-head{display:grid;grid-template-columns:3rem 1fr auto;gap:10px;align-items:baseline}
+.ms-id{font:500 .82rem var(--mono);color:var(--accent)}
+.ms-title{font-weight:600;min-width:0}
+.size{font:600 .72rem/1 var(--mono);padding:4px 7px;border-radius:6px;background:var(--sunk);color:var(--soft)}
+.size-L,.size-XL{color:var(--warn)}
+.ms-why{margin:6px 0 4px;color:var(--soft);font-size:.92rem}
+.ms-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin:4px 0 0;font-size:.8rem;color:var(--faint)}
+details{margin-top:8px;font-size:.88rem}
+summary{cursor:pointer;color:var(--accent);font-weight:500}
+summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.two{grid-template-columns:1fr}.layer{grid-template-columns:1fr}.score{grid-template-columns:6rem 1fr 2.2rem}}
+.small{font-size:.86rem;color:var(--faint)}
+</style>
+<div class="wrap">
+<p class="eyebrow">Nogging · plan for 18 Oct 2026 onwards</p>
+<h1>The Desk Plan</h1>
+<p class="lede">A home of its own for the second brain, a calmer look built on liquid glass, the phone features we can use openly, and everything still missing, in the order it should be built.</p>
+<p>Twelve agents read the code and the docs, checked Google's and Apple's current rules, and argued over three designs. This page is the result. Nothing here has been built yet. Each step below becomes its own commit, with its own decision record, after you agree to it.</p>
+
+<div class="decide">
+<h3>Decide these first</h3>
+<ol>
+<li><b>The second brain's tab.</b> Approve the Desk (below), and choose its name. The plan uses <i>Desk</i>. <i>Brain</i>, <i>Kept</i> and <i>Mind</i> are ruled out because each already means something else in the app.</li>
+<li><b>The app's Play ID.</b> It is still <code>com.constellation.constellation</code> and can never change after the first upload. Choose it, and say whether your Play account is personal or an organisation.</li>
+<li><b>A place to send AI reports.</b> Play requires a way to report AI text from inside the app, and the app already shows AI text. Without a report host, the AI features have to be hidden in the store build.</li>
+<li><b>The look.</b> Confirm that glass goes on the navigation layer only. Glass behind content is refused by two accepted decisions (ADR-0053 and ADR-0054) and the project's glass rules. The reasons are below.</li>
+<li><b>The blanks in the privacy policy:</b> your name or company, contact address, minimum age, and whether the party and connector servers are live for the first release.</li>
+</ol>
+</div>
+
+<div class="note"><b>About using Google's features "without triggering any alarms".</b> Everything here uses a public, documented integration that we declare to Google and Apple. Circle to Search and Google Lens have no public API for other apps, so Nogging receives what they find only when you share it or copy it. Undocumented ways of launching them, an accessibility service, a photo-library watcher, and switches that turn on hidden powers after review are all refused. They would get the app removed, and they would break the promise that nothing is kept without your tap.</div>
+
+<h2>Where the second brain lives</h2>
+<p>Today the second brain has no home. Your notes, saved pages, tasks and found dates are sheets reached through four different doors: Today's bands, the Atlas's <i>Saved</i> word, a section near the bottom of You, and the concept sheet. Some of those doors only appear in certain states. The library's fallback, which the docs say is on You, does not exist. Three designs were drawn up to fix this and scored out of 40.</p>
+
+<div class="ideas">
+<div class="idea win">
+<div class="idea-top"><h3>1. The Desk: a fifth tab</h3><span class="tag">Recommended</span></div>
+<p class="bar">Today · Path · Atlas · Desk · You</p>
+<p>A destination of its own that answers one question: <i>what have I kept?</i> It holds notes, saved pages and screenshots, what you said you would do, and the dates found in all of it. Every second-brain thing gets one stable address, two taps from any tab. Search sits at the bottom, in reach of your thumb.</p>
+<div class="score"><span>Usability</span><span class="meter"><i style="width:80%"></i></span><span class="num">8</span></div>
+<div class="score"><span>Taste</span><span class="meter"><i style="width:70%"></i></span><span class="num">7</span></div>
+<div class="score"><span>Fits the product</span><span class="meter"><i style="width:80%"></i></span><span class="num">8</span></div>
+<div class="score"><span>Cheapness</span><span class="meter"><i style="width:50%"></i></span><span class="num">5</span></div>
+<p class="small">Total 28. Risk: five words must fit the bar at 200% text size on a small phone. A fit test gates the tab before it ships.</p>
+</div>
+<div class="idea">
+<div class="idea-top"><h3>2. You becomes the second brain</h3></div>
+<p class="bar">Today · Path · Atlas · You</p>
+<p>The bar stays at four. You becomes notes, saved pages and tasks, and today's settings move behind a <i>Settings</i> row at the bottom. Nobody's muscle memory breaks. The cost is that every switch, including <i>what Today shows</i>, goes one tap deeper, and You stops being a portrait of the reader.</p>
+<div class="score"><span>Usability</span><span class="meter"><i style="width:60%"></i></span><span class="num">6</span></div>
+<div class="score"><span>Taste</span><span class="meter"><i style="width:50%"></i></span><span class="num">5</span></div>
+<div class="score"><span>Fits the product</span><span class="meter"><i style="width:50%"></i></span><span class="num">5</span></div>
+<div class="score"><span>Cheapness</span><span class="meter"><i style="width:60%"></i></span><span class="num">6</span></div>
+<p class="small">Total 22.</p>
+</div>
+<div class="idea">
+<div class="idea-top"><h3>3. Two halves, Study and Brain</h3></div>
+<p class="bar">Today · Path · Atlas | Brain   ⇄   Kept · To do · You | Study</p>
+<p>The bar flips between two sets of tabs, with the last slot as the switch. It has a strong story, but the same slot means different things in each half, back gestures cross halves and flip the bar mid-gesture, and it is the most work.</p>
+<div class="score"><span>Usability</span><span class="meter"><i style="width:40%"></i></span><span class="num">4</span></div>
+<div class="score"><span>Taste</span><span class="meter"><i style="width:50%"></i></span><span class="num">5</span></div>
+<div class="score"><span>Fits the product</span><span class="meter"><i style="width:40%"></i></span><span class="num">4</span></div>
+<div class="score"><span>Cheapness</span><span class="meter"><i style="width:20%"></i></span><span class="num">2</span></div>
+<p class="small">Total 15.</p>
+</div>
+</div>
+
+<h3>The Desk, as the judges merged it</h3>
+<div class="mock" aria-label="Sketch of the Desk screen">
+<div class="mock-body">
+<div class="mock-title">Desk</div>
+<div class="mock-label">Coming up</div>
+<div class="row"><span>GMAT info session, British Council</span><span>Fri · 6 pm</span></div>
+<div class="row"><span>Submit the form</span><span>Due Friday</span></div>
+<div class="row"><span>In your notes · 2 to add</span><span>Add</span></div>
+<div class="mock-label">Notes</div>
+<div class="row"><span>Pinned · Packing list</span><span>1 of 3 done</span></div>
+<div class="row"><span>Screening and base rates</span><span>Bayes</span></div>
+<div class="mock-label">Saved</div>
+<div class="row"><span>Bayes, plainly</span><span>1 min</span></div>
+</div>
+<div class="mock-foot"><div class="well">Search notes and what you kept</div><div class="key" aria-hidden="true"></div></div>
+<div class="navglass" aria-hidden="true"><span>Today</span><span>Path</span><span>Atlas</span><span class="on">Desk</span><span>You</span></div>
+</div>
+<ul>
+<li><b>Three sections, no more.</b> <i>Coming up</i> holds the soonest dates and tasks together, in an order the core decides, plus lines in your notes that say what to do. <i>Notes</i> has its labels, with pinned notes first. <i>Saved</i> shows what is waiting to be read, then Later and Archived.</li>
+<li><b>The foot:</b> the one search on the left, the capture key on the right, the same key in the same corner as on Today.</li>
+<li><b>What moves:</b> the Notes band leaves Today's default but can still be turned on. Today's <i>N to read</i> and <i>All notes</i> rows now open the Desk. You loses <i>What you write</i>. The Atlas loses its <i>Saved</i> word. The old notes and library sheets fold into the Desk, so there is no second way to the same place.</li>
+<li><b>Day one:</b> just the title, one line about what will gather here, and the ways in from outside the app. No zeros, and no "No notes yet".</li>
+<li><b>The learning link:</b> when a review card came from a note, Review says <i>From your note "Ratios"</i>, and that opens the note.</li>
+<li><b>No badge</b> on the tab, ever.</li>
+</ul>
+
+<h2>Minimal, with liquid glass</h2>
+<p>The app looks mixed because one role is drawn several ways: three glass implementations, three kinds of section label, five chip styles, four card surfaces, six press effects, seven ways of showing what is selected, and about 24 corners that are not the project's continuous curve. The fix is one pattern per role, and glass spent only where something moves underneath it.</p>
+<div class="layers">
+<div class="layer glass"><b>Glass</b><span>The tab bar, and the Atlas callout floating over the moving map, grouped with the bar so they read as one. Sheets join only if an experiment on a real phone shows the glass is visible; until then they stay solid. Glass is never tinted, and never stacked on glass.</span></div>
+<div class="layer"><b>Content</b><span>Opaque, always. One row style, one section label, one chip (its selected state marked with a check, not colour), one sunk well for fields and note cards, one filled object per screen (the ink capsule).</span></div>
+<div class="layer"><b>Ground</b><span>Flat in all three themes. Today's painted landscape stays: it is an accepted decision, and minimal does not mean deleting the hero.</span></div>
+</div>
+<div class="two">
+<div><h3>What you get</h3><ul>
+<li>A floating glass bar with a real blur, a soft lift, one hairline edge and a top highlight in light theme.</li>
+<li>Continuous corners everywhere, two stroke weights, one curve for all motion.</li>
+<li>Dark-theme glass tuned so the tab words pass 4.5:1 contrast, with a test that checks it.</li>
+<li>Reduce Transparency, battery saver and high contrast all switch glass to solid.</li>
+</ul></div>
+<div><h3>What is refused, and why</h3><ul>
+<li>Frosted cards and gradient blobs behind content. In this app colour means how well you know something, so mood colour would lie.</li>
+<li>Glass over a flat background. There is nothing behind it to show, so it reads as a grey box.</li>
+<li>Refraction shaders, morphing tab pills and glass that changes tint. They cost frames and show nothing the blur does not.</li>
+</ul></div>
+</div>
+<h2>Using the phone's own features, openly</h2>
+<p>These are the documented ways to make Nogging feel built into the phone. Each is declared to the store, and each starts from something you do.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Feature</th><th>What you get</th><th>Store status</th><th>Step</th></tr></thead>
+<tbody>
+<tr><td>Text-selection menu</td><td><i>Keep in Nogging</i> beside Copy and Share when you select text in any app. No permission needed.</td><td><span class="pill p-ok">Allowed</span></td><td>M17</td></tr>
+<tr><td>Circle to Search and Lens</td><td>Circle something, then share the crop or copy the text into Nogging. Neither has an API other apps may call, so this is the only open way in.</td><td><span class="pill p-ok">Allowed via share</span></td><td>M17</td></tr>
+<tr><td>Share sheet, many images at once</td><td>Share several screenshots in one go. Nogging already appears as a direct-share target.</td><td><span class="pill p-ok">Allowed</span></td><td>M17</td></tr>
+<tr><td>Reminders on time</td><td>"Remind me at 6" rings at 6, not somewhere between 6:00 and 6:10, after you allow exact alarms once.</td><td><span class="pill p-warn">User grants it</span></td><td>M18</td></tr>
+<tr><td>Notification actions</td><td><i>Done</i> and <i>Later</i> on a reminder, without opening the app.</td><td><span class="pill p-ok">Allowed</span></td><td>M20</td></tr>
+<tr><td>Home-screen widget</td><td>What to do next, tickable from the home screen.</td><td><span class="pill p-ok">Allowed</span></td><td>M21</td></tr>
+<tr><td>Photo picker and document scanner</td><td>Pick photos of pages or questions, or scan a page, with no photo-library or camera permission. It goes through the same review as a screenshot.</td><td><span class="pill p-ok">Allowed</span></td><td>M22</td></tr>
+<tr><td>PDFs and bookmark exports</td><td>NCERT chapters, coaching notes and past papers, plus imports from Pocket and Raindrop.</td><td><span class="pill p-ok">Allowed</span></td><td>M23</td></tr>
+<tr><td>Study mode (Do Not Disturb)</td><td>A quiet phone during a block you planned, through Android's own focus rule.</td><td><span class="pill p-warn">User grants it</span></td><td>M24</td></tr>
+<tr><td>Gemini asking Nogging (AppFunctions)</td><td>"What did I note about base rates?" answered by Gemini from your own notes. Needs Android 16, and Google's integration is still in early access.</td><td><span class="pill p-warn">When Google opens it</span></td><td>M29</td></tr>
+<tr><td>Notification catch</td><td>An exam date in a message becomes a note you can keep. You choose which apps, and Play's full-screen disclosure comes first.</td><td><span class="pill p-warn">With disclosure</span></td><td>M30</td></tr>
+<tr><td>iPhone: share extension, widgets, Shortcuts, Siri</td><td>The same capture paths through Apple's App Intents. Needs a Mac session to build.</td><td><span class="pill p-ok">Allowed</span></td><td>M28</td></tr>
+<tr><td>Accessibility service, photo watcher, hidden switches</td><td>Reading every screen, watching the photo library, or turning on powers after review.</td><td><span class="pill p-bad">Refused</span></td><td>None</td></tr>
+</tbody></table></div>
+
+<h2>The plan, in order</h2>
+<p>31 steps. Each is one commit and, where it makes a real choice, a decision record numbered from ADR-0117 on. They are ordered by what unblocks the most first. The first Play upload comes early because it starts the 14-day, 12-tester clock, which no amount of engineering can shorten. Sizes are relative: S, M, L.</p>
+<section class="group"><h3>Clean up and decide</h3><p class="lede-s">Fix what is wrong today, and write the decisions down before code moves.</p><ol class="ms-list"><li class="ms"><div class="ms-head"><span class="ms-id">M01</span><span class="ms-title">Truth pass: one object opens one way, and the docs stop promising doors that do not exist</span><span class="size size-S" title="Relative size">S</span></div>
+<p class="ms-why">Cheapest change with the widest reach. It removes the dead end the owner can hit today, where a saved page opened from a concept goes to the reminder picker. It also stops every later milestone from building on false docs (&#x27;library lives in…</p>
+<p class="ms-meta"><span>After: none</span><span>None</span></p><details><summary>Your decisions (1)</summary><ul><li>Whether &#x27;Something to do&#x27; becomes a fourth launcher shortcut. Recommendation: no, because three shortcuts that start recording or writing are the ADR-0076 set and a task line is one row away.</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M02</span><span class="ms-title">ADR-0117, the Desk: the second brain gets a place of its own (written for the owner&#x27;s signature)</span><span class="size size-S" title="Relative size">S</span></div>
+<p class="ms-why">This is the winner the judges chose and the thing the owner asked for in their own words.</p>
+<p class="ms-meta"><span>After: M01</span><span>ADR-0117 &#x27;The Desk: the second brain gets a place of its own&#x27;</span></p><details><summary>Your decisions (3)</summary><ul><li>Sign ADR-0117, or reject it. If rejected, M10-M14 are dropped and M13&#x27;s door fixes become the &#x27;Notes hub&#x27; alternative from the navigation brief.</li><li>The tab&#x27;s word: &#x27;Desk&#x27; or the owner&#x27;s own. Ruled out: Brain (libbrain, core/brain.dart), Kept (ADR-0035), Mind (ADR-0110&#x27;s refused option).</li><li>Whether a 1.5x cap on bar labels (full word kept in Semantics) is allowed if wdth narrowing and the 12pt inset still fail the fit test at 200%. This would amend mobile-ux&#x27;s 200% rule.</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M03</span><span class="ms-title">ADR-0118 and the design-language foundations: one Glass, one label, one chip, one well, tokens in all three palettes (no screen touched)</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">&#x27;Everything looks mixed&#x27; has a concrete cause: one role drawn two to seven ways.</p>
+<p class="ms-meta"><span>After: M01</span><span>ADR-0118 &#x27;One pattern per role: glass in the navigation layer only&#x27;</span></p><details><summary>Your decisions (4)</summary><ul><li>Confirm the reading of &#x27;glassmorphism elements&#x27; as glass in the navigation layer only, with glass content cards refused under ADR-0053/0054. If the owner still wants glass cards after seeing M09, that is a separate ADR superseding those rejected options, and it is not in this plan.</li><li>Whether to run the glass-sheet experiment at all (recommendation: yes, but ship solid unless it passes on a device).</li><li>The toast&#x27;s second form (recommended: a solid surface, ink text and an ink outline).</li><li>The picture language (painted landscape vs graphite starfield on You and Review&#x27;s close) is deferred to its own ADR, and both stay until then.</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M05</span><span class="ms-title">ADR-0119: the application id and bundle id, chosen once, before anything new embeds the old one</span><span class="size size-S" title="Relative size">S</span></div>
+<p class="ms-why">The application id is permanent once uploaded (ship-it.md Stage 2½) and still `com.constellation.constellation` under a template TODO (app/android/app/build.gradle.kts:33-34).</p>
+<p class="ms-meta"><span>After: M01</span><span>ADR-0119 &#x27;The app&#x27;s permanent identity&#x27;</span></p><details><summary>Your decisions (3)</summary><ul><li>The id itself, and whether to buy nogg.ing (it also hosts the privacy and deletion pages).</li><li>The Play developer account (personal or organisation; a new personal account triggers the 12-testers-for-14-days rule) and identity verification. Start now because of calendar time.</li><li>Create the upload key and enrol in Play App Signing. Only the owner can hold it (ship-it.md Stage 0/2).</li></ul></details></li></ol></section>
+<section class="group"><h3>Get onto Play</h3><p class="lede-s">The shortest path to the first closed-testing upload, which starts Play&#x27;s 14-day clock.</p><ol class="ms-list"><li class="ms"><div class="ms-head"><span class="ms-id">M04</span><span class="ms-title">Store floor: the policy, the forms list and the release command tell the truth</span><span class="size size-S" title="Relative size">S</span></div>
+<p class="ms-why">Several things the docs miss would get the first upload rejected or ship a broken bundle.</p>
+<p class="ms-meta"><span>After: M01</span><span>None</span></p><details><summary>Your decisions (2)</summary><ul><li>Whether the party and connector hosts are deployed for the first release, or their rows are removed and the build omits BRAIN_PARTY_URL and BRAIN_CONNECT_URL.</li><li>The values for the policy blanks: owner name or company, country, contact address, host addresses, minimum age, deletion N days, and what happens to a connector&#x27;s stored copy.</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M06</span><span class="ms-title">ADR-0120: report an AI answer without leaving the app</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">This is an upload blocker for the build as it exists today, not only for &#x27;Ask&#x27;.</p>
+<p class="ms-meta"><span>After: M04, M05</span><span>ADR-0120 &#x27;Reporting what a model said&#x27;</span></p><details><summary>Your decisions (3)</summary><ul><li>Stand up the report host and name it. Without it the build has no compliant report, and the AI features must be hidden in the store build until it exists.</li><li>Retention period for reports (recommend 30 days) and whether the owner reads them personally.</li><li>Whether a local AiReported history is wanted (a schema step; recommendation: no).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M07</span><span class="ms-title">Device session 1: prove ADR-0110 to ADR-0116 and the store build on real hardware before anything is built on top</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">Four butler steps and three earlier ADRs have compiled but never run (DECISIONS.md L868-890; Part 14 &#x27;Written, and never run&#x27;).</p>
+<p class="ms-meta"><span>After: M04, M05, M06</span><span>None</span></p><details><summary>Your decisions (2)</summary><ul><li>Who holds the device and the signing key for the session.</li><li>If any ADR-0110-0116 behaviour fails badly on a device, whether to hide it from the first store build or fix it first.</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M08</span><span class="ms-title">First closed-testing upload: start Play&#x27;s 14-day clock</span><span class="size size-S" title="Relative size">S</span></div>
+<p class="ms-why">A new personal Play account needs at least 12 testers for 14 days before production (ship-it.md).</p>
+<p class="ms-meta"><span>After: M07</span><span>None</span></p><details><summary>Your decisions (3)</summary><ul><li>Account type (personal vs organisation) and recruiting the 12 testers.</li><li>LICENSE before publication.</li><li>Whether the party, connector and report hosts are live for this build.</li></ul></details></li></ol></section>
+<section class="group"><h3>The Desk and the new look</h3><p class="lede-s">The second brain&#x27;s own tab, built in the new design language.</p><ol class="ms-list"><li class="ms"><div class="ms-head"><span class="ms-id">M09</span><span class="ms-title">The shell and the bar onto Glass: the shadow shows, Increase Contrast really drops the blur, and the bar stops paying for what is covered</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">This is the first visible step of the design language, on every screen the owner opens.</p>
+<p class="ms-meta"><span>After: M03</span><span>None new</span></p></li><li class="ms"><div class="ms-head"><span class="ms-id">M10</span><span class="ms-title">The Desk&#x27;s core: split the band list so Notes can leave Today&#x27;s default without vanishing from the composer, and add desk_soon</span><span class="size size-S" title="Relative size">S</span></div>
+<p class="ms-why">This is the one real core trap the judges found.</p>
+<p class="ms-meta"><span>After: M02</span><span>None new</span></p></li><li class="ms"><div class="ms-head"><span class="ms-id">M11</span><span class="ms-title">Five tabs behind the fit test: Today, Path, Atlas, Desk, You</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">The owner&#x27;s ask made visible. The fit test from M03 is the gate: &#x27;Today&#x27; at 200% does not fit a 62pt slot at wdth 100 (the judges checked app/fonts/IBMPlexSans.ttf: wdth 75-100).</p>
+<p class="ms-meta"><span>After: M10, M09</span><span>None new</span></p></li><li class="ms"><div class="ms-head"><span class="ms-id">M12</span><span class="ms-title">desk.dart: three ideas (Coming up, Notes, Saved), the search Well and the key in the foot</span><span class="size size-L" title="Relative size">L</span></div>
+<p class="ms-why">The Desk&#x27;s body, built from the NotesSheet and LibrarySheet bodies in the final vocabulary (Chip, Well, SectionLabel).</p>
+<p class="ms-meta"><span>After: M11, M03</span><span>None new</span></p><details><summary>Your decisions (1)</summary><ul><li>Judge the three-idea body on a device; anything added later must replace one of the three (taste: count the ideas).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M13</span><span class="ms-title">Doors and the shell-owned key: retarget Today&#x27;s rows, trim You, take Saved off the Atlas, delete the old openers</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">Without this the Desk is a second way to the same things (AGENTS.md &#x27;don&#x27;t introduce a second way&#x27;).</p>
+<p class="ms-meta"><span>After: M12</span><span>None new</span></p></li><li class="ms"><div class="ms-head"><span class="ms-id">M14</span><span class="ms-title">The learning hinge: Review says &#x27;From your note Ratios&#x27;</span><span class="size size-S" title="Relative size">S</span></div>
+<p class="ms-why">It makes &#x27;the second brain feeds learning&#x27; visible in both directions, which is the product thesis and ADR-0036&#x27;s &#x27;one object graph seen twice&#x27;.</p>
+<p class="ms-meta"><span>After: M13</span><span>None new</span></p></li><li class="ms"><div class="ms-head"><span class="ms-id">M15</span><span class="ms-title">Design language on Today and the Atlas: the bar finally blurs something, and the outlier comes home</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">Today is the screen the owner opens most, and the Atlas is the one ADR-0054 left off the instrument layout.</p>
+<p class="ms-meta"><span>After: M09, M13</span><span>None new</span></p></li><li class="ms"><div class="ms-head"><span class="ms-id">M16</span><span class="ms-title">Design language through the sheets, Path, You, Review and Arrival: one label, one chip, one press, one well, two strokes</span><span class="size size-L" title="Relative size">L</span></div>
+<p class="ms-why">This removes the remaining &#x27;mixed&#x27; surfaces: seven selected states, six press variants, four stroke weights, about 24 circular radii, Arrival&#x27;s hand-rolled consent sheet, and speak.dart&#x27;s amber &#x27;listening&#x27; circle, a temperature used for a n…</p>
+<p class="ms-meta"><span>After: M15</span><span>None new</span></p><details><summary>Your decisions (1)</summary><ul><li>After seeing M09, M15 and M16 on a device: whether to run the glass-sheet experiment (ADR-0118 step 9), and whether to accept ADR-0087 (materialise, tilt rim).</li></ul></details></li></ol></section>
+<section class="group"><h3>The phone does tasks</h3><p class="lede-s">Keep from any app, reminders that ring on time, actions on notifications, the widget, imports, Study mode.</p><ol class="ms-list"><li class="ms"><div class="ms-head"><span class="ms-id">M17</span><span class="ms-title">ADR-0121: keep from every app: the text-selection menu, many images at once, Direct Share ranking, and what Circle to Search and Lens share</span><span class="size size-S" title="Relative size">S</span></div>
+<p class="ms-why">This is the biggest cheap gap among the sanctioned integrations.</p>
+<p class="ms-meta"><span>After: M05, M08</span><span>ADR-0121 &#x27;Keep from the selection menu and from a share of many&#x27;</span></p><details><summary>Your decisions (2)</summary><ul><li>The menu label (&#x27;Keep in Nogging&#x27; recommended).</li><li>The per-share image cap.</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M18</span><span class="ms-title">ADR-0122: a reminder rings when the reader said</span><span class="size size-S" title="Relative size">S</span></div>
+<p class="ms-why">ADR-0103 and ADR-0116 both depend on an alarm firing, and none has been seen firing.</p>
+<p class="ms-meta"><span>After: M08</span><span>ADR-0122 &#x27;When a reminder has a time&#x27;</span></p><details><summary>Your decisions (2)</summary><ul><li>Approve reordering group 3 (alarms, then notification actions, widget, imports, then Study mode), cheapest and most unblocking first.</li><li>Whether to offer exact timing at all (recommendation: yes, only for reminders the reader timed).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M19</span><span class="ms-title">ADR-0123: recording an op while the Flutter engine is not running</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">Both notification actions (Done, Snooze) and an interactive widget (tick a task) need to record an op without opening the app, and Kotlin never calls the core today (Glance.kt: &#x27;This class never asks the core anything&#x27;).</p>
+<p class="ms-meta"><span>After: M18</span><span>ADR-0123 &#x27;Taps outside the app&#x27;</span></p><details><summary>Your decisions (1)</summary><ul><li>Accept that a widget or notification tick shows as done at once, but enters the log at the next app open.</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M20</span><span class="ms-title">ADR-0124: a reminder can be done or snoozed from the notification</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">The butler &#x27;does tasks&#x27;. NudgeReceiver (Nudges.kt:189-219) builds a notification with only a content intent;</p>
+<p class="ms-meta"><span>After: M19</span><span>ADR-0124 &#x27;A reminder you can answer&#x27;</span></p><details><summary>Your decisions (1)</summary><ul><li>The words on the two actions (&#x27;Done&#x27; and &#x27;Later&#x27; recommended).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M21</span><span class="ms-title">ADR-0125: the widget shows what to do next and ticks it; pin it from You in context</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">The butler plan&#x27;s &#x27;the widget&#x27;. Today Glance shows the headline, due count, minutes and waiting count, and every tap only opens the app (Glance.kt;</p>
+<p class="ms-meta"><span>After: M19</span><span>ADR-0125 &#x27;A widget that does one thing&#x27;</span></p><details><summary>Your decisions (1)</summary><ul><li>Whether task words may appear on the home screen at all (they are visible to anyone holding the phone). Recommendation: yes, with a You switch to show the count only.</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M22</span><span class="ms-title">ADR-0126: imports I: the photo picker and the document scanner, into the screenshot pipeline</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">The butler plan&#x27;s imports, and ADR-0083&#x27;s stated replacement for watching the library.</p>
+<p class="ms-meta"><span>After: M17</span><span>ADR-0126 &#x27;Pictures you choose&#x27;</span></p><details><summary>Your decisions (1)</summary><ul><li>Accept the scanner&#x27;s Google Play services dependency (no scanner on de-Googled phones; the picker still works).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M23</span><span class="ms-title">ADR-0127: imports II: PDFs and the bookmark exports students arrive with</span><span class="size size-L" title="Relative size">L</span></div>
+<p class="ms-why">NCERT, coaching notes, official guides and past papers arrive as PDFs, and reading.dart:15 answers null for a PDF.</p>
+<p class="ms-meta"><span>After: M22</span><span>ADR-0127 &#x27;Files you hand over&#x27;</span></p><details><summary>Your decisions (2)</summary><ul><li>The PDF size cap, and whether to OCR scanned PDFs (slow on long documents).</li><li>Which export formats ship first (recommendation: Pocket and Raindrop).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M24</span><span class="ms-title">ADR-0128: Study mode, a quiet phone for a block the reader planned</span><span class="size size-L" title="Relative size">L</span></div>
+<p class="ms-why">This is the remaining group-3 butler step.</p>
+<p class="ms-meta"><span>After: M20</span><span>ADR-0128 &#x27;Study mode&#x27;</span></p><details><summary>Your decisions (2)</summary><ul><li>Accept the reorder that puts Study mode last in group 3.</li><li>Grayscale and dim wallpaper on by default in the rule, or off (recommendation: off; the reader turns them on).</li></ul></details></li></ol></section>
+<section class="group"><h3>Ask and bring it back</h3><p class="lede-s">Ask your own notes, see what you kept come back, and a quiet look at the week.</p><ol class="ms-list"><li class="ms"><div class="ms-head"><span class="ms-id">M25</span><span class="ms-title">ADR-0129: ask your second brain, answered from your own things, with the report built in</span><span class="size size-L" title="Relative size">L</span></div>
+<p class="ms-why">Every competitor ships &#x27;ask my stuff&#x27;. Here it must respect I-33 (a brief carries no captured content), I-31 (nothing a model returns is written unconfirmed), Play&#x27;s AI report (M06) and Apple 5.1.2(i).</p>
+<p class="ms-meta"><span>After: M06, M12, M24</span><span>ADR-0129 &#x27;Asking what you kept&#x27;</span></p><details><summary>Your decisions (2)</summary><ul><li>(a) only, or (a)+(b).</li><li>If (b): whether lending notes to a model reuses the connector&#x27;s Notes grant or is its own grant (recommendation: its own, withdrawable on You).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M26</span><span class="ms-title">ADR-0130: resurfacing what you kept, by what you study today</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">Readwise, Mem and Now Brief show the demand.</p>
+<p class="ms-meta"><span>After: M12, M14</span><span>ADR-0130 &#x27;Your own things, back when they matter&#x27;</span></p><details><summary>Your decisions (1)</summary><ul><li>Whether resurfacing is on by default (recommendation: yes, it adds no interruption).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M27</span><span class="ms-title">ADR-0131: the Sunday review, one quiet look back at the week</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">The last item in group 4 of the butler plan.</p>
+<p class="ms-meta"><span>After: M26, M18</span><span>ADR-0131 &#x27;The week, once&#x27;</span></p><details><summary>Your decisions (1)</summary><ul><li>The name (&#x27;Your week&#x27; recommended) and whether it is offered on the ladder at once or after a few weeks of use.</li></ul></details></li></ol></section>
+<section class="group"><h3>iOS, assistants, and the last step</h3><p class="lede-s">The iPhone catches up, Gemini can ask Nogging when Google opens it, the opt-in notification catch, then production.</p><ol class="ms-list"><li class="ms"><div class="ms-head"><span class="ms-id">M28</span><span class="ms-title">ADR-0132: iOS catches up: the share extension and widget targets, App Shortcuts, reminders, Add to calendar, and the App Store blockers</span><span class="size size-L" title="Relative size">L</span></div>
+<p class="ms-why">On iOS the widgets, the Control Center control and the Keep share extension exist only as sources (run-on-ios.md §5-6).</p>
+<p class="ms-meta"><span>After: M05, M06, M20</span><span>ADR-0132 &#x27;iOS, at parity where Apple allows&#x27;</span></p><details><summary>Your decisions (2)</summary><ul><li>The Apple developer account, signing identity and a Mac session.</li><li>Whether the first iOS submission waits for M25 or ships without Ask.</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M29</span><span class="ms-title">ADR-0133: a native path to the core for answers without opening the app, then AppFunctions when Google opens them</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">AppFunctions (Android 16+, androidx.appfunctions 1.0.0-alpha13 released 7 Oct 2026; Gemini integration a private preview) and any iOS intent that answers without opening the app need native code to ask the core, which nothing does today.</p>
+<p class="ms-meta"><span>After: M19, M25</span><span>ADR-0133 &#x27;The core answers from outside the app&#x27;</span></p><details><summary>Your decisions (2)</summary><ul><li>Apply to the Early Access Program.</li><li>Whether &#x27;add a task&#x27; from an assistant is allowed at all, or only read answers (recommendation: read only first).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M30</span><span class="ms-title">ADR-0134: the opt-in notification catch, which reads before a tap and says so out loud</span><span class="size size-L" title="Relative size">L</span></div>
+<p class="ms-why">This is the last butler step, the OnePlus-style butler the owner asked for, delivered the way Play allows: a NotificationListenerService with Play&#x27;s prominent disclosure.</p>
+<p class="ms-meta"><span>After: M19, M24, M29</span><span>ADR-0134 &#x27;Catching what a notification asks of you&#x27;</span></p><details><summary>Your decisions (2)</summary><ul><li>Whether to ship it in the Play build at all after reading the ADR (it is the one place rule 4 bends, with consent).</li><li>The default app list (recommendation: none; the reader picks).</li></ul></details></li><li class="ms"><div class="ms-head"><span class="ms-id">M31</span><span class="ms-title">Device session 2 and the production release</span><span class="size size-M" title="Relative size">M</span></div>
+<p class="ms-why">No surface is done until it runs on a device (AGENTS.md), and goldens cannot see a dead tap, glass over moving content, frame time or a screen drawn over another.</p>
+<p class="ms-meta"><span>After: M16, M28, M30</span><span>None</span></p><details><summary>Your decisions (2)</summary><ul><li>Go or no-go for production.</li><li>Which failing surface, if any, is removed from the release build rather than delayed.</li></ul></details></li></ol></section><h2>What the policy review found in the app today</h2>
+<p>The reviewer checked the plan against Google Play's and Apple's current rules. It also found problems in what is already built. These get fixed in M04 and M28, before any upload.</p>
+<ul>
+<li><b>ML Kit text recognition sends usage data to Google</b> (device info, per-install identifiers, performance metrics). The Data safety answers do not declare it yet.</li>
+<li><b>The speech model downloads from huggingface.co</b>, and the privacy policy does not name that host.</li>
+<li><b>The iPhone build says it ships no encryption</b>, but the core uses X25519 and XChaCha20 for pairing and connectors. Apple's export-compliance answer must change.</li>
+<li><b>The party feature needs report and block</b> to pass App Store guideline 1.2.</li>
+<li><b>Your own AI key and the connectors need an explicit consent screen</b> that names the provider, under Apple 5.1.2(i) and Play's July 2026 user-data clarification.</li>
+<li><b>Health Connect sleep access</b> may not fit Play's approved uses for a study app. Prepare the justification, or drop it from the first build.</li>
+<li><b>Age.</b> CAT, UPSC and GRE students can be under 18. If they can be, Play's teen requirements and Apple's age rating apply.</li>
+<li><b>Account deletion</b> must cover every server: the connector's stored copy and retained AI reports are not covered yet.</li>
+</ul>
+<p class="small">The reviewer could not confirm everything in official docs. Unconfirmed, so checked again before relying on them: the exact AppFunctions library version, whether Play's AI-content policy covers bring-your-own-key text, whether a single user-started screen capture is an accepted media-projection use, the Data safety category for fetching a shared link's page, and whether organisation accounts skip the 12-tester rule.</p>
+
+<h2>Deliberately not doing</h2>
+<ul>
+<li>Glass on content, thick glass sheets, refraction and morphing pills (see the design section).</li>
+<li>Launching Circle to Search or Lens through anything undocumented, an accessibility service in any Play build, and a screenshot or photo-library watcher.</li>
+<li>Any remote switch that turns on refused powers in a reviewed app. A sideload build, if one is ever made, would be a separate app, honestly described.</li>
+<li>AI over images and auto-applied AI tags. Both need their own decision first. Nothing a model writes is kept without your confirmation.</li>
+<li>Streaks, badges, a morning-and-evening digest, week-against-week comparisons, exam countdowns and predicted scores.</li>
+<li>Ambient screen reading for proactive tips, of the Magic Cue kind. It reads before you have asked.</li>
+<li>Exact alarms for anything you did not time yourself, and <code>USE_EXACT_ALARM</code>, which Play keeps for clock and calendar apps.</li>
+</ul>
+
+<p class="small" style="margin-top:40px">Produced on 18 Oct 2026 from the repository at commit c748f57 on branch ccr-b028d0b3-tuqbes (draft PR #2). Nothing on this page has been built or run on a device yet.</p>
+</div>

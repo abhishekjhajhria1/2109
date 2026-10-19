@@ -888,6 +888,29 @@ the audit found that the tests cannot.*
       a task (ADR-0116) - all compiled, none run on a device. **Open for the owner:** the application
       id before the first upload (`ship-it.md`, stage 2½), and the contact
       address the drafts in `docs/store/` leave blank.
+- [ ] **The Desk, the look, and the next 31 steps (planned 18-19 Oct 2026, no
+      code yet).** The owner asked for the second brain to have its own tab
+      ("it can't be set in Today"), a minimal theme with liquid glass, and the
+      phone's own features used openly. The plan, its three scored designs and
+      a store-policy review are in `docs/plans/2026-10-19-the-desk-plan.html`.
+      **Decided by the owner, 19 Oct:**
+      - the second brain becomes a fifth destination, **Desk**: Today · Path ·
+        Atlas · Desk · You (to be recorded as ADR-0117);
+      - glass **"everywhere we can have it"**, which goes further than ADR-0053
+        and ADR-0054 allow; the ADR that supersedes them must quote this and
+        keep the accessibility fallbacks (Reduce Transparency, battery saver,
+        high contrast turn glass solid);
+      - the opt-in notification catch is built last, off by default, the reader
+        choosing the apps, behind Play's prominent disclosure.
+      **Still open for the owner:** a possible new app name, then the domain
+      and the application id derived from it; personal or organisation Play
+      account; the AI-report host Play requires; whether the party and
+      connector hosts are live at launch; the privacy-policy blanks (name,
+      contact, deletion days, minimum age); keeping or dropping Health Connect
+      sleep in the first build. Policy problems the review found in what is
+      already built (undeclared ML Kit telemetry, the Hugging Face model host,
+      the iOS encryption answer, report/block for the party, consent before
+      sending to the reader's own AI provider) are fixed before any upload.
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
       yet accepted.** Each needs the owner's yes before code:
       - **The first session walks the graph** (ADR-0085): day one's review picks
