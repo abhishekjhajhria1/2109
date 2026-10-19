@@ -906,6 +906,13 @@ the audit found that the tests cannot.*
         behind a gear at the top right. To be recorded as ADR-0117; the
         detail, the changed steps and the tests are in
         `docs/plans/2026-10-19-you-holds-the-desk.md`;
+      - asked the same day whether the app can see *"a part of gallery ...
+        screenshot folder"*: **yes on Android, planned in M22** - the reader
+        links one folder through the system folder picker (no photo
+        permission), new screenshots are offered only while the app is open,
+        and nothing is read until Keep. A new consent value, `Catch::Folder`,
+        schema 18; ADR-0126 supersedes one sentence of ADR-0083. Not on iOS,
+        which has no folder grant for Photos;
       - glass **"everywhere we can have it"**, which goes further than ADR-0053
         and ADR-0054 allow; the ADR that supersedes them must quote this and
         keep the accessibility fallbacks (Reduce Transparency, battery saver,

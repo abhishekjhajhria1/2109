@@ -184,7 +184,7 @@ puts what is changed most first:
 | 1 | **Your path** | `_Roadmaps` (choose, add a second, drop one), `_ExamDay` | The owner put roadmaps here. The exam date moves with them out of *Your rhythm*, because they are one decision. The ceiling copy stays: *Following 3 of 3. Drop one to add this: nothing you've learned is lost.* |
 | 2 | **Your rhythm** | `_Routine`, `_Kept` (the four-week mirror), `_Sleep`, `_ScreenTime` | Unchanged, minus the exam date. |
 | 3 | **Look and voice** | Theme, the sky, how it speaks, `_Composition` (what Today shows) | Unchanged. Gains *Glass*: *Full* / *Reduced* (M09), for readers who want it calmer without turning on Reduce Transparency for the whole phone. |
-| 4 | **Ways in** | `_QuickTile` (both tiles), `_PhoneAssistant`, `_Catching` (*What you make elsewhere*), *Words to listen for*, `_Browser` | Today's *What you make elsewhere* and *Your browser*, put together. Each answers *how does something get in here*. Later the text-selection menu (M17), exact alarms (M18) and the widget (M21) get their rows here. |
+| 4 | **Ways in** | `_QuickTile` (both tiles), `_PhoneAssistant`, `_Catching` (*What you make elsewhere*), *Words to listen for*, `_Browser` | Today's *What you make elsewhere* and *Your browser*, put together. Each answers *how does something get in here*. Later the text-selection menu (M17), exact alarms (M18), the widget (M21) and **Your screenshots folder** (M22, below) get their rows here. |
 | 5 | **How it learns** | `_Learning` | Unchanged. |
 | 6 | **Your own AI** | `_Assistant`, `_Connectors` (*In your AI app*, only when a host exists) | The consent screen that names the provider (policy review) opens from here. |
 | 7 | **People** | *Share your map*, `_Party` (*Studying with you*) | The owner moved both here. Report and block (App Store 1.2) go here when they are built. The group is absent in a build with no party host, except *Share your map*, which needs no server. |
@@ -257,6 +257,206 @@ puts something real behind them:
   not built, because the list is lazy. M31 measures a cold scroll of 50
   notes in profile mode on the device, and the budget is 8.3 ms.
 
+## Your screenshots folder: a part of the gallery, not all of it
+
+The owner asked on 19 Oct: *"Jus like some gallery apps can access whole
+gallery can't our app access a part of gallery let's say screenshot folder
+or something"*.
+
+**Yes, on Android, and without any photo permission.** The plan's earlier
+answer covered only two routes: all photos, which is refused, or one photo
+at a time from the picker. There is a third route, and ADR-0083 did not
+consider it.
+
+### Why "all photos" is still refused
+
+A gallery app holds `READ_MEDIA_IMAGES`, the all-photos permission. Google
+Play's Photo and Video Permissions policy has been enforced since 28 May
+2025. It allows that permission only where broad, frequent access to photos
+is the app's **core** function, as in a gallery or an editor, and only after
+a declaration and an access review. Every other app is told to use a
+system picker. A study app is exactly the case the policy was written to
+refuse. On a new personal Play account, it would be the likeliest rejection
+in the whole app (ADR-0083). That has not changed.
+
+### The route that works: the reader links one folder
+
+Android's **Storage Access Framework** has a folder picker,
+`ACTION_OPEN_DOCUMENT_TREE`. The app asks the system to show its own folder
+picker, and **the reader** picks one folder, such as *Pictures/Screenshots*
+or, on Samsung, *DCIM/Screenshots*. Android then asks in its own words,
+*"Allow Nogging to access files in Screenshots?"*. After that, the app can
+see that folder and nothing else.
+
+- **No manifest permission.** No `READ_MEDIA_IMAGES`, no
+  `MANAGE_EXTERNAL_STORAGE`, and nothing for Play's photo declaration,
+  because that policy is written about those permissions. *To confirm
+  before M22 ships:* the official Play help page (answer 14115180) does not
+  name the folder picker either way, so it gets one line of justification in
+  the review notes, and is checked again when it is built.
+- **The grant is narrow and survives restarts.** The app keeps it with
+  `takePersistableUriPermission`. It covers that folder and the folders
+  inside it, and nothing beside it.
+- **Android refuses some folders on its own** (Android 11 and later): the
+  root of the phone's storage, the root of an SD card, and *Download*.
+  *Pictures/Screenshots* and *DCIM/Screenshots* are not on that list.
+  M22 checks this on the device before anything else is built on it.
+- **The reader can withdraw it.** *Settings › Ways in › Stop using this
+  folder* releases the grant (`releasePersistableUriPermission`) and
+  writes the withdrawal op. If the folder is deleted or moved, the row says
+  so once, *"Can't see your Screenshots folder any more"*, and offers to
+  link it again.
+
+### What the app does with the folder, and what it never does
+
+Rule 4 governs this. ADR-0080 §1 set the line: a screenshot may be
+*noticed*, and nothing is read, hashed, OCR'd or written until the reader
+taps **Keep**. The folder route keeps that line, and has none of the two
+things that made ADR-0083 remove the watcher: there is no all-photos
+permission and no background service.
+
+| | Done | Never |
+|---|---|---|
+| **When it looks** | Only while Nogging is open and in front: when the app comes forward, and when You is opened. | No service, no `WorkManager` job, and no `ContentObserver` registered while the app is in the background. A screenshot taken while Nogging is closed is seen the next time the reader opens it, not before. |
+| **What it looks at** | The folder's list: each file's name, date and size, through `DocumentsContract`. Only files newer than the last one the reader was shown, from the last 14 days, and at most 30. | The pixels, until the reader opens the tray. Nothing is hashed, OCR'd, uploaded, or matched to concepts before **Keep**. |
+| **What it shows** | One quiet row at the top of *Saved* on You: **3 new screenshots · Look**. No badge, no notification, nothing on Today. | Never offered by notification, and never counted on the tab. |
+| **The tray** | **Look** opens a sheet of the new screenshots as thumbnails, decoded in memory to be shown and then dropped. Each one has **Keep**, and the sheet has **Not now**. | A thumbnail is never written to disk or kept in a cache that outlives the sheet. |
+| **On Keep** | That one image goes down the pipeline a shared screenshot already takes (`readShot`, `brain_read_shot`, the review sheet). It is read, the text is found on the phone, and the capture is written on the review's **Keep**. **No second pipeline.** | Nothing else in the folder is touched. |
+| **The original file** | Left exactly where it is. It belongs to the reader's gallery. | Never moved, renamed or deleted. This differs from the *Keep the screen* tile (ADR-0112), whose image is the app's own and is deleted once read. |
+| **"Last shown" mark** | One timestamp in the app's preferences: the newest file the reader was offered. *Not now* moves it, so the same screenshots are not offered twice. | It is not an op. It is a device convenience, like scroll position, and the log never holds file names from the gallery. |
+
+### Consent, in the log
+
+Linking a folder is consent to use a signal, so it **is an op** (rule 4).
+It defaults to off, can be withdrawn, and can be audited a year later.
+
+- **Recommended:** a new value **`Catch::Folder`** on the existing
+  `CatchingAllowed { source, granted }`, alongside `Screenshot` and
+  `Clipboard`. This is a **widening**, so `SCHEMA_VERSION` goes from 17 to 18
+  with a `Change::Widens` step (the `new-op` skill), and the projection
+  answers `Shape::may_catch(Catch::Folder)`.
+- **Why not reuse `Catch::Screenshot`:** ADR-0083 left that grant in old
+  logs *governing nothing*, on purpose. Reusing it would quietly turn a
+  reader's September answer to a different question into a yes to this one.
+  A consent the reader gave for one thing is never read as consent for
+  another.
+- The op says *a folder was linked*, **never which folder**. The folder's URI
+  stays on the device in the app's preferences, as the grant itself does.
+  The log never carries paths from the reader's storage, so the archive
+  export never does either.
+- **The host checks both,** as AGENTS.md rule 4 requires. The Kotlin side
+  lists the folder only when `Shape::may_catch(Catch::Folder)` answers yes
+  **and** the persisted grant still exists. A grant with no op, which a
+  restored backup could leave behind, does nothing.
+
+### How it is offered
+
+- **In context, never at launch** (`mobile-ux`). The row lives in
+  *Settings › Ways in*: **Your screenshots folder**, *See new screenshots
+  when you open Nogging · nothing is read until you tap Keep*.
+- It is also offered **once** from the Desk: the third time the reader keeps
+  a shared screenshot, *Saved* shows *Keep screenshots without sharing
+  them? Link your Screenshots folder*. That offer is dismissable, and the
+  dismissal is remembered. The ladder (ADR-0071) is where it fits.
+- **The steps:**
+  1. One sentence in the app's own words:
+     *"Pick your Screenshots folder. Nogging will show you new screenshots
+     when you open it, and reads one only when you tap Keep."*
+  2. The system folder picker opens at *Pictures*. It uses
+     `EXTRA_INITIAL_URI` where the phone allows it.
+  3. The reader picks the folder and taps *Use this folder*.
+  4. Android's own *Allow* dialog appears.
+  5. On Allow, the op is written and the row reads **Linked: Screenshots**.
+- **If the reader picks the wrong folder** (*DCIM/Camera*, say): the row
+  shows the folder's name, and every file in it would be offered. The app
+  does not guess. The sentence above says *Screenshots*, the row shows what
+  was linked, and **Change folder** is one tap.
+
+### iPhone
+
+iOS has no folder grant for Photos. The choices there are the system photo
+picker (`PHPicker`, no permission), *limited* library access (the reader
+picks individual photos, not an album), or full library access. Full access
+is what this product refuses. **On iOS the plan stays:** the Share
+Extension (ADR-0083) and the picker (M22), which opens on the newest
+pictures, where the screenshots are. The plan says so in *Settings › Ways
+in*, rather than drawing a row that cannot work.
+
+### Store answers this needs
+
+- **Play Data safety:** photos are *processed on the device*, not collected.
+  Nothing from the folder leaves the phone, so the answer does not change,
+  but the form says so explicitly.
+- **The privacy policy** (`docs/store/`) gains one paragraph: what linking a
+  folder lets the app see, when it looks, and that nothing is read until
+  *Keep*.
+- **The review notes** for the upload: *"The app uses the Storage Access
+  Framework folder picker. The user chooses one folder. No media permission
+  is declared."*
+
+### Where it lands in the 31 steps
+
+**M22 grows from M to L** and is renamed *Pictures you choose, and a folder
+you link*. Its decision record, **ADR-0126**, covers the picker, the
+scanner and the linked folder. It **supersedes one sentence of ADR-0083**,
+*"A screenshot reaches 11x only because the reader shared it"*: a
+screenshot now also arrives because the reader linked its folder and tapped
+Keep. ADR-0083's watcher removal, and everything else in it, stands.
+AGENTS.md rule 4 gains one paragraph on the folder, in the same voice as
+the ADR-0112 and ADR-0114 paragraphs.
+
+**Tests M22 adds:**
+
+- core: `a_folder_grant_is_its_own_consent_and_an_old_screenshot_grant_is_not_one`,
+  `withdrawing_the_folder_stops_may_catch`, the rebuild-twice test for the
+  shape projection, and the migration step 17 → 18;
+- Kotlin, through the channel's test seam: `nothing_is_listed_while_the_app_is_in_the_background`,
+  and `nothing_is_listed_without_the_op_even_with_a_persisted_grant`;
+- Flutter: the row is absent with nothing new; the tray decodes only on
+  *Look*; *Not now* moves the mark; *Keep* reaches the review sheet with
+  one file;
+- device: Pixel (*Pictures/Screenshots*) and a Samsung (*DCIM/Screenshots*).
+  On each, check the grant survives a reboot, and that a screenshot taken
+  while the app is closed appears on the next open, and not before.
+
+## Edge cases on You and in Settings
+
+The detail the build needs, so that none of it is decided at the keyboard:
+
+- **The gear while the sky collapses.** The gear is one widget throughout.
+  It moves from over the sky into the glass header and never fades out, so
+  Settings is one tap from any scroll position.
+- **Settings over a sheet.** Settings opens only from You. If a door opens
+  Settings while another sheet is up (a ladder whisper over the note sheet,
+  say), Settings goes **on top** of it, and back closes Settings first. It
+  never replaces the sheet underneath, which would lose what the reader
+  typed (ADR-0050).
+- **Back, in order:** the jump row's scroll is not a state, so back goes
+  Settings → You → Today → leave. The Desk scrolled down does not catch
+  back; the shell already returns to Today.
+- **Process death in Settings.** Every control writes as it changes (an
+  op, or `settings.json`), so nothing is lost. The sheet does not reopen
+  itself: the reader lands on You, which is what a relaunch shows today.
+- **A door to a group that is absent** (*People* in a build with no party
+  host, say) opens Settings at the top, never at a missing heading. The
+  test `every_group_a_door_names_is_in_settings` covers both cases.
+- **Large screens.** At 840 pt and wider, where the rail arrives, Settings
+  is a **side panel** on the right of You, with the same sheet contents in
+  a fixed-width column (`measure`), so the Desk stays visible beside it.
+  The Zone comes from the core, as every layout decision does. Back closes
+  the panel.
+- **200% type.** The jump row's chips wrap to two lines rather than
+  shrinking. The gear's target stays 44 pt and its glyph grows with
+  `drawScale`. The caption line `3 of 48 held · 2 fading` wraps after the
+  `·`, never mid-number.
+- **TalkBack order on You:** the sky, read as *Your sky: 3 of 48 held, 2
+  fading. Opens the Atlas*; Settings; Coming up; Notes; Saved; search; the
+  capture key. The ticks are one node, not 48.
+- **The header's motion.** The collapse follows the scroll 1:1. It is not
+  an animation on a timer: it is interruptible because it *is* the scroll
+  (`motion`, `apple-feel`). The header title cross-fades from `hero` to
+  `title` over the last 24 pt of the collapse.
+
 ## What changes in the 31 steps
 
 Every step not named here stays exactly as the Desk plan has it.
@@ -271,6 +471,7 @@ Every step not named here stays exactly as the Desk plan has it.
 | **M13** | Retarget Today's rows, trim You, take Saved off the Atlas, delete the old openers | The same, and every **door into a switch** above is pointed at `SettingsSheet(open:)`. Every "in You" sentence becomes "in Settings". `NotesSheet` and `LibrarySheet` fold into the Desk, and `RoadmapsSheet` opens from Settings. |
 | **M16** | The design language through the sheets, Path, You, Review and Arrival | Covers **Settings** in place of the old You. Its nine headings are the first users of the one section label. |
 | **M21** | The widget; pin it from You | Pin it from **Settings › Ways in**. The switch to show only the count lives there too. |
+| **M22** | ADR-0126: the photo picker and the document scanner, size M | **ADR-0126: pictures you choose, and a folder you link**, size L. Adds the screenshots folder (above) and `Catch::Folder`, schema 17 → 18. Supersedes one sentence of ADR-0083. |
 | **M25** | Lending notes to a model is its own grant, withdrawable on You | Withdrawable in **Settings › Your own AI**. |
 
 **Sizes.** M11 grows from M to L: moving fifteen widgets and their doors is
@@ -310,8 +511,9 @@ that back. The total is about the same.
   notes* now open You.
 - **Path and the Atlas**, except that the Atlas loses its *Saved* word
   (M13), as already planned.
-- **The core's ops and the schema.** Moving a surface is not a schema
-  change. The two new queries are pure projections of what is already in the
+- **The core's ops and the schema, for the move itself.** Moving a surface
+  is not a schema change. (The screenshots folder is: it adds
+  `Catch::Folder` in M22, as described above.) The two new queries are pure projections of what is already in the
   log (M10).
 - **Rule 4.** No switch's meaning changes. Every consent op stays where it
   is in the log; only the row that sets it moves.

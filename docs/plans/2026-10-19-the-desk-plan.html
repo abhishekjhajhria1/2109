@@ -208,13 +208,14 @@ summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-of
 <tr><td>Reminders on time</td><td>"Remind me at 6" rings at 6, not somewhere between 6:00 and 6:10, after you allow exact alarms once.</td><td><span class="pill p-warn">User grants it</span></td><td>M18</td></tr>
 <tr><td>Notification actions</td><td><i>Done</i> and <i>Later</i> on a reminder, without opening the app.</td><td><span class="pill p-ok">Allowed</span></td><td>M20</td></tr>
 <tr><td>Home-screen widget</td><td>What to do next, tickable from the home screen.</td><td><span class="pill p-ok">Allowed</span></td><td>M21</td></tr>
+<tr><td>Your Screenshots folder (Android)</td><td>You link one folder, such as Pictures/Screenshots, through Android's own folder picker. New screenshots are offered when you open the app, and nothing is read until you tap Keep. No photo permission. Added 19 Oct; details in <code>docs/plans/2026-10-19-you-holds-the-desk.md</code>.</td><td><span class="pill p-ok">No permission; checked again before release</span></td><td>M22</td></tr>
 <tr><td>Photo picker and document scanner</td><td>Pick photos of pages or questions, or scan a page, with no photo-library or camera permission. It goes through the same review as a screenshot.</td><td><span class="pill p-ok">Allowed</span></td><td>M22</td></tr>
 <tr><td>PDFs and bookmark exports</td><td>NCERT chapters, coaching notes and past papers, plus imports from Pocket and Raindrop.</td><td><span class="pill p-ok">Allowed</span></td><td>M23</td></tr>
 <tr><td>Study mode (Do Not Disturb)</td><td>A quiet phone during a block you planned, through Android's own focus rule.</td><td><span class="pill p-warn">User grants it</span></td><td>M24</td></tr>
 <tr><td>Gemini asking Nogging (AppFunctions)</td><td>"What did I note about base rates?" answered by Gemini from your own notes. Needs Android 16, and Google's integration is still in early access.</td><td><span class="pill p-warn">When Google opens it</span></td><td>M29</td></tr>
 <tr><td>Notification catch</td><td>An exam date in a message becomes a note you can keep. You choose which apps, and Play's full-screen disclosure comes first.</td><td><span class="pill p-warn">With disclosure</span></td><td>M30</td></tr>
 <tr><td>iPhone: share extension, widgets, Shortcuts, Siri</td><td>The same capture paths through Apple's App Intents. Needs a Mac session to build.</td><td><span class="pill p-ok">Allowed</span></td><td>M28</td></tr>
-<tr><td>Accessibility service, photo watcher, hidden switches</td><td>Reading every screen, watching the photo library, or turning on powers after review.</td><td><span class="pill p-bad">Refused</span></td><td>None</td></tr>
+<tr><td>Accessibility service, all-photos access, a background watcher, hidden switches</td><td>Reading every screen, the whole photo library (READ_MEDIA_IMAGES), watching while the app is closed, or turning on powers after review.</td><td><span class="pill p-bad">Refused</span></td><td>None</td></tr>
 </tbody></table></div>
 
 <h2>The plan, in order</h2>
