@@ -888,7 +888,7 @@ the audit found that the tests cannot.*
       a task (ADR-0116) - all compiled, none run on a device. **Open for the owner:** the application
       id before the first upload (`ship-it.md`, stage 2½), and the contact
       address the drafts in `docs/store/` leave blank.
-- [ ] **The Desk, the look, and the next 32 steps (planned 18-19 Oct 2026, no
+- [ ] **The Desk, the look, and the next 34 steps (planned 18-19 Oct 2026, no
       code yet).** The owner asked for the second brain to have its own tab
       ("it can't be set in Today"), a minimal theme with liquid glass, and the
       phone's own features used openly. The plan, its three scored designs and
@@ -915,6 +915,14 @@ the audit found that the tests cannot.*
         and nothing is read until Keep. A new consent value, `Catch::Folder`,
         schema 18; ADR-0126 supersedes one sentence of ADR-0083. Not on iOS,
         which has no folder grant for Photos;
+      - asked the same day for *"all the features"* of Google's Pixel Screenshots
+        app: planned as M33 (facts and quick actions read from a kept
+        screenshot by core rules, notes and `#tag` labels as collections, a
+        suggested label from the concept it matches, reminders, the page link
+        from the assistant press) and M34 (titles, summaries, descriptions and
+        Ask from the phone's own Gemini Nano through ML Kit GenAI, offered as
+        suggestions and kept only on a tap; absent on phones without it). The
+        one feature left out is reading every screenshot without a tap;
       - glass **"everywhere we can have it"**, which goes further than ADR-0053
         and ADR-0054 allow; the ADR that supersedes them must quote this and
         keep the accessibility fallbacks (Reduce Transparency, battery saver,

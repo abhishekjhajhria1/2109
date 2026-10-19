@@ -109,7 +109,7 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <div class="wrap doc">
 <h1 id="the-plan">The Plan</h1>
 <p><em>Nogging · planned 18–19 Oct 2026 · nothing in it is built yet</em></p>
-<p>This is the whole plan in one place. It covers what the app becomes, how it looks, which of the phone's own features it uses, and the 32 steps to get there, in order. It replaces the first version of 18 Oct (a fifth tab called Desk, glass only on the navigation layer) and the two notes added on 19 Oct. Everything the owner decided since is folded in. So is every fix from the store-policy review, which the first version only listed.</p>
+<p>This is the whole plan in one place. It covers what the app becomes, how it looks, which of the phone's own features it uses, and the 34 steps to get there, in order. It replaces the first version of 18 Oct (a fifth tab called Desk, glass only on the navigation layer) and the two notes added on 19 Oct. Everything the owner decided since is folded in. So is every fix from the store-policy review, which the first version only listed.</p>
 <p><strong>Nothing here is built.</strong> No code is written until the owner says start. When it is, each step becomes one commit, with its own decision record where it makes a real choice.</p>
 <ul>
 <li><strong>Where this lives:</strong> <code>docs/plans/2026-10-19-the-plan.md</code> is the source. The page <code>docs/plans/2026-10-19-the-desk-plan.html</code> (and its published copy) is generated from it.</li>
@@ -118,8 +118,8 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <h2 id="contents">Contents</h2>
 <ul>
 <li><strong>Part 1 · What the owner decided</strong>, and what is still theirs to decide</li>
-<li><strong>Part 2 · The app:</strong> the bar; You, top to bottom; Settings; glass on You; the Screenshots folder; edge cases; the design language; the phone's own features; the tests</li>
-<li><strong>Part 3 · The steps, in order:</strong> M01–M32, each with why, decision record, work, schema, tests, store notes and your decisions</li>
+<li><strong>Part 2 · The app:</strong> the bar; You, top to bottom; Settings; glass on You; the Screenshots folder; everything Pixel Screenshots does; edge cases; the design language; the phone's own features; the tests</li>
+<li><strong>Part 3 · The steps, in order:</strong> M01–M34, each with why, decision record, work, schema, tests, store notes and your decisions</li>
 <li><strong>Part 4 · What the store review found</strong>, what is unconfirmed, and what is deliberately not done</li>
 </ul>
 <h1 id="part-1--what-the-owner-decided">Part 1 · What the owner decided</h1>
@@ -186,6 +186,11 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <td>19 Oct</td>
 <td><em>"can't our app access a part of gallery let's say screenshot folder"</em></td>
 <td><strong>Yes, on Android, with no photo permission</strong>: the reader links one folder (M22). Not on iOS.</td>
+</tr>
+<tr class="even">
+<td>19 Oct</td>
+<td><em>"Google pixel screenshot app can we have all the features this app have in our app"</em></td>
+<td><strong>Yes, all but one</strong>, done our way (Part 2): titles, summaries, collections as labels, notes, reminders, Calendar, quick actions on what is in a screenshot, Ask, and the saved link (M33, M34). The one left out is reading every screenshot without a tap, which only the system can do and rule 4 forbids.</td>
 </tr>
 </tbody>
 </table></div>
@@ -497,7 +502,7 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <li><strong>The privacy policy</strong> (<code>docs/store/</code>) gains one paragraph: what linking a folder lets the app see, when it looks, and that nothing is read until <em>Keep</em>.</li>
 <li><strong>The review notes</strong> for the upload: <em>"The app uses the Storage Access Framework folder picker. The user chooses one folder. No media permission is declared."</em></li>
 </ul>
-<h3 id="where-it-lands-in-the-32-steps">Where it lands in the 32 steps</h3>
+<h3 id="where-it-lands-in-the-34-steps">Where it lands in the 34 steps</h3>
 <p><strong>M22 grows from M to L</strong> and is renamed <em>Pictures you choose, and a folder you link</em>. Its decision record, <strong>ADR-0126</strong>, covers the picker, the scanner and the linked folder. It <strong>supersedes one sentence of ADR-0083</strong>, <em>"A screenshot reaches 11x only because the reader shared it"</em>: a screenshot now also arrives because the reader linked its folder and tapped Keep. ADR-0083's watcher removal, and everything else in it, stands. AGENTS.md rule 4 gains one paragraph on the folder, in the same voice as the ADR-0112 and ADR-0114 paragraphs.</p>
 <p><strong>Tests M22 adds:</strong></p>
 <ul>
@@ -598,60 +603,66 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <td>M22</td>
 </tr>
 <tr class="odd">
+<td>Everything Pixel Screenshots does</td>
+<td>Titles, summaries, labels as collections, notes, reminders, Calendar, quick actions, Ask and the saved link, on any phone; AI parts where the phone has Gemini Nano.</td>
+<td>Allowed; on-device</td>
+<td>M33, M34</td>
+</tr>
+<tr class="even">
 <td>Photo picker and document scanner</td>
 <td>Pick photos of pages or questions, or scan a page, with no photo or camera permission.</td>
 <td>Allowed</td>
 <td>M22</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Reminders on time</td>
 <td>"Remind me at 6" rings at 6, after the reader allows exact alarms once.</td>
 <td>User grants it</td>
 <td>M18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Notification actions</td>
 <td>Done and Later on a reminder, without opening the app.</td>
 <td>Allowed</td>
 <td>M20</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Home-screen widget</td>
 <td>What to do next, tickable from the home screen.</td>
 <td>Allowed</td>
 <td>M21</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>PDFs and bookmark exports</td>
 <td>NCERT chapters, coaching notes, past papers; imports from Pocket and Raindrop.</td>
 <td>Allowed</td>
 <td>M23</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Study mode</td>
 <td>A quiet phone during a planned block, through Android's own focus rule.</td>
 <td>User grants it</td>
 <td>M24</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>iPhone: share extension, widgets, Shortcuts, Siri</td>
 <td>The same capture paths through App Intents. Needs a Mac session.</td>
 <td>Allowed</td>
 <td>M28</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Notification catch</td>
 <td>An exam date in a message becomes something to keep. The reader picks the apps; Play's full-screen disclosure first.</td>
 <td>With disclosure</td>
 <td>M30</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Gemini asking Nogging (AppFunctions)</td>
 <td>"What did I note about base rates?" answered from the reader's notes. Android 16; Google's early access.</td>
 <td>When Google opens it</td>
 <td>M32</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Accessibility service, all-photos access, a background watcher, hidden switches</td>
 <td>Reading every screen, the whole photo library, watching while closed, or powers turned on after review.</td>
 <td><strong>Refused</strong></td>
@@ -659,6 +670,141 @@ h4{font:600 1rem var(--body);margin-top:20px}
 </tr>
 </tbody>
 </table></div>
+<h2 id="everything-pixel-screenshots-does-done-our-way">Everything Pixel Screenshots does, done our way</h2>
+<p>The owner asked on 19 Oct: <em>"have you heard about Google pixel screenshot app can we have all the features this app have in our app"</em>.</p>
+<p><strong>Pixel Screenshots</strong>, on the Pixel 9 and later, runs Gemini Nano on the phone over saved screenshots. It does the following:</p>
+<ul>
+<li>writes each one a <strong>title and a summary</strong>;</li>
+<li>suggests <strong>reminders</strong> and <strong>Calendar events</strong>;</li>
+<li>groups screenshots into <strong>collections</strong> you make, with <strong>notes</strong> on each;</li>
+<li>lets you <strong>ask questions</strong> in plain words ("what was my tracking number?");</li>
+<li><strong>saves the web link</strong> with a screenshot taken in Chrome;</li>
+<li>works <strong>offline</strong>.</li>
+</ul>
+<p>It can read every screenshot automatically because it is part of the system on a Pixel, and no Play app can be. Everything else can be matched or beaten with public tools.</p>
+<p>The differences that stay, on purpose:</p>
+<ul>
+<li><strong>Nothing is read until Keep.</strong> Nogging sees new screenshots only through the linked folder (M22), a share, the tile, or the assistant press, and reads one only when the reader taps Keep (rule 4).</li>
+<li><strong>What AI writes is a suggestion,</strong> kept only on a tap (I-31). It is never filed silently.</li>
+<li><strong>Everything is tied to studying.</strong> A screenshot of a ratio question lands on the Ratios concept, can become a card, and comes back when Ratios is due. Pixel Screenshots has no idea what you are studying for.</li>
+</ul>
+<h3 id="feature-by-feature">Feature by feature</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr class="header">
+<th>Pixel Screenshots</th>
+<th>Nogging</th>
+<th>How</th>
+<th>Step</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Saves screenshots, offline</td>
+<td>Yes</td>
+<td>Share, the tile (ADR-0112), the assistant press (ADR-0114), and the linked Screenshots folder; text read on the phone by ML Kit</td>
+<td>Built; M22</td>
+</tr>
+<tr class="even">
+<td>Reads every screenshot automatically</td>
+<td><strong>No, on purpose</strong></td>
+<td>A Play app cannot without the all-photos permission, and rule 4 forbids reading before a tap. The folder route offers new ones each time the app opens, which is one tap away from the same thing.</td>
+<td>M22</td>
+</tr>
+<tr class="odd">
+<td>Search by what is in the screenshot</td>
+<td>Yes</td>
+<td>The one search (ADR-0115) already covers kept screenshots' text</td>
+<td>Built</td>
+</tr>
+<tr class="even">
+<td>A title for each screenshot</td>
+<td>Yes</td>
+<td>The core proposes one from the text (first heading-like line, or the page's title). On phones with Gemini Nano, a better one is offered; the reader's Keep keeps it.</td>
+<td>M33, M34</td>
+</tr>
+<tr class="odd">
+<td>A summary</td>
+<td>Yes, on phones with Gemini Nano</td>
+<td>ML Kit GenAI Summarization, on the phone, offered in the review sheet and kept only on a tap</td>
+<td>M34</td>
+</tr>
+<tr class="even">
+<td>Describes a picture with no text</td>
+<td>Yes, on phones with Gemini Nano</td>
+<td>ML Kit GenAI Image Description, same rule</td>
+<td>M34</td>
+</tr>
+<tr class="odd">
+<td>Collections</td>
+<td>Yes, as <strong>labels</strong></td>
+<td>A screenshot gets a note, and the note's <code>#tags</code> label it, the way notes are labelled today (ADR-0110). The Desk filters by label.</td>
+<td>M33</td>
+</tr>
+<tr class="even">
+<td>Suggested collection</td>
+<td>Yes, explainable</td>
+<td>The core already files a capture under the concept it matches (ADR-0090). It suggests that concept as a label ("Ratios"), and one tap adds it. Never applied by itself.</td>
+<td>M33</td>
+</tr>
+<tr class="odd">
+<td>Notes on a screenshot</td>
+<td>Yes</td>
+<td>"Add a note" on a kept screenshot opens a note linked to it</td>
+<td>M33</td>
+</tr>
+<tr class="even">
+<td>Reminder from a screenshot</td>
+<td>Yes</td>
+<td>The bell on a kept screenshot, plus <em>what you said you would do</em> read from its text (ADR-0116): "Fee due 24 Oct" becomes "Remind me", ringing through ADR-0103's alarms</td>
+<td>M33</td>
+</tr>
+<tr class="odd">
+<td>Calendar event from a screenshot</td>
+<td>Yes</td>
+<td>Dates found in what you keep (ADR-0111) already cover screenshots; "Add to calendar" uses the existing route</td>
+<td>Built; M33 brings it to the screenshot view</td>
+</tr>
+<tr class="even">
+<td>Quick actions on what is in it</td>
+<td><strong>Yes, more than Pixel</strong></td>
+<td>The core recognises things in the text, with rules, the way it finds dates: links (open), phone numbers (call), email addresses, addresses (open in Maps), amounts, tracking numbers, PNRs, and <strong>application, roll and registration numbers</strong>, which students screenshot most. Each one can be copied. One-time passwords are recognised only to be <strong>left out</strong>: never offered, never kept as a fact.</td>
+<td>M33</td>
+</tr>
+<tr class="odd">
+<td>Ask a question</td>
+<td>Yes, two ways</td>
+<td>(1) <strong>Without AI, on every phone:</strong> "what's my GMAT application number" finds the screenshot that holds one and answers with it, from the core's recognised facts. (2) <strong>With Gemini Nano</strong>, where the phone has it: free questions over the reader's kept text, answered on the phone, with the screenshots it used shown. No key, no network.</td>
+<td>M25, M34</td>
+</tr>
+<tr class="even">
+<td>Saves the link with the screenshot</td>
+<td>Yes, from the assistant press</td>
+<td>The press already receives the screen's structure (ADR-0114); Android's AssistContent also carries the page's web link when the app provides one (Chrome does). The link is kept with the screenshot, so it opens the page. A share that carries both an image and a link keeps both.</td>
+<td>M33</td>
+</tr>
+<tr class="odd">
+<td>Answers read aloud</td>
+<td>Optional</td>
+<td>Android's own text-to-speech, no new permission</td>
+<td>M34</td>
+</tr>
+<tr class="even">
+<td>Private, on the phone</td>
+<td>Yes, and more</td>
+<td>Nothing leaves the phone, and nothing is read until Keep. Gemini Nano runs through Android's AICore system service.</td>
+<td>All</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="gemini-nano-and-the-phones-that-have-it">Gemini Nano, and the phones that have it</h3>
+<ul>
+<li><strong>The route is public.</strong> Google's <strong>ML Kit GenAI APIs</strong> (announced May 2025) run Gemini Nano through Android's AICore service. They cover summarization, image description, rewriting, proofreading and a Prompt API. Nothing is sent anywhere, and the reader needs no key.</li>
+<li><strong>Only some phones have it.</strong> Google names the Pixel 9 series and the Galaxy S25 among others. The official device list is checked when M34 is built. On every other phone, each AI row is <strong>absent</strong>, never a greyed button. The rule-based features (titles, facts, actions, reminders, labels, the no-AI Ask) work everywhere, because the core does them.</li>
+<li><strong>What it writes is a suggestion.</strong> A title, a summary or a description appears in the review sheet marked <em>Suggested on this phone</em>. The reader's Keep keeps it, and editing it first is one tap. Nothing a model writes is stored without that tap (I-31).</li>
+<li><strong>It never decides anything.</strong> It does not file, label, schedule or grade. Those stay rules in the core, so every surface gives the same answer (I-9).</li>
+<li><strong>Store answers.</strong> On-device processing is not collection under Play's Data safety rules. The privacy policy says the phone's own model is used when present. Play's AI-content rules still apply, so the in-app report (M06) covers on-device answers too.</li>
+</ul>
 <h2 id="tests-that-have-to-change-and-the-ones-to-add">Tests that have to change, and the ones to add</h2>
 <ul>
 <li><strong>The camera</strong> (<code>test/shots/shots.dart</code>, 216 goldens). Every You shot is re-shot. <strong>Settings is added at both widths, in both themes and at all three type sizes</strong>, with one shot per group opened through the jump row. Once Settings is added the camera takes about 270 shots. The count is updated where it is claimed (AGENTS.md, Part 14).</li>
@@ -690,7 +836,7 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <li><strong>No search inside Settings</strong>, so there is still one search in the app.</li>
 </ul>
 <h1 id="part-3--the-steps-in-order">Part 3 · The steps, in order</h1>
-<p>Each step is one commit and, where it makes a real choice, a decision record numbered from ADR-0117. Sizes are relative: S, M, L. Schema steps are reserved in this order: 18 Catch::Folder (M22), 19 FocusAllowed (M24), 20 AiPurpose::Ask (M25), 21 Feature::WeeklyReview (M27), 22 NotificationsAllowed (M30). If two are ever built at once, the second renumbers before code, never after.</p>
+<p>Each step is one commit and, where it makes a real choice, a decision record numbered from ADR-0117. Sizes are relative: S, M, L. Schema steps are reserved in this order: 18 Catch::Folder (M22), 19 FocusAllowed (M24), 20 AiPurpose::Ask (M25), 21 Feature::WeeklyReview (M27), 22 NotificationsAllowed (M30), and, only if the ADR finds existing ops cannot carry them, 23 a capture as a note's or task's source (M33) and 24 a kept model suggestion (M34). If two are ever built at once, the second renumbers before code, never after.</p>
 <p><strong>The per-release gate.</strong> The privacy policy and the Data safety answers change in M04, M06, M17, M22, M23, M24, M25, M30 and M32. Each change goes out in the same release as the binary that needs it (ship-it.md Stage 3), and a release whose answers do not match its binary does not ship.</p>
 <h2 id="clean-up-and-decide">Clean up and decide</h2>
 <p>Fix what is wrong today, and write the decisions down before code moves.</p>
@@ -1142,7 +1288,7 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <li>After seeing M09, M12, M15 and M16 on a device: whether other sheets join Settings on glass (the experiment, about .80-.84 alpha, under 2.5 ms raster), and whether to accept ADR-0087 (materialise, tilt rim).</li>
 </ul>
 <h2 id="the-phone-does-tasks">The phone does tasks</h2>
-<p>Keep from any app, the screenshots folder, reminders that ring on time, actions on notifications, the widget, imports, Study mode.</p>
+<p>Keep from any app, the screenshots folder, everything Pixel Screenshots does, reminders that ring on time, actions on notifications, the widget, imports, Study mode.</p>
 <h3 id="m17--adr-0121-keep-from-every-app-the-text-selection-menu-many-images-at-once-direct-share-ranking-and-what-circle-to-search-and-lens-share">M17 · ADR-0121: keep from every app: the text-selection menu, many images at once, Direct Share ranking, and what Circle to Search and Lens share</h3>
 <p><em>Size S · after M05, M08, M11</em></p>
 <p><strong>Why.</strong> This is the biggest cheap gap among the sanctioned integrations. ACTION_PROCESS_TEXT (API 23, no permission) puts 'Keep in Nogging' in every app's text-selection menu, which is the selection and tap that rule 4 needs. Circle to Search and Lens have no third-party API, so being a good share target is the whole integration.</p>
@@ -1195,6 +1341,33 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <ul>
 <li>Accept the scanner's Google Play services dependency (no scanner on de-Googled phones; the picker and the folder still work).</li>
 <li>Whether the one-time offer after the third shared screenshot is wanted, or the folder is found only in Settings.</li>
+</ul>
+<h3 id="m33--adr-0136-what-a-kept-screenshot-can-do-facts-and-actions-notes-and-labels-reminders-the-link-it-came-from">M33 · ADR-0136: what a kept screenshot can do: facts and actions, notes and labels, reminders, the link it came from</h3>
+<p><em>Size L · after M22, M12</em></p>
+<p><strong>Why.</strong> The owner asked on 19 Oct for everything Pixel Screenshots does. Most of it needs no AI: the core can recognise what is in a screenshot's text with rules, the way it already finds dates (ADR-0111) and intentions (ADR-0116), and give the same answer on every surface (I-9).</p>
+<p><strong>Decision record.</strong> ADR-0136 'What a kept screenshot can do'. (1) Facts: the core recognises, in a capture's kept text, links, phone numbers, email addresses, postal addresses, amounts, courier tracking numbers, PNRs, and application, roll and registration numbers ('Application No.', 'Roll No.', 'Registration ID' and their common forms). One-time passwords and card numbers are recognised only so they are left out: never offered and never answered. Facts are read from the words, never stored, as dates are (ADR-0111). (2) Actions on a fact: copy (always), open, call, email, and open in Maps, through ordinary intents with no new permission. (3) A title proposed from the text (the first heading-like line, or the page title) when the capture has none. (4) Notes on a screenshot: 'Add a note' opens a note linked to it, and that note's #tags label the screenshot (ADR-0110's labels), so collections need no new idea. (5) A suggested label: the concept the core already filed it under (ADR-0090), offered and added only on a tap. (6) Reminders: the bell on a screenshot makes a task whose source is the capture, and intentions found in its text are offered as in a note (ADR-0116). (7) The link it came from: the assistant press reads AssistState's AssistContent web URI (Chrome provides it) and keeps it as the capture's url; a share carrying both an image and a link keeps both. The ADR checks op.rs for whether a note can name a capture and a task can take a capture as its source; if either cannot, it is one widening at step 23.</p>
+<p><strong>Work.</strong></p>
+<ul>
+<li>crates/core/src/facts.rs (new): the recogniser, pure and clock-free, with the date reader's care about false positives; a Query <code>capture_facts(capture)</code> and the facts index the no-AI Ask uses (M25).</li>
+<li>crates/wire, crates/ffi, crates/wasm: capture_facts and the task and note builders that take a capture as source, in the byte-parity test; both libbrain.so rebuilt and stamped.</li>
+<li>app/android/.../Assisting.kt: read state.assistContent?.webUri alongside the structure and the screenshot, and pass it with the kept screen.</li>
+<li>app/lib/sheets/shot.dart (the kept-screenshot view): the title, the facts as rows with their actions, 'Add a note', the suggested label, the bell, and 'Add to calendar' for found dates.</li>
+<li>The Desk: Saved shows screenshots with their titles; the label filter covers them.</li>
+<li>Settings &gt; Ways in explains what is read from a kept screenshot, in one sentence.</li>
+</ul>
+<p><strong>Schema.</strong> None if op.rs already lets a note name a capture and a task take a capture as its source; otherwise step 23, a widening (the ADR checks first).</p>
+<p><strong>Tests.</strong></p>
+<ul>
+<li>core: each fact kind found in real screenshot text (fixtures from NTA, GMAC, ETS, IRCTC and courier pages); an OTP and a card number are never returned; facts are not stored and change with the text; rebuild twice.</li>
+<li>wire: capture_facts in the C/WASM byte-parity test.</li>
+<li>Flutter, from literal core answers: the facts render with their actions; copy works everywhere; no row for a kind the phone cannot open.</li>
+<li>Device: the assistant press on a Chrome page keeps the link, and the kept screenshot opens it.</li>
+</ul>
+<p><strong>Store.</strong> No new permission. Opening Maps, the dialler or mail uses ordinary intents; the dialler is ACTION_DIAL, never CALL_PHONE. The privacy policy says what is recognised in a kept screenshot and that it stays on the phone.</p>
+<p><strong>Your decisions.</strong></p>
+<ul>
+<li>The fact kinds for the first build (recommended: links, phones, emails, addresses, amounts, tracking numbers, PNRs, and application, roll and registration numbers).</li>
+<li>Whether the suggested label is offered on every kept screenshot, or only when the concept match is strong.</li>
 </ul>
 <h3 id="m18--adr-0122-a-reminder-rings-when-the-reader-said">M18 · ADR-0122: a reminder rings when the reader said</h3>
 <p><em>Size S · after M08</em></p>
@@ -1340,13 +1513,39 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <li>Grayscale and dim wallpaper on by default in the rule, or off (recommendation: off; the reader turns them on).</li>
 </ul>
 <h2 id="ask-and-bring-it-back">Ask and bring it back</h2>
-<p>Ask your own notes, see what you kept come back, and a quiet look at the week.</p>
+<p>The phone's own AI where it has one, ask your own notes and screenshots, see what you kept come back, and a quiet look at the week.</p>
+<h3 id="m34--adr-0137-the-phones-own-ai-where-it-has-one-titles-summaries-descriptions-and-answers-from-gemini-nano-kept-only-on-a-tap">M34 · ADR-0137: the phone's own AI, where it has one: titles, summaries, descriptions and answers from Gemini Nano, kept only on a tap</h3>
+<p><em>Size L · after M33, M06</em></p>
+<p><strong>Why.</strong> Pixel Screenshots' summaries and questions run Gemini Nano on the phone. Google's ML Kit GenAI APIs (May 2025) give any app the same model through Android's AICore service, with nothing sent anywhere and no key, on the phones that have it.</p>
+<p><strong>Decision record.</strong> ADR-0137 'The phone's own model'. It supersedes the plan's earlier refusal of 'AI over images' for this one route: on the phone, through ML Kit GenAI, as suggestions. (1) Summarization and Image Description in the review sheet and on a kept screenshot, marked 'Suggested on this phone', kept only by the reader's Keep or edit (I-31). (2) The Prompt API answers Ask (M25) over the reader's own kept text, retrieved by the core's search, with the screenshots and notes it used shown under the answer. (3) Never deciding: no filing, labelling, scheduling or grading by the model; those stay core rules (I-9). (4) Absent on phones without AICore support: each row is not drawn, never greyed. (5) Answers can be read aloud with Android's text-to-speech. (6) The in-app report (M06) covers on-device answers too. The ADR records what was checked against Google's official device list and the library's version at build time.</p>
+<p><strong>Work.</strong></p>
+<ul>
+<li>app/android/app/build.gradle.kts: the ML Kit GenAI summarization, image-description and prompt libraries (versions pinned at build time), after the architecture.md check.</li>
+<li>app/android/.../Model.kt (new): availability check (feature status, download if needed, with the reader's consent to the download), and the three calls; nothing persisted by the host.</li>
+<li>app/lib/core/model.dart: the channel, absent-by-default; the review sheet's Suggested title and summary; the description for a screenshot with no text; Ask's on-phone answer.</li>
+<li>crates/core: where a kept suggestion lands (the capture's title, or a note on the capture), through existing ops if op.rs allows, else step 24, a widening.</li>
+<li>Settings &gt; Your own AI: 'This phone's AI' row saying whether it is available, and a switch to stop using it.</li>
+</ul>
+<p><strong>Schema.</strong> None if a kept title and a summary-as-note fit existing ops; otherwise step 24, a widening (the ADR checks first).</p>
+<p><strong>Tests.</strong></p>
+<ul>
+<li>Flutter: with the model unavailable, no AI row is drawn anywhere; with a fake model, a suggestion is shown, nothing is written until Keep, and an edited suggestion keeps the edit.</li>
+<li>Ask: the answer lists the captures it used, and a question with nothing kept to answer from says so instead of answering.</li>
+<li>Device: a Pixel 9 or later and a Galaxy S25 (summary, description, Ask, offline in flight mode); a phone without AICore shows none of it.</li>
+</ul>
+<p><strong>Store.</strong> Play: on-device processing is not collection, so Data safety is unchanged; the privacy policy names the phone's own model. Play's AI-generated content policy applies, so the in-app report (M06) covers these answers. App Store: on iOS the equivalent is Apple's Foundation Models framework, which is its own decision in M28's train.</p>
+<p><strong>Your decisions.</strong></p>
+<ul>
+<li>Whether summaries are offered on every kept screenshot or only on request ('Summarise').</li>
+<li>Whether Ask on a phone with Gemini Nano uses it by default, or only when the no-AI answer finds nothing.</li>
+</ul>
 <h3 id="m25--adr-0129-ask-your-second-brain-answered-from-your-own-things-with-the-report-built-in">M25 · ADR-0129: ask your second brain, answered from your own things, with the report built in</h3>
-<p><em>Size L · after M06, M12</em></p>
+<p><em>Size L · after M06, M12, M33</em></p>
 <p><strong>Why.</strong> Every competitor ships 'ask my stuff'. Here it must respect I-33 (a brief carries no captured content), I-31 (nothing a model returns is written unconfirmed), Play's AI report (M06) and Apple 5.1.2(i).</p>
 <p><strong>Decision record.</strong> ADR-0129 'Asking what you kept'. Options: (a) retrieval only: the core's search and related (ADR-0115) answer with cited items and no model, leaving I-33 untouched; (b) the reader's own key (ADR-0070) words an answer over the cited passages, behind a separate grant for lending notes to a model, mirroring ADR-0089's split between 'what you studied' and 'your notes', with the ADR stating out loud how it narrows I-33 for this purpose only; (c) the reader's own AI through the connectors (ADR-0089), already allowed but with the host not deployed. Recommend shipping (a) now and (b) behind its grant, with every answer citing items that open in place and carrying the M06 Report word. It adds AiPurpose::Ask so AiCallMade records it, rejects a hosted model reading notes by default, and rejects writing anything from an answer without a confirm.</p>
 <p><strong>Work.</strong></p>
 <ul>
+<li>Ask has three answers, in order: the core's facts from kept screenshots (M33: 'what's my GMAT application number' answered with the screenshot that holds it, on every phone, no AI); the phone's own model where it has one (M34: on the phone, no key); and, if the reader set one up, their own AI provider (with consent, M06).</li>
 <li>crates/core/src/op.rs: AiPurpose::Ask (a widening; enum at :1369-1389), the SCHEMA_VERSION bump, the migrate.rs step, and the expectedSchema guard (new-op skill).</li>
 <li>crates/core: an ask Query (question text, Now) returning ranked cited items from search.rs and the related reasons; a brief builder for (b) that takes only the cited passages, passed through brief::Untrusted (ADR-0030).</li>
 <li>app/lib/sheets/ask.dart: an 'Ask what you kept' field in the Desk's one search, in You's foot (one search, not a second: a question mark or 'Ask' turns the query into an ask); the answer with citations; Report; 'Use your AI to word this' only with the grant.</li>
@@ -1633,6 +1832,8 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <li>That Android developer verification is enforced from 30 Sep 2026 in four countries and globally in 2027: not re-checked.</li>
 <li>That App Actions BIIs are Google-Assistant-only and not honoured by Gemini: not re-checked.</li>
 <li>That Play treats the Storage Access Framework folder picker as outside the Photo and Video Permissions policy. The policy is written about READ_MEDIA_IMAGES and READ_MEDIA_VIDEO, which the folder route does not declare, but the help page does not name the folder picker (M22).</li>
+<li>The ML Kit GenAI device list, library versions and the Prompt API's availability, checked against Google's official page when M34 is built (the list in this plan comes from a secondary source).</li>
+<li>That every Chrome version fills AssistContent's web link for the assistant press (M33 checks it on a device).</li>
 <li>That Pictures/Screenshots and DCIM/Screenshots can be granted on every phone: Android's documented refusals are the storage root, an SD card's root and Download, and M22 checks the rest on a Pixel and a Samsung.</li>
 </ul>
 <h2 id="deliberately-not-doing">Deliberately not doing</h2>
@@ -1659,7 +1860,9 @@ h4{font:600 1rem var(--body);margin-top:20px}
 <li><strong>ROLE_NOTES and the lock-screen note,</strong> until tablets and folds are verified.</li>
 <li><strong>A ReplayKit broadcast extension on iOS.</strong></li>
 <li><strong>Reading the calendar or app categories</strong> (ADR-0108's grants). They are not in this round.</li>
-<li><strong>AI over images, a blob store, auto-applied AI tags, and AI-written observations about the reader.</strong></li>
+<li><strong>A blob store, auto-applied AI tags or collections, and AI-written observations about the reader.</strong> AI over a screenshot is allowed only on the phone, through Gemini Nano, as a suggestion kept on a tap (M34).</li>
+<li><strong>Reading every screenshot without a tap,</strong> as Pixel Screenshots can as a system app. Nogging offers new ones and reads one on Keep.</li>
+<li><strong>Offering or keeping one-time passwords or card numbers</strong> found in a screenshot (M33).</li>
 <li><strong>Streaks, badges, ranks, a morning-and-evening digest, week-over-week comparisons, exam countdowns and predicted scores.</strong></li>
 <li><strong>Ambient screen reading for proactive tips</strong> (the Magic Cue kind).</li>
 <li><strong>Moving the RemoteViews widgets to Jetpack Glance.</strong></li>
