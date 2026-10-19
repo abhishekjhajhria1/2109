@@ -100,13 +100,15 @@ summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-of
 <p class="lede">A home of its own for the second brain, a calmer look built on liquid glass, the phone features we can use openly, and everything still missing, in the order it should be built.</p>
 <p>Twelve agents read the code and the docs, checked Google's and Apple's current rules, and argued over three designs. This page is the result. Nothing here has been built yet. Each step below becomes its own commit, with its own decision record, after you agree to it.</p>
 
+<div class="note"><b>Updated later on 19 Oct: the Desk moved into You.</b> The owner changed the plan. There is no fifth tab: the bar stays <i>Today · Path · Atlas · You</i>. You opens with a short sky of your own stars, the held count and the census ruler, then the Desk (Coming up, Notes, Saved, with the one search and the capture key at the foot). Everything that was on You, plus <i>Share your map</i>, the study group and the roadmaps, moves into a full-height <b>Settings</b> sheet opened from a gear at the top right. Glass goes everywhere it can, with the accessibility fallbacks. Steps M02, M03, M10 to M13, M16, M21 and M25 change, and the five-word fit test is no longer needed. The full detail is in <code>docs/plans/2026-10-19-you-holds-the-desk.md</code> in the repository. Where this page and that file disagree, the file wins.</div>
+
 <div class="decide">
 <h3>Decide these first</h3>
 <ol>
-<li><b>The second brain's tab.</b> Approve the Desk (below), and choose its name. The plan uses <i>Desk</i>. <i>Brain</i>, <i>Kept</i> and <i>Mind</i> are ruled out because each already means something else in the app.</li>
+<li><b>The second brain's place.</b> <i>Decided:</i> the Desk lives inside You, under a short sky, and today's switches move to a Settings sheet behind a gear at the top right. The bar stays at four tabs. See the update at the top of this page.</li>
 <li><b>The app's Play ID.</b> It is still <code>com.constellation.constellation</code> and can never change after the first upload. Choose it, and say whether your Play account is personal or an organisation.</li>
 <li><b>A place to send AI reports.</b> Play requires a way to report AI text from inside the app, and the app already shows AI text. Without a report host, the AI features have to be hidden in the store build.</li>
-<li><b>The look.</b> Confirm that glass goes on the navigation layer only. Glass behind content is refused by two accepted decisions (ADR-0053 and ADR-0054) and the project's glass rules. The reasons are below.</li>
+<li><b>The look.</b> <i>Decided:</i> glass "every where we can have it". The ADR that supersedes ADR-0053 and ADR-0054 quotes this and keeps the fallbacks: Reduce Transparency, battery saver and high contrast turn glass solid. The design section below still describes the earlier, narrower recommendation.</li>
 <li><b>The blanks in the privacy policy:</b> your name or company, contact address, minimum age, and whether the party and connector servers are live for the first release.</li>
 </ol>
 </div>
@@ -119,7 +121,7 @@ summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-of
 <div class="ideas">
 <div class="idea win">
 <div class="idea-top"><h3>1. The Desk: a fifth tab</h3><span class="tag">Recommended</span></div>
-<p class="bar">Today · Path · Atlas · Desk · You</p>
+<p class="bar">Today · Path · Atlas · Desk · You <span class="small">(superseded: the Desk is now inside You)</span></p>
 <p>A destination of its own that answers one question: <i>what have I kept?</i> It holds notes, saved pages and screenshots, what you said you would do, and the dates found in all of it. Every second-brain thing gets one stable address, two taps from any tab. Search sits at the bottom, in reach of your thumb.</p>
 <div class="score"><span>Usability</span><span class="meter"><i style="width:80%"></i></span><span class="num">8</span></div>
 <div class="score"><span>Taste</span><span class="meter"><i style="width:70%"></i></span><span class="num">7</span></div>

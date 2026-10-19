@@ -894,8 +894,18 @@ the audit found that the tests cannot.*
       phone's own features used openly. The plan, its three scored designs and
       a store-policy review are in `docs/plans/2026-10-19-the-desk-plan.html`.
       **Decided by the owner, 19 Oct:**
-      - the second brain becomes a fifth destination, **Desk**: Today · Path ·
-        Atlas · Desk · You (to be recorded as ADR-0117);
+      - ~~the second brain becomes a fifth destination, **Desk**: Today · Path ·
+        Atlas · Desk · You~~ - **changed by the owner later on 19 Oct**:
+        *"move desk into you and the current you section will become ... a
+        tab / button "setting" ... on top right corner in you section with a
+        gear logo"*. The bar stays at four (Today · Path · Atlas · You). You
+        becomes a short sky, *"cool minimal more detailed"*, with the held count, then the
+        Desk (Coming up, Notes, Saved; one search and the capture key in the
+        foot). Every switch on today's You, with *Share your map*, the study
+        group and the roadmaps, moves into a full-height **Settings** sheet
+        behind a gear at the top right. To be recorded as ADR-0117; the
+        detail, the changed steps and the tests are in
+        `docs/plans/2026-10-19-you-holds-the-desk.md`;
       - glass **"everywhere we can have it"**, which goes further than ADR-0053
         and ADR-0054 allow; the ADR that supersedes them must quote this and
         keep the accessibility fallbacks (Reduce Transparency, battery saver,
