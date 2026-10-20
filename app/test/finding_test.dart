@@ -8,11 +8,11 @@
 /// to reading those fields by the names the core sends them under.
 library;
 
+import 'package:constellation/screens/desk.dart';
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/sheets/notes.dart';
 import 'package:constellation/sheets/page.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
@@ -99,7 +99,7 @@ void main() {
     final List<String> asked = <String>[];
     await _mount(
       tester,
-      NotesSheet(
+      Desk(
         view: _view(),
         shelf: (bool _, String _) => NoteShelf.parse(_shelf),
         dates: () => FoundDates.none,
@@ -109,7 +109,7 @@ void main() {
         },
       ),
     );
-    expect(find.text('Write a note'), findsOneWidget);
+    expect(find.text('NOTES'), findsOneWidget);
 
     await tester.enterText(find.byType(EditableText), 'prevalence');
     await tester.pump();
@@ -120,7 +120,7 @@ void main() {
     expect(find.text('Bayes, plainly'), findsOneWidget);
     expect(find.textContaining('In a kept page · …example'), findsOneWidget);
     expect(find.textContaining('Note · …positive test'), findsOneWidget);
-    expect(find.text('Write a note'), findsNothing);
+    expect(find.text('NOTES'), findsNothing);
     expect(find.text('#stats · 1'), findsNothing);
 
     await tester.enterText(find.byType(EditableText), 'zebra');
@@ -132,7 +132,7 @@ void main() {
 
     await tester.enterText(find.byType(EditableText), '  ');
     await tester.pump();
-    expect(find.text('Write a note'), findsOneWidget, reason: 'back to shelf');
+    expect(find.text('NOTES'), findsOneWidget, reason: 'back to shelf');
   });
 
   testWidgets('a hit on a kept page opens the page', (
@@ -141,7 +141,7 @@ void main() {
     final List<WidgetBuilder> pushed = <WidgetBuilder>[];
     await _mount(
       tester,
-      NotesSheet(
+      Desk(
         view: _view(),
         shelf: (bool _, String _) => NoteShelf.parse(_shelf),
         dates: () => FoundDates.none,
@@ -161,7 +161,7 @@ void main() {
   ) async {
     await _mount(
       tester,
-      NotesSheet(
+      Desk(
         view: _view(),
         shelf: (bool _, String _) => NoteShelf.none,
         dates: () => FoundDates.none,

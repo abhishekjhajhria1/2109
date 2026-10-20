@@ -124,7 +124,7 @@ pub use meter::{Meter, Spend};
 pub use notes::{Held, Notes, Page};
 pub use party::{Partner, Party};
 pub use readiness::{Readiness, Rung, Trigger, LADDER};
-pub use shape::{Drifting, Shape, DEFAULT_BANDS};
+pub use shape::{Drifting, Shape, BAND_ORDER, DEFAULT_BANDS};
 pub use tasks::{Task, Tasks};
 pub use usage::Usage;
 pub use yours::{Declared, Yours};

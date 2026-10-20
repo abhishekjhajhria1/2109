@@ -34,12 +34,37 @@ use crate::op::{Band, Catch, Connector, Feature, Op, OpKind};
 use crate::projection::{Projection, Readiness};
 use std::collections::BTreeMap;
 
-/// Today's bands, in the order the screen has always drawn them.
+/// Every band, in the order the screen draws them and the composer lists
+/// them.
+///
+/// **The composer iterates this, never [`DEFAULT_BANDS`]**, so taking a band
+/// out of the default never takes it out of the reader's reach: a band that
+/// is not drawn by default is still one switch away in *What Today shows*.
+pub const BAND_ORDER: &[Band] = &[
+    Band::Noticed,
+    Band::Missing,
+    Band::Fading,
+    Band::Day,
+    Band::Asked,
+    Band::Waiting,
+    // What the reader wrote, after what they saved (ADR-0110).
+    Band::Notes,
+    Band::Next,
+    Band::Curiosity,
+];
+
+/// Today's bands for a reader who never composed it.
 ///
 /// **This is the argument the design book makes**, and a reader who never
-/// opens the composer sees exactly this forever. Changing the order here
-/// changes what every such reader sees, so it is a design decision rather than
-/// a list to tidy.
+/// opens the composer sees exactly this forever. Changing it changes what
+/// every such reader sees, so it is a design decision rather than a list to
+/// tidy.
+///
+/// **The Notes band is not here** (ADR-0117, 20 Oct 2026). The reader's notes
+/// live on You, in the Desk; Today keeps one object, and a reader who wants
+/// their pinned notes on it turns the band on. It was here from 17 Oct
+/// (ADR-0110), and a reader who composed Today in that time keeps exactly
+/// what they chose.
 pub const DEFAULT_BANDS: &[Band] = &[
     Band::Noticed,
     Band::Missing,
@@ -47,10 +72,6 @@ pub const DEFAULT_BANDS: &[Band] = &[
     Band::Day,
     Band::Asked,
     Band::Waiting,
-    // What the reader wrote, after what they saved (ADR-0110). Added on
-    // 17 Oct 2026, so every reader who never composed Today gains it and
-    // every reader who did keeps the Today they chose.
-    Band::Notes,
     Band::Next,
     Band::Curiosity,
 ];
@@ -252,11 +273,13 @@ impl Shape {
     /// What the composer draws: every band that has arrived, and whether it is
     /// currently wanted.
     ///
-    /// In [`DEFAULT_BANDS`] order rather than the reader's, because a list that
-    /// reorders itself as you switch things off is a list you cannot use.
+    /// In [`BAND_ORDER`] rather than the reader's order, because a list that
+    /// reorders itself as you switch things off is a list you cannot use, and
+    /// over every band rather than the default ones, so a band left out of the
+    /// default is never left out of reach.
     pub fn composable(&self, readiness: &Readiness) -> Vec<(Band, bool)> {
         let wanted = self.bands();
-        DEFAULT_BANDS
+        BAND_ORDER
             .iter()
             .copied()
             .filter(|band| arrived(*band, readiness))
@@ -505,14 +528,32 @@ mod tests {
     }
 
     #[test]
-    fn notes_are_on_the_default_today_after_what_was_saved() {
-        // ADR-0110: a reader who never composed Today gains the band, drawn
-        // straight after the inbox and arriving with nothing to earn.
+    fn notes_are_not_on_the_default_today_but_are_one_switch_away() {
+        // ADR-0117: the notes live on You; a reader who never composed Today
+        // does not see the band, and the composer still offers it, switched
+        // off, after what was saved.
         let ops = Ops::default();
-        let drawn = ops.shape().drawable(&ops.readiness());
-        let at = |band: Band| drawn.iter().position(|b| *b == band);
+        let shape = ops.shape();
+        assert!(!shape.drawable(&ops.readiness()).contains(&Band::Notes));
+        let listed = shape.composable(&ops.readiness());
+        let at = |band: Band| listed.iter().position(|(b, _)| *b == band);
+        assert!(listed.contains(&(Band::Notes, false)));
         assert_eq!(at(Band::Notes), at(Band::Waiting).map(|waiting| waiting + 1));
         assert_eq!(needs(Band::Notes), None);
+    }
+
+    #[test]
+    fn a_today_composed_with_notes_keeps_them() {
+        // A choice made stays made (ADR-0081): taking the band out of the
+        // default does not take it off a Today the reader composed with it.
+        let ops = Ops::default().push(
+            0,
+            OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Notes, Band::Next] },
+        );
+        assert_eq!(
+            ops.shape().drawable(&ops.readiness()),
+            vec![Band::Waiting, Band::Notes, Band::Next]
+        );
     }
 
     #[test]
@@ -634,7 +675,7 @@ mod tests {
         let listed: Vec<Band> =
             ops.shape().composable(&ops.readiness()).iter().map(|(b, _)| *b).collect();
         let expected: Vec<Band> =
-            DEFAULT_BANDS.iter().copied().filter(|b| needs(*b).is_none()).collect();
+            BAND_ORDER.iter().copied().filter(|b| needs(*b).is_none()).collect();
 
         assert_eq!(
             listed, expected,

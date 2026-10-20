@@ -26,6 +26,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
+import 'package:constellation/screens/desk.dart';
 import 'package:constellation/core/ai.dart' show Secrets;
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/party.dart';
@@ -45,7 +46,6 @@ import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/concept.dart';
 import 'package:constellation/sheets/connect.dart';
 import 'package:constellation/sheets/note.dart';
-import 'package:constellation/sheets/notes.dart';
 import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
 import 'package:constellation/sheets/roadmaps.dart';
@@ -549,7 +549,7 @@ void main() {
                 padding: EdgeInsets.only(top: phone.top + 20),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: NotesSheet(view: view),
+                  child: Desk(view: view),
                 ),
               ),
             ),

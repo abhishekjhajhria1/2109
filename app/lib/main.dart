@@ -171,6 +171,10 @@ class _ThemedState extends State<_Themed> {
   /// silently never delivers.
   final ValueNotifier<String?> _mapTarget = ValueNotifier<String?>(null);
 
+  /// Where You's Desk should open next, set by a door on another screen
+  /// (ADR-0117) and consumed by the Desk.
+  final ValueNotifier<DeskPart?> _deskTarget = ValueNotifier<DeskPart?>(null);
+
   /// Whether the reader is still on the first screen, choosing.
   ///
   /// **Following is several taps now** (ADR-0055), each writing its op at once,
@@ -184,6 +188,7 @@ class _ThemedState extends State<_Themed> {
   @override
   void dispose() {
     _mapTarget.dispose();
+    _deskTarget.dispose();
     super.dispose();
   }
 
@@ -215,35 +220,38 @@ class _ThemedState extends State<_Themed> {
       palette: palette,
       child: MapTarget(
         target: _mapTarget,
-        child: CoreHost(
-          loading: ColoredBox(color: palette.ground),
-          failed: (BuildContext context, String reason) => _Failed(reason),
-          child: (BuildContext context, CoreView view) => _SkyGlance(
-            view: view,
-            child: Shell(
-              destinations: barFor(
-                chosen: view.today.hasChosenExam,
-                arriving: _arriving,
-              ),
-              onGo: (Dest dest) => _visit(context, switch (dest) {
-                Dest.today => 'today',
-                Dest.path => 'path',
-                Dest.atlas => 'map',
-                Dest.you => 'you',
-              }),
-              build: (BuildContext context, Dest dest) => _Shared(
-                child: _Opened(
-                  child: _Copied(
-                    child: _screen(
-                      context,
-                      dest,
-                      view,
-                      arriving: _arriving,
-                      arrive: (bool still) {
-                        if (still != _arriving) {
-                          setState(() => _arriving = still);
-                        }
-                      },
+        child: DeskTarget(
+          target: _deskTarget,
+          child: CoreHost(
+            loading: ColoredBox(color: palette.ground),
+            failed: (BuildContext context, String reason) => _Failed(reason),
+            child: (BuildContext context, CoreView view) => _SkyGlance(
+              view: view,
+              child: Shell(
+                destinations: barFor(
+                  chosen: view.today.hasChosenExam,
+                  arriving: _arriving,
+                ),
+                onGo: (Dest dest) => _visit(context, switch (dest) {
+                  Dest.today => 'today',
+                  Dest.path => 'path',
+                  Dest.atlas => 'map',
+                  Dest.you => 'you',
+                }),
+                build: (BuildContext context, Dest dest) => _Shared(
+                  child: _Opened(
+                    child: _Copied(
+                      child: _screen(
+                        context,
+                        dest,
+                        view,
+                        arriving: _arriving,
+                        arrive: (bool still) {
+                          if (still != _arriving) {
+                            setState(() => _arriving = still);
+                          }
+                        },
+                      ),
                     ),
                   ),
                 ),

@@ -1,0 +1,694 @@
+/// The Desk: what the reader kept, on You (ADR-0117).
+///
+/// **Not a screen.** It is the lower half of You, under the short sky, and it
+/// answers the half of You's question that is *what have I kept?* - in three
+/// ideas, no more (`taste`: count the ideas):
+///
+/// - **Coming up:** the dates found in what was kept (ADR-0111), soonest
+///   first, and the way to the task list.
+/// - **Notes:** the label filter, pinned first, the grid and the archive
+///   (ADR-0110).
+/// - **Saved:** what was kept to read, by its queue (ADR-0115).
+///
+/// Above them, **the one search** (ADR-0115); below them, the names the reader
+/// linked to and never wrote, and their own topics. The capture key in You's
+/// foot is the way to write.
+///
+/// It replaces the notes sheet and the library sheet, which were two of the
+/// four doors to the same place. A door that used to open either now opens You
+/// at the right section ([openDesk]).
+///
+/// ## The search is at the top, not in the foot
+///
+/// ADR-0117 recorded the fallback: a field in the foot sits under the keyboard
+/// on a phone where the insets misbehave, and nothing here has been run on a
+/// device. At the top, it is where every search on this phone already is.
+library;
+
+import 'package:flutter/services.dart' show TextCapitalization, TextInputAction;
+import 'package:flutter/widgets.dart';
+
+import '../core/answers.dart';
+import '../core/brain.dart';
+import '../core/when.dart';
+import '../core/view.dart';
+import '../design/instrument.dart';
+import '../design/kit.dart';
+import '../design/motion.dart';
+import '../design/skin.dart';
+import '../design/tokens.dart';
+import '../design/type.dart';
+import '../shell/navbar.dart' show Dest;
+import '../shell/shell.dart';
+import '../shell/target.dart';
+import '../sheets/concept.dart';
+import '../sheets/found_date.dart';
+import '../sheets/note.dart';
+import '../sheets/notes.dart';
+import '../sheets/page.dart';
+import '../sheets/shelf_note.dart';
+import '../sheets/tasks.dart';
+import '../sheets/yours.dart';
+
+/// Opens You at [part] of the Desk.
+///
+/// **Through the shell, never a sheet**: there is one place for what was kept,
+/// and every door goes there. Does nothing where there is no shell, rather
+/// than throwing - a screen being photographed has nowhere to go.
+void openDesk(BuildContext context, DeskPart part) {
+  final ShellScope? shell = ShellScope.maybeOf(context);
+  if (shell == null) return;
+  DeskTarget.aim(context, part);
+  shell.go(Dest.you);
+}
+
+/// What the reader kept: one search, then *Coming up*, *Notes* and *Saved*.
+///
+/// **Every note's place and every count is the core's** (`note_shelf`), asked
+/// again whenever the reader picks a label or a shelf, so the grid and Today's
+/// band can never disagree about which note leads.
+class Desk extends StatefulWidget {
+  const Desk({
+    super.key,
+    required this.view,
+    this.shelf,
+    this.dates,
+    this.search,
+  });
+
+  /// Everything the core currently says. Passed in rather than read from the
+  /// scope, so the camera can photograph this standing alone and a test can
+  /// mount it without a live log.
+  final CoreView view;
+
+  /// The shelf, for a test or the camera with no live core: given which shelf
+  /// and which label, the core's answer. Null in the app, which asks the core.
+  final NoteShelf Function(bool archived, String label)? shelf;
+
+  /// The dates coming up, likewise: null in the app, which asks the core.
+  final FoundDates Function()? dates;
+
+  /// What a search finds, likewise: null in the app, which asks the core.
+  final Found Function(String query)? search;
+
+  @override
+  State<Desk> createState() => _DeskState();
+}
+
+class _DeskState extends State<Desk> {
+  /// Whether the notes shown are the archive rather than the reader's shelf.
+  bool _archived = false;
+
+  /// The label in force, or empty for every note.
+  String _label = '';
+
+  /// Whether every date coming up is shown, rather than the first few.
+  bool _allDates = false;
+
+  /// How many dates are shown before *more*.
+  static const int _fewDates = 3;
+
+  /// What is being searched for. Owned here so it outlives a rebuild - and,
+  /// because You is kept alive while hidden, a trip to Review.
+  final TextEditingController _query = TextEditingController();
+
+  /// Where each section starts, for a door that opens at one.
+  final Map<DeskPart, GlobalKey> _at = <DeskPart, GlobalKey>{
+    for (final DeskPart part in DeskPart.values) part: GlobalKey(),
+  };
+
+  ValueNotifier<DeskPart?>? _target;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ValueNotifier<DeskPart?>? target = DeskTarget.of(context);
+    if (!identical(target, _target)) {
+      _target?.removeListener(_aim);
+      _target = target?..addListener(_aim);
+      _aim();
+    }
+  }
+
+  @override
+  void dispose() {
+    _target?.removeListener(_aim);
+    _query.dispose();
+    super.dispose();
+  }
+
+  /// Consumes a door's target: clears what is typed and filtered so the
+  /// section can be seen, then brings it into view. **Consumed, not read** -
+  /// left set, every later visit to You would scroll to a section the reader
+  /// dealt with days ago.
+  void _aim() {
+    final ValueNotifier<DeskPart?>? target = _target;
+    final DeskPart? part = target?.value;
+    if (target == null || part == null) return;
+    target.value = null;
+    if (_query.text.isNotEmpty || _archived) {
+      _query.clear();
+      setState(() => _archived = false);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? at = _at[part]?.currentContext;
+      if (!mounted || at == null) return;
+      Scrollable.ensureVisible(
+        at,
+        duration: reduced(context) ? Duration.zero : D.sheet,
+        curve: ease,
+      );
+    });
+  }
+
+  Found _find(String query) {
+    final Found Function(String)? given = widget.search;
+    if (given != null) return given(query);
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return Found.none;
+    return Found.parse(brain.search(query));
+  }
+
+  FoundDates _dates() {
+    final FoundDates Function()? given = widget.dates;
+    if (given != null) return given();
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return FoundDates.none;
+    return FoundDates.parse(brain.foundDates());
+  }
+
+  NoteShelf _ask() {
+    final NoteShelf Function(bool, String)? given = widget.shelf;
+    if (given != null) return given(_archived, _label);
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return NoteShelf.none;
+    return NoteShelf.parse(
+      brain.noteShelf(archived: _archived, label: _label, lines: 6),
+    );
+  }
+
+  void _choose(String label) => setState(() => _label = label);
+
+  void _shelve(bool archived) => setState(() {
+    _archived = archived;
+    _label = '';
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final CoreView view = widget.view;
+    final NoteShelf shelf = _ask();
+    final FoundDates coming = _archived ? FoundDates.none : _dates();
+    final LibraryView library = view.library;
+    // **Offered once there is something to find**: a field over nothing is a
+    // promise of an empty answer.
+    final bool searchable =
+        shelf.notes.isNotEmpty ||
+        shelf.archived > 0 ||
+        _label.isNotEmpty ||
+        _archived ||
+        !library.isEmpty;
+    final String query = searchable ? _query.text.trim() : '';
+    final bool nothingKept =
+        !searchable && coming.dates.isEmpty && view.wanted.isEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (nothingKept)
+          // **Day one says what gathers here and nothing else** - no zeros,
+          // no "No notes yet" (`mobile-ux`). The key in the foot is the way
+          // to start, and the row below is the same thing as a verb.
+          Text(
+            'What you write, save and say you will do gathers here. All of '
+            'it stays on this phone.',
+            style: Typo.body.copyWith(color: p.inkSoft),
+          ),
+        if (searchable)
+          Writing(
+            controller: _query,
+            hint: 'Search notes and what you kept',
+            action: TextInputAction.search,
+            capitalization: TextCapitalization.none,
+            onChanged: (_) => setState(() {}),
+          ),
+        if (query.isNotEmpty) _Found(found: _find(query)),
+        if (query.isEmpty) ...<Widget>[
+          _comingUp(coming),
+          _notes(context, shelf),
+          KeyedSubtree(
+            key: _at[DeskPart.saved],
+            child: _Saved(library: library),
+          ),
+          ..._further(context),
+        ],
+      ],
+    );
+  }
+
+  /// The dates found in what was kept, soonest first, and the way to the task
+  /// list. Absent until there is a date.
+  Widget _comingUp(FoundDates coming) {
+    final List<FoundDate> shown = _allDates
+        ? coming.dates
+        : coming.dates.take(_fewDates).toList();
+    return KeyedSubtree(
+      key: _at[DeskPart.comingUp],
+      child: coming.dates.isEmpty
+          ? const SizedBox.shrink()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const SizedBox(height: 22),
+                Heading('Coming up · ${coming.total}'),
+                Ledger(
+                  children: <Widget>[
+                    for (final FoundDate date in shown)
+                      FoundDateRow(
+                        date: date,
+                        // The toast's Undo can come after You is hidden.
+                        after: () {
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    if (coming.dates.length > shown.length)
+                      AppRow(
+                        flat: true,
+                        title: '${coming.dates.length - shown.length} more',
+                        subtitle: 'Every date in what you kept',
+                        onTap: () => setState(() => _allDates = true),
+                      ),
+                    AppRow(
+                      flat: true,
+                      title: 'Things to do',
+                      subtitle: 'Your list, and what your notes say to do',
+                      onTap: () => showTasks(context),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  /// The labels, pinned first, the grid and the archive.
+  Widget _notes(BuildContext context, NoteShelf shelf) {
+    final List<ShelfNote> pinned = <ShelfNote>[
+      for (final ShelfNote note in shelf.notes)
+        if (note.pinned && !_archived) note,
+    ];
+    final List<ShelfNote> rest = <ShelfNote>[
+      for (final ShelfNote note in shelf.notes)
+        if (!note.pinned || _archived) note,
+    ];
+    return KeyedSubtree(
+      key: _at[DeskPart.notes],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const SizedBox(height: 22),
+          Heading(_archived ? 'Archive' : 'Notes'),
+          if (_archived)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                'Put away, never lost. Still searched and linked, and their '
+                'cards are still asked.',
+                style: Typo.body.copyWith(color: Skin.of(context).inkSoft),
+              ),
+            ),
+          if (shelf.labels.isNotEmpty) ...<Widget>[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                _Choice(
+                  chosen: _label.isEmpty,
+                  onTap: () => _choose(''),
+                  child: LabelChip(
+                    label: '',
+                    words: 'All',
+                    chosen: _label.isEmpty,
+                  ),
+                ),
+                for (final NoteLabel label in shelf.labels)
+                  _Choice(
+                    chosen: _label == label.label,
+                    onTap: () => _choose(label.label),
+                    child: LabelChip(
+                      label: label.label,
+                      count: label.notes,
+                      chosen: _label == label.label,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (pinned.isNotEmpty) ...<Widget>[
+            SectionLabel('Pinned · ${pinned.length}'),
+            NoteGrid(notes: pinned),
+            const SizedBox(height: 16),
+          ],
+          if (rest.isNotEmpty) ...<Widget>[
+            if (pinned.isNotEmpty) SectionLabel('Others · ${rest.length}'),
+            NoteGrid(notes: rest),
+            const SizedBox(height: 10),
+          ],
+          Ledger(
+            children: <Widget>[
+              if (!_archived && shelf.notes.isEmpty && _label.isEmpty)
+                // A place, stated once, never a nag: it says the same thing on
+                // the day after a long silence as after an evening of writing.
+                AppRow(
+                  flat: true,
+                  title: 'Write a note',
+                  subtitle:
+                      'Put a name in [[double brackets]] to link it, '
+                      'and #tag it to give it a label',
+                  onTap: () => writeNote(context),
+                ),
+              if (!_archived && shelf.archived > 0)
+                AppRow(
+                  flat: true,
+                  title: 'Archive',
+                  subtitle: '${shelf.archived} put away',
+                  onTap: () => _shelve(true),
+                ),
+              if (_archived)
+                AppRow(
+                  flat: true,
+                  title: 'Back to your notes',
+                  onTap: () => _shelve(false),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// What sits below the three ideas: the names reached for and never
+  /// written, and the reader's own topics.
+  List<Widget> _further(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final CoreView view = widget.view;
+    return <Widget>[
+      if (!_archived && view.wanted.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 26),
+        const Heading('Reached for, never written'),
+        Text(
+          'Names you linked to. Each one is a note you already think should '
+          'exist.',
+          style: Typo.caption.copyWith(color: p.inkFaint),
+        ),
+        const SizedBox(height: 10),
+        Ledger(
+          children: <Widget>[
+            for (final String wanted in view.wanted)
+              _WantedRow(title: wanted, view: view),
+          ],
+        ),
+      ],
+      const SizedBox(height: 26),
+      Ledger(
+        children: <Widget>[
+          // **What no syllabus here holds** (ADR-0090): the reader's own
+          // topics, each holding the cards they wrote about it.
+          AppRow(
+            flat: true,
+            title: view.yours.isEmpty
+                ? 'A topic of your own'
+                : 'Your own topics',
+            subtitle: view.yours.isEmpty
+                ? 'For what no syllabus here holds'
+                : '${view.yours.length} '
+                      '${view.yours.length == 1 ? "topic" : "topics"}',
+            onTap: () => showYours(context),
+          ),
+        ],
+      ),
+    ];
+  }
+}
+
+/// What was kept to read, by its queue, or nothing when nothing was kept.
+///
+/// **Absent, not empty.** A heading over an empty queue is a hole advertised;
+/// saving happens in the browser and from any app's Share, and the first thing
+/// kept makes this appear.
+class _Saved extends StatelessWidget {
+  const _Saved({required this.library});
+
+  final LibraryView library;
+
+  @override
+  Widget build(BuildContext context) {
+    if (library.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: 22),
+        _Shelf(
+          title: 'To read',
+          count: library.inboxCount,
+          items: library.inbox,
+        ),
+        _Shelf(title: 'Later', count: library.laterCount, items: library.later),
+        _Shelf(
+          title: 'Archived',
+          count: library.archivedCount,
+          items: library.archived,
+        ),
+      ],
+    );
+  }
+}
+
+/// One triage state, or nothing when it holds nothing.
+///
+/// A heading with no rows under it is a promise the screen did not keep, so an
+/// empty shelf is absent rather than shown empty.
+class _Shelf extends StatelessWidget {
+  const _Shelf({required this.title, required this.count, required this.items});
+
+  final String title;
+  final int count;
+  final List<Item> items;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 26),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // **The count is the core's**, never `items.length` — the list may be
+          // capped and the number never is.
+          Heading('$title · $count'),
+          Ledger(
+            children: <Widget>[
+              for (final Item item in items) _ItemRow(item: item),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({required this.item});
+
+  final Item item;
+
+  @override
+  Widget build(BuildContext context) {
+    // The subline is a temperature only when there is nothing more specific to
+    // say about the capture, so the pip appears exactly when the word it
+    // qualifies is there to be qualified.
+    final String sub = _subtitle();
+    final Temperature t = heatToken(item.heat);
+    final String title = item.title.isEmpty ? item.url : item.title;
+    return AppRow(
+      flat: true,
+      title: title,
+      subtitle: sub,
+      temperature: sub == t.word ? t : null,
+      // The page itself (ADR-0115): open it, be brought back to it, and see
+      // what else is about the same thing.
+      onTap: () => showKeptPage(
+        context,
+        capture: item.id,
+        title: item.title,
+        url: item.url.isEmpty ? null : item.url,
+        remindAt: item.remindAt,
+      ),
+    );
+  }
+
+  /// How long it is, and how much of it has been worked.
+  ///
+  /// **No reading time is invented for an image.** A screenshot has no word
+  /// count and never will, so the core reports none and this says nothing rather
+  /// than guessing a couple of minutes.
+  String _subtitle() {
+    final List<String> parts = <String>[];
+    // First, because it is the one thing on the row the reader chose.
+    final DateTime? back = item.remindAt;
+    if (back != null) parts.add(backWhen(back, DateTime.now()));
+    final int? minutes = item.minutes;
+    if (minutes != null && minutes > 0) parts.add('$minutes min');
+    if (item.highlights > 0) {
+      parts.add(
+        item.highlights == 1 ? '1 highlight' : '${item.highlights} highlights',
+      );
+    }
+    if (parts.isEmpty) return heatToken(item.heat).word;
+    return parts.join(' · ');
+  }
+}
+
+/// What a search found, in the core's order, or one line saying nothing was.
+class _Found extends StatelessWidget {
+  const _Found({required this.found});
+
+  final Found found;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    if (found.hits.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Text(
+          'Nothing you wrote or kept says “${found.query}”.',
+          style: Typo.body.copyWith(color: p.inkSoft),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Heading('Found · ${found.hits.length}'),
+          Ledger(
+            children: <Widget>[
+              for (final FoundHit hit in found.hits) _HitRow(hit: hit),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One thing found: what it is, and the passage that matched.
+///
+/// **The passage is the content, so it may take two lines** - it is what the
+/// reader recognises the right one by, as a roadmap's blurb is.
+class _HitRow extends StatelessWidget {
+  const _HitRow({required this.hit});
+
+  final FoundHit hit;
+
+  @override
+  Widget build(BuildContext context) {
+    final String what = switch (hit.kind) {
+      FoundKind.note => 'Note',
+      FoundKind.highlight => 'Marked passage',
+      FoundKind.capture when hit.inPage => 'In a kept page',
+      FoundKind.capture => 'Kept page',
+    };
+    final String said = <String>[
+      hit.guessed ? '$what, near what you typed' : what,
+      if (hit.excerpt.isNotEmpty) hit.excerpt,
+    ].join(' · ');
+    return AppRow(
+      flat: true,
+      title: hit.title.isEmpty ? 'Untitled' : hit.title,
+      subtitle: said,
+      subtitleLines: 2,
+      onTap: () => _open(context),
+    );
+  }
+
+  void _open(BuildContext context) {
+    final String? note = hit.note;
+    final String? capture = hit.capture;
+    if (hit.kind == FoundKind.note && note != null) {
+      showNote(context, note);
+    } else if (capture != null) {
+      showKeptPage(
+        context,
+        capture: capture,
+        title: hit.title,
+        url: hit.url,
+        passage: hit.excerpt,
+      );
+    }
+  }
+}
+
+/// A chip that filters the shelf. **The whole chip is the target**, padded to
+/// 44pt tall however small the chip draws, and it says which filter is in force
+/// in words a screen reader hears.
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.chosen,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool chosen;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: chosen,
+    child: Pressable(
+      onTap: onTap,
+      builder: (BuildContext context, bool down, Duration follow) =>
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Align(widthFactor: 1, child: child),
+          ),
+    ),
+  );
+}
+
+/// A name somebody linked to and never wrote.
+///
+/// **And, when the name is also a concept, a door into the graph.** That join
+/// is a lookup rather than a decision — the lexicon either has a concept by
+/// that name or it does not — and it is the one place where the half of the app
+/// that is a second brain touches the half that is a map. Somebody who links to
+/// a theorem from a note about medical testing should be able to find out that
+/// it is already on their path.
+class _WantedRow extends StatelessWidget {
+  const _WantedRow({required this.title, required this.view});
+
+  final String title;
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? concept = conceptNamed(view, title);
+
+    return AppRow(
+      flat: true,
+      title: title,
+      subtitle: concept == null
+          ? 'Not written yet'
+          : 'Also a concept on your map',
+      onTap: () => concept == null
+          ? writeNote(context, titled: title)
+          : showConcept(context, concept),
+    );
+  }
+}

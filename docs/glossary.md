@@ -53,10 +53,24 @@ Blocks are what Cards and Highlights anchor to. **Not** a synonym for "paragraph
 in the display sense.
 
 **Pinned** *(a note, ADR-0110)*
-A note the reader keeps first: at the top of the notes grid and of Today's
-Notes band. `NotePinned { pinned }`, and the last one for a note is its state.
+A note the reader keeps first: at the top of the Desk's notes and of Today's
+Notes band, when the reader has turned that band on. `NotePinned { pinned }`, and the last one for a note is its state.
 **Pinning never makes a note newer** - `edited` is when a word changed, and
 arranging the shelf is not writing.
+
+**Desk** *(ADR-0117)*
+The lower half of You: what the reader kept, in three ideas - *Coming up*
+(found dates and the way to the task list), *Notes* (the shelf) and *Saved*
+(kept pages by their queue) - under the one search. **Not a destination**:
+the bar is still Today, Path, Atlas, You, and a door that names a section
+(`openDesk`) opens You there. **Not a sheet** either: the notes and library
+sheets it replaced are gone, so there is one way to each thing.
+
+**Settings** *(ADR-0117)*
+The full-height sheet behind You's gear: everything the reader can switch,
+in nine groups (their path, their rhythm, look and voice, ways in, how it
+learns, their own AI, people, their data). **Holds nothing the reader
+kept** - it is never a second way to a note or a page.
 
 **Archived** *(a note, ADR-0110)*, and **the archive**
 A note the reader put away: off Today and the grid's own shelf, on the archive

@@ -2645,3 +2645,24 @@ own.
 **If you change it:** the task list offers back every line the reader already
 said no to.
 **See:** ADR-0116 §6; `crates/core/src/projection/tasks.rs`.
+
+### The composer lists `BAND_ORDER`, not `DEFAULT_BANDS`
+**Looks like:** two band lists in `shape.rs` that differ by one entry, one of
+them redundant.
+**Actually:** `DEFAULT_BANDS` is what a reader who never composed Today sees;
+`BAND_ORDER` is every band, and it is what *What Today shows* offers. Since
+ADR-0117 the Notes band is in the second and not the first: off by default,
+one switch away. Iterating `DEFAULT_BANDS` in `composable` would hide the band
+from the composer, and nobody could turn it on again.
+**If you change it:** a band taken out of the default silently disappears from
+the reader's reach.
+**See:** ADR-0117 §5; `crates/core/src/projection/shape.rs`.
+
+### `dart format lib` reformats files nobody touched
+**Looks like:** formatting the tree after an edit is harmless.
+**Actually:** the repository is not formatted with the Dart SDK this machine
+has, so `dart format lib` (or `test`) rewrites a few lines in some twenty
+files that the change never touched (found 20 Oct 2026). Format only the files
+you changed, by name.
+**If you change it:** a one-screen change arrives as a forty-file diff, and a
+reviewer cannot see what it does.

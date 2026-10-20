@@ -13,13 +13,13 @@
 /// project a whole feature twice (ADR-0038, ADR-0041).
 library;
 
+import 'package:constellation/screens/desk.dart';
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/you.dart';
-import 'package:constellation/sheets/notes.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
@@ -384,35 +384,38 @@ void main() {
     expect(find.text('Not written yet'), findsNothing);
   });
 
-  testWidgets('You offers a page to write on and never a chore', (
-    WidgetTester tester,
-  ) async {
-    await _pump(tester, You(view: _view(notes: const <NoteRow>[])));
+  testWidgets('You is the Desk: day one says what gathers here, and nothing '
+      'counts', (WidgetTester tester) async {
+    // ADR-0117: what the reader kept lives on You. With nothing kept it is one
+    // line and one row, and the row is a verb.
+    await _pump(
+      tester,
+      You(
+        view: _view(notes: const <NoteRow>[], wanted: const <String>[]),
+      ),
+    );
 
-    // With nothing written it is one row, and it is a verb.
-    expect(find.text('Write something'), findsOneWidget);
-    expect(find.text('A blank page'), findsOneWidget);
+    expect(find.textContaining('gathers here'), findsOneWidget);
+    expect(find.text('Write a note'), findsOneWidget);
     // **Nothing counts up and nothing is due.** No streak, no "you have not
     // written in N days", no number that grows while the reader does nothing.
-    // Scoped to the writing block, because You also holds the routine, whose
-    // own sentence is rightly about days.
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('what-you-write')),
-        matching: find.textContaining('days'),
-      ),
-      findsNothing,
-    );
+    expect(find.textContaining('days'), findsNothing);
+    // No field over nothing: a search with nothing to find is a promise of an
+    // empty answer.
+    expect(find.byType(EditableText), findsNothing);
   });
 
-  testWidgets('You shows the writing itself once there is some', (
+  testWidgets('You holds no switches; they are one tap away behind the gear', (
     WidgetTester tester,
   ) async {
     await _pump(tester, You(view: _view()));
 
-    expect(find.text('Bayes'), findsOneWidget);
-    expect(find.text('All notes'), findsOneWidget);
-    expect(find.text('2 notes · 1 linked to, not written'), findsOneWidget);
+    expect(find.bySemanticsLabel('Settings'), findsOneWidget);
+    expect(find.text('Theme'), findsNothing);
+    expect(find.text('YOUR RHYTHM'), findsNothing);
+    expect(find.text('Share your map'), findsNothing);
+    // And the way to write is the same key in the same corner as on Today.
+    expect(find.bySemanticsLabel('Capture something'), findsOneWidget);
   });
 
   testWidgets('Today carries notes once there are some, through one door', (
@@ -452,6 +455,7 @@ CoreView _view({
   List<NoteRow>? notes,
   Map<String, String> titles = const <String, String>{},
   NoteShelf noteShelf = NoteShelf.none,
+  List<String>? wanted,
 }) => CoreView(
   today: TodayView.parse(
     '{"headline":"Nothing due.","due_cards":0,"due_minutes":0,'
@@ -474,7 +478,7 @@ CoreView _view({
   examGroups: const <String, String>{},
   notes: notes ?? NoteRow.parseAll(_notes),
   noteShelf: noteShelf,
-  wanted: parseWanted(_wanted),
+  wanted: wanted ?? parseWanted(_wanted),
 );
 
 Future<void> _pump(
@@ -507,7 +511,7 @@ class _NotesSheetUnder extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
-    child: NotesSheet(view: view, shelf: shelf),
+    child: Desk(view: view, shelf: shelf),
   );
 }
 

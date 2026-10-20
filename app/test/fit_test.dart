@@ -15,7 +15,7 @@ import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/screens/you.dart';
+import 'package:constellation/sheets/settings.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +66,7 @@ void main() {
     testWidgets('the wait is explained with a number, not a shrug', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, You(view: _view(have: 380, needed: 400)));
+      await _pump(tester, _Settings(view: _view(have: 380, needed: 400)));
 
       expect(
         find.textContaining('fitted after 20 more reviews'),
@@ -79,7 +79,7 @@ void main() {
     testWidgets('one review left reads as one review, not 1 reviews', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, You(view: _view(have: 399, needed: 400)));
+      await _pump(tester, _Settings(view: _view(have: 399, needed: 400)));
       expect(find.textContaining('after 1 more review.'), findsOneWidget);
     });
 
@@ -89,7 +89,7 @@ void main() {
       // **Not replaced with a badge.** Having a fitted curve is the ordinary
       // state from then on, and an app that congratulated somebody for
       // reaching it would have invented a milestone out of arithmetic.
-      await _pump(tester, You(view: _view(have: 400, needed: 400)));
+      await _pump(tester, _Settings(view: _view(have: 400, needed: 400)));
       expect(find.textContaining('forgetting curve is fitted'), findsNothing);
     });
 
@@ -100,7 +100,7 @@ void main() {
       // turned off is the app nagging them about their own decision.
       await _pump(
         tester,
-        You(view: _view(have: 380, needed: 400, adapting: false)),
+        _Settings(view: _view(have: 380, needed: 400, adapting: false)),
       );
       expect(find.textContaining('forgetting curve'), findsNothing);
     });
@@ -124,10 +124,13 @@ void main() {
       // somebody in their first week describes something very far away.
       await _pump(
         tester,
-        You(view: _view(have: 380, needed: 400, reviews: 12, cards: 4)),
+        _Settings(view: _view(have: 380, needed: 400, reviews: 12, cards: 4)),
       );
 
-      expect(find.textContaining('fitted after 20 more reviews'), findsOneWidget);
+      expect(
+        find.textContaining('fitted after 20 more reviews'),
+        findsOneWidget,
+      );
       expect(find.textContaining('rest of your model'), findsNothing);
     });
 
@@ -136,7 +139,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        You(view: _view(have: 400, needed: 400, reviews: 260, cards: 22)),
+        _Settings(view: _view(have: 400, needed: 400, reviews: 260, cards: 22)),
       );
 
       expect(
@@ -155,14 +158,17 @@ void main() {
       // with a number attached, which is the worst kind.
       await _pump(
         tester,
-        You(view: _view(have: 400, needed: 400, reviews: 640, cards: 30)),
+        _Settings(view: _view(have: 400, needed: 400, reviews: 640, cards: 30)),
       );
 
       expect(
         find.textContaining('working on 40 cards rather than 30'),
         findsOneWidget,
       );
-      expect(find.textContaining('variety more than repetition'), findsOneWidget);
+      expect(
+        find.textContaining('variety more than repetition'),
+        findsOneWidget,
+      );
       expect(
         find.textContaining('more reviews'),
         findsNothing,
@@ -175,7 +181,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        You(view: _view(have: 400, needed: 400, reviews: 399, cards: 60)),
+        _Settings(view: _view(have: 400, needed: 400, reviews: 399, cards: 60)),
       );
 
       expect(find.textContaining('after 1 more review.'), findsOneWidget);
@@ -187,7 +193,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        You(view: _view(have: 400, needed: 400, reviews: 900, cards: 80)),
+        _Settings(view: _view(have: 400, needed: 400, reviews: 900, cards: 80)),
       );
       expect(find.textContaining('rest of your model'), findsNothing);
     });
@@ -197,7 +203,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        You(
+        _Settings(
           view: _view(
             have: 400,
             needed: 400,
@@ -241,7 +247,11 @@ void main() {
         '{"reviews":100,"cards":30,"reviews_needed":400,'
         '"cards_needed":40,"ready":false}',
       );
-      expect(early.needsMoreCards, isFalse, reason: 'reviewing more still helps');
+      expect(
+        early.needsMoreCards,
+        isFalse,
+        reason: 'reviewing more still helps',
+      );
     });
   });
 }
@@ -293,8 +303,21 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(
     Directionality(
       textDirection: TextDirection.ltr,
-      child: SettingsHost(child: Chrome(palette: Palette.dark, child: child)),
+      child: SettingsHost(
+        child: Chrome(palette: Palette.dark, child: child),
+      ),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// Settings as the gear opens it: the sheet's body in a scroll view.
+class _Settings extends StatelessWidget {
+  const _Settings({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) =>
+      SingleChildScrollView(child: SettingsSheet(view: view));
 }

@@ -24,8 +24,9 @@ screen's library doc comment before any widget exists.
 |---|---|
 | Today | What should I do right now? |
 | Path | In what order, and how far along am I? |
-| Map | What do I actually know? |
-| You | Who am I here, and what are the switches? |
+| Atlas | What do I actually know? |
+| You | What have I kept, and where do I stand? |
+| Settings (a sheet, behind You's gear) | How is the app set up for me? |
 | Review | This one card. |
 
 If you cannot write the sentence, the screen is two screens. If two screens
@@ -42,6 +43,9 @@ have the same sentence, one of them should be deleted.
   and it is the most-pressed control in the product.
 - A web habit that gives builds away: primary action top-right, as a text
   button in a header. Never here.
+- The one control in a top corner is You's gear (ADR-0117): Settings is
+  opened a few times a month, so the least-reachable corner is right for it.
+  It is never a primary action, and nothing else goes up there.
 - A destructive action is never primary and never adjacent to the primary.
 
 ## Destinations, modes and sheets
@@ -51,7 +55,7 @@ are exactly three kinds of place, and a new surface must be one of them.
 
 | Kind | Examples | Enters by | Leaves by | Keeps state |
 |---|---|---|---|---|
-| **Destination** | Today, Path, Map, You | the navbar, cross-fade 140ms | another tab | yes, alive while hidden |
+| **Destination** | Today, Path, Atlas, You | the navbar, cross-fade 140ms | another tab | yes, alive while hidden |
 | **Mode** | Review | one row on Today | one visible exit, and system back | no, runs to completion |
 | **Sheet** | a concept, a note, roadmaps | a tap on a row | drag down, tap behind, system back | no |
 
@@ -64,8 +68,8 @@ Rules that follow:
 - **A destination never slides.** The four are peers; a slide means one is
   inside the other.
 - **A tab never carries a badge count.** Refused (see `taste`).
-- **A tab that arrives** (Map, at ladder rung 4) moves the others once, with
-  the one-line arrival whisper. It never re-animates on later launches.
+- **No tab arrives later** (ADR-0071). Day one has no bar; from the first
+  chosen path all four are there. Nothing is ever drawn locked.
 
 ## Day one, and empty states
 

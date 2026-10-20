@@ -47,14 +47,13 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/capture.dart';
 import '../sheets/concept.dart';
-import '../sheets/library.dart';
 import '../sheets/shelf_note.dart';
-import '../sheets/notes.dart';
 import '../sheets/remind.dart';
 import '../sheets/tasks.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
+import 'desk.dart' show openDesk;
 
 /// The first destination.
 class Today extends StatelessWidget {
@@ -1010,9 +1009,9 @@ class _Fade extends StatelessWidget {
 /// What is waiting that is not a card: the inbox, or the plain statement that
 /// nothing is.
 ///
-/// **The library is a row on Today when the inbox has contents, and lives in
-/// You when it does not.** An inbox tab with a zero on it is a chore you were
-/// given rather than a place you wanted to go.
+/// **The library is a row on Today when the inbox has contents**, and that row
+/// opens You at *Saved*, where it always lives (ADR-0117). An inbox tab with a
+/// zero on it is a chore you were given rather than a place you wanted to go.
 class _Waiting extends StatelessWidget {
   const _Waiting({required this.today});
 
@@ -1029,7 +1028,7 @@ class _Waiting extends StatelessWidget {
               flat: true,
               title: '${today.inboxCount} to read',
               subtitle: 'about ${today.inboxMinutes} minutes',
-              onTap: () => showLibrary(context),
+              onTap: () => openDesk(context, DeskPart.saved),
             ),
           ],
         ),
@@ -1052,10 +1051,10 @@ class _Waiting extends StatelessWidget {
 
 /// What the reader wrote, pinned first (ADR-0110).
 ///
-/// **One door, not three.** ADR-0054 took writing off Today because it was the
-/// second and third way into one place on the most crowded screen; this band
-/// is the only one, the capture key stays the way to write, and a reader who
-/// wants the screen as it was turns the band off in *What Today shows*.
+/// **Not on the default Today since ADR-0117**: the notes live on You, and a
+/// reader who wants their pinned notes here turns the band on in *What Today
+/// shows*. Its *All notes* opens You at *Notes* - one place, not a second
+/// copy of it.
 class _Notes extends StatelessWidget {
   const _Notes({required this.shelf});
 
@@ -1082,7 +1081,7 @@ class _Notes extends StatelessWidget {
                   ? '$more more · pinned, labelled and put away'
                   : '$total ${total == 1 ? 'note' : 'notes'} · pinned, '
                         'labelled and put away',
-              onTap: () => showNotes(context),
+              onTap: () => openDesk(context, DeskPart.notes),
             ),
           ],
         ),

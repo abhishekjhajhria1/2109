@@ -7,13 +7,13 @@
 /// reason `notes_test.dart` gives.
 library;
 
+import 'package:constellation/screens/desk.dart';
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/core/when.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/sheets/found_date.dart';
-import 'package:constellation/sheets/notes.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -220,7 +220,7 @@ class _Under extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
-    child: NotesSheet(
+    child: Desk(
       view: _view(),
       shelf: (bool archived, String label) => NoteShelf.none,
       dates: dates,

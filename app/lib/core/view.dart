@@ -468,14 +468,6 @@ class CoreView {
   /// Falls back to the id rather than to a name assembled from it: an id on
   /// screen is obviously a missing title, and "Factors multiples" is not.
   String nameOf(String conceptId) => titles[conceptId] ?? conceptId;
-
-  /// Which peers belong in the navbar right now.
-  ///
-  /// **Map is not in the list until it arrives** (rung 4, ten concepts lit). A
-  /// feature nobody has reached yet is still on screen — there is no
-  /// greyed tab, because a greyed tab is a list of what you cannot have, which
-  /// is a paywall with no price.
-  bool get mapArrived => hasArrived(ladder, 'map');
 }
 
 /// Opens the core, holds it, and hands its answers down the tree.

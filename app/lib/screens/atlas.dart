@@ -65,7 +65,6 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
-import '../sheets/library.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest;
@@ -1352,11 +1351,12 @@ class _LensSwitch extends StatelessWidget {
   }
 }
 
-/// The resting state of the bottom strip: the two other collections.
+/// The resting state of the bottom strip: the door to what no syllabus
+/// claims.
 ///
-/// The atlas is a bound set of maps *and* a bound set of what you saved, and
-/// they belong to one destination because they are one object graph seen twice.
-/// The map is the thing on screen; these are the two doors out of it.
+/// **What the reader saved is not here any more** (ADR-0117): it lives on You,
+/// in the Desk, and a concept's sheet still lists what was kept about it. The
+/// map is the thing on screen; this is the one door out of it.
 ///
 /// ## Why these are lettering and not a panel
 ///
@@ -1374,8 +1374,8 @@ class _LensSwitch extends StatelessWidget {
 /// behind them.
 ///
 /// **On a map, chrome is lettering.** That is what the lens switch in the
-/// header already is — type on the map, no container, no shadow — and these
-/// two doors are the same kind of thing: not about a place, so not a callout.
+/// header already is — type on the map, no container, no shadow — and this
+/// door is the same kind of thing: not about a place, so not a callout.
 /// The map goes back to being the thing on the screen.
 class _Ways extends StatelessWidget {
   const _Ways({super.key, required this.view});
@@ -1384,28 +1384,10 @@ class _Ways extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int saved =
-        view.library.inboxCount +
-        view.library.laterCount +
-        view.library.archivedCount;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        // **Absent until something is saved.** "Nothing saved yet" was a row
-        // floating over the reader's own map to announce a hole - the map is
-        // the thing on this screen, and a door to an empty room is not worth
-        // the ground it covers. Saving happens in the browser, and the library
-        // sheet says so the first time there is a reason to open it.
-        if (saved > 0)
-          _MapWord(
-            word: 'Saved',
-            // The count is the subject here, so it is in the word rather than
-            // underneath it. A door with a number on it is a different door.
-            count: saved,
-            onTap: () => showLibrary(context),
-          ),
         _MapWord(
           word: 'Curious',
           // Shorter than it was. Marginalia on a map is read at a glance and
@@ -1429,16 +1411,10 @@ class _Ways extends StatelessWidget {
 /// has to borrow from a button: a word set at fourteen points has a tappable
 /// area of fourteen points, and nobody can hit that.
 class _MapWord extends StatefulWidget {
-  const _MapWord({
-    required this.word,
-    required this.onTap,
-    this.note,
-    this.count,
-  });
+  const _MapWord({required this.word, required this.onTap, this.note});
 
   final String word;
   final String? note;
-  final int? count;
   final VoidCallback onTap;
 
   @override
@@ -1481,17 +1457,8 @@ class _MapWordState extends State<_MapWord> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text.rich(
-                    TextSpan(
-                      children: <InlineSpan>[
-                        TextSpan(text: widget.word.toUpperCase()),
-                        if (widget.count != null)
-                          TextSpan(
-                            text: '  ${widget.count}',
-                            style: TextStyle(color: p.inkFaint),
-                          ),
-                      ],
-                    ),
+                  Text(
+                    widget.word.toUpperCase(),
                     maxLines: 1,
                     style: Typo.section.copyWith(color: p.ink),
                   ),

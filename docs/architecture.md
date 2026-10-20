@@ -6,12 +6,13 @@
 > app and the content.
 >
 > `crates/core`, `wire`, `link`, `store`, `wasm`, `ffi` and `server` are **built
-> and tested** — **1137 Rust tests across 45 binaries, green on 18 Oct 2026**
+> and tested** — **1138 Rust tests, green on 20 Oct 2026**
 > (1120 earlier that day, 1104 on 17 Oct, 1047 on 4 Oct), with clippy silent at `-D warnings` and
 > every compiled core fresh. ADR-0110's notes (pinned, archived, labelled,
 > ticked, a band on Today), ADR-0111's found dates (*Coming up*, *Add to
 > calendar*, reminders), ADR-0115's kept pages, one search and related
-> things, and ADR-0116's intentions pass `flutter analyze` and 392 Flutter tests (18 Oct, with
+> things, ADR-0116's intentions and ADR-0117's Desk on You with Settings behind a
+> gear pass `flutter analyze` and 397 Flutter tests (20 Oct; 392 on 18 Oct, with
 > ADR-0112's *Keep the screen* tile and ADR-0114's assistant); three more fail exactly as they do on master (two
 > Atlas layout figures and the content site's count), the camera was not run
 > and **none of it has been on a device** - *Add to calendar* has never opened

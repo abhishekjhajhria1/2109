@@ -27,8 +27,8 @@ import '../design/type.dart';
 /// One of the four peers.
 ///
 /// **Library is deliberately not here.** An inbox tab with a zero on it is a
-/// chore you were given; the library appears as a row on Today when there is
-/// something in it, and lives in You when there is not.
+/// chore you were given. What the reader kept lives on You, in the Desk
+/// (ADR-0117), and Today's *N to read* row is a door to it.
 enum Dest {
   today('Today'),
   path('Path'),
@@ -88,9 +88,9 @@ class GlassNav extends StatelessWidget {
 
   /// Which peers exist yet.
   ///
-  /// **Nothing is ever drawn locked.** Map arrives at rung 4; until then it is
-  /// not in this list, and therefore not in the widget tree at all. There is no
-  /// greyed tab, because a greyed tab is a list of what you cannot have.
+  /// **Nothing is ever drawn locked** (ADR-0071). Day one has no bar at all;
+  /// from the first chosen path, all four are here. There is no greyed tab,
+  /// because a greyed tab is a list of what you cannot have.
   final List<Dest> destinations;
 
   @override

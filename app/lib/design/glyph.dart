@@ -10,6 +10,8 @@
 /// makes it 23% too big and 23% too heavy. That was a real bug.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import 'metrics.dart';
@@ -208,6 +210,34 @@ abstract final class Glyphs {
       ..moveTo(8.2, 12.3)
       ..lineTo(10.9, 15)
       ..lineTo(15.9, 9.2),
+  );
+
+  /// Settings: a gear (ADR-0117), the one mark everybody already reads as
+  /// *the switches*. Eight teeth around a hub, drawn as one closed stroke so
+  /// it weighs what the other marks weigh.
+  static final GlyphSpec gear = GlyphSpec(
+    build: () {
+      const int teeth = 8;
+      const double outer = 9.6;
+      const double inner = 7.2;
+      const Offset c = Offset(12, 12);
+      final Path path = Path();
+      for (int i = 0; i < teeth * 4; i++) {
+        // Each tooth is four corners: rising flank, top, top, falling flank.
+        final double a = (i / (teeth * 4)) * 2 * math.pi - math.pi / 2;
+        final bool high = i % 4 == 1 || i % 4 == 2;
+        final double r = high ? outer : inner;
+        final Offset at = c + Offset(math.cos(a) * r, math.sin(a) * r);
+        if (i == 0) {
+          path.moveTo(at.dx, at.dy);
+        } else {
+          path.lineTo(at.dx, at.dy);
+        }
+      }
+      return path
+        ..close()
+        ..addOval(Rect.fromCircle(center: c, radius: 3));
+    },
   );
 
   /// The chevron that ends a row. **Not square** — an 8x13 box.

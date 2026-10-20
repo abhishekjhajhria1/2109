@@ -22,7 +22,7 @@ import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/today.dart';
-import 'package:constellation/screens/you.dart';
+import 'package:constellation/sheets/settings.dart';
 import 'package:constellation/sheets/capture.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
@@ -50,7 +50,10 @@ void main() {
       expect(_key, findsOneWidget);
       // And nothing has been invented for them to do.
       expect(find.text('Begin review'), findsNothing);
-      expect(find.text('Nothing is due, and nothing is slipping.'), findsOneWidget);
+      expect(
+        find.text('Nothing is due, and nothing is slipping.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('capture is reachable on a day with a queue', (
@@ -117,10 +120,7 @@ void main() {
 
       // "One tap to start" followed by a 60 MB download is a surprise that
       // costs a reader's trust once and permanently.
-      expect(
-        find.textContaining('needs a one-off download'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('needs a one-off download'), findsOneWidget);
     });
 
     testWidgets('and says nothing about it until it knows', (
@@ -161,7 +161,7 @@ void main() {
                 call.method == 'tileOfferable' ? false : null,
           );
 
-      await _pump(tester, You(view: _view(due: 0)));
+      await _pump(tester, _Settings(view: _view(due: 0)));
 
       // A row that cannot work is a list of what you cannot have.
       expect(find.text('Capture from anywhere'), findsNothing);
@@ -177,9 +177,11 @@ void main() {
             };
           });
 
-      await _pump(tester, You(view: _view(due: 0)));
+      await _pump(tester, _Settings(view: _view(due: 0)));
       expect(find.text('Capture from anywhere'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Capture from anywhere'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Capture from anywhere'));
       await tester.pumpAndSettle();
 
@@ -203,9 +205,11 @@ void main() {
             };
           });
 
-      await _pump(tester, You(view: _view(due: 0)));
+      await _pump(tester, _Settings(view: _view(due: 0)));
       expect(find.text('Keep the screen'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Keep the screen'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Keep the screen'));
       await tester.pumpAndSettle();
       // ADR-0112: the platform is asked for *this* tile, not the other one.
@@ -217,6 +221,8 @@ void main() {
       );
       expect(find.text('Capture from anywhere'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Capture from anywhere'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Capture from anywhere'));
       await tester.pumpAndSettle();
       expect(offered, <Object?>['keep', 'capture']);
@@ -240,11 +246,13 @@ void main() {
             };
           });
 
-      await _pump(tester, You(view: _view(due: 0)));
+      await _pump(tester, _Settings(view: _view(due: 0)));
       // ADR-0114: what it replaces is said before the tap.
       expect(find.text('Make Nogging your assistant'), findsOneWidget);
       expect(find.textContaining('instead of Gemini'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Make Nogging your assistant'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Make Nogging your assistant'));
       await tester.pumpAndSettle();
       expect(asked, contains('chooseAssistant'));
@@ -263,7 +271,7 @@ void main() {
     ) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(tiles, (MethodCall call) async => null);
-      await _pump(tester, You(view: _view(due: 0)));
+      await _pump(tester, _Settings(view: _view(due: 0)));
       expect(find.text('Make Nogging your assistant'), findsNothing);
       expect(find.textContaining('your assistant'), findsNothing);
     });
@@ -309,7 +317,7 @@ void main() {
     testWidgets('a new reader never wakes Health Connect', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, You(view: _view(due: 0)));
+      await _pump(tester, _Settings(view: _view(due: 0)));
 
       // Three platform calls, sixty days of sleep sessions and a core call, on
       // every cold start, to be told `null` — that is what a reader who cannot
@@ -320,7 +328,7 @@ void main() {
     testWidgets('a log long enough to matter is looked at', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, You(view: _view(due: 0, ops: Rest.leastOps)));
+      await _pump(tester, _Settings(view: _view(due: 0, ops: Rest.leastOps)));
 
       // Asked, and asked in order: what is there, then whether it will answer.
       expect(asked, contains('available'));
@@ -384,7 +392,9 @@ class _SheetUnder extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
-    child: CaptureSheet(ears: _StubEars(held: held, until: until)),
+    child: CaptureSheet(
+      ears: _StubEars(held: held, until: until),
+    ),
   );
 }
 
@@ -432,4 +442,15 @@ Future<void> _pumpUnsettled(WidgetTester tester, Widget child) async {
     ),
   );
   await tester.pump();
+}
+
+/// Settings as the gear opens it: the sheet's body in a scroll view.
+class _Settings extends StatelessWidget {
+  const _Settings({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) =>
+      SingleChildScrollView(child: SettingsSheet(view: view));
 }

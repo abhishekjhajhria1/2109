@@ -1163,10 +1163,6 @@ Map<String, String> parseTitles(String json) {
   };
 }
 
-/// Whether a named feature has arrived.
-bool hasArrived(List<LadderRung> ladder, String feature) =>
-    ladder.any((LadderRung r) => r.feature == feature && r.arrived);
-
 /// When the reader said they mean to work.
 ///
 /// **Not a streak.** This is a commitment they set and can change, which the
