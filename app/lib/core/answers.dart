@@ -694,6 +694,7 @@ class DueCard {
     required this.lapses,
     required this.isNew,
     required this.schedule,
+    this.fromNote,
   });
 
   static List<DueCard> parseAll(String json) => [
@@ -706,6 +707,7 @@ class DueCard {
         recall: _real(m, 'recall'),
         lapses: _int(m, 'lapses'),
         isNew: (m['is_new'] as bool?) ?? false,
+        fromNote: FromNote.parse(m['from_note']),
         schedule: [
           for (final Object? s in (m['schedule'] as List?) ?? const [])
             if (s is Map<String, dynamic>)
@@ -741,6 +743,33 @@ class DueCard {
 
   /// What each grade would do to the schedule.
   final List<GradeOutcome> schedule;
+
+  /// The note it was made from, or null (ADR-0117 §6).
+  final FromNote? fromNote;
+}
+
+/// The note a card was made from: enough to name it and open it.
+class FromNote {
+  const FromNote({required this.note, this.title});
+
+  /// Null for anything but an object with a note id - the core sends `null`
+  /// for a card nobody made from a note.
+  static FromNote? parse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final String note = _str(json, 'note');
+    if (note.isEmpty) return null;
+    final String? title = json['title'] as String?;
+    return FromNote(
+      note: note,
+      title: title == null || title.trim().isEmpty ? null : title,
+    );
+  }
+
+  /// The note's id, what the editor opens.
+  final String note;
+
+  /// What the reader called it, or null for a note never named.
+  final String? title;
 }
 
 /// What one grade would do — the interval, not the temperature (ADR-0010).

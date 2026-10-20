@@ -893,7 +893,9 @@ the audit found that the tests cannot.*
       20 Oct: ADR-0117** - You holds the Desk, Settings behind a gear, Today's
       rows open You, the notes and library sheets and the Atlas's *Saved* word
       gone, the Notes band off Today's default (M02, and the core of M10-M13;
-      the rest of those steps is listed in the ADR). Not run on a device. The owner asked for the second brain to have its own tab
+      the rest of those steps is listed in the ADR). **Then M14**: a card made
+      from a note says *From your note …* on Review's answer side and opens
+      the note. Not run on a device. The owner asked for the second brain to have its own tab
       ("it can't be set in Today"), a minimal theme with liquid glass, and the
       phone's own features used openly. The plan, its three scored designs and
       a store-policy review are in `docs/plans/2026-10-19-the-plan.md` (one

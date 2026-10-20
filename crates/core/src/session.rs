@@ -1030,6 +1030,16 @@ impl Session {
         }
     }
 
+    /// The note a card was made from, when it was made from one (ADR-0117 §6).
+    ///
+    /// Read through the block the card names as its source, and through that
+    /// block's note **even after the line was rewritten away**: Review says
+    /// *From your note Ratios* for as long as the note exists.
+    pub fn card_note(&self, card: &CardId) -> Option<&Page> {
+        let block = self.knowledge().card(card)?.source.as_ref()?;
+        self.notes().note_of(block)
+    }
+
     /// The review queue, ready to be asked.
     ///
     /// [`Agenda::due`] answers *how many*; this answers *which, and what do

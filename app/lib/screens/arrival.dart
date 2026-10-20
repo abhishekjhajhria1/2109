@@ -535,7 +535,7 @@ class _Ask extends StatelessWidget {
                       const SizedBox(height: 12),
                       Text(
                         'It stays on this phone. Nothing is sent. Turn it off '
-                        'in You at any time.',
+                        'in Settings at any time.',
                         style: Typo.caption.copyWith(color: p.inkSoft),
                       ),
                       const SizedBox(height: 18),

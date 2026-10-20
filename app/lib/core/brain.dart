@@ -228,6 +228,31 @@ typedef _CardOpD =
       Pointer<Utf8>,
     );
 
+/// `(handle, op_id, at_ms, card, concept, note, prompt, answer)` — a card made
+/// from a note (ADR-0117 §6).
+typedef _NoteCardOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _NoteCardOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+
 /// `(handle, a, b)` — a query that takes two strings and no clock.
 typedef _TwoTextC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
@@ -2224,11 +2249,16 @@ class Brain {
   ///
   /// `mine-` and a time-sortable suffix, so the queue asks a reader's own cards
   /// oldest first by nothing more than their ids.
+  ///
+  /// With [note], the card remembers the note it was made from, and Review
+  /// says so (ADR-0117 §6). Which line of the note it points at is the core's
+  /// choice, not this method's.
   String createCard({
     required String concept,
     required String prompt,
     required String answer,
     required DateTime at,
+    String? note,
   }) {
     final String card = 'mine-${mintOpId()}';
     final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
@@ -2236,20 +2266,39 @@ class Brain {
     final Pointer<Utf8> about = concept.toNativeUtf8();
     final Pointer<Utf8> q = prompt.toNativeUtf8();
     final Pointer<Utf8> a = answer.toNativeUtf8();
+    final Pointer<Utf8> from = (note ?? '').toNativeUtf8();
     try {
       append(
-        _take(
-          'brain_card_created_op',
-          _lib.lookupFunction<_CardOpC, _CardOpD>('brain_card_created_op')(
-            _handle,
-            opId,
-            at.millisecondsSinceEpoch.toDouble(),
-            id,
-            about,
-            q,
-            a,
-          ),
-        ),
+        note == null
+            ? _take(
+                'brain_card_created_op',
+                _lib.lookupFunction<_CardOpC, _CardOpD>(
+                  'brain_card_created_op',
+                )(
+                  _handle,
+                  opId,
+                  at.millisecondsSinceEpoch.toDouble(),
+                  id,
+                  about,
+                  q,
+                  a,
+                ),
+              )
+            : _take(
+                'brain_card_from_note_op',
+                _lib.lookupFunction<_NoteCardOpC, _NoteCardOpD>(
+                  'brain_card_from_note_op',
+                )(
+                  _handle,
+                  opId,
+                  at.millisecondsSinceEpoch.toDouble(),
+                  id,
+                  about,
+                  from,
+                  q,
+                  a,
+                ),
+              ),
       );
     } finally {
       calloc.free(opId);
@@ -2257,6 +2306,7 @@ class Brain {
       calloc.free(about);
       calloc.free(q);
       calloc.free(a);
+      calloc.free(from);
     }
     return card;
   }

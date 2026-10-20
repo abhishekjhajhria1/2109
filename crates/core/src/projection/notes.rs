@@ -368,6 +368,13 @@ pub struct Notes {
     /// built by the upserts that came before it. Without it a removal would
     /// have to search every note.
     homes: BTreeMap<BlockId, NoteId>,
+    /// Which note a block was written in, **kept after the block is removed**.
+    ///
+    /// A card cut from a note names a block as its source (`CardCreated`), and
+    /// the card outlives the line it came from: rewriting a note must not cut
+    /// the card loose from it. Block ids are minted once and never reused, so
+    /// this never has to forget anything.
+    origins: BTreeMap<BlockId, NoteId>,
     /// Dates found in a note that the reader said not to offer (ADR-0111):
     /// the note, the block and the words that said it.
     hidden: BTreeSet<(NoteId, BlockId, String)>,
@@ -426,6 +433,7 @@ impl Projection for Notes {
                 );
                 page.edited = op.at;
                 self.homes.insert(block.clone(), note.clone());
+                self.origins.entry(block.clone()).or_insert_with(|| note.clone());
             }
 
             OpKind::BlockRemoved { block } => {
@@ -501,6 +509,15 @@ impl Notes {
     /// One note.
     pub fn page(&self, note: &NoteId) -> Option<&Page> {
         self.pages.get(note)
+    }
+
+    /// The note a block was written in, even after the block was removed.
+    ///
+    /// What a card made from a note points back through (ADR-0117 §6): the
+    /// line it was cut from may be long gone, and the note is still where it
+    /// came from.
+    pub fn note_of(&self, block: &BlockId) -> Option<&Page> {
+        self.origins.get(block).and_then(|note| self.pages.get(note))
     }
 
     /// Every note, most recently edited first.
@@ -942,6 +959,22 @@ mod tests {
         }
         assert_eq!(once.tags(), twice.tags());
         assert_eq!(once.wanted(), twice.wanted());
+    }
+
+    #[test]
+    fn a_block_still_names_its_note_after_it_is_removed() {
+        // ADR-0117 §6: a card cut from a line outlives the line.
+        let notes = nested().removed(1, "b2").build();
+
+        assert!(notes.page(&NoteId::new("n1")).is_some_and(|page| page
+            .in_order()
+            .iter()
+            .all(|held| held.block.as_str() != "b2")));
+        assert_eq!(
+            notes.note_of(&BlockId::new("b2")).map(|page| page.note.as_str()),
+            Some("n1")
+        );
+        assert!(notes.note_of(&BlockId::new("never-written")).is_none());
     }
 
     #[test]

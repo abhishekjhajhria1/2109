@@ -183,6 +183,7 @@ class _CardSheetState extends State<CardSheet> {
           prompt: prompt,
           answer: answer,
           at: now,
+          note: widget.note,
         );
       } on BrainError catch (e) {
         failed = e.message;

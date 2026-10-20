@@ -117,6 +117,84 @@ fn a_topic_of_your_own_holds_a_card_and_the_card_is_asked() {
 }
 
 #[test]
+fn a_card_made_from_a_note_says_which_note_even_after_the_line_is_rewritten() {
+    // ADR-0117 §6: Review says *From your note Ratios* and opens it.
+    let mut session = loaded();
+    write_note(&mut session, "n-1", "Bayes turns it round.\n\nPriors matter.");
+    record(
+        &mut session,
+        &brain_wire::note_titled_op("t", 3.0, "n-1", "Bayes, plainly").expect("titles"),
+    );
+    let card = brain_wire::card_from_note_op(
+        &session,
+        "c",
+        10.0,
+        "mine-10-n",
+        "prob/bayes",
+        "n-1",
+        "What does Bayes turn round?",
+        "The chance of the evidence given the cause.",
+    )
+    .expect("a card");
+    record(&mut session, &card);
+    record(
+        &mut session,
+        &brain_wire::card_created_op("k", 10.0, "mine-10-k", "prob/bayes", "Plain?", "Yes.")
+            .expect("a card"),
+    );
+
+    let from = |session: &Session, card: &str| -> Value {
+        let due = json(&brain_wire::due_cards(session, 20.0).expect("due"));
+        due.as_array()
+            .expect("an array")
+            .iter()
+            .find(|row| row["card"] == card)
+            .map(|row| row["from_note"].clone())
+            .unwrap_or_else(|| panic!("{card} is not due: {due}"))
+    };
+    assert_eq!(from(&session, "mine-10-n")["note"], "n-1");
+    assert_eq!(from(&session, "mine-10-n")["title"], "Bayes, plainly");
+    // **Null, not absent and not a guess**: a card typed with no note behind it.
+    assert_eq!(from(&session, "mine-10-k"), Value::Null);
+
+    // The first line goes; the card still knows its note.
+    let fresh: Vec<String> = (0..4).map(|n| format!("n-1-c{n}")).collect();
+    let ops = brain_wire::note_save_ops(
+        &session,
+        "save-again",
+        30.0,
+        "n-1",
+        "Priors matter.",
+        &fresh,
+    )
+    .expect("saves");
+    assert!(ops.contains("block_removed"), "the first line was not removed: {ops}");
+    record_all(&mut session, &ops);
+    assert_eq!(from(&session, "mine-10-n")["note"], "n-1");
+}
+
+#[test]
+fn a_card_from_a_note_with_no_words_is_made_with_no_source() {
+    let mut session = loaded();
+    record(
+        &mut session,
+        r#"{"id":"make","at":1,"kind":{"op":"note_created","note":"n-empty"}}"#,
+    );
+    let op = brain_wire::card_from_note_op(
+        &session,
+        "c",
+        10.0,
+        "mine-1",
+        "prob/bayes",
+        "n-empty",
+        "Q?",
+        "A.",
+    )
+    .expect("made, not refused");
+    assert!(op.contains("\"source\":null"), "{op}");
+}
+
+#[test]
 fn drafting_from_a_note_sends_the_note_fenced_and_never_the_key() {
     let mut session = loaded();
     write_note(&mut session, "note-1", "Bayes flips a likelihood into a posterior.");

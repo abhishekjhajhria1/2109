@@ -22,10 +22,10 @@ decision on record, with what was built instead).
 | **A butler: more second-brain features that do tasks, every existing feature improved and none dropped, passing Play and Android security** | 18 Oct | **Partly** - store readiness done, the rest planned | The owner chose all four groups (remember properly; keep turns into done; Android does tasks; ask and bring it back), Android backup of the log (ADR-0113), and the four Play-refused powers delivered *"like OnePlus Plus Mind"*: Nogging as the phone's assistant on a long press instead of an accessibility reader, and so on (`DECISIONS.md`, 18 Oct). **Done:** backup rules, release signing from `key.properties`, the Play forms answered from the code, privacy policy and deletion drafts (`docs/store/`); **Nogging as the phone's assistant** (ADR-0114) - a long press over any app reads its screen into the review, offered from You - compiled, never run on a device; **remember properly** (ADR-0115) - a shared link's page is fetched once and its words kept, so it is searched by what it says and gains a reading time; one search at the top of the notes sheet over notes, kept pages and marked passages; *About the same thing* in a note and in a kept page, each row with the core's reason; a kept page that opens in the browser - core, wire and both boundaries tested, Flutter tests pass, never run on a device; **keep turns into done** (ADR-0116) - *remind me to call Mum tomorrow at 6* typed on the task list or said to *Say it instead* becomes *Call Mum*, reminding at six tomorrow through the phone's existing alarms; a note's lines that say what to do (*remember to*, *need to*, an open box with a date) are offered as tasks in the note and under the task list, and one taken off the list is not offered again - core, wire and both boundaries tested, Flutter tests pass, never run on a device. **Open for the owner:** the application id, the contact address |
 | A learning roadmap that keeps you on track, plus a mind map | 28 Aug | **Built** | Path (the road), Atlas, roadmaps from the content host |
 | Exam prep: GMAT, GRE, CAT; UPSC later | 28 Aug | **Built, unproven** | GMAT/GRE/CAT quant; since 28 Sep **UPSC** (history, geography, polity, economy, ethics, and *Domain Expansion* over all five), **MBBS pre-clinical** (anatomy, physiology, biochemistry), **engineering** (maths, mechanical, civil, chemical) and **eight career roles** - 72 roadmaps (ADR-0097). Checked by the core and the content checker; not yet seen on a phone. GMAT/GRE/CAT verbal and MBBS para-clinical and clinical are not written |
-| Features revealed as the reader grows into them | 28 Aug | **Built**, then changed | The ladder volunteers features; since 17 Sep nothing is hidden, only not promoted (ADR-0071); *Turn everything on* in You |
+| Features revealed as the reader grows into them | 28 Aug | **Built**, then changed | The ladder volunteers features; since 17 Sep nothing is hidden, only not promoted (ADR-0071); *Turn everything on* in Settings (ADR-0117) |
 | Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 1010 tests |
-| Light and dark themes, minimal | 28 Aug | **Built** | Automatic, Light, Dark in You |
-| A third theme "in between" light and dark | 1 Sep | **Built, unproven** | *Dusk* in You, the design book's in-between in graphite (ADR-0098); in the camera, not yet on a device. Phone only - the extension follows the OS |
+| Light and dark themes, minimal | 28 Aug | **Built** | Automatic, Light, Dark in Settings |
+| A third theme "in between" light and dark | 1 Sep | **Built, unproven** | *Dusk* in Settings, the design book's in-between in graphite (ADR-0098); in the camera, not yet on a device. Phone only - the extension follows the OS |
 | Floating glass bottom navbar | 28 Aug | **Built** | Today · Path · Atlas · You |
 | Docs and guides so any developer or AI agent can pick it up | 28 Aug | **Built** | `AGENTS.md`, ADRs, runbooks, 11 skills, this ledger |
 | A short alphanumeric name and a logo | 30 Aug | **Built, then replaced** | *11x*, the seal - until 5 Oct (next row) |
@@ -82,7 +82,7 @@ decision on record, with what was built instead).
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
 | The map on Today | 30 Aug | **Built** | Since 26 Sep a landscape: every concept on your path a tree (ADR-0094) |
-| Choose how the map looks (stellar stream, …) | 30 Aug | **Built** | *The sky* in You: Constellation or Stellar stream, drawn in You's portrait. This row said there was no picker; there was one. Today is a landscape now (ADR-0094) and has no style of its own |
+| Choose how the map looks (stellar stream, …) | 30 Aug | **Built** | *The sky* in Settings: Constellation or Stellar stream, drawn in You's short sky. This row said there was no picker; there was one. Today is a landscape now (ADR-0094) and has no style of its own |
 | Atlas like a sci-fi scientist exploring: tap a node, a pop-up, dive deeper | 1 Sep | **Built** | Terrain and Stars lenses, the callout with steps and *Back* |
 | Atlas that means something, not random | 20 Sep | **Built** | Laid out by what stands on what (ADR-0091) |
 | The Atlas pop-up without the gap | 26 Sep | **Built** | Sits on the navbar; *Close*; swipe down |
@@ -90,7 +90,7 @@ decision on record, with what was built instead).
 | You: settings, theme, strictness, share files, **add friend** | 3 Sep | **Partly** | Theme, tone, routine, exam day, backup, compose Today, paired browser, AI keys, connectors: built. Add friend: *Studying with you* (ADR-0096), built, unproven. **Share files: not built** |
 | You: share what you learned as a card | 6 Sep | **Built** | *Share your map*, drawn on the phone |
 | Today: study and second-brain tasks that clear when done | 3 Sep | **Built** | What is waiting (ADR-0068), in the reader's own order (ADR-0081) |
-| The reader chooses what Today shows | 20 Sep | **Built** | *What Today shows* in You |
+| The reader chooses what Today shows | 20 Sep | **Built** | *What Today shows* in Settings |
 | Something an anime artist would add to Today | 26 Sep | **Built** | The moon and the season (ADR-0092) |
 | Today as scenery the core composes from what you do | 26 Sep | **Built** | Mountains, a forest of your concepts, mist, lanterns, the season (ADR-0094); the home-screen widget draws it too since ADR-0095, and the extension's popup since 29 Sep (a port of the phone's painter, photographed in a real Chrome) |
 | A rich landscape, in the manner of anime backgrounds | 26 Sep | **Built** | Painted in the hour's light on your own clock (dawn, golden hour, day, dusk, night), a cloud per five cards due that clears as you review, a lake holding the mountains, drifting clouds and falling petals on the phone (ADR-0095) |
@@ -152,7 +152,7 @@ from the host per path, crash containment, 1010 + 330 tests and 204 photographs.
    photo/video backup to a chosen device and folder. To build later; see the
    row in *People, devices and accounts*.
 3. ~~The third, in-between theme~~ - Dusk, 29 Sep 2026 (ADR-0098).
-4. ~~Choosing the map's style in the app~~ - it was there all along (*The sky*, in You).
+4. ~~Choosing the map's style in the app~~ - it was there all along (*The sky*, in Settings).
 5. ~~Two-pane layouts for tablets and foldables~~ - ADR-0101, 29 Sep 2026.
 6. Desktop and web apps.
 7. Moving heavy work to a bigger machine.

@@ -587,6 +587,32 @@ impl Brain {
         brain_wire::sources::capture_touched_ops(&self.session, op_id, at_ms, capture, text)
     }
 
+    /// A card made from one of the reader's notes (ADR-0117 §6). See
+    /// `brain_wire::card_from_note_op`.
+    #[wasm_bindgen(js_name = cardFromNoteOp)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn card_from_note_op(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        card_id: &str,
+        concept: &str,
+        note_id: &str,
+        prompt: &str,
+        answer: &str,
+    ) -> Result<String, String> {
+        brain_wire::card_from_note_op(
+            &self.session,
+            op_id,
+            at_ms,
+            card_id,
+            concept,
+            note_id,
+            prompt,
+            answer,
+        )
+    }
+
     /// What the reader kept and wrote about one concept. See
     /// `brain_wire::sources::sources_of`.
     #[wasm_bindgen(js_name = sourcesOf)]

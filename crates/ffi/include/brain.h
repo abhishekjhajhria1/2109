@@ -652,6 +652,16 @@ char *brain_card_created_op(BrainHandle *handle, const char *op_id, double at_ms
                             const char *card_id, const char *concept,
                             const char *prompt, const char *answer);
 
+/* The same op for a card made from one of the reader's notes, naming the
+ * note's first block as its source so Review can say which note it came from
+ * (ADR-0117). A note with no words yet gives a card with no source.
+ *
+ * NULL if the prompt or the answer is blank. */
+char *brain_card_from_note_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *card_id, const char *concept,
+                              const char *note_id, const char *prompt,
+                              const char *answer);
+
 /* The whole disclosure policy, as a JSON array in ladder order:
  * [{"feature", "position", "needs", "count", "met", "enabled", "handled"}].
  *

@@ -73,7 +73,7 @@ use brain_core::op::{
 };
 use brain_core::projection::notes::Look;
 use brain_core::projection::{
-    Archetype, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
+    Archetype, DueCard, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
 };
 use brain_core::rest::Night;
 use brain_core::roadmap::Priority;
@@ -1515,27 +1515,37 @@ pub fn due_cards(session: &Session, now_ms: f64) -> Result<String, String> {
     let cards: Vec<DueCardDto> = session
         .due_cards(at(now_ms))
         .into_iter()
-        .map(|card| DueCardDto {
-            card: card.card.as_str().to_owned(),
-            concept: id_of(&card.concept),
-            prompt: card.prompt,
-            answer: card.answer,
-            recall: card.recall,
-            lapses: card.lapses,
-            is_new: card.is_new,
-            schedule: card
-                .schedule
-                .iter()
-                .map(|step| ScheduledDto {
-                    grade: step.grade as u8,
-                    interval_days: step.interval,
-                    stability: step.memory.stability,
-                })
-                .collect(),
-        })
+        .map(|card| due_card_dto(session, card))
         .collect();
 
     encode(&cards)
+}
+
+/// One card as both queues send it, so `due_cards` and `worth_doing` cannot
+/// disagree about what a card says.
+fn due_card_dto(session: &Session, card: DueCard) -> DueCardDto {
+    DueCardDto {
+        from_note: session.card_note(&card.card).map(|page| FromNoteDto {
+            note: page.note.as_str().to_owned(),
+            title: page.title.clone(),
+        }),
+        card: card.card.as_str().to_owned(),
+        concept: id_of(&card.concept),
+        prompt: card.prompt,
+        answer: card.answer,
+        recall: card.recall,
+        lapses: card.lapses,
+        is_new: card.is_new,
+        schedule: card
+            .schedule
+            .iter()
+            .map(|step| ScheduledDto {
+                grade: step.grade as u8,
+                interval_days: step.interval,
+                stability: step.memory.stability,
+            })
+            .collect(),
+    }
 }
 
 /// The roadmap: what to learn, in the order the graph says to learn it.
@@ -2970,6 +2980,50 @@ pub fn card_created_op(
     prompt: &str,
     answer: &str,
 ) -> Result<String, String> {
+    // `source` is for a card cut from something the reader wrote, and
+    // `card_from_note_op` fills it in. A fabricated block id here would point
+    // at nothing.
+    card_op(op_id, at_ms, card_id, concept, None, prompt, answer)
+}
+
+/// Builds a `CardCreated` op for a card the reader made from one of their
+/// notes (ADR-0117 §6).
+///
+/// The source is **the note's first block, chosen here** and not by the
+/// surface, so Review can say *From your note Ratios* and open it. A block
+/// rather than the note because that is what `CardCreated` has always
+/// carried; the core reads the note back through it even after the line is
+/// rewritten away. A note with no words yet has no block to name, and the
+/// card is made with no source rather than refused - the reader's question is
+/// still theirs.
+#[allow(clippy::too_many_arguments)]
+pub fn card_from_note_op(
+    session: &Session,
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    concept: &str,
+    note_id: &str,
+    prompt: &str,
+    answer: &str,
+) -> Result<String, String> {
+    let source = session
+        .notes()
+        .page(&NoteId::new(note_id))
+        .and_then(|page| page.in_order().into_iter().next())
+        .map(|held| held.block);
+    card_op(op_id, at_ms, card_id, concept, source, prompt, answer)
+}
+
+fn card_op(
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    concept: &str,
+    source: Option<BlockId>,
+    prompt: &str,
+    answer: &str,
+) -> Result<String, String> {
     if prompt.trim().is_empty() {
         return Err("a card needs a question; an empty prompt can never be answered".to_owned());
     }
@@ -2983,10 +3037,7 @@ pub fn card_created_op(
         OpKind::CardCreated {
             card: CardId::new(card_id),
             concept: ConceptId::new(concept),
-            // `source` is for a card cut from something the reader wrote, and
-            // is left for the note editor to fill in when there is one. A
-            // fabricated block id here would point at nothing.
-            source: None,
+            source,
             prompt: prompt.to_owned(),
             answer: answer.to_owned(),
         },
@@ -4238,8 +4289,18 @@ struct DueCardDto {
     /// because there is nothing to predict from rather than because the
     /// answer is about to be lost.
     is_new: bool,
+    /// The note it was made from, or `null` (ADR-0117 §6).
+    from_note: Option<FromNoteDto>,
     /// Four entries, worst grade first. Ordered by the core, not by the caller.
     schedule: Vec<ScheduledDto>,
+}
+
+/// The note a card was made from: enough to say its name and open it.
+#[derive(Serialize)]
+struct FromNoteDto {
+    note: String,
+    /// `null` for a note never named; the surface says *a note of yours*.
+    title: Option<String>,
 }
 
 /// What one grade would schedule.
@@ -4758,24 +4819,7 @@ pub fn worth_doing(session: &Session, now_ms: f64) -> Result<String, String> {
     let cards: Vec<DueCardDto> = session
         .worth_doing(at(now_ms))
         .into_iter()
-        .map(|card| DueCardDto {
-            card: card.card.as_str().to_owned(),
-            concept: id_of(&card.concept),
-            prompt: card.prompt,
-            answer: card.answer,
-            recall: card.recall,
-            lapses: card.lapses,
-            is_new: card.is_new,
-            schedule: card
-                .schedule
-                .iter()
-                .map(|step| ScheduledDto {
-                    grade: step.grade as u8,
-                    interval_days: step.interval,
-                    stability: step.memory.stability,
-                })
-                .collect(),
-        })
+        .map(|card| due_card_dto(session, card))
         .collect();
 
     encode(&cards)

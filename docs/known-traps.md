@@ -2666,3 +2666,21 @@ files that the change never touched (found 20 Oct 2026). Format only the files
 you changed, by name.
 **If you change it:** a one-screen change arrives as a forty-file diff, and a
 reviewer cannot see what it does.
+
+### `.cargo/config.toml` names Windows linkers, and `| tail` hides the failure
+**Looks like:** `cargo build -p brain-ffi --profile mobile --target
+aarch64-linux-android` builds the phone's library on any machine with an NDK.
+**Actually:** the committed config names the NDK under `C:/Users/...` with
+`.cmd` linkers, so on Linux the build fails with *linker not found*. Override
+it for the shell instead of editing the file:
+`CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER` and
+`CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER` pointing at
+`toolchains/llvm/prebuilt/linux-x86_64/bin/<target>24-clang`. Worse, piping the
+build through `| tail` hands the next command `tail`'s exit status: on 20 Oct
+2026 a failed build went on to copy **last week's** `libbrain.so` into
+`jniLibs/` and `core-freshness --record` stamped it fresh. Check the export
+you added is in the file (`nm -D libbrain.so | grep brain_...`) before
+stamping.
+**If you change it:** the freshness check, the one thing that looks at the
+library, says green over a library missing the new export.
+**See:** `docs/runbooks/run-on-android.md`; `tools/core-freshness.cjs`.

@@ -528,6 +528,44 @@ pub unsafe extern "C" fn brain_card_created_op(
     })
 }
 
+/// Builds a `CardCreated` op for a card made from one of the reader's notes,
+/// naming that note as where it came from (ADR-0117 §6). See
+/// `brain_wire::card_from_note_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_card_from_note_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    card_id: *const c_char,
+    concept: *const c_char,
+    note_id: *const c_char,
+    prompt: *const c_char,
+    answer: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let card_id = borrow(card_id).map(str::to_owned);
+    let concept = borrow(concept).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let prompt = borrow(prompt).map(str::to_owned);
+    let answer = borrow(answer).map(str::to_owned);
+
+    answering(handle, "card_from_note_op", move |brain| {
+        brain_wire::card_from_note_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &card_id.ok_or("card_id was null or not valid UTF-8")?,
+            &concept.ok_or("concept was null or not valid UTF-8")?,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &prompt.ok_or("prompt was null or not valid UTF-8")?,
+            &answer.ok_or("answer was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// The whole disclosure policy, and where the reader stands on it.
 ///
 /// # Safety
@@ -4294,6 +4332,55 @@ mod tests {
                 wasm.append(op).expect("appends");
                 take(brain_append(ffi, c(op).as_ptr())).expect("appends");
             }
+            // ADR-0117 §6. A card that says which note it came from on the
+            // phone and not in the browser is a Review that says *From your
+            // note* through one door only.
+            let note_ops = [
+                brain_wire::note_created_op("op-vn", now, "note-v").expect("n"),
+                brain_wire::note_titled_op("op-vt", now, "note-v", "Venn").expect("t"),
+                brain_wire::block_upserted_op(
+                    "op-vb",
+                    now,
+                    "note-v",
+                    "blk-v",
+                    None,
+                    0,
+                    "Three circles.",
+                )
+                .expect("b"),
+            ];
+            for op in &note_ops {
+                wasm.append(op).expect("appends");
+                take(brain_append(ffi, c(op).as_ptr())).expect("appends");
+            }
+            let from_note = wasm
+                .card_from_note_op(
+                    "op-kn",
+                    now,
+                    "mine-2",
+                    "yours/topics/venn-k1",
+                    "note-v",
+                    "How many regions do three circles make?",
+                    "Eight.",
+                )
+                .expect("kn");
+            assert!(from_note.contains("\"source\":\"blk-v\""), "no source: {from_note}");
+            same(
+                "a card made from a note",
+                from_note.clone(),
+                take(brain_card_from_note_op(
+                    ffi,
+                    c("op-kn").as_ptr(),
+                    now,
+                    c("mine-2").as_ptr(),
+                    c("yours/topics/venn-k1").as_ptr(),
+                    c("note-v").as_ptr(),
+                    c("How many regions do three circles make?").as_ptr(),
+                    c("Eight.").as_ptr(),
+                )),
+            );
+            wasm.append(&from_note).expect("appends");
+            take(brain_append(ffi, c(&from_note).as_ptr())).expect("appends");
             let filed = wasm
                 .capture_touched_ops("op-f", now, "cap-1", "Bayes, and then Bayes again")
                 .expect("f");
