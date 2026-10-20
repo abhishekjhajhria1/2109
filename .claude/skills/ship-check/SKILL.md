@@ -18,6 +18,10 @@ cargo test --workspace                     # every crate
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check                          # max_width 96, Unix newlines
 
+# The project's memory: no dangling links, no stale ADR or plan-step nodes
+# (docs/memory/README.md). Run `sync` first if you added an ADR or a step.
+node tools/memory.cjs check
+
 # Is the core each surface CARRIES the core in crates/? See below - this is
 # the check that nothing else in this list can make.
 node tools/core-freshness.cjs

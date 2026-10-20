@@ -4,6 +4,19 @@ You are a developer or an AI agent about to work on this repository.
 **Read this file completely before touching anything.** It takes four minutes
 and it will save you a day.
 
+## Start with the memory, not the whole doc set
+
+```bash
+node tools/memory.cjs brief
+```
+
+About eighty lines: where the work stands, what the owner decided and is not
+built yet, the questions waiting on them, and which plan steps are done. Then
+`node tools/memory.cjs find <words>` / `show <id>` for the one thing your task
+touches. **When you build, decide, ask or are told something, change
+`docs/memory/graph.json` in the same commit** - see `docs/memory/README.md`.
+It points at the documents below; it does not replace them.
+
 ## What this project is
 
 A second brain + learning roadmap for people preparing for GMAT / GRE / CAT

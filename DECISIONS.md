@@ -888,6 +888,24 @@ the audit found that the tests cannot.*
       a task (ADR-0116) - all compiled, none run on a device. **Open for the owner:** the application
       id before the first upload (`ship-it.md`, stage 2½), and the contact
       address the drafts in `docs/store/` leave blank.
+- [ ] **The butler: a whole-life assistant (decided by the owner 20 Oct 2026;
+      new plan being written).** After installing the release APK the owner
+      asked for the app to work *"like more of an assistant like alfred or
+      Jarvis"*, and answered three rounds of questions. Decided: a whole-life
+      assistant that makes people smarter from day one; every signal in scope,
+      each off until the reader turns it on (per-app screen time, which
+      supersedes ADR-0103 §4 once its ADR is accepted; Health Connect sleep,
+      movement and heart; a one-tap mood; calendar and focus); a morning brief
+      plus nudges whenever they help, with a limit that learns; connectors to
+      Google, YouTube, Spotify, Notion, Todoist, Obsidian and the fitness apps;
+      on-device AI by default (a downloaded model, like Pixel Screenshots) with
+      an optional hosted tier paid for later; a named butler the reader can
+      rename and give a voice; **sign-in required, with Google** (ends the
+      phone-only design - needs its own ADR); a calm, soft look; a redo of the
+      top of You, Settings as its own screen, and a readable Atlas; Android
+      first; all tracks in parallel. **Every answer, with the owner's words,
+      is in the memory graph**: `node tools/memory.cjs list decision decided`
+      and `list question open`.
 - [ ] **The Desk, the look, and the next 34 steps (planned 18-19 Oct 2026;
       started 20 Oct on the owner's "Continue with development").** **Built
       20 Oct: ADR-0117** - You holds the Desk, Settings behind a gear, Today's
