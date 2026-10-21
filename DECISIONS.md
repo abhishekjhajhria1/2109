@@ -900,8 +900,10 @@ the audit found that the tests cannot.*
       Google, YouTube, Spotify, Notion, Todoist, Obsidian and the fitness apps;
       on-device AI by default (a downloaded model, like Pixel Screenshots) with
       an optional hosted tier paid for later; a named butler the reader can
-      rename and give a voice; **sign-in required, with Google** (ends the
-      phone-only design - needs its own ADR); a calm, soft look; a redo of the
+      rename and give a voice; **optional Google sign-in** (asked to confirm
+      "required", the owner chose optional: the app works without an account,
+      signing in adds sync, connectors and the hosted tier - needs its own
+      ADR); a calm, soft look; a redo of the
       top of You, Settings as its own screen, and a readable Atlas; Android
       first; all tracks in parallel. **Every answer, with the owner's words,
       is in the memory graph**: `node tools/memory.cjs list decision decided`
