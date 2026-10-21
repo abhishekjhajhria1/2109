@@ -858,16 +858,11 @@ class Heading extends StatelessWidget {
       padding: const EdgeInsets.only(left: 2, bottom: 10),
       child: Semantics(
         header: true,
-        // **The real words, not the drawn ones.** TalkBack and VoiceOver spell
-        // out short runs of capitals letter by letter, so a heading drawn as
-        // NOTES is announced as N-O-T-E-S. The capitals are a typographic
-        // choice about the drawing and must not reach the announcement.
+        // Sentence case and the soft ink since ADR-0118: "Notes", read as a
+        // word, at a contrast a tired eye can resolve.
         label: text,
         excludeSemantics: true,
-        child: Text(
-          text.toUpperCase(),
-          style: Typo.section.copyWith(color: p.inkFaint),
-        ),
+        child: Text(text, style: Typo.section.copyWith(color: p.inkSoft)),
       ),
     );
   }

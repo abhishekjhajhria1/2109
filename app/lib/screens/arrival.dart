@@ -269,7 +269,7 @@ class _ArrivalState extends State<Arrival> {
                         if (following > 0) ...[
                           const SizedBox(height: 14),
                           Text(
-                            'FOLLOWING $following · ${widget.inScope} CONCEPTS',
+                            'Following $following · ${widget.inScope} concepts',
                             style: Typo.section.copyWith(color: p.inkSoft),
                           ),
                         ],
@@ -325,7 +325,7 @@ class _ArrivalState extends State<Arrival> {
                 label: following == 1
                     ? 'Start with 1 path'
                     : 'Start with $following paths',
-                detail: '${widget.inScope} CONCEPTS',
+                detail: '${widget.inScope} concepts',
                 onTap: () => setState(() => _asking = true),
               ),
             ),
@@ -396,13 +396,13 @@ class _Shelf extends StatelessWidget {
                 // Followed, and its content is not here yet. Said, not drawn
                 // as an error: everything already held keeps working.
                 ? Text(
-                    'WHEN ONLINE',
+                    'When online',
                     maxLines: 1,
                     style: Typo.instrument.copyWith(color: p.inkSoft),
                   )
                 : exam.chosen
                 ? Text(
-                    'FOLLOWING',
+                    'Following',
                     maxLines: 1,
                     style: Typo.instrument.copyWith(color: p.ink),
                   )
@@ -517,7 +517,7 @@ class _Ask extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                label.toUpperCase(),
+                                label,
                                 style: Typo.instrument.copyWith(
                                   color: p.inkFaint,
                                 ),

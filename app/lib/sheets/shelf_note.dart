@@ -129,8 +129,8 @@ class ShelfNoteView extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
-                        'PINNED',
-                        style: Typo.section.copyWith(color: p.inkFaint),
+                        'Pinned',
+                        style: Typo.section.copyWith(color: p.inkSoft),
                       ),
                     ),
                   if (title != null)

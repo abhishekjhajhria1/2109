@@ -1,6 +1,6 @@
 # ADR-0054: The instrument pass — graphite, your own sky, and every number drawn
 
-- **Status:** Accepted — proposed 10 Sep 2026, built 11 Sep 2026. §6's first
+- **Status:** Accepted — proposed 10 Sep 2026, built 11 Sep 2026. §6's first §5 (mono capitals for labels) and the graphite neutrals superseded by [ADR-0118](0118-the-calm-look.md) (21 Oct 2026).
   bullet (*writing left Today for You*) superseded by
   [ADR-0110](0110-notes-kept-like-keep-on-today-pinned-archived-labelled-ticked.md),
   17 Oct 2026: notes are a band on Today again, one door, four notes at most

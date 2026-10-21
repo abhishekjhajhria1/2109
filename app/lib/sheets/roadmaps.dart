@@ -141,9 +141,9 @@ class _Row extends StatelessWidget {
     final List<String> concepts =
         view.territory.syllabi[exam.id] ?? const <String>[];
     final String trailing = view.waiting.contains(exam.id)
-        ? 'WHEN ONLINE'
+        ? 'When online'
         : exam.chosen
-        ? 'FOLLOWING'
+        ? 'Following'
         : exam.shares > 0
         ? '${exam.shares} SHARED'
         : '${exam.concepts}';

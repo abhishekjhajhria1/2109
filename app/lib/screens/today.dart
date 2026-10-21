@@ -312,7 +312,7 @@ class Today extends StatelessWidget {
     if (run != null && run < cards) {
       return Capsule(
         label: _verb,
-        detail: sayCount ? '$run OF $cards CARDS' : 'A RUN OF $run',
+        detail: sayCount ? '$run of $cards cards' : 'A run of $run',
         spoken: 'Begin review. A run of $run of $cards $card.',
         onTap: onReview,
       );
@@ -321,8 +321,8 @@ class Today extends StatelessWidget {
     return Capsule(
       label: _verb,
       detail: sayCount
-          ? '$cards ${card.toUpperCase()} · $minutes MIN'
-          : 'ABOUT $minutes MIN',
+          ? '$cards $card · $minutes min'
+          : 'About $minutes min',
       spoken: sayCount
           ? 'Begin review. $cards $card, about $minutes minutes.'
           : 'Begin review. About $minutes minutes.',
@@ -542,28 +542,28 @@ class _Hero extends StatelessWidget {
   static const double _moonDrop = 8;
 
   static const List<String> _days = <String>[
-    'MON',
-    'TUE',
-    'WED',
-    'THU',
-    'FRI',
-    'SAT',
-    'SUN',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
   ];
 
   static const List<String> _months = <String>[
-    'JAN',
-    'FEB',
-    'MAR',
-    'APR',
-    'MAY',
-    'JUN',
-    'JUL',
-    'AUG',
-    'SEP',
-    'OCT',
-    'NOV',
-    'DEC',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   @override
@@ -576,7 +576,7 @@ class _Hero extends StatelessWidget {
       shadows: const <Shadow>[Shadow(color: Color(0x66050A1C), blurRadius: 6)],
     );
     final List<String> following = view.today.exams
-        .map((String exam) => view.examName(exam).toUpperCase())
+        .map((String exam) => view.examName(exam))
         .toList(growable: false);
     final String path = following.length > 2
         // What this sky is being measured against. Past two it is a count,
@@ -793,7 +793,7 @@ class _Hero extends StatelessWidget {
     required double room,
   }) {
     if (season == null) return date;
-    final String both = '$date · ${season.toUpperCase()}';
+    final String both = '$date · $season';
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     double widthOf(String text) {
       final TextPainter painter = TextPainter(

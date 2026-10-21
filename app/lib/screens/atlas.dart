@@ -1256,7 +1256,7 @@ bool headerStacks(BuildContext context, double width) {
   final double title = wide('Atlas', Typo.hero(context));
   final double lenses =
       wide(
-        Lens.values.map((Lens l) => l.label.toUpperCase()).join('  ·  '),
+        Lens.values.map((Lens l) => l.label).join('  ·  '),
         Typo.section,
       ) +
       8; // the switch's own horizontal padding
@@ -1334,7 +1334,7 @@ class _LensSwitch extends StatelessWidget {
                       style: TextStyle(color: p.inkFaint),
                     ),
                   TextSpan(
-                    text: lens.label.toUpperCase(),
+                    text: lens.label,
                     style: TextStyle(
                       color: lens == current ? p.ink : p.inkFaint,
                     ),
@@ -1458,7 +1458,7 @@ class _MapWordState extends State<_MapWord> {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
-                    widget.word.toUpperCase(),
+                    widget.word,
                     maxLines: 1,
                     style: Typo.section.copyWith(color: p.ink),
                   ),
@@ -1583,7 +1583,7 @@ class _Callout extends StatelessWidget {
                 SizedBox(width: 8 * k),
                 Expanded(
                   child: Text(
-                    t.word.toUpperCase(),
+                    t.word,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Typo.caption.copyWith(
@@ -1696,8 +1696,8 @@ class _List extends StatelessWidget {
         Padding(
           padding: EdgeInsets.fromLTRB(RowRule.padH, 12 * k, RowRule.padH, 2),
           child: Text(
-            heading.toUpperCase(),
-            style: Typo.section.copyWith(color: p.inkFaint),
+            heading,
+            style: Typo.section.copyWith(color: p.inkSoft),
           ),
         ),
         for (int i = 0; i < shown; i++)

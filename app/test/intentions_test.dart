@@ -155,7 +155,7 @@ void main() {
         found: () => NoteIntentions.parse(_offered),
       ),
     );
-    expect(find.text('IN YOUR NOTES · 1'), findsOneWidget);
+    expect(find.text('In your notes · 1'), findsOneWidget);
     expect(find.text('Email Prof. Rao'), findsOneWidget);
     expect(find.textContaining('From Lecture 4'), findsOneWidget);
     expect(find.text('Add'), findsOneWidget);

@@ -1,17 +1,18 @@
-/// The palette, and the one rule it exists to enforce.
+/// The palette, and the two meanings colour may carry.
 ///
-/// **Colour means a learning temperature and nothing else.** There is no brand
-/// accent in this product, and that absence is the reason the app is not a
-/// `MaterialApp` — Material arrives carrying a seed colour and paints buttons,
-/// selection and focus with it. On a screen whose whole job is to show what a
-/// person knows, the data should be the only thing on it with colour.
+/// **Colour means a learning temperature, or that something can be acted on,
+/// and nothing else** (ADR-0118, narrowing ADR-0053). The temperatures are the
+/// data; [Palette.accent] is the one calm blue on a button, a switch that is
+/// on, a link or the chosen option. There is still no brand colour and no
+/// decoration, which is why the app is not a `MaterialApp` - Material arrives
+/// carrying a seed colour and paints everything with it.
 ///
-/// If you are adding a colour and it does not mean a temperature, use ink.
+/// If you are adding a colour and it means neither, use ink.
 ///
-/// Light and dark are transcribed from `extension/src/popup.css`, which is the
-/// palette as it actually ships in the browser. Two surfaces reading two hex
-/// tables is how they drift. Dusk (ADR-0098) is the phone's alone: the popup
-/// follows the OS and has no toggle to choose it from.
+/// **The browser does not have this palette yet.** `extension/src/popup.css`
+/// still carries ADR-0054's graphite; the phone moved first (the owner's
+/// "Android first", 20 Oct 2026) and the popup follows in its own step.
+/// Dusk is the phone's alone: the popup follows the OS.
 library;
 
 import 'dart:ui' show Color;
@@ -70,6 +71,8 @@ class Palette {
     required this.encoded,
     required this.mastered,
     required this.cooling,
+    required this.accent,
+    required this.onAccent,
     required this.link,
     required this.land,
     required this.landRise,
@@ -79,98 +82,96 @@ class Palette {
     required this.isDark,
   });
 
-  /// Graphite on paper (ADR-0054).
+  /// Warm paper (ADR-0118, after ADR-0054).
   ///
-  /// **Neutrals with almost no hue.** The previous neutrals leaned blue so the
-  /// ground read as "paper under a night sky"; the reader asked for slate grey
-  /// and black instead, and it is the better answer for this rule in
-  /// particular — the less colour the ground carries, the more unmistakably the
-  /// five temperatures are the only colour on the screen.
+  /// **Soft daylight**: a ground a few points warm of white, ink a little off
+  /// black, every grey raised until it reads (the faint grey was 2.85:1 and is
+  /// now 5.2), and the four temperatures ordered by depth - on paper more known
+  /// is deeper ink, so a reader who cannot tell the hues apart still gets the
+  /// order.
   static const Palette light = Palette(
-    ground: Color(0xFFF0F1F2),
+    ground: Color(0xFFFAF8F4),
     surface: Color(0xFFFFFFFF),
-    surfaceSunk: Color(0xFFE6E7E9),
-    surfaceHover: Color(0xFFF5F6F7),
-    rule: Color(0xFFD9DADD),
-    ruleSoft: Color(0xFFE8E9EB),
-    ink: Color(0xFF111214),
-    inkSoft: Color(0xFF54565C),
-    inkFaint: Color(0xFF85878E),
-    unlit: Color(0xFFB9BBC1),
-    // A step deeper than before, so each reads as ink on paper against a
-    // ground that no longer tints them.
-    seen: Color(0xFFA8502F),
-    encoded: Color(0xFF946A17),
-    mastered: Color(0xFF0F7A66),
-    cooling: Color(0xFF874566),
-    link: Color(0x21111214),
-    land: Color(0xFFE4E5E8),
+    surfaceSunk: Color(0xFFEFEBE4),
+    surfaceHover: Color(0xFFF5F2EC),
+    rule: Color(0xFFC9C3B8),
+    ruleSoft: Color(0xFFE3DED5),
+    ink: Color(0xFF1F2328),
+    inkSoft: Color(0xFF4A5059),
+    inkFaint: Color(0xFF646973),
+    unlit: Color(0xFF8A8D94),
+    seen: Color(0xFFC8641F),
+    encoded: Color(0xFF896600),
+    mastered: Color(0xFF05542E),
+    cooling: Color(0xFFA24174),
+    accent: Color(0xFF3451C7),
+    onAccent: Color(0xFFFFFFFF),
+    link: Color(0x241F2328),
+    land: Color(0xFFEFEBE4),
     landRise: Color(0xFFFFFFFF),
-    glass: Color(0xCCFFFFFF),
-    glassEdge: Color(0x17111214),
+    glass: Color(0xD9FFFFFF),
+    glassEdge: Color(0x1A1F2328),
     glow: 0,
     isDark: false,
   );
 
-  /// Graphite on black (ADR-0054).
+  /// Warm charcoal (ADR-0118, after ADR-0054).
   ///
-  /// Near-black ground and graphite panels rather than blue space. The panel
-  /// still separates from the ground by value — `#141518` against `#050506` is
-  /// the same gap the old deep-space pair was widened to — and the temperatures
-  /// are a step brighter, so on a black ground they read as emitted light.
+  /// **Not black.** Pure black behind light text smears for readers with
+  /// astigmatism, which is why Google's dark guidance starts near #121212; this
+  /// is a warm charcoal a step above that, and the temperatures are light on it,
+  /// brighter the more is known.
   static const Palette dark = Palette(
-    ground: Color(0xFF050506),
-    surface: Color(0xFF141518),
-    surfaceSunk: Color(0xFF0B0B0D),
-    surfaceHover: Color(0xFF1B1C20),
-    rule: Color(0xFF26282C),
-    ruleSoft: Color(0xFF1A1B1E),
-    ink: Color(0xFFECEDEF),
-    inkSoft: Color(0xFF9B9DA4),
-    inkFaint: Color(0xFF6C6E76),
-    unlit: Color(0xFF3A3C42),
-    seen: Color(0xFFD27A57),
-    encoded: Color(0xFFE6B566),
-    mastered: Color(0xFF7EE8D2),
-    cooling: Color(0xFFB27394),
-    link: Color(0x1CECEDEF),
-    land: Color(0xFF0E0F11),
-    landRise: Color(0xFF1B1C20),
-    glass: Color(0xBD16171A),
-    glassEdge: Color(0x14FFFFFF),
+    ground: Color(0xFF1A1917),
+    surface: Color(0xFF25231F),
+    surfaceSunk: Color(0xFF131210),
+    surfaceHover: Color(0xFF2C2A26),
+    rule: Color(0xFF4A4640),
+    ruleSoft: Color(0xFF302E2A),
+    ink: Color(0xFFEEEBE5),
+    inkSoft: Color(0xFFC0BBB2),
+    inkFaint: Color(0xFFA29D94),
+    unlit: Color(0xFF77726A),
+    seen: Color(0xFFC57444),
+    encoded: Color(0xFFDDB458),
+    mastered: Color(0xFF9DEFBA),
+    cooling: Color(0xFFD187AA),
+    accent: Color(0xFFAFC0FF),
+    onAccent: Color(0xFF14214F),
+    link: Color(0x21EEEBE5),
+    land: Color(0xFF201E1B),
+    landRise: Color(0xFF2C2A26),
+    glass: Color(0xD91F1D1A),
+    glassEdge: Color(0x1AFFFFFF),
     glow: 1,
     isDark: true,
   );
 
-  /// Graphite at dusk (ADR-0098): the in-between the design book names *Dusk*.
-  ///
-  /// **Not dark turned down.** Pure black is harsh at night and paper is
-  /// punishing in a dim room; this is a ground lifted well off black with the
-  /// contrast range narrowed at both ends - ink is never pure white - where the
-  /// stars have begun to glow ([glow] 0.5) but have not taken over. The design
-  /// book drew it in blue slate before ADR-0054 took the hue out of every
-  /// neutral, so the neutrals here are graphite like the other two and the
-  /// temperatures sit between Light's ink and Dark's light.
+  /// Warm dusk (ADR-0118, after ADR-0098): the in-between, a ground lifted
+  /// further off night with the contrast range narrowed at both ends - ink is
+  /// never white - and the stars half glowing.
   static const Palette dusk = Palette(
-    ground: Color(0xFF1C1D20),
-    surface: Color(0xFF26282C),
-    surfaceSunk: Color(0xFF151618),
-    surfaceHover: Color(0xFF2D2F34),
-    rule: Color(0xFF36383D),
-    ruleSoft: Color(0xFF2A2C30),
-    ink: Color(0xFFE0E1E4),
-    inkSoft: Color(0xFFA4A6AC),
-    inkFaint: Color(0xFF7C7E85),
-    unlit: Color(0xFF46484E),
-    seen: Color(0xFFC4704E),
-    encoded: Color(0xFFD09A4F),
-    mastered: Color(0xFF4DBA9D),
-    cooling: Color(0xFFA8698A),
-    link: Color(0x1FE0E1E4),
-    land: Color(0xFF222327),
-    landRise: Color(0xFF2B2D31),
-    glass: Color(0xC7212225),
-    glassEdge: Color(0x17FFFFFF),
+    ground: Color(0xFF24221F),
+    surface: Color(0xFF2E2C28),
+    surfaceSunk: Color(0xFF1C1B18),
+    surfaceHover: Color(0xFF35332E),
+    rule: Color(0xFF55504A),
+    ruleSoft: Color(0xFF3A3733),
+    ink: Color(0xFFE6E2DB),
+    inkSoft: Color(0xFFBDB7AD),
+    inkFaint: Color(0xFF9F998F),
+    unlit: Color(0xFF7A746B),
+    seen: Color(0xFFC9784A),
+    encoded: Color(0xFFD2A955),
+    mastered: Color(0xFF7BD3A2),
+    cooling: Color(0xFFC98AAA),
+    accent: Color(0xFFA8B9F7),
+    onAccent: Color(0xFF14214F),
+    link: Color(0x24E6E2DB),
+    land: Color(0xFF2A2825),
+    landRise: Color(0xFF33302C),
+    glass: Color(0xD9282623),
+    glassEdge: Color(0x1FFFFFFF),
     glow: 0.5,
     isDark: true,
   );
@@ -218,6 +219,15 @@ class Palette {
 
   /// Forgetting.
   final Color cooling;
+
+  /// **What can be acted on, and nothing else** (ADR-0118): a primary button's
+  /// fill, a switch that is on, a link, the selected choice. One calm blue, kept
+  /// clear of every temperature hue so an action can never be read as a state.
+  /// Never a heading, never a decoration, never a panel.
+  final Color accent;
+
+  /// Words and glyphs drawn on [accent].
+  final Color onAccent;
 
   /// Threads between stars, which must recede behind them.
   final Color link;

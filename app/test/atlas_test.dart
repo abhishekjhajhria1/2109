@@ -413,8 +413,8 @@ void main() {
     expect(find.text('Atlas'), findsOneWidget);
     // The switch names both lenses, the one in front in ink (ADR-0058), and
     // says in words which one is showing.
-    expect(find.textContaining('TERRAIN'), findsOneWidget);
-    expect(find.textContaining('STARS'), findsOneWidget);
+    expect(find.textContaining('Terrain'), findsOneWidget);
+    expect(find.textContaining('Stars'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Showing terrain. Switch to stars'),
       findsOneWidget,
@@ -426,7 +426,7 @@ void main() {
     // there was a tray at the bottom of the screen above a navbar that is also
     // a tray. On a map, chrome is type, which is what the lens switch above
     // already is.
-    expect(find.text('CURIOUS'), findsOneWidget);
+    expect(find.text('Curious'), findsOneWidget);
     expect(find.text('What no syllabus claims'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Curious. What no syllabus claims'),
@@ -552,7 +552,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Everything about this'), findsNothing);
-    expect(find.text('CURIOUS'), findsOneWidget, reason: 'the map is back');
+    expect(find.text('Curious'), findsOneWidget, reason: 'the map is back');
   });
 
   testWidgets('a star opens a callout, and the callout is a way in', (
@@ -597,13 +597,13 @@ void main() {
     // A star with no neighbours at all is a legitimate concept and a useless
     // one to test against, so hunt on until one with a way out is found.
     Finder headings = find.text('STANDS ON');
-    if (headings.evaluate().isEmpty) headings = find.text('OPENS UP');
+    if (headings.evaluate().isEmpty) headings = find.text('Opens up');
     for (double y = 140; headings.evaluate().isEmpty && y < 640; y += 14) {
       for (double x = 30; headings.evaluate().isEmpty && x < 390; x += 14) {
         await tester.tapAt(Offset(x, y));
         await tester.pump(const Duration(milliseconds: 600));
         headings = find.text('STANDS ON');
-        if (headings.evaluate().isEmpty) headings = find.text('OPENS UP');
+        if (headings.evaluate().isEmpty) headings = find.text('Opens up');
       }
     }
     expect(headings, findsOneWidget, reason: 'no concept with a neighbour');
@@ -734,7 +734,7 @@ void main() {
       _mount(Palette.dark, Atlas(view: _view(_territory()))),
     );
     await tester.pump();
-    await tester.tap(find.textContaining('STARS'));
+    await tester.tap(find.textContaining('Stars'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
 

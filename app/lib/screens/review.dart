@@ -658,7 +658,7 @@ class _Card extends StatelessWidget {
                   Text(concept, style: Typo.caption.copyWith(color: p.inkSoft)),
                   if (standsOn.isNotEmpty)
                     Text(
-                      '· STANDS ON ${standsOn.length}',
+                      '· stands on ${standsOn.length}',
                       style: Typo.instrument.copyWith(color: p.inkFaint),
                     ),
                 ],
@@ -1140,7 +1140,7 @@ class _RunBreak extends StatelessWidget {
               children: [
                 Capsule(
                   label: 'Keep going',
-                  detail: 'ANOTHER $next',
+                  detail: 'Another $next',
                   onTap: onMore,
                 ),
                 GestureDetector(

@@ -253,9 +253,9 @@ void main() {
     );
 
     // Section headings are drawn in capitals, as every heading in a sheet is.
-    expect(find.text('PINNED · 1'), findsOneWidget);
-    expect(find.text('OTHERS · 1'), findsOneWidget);
-    expect(find.text('PINNED'), findsOneWidget);
+    expect(find.text('Pinned · 1'), findsOneWidget);
+    expect(find.text('Others · 1'), findsOneWidget);
+    expect(find.text('Pinned'), findsOneWidget);
     expect(find.text('Packing'), findsOneWidget);
     expect(find.text('Bayes'), findsOneWidget);
     // Counts, never a percentage.
@@ -429,7 +429,7 @@ void main() {
       _TodayUnder(view: _view(noteShelf: NoteShelf.parse(_onTheShelf))),
     );
     await tester.scrollUntilVisible(find.text('All notes'), 300);
-    expect(find.text('NOTES'), findsOneWidget);
+    expect(find.text('Notes'), findsOneWidget);
     expect(find.text('Packing'), findsOneWidget);
     expect(find.text('All notes'), findsOneWidget);
     expect(
@@ -444,7 +444,7 @@ void main() {
   ) async {
     // Absent beats empty: the capture key is how the first note is written.
     await _pump(tester, _TodayUnder(view: _view()));
-    expect(find.text('NOTES'), findsNothing);
+    expect(find.text('Notes'), findsNothing);
     expect(find.text('All notes'), findsNothing);
   });
 }

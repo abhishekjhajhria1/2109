@@ -126,7 +126,7 @@ void main() {
       total: 5,
     );
     await _pump(tester, _Under(dates: () => five));
-    expect(find.text('COMING UP · 5'), findsOneWidget);
+    expect(find.text('Coming up · 5'), findsOneWidget);
     expect(find.text('GMAT info session'), findsOneWidget);
     expect(find.text('2 more'), findsOneWidget);
     await tester.tap(find.text('2 more'));
@@ -151,11 +151,11 @@ void main() {
       tester,
       SingleChildScrollView(child: FoundDateSheet(date: poster)),
     );
-    expect(find.text('A DATE'), findsOneWidget);
+    expect(find.text('A date'), findsOneWidget);
     expect(find.text('Add to calendar'), findsOneWidget);
     expect(find.text('Open in Maps'), findsOneWidget);
     expect(find.text('Open the note'), findsOneWidget);
-    expect(find.text('REMIND ME'), findsOneWidget);
+    expect(find.text('Remind me'), findsOneWidget);
     expect(find.text('An hour before'), findsOneWidget);
     expect(find.text('Hide'), findsOneWidget);
     expect(find.text('“Date: Fri 23 Oct 2026”'), findsOneWidget);
@@ -168,7 +168,7 @@ void main() {
       tester,
       SingleChildScrollView(child: FoundDateSheet(date: form, inNote: true)),
     );
-    expect(find.text('A DEADLINE'), findsOneWidget);
+    expect(find.text('A deadline'), findsOneWidget);
     expect(find.text('Open the note'), findsNothing);
     expect(find.text('Open in Maps'), findsNothing, reason: 'no place said');
     expect(find.text('A week before'), findsOneWidget);

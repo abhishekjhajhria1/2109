@@ -167,8 +167,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('FOLLOWING'), findsOneWidget);
-    expect(find.text('FOLLOWING 1 · 41 CONCEPTS'), findsOneWidget);
+    expect(find.text('Following'), findsOneWidget);
+    expect(find.text('Following 1 · 41 concepts'), findsOneWidget);
 
     await tester.tap(find.text('Start with 1 path'));
     await tester.pump();

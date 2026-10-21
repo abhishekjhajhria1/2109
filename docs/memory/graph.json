@@ -51,7 +51,7 @@
   {"id":"dec-brain-decides","type":"decision","title":"The Rust brain decides how to help, and suggests topics from tracking","status":"decided","said":[{"date":"2026-10-20","words":"smart solutions to better tracing users habit ..health and all other stuff and then our rust brain will decide how to help user with it and also we will suggest user the topics and things based on this tracking"}]},
   {"id":"dec-proactive","type":"decision","title":"A morning brief, plus nudges whenever they help","status":"decided","summary":"The brief arrives as a notification at wake time and on a home-screen widget (owner, 20 Oct). Nudges whenever they help, under a limit that learns."},
   {"id":"dec-nudge-learns","type":"decision","title":"The nudge limit learns: starts low, more only if acted on, ignored kinds stop","status":"decided"},
-  {"id":"dec-look-calm","type":"decision","title":"Calm and soft look: warmer grounds, darker text, plain-word labels, one gentle accent","status":"decided","summary":"Soft daylight (warm paper #FAF8F4 / warm charcoal #1A1917, ink #1F2328, one blue accent #3451C7 only on what can be tapped, rounded cards) + every contrast failure fixed + shapes for every learning state, plain words instead of mono capitals. Research: docs/memory/research/look-and-colour.md.","said":[{"date":"2026-10-21","words":"1,2,3"}]},
+  {"id":"dec-look-calm","type":"decision","title":"Calm and soft look: warmer grounds, darker text, plain-word labels, one gentle accent","status":"partial","summary":"Soft daylight (warm paper #FAF8F4 / warm charcoal #1A1917, ink #1F2328, one blue accent #3451C7 only on what can be tapped, rounded cards) + every contrast failure fixed + shapes for every learning state, plain words instead of mono capitals. Research: docs/memory/research/look-and-colour.md.","said":[{"date":"2026-10-21","words":"1,2,3"}]},
   {"id":"dec-connectors","type":"decision","title":"Connectors: Google (Calendar, Tasks, Gmail, Drive), YouTube, Spotify, Notion, Todoist, Obsidian, Fitbit, Strava, Samsung, and others that help","status":"decided","summary":"Gmail/Drive restricted scopes need Google's paid security assessment (CASA) - unconfirmed cost, to research.","said":[{"date":"2026-10-20","words":"All other too which can help"}]},
   {"id":"dec-ai-both","type":"decision","title":"AI: on-device by default, optional hosted tier the reader chooses","status":"decided"},
   {"id":"dec-on-device-model","type":"decision","title":"Download an on-device model, like Pixel Screenshots does","status":"researching","summary":"Options under research: Gemini Nano via ML Kit GenAI (some phones only) vs our own model (e.g. Gemma) via Play on-device AI packs, vs both.","said":[{"date":"2026-10-20","words":"I just checked that googles screenshot app and it downloads an model on device for helping user so we need this thing too"}]},
@@ -130,7 +130,8 @@
   {"id":"dec-core-decides-ai-words","type":"decision","title":"The Rust core decides every suggestion and can prove why; the AI model only parses what is said and rewords the core's sentences","status":"decided","summary":"Keeps rule 3 and the learner-model skill: same answer on every phone, explainable, offline."},
   {"id":"dec-name-from-google","type":"decision","title":"The reader's name comes from Google sign-in; no name without it","status":"decided"},
   {"id":"dec-settings-groups-search","type":"decision","title":"Settings screen: name and account at top, a search box, then groups that open their own pages (Butler, Signals and privacy, Connectors, Look, Your path, AI, Data)","status":"decided","summary":"A full-screen room with a back arrow and system back, in a shell with no Navigator (research: docs/memory/research/you-header-settings.md §4)."},
-  {"id":"dec-evening","type":"decision","title":"An evening notification opens a look-back: what got done, what moves to tomorrow, a one-tap mood","status":"decided"}
+  {"id":"dec-evening","type":"decision","title":"An evening notification opens a look-back: what got done, what moves to tomorrow, a one-tap mood","status":"decided"},
+  {"id":"feat-calm-look","type":"feature","title":"The calm look, step 1: warm palettes, readable greys, one blue for actions, plain-word labels, 13pt floor","status":"built","summary":"ADR-0118, 21 Oct. Contrast floors enforced in theme_test. Not yet: temperature shapes, plain core sentences, cards, the extension palette, re-shot goldens.","refs":["docs/adr/0118-the-calm-look.md","app/lib/design/tokens.dart"]}
  ],
  "edges": [
   ["feat-notes-keep","records","adr-0110"],
@@ -225,6 +226,8 @@
   ["dec-name-from-google","needs","dec-sign-in"],
   ["dec-name-from-google","refines","dec-you-header-redo"],
   ["dec-settings-groups-search","refines","dec-settings-screen"],
-  ["dec-evening","refines","dec-proactive"]
+  ["dec-evening","refines","dec-proactive"],
+  ["feat-calm-look","records","adr-0118"],
+  ["feat-calm-look","implements","dec-look-calm"]
  ]
 }

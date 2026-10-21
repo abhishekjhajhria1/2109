@@ -109,18 +109,18 @@ void main() {
         },
       ),
     );
-    expect(find.text('NOTES'), findsOneWidget);
+    expect(find.text('Notes'), findsOneWidget);
 
     await tester.enterText(find.byType(EditableText), 'prevalence');
     await tester.pump();
     // Asked of the core as typed, trimmed - no submit, no Dart ranking.
     expect(asked.last, 'prevalence');
-    expect(find.text('FOUND · 2'), findsOneWidget);
+    expect(find.text('Found · 2'), findsOneWidget);
     expect(find.text('Screening'), findsOneWidget);
     expect(find.text('Bayes, plainly'), findsOneWidget);
     expect(find.textContaining('In a kept page · …example'), findsOneWidget);
     expect(find.textContaining('Note · …positive test'), findsOneWidget);
-    expect(find.text('NOTES'), findsNothing);
+    expect(find.text('Notes'), findsNothing);
     expect(find.text('#stats · 1'), findsNothing);
 
     await tester.enterText(find.byType(EditableText), 'zebra');
@@ -132,7 +132,7 @@ void main() {
 
     await tester.enterText(find.byType(EditableText), '  ');
     await tester.pump();
-    expect(find.text('NOTES'), findsOneWidget, reason: 'back to shelf');
+    expect(find.text('Notes'), findsOneWidget, reason: 'back to shelf');
   });
 
   testWidgets('a hit on a kept page opens the page', (
@@ -184,13 +184,13 @@ void main() {
         related: () => RelatedRow.parse(_relatedToPage),
       ),
     );
-    expect(find.text('KEPT'), findsOneWidget);
+    expect(find.text('Kept'), findsOneWidget);
     expect(find.text('Bayes, plainly'), findsOneWidget);
     expect(find.text('example.test'), findsOneWidget, reason: 'no www.');
     expect(find.textContaining('prevalence of one'), findsOneWidget);
     expect(find.text('Open the page'), findsOneWidget);
     expect(find.text('Remind me later'), findsOneWidget);
-    expect(find.text('ABOUT THE SAME THING'), findsOneWidget);
+    expect(find.text('About the same thing'), findsOneWidget);
     expect(find.text('Screening'), findsOneWidget);
     expect(find.text('Both mention test'), findsOneWidget);
   });
@@ -206,7 +206,7 @@ void main() {
         related: () => const <RelatedRow>[],
       ),
     );
-    expect(find.text('ABOUT THE SAME THING'), findsNothing);
+    expect(find.text('About the same thing'), findsNothing);
     expect(find.text('Open the page'), findsNothing, reason: 'no address');
   });
 }

@@ -1,6 +1,6 @@
 # ADR-0053: One voice per screen, and colour that only ever means heat
 
-- **Status:** Accepted — built and shot on 10 Sep 2026
+- **Status:** Accepted — built and shot on 10 Sep 2026 Colour-only-heat superseded in part by [ADR-0118](0118-the-calm-look.md) (21 Oct 2026): colour also means "can be acted on".
 - **Date:** 2026-09-10
 - **Deciders:** the user, asking how the UI and UX could be made
   "futuristically minimal and classy"

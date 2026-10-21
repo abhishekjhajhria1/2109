@@ -450,7 +450,7 @@ void main() {
         child: SettingsHost(child: Atlas(view: view)),
         drive: (WidgetTester t) async {
           // The switch names both lenses now (ADR-0058); tap the one behind.
-          await t.tap(find.textContaining('STARS'));
+          await t.tap(find.textContaining('Stars'));
           await t.pump(const Duration(milliseconds: 120));
         },
       );
@@ -473,7 +473,7 @@ void main() {
               await t.tapAt(Offset(x, y));
               await t.pump(const Duration(milliseconds: 500));
               if (find.text('STANDS ON').evaluate().isNotEmpty ||
-                  find.text('OPENS UP').evaluate().isNotEmpty) {
+                  find.text('Opens up').evaluate().isNotEmpty) {
                 return;
               }
             }

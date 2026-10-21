@@ -603,8 +603,8 @@ class _Field extends StatelessWidget {
         Padding(
           padding: EdgeInsets.only(left: 4, bottom: 7 * k),
           child: Text(
-            label.toUpperCase(),
-            style: Typo.section.copyWith(color: p.inkFaint),
+            label,
+            style: Typo.section.copyWith(color: p.inkSoft),
           ),
         ),
         child,

@@ -122,7 +122,7 @@ void main() {
         _view(day: DayView.parse(_day), tasks: TasksView.parse(_tasks)),
       );
 
-      expect(find.text('Your day'.toUpperCase()), findsOneWidget);
+      expect(find.text('Your day'), findsOneWidget);
       expect(
         find.text('A short night, so a lighter day: 36 minutes of study.'),
         findsOneWidget,
@@ -141,7 +141,7 @@ void main() {
     ) async {
       await _pump(tester, _view());
       expect(find.text('Things to do'), findsNothing);
-      expect(find.text('Your day'.toUpperCase()), findsNothing);
+      expect(find.text('Your day'), findsNothing);
     });
   });
 
@@ -155,7 +155,7 @@ void main() {
       await _pumpSheet(tester, TasksSheet(view: _view(tasks: tasks)));
 
       expect(find.text('Hand in the essay'), findsOneWidget);
-      expect(find.text('Done lately'.toUpperCase()), findsOneWidget);
+      expect(find.text('Done lately'), findsOneWidget);
       expect(find.text('Booked the lab'), findsOneWidget);
       expect(
         find.textContaining(RegExp(r'\d+ (done|of)')),

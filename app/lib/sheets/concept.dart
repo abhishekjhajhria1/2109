@@ -879,8 +879,8 @@ class _TryItState extends State<_TryIt> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  'YOURS',
-                  style: Typo.section.copyWith(color: p.inkFaint),
+                  'Yours',
+                  style: Typo.section.copyWith(color: p.inkSoft),
                   semanticsLabel: 'Your own question',
                 ),
               ),

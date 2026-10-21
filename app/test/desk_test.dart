@@ -40,10 +40,10 @@ void main() {
       pushed: pushed,
     );
 
-    expect(find.text('TO READ · 1'), findsOneWidget);
-    expect(find.text('LATER · 1'), findsOneWidget);
+    expect(find.text('To read · 1'), findsOneWidget);
+    expect(find.text('Later · 1'), findsOneWidget);
     // Absent, not empty: nothing is archived, so there is no heading for it.
-    expect(find.textContaining('ARCHIVED'), findsNothing);
+    expect(find.textContaining('Archived'), findsNothing);
     // Something kept means something to find.
     expect(find.byType(EditableText), findsOneWidget);
 
@@ -123,7 +123,7 @@ void main() {
         SettingsGroup.people,
         SettingsGroup.data,
       ])
-        tester.getTopLeft(find.text(group.heading.toUpperCase())).dy,
+        tester.getTopLeft(find.text(group.heading)).dy,
     ];
     expect(at, orderedEquals(List<double>.of(at)..sort()));
     expect(find.text('Share your map'), findsOneWidget);
