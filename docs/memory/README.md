@@ -32,7 +32,7 @@ ADR is still the record of a decision, and the plan is still the plan.
 |---|---|---|
 | `graph.json` | hand, in the same commit as the change it describes | features, decisions, the owner's words, open questions, signals, connectors, rules, people, and status overrides for generated nodes |
 | `generated.json` | `node tools/memory.cjs sync` | one node per ADR (from `docs/adr/README.md`), per plan step (from `docs/plans/2026-10-19-the-plan.md`) and per ADR a step owes but nobody has written yet. **Never edit by hand.** |
-| `research/*.md` | research passes | the long reports behind decisions, kept so nobody pays to research the same thing twice |
+| `research/*.md` | research passes | the long reports behind decisions, kept so nobody pays to research the same thing twice. `verify-*.md` is an adversarial check of the report of the same name: where they disagree, the check wins |
 
 A node in `graph.json` with the id of a generated node **adds to it**: that is
 how a plan step is marked built (`{"id": "m14", "status": "built"}`) without

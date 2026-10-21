@@ -28,7 +28,7 @@
   {"id":"area-connectors","type":"area","title":"Connectors to other apps","status":"decided","summary":"Like Claude's connectors: the reader signs in to other services and the butler reads from them. Distinct from the existing connector HOST (ADR-0089), which lends the reader's brain TO an AI app."},
   {"id":"area-signals","type":"area","title":"Signals about the reader","status":"partial","summary":"What the app may read about the reader's day, each behind a system permission AND a consent op. Full map: the research report kept at docs/memory/research/signals-in-code.md."},
   {"id":"area-ai","type":"area","title":"AI","status":"partial","summary":"Built: the reader's own key drafts cards (ADR-0090). Decided 20 Oct: on-device model by default (like Pixel Screenshots' Gemini Nano) + optional hosted tier the reader chooses."},
-  {"id":"area-accounts","type":"area","title":"Accounts and sync","status":"decided","summary":"Decided 20 Oct: sign-in required, with Google. Today there are no accounts; crates/server exists but is not deployed and no surface calls it.","refs":["crates/server"]},
+  {"id":"area-accounts","type":"area","title":"Accounts and sync","status":"decided","summary":"Decided 20 Oct: optional Google sign-in (sync, connectors, hosted tier). Today there are no accounts; crates/server exists but is not deployed and no surface calls it.","refs":["crates/server"]},
   {"id":"area-store","type":"area","title":"Play store and release","status":"partial","summary":"Backup rules, release signing from key.properties, Play forms drafts (ADR-0113). No upload key exists yet; the APK the owner installed is debug-signed.","refs":["docs/runbooks/ship-it.md","docs/store"]},
   {"id":"area-extension","type":"area","title":"Browser extension","status":"built","summary":"Same core as WASM; save pages, review, drift notices.","refs":["extension"]},
   {"id":"area-content","type":"area","title":"Content: syllabi and the Library","status":"live","summary":"83 roadmaps, 27 bundles, served from https://11x.jhajhria2112.workers.dev/content (Cloudflare Worker, deploys from master). The Library has 143 works (Polymath shelf).","refs":["content","tools/build-content-site.cjs"]},
@@ -49,7 +49,7 @@
   {"id":"dec-whole-life","type":"decision","title":"A whole-life assistant that makes people smarter from day one","status":"decided","said":[{"date":"2026-10-20","words":"Whole life assistant but it starts with making people smarter from day one just the way claude have connectors for other apps this app will have them too"},{"date":"2026-10-20","words":"create an new plan for this app to work like more of an assistant like alfred or Jarvis"}]},
   {"id":"dec-signals-all","type":"decision","title":"Every signal in scope, each off until the reader turns it on","status":"decided","summary":"Screen time per app, sleep/steps/exercise, one-tap mood/energy, calendar and focus, 'and other things even if of little help'.","said":[{"date":"2026-10-20","words":"Add other things in scope too even if they're of little help"},{"date":"2026-10-20","words":"Maybe we can use data from digital wellbeing"}]},
   {"id":"dec-brain-decides","type":"decision","title":"The Rust brain decides how to help, and suggests topics from tracking","status":"decided","said":[{"date":"2026-10-20","words":"smart solutions to better tracing users habit ..health and all other stuff and then our rust brain will decide how to help user with it and also we will suggest user the topics and things based on this tracking"}]},
-  {"id":"dec-proactive","type":"decision","title":"A morning brief, plus nudges whenever they help","status":"decided"},
+  {"id":"dec-proactive","type":"decision","title":"A morning brief, plus nudges whenever they help","status":"decided","summary":"The brief arrives as a notification at wake time and on a home-screen widget (owner, 20 Oct). Nudges whenever they help, under a limit that learns."},
   {"id":"dec-nudge-learns","type":"decision","title":"The nudge limit learns: starts low, more only if acted on, ignored kinds stop","status":"decided"},
   {"id":"dec-look-calm","type":"decision","title":"Calm and soft look: warmer grounds, darker text, plain-word labels, one gentle accent","status":"decided","summary":"Chosen over 'same monochrome, clearer' and 'friendly and colourful'."},
   {"id":"dec-connectors","type":"decision","title":"Connectors: Google (Calendar, Tasks, Gmail, Drive), YouTube, Spotify, Notion, Todoist, Obsidian, Fitbit, Strava, Samsung, and others that help","status":"decided","summary":"Gmail/Drive restricted scopes need Google's paid security assessment (CASA) - unconfirmed cost, to research.","said":[{"date":"2026-10-20","words":"All other too which can help"}]},
@@ -58,7 +58,7 @@
   {"id":"dec-persona","type":"decision","title":"A named butler persona; the reader can rename it and choose whether it speaks","status":"decided","summary":"Default name: a butler name of its own (not Nogging, not trademarked) - to be chosen."},
   {"id":"dec-order-parallel","type":"decision","title":"Work on everything in parallel: look/You/Settings/Atlas, the butler's brain, connectors","status":"decided","said":[{"date":"2026-10-20","words":"Let's work on all of these"}]},
   {"id":"dec-hosted-pay-later","type":"decision","title":"How the hosted AI tier is paid for: decide later","status":"decided","summary":"Build on-device and own-key first; design the hosted tier but don't switch it on."},
-  {"id":"dec-sign-in","type":"decision","title":"Sign-in required, with Google sign-in","status":"decided","summary":"Needs the server deployed, encrypted sync, in-app account deletion for Play. Conflicts with the account-free, phone-only design so far - needs an ADR."},
+  {"id":"dec-sign-in","type":"decision","title":"Sign-in OPTIONAL, with Google: day one works without an account; signing in adds sync, connectors and the hosted tier","status":"decided","summary":"Changed 20 Oct from required to optional when asked to confirm. Needs the server deployed, end-to-end encrypted sync and in-app account deletion for Play. Ends phone-only for those who sign in - needs an ADR.","said":[{"date":"2026-10-20","words":"Sign-in required"},{"date":"2026-10-20","words":"Optional after all"}]},
   {"id":"dec-android-first","type":"decision","title":"Android first, iOS after","status":"decided"},
   {"id":"dec-day-one","type":"decision","title":"Day one: pick a goal and get a plan, a daily idea to learn, bring in what they have, a quick check of what they know","status":"decided"},
   {"id":"dec-habits","type":"decision","title":"Life habits the butler helps with: sleep and rest, movement, phone and focus, mind and mood","status":"decided"},
@@ -74,7 +74,7 @@
   {"id":"q-atlas-design","type":"question","title":"Which Atlas redesign?","status":"open","summary":"Waiting on research."},
   {"id":"q-palette","type":"question","title":"Which calm palette, and may colour mean more than a learning temperature?","status":"open","summary":"ADR-0053 says colour only means heat."},
   {"id":"q-model-choice","type":"question","title":"Gemini Nano, our own downloaded model, or both?","status":"open","summary":"Waiting on research."},
-  {"id":"q-sign-in-confirm","type":"question","title":"Confirm sign-in required on day one, knowing it ends the phone-only design and adds a barrier","status":"open"},
+  {"id":"q-sign-in-confirm","type":"question","title":"Confirm sign-in required on day one, knowing it ends the phone-only design and adds a barrier","status":"decided","summary":"Answered 20 Oct: optional after all."},
   {"id":"q-per-app-confirm","type":"question","title":"Confirm reading per-app screen time, superseding ADR-0103 §4","status":"open"},
   {"id":"q-ci-fixes","type":"question","title":"PR #2: approve the three CI fixes (move the Wiring step; roadmap count 72->83; Atlas recalibration)","status":"open"},
   {"id":"q-app-id","type":"question","title":"Application id, domain and app name before the first Play upload","status":"open","refs":["docs/runbooks/ship-it.md"]},
@@ -122,7 +122,10 @@
   {"id":"adr-0113","status":"built"},
   {"id":"adr-0114","status":"built"},
   {"id":"adr-0115","status":"built"},
-  {"id":"adr-0116","status":"built"}
+  {"id":"adr-0116","status":"built"},
+  {"id":"dec-brief-form","type":"decision","title":"The morning brief: a notification and a home-screen widget","status":"decided","said":[{"date":"2026-10-20","words":"Notification and home screen widget"}]},
+  {"id":"dec-topic-sources","type":"decision","title":"Topic suggestions come from the reader's goals, what they consume, the Library, and their state today","status":"decided","summary":"Goals: syllabus, own topics, due and slipping. Consumption: videos watched, pages read. Library: a daily idea matched to interests. State: tired -> lighter and familiar, fresh -> new and hard."},
+  {"id":"dec-today-butler","type":"decision","title":"Today becomes the butler: the brief, why, and a box to ask; the bar stays at four tabs","status":"decided"}
  ],
  "edges": [
   ["feat-notes-keep","records","adr-0110"],
@@ -165,7 +168,6 @@
   ["dec-on-device-model","refines","dec-ai-both"],
   ["dec-hosted-pay-later","refines","dec-ai-both"],
   ["dec-sign-in","about","area-accounts"],
-  ["dec-sign-in","conflicts_with","rule-phone-only"],
   ["dec-look-calm","about","area-look"],
   ["dec-look-calm","answers","tester-1"],
   ["dec-look-calm","may_conflict_with","rule-colour-heat"],
@@ -206,6 +208,11 @@
   ["con-obsidian","part_of","area-connectors"],
   ["con-fitness","part_of","area-connectors"],
   ["con-google","needs","dec-sign-in"],
-  ["con-host","records","adr-0089"]
+  ["con-host","records","adr-0089"],
+  ["dec-brief-form","refines","dec-proactive"],
+  ["dec-topic-sources","refines","dec-brain-decides"],
+  ["dec-today-butler","about","area-today"],
+  ["dec-today-butler","about","area-assistant"],
+  ["dec-sign-in","may_conflict_with","rule-phone-only"]
  ]
 }
