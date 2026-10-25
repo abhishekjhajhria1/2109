@@ -51,6 +51,7 @@ import 'sheets/capture.dart';
 import 'sheets/caught.dart';
 import 'sheets/kept.dart' show keepShared;
 import 'sheets/listen.dart';
+import 'sheets/look_back.dart';
 import 'sheets/notes.dart' show writeNote;
 import 'sheets/party.dart' show showParty;
 import 'sheets/shot.dart';
@@ -473,6 +474,8 @@ class _OpenedState extends State<_Opened> {
           // the code is put in front of the reader, and nothing joins until
           // they say yes.
           showParty(context, code: opened.code);
+        case Opening.lookBack:
+          showLookBack(context);
       }
     });
   }

@@ -33,6 +33,9 @@ pub struct Task {
     pub source: Option<TaskSource>,
     /// Whether it is done.
     pub done: bool,
+    /// When it was last ticked done, while it is (ADR-0138: the evening names
+    /// what was done today). From `TaskDone`'s own `at`.
+    pub done_at: Option<Timestamp>,
     /// When it was first written.
     pub made: Timestamp,
 }
@@ -58,6 +61,7 @@ impl Projection for Tasks {
                     return;
                 }
                 let done = self.tasks.get(task).is_some_and(|t| t.done);
+                let done_at = self.tasks.get(task).and_then(|t| t.done_at);
                 let made = self.tasks.get(task).map_or(op.at, |t| t.made);
                 self.tasks.insert(
                     task.clone(),
@@ -70,6 +74,7 @@ impl Projection for Tasks {
                         concept: concept.clone(),
                         source: source.clone(),
                         done,
+                        done_at,
                         made,
                     },
                 );
@@ -77,6 +82,7 @@ impl Projection for Tasks {
             OpKind::TaskDone { task, done } => {
                 if let Some(t) = self.tasks.get_mut(task) {
                     t.done = *done;
+                    t.done_at = done.then_some(op.at);
                 }
             }
             OpKind::TaskDropped { task } => {

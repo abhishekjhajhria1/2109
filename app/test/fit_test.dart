@@ -311,13 +311,14 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpAndSettle();
 }
 
-/// Settings as the gear opens it: the sheet's body in a scroll view.
+/// Settings' *How it learns* room, its body in a scroll view.
 class _Settings extends StatelessWidget {
   const _Settings({required this.view});
 
   final CoreView view;
 
   @override
-  Widget build(BuildContext context) =>
-      SingleChildScrollView(child: SettingsSheet(view: view));
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: SettingsGroupBody(group: SettingsGroup.learns, view: view),
+  );
 }

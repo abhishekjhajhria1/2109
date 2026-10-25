@@ -47,6 +47,9 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/capture.dart';
 import '../sheets/concept.dart';
+import '../sheets/look_back.dart';
+import '../sheets/settings.dart' show SettingsGroup, showSettings;
+import '../sheets/ward.dart' show kindSaid;
 import '../sheets/shelf_note.dart';
 import '../sheets/remind.dart';
 import '../sheets/tasks.dart';
@@ -140,6 +143,12 @@ class Today extends StatelessWidget {
                       // in Fraunces thirty points apart is a screen with two
                       // headlines, and the reader picks the wrong one.
                       _Lead(view: view, today: today),
+                      // **Ward, when it has something to offer** (ADR-0138):
+                      // an introduction until the reader sets it up, the
+                      // look-back in the evening, and a word when a kind of
+                      // nudge stopped. Part of the spine, absent most of the
+                      // day.
+                      _Ward(ward: view.ward),
 
                       // ---- the bands, in the reader's own order ----
                       //
@@ -320,9 +329,7 @@ class Today extends StatelessWidget {
 
     return Capsule(
       label: _verb,
-      detail: sayCount
-          ? '$cards $card · $minutes min'
-          : 'About $minutes min',
+      detail: sayCount ? '$cards $card · $minutes min' : 'About $minutes min',
       spoken: sayCount
           ? 'Begin review. $cards $card, about $minutes minutes.'
           : 'Begin review. About $minutes minutes.',
@@ -1639,6 +1646,64 @@ class _MissingRow extends StatelessWidget {
         MapTarget.aim(context, concept);
         go();
       },
+    );
+  }
+}
+
+/// Ward on Today (ADR-0138): only what it has to offer now.
+///
+/// **Absent beats empty.** Set up, in the morning and the afternoon, with
+/// nothing paused, this draws nothing - the day below is the brief.
+class _Ward extends StatelessWidget {
+  const _Ward({required this.ward});
+
+  final WardView ward;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool meet = ward.setting == null && ward.hello.isNotEmpty;
+    final bool evening = ward.part == 'evening' && ward.setting != null;
+    if (!meet && !evening && ward.paused.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: M.blockGap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SectionLabel(ward.name),
+          Ledger(
+            children: <Widget>[
+              if (meet)
+                AppRow(
+                  flat: true,
+                  title: 'A brief each morning, a look back each evening',
+                  subtitle: '${ward.name} says nothing until you choose when',
+                  subtitleLines: 2,
+                  onTap: () => showSettings(context, at: SettingsGroup.butler),
+                ),
+              if (evening)
+                AppRow(
+                  flat: true,
+                  title: 'Look back at today',
+                  subtitle: ward.lookBack.said,
+                  subtitleLines: 2,
+                  onTap: () => showLookBack(context),
+                ),
+              for (final String kind in ward.paused)
+                AppRow(
+                  flat: true,
+                  title: '${kindSaid[kind] ?? kind} stopped',
+                  subtitle:
+                      'The last five went unopened. Start it again in '
+                      'Settings',
+                  subtitleLines: 2,
+                  onTap: () => showSettings(context, at: SettingsGroup.butler),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

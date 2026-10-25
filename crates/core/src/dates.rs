@@ -1212,7 +1212,7 @@ fn civil_day(year: i64, month: u32, day: u32) -> Option<i64> {
 }
 
 /// The civil date of a day number.
-fn civil_of(days: i64) -> (i64, u32, u32) {
+pub(crate) fn civil_of(days: i64) -> (i64, u32, u32) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;

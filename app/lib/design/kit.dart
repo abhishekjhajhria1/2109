@@ -626,6 +626,7 @@ class Writing extends StatefulWidget {
     this.capitalization = TextCapitalization.sentences,
     this.autofocus = false,
     this.onChanged,
+    this.onSubmitted,
   });
 
   /// Owned by the caller, so what was typed outlives a rebuild.
@@ -654,6 +655,10 @@ class Writing extends StatefulWidget {
   final bool autofocus;
 
   final ValueChanged<String>? onChanged;
+
+  /// When the keyboard's action key is pressed, for a one-line field whose
+  /// words are kept only once they are finished - a name.
+  final ValueChanged<String>? onSubmitted;
 
   @override
   State<Writing> createState() => _WritingState();
@@ -751,6 +756,7 @@ class _WritingState extends State<Writing> {
                     cursorColor: p.ink,
                     backgroundCursorColor: p.inkFaint,
                     onChanged: widget.onChanged,
+                    onSubmitted: widget.onSubmitted,
                     textInputAction: multi ? null : widget.action,
                     keyboardType: multi
                         ? TextInputType.multiline

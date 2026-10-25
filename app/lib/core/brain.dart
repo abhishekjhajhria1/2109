@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 17;
+const int expectedSchema = 18;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -598,15 +598,59 @@ typedef _NoteCheckD =
 /// `brain_day`: a clock, an offset, the nights and today's screen time - the
 /// last two read and never kept (ADR-0103).
 typedef _DayC =
-    Pointer<Utf8> Function(
-      Pointer<Void>,
-      Double,
-      Int16,
-      Pointer<Utf8>,
-      Int32,
-    );
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>, Int32);
 typedef _DayD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>, int);
+
+/// `brain_butler_set_op`: an op id, an instant, the name, whether it speaks
+/// first, and the morning and evening minutes (`-1` off) (ADR-0138).
+typedef _ButlerSetC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Bool,
+      Int32,
+      Int32,
+    );
+typedef _ButlerSetD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      bool,
+      int,
+      int,
+    );
+
+/// `brain_mood_noted_op`: an op id, an instant, and `low`, `okay` or `good`.
+typedef _MoodC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Pointer<Utf8>);
+typedef _MoodD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, Pointer<Utf8>);
+
+/// `brain_nudge_heard_op`: an op id, an instant, the kind, when it fired, and
+/// whether it was opened.
+typedef _HeardC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Double,
+      Bool,
+    );
+typedef _HeardD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      double,
+      bool,
+    );
 
 /// `brain_search`: the words, which kinds to look in - none set is all three -
 /// how many, and now (ADR-0115).
@@ -1666,6 +1710,116 @@ class Brain {
       );
     } finally {
       calloc.free(nights);
+    }
+  }
+
+  // ---- Ward, the butler (ADR-0138) ----
+
+  /// Everything about Ward for this moment: its name and setting, the
+  /// greeting, You's line, the morning brief and the evening look-back.
+  /// [nightsJson] and [screenMinutes] as [day] takes them.
+  String ward(DateTime now, String nightsJson, int? screenMinutes) {
+    final Pointer<Utf8> nights = nightsJson.toNativeUtf8();
+    try {
+      return _take(
+        'brain_ward',
+        _lib.lookupFunction<_DayC, _DayD>('brain_ward')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          nights,
+          screenMinutes ?? -1,
+        ),
+      );
+    } finally {
+      calloc.free(nights);
+    }
+  }
+
+  /// Sets Ward up, whole: its [name], whether it [speaks] first, and the
+  /// local minutes of the morning brief and the evening look-back, null for
+  /// off. Setting it again is also how a paused kind is resumed.
+  void setButler({
+    required String name,
+    required bool speaks,
+    int? morning,
+    int? evening,
+    DateTime? at,
+  }) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> called = name.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_butler_set_op',
+          _lib.lookupFunction<_ButlerSetC, _ButlerSetD>('brain_butler_set_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            called,
+            speaks,
+            morning ?? -1,
+            evening ?? -1,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(called);
+    }
+  }
+
+  /// Records the reader's one tap on how the day felt: `low`, `okay` or
+  /// `good`.
+  void noteMood(String mood, {DateTime? at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> said = mood.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_mood_noted_op',
+          _lib.lookupFunction<_MoodC, _MoodD>('brain_mood_noted_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            said,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(said);
+    }
+  }
+
+  /// Records that a nudge of [kind] fired at [sent], and whether the reader
+  /// [opened] the app from it. Written once per firing, from what the phone
+  /// kept of it; the core treats a second report as the same fact.
+  void nudgeHeard({
+    required String kind,
+    required DateTime sent,
+    required bool opened,
+    DateTime? at,
+  }) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> said = kind.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_nudge_heard_op',
+          _lib.lookupFunction<_HeardC, _HeardD>('brain_nudge_heard_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            said,
+            sent.millisecondsSinceEpoch.toDouble(),
+            opened,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(said);
     }
   }
 

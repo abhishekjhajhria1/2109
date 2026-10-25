@@ -1,0 +1,164 @@
+// Ward, the butler, on the phone (ADR-0138): the look-back names and never
+// tallies, the mood is one tap among three words, the settings say nothing
+// will be sent until the reader chooses when, and a kind that stopped is
+// said to have stopped. Every view is a literal `brain_ward` answer.
+
+import 'package:constellation/core/answers.dart';
+import 'package:constellation/core/view.dart';
+import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/tokens.dart';
+import 'package:constellation/sheets/look_back.dart';
+import 'package:constellation/sheets/ward.dart';
+import 'package:constellation/shell/navbar.dart';
+import 'package:constellation/shell/prefs.dart';
+import 'package:constellation/shell/shell.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const String _evening =
+    '{"name":"Ward","setting":{"speaks":true,"morning":450,"evening":1260},'
+    '"part":"evening","hello":"Good evening","date":"Monday 19 October",'
+    '"you":"","morning":{"said":null,"lines":[],"body":null},'
+    '"look_back":{"said":"Here is today, and what moves to tomorrow.",'
+    '"done":["Submit the form"],"reviewed":["Ratios","Bayes","Fractions"],'
+    '"reviewed_more":true,"moves":[{"task":"t-2","title":"Call Mum"}],'
+    '"ask_mood":true},"paused":["morning"],"helpful":1}';
+
+const String _never =
+    '{"name":"Ward","setting":null,"part":"morning","hello":"Good morning",'
+    '"date":"Monday 19 October","you":"",'
+    '"morning":{"said":null,"lines":[],"body":null},'
+    '"look_back":{"said":"A quiet day. Nothing was due.","done":[],'
+    '"reviewed":[],"reviewed_more":false,"moves":[],"ask_mood":true},'
+    '"paused":[],"helpful":1}';
+
+void main() {
+  test('the answer is read whole, the setting and the pauses included', () {
+    final WardView ward = WardView.parse(_evening);
+    expect(ward.part, 'evening');
+    expect(ward.setting?.morning, 450);
+    expect(ward.setting?.evening, 1260);
+    expect(ward.lookBack.moves.single.title, 'Call Mum');
+    expect(ward.paused, <String>['morning']);
+    expect(WardView.parse(_never).setting, isNull);
+  });
+
+  testWidgets('the look-back names what was done and asks with one tap', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, LookBackSheet(view: WardView.parse(_evening)));
+
+    expect(find.text('Good evening'), findsOneWidget);
+    expect(find.text('Submit the form'), findsOneWidget);
+    expect(
+      find.text('Reviewed Ratios, Bayes, Fractions and others'),
+      findsOneWidget,
+    );
+    expect(find.text('Call Mum'), findsOneWidget);
+    expect(find.bySemanticsLabel('Move Call Mum to tomorrow'), findsOneWidget);
+    for (final String word in <String>['Low', 'Okay', 'Good']) {
+      expect(find.bySemanticsLabel(word), findsOneWidget);
+    }
+    // **Names, never a tally**: nothing on the sheet is a count of the day.
+    expect(find.textContaining(RegExp(r'\d')), findsNothing);
+  });
+
+  testWidgets('a mood already given is not asked again', (
+    WidgetTester tester,
+  ) async {
+    final String answered = _evening.replaceFirst(
+      '"ask_mood":true',
+      '"ask_mood":false',
+    );
+    await _pump(tester, LookBackSheet(view: WardView.parse(answered)));
+    expect(find.text('How did today feel?'), findsNothing);
+  });
+
+  testWidgets('before it is set up, Ward says it will say nothing', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, WardSettings(view: _view(_never)));
+    expect(
+      find.textContaining('says nothing until you choose when'),
+      findsOneWidget,
+    );
+    expect(find.text('Turn on the brief and the look-back'), findsOneWidget);
+    expect(find.text('The morning brief'), findsNothing);
+  });
+
+  testWidgets('set up, it shows its hours and what stopped', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, WardSettings(view: _view(_evening)));
+    // Once as the control's label, once as the kind that stopped.
+    expect(find.text('The morning brief'), findsNWidgets(2));
+    expect(find.text('7:30'), findsOneWidget);
+    expect(find.text('21:00'), findsOneWidget);
+    expect(find.text('Start them again'), findsOneWidget);
+  });
+
+  test('the brief never comes in quiet hours, and Off is a choice', () {
+    expect(morningTimes.whereType<int>().every((int m) => m >= 7 * 60), isTrue);
+    expect(eveningTimes.whereType<int>().every((int m) => m < 23 * 60), isTrue);
+    expect(timeSaid(null), 'Off');
+    expect(timeSaid(7 * 60 + 5), '7:05');
+  });
+}
+
+CoreView _view(String ward) => CoreView(
+  today: TodayView.parse(
+    '{"headline":"Nothing due.","due_cards":0,"due_minutes":0,'
+    '"inbox_count":0,"inbox_minutes":0,"slipping":0,"next_to_learn":[],'
+    '"census":{"unlit":4},"exams":[],"offer":null,"concepts_known":0,'
+    '"mastered":0}',
+  ),
+  exams: const <ExamStanding>[],
+  nodes: const <MapNode>[],
+  roadmap: RoadmapView.parse('{"slipping":[],"ready":[],"blocked":[]}'),
+  ladder: const <LadderRung>[],
+  titles: const <String, String>{},
+  routine: RoutineView.parse('{}'),
+  kept: null,
+  checkIn: null,
+  outlook: null,
+  opCount: 0,
+  library: LibraryView.parse('{}'),
+  examNames: const <String, String>{},
+  examGroups: const <String, String>{},
+  examBlurbs: const <String, String>{},
+  notes: const <NoteRow>[],
+  wanted: const <String>[],
+  ward: WardView.parse(ward),
+);
+
+Future<void> _pump(WidgetTester tester, Widget child) async {
+  tester.view
+    ..physicalSize = const Size(412, 1400)
+    ..devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(size: Size(412, 1400)),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: SettingsHost(
+          child: Chrome(
+            palette: Palette.dark,
+            child: ShellScope(
+              go: (Dest _) {},
+              pushSheet: (WidgetBuilder _) {},
+              dismissTop: () => false,
+              claimBack: (bool Function() _) {},
+              releaseBack: (bool Function() _) {},
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}

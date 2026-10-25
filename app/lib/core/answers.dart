@@ -3076,8 +3076,7 @@ class DayBlock {
 
   factory DayBlock.from(Map<String, dynamic> m) => DayBlock(
     kind: _str(m, 'kind'),
-    starts:
-        _instant(m['starts_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    starts: _instant(m['starts_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     minutes: _int(m, 'minutes'),
     title: _str(m, 'title'),
     why: _str(m, 'why'),
@@ -3114,6 +3113,7 @@ class DayBlock {
 /// An instant worth a notification, with its two lines.
 class Nudge {
   const Nudge({
+    this.kind = 'task',
     required this.at,
     required this.title,
     required this.said,
@@ -3121,26 +3121,207 @@ class Nudge {
   });
 
   factory Nudge.from(Map<String, dynamic> m) => Nudge(
+    kind: _maybe(m, 'kind') ?? 'task',
     at: _instant(m['at_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     title: _str(m, 'title'),
     said: _str(m, 'said'),
     task: m['task'] as String?,
   );
 
+  /// `morning`, `evening`, `study`, `fading` or `task` (ADR-0138): what the
+  /// phone reports back once it has fired, so the core can count it.
+  final String kind;
   final DateTime at;
   final String title;
   final String said;
   final String? task;
 }
 
+/// Ward, the butler, as the core answers it (ADR-0138).
+///
+/// Every sentence here is the core's; a screen draws them and decides
+/// nothing - not the greeting, not which line comes first, not whether the
+/// mood is asked.
+class WardView {
+  const WardView({
+    required this.name,
+    required this.setting,
+    this.part = '',
+    required this.hello,
+    required this.date,
+    required this.you,
+    required this.morning,
+    required this.lookBack,
+    required this.paused,
+  });
+
+  /// Before the first answer, and in every test that does not set one.
+  static const WardView none = WardView(
+    name: 'Ward',
+    setting: null,
+    hello: '',
+    date: '',
+    you: '',
+    morning: BriefView.none,
+    lookBack: LookBackView.none,
+    paused: <String>[],
+  );
+
+  factory WardView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    final Object? setting = m['setting'];
+    return WardView(
+      name: _maybe(m, 'name') ?? 'Ward',
+      setting: setting is Map<String, dynamic>
+          ? WardSetting(
+              speaks: setting['speaks'] == true,
+              morning: (setting['morning'] as num?)?.toInt(),
+              evening: (setting['evening'] as num?)?.toInt(),
+            )
+          : null,
+      part: _str(m, 'part'),
+      hello: _str(m, 'hello'),
+      date: _str(m, 'date'),
+      you: _str(m, 'you'),
+      morning: m['morning'] is Map<String, dynamic>
+          ? BriefView.from(m['morning'] as Map<String, dynamic>)
+          : BriefView.none,
+      lookBack: m['look_back'] is Map<String, dynamic>
+          ? LookBackView.from(m['look_back'] as Map<String, dynamic>)
+          : LookBackView.none,
+      paused: _strings(m, 'paused'),
+    );
+  }
+
+  /// What the reader calls it.
+  final String name;
+
+  /// Null until the reader first set Ward up: then it never speaks first.
+  final WardSetting? setting;
+
+  /// `morning`, `afternoon` or `evening`, on the reader's clock - the core's
+  /// answer, so no screen reads a clock to decide it is evening.
+  final String part;
+
+  /// `Good evening`.
+  final String hello;
+
+  /// `Saturday 25 October`.
+  final String date;
+
+  /// You's one line under the greeting.
+  final String you;
+
+  /// The brief for the day as planned now.
+  final BriefView morning;
+
+  /// Today, looked back on.
+  final LookBackView lookBack;
+
+  /// Kinds paused because the reader stopped opening them.
+  final List<String> paused;
+}
+
+/// The reader's setting for Ward.
+class WardSetting {
+  const WardSetting({required this.speaks, this.morning, this.evening});
+
+  /// Whether it may speak first.
+  final bool speaks;
+
+  /// Local minutes past midnight of the brief, or null for off.
+  final int? morning;
+
+  /// Likewise, the look-back.
+  final int? evening;
+}
+
+/// One line of a brief, and why it is there.
+class BriefLine {
+  const BriefLine({required this.said, required this.why});
+
+  final String said;
+  final String why;
+}
+
+/// The morning brief.
+class BriefView {
+  const BriefView({required this.said, required this.lines});
+
+  static const BriefView none = BriefView(said: null, lines: <BriefLine>[]);
+
+  factory BriefView.from(Map<String, dynamic> m) => BriefView(
+    said: _maybe(m, 'said'),
+    lines: <BriefLine>[
+      for (final Object? row in (m['lines'] as List?) ?? const <Object?>[])
+        if (row is Map<String, dynamic>)
+          BriefLine(said: _str(row, 'said'), why: _str(row, 'why')),
+    ],
+  );
+
+  /// The day's sentence, or null.
+  final String? said;
+
+  /// Up to four lines, each with its reason.
+  final List<BriefLine> lines;
+
+  bool get isEmpty => said == null && lines.isEmpty;
+}
+
+/// Something meant for today that moves to tomorrow.
+class MoveRow {
+  const MoveRow({required this.task, required this.title});
+
+  final String task;
+  final String title;
+}
+
+/// The evening look-back. **Names, never a tally** (ADR-0138).
+class LookBackView {
+  const LookBackView({
+    required this.said,
+    required this.done,
+    required this.reviewed,
+    required this.reviewedMore,
+    required this.moves,
+    required this.askMood,
+  });
+
+  static const LookBackView none = LookBackView(
+    said: '',
+    done: <String>[],
+    reviewed: <String>[],
+    reviewedMore: false,
+    moves: <MoveRow>[],
+    askMood: false,
+  );
+
+  factory LookBackView.from(Map<String, dynamic> m) => LookBackView(
+    said: _str(m, 'said'),
+    done: _strings(m, 'done'),
+    reviewed: _strings(m, 'reviewed'),
+    reviewedMore: m['reviewed_more'] == true,
+    moves: <MoveRow>[
+      for (final Object? row in (m['moves'] as List?) ?? const <Object?>[])
+        if (row is Map<String, dynamic>)
+          MoveRow(task: _str(row, 'task'), title: _str(row, 'title')),
+    ],
+    askMood: m['ask_mood'] == true,
+  );
+
+  final String said;
+  final List<String> done;
+  final List<String> reviewed;
+  final bool reviewedMore;
+  final List<MoveRow> moves;
+  final bool askMood;
+}
+
 /// Every task: what is open, and the few most recently done.
 class TasksView {
   const TasksView({required this.open, required this.done});
 
-  static const TasksView none = TasksView(
-    open: <TaskRow>[],
-    done: <TaskRow>[],
-  );
+  static const TasksView none = TasksView(open: <TaskRow>[], done: <TaskRow>[]);
 
   factory TasksView.parse(String json) {
     final Map<String, dynamic> m = _obj(json);

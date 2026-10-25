@@ -1870,6 +1870,12 @@ surface exists again.
 
 ### Written, and never run
 
+- **Ward, the butler (ADR-0138, 25 Oct 2026)** and **Settings as a room, You
+  as a greeting (ADR-0139)**: core, wire, both boundaries, the Android nudge
+  plumbing (kind, fired, opened) and the screens are written and tested
+  (1163 Rust, 411 Flutter). **Never run on a device**: no brief or look-back
+  has been seen arriving as a notification, and no edge swipe has left a room.
+
 - ~~**iOS has never been compiled.**~~ **It was, on 13 Sep 2026** — macOS 26.6,
   Xcode 26.6, Flutter 3.47.4, running on the Simulator with no signing. The
   core links as two static archives force-loaded by the two Flutter xcconfigs,

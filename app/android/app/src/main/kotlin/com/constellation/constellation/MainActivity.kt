@@ -166,7 +166,24 @@ class MainActivity : FlutterActivity() {
         scanned = scanFrom(intent)
         sharedText = textFrom(intent)
         opened = openingOf(intent)
+        nudgeOpened(intent)
         publishKeep()
+    }
+
+    /**
+     * Keeps that the app was opened from one of Ward's nudges (ADR-0138), so
+     * the core can count it. An evening one also asks Dart to open the
+     * look-back, which is what that notification promised.
+     */
+    private fun nudgeOpened(intent: Intent?) {
+        val kind = intent?.getStringExtra(Nudges.OPENED_KIND) ?: return
+        val at = intent.getLongExtra(Nudges.OPENED_AT, 0L)
+        Nudges.opened(this, kind, at)
+        intent.removeExtra(Nudges.OPENED_KIND)
+        if (kind == "evening") {
+            opened = "look_back"
+            openings?.invokeMethod("opened", "look_back")
+        }
     }
 
     /**
@@ -210,6 +227,7 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        nudgeOpened(intent)
 
         // An opening carries no payload — only an intention — so it is reported
         // and not held. The app is already on screen; there is nothing to wait

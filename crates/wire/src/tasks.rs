@@ -266,6 +266,7 @@ fn day_dto(plan: &Plan) -> DayDto {
             .nudges
             .iter()
             .map(|nudge| NudgeDto {
+                kind: super::butler::kind_name(nudge.kind),
                 at_ms: nudge.at.as_millis(),
                 title: nudge.title.clone(),
                 said: nudge.said.clone(),
@@ -342,6 +343,9 @@ struct BlockDto {
 /// One nudge.
 #[derive(Serialize)]
 struct NudgeDto {
+    /// `morning`, `evening`, `study`, `fading` or `task` (ADR-0138): what the
+    /// phone reports back once it has fired, for the limit.
+    kind: &'static str,
     at_ms: i64,
     title: String,
     said: String,

@@ -396,6 +396,45 @@ and leaves out what does not fit; this fits nothing and leaves nothing out, and
 what happens to each row is the reader's to say. In code it is `ToDo`, because
 the type name had to be short - the product never says "to-do".
 
+## Ward, the butler
+
+**Ward**
+The butler (ADR-0138): the name the app speaks first under, until the reader
+renames it. Not a model and not a second companion - the **voice** of the day
+plan (ADR-0103) and the Companion, which still decide everything. Never speaks
+first until a `ButlerSet` op says when.
+
+**Brief** (the morning brief)
+Ward's morning message: the day's sentence and up to four lines, each with its
+reason, built from the day plan. A brief with nothing in it is not sent. Not
+the same thing as `Brief` in `crates/core/src/brief.rs`, which is what the
+core tells an AI model about a learner (ADR-0030) - the word is overloaded, and
+in code the morning one is `butler::Morning`.
+
+**Look-back**
+Ward's evening message and the sheet it opens: what was done today **by
+name**, what moves to tomorrow, and the mood asked once. Never a tally.
+
+**Mood**
+The reader's one tap in the evening: `low`, `okay` or `good` (`MoodNoted`).
+Their own answer, never inferred. Read for one thing only: after a low evening
+the next day keeps 80% of itself, and says so.
+
+**Nudge kind**
+What a nudge is for: `morning`, `evening`, `study`, `fading` or `task`.
+**Helpful** nudges are `study` and `fading`, and they are the ones the limit
+caps; a `task` nudge is a time the reader chose and is never cut.
+
+**Heard** (`NudgeHeard`)
+A nudge that has fired, and whether the reader opened the app from it. The one
+op Ward writes without a tap, because it is about the app's own output, not
+about the person; it is what the limit counts.
+
+**Room**
+The fourth kind of place (ADR-0139), beside a destination, a mode and a sheet:
+a full screen inside a destination, entered from a row, left by the back
+arrow, system back or an edge swipe. Settings and its groups are rooms.
+
 ## The party
 
 **Box** *(the party)*

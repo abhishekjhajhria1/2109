@@ -3184,6 +3184,110 @@ pub unsafe extern "C" fn brain_day(
     })
 }
 
+/// Everything about Ward, the butler, for this moment (ADR-0138). See
+/// `brain_wire::butler::ward`. `nights_json` and `screen_minutes` as for
+/// `brain_day`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ward(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    nights_json: *const c_char,
+    screen_minutes: i32,
+) -> *mut c_char {
+    let nights = borrow(nights_json).map(str::to_owned);
+    answering(handle, "ward", move |brain| {
+        brain_wire::butler::ward(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &nights.ok_or("nights_json was null or not valid UTF-8")?,
+            screen_minutes,
+        )
+    })
+}
+
+/// Builds `ButlerSet`, Ward's whole setting (ADR-0138). A minute of `-1` is
+/// off. See `brain_wire::butler::butler_set_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_butler_set_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    name: *const c_char,
+    speaks: bool,
+    morning: i32,
+    evening: i32,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let name = borrow(name).map(str::to_owned);
+    answering(handle, "butler_set_op", move |_| {
+        brain_wire::butler::butler_set_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &name.ok_or("name was null or not valid UTF-8")?,
+            speaks,
+            morning,
+            evening,
+        )
+    })
+}
+
+/// Builds `MoodNoted` from `low`, `okay` or `good` (ADR-0138).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_mood_noted_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    mood: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let mood = borrow(mood).map(str::to_owned);
+    answering(handle, "mood_noted_op", move |_| {
+        brain_wire::butler::mood_noted_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &mood.ok_or("mood was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds `NudgeHeard`: a nudge fired at `sent_ms`, and whether it opened the
+/// app (ADR-0138).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_nudge_heard_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    kind: *const c_char,
+    sent_ms: f64,
+    opened: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let kind = borrow(kind).map(str::to_owned);
+    answering(handle, "nudge_heard_op", move |_| {
+        brain_wire::butler::nudge_heard_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &kind.ok_or("kind was null or not valid UTF-8")?,
+            sent_ms,
+            opened,
+        )
+    })
+}
+
 /// The words to listen for. See `brain_wire::tasks::keywords`.
 ///
 /// # Safety
@@ -4707,6 +4811,58 @@ mod tests {
             same(
                 "the day, so the phone and the browser would plan one reader two days",
                 planned,
+                take(brain_day(ffi, now, 330, c(nights).as_ptr(), -1)),
+            );
+            // Ward (ADR-0138): its three ops built alike on both sides, then
+            // the whole answer once they are in the log.
+            let set =
+                brain_wasm::butler_set_op("op-ward", now, "Ward", true, 450, 1260).expect("w");
+            same(
+                "Ward set up",
+                set.clone(),
+                take(brain_butler_set_op(
+                    ffi,
+                    c("op-ward").as_ptr(),
+                    now,
+                    c("Ward").as_ptr(),
+                    true,
+                    450,
+                    1260,
+                )),
+            );
+            let mood = brain_wasm::mood_noted_op("op-mood", now, "low").expect("m");
+            same(
+                "a mood",
+                mood.clone(),
+                take(brain_mood_noted_op(ffi, c("op-mood").as_ptr(), now, c("low").as_ptr())),
+            );
+            let heard =
+                brain_wasm::nudge_heard_op("op-heard", now, "study", now - 3_600_000.0, true)
+                    .expect("h");
+            same(
+                "a nudge heard",
+                heard.clone(),
+                take(brain_nudge_heard_op(
+                    ffi,
+                    c("op-heard").as_ptr(),
+                    now,
+                    c("study").as_ptr(),
+                    now - 3_600_000.0,
+                    true,
+                )),
+            );
+            for op in [&set, &mood, &heard] {
+                wasm.append(op).expect("appends");
+                take(brain_append(ffi, c(op).as_ptr())).expect("appends");
+            }
+            same(
+                "Ward, so the phone and the browser greet one reader alike",
+                wasm.ward(now, 330, nights, -1).expect("w"),
+                take(brain_ward(ffi, now, 330, c(nights).as_ptr(), -1)),
+            );
+            same(
+                "the day with Ward's nudges in it",
+                wasm.day(now, 330, nights, -1).expect("d"),
                 take(brain_day(ffi, now, 330, c(nights).as_ptr(), -1)),
             );
             same(

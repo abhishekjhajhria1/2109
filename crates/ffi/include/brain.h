@@ -977,11 +977,32 @@ char *brain_tasks(BrainHandle *handle);
 
 /* The rest of today, planned by the core: {said, quiet, minutes, blocks:
  * [{kind, starts_ms, minutes, title, why, task, concept, chosen}], nudges:
- * [{at_ms, title, said, task}]}. `nights_json` as brain_rested takes it and
+ * [{kind, at_ms, title, said, task}]} - kind one of morning, evening, study,
+ * fading, task (ADR-0138). `nights_json` as brain_rested takes it and
  * `screen_minutes` (negative: none) are read and never kept; the core ignores
  * screen time unless the reader allowed watching. */
 char *brain_day(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                 const char *nights_json, int32_t screen_minutes);
+
+/* Ward, the butler (ADR-0138): {name, setting: {speaks, morning, evening} |
+ * null, part, hello, date, you, morning: {said, lines: [{said, why}], body},
+ * look_back: {said, done, reviewed, reviewed_more, moves: [{task, title}],
+ * ask_mood}, paused, helpful}. Arguments as for brain_day. */
+char *brain_ward(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                 const char *nights_json, int32_t screen_minutes);
+
+/* Builds ButlerSet, Ward's whole setting; a minute of -1 is off. */
+char *brain_butler_set_op(BrainHandle *handle, const char *op_id, double at_ms,
+                          const char *name, bool speaks, int32_t morning,
+                          int32_t evening);
+
+/* Builds MoodNoted from "low", "okay" or "good". */
+char *brain_mood_noted_op(BrainHandle *handle, const char *op_id, double at_ms,
+                          const char *mood);
+
+/* Builds NudgeHeard: a nudge of `kind` fired at `sent_ms`, opened or not. */
+char *brain_nudge_heard_op(BrainHandle *handle, const char *op_id, double at_ms,
+                           const char *kind, double sent_ms, bool opened);
 
 /* The words to listen for, as a JSON array. */
 char *brain_keywords(BrainHandle *handle);

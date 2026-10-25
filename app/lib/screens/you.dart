@@ -1,32 +1,31 @@
-/// You: what have I kept, and where do I stand? (ADR-0117)
+/// You: what have I kept? (ADR-0117, ADR-0139)
 ///
-/// The order is the argument: **the reader's own sky, short**, with what they
-/// hold counted under it, then **the Desk** - what they wrote, kept and said
-/// they would do. The switches are behind the gear at the top right, in
-/// Settings, one tap away and out of the way.
+/// The order is the argument: **a greeting**, the date, and one line from the
+/// core saying what is soonest and what waits; then **the Desk** - what the
+/// reader wrote, kept and said they would do. The switches are behind the disc
+/// at the top right, in Settings, one tap away and out of the way.
 ///
 /// What is deliberately **not** here is a level, a rank, a score, a badge
 /// shelf, or a comparison against another person - this product refuses those
 /// permanently, and You is the screen where a lesser app would have grown them.
 ///
-/// ## The sky is the portrait, in less room
+/// ## The sky left You (the owner, 21 Oct 2026, Design A)
 ///
-/// It was a fifth of the screen, and on a short roadmap with nothing lit it
-/// was a fifth of the screen of grey dust. The owner asked for it *"cool
-/// minimal more detailed"*: a band about a ninth of the screen, the same
-/// drawing at the same temperatures, *You* written on it, and the census ruler
-/// directly under it as its caption. **Never scaled by the reader's type
-/// size** - the sky is a picture, and two people at different text sizes must
-/// see the same one. Tapping it opens the Atlas.
+/// It was a short band of the reader's sky with the census ruler under it,
+/// and on a new reader's phone it read as grey wire with `237 UNLIT  ONE TICK
+/// = 2` under it and `0 of 237 held` - cryptic, and a zero. The sky stays on
+/// Today and the Atlas, where it is the subject rather than wallpaper; where
+/// the reader stands is Path's to say (ADR-0039). You is greeted instead.
 ///
-/// ## The percentage went, and stays gone
+/// ## Every word is the core's
 ///
-/// It once said `2%` over `of your syllabus held`, and a percentage of a person
-/// is a score. It says `3 of 48 held`, which is the same fact, cannot be
-/// compared to anybody, and matches how Path states the same quantity
-/// (ADR-0039).
+/// The greeting follows the reader's clock and the line names the soonest
+/// dated thing and what waits to be read and done - both answered by Ward
+/// (ADR-0138), so the phone and the browser greet one reader alike. No name:
+/// there is no account to take one from yet, and a name typed into one phone
+/// would be a second, unsynced record of who somebody is.
 ///
-/// ## The gear, in the one corner `mobile-ux` keeps empty
+/// ## The disc, in the one corner `mobile-ux` keeps empty
 ///
 /// A top corner is the hardest place on the screen to reach, which is exactly
 /// right for Settings: opened a few times a month, never the thing somebody
@@ -42,13 +41,11 @@ import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
-import '../design/sky.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/capture.dart';
 import '../sheets/settings.dart';
-import '../shell/prefs.dart';
 import '../shell/shell.dart';
 import 'desk.dart';
 
@@ -59,22 +56,14 @@ class You extends StatelessWidget {
   /// Everything the core currently says.
   final CoreView view;
 
-  /// Opens the Atlas. Null before the map has arrived, and then the sky is
-  /// simply a picture.
-  ///
-  /// **A door rather than a poster.** The sky here is the reader's own, and the
-  /// place to explore it is one tap away - Today's band already works exactly
-  /// this way.
+  /// Opens the Atlas. Kept for the shell, which hands every destination the
+  /// same doors; You no longer draws the sky that used to open it.
   final VoidCallback? onOpenMap;
-
-  /// How tall the short sky stands, before the status bar: about a ninth of
-  /// the screen, and never so short that it stops being a picture.
-  static double skyHeight(BuildContext context) =>
-      (MediaQuery.sizeOf(context).height * 0.11).clamp(112.0, 180.0);
 
   @override
   Widget build(BuildContext context) {
-    final TodayView today = view.today;
+    final Palette p = Skin.of(context);
+    final WardView ward = view.ward;
     final double top = MediaQuery.paddingOf(context).top;
     // The foot holds the capture key alone; the list scrolls clear of it.
     final double foot = Capsule.height * drawScale(context) + 40;
@@ -84,47 +73,60 @@ class You extends StatelessWidget {
         CustomScrollView(
           slivers: <Widget>[
             SliverToBoxAdapter(
-              child: _ShortSky(view: view, top: top, onOpenMap: onOpenMap),
-            ),
-            SliverToBoxAdapter(
               child: Measured(
                 child: Padding(
                   padding: EdgeInsets.only(
                     left: M.margin,
                     right: M.margin,
+                    top: top + 18,
                     bottom: bottomRoom(context) + foot,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      // **The sky counted**, as the same ruler Today stands on
-                      // its horizon (ADR-0054) - one tick per concept, so the
-                      // two screens state one quantity in one drawing. Directly
-                      // under the picture it counts, which is the only place it
-                      // reads as a caption rather than a scoreboard.
-                      CensusTicks(census: today.census),
-                      const SizedBox(height: 9),
-                      LayoutBuilder(
-                        builder: (BuildContext context, BoxConstraints box) =>
-                            CensusLegend(
-                              census: today.census,
-                              per: Ticks.per(
-                                box.maxWidth,
-                                today.census.values.fold<int>(
-                                  0,
-                                  (int a, int b) => a + b,
-                                ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    ward.hello.isEmpty ? 'You' : ward.hello,
+                                    style: Typo.hero(
+                                      context,
+                                    ).copyWith(color: p.ink),
+                                  ),
+                                  if (ward.date.isNotEmpty) ...<Widget>[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      ward.date,
+                                      style: Typo.body.copyWith(
+                                        color: p.inkSoft,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
+                          ),
+                          const SizedBox(width: 12),
+                          const _Disc(),
+                        ],
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        held(view.roadmap),
-                        style: Typo.body.copyWith(
-                          color: Skin.of(context).inkSoft,
+                      // **One line from the core**: the soonest dated thing,
+                      // then what waits to be read and done. Absent on day
+                      // one, when the Desk says what gathers here.
+                      if (ward.you.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 14),
+                        Text(
+                          ward.you,
+                          style: Typo.body.copyWith(color: p.ink, height: 1.45),
                         ),
-                      ),
-                      const SizedBox(height: 18),
+                      ],
+                      const SizedBox(height: 24),
                       Desk(view: view),
                     ],
                   ),
@@ -153,89 +155,20 @@ class You extends StatelessWidget {
       ],
     );
   }
-
-  /// How much of the syllabus is held, **as counts and never as a percentage**.
-  ///
-  /// Read from `roadmap`, which is where Path reads it, rather than summed from
-  /// the census - one source, so the two screens cannot disagree.
-  static String held(RoadmapView roadmap) {
-    final int total = roadmap.total;
-    if (total <= 0) return 'Your sky fills in as concepts come into scope.';
-    final int held = (roadmap.mastery * total).round().clamp(0, total);
-    return '$held of $total held';
-  }
 }
 
-/// The reader's own sky, short and full-bleed, with *You* written on it and
-/// the gear in its corner.
-class _ShortSky extends StatelessWidget {
-  const _ShortSky({required this.view, required this.top, this.onOpenMap});
-
-  final CoreView view;
-  final double top;
-  final VoidCallback? onOpenMap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return SizedBox(
-      height: You.skyHeight(context) + top,
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          // Full-bleed and above the safe area, because a portrait that stops
-          // at the status bar is a picture in a box. It fades into the ground
-          // over its last quarter, which is what lets it end with no edge.
-          Semantics(
-            label: 'Your sky. ${You.held(view.roadmap)}.',
-            button: onOpenMap != null,
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onOpenMap,
-              child: SkyView(
-                nodes: view.sky,
-                tuning: SkyTuning.portrait,
-                style: SettingsHost.skyOf(context),
-                fadeBottom: true,
-              ),
-            ),
-          ),
-          // The title sits low on the picture, on the faded ground, which is
-          // what keeps it legible the day a mastered star - the one
-          // temperature that glows - lands right behind the word. It ignores
-          // pointers, so a tap there is a tap on the sky.
-          Positioned(
-            left: M.margin,
-            right: M.margin,
-            bottom: 6,
-            child: IgnorePointer(
-              child: Text(
-                'You',
-                style: Typo.hero(context).copyWith(color: p.ink),
-              ),
-            ),
-          ),
-          Positioned(top: top + 4, right: M.margin - 10, child: const _Gear()),
-        ],
-      ),
-    );
-  }
-}
-
-/// The way to Settings: a 44pt target holding a small disc and a gear.
+/// The way to Settings: a 44pt target holding a disc with the person glyph.
 ///
-/// **A disc of the ground's own colour**, so the mark reads over whatever star
-/// is behind it without colour of its own - a temperature is the only colour
-/// on this screen.
-class _Gear extends StatelessWidget {
-  const _Gear();
+/// **Ground on ground**, a hairline round it and the glyph in ink: it sits on
+/// plain ground now, not on a picture, so it needs no backing to be read.
+class _Disc extends StatelessWidget {
+  const _Disc();
 
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     final double k = drawScale(context);
-    final double disc = 34 * k;
+    final double disc = 38 * k;
     return Semantics(
       button: true,
       label: 'Settings',
@@ -254,7 +187,7 @@ class _Gear extends StatelessWidget {
                 height: disc,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: p.ground.withValues(alpha: 0.78),
+                  color: p.surface,
                   shape: BoxShape.circle,
                   border: Border.all(color: p.rule, width: M.hair),
                 ),

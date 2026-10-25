@@ -444,13 +444,20 @@ Future<void> _pumpUnsettled(WidgetTester tester, Widget child) async {
   await tester.pump();
 }
 
-/// Settings as the gear opens it: the sheet's body in a scroll view.
+/// The two Settings rooms these tests are about - the ways in and the
+/// signals - in one scroll view.
 class _Settings extends StatelessWidget {
   const _Settings({required this.view});
 
   final CoreView view;
 
   @override
-  Widget build(BuildContext context) =>
-      SingleChildScrollView(child: SettingsSheet(view: view));
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Column(
+      children: <Widget>[
+        SettingsGroupBody(group: SettingsGroup.ways, view: view),
+        SettingsGroupBody(group: SettingsGroup.signals, view: view),
+      ],
+    ),
+  );
 }

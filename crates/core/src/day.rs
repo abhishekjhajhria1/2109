@@ -22,7 +22,7 @@
 //! percentage, or speak in quiet hours (ADR-0103 section 5).
 
 use crate::ids::{ConceptId, TaskId};
-use crate::op::Tone;
+use crate::op::{NudgeKind, Tone};
 use crate::projection::companion::{weekday_of, Routine};
 use crate::projection::tasks::Task;
 use crate::rest::{Night, SHORT_NIGHT};
@@ -58,6 +58,10 @@ pub const WORK_BEFORE_BREAK: u32 = 50;
 
 /// How long the break is.
 pub const BREAK_MINUTES: u32 = 10;
+
+/// After an evening the reader said felt low, the next day keeps this share
+/// of itself, in percent (ADR-0138).
+pub const AFTER_LOW_EVENING: u32 = 80;
 
 /// Screen time today past this puts a rest away from the screen first.
 pub const LONG_SCREEN_DAY: u32 = 4 * 60;
@@ -123,6 +127,8 @@ pub struct Block {
 /// An instant the reader asked to hear from the app today.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Nudge {
+    /// What it is for, which is what the learning limit counts (ADR-0138).
+    pub kind: NudgeKind,
     /// When.
     pub at: Timestamp,
     /// The notification's first line.
@@ -168,6 +174,8 @@ pub struct Known<'a> {
     pub days_to_exam: Option<i64>,
     /// How the reader asked to be spoken to.
     pub tone: Tone,
+    /// Whether the reader said yesterday evening felt low (ADR-0138).
+    pub low_evening: bool,
 }
 
 /// What the phone knows that the log never holds (ADR-0073).
@@ -229,6 +237,12 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     };
     if short {
         capacity = capacity * AFTER_SHORT_NIGHT / 100;
+    }
+    // Not stacked on a short night: the lighter of the two reasons is enough,
+    // and a day cut twice is a day not worth planning.
+    let low = known.low_evening && !short;
+    if low {
+        capacity = capacity * AFTER_LOW_EVENING / 100;
     }
     let exam_close = known.days_to_exam.filter(|days| (0..=EXAM_CLOSE_DAYS).contains(days));
     if exam_close.is_some() {
@@ -447,6 +461,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 && matches!(block.kind, BlockKind::Rest | BlockKind::Review | BlockKind::Learn)
         }) {
             nudges.push(Nudge {
+                kind: NudgeKind::Study,
                 at: first.starts,
                 title: first.title.clone(),
                 said: first.why.clone(),
@@ -457,6 +472,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     for block in blocks.iter().filter(|block| block.chosen && block.starts.as_millis() > now_ms)
     {
         nudges.push(Nudge {
+            kind: NudgeKind::Task,
             at: block.starts,
             title: block.title.clone(),
             said: block.why.clone(),
@@ -465,7 +481,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     }
     nudges.sort_by_key(|nudge| nudge.at);
 
-    let said = day_said(&blocks, short, long_screen, exam_close, day_off, capacity, tone);
+    let said = day_said(&blocks, short, low, long_screen, exam_close, day_off, capacity, tone);
 
     Plan { blocks, said, nudges, minutes: capacity, quiet: false }
 }
@@ -618,9 +634,11 @@ fn late(tone: Tone) -> String {
 /// One sentence for the day. **The reason the day changed leads**, when it
 /// changed: a reader handed a lighter plan should be told why, or they will
 /// think the app has lost track.
+#[allow(clippy::too_many_arguments)]
 fn day_said(
     blocks: &[Block],
     short: bool,
+    low: bool,
     long_screen: Option<u32>,
     exam_close: Option<i64>,
     day_off: bool,
@@ -654,6 +672,18 @@ fn day_said(
                 format!("You slept badly, so today is lighter - {capacity} minutes, and that is enough.")
             }
             Tone::Roast => format!("Short night. Lighter day: {capacity} minutes, no heroics."),
+        }
+    } else if low {
+        match tone {
+            Tone::Plain => {
+                format!("Yesterday felt low, so a lighter day: {capacity} minutes of study.")
+            }
+            Tone::Warm => {
+                format!(
+                    "Yesterday was hard, so today is lighter - {capacity} minutes is plenty."
+                )
+            }
+            Tone::Roast => format!("Rough yesterday. Lighter today: {capacity} minutes."),
         }
     } else if let Some(screen) = long_screen {
         let time = spoken(screen);
@@ -738,6 +768,7 @@ mod tests {
             concept: None,
             source: None,
             done: false,
+            done_at: None,
             made: Timestamp::from_millis(0),
         }
     }
@@ -752,6 +783,7 @@ mod tests {
             next: Some((ConceptId::new("gmat/ratio"), "Ratios".to_owned())),
             days_to_exam: None,
             tone: Tone::Plain,
+            low_evening: false,
         }
     }
 

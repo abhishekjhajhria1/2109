@@ -284,6 +284,15 @@ pub const STEPS: &[Step] = &[
         apply: nothing,
         reason: "CaptureRead, the readable words of a saved page (ADR-0115)",
     },
+    Step {
+        from: 17,
+        to: 18,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "ButlerSet, MoodNoted and NudgeHeard: Ward, the butler - its \
+                 name and hours, the evening's one-tap mood, and the nudges it \
+                 sent and whether they were opened (ADR-0138)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

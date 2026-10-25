@@ -102,45 +102,46 @@ void main() {
     expect(pushed, hasLength(1));
   });
 
-  testWidgets('Settings holds every group in order, and nothing kept', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('Settings lists every group, finds a switch, and holds nothing '
+      'kept', (WidgetTester tester) async {
     await _pump(
       tester,
       _Scrolled(
-        child: SettingsSheet(view: _view(library: _library)),
+        child: SettingsIndex(view: _view(library: _library)),
       ),
     );
 
     final List<double> at = <double>[
-      for (final SettingsGroup group in <SettingsGroup>[
-        SettingsGroup.path,
-        SettingsGroup.rhythm,
-        SettingsGroup.look,
-        SettingsGroup.ways,
-        SettingsGroup.learns,
-        SettingsGroup.ai,
-        SettingsGroup.people,
-        SettingsGroup.data,
-      ])
-        tester.getTopLeft(find.text(group.heading)).dy,
+      for (final SettingsGroup group in SettingsGroup.values)
+        tester.getTopLeft(find.text(group.title(_view()))).dy,
     ];
     expect(at, orderedEquals(List<double>.of(at)..sort()));
-    expect(find.text('Share your map'), findsOneWidget);
     // **Never a second way to what was kept**: no notes, no pages.
     expect(find.text('Bayes, plainly'), findsNothing);
     expect(find.text('Write a note'), findsNothing);
+
+    // The search finds a switch by a word it is never called.
+    await tester.enterText(find.byType(EditableText), 'dark');
+    await tester.pump();
+    expect(find.text('Theme'), findsOneWidget);
+    expect(find.text(SettingsGroup.path.heading), findsNothing);
   });
 
-  testWidgets('the short sky does not grow with the reader\'s type size', (
+  test('the search needs every word, and an empty one finds nothing', () {
+    expect(settingsFound('dark theme').map((r) => r.$1), <String>['Theme']);
+    expect(settingsFound('   '), isEmpty);
+    expect(settingsFound('screen time').first.$2, SettingsGroup.signals);
+  });
+
+  testWidgets('You opens on a greeting from the core, not a sky', (
     WidgetTester tester,
   ) async {
-    double sky(double scale) => You.skyHeight(tester.element(find.byType(You)));
     await _pump(tester, You(view: _view()));
-    final double plain = sky(1);
-    await _pump(tester, You(view: _view()), textScale: 2);
-    expect(sky(2), plain);
-    expect(plain, greaterThanOrEqualTo(112));
+    expect(find.text('Good evening'), findsOneWidget);
+    expect(find.text('Saturday 25 October'), findsOneWidget);
+    expect(find.text('1 page to read.'), findsOneWidget);
+    expect(find.textContaining('UNLIT'), findsNothing);
+    expect(find.textContaining(' held'), findsNothing);
   });
 }
 
@@ -216,4 +217,13 @@ CoreView _view({String library = '{}'}) => CoreView(
   examBlurbs: const <String, String>{},
   notes: const <NoteRow>[],
   wanted: const <String>[],
+  // A literal `brain_ward` answer, as the core sends it (ADR-0138).
+  ward: WardView.parse(
+    '{"name":"Ward","setting":null,"part":"evening","hello":"Good evening",'
+    '"date":"Saturday 25 October","you":"1 page to read.",'
+    '"morning":{"said":null,"lines":[],"body":null},'
+    '"look_back":{"said":"A quiet day. Nothing was due.","done":[],'
+    '"reviewed":[],"reviewed_more":false,"moves":[],"ask_mood":true},'
+    '"paused":[],"helpful":1}',
+  ),
 );

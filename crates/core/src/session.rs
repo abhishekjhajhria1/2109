@@ -1762,10 +1762,34 @@ impl Session {
         nights: &[crate::rest::Night],
         screen_minutes: Option<u32>,
     ) -> crate::day::Plan {
+        let mut plan = self.planned(now, utc_offset_minutes, nights, screen_minutes);
+        plan.nudges = self.ward_nudges(&plan, now, utc_offset_minutes);
+        plan
+    }
+
+    /// The day as ADR-0103 plans it, before Ward adds what it says and the
+    /// limit takes away what the reader stopped answering.
+    fn planned(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        nights: &[crate::rest::Night],
+        screen_minutes: Option<u32>,
+    ) -> crate::day::Plan {
         let companion = self.companion();
         let agenda = self.agenda(now);
         let open = self.tasks().open();
         let lexicon = self.lexicon();
+        let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+        // Yesterday evening, and the small hours after it: a mood tapped at
+        // half past midnight is still about the day before.
+        let low_evening = self
+            .butler()
+            .mood_between(
+                crate::butler::local_instant(today - 1, 0, utc_offset_minutes),
+                crate::butler::local_instant(today, 5 * 60, utc_offset_minutes),
+            )
+            .is_some_and(|mood| mood == crate::op::Mood::Low);
         let known = crate::day::Known {
             routine: companion.routine(),
             tasks: &open,
@@ -1780,12 +1804,185 @@ impl Session {
                 .exam_date()
                 .map(|target| now.instant().days_until(target).floor() as i64),
             tone: companion.tone(),
+            low_evening,
         };
         let signals = crate::day::Signals {
             slept: crate::day::last_night(nights, now, utc_offset_minutes),
             screen: screen_minutes.filter(|_| companion.may_watch()),
         };
         crate::day::plan(&known, signals, now, utc_offset_minutes)
+    }
+
+    /// Ward, the butler (ADR-0138): its setting, the moods noted, what it sent.
+    pub fn butler(&self) -> &crate::projection::Butler {
+        &self.projections.butler
+    }
+
+    /// The greeting for this moment, on the reader's clock.
+    pub fn greeting(&self, now: Now, utc_offset_minutes: i16) -> crate::butler::Greeting {
+        crate::butler::greeting(now, utc_offset_minutes)
+    }
+
+    /// The soonest dated thing in the reader's notes, within a week.
+    pub fn soon(&self, now: Now, utc_offset_minutes: i16) -> Option<crate::butler::Soon> {
+        let horizon = now.instant().as_millis() + crate::butler::SOON_DAYS * 86_400_000;
+        crate::dates::coming(self.notes(), now, utc_offset_minutes, None)
+            .into_iter()
+            .find(|(_, found)| found.start().as_millis() <= horizon)
+            .map(|(page, found)| crate::butler::Soon {
+                title: found.title.clone(),
+                said: found.said.clone(),
+                note: page.title.clone(),
+            })
+    }
+
+    /// You's one line (ADR-0139): the soonest dated thing, then what waits to
+    /// be read and done.
+    pub fn you_brief(&self, now: Now, utc_offset_minutes: i16) -> String {
+        crate::butler::you_brief(
+            self.soon(now, utc_offset_minutes).as_ref(),
+            self.library().inbox().len(),
+            self.tasks().open().len(),
+        )
+    }
+
+    /// The morning brief for the day planned now.
+    pub fn morning(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        nights: &[crate::rest::Night],
+        screen_minutes: Option<u32>,
+    ) -> crate::butler::Morning {
+        let plan = self.planned(now, utc_offset_minutes, nights, screen_minutes);
+        crate::butler::morning(
+            &plan,
+            self.soon(now, utc_offset_minutes).as_ref(),
+            self.greeting(now, utc_offset_minutes),
+        )
+    }
+
+    /// The evening look-back for today.
+    pub fn look_back(&self, now: Now, utc_offset_minutes: i16) -> crate::butler::LookBack {
+        let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+        let midnight = crate::butler::local_instant(today, 0, utc_offset_minutes);
+        let tomorrow = crate::butler::local_instant(today + 1, 0, utc_offset_minutes);
+        let lexicon = self.lexicon();
+        let mut reviewed: Vec<String> = Vec::new();
+        for card in self.butler().reviewed_between(midnight, tomorrow) {
+            if let Some(state) = self.knowledge().card(card) {
+                let name = lexicon.title(&state.concept);
+                if !reviewed.contains(&name) {
+                    reviewed.push(name);
+                }
+            }
+        }
+        let tasks = self.tasks();
+        let done: Vec<String> = tasks
+            .done()
+            .into_iter()
+            .filter(|task| task.done_at.is_some_and(|at| at >= midnight && at < tomorrow))
+            .map(|task| task.title.clone())
+            .collect();
+        let moves: Vec<(crate::ids::TaskId, String)> = tasks
+            .open()
+            .into_iter()
+            .filter(|task| {
+                task.due.is_some_and(|due| due < tomorrow)
+                    || task.planned.is_some_and(|at| at < tomorrow)
+            })
+            .map(|task| (task.task.clone(), task.title.clone()))
+            .collect();
+        crate::butler::look_back(crate::butler::Evening {
+            done,
+            reviewed,
+            moves,
+            mood_noted: self.butler().mood_between(midnight, tomorrow).is_some(),
+            tone: self.companion().tone(),
+            greeting: self.greeting(now, utc_offset_minutes),
+        })
+    }
+
+    /// Which nudges the reader's answers allow (ADR-0138 section 4).
+    pub fn allowance(&self) -> crate::butler::Allowance {
+        crate::butler::allowance(self.butler())
+    }
+
+    /// Everything Android is to set: the plan's own nudges, then what Ward
+    /// says when the reader set it up to speak, all through the limit.
+    fn ward_nudges(
+        &self,
+        plan: &crate::day::Plan,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) -> Vec<crate::day::Nudge> {
+        use crate::day::Nudge;
+        use crate::op::NudgeKind;
+        let mut nudges = plan.nudges.clone();
+        if let Some(setting) = self.butler().setting() {
+            if !setting.speaks {
+                // Quiet means quiet, except for the times the reader chose:
+                // those were asked for one by one.
+                nudges.retain(|nudge| nudge.kind == NudgeKind::Task);
+            } else {
+                let tone = self.companion().tone();
+                let name = setting.name.clone();
+                let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+                let after = |at: crate::time::Timestamp| at > now.instant();
+                if let Some(minute) = setting.morning {
+                    // Never in quiet hours (ADR-0103 section 5): a brief set
+                    // before seven arrives at seven.
+                    let minute = i64::from(minute).max(crate::day::QUIET_UNTIL);
+                    for day in [today, today + 1] {
+                        let at = crate::butler::local_instant(day, minute, utc_offset_minutes);
+                        if !after(at) {
+                            continue;
+                        }
+                        let brief = self.morning(Now::at(at), utc_offset_minutes, &[], None);
+                        if brief.is_empty() {
+                            continue;
+                        }
+                        nudges.push(Nudge {
+                            kind: NudgeKind::Morning,
+                            at,
+                            title: name.clone(),
+                            said: brief.body(),
+                            task: None,
+                        });
+                    }
+                }
+                if let Some(minute) = setting.evening.map(i64::from) {
+                    let at = crate::butler::local_instant(today, minute, utc_offset_minutes);
+                    if after(at) && minute < crate::day::QUIET_FROM {
+                        nudges.push(Nudge {
+                            kind: NudgeKind::Evening,
+                            at,
+                            title: name.clone(),
+                            said: crate::butler::evening_body(tone),
+                            task: None,
+                        });
+                    }
+                }
+                let midnight = crate::butler::local_instant(today, 0, utc_offset_minutes);
+                let reviewed_today =
+                    !self.butler().reviewed_between(midnight, now.instant()).is_empty();
+                let lexicon = self.lexicon();
+                if let (false, Some((concept, _))) =
+                    (reviewed_today, self.forgetting(now).first())
+                {
+                    if let Some(at) = crate::butler::fading_at(plan, now, utc_offset_minutes) {
+                        nudges.push(Nudge {
+                            kind: NudgeKind::Fading,
+                            at,
+                            title: lexicon.title(concept),
+                            said: crate::butler::fading_body(tone),
+                            task: None,
+                        });
+                    }
+                }
+            }
+        }
+        crate::butler::limit(nudges, &self.allowance(), utc_offset_minutes)
     }
 
     /// The lines of `text` that hold the reader's words (ADR-0104) - a

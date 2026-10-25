@@ -70,6 +70,11 @@ abstract final class D {
   /// Pushing a sheet, with the page behind going to 0.92. Interruptible.
   static const Duration sheet = Duration(milliseconds: 340);
 
+  /// A room slides in from the trailing edge, and back along the same path
+  /// (ADR-0139). A sheet rises above; a room is inside. Reduce Motion
+  /// cross-fades in [destination].
+  static const Duration room = Duration(milliseconds: 340);
+
   /// How small the page behind a sheet goes: 0.92, on the sheet's own rise,
   /// so dragging the sheet brings the page back in step. Travel - dropped
   /// under Reduce Motion.

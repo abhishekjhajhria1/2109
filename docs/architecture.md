@@ -6,16 +6,19 @@
 > app and the content.
 >
 > `crates/core`, `wire`, `link`, `store`, `wasm`, `ffi` and `server` are **built
-> and tested** — **1141 Rust tests, green on 20 Oct 2026**
-> (1138 earlier that day, 1120 on 18 Oct, 1104 on 17 Oct, 1047 on 4 Oct), with clippy silent at `-D warnings` and
+> and tested** — **1163 Rust tests, green on 25 Oct 2026**
+> (1141 on 20 Oct, 1120 on 18 Oct, 1104 on 17 Oct, 1047 on 4 Oct), with clippy silent at `-D warnings` and
 > every compiled core fresh. ADR-0110's notes (pinned, archived, labelled,
 > ticked, a band on Today), ADR-0111's found dates (*Coming up*, *Add to
 > calendar*, reminders), ADR-0115's kept pages, one search and related
 > things, ADR-0116's intentions, ADR-0117's Desk on You with Settings behind a
 > gear, and Review's *From your note* line (ADR-0117 §6) pass `flutter analyze`
 > and 399 Flutter tests (20 Oct; 397 earlier that day, 392 on 18 Oct, with
-> ADR-0112's *Keep the screen* tile and ADR-0114's assistant); three more fail exactly as they do on master (two
-> Atlas layout figures and the content site's count), the camera was not run
+> ADR-0112's *Keep the screen* tile and ADR-0114's assistant). **25 Oct 2026:**
+> Ward, the butler (ADR-0138, schema 18 - the morning brief, the evening
+> look-back, a one-tap mood, nudges whose limit learns), You as a greeting and
+> Settings as a room with a search (ADR-0139): 411 Flutter tests, all passing,
+> the three master failures fixed. The camera was not run
 > and **none of it has been on a device** - *Add to calendar* has never opened
 > a real calendar app, and the tile has never kept a screen. The
 > extension's eighteen harnesses pass, and `browser.cjs` drives it in **a real

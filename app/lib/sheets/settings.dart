@@ -1,10 +1,11 @@
-/// Settings: everything the reader can switch, behind You's gear (ADR-0117).
+/// Settings: everything the reader can switch, in its own room (ADR-0139).
 ///
-/// **Everything that was on You, unchanged, in nine groups**, ordered by what a
-/// reader comes here to change, most often first: their path, their rhythm,
-/// how the app looks and speaks, the ways things get in, how it learns, their
-/// own AI, the people they study with, their data. A group with nothing to
-/// draw in this build is absent rather than a heading over nothing.
+/// **An index, a search, and ten groups**, each its own room: the butler, the
+/// path, the rhythm, the signals the app may read, how it learns, how it looks
+/// and speaks, the ways things get in, what it connects to, the reader's own
+/// AI, and their data. It was a sheet behind You's gear (ADR-0117) until it
+/// held too much to scroll; the owner asked for it as its own screen, with a
+/// search and groups (20 Oct 2026).
 ///
 /// What is deliberately **not** here is anything the reader kept: notes,
 /// pages and tasks live on You, in the Desk. Settings is never a second way to
@@ -27,6 +28,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show TextCapitalization, TextInputAction;
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -58,163 +60,348 @@ import 'share.dart';
 import 'assistant.dart';
 import 'words.dart';
 import '../shell/prefs.dart';
-import '../shell/sheet.dart';
+import '../shell/room.dart';
+import 'ward.dart';
 
-/// Opens Settings.
-void showSettings(BuildContext context) {
-  showSheet(context, (BuildContext c) => SettingsSheet(view: CoreHost.of(c)));
+/// Opens Settings: the index, or straight into [at] when a door names one.
+///
+/// **A door opens only its group** (ADR-0139): a reader sent here from a
+/// prompt came for one switch, and back returns them to where they were.
+void showSettings(BuildContext context, {SettingsGroup? at}) {
+  final SettingsGroup? group = at;
+  if (group != null) {
+    showRoom(
+      context,
+      title: group.title(CoreHost.of(context)),
+      body: (BuildContext c) =>
+          SettingsGroupBody(group: group, view: CoreHost.of(c)),
+    );
+    return;
+  }
+  showRoom(
+    context,
+    title: 'Settings',
+    body: (BuildContext c) => SettingsIndex(view: CoreHost.of(c)),
+  );
 }
 
-/// The groups, in order. **Their names are the headings**, so a door that
-/// points at a group and the heading it lands on cannot disagree.
+/// The groups, in order. **Their names are the rows and the rooms' titles**,
+/// so a door that points at a group and the page it lands on cannot disagree.
 enum SettingsGroup {
+  butler('Your butler'),
   path('Your path'),
   rhythm('Your rhythm'),
+  signals('Signals and privacy'),
+  learns('How it learns'),
   look('Look and voice'),
   ways('Ways in'),
-  learns('How it learns'),
+  connectors('Connectors'),
   ai('Your own AI'),
-  people('People'),
   data('Your data');
 
   const SettingsGroup(this.heading);
 
-  /// The heading the group is drawn under.
+  /// The group's name.
   final String heading;
+
+  /// The title its room and row carry: the butler's group is called by the
+  /// butler's name, which is the reader's to choose.
+  String title(CoreView view) => this == butler ? view.ward.name : heading;
+
+  /// One line under the row, saying what is inside - or, where it is short,
+  /// how it is set.
+  String summary(CoreView view) => switch (this) {
+    butler => switch (view.ward.setting) {
+      null =>
+        'A brief each morning and a look back each evening, when you '
+            'want them',
+      final WardSetting s when !s.speaks => 'Quiet. The brief stays on Today',
+      final WardSetting s => <String>[
+        if (s.morning != null) 'Brief at ${_clock(s.morning!)}',
+        if (s.evening != null) 'look back at ${_clock(s.evening!)}',
+      ].join(' · ').ifEmpty('Speaks only at the times you choose'),
+    },
+    path =>
+      view.today.exams.isEmpty
+          ? 'Choose what you are working towards'
+          : <String>[
+              for (final String id in view.today.exams)
+                view.examNames[id] ?? id,
+            ].join(' · '),
+    rhythm =>
+      view.routine.set
+          ? 'The days you mean to work, and for how long'
+          : 'Not set yet',
+    signals => 'Sleep, screen time, and what you copy',
+    learns => 'What it notices, and what it fits to you',
+    look => 'Theme, the sky, how it speaks, what Today shows',
+    ways => 'Words to listen for, the tiles, the assistant',
+    connectors => 'Your browser, AI apps, and people',
+    ai => 'Your own AI key',
+    data => 'Backup, and what has arrived',
+  };
 }
 
-/// Everything the reader can switch.
-class SettingsSheet extends StatelessWidget {
-  const SettingsSheet({super.key, required this.view});
+String _clock(int minute) =>
+    '${minute ~/ 60}:${(minute % 60).toString().padLeft(2, '0')}';
 
-  /// Everything the core currently says. Passed in rather than read from the
-  /// scope, like every other sheet, so the camera can photograph this standing
-  /// alone and a test can mount it without a live log.
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}
+
+/// What the search looks through: every control's name and the words a
+/// reader might type for it, and the group it lives in.
+///
+/// **Words about the app, not about the reader** (ADR-0139): this is a
+/// surface's own vocabulary for its own switches, so it lives here, and it
+/// never reaches anything the reader kept - the Desk's search does that.
+const List<(String, SettingsGroup, String)> settingsIndex =
+    <(String, SettingsGroup, String)>[
+      ('Name', SettingsGroup.butler, 'butler ward rename call'),
+      ('Morning brief', SettingsGroup.butler, 'notification wake morning'),
+      ('Evening look-back', SettingsGroup.butler, 'night evening mood'),
+      ('Speaks first', SettingsGroup.butler, 'quiet nudges notifications'),
+      ('Roadmaps', SettingsGroup.path, 'exam path gmat gre cat upsc'),
+      ('Exam day', SettingsGroup.path, 'date exam when'),
+      ('Days you mean to work', SettingsGroup.rhythm, 'routine week days'),
+      ('How long you can give it', SettingsGroup.rhythm, 'minutes length'),
+      ('Sleep', SettingsGroup.signals, 'health connect nights rest'),
+      ('Screen time', SettingsGroup.signals, 'usage phone digital wellbeing'),
+      ('What you copy', SettingsGroup.signals, 'clipboard catching'),
+      ('Adapting to you', SettingsGroup.learns, 'observing fit curve model'),
+      ('Theme', SettingsGroup.look, 'dark light dusk night colour'),
+      ('The sky', SettingsGroup.look, 'stars constellation stream'),
+      ('How it speaks', SettingsGroup.look, 'tone plain warm roast voice'),
+      ('What Today shows', SettingsGroup.look, 'bands compose today'),
+      ('Words to listen for', SettingsGroup.ways, 'keywords transcript'),
+      ('Quick Settings tile', SettingsGroup.ways, 'tile capture keep screen'),
+      ('Phone assistant', SettingsGroup.ways, 'long press power assistant'),
+      ('Your browser', SettingsGroup.connectors, 'extension pair chrome'),
+      ('AI apps', SettingsGroup.connectors, 'connect claude mcp'),
+      ('Share your map', SettingsGroup.connectors, 'picture card share'),
+      ('Studying with you', SettingsGroup.connectors, 'friends partner group'),
+      ('Your own AI', SettingsGroup.ai, 'key claude openai gemini model'),
+      ('Backup', SettingsGroup.data, 'export save file restore'),
+      ('Everything that has arrived', SettingsGroup.data, 'features ladder'),
+    ];
+
+/// The rows a search for [query] finds, in index order. Every word typed must
+/// be in the name or its words, so *dark theme* finds Theme.
+List<(String, SettingsGroup, String)> settingsFound(String query) {
+  final List<String> words = query
+      .toLowerCase()
+      .split(RegExp(r'\s+'))
+      .where((String w) => w.isNotEmpty)
+      .toList();
+  if (words.isEmpty) return const <(String, SettingsGroup, String)>[];
+  return <(String, SettingsGroup, String)>[
+    for (final (String, SettingsGroup, String) row in settingsIndex)
+      if (words.every(
+        (String w) =>
+            '${row.$1} ${row.$2.heading} ${row.$3}'.toLowerCase().contains(w),
+      ))
+        row,
+  ];
+}
+
+/// Settings' first page: a search, then every group with what is inside.
+class SettingsIndex extends StatefulWidget {
+  const SettingsIndex({super.key, required this.view});
+
+  /// Everything the core currently says. Passed in, like every sheet, so a
+  /// test can mount this standing alone.
   final CoreView view;
+
+  @override
+  State<SettingsIndex> createState() => _SettingsIndexState();
+}
+
+class _SettingsIndexState extends State<SettingsIndex> {
+  final TextEditingController _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _open(SettingsGroup group) => showSettings(context, at: group);
 
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
+    final CoreView view = widget.view;
+    final List<(String, SettingsGroup, String)> found = settingsFound(
+      _query.text,
+    );
+    final bool searching = _query.text.trim().isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text('Settings', style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 4),
         Text(
-          'How the app is set up for you. Nothing here is about what you kept '
-          '- that is on You.',
+          'How the app is set up for you. What you kept is on You.',
           style: Typo.body.copyWith(color: p.inkSoft),
         ),
-        const SizedBox(height: 26),
+        const SizedBox(height: 16),
+        Writing(
+          controller: _query,
+          hint: 'Search settings',
+          action: TextInputAction.search,
+          capitalization: TextCapitalization.none,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 18),
+        if (searching && found.isEmpty)
+          Text(
+            'Nothing in Settings is called that.',
+            style: Typo.body.copyWith(color: p.inkSoft),
+          ),
+        Ledger(
+          children: <Widget>[
+            if (searching)
+              for (final (String name, SettingsGroup group, String _) in found)
+                AppRow(
+                  flat: true,
+                  title: name,
+                  subtitle: group.title(view),
+                  onTap: () => _open(group),
+                )
+            else
+              for (final SettingsGroup group in SettingsGroup.values)
+                AppRow(
+                  flat: true,
+                  title: group.title(view),
+                  subtitle: group.summary(view),
+                  subtitleLines: 2,
+                  onTap: () => _open(group),
+                ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// One group's controls, as its room draws them. **Every control keeps its
+/// caption and its note**, unchanged from the sheet it moved out of.
+class SettingsGroupBody extends StatelessWidget {
+  const SettingsGroupBody({super.key, required this.group, required this.view});
+
+  final SettingsGroup group;
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: switch (group) {
+        // **Ward** (ADR-0138): its name, whether it speaks first, and when.
+        SettingsGroup.butler => <Widget>[WardSettings(view: view)],
         // **Your path** (the owner, 19 Oct 2026: roadmaps *"Into
         // Settings"*). The exam date sits with the roadmaps because choosing
         // GMAT and saying when you sit it are one decision.
-        Heading(SettingsGroup.path.heading),
-        _Roadmaps(view: view),
-        const SizedBox(height: 16),
-        _ExamDay(view: view),
-        const SizedBox(height: 34),
-        // Everything the reader has told the app about their own life, in one
-        // group: a thing they state, which the app then has to be honest
-        // about.
-        Heading(SettingsGroup.rhythm.heading),
-        _Routine(routine: view.routine),
-        // The promise, joined to the record - ADR-0035. Directly under the
-        // control it measures, because a mirror somewhere else on the screen
-        // is a scoreboard.
-        _Kept(kept: view.kept, routine: view.routine),
-        // **The other mirror, beside the first** (ADR-0074).
-        _Sleep(opCount: view.opCount),
-        // **The other signal the day is planned around** (ADR-0103).
-        _ScreenTime(watching: view.watching),
-        const SizedBox(height: 34),
-        // How the app *presents*, in one group. Theme and sky style are ways
-        // of looking and live in `settings.json`; tone is said rather than
-        // inferred and is an op, because it belongs in the log beside the
-        // sentences it changed.
-        Heading(SettingsGroup.look.heading),
-        const _Field(label: 'Theme', child: ThemePicker()),
-        const SizedBox(height: 16),
-        const _Field(
-          label: 'The sky',
-          note: 'Stellar stream drifts slowly. Constellation holds still.',
-          child: SkyStylePicker(),
-        ),
-        const SizedBox(height: 16),
-        _Field(
-          label: 'How it speaks',
-          note: 'Only ever changes the wording, never what gets said.',
-          child: _ToneChoice(tone: view.checkIn?.tone ?? 'plain'),
-        ),
-        const SizedBox(height: 16),
-        // **What Today shows, chosen by the reader** (ADR-0081). Here rather
-        // than on Today itself: a control that reshapes a screen does not
-        // belong on that screen, where the first tap would change what is
-        // under the finger.
-        _Composition(composition: view.composition),
-        const SizedBox(height: 34),
-        // **How something made elsewhere gets in here**: the tiles, the
-        // assistant, what the reader copies or shares, the words to listen
-        // for in all of it, and the browser.
-        Heading(SettingsGroup.ways.heading),
-        Ledger(
-          children: <Widget>[
-            // **What to find in all of it** (ADR-0104): a forty-minute
-            // transcript is a wall, and the three lines that matter are the
-            // ones holding the reader's own words.
-            AppRow(
-              flat: true,
-              title: 'Words to listen for',
-              subtitle: view.keywords.isEmpty
-                  ? 'The lines that hold them, found in what you keep'
-                  : view.keywords.join(', '),
-              onTap: () => showWords(context),
-            ),
-          ],
-        ),
-        const _QuickTile(),
-        const _PhoneAssistant(),
-        const SizedBox(height: 16),
-        const _Catching(),
-        const SizedBox(height: 16),
-        const _Browser(),
-        const SizedBox(height: 34),
+        SettingsGroup.path => <Widget>[
+          _Roadmaps(view: view),
+          const SizedBox(height: 16),
+          _ExamDay(view: view),
+        ],
+        // Everything the reader has told the app about their own life: a
+        // thing they state, which the app then has to be honest about.
+        SettingsGroup.rhythm => <Widget>[
+          _Routine(routine: view.routine),
+          // The promise, joined to the record - ADR-0035. Directly under the
+          // control it measures, because a mirror somewhere else on the
+          // screen is a scoreboard.
+          _Kept(kept: view.kept, routine: view.routine),
+        ],
+        // **Every signal the app may read, beside its switch** (rule 4): the
+        // night, the screen, and what the reader copies.
+        SettingsGroup.signals => <Widget>[
+          _Sleep(opCount: view.opCount),
+          _ScreenTime(watching: view.watching),
+          const SizedBox(height: 16),
+          const _Catching(),
+        ],
         // **What the app has noticed, beside the switches that stop it**
         // (ADR-0057).
-        Heading(SettingsGroup.learns.heading),
-        _Learning(usage: view.usage, fit: view.fit, weightFit: view.weightFit),
-        const SizedBox(height: 34),
-        // **Directly under what the app works out for itself**: the honest
-        // admission of where that stops. Until there is a model of our own,
-        // it asks the reader's - and, the other way round (ADR-0089), the
-        // reader's AI app may ask about them.
-        Heading(SettingsGroup.ai.heading),
-        const _Assistant(),
-        if (connectHostUrl.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 16),
-          _Connectors(connectors: view.connectors),
+        SettingsGroup.learns => <Widget>[
+          _Learning(
+            usage: view.usage,
+            fit: view.fit,
+            weightFit: view.weightFit,
+          ),
         ],
-        const SizedBox(height: 34),
-        // **The two ways the app reaches another person**: the map leaving
-        // the app as a picture, and studying with somebody (ADR-0096).
-        Heading(SettingsGroup.people.heading),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              title: 'Share your map',
-              subtitle: 'Drawn on the phone · nothing uploaded',
-              onTap: () => showShareCard(context, view),
-            ),
+        // How the app *presents*. Theme and sky style are ways of looking and
+        // live in `settings.json`; tone is said rather than inferred and is an
+        // op, because it belongs in the log beside the sentences it changed.
+        SettingsGroup.look => <Widget>[
+          const _Field(label: 'Theme', child: ThemePicker()),
+          const SizedBox(height: 16),
+          const _Field(
+            label: 'The sky',
+            note: 'Stellar stream drifts slowly. Constellation holds still.',
+            child: SkyStylePicker(),
+          ),
+          const SizedBox(height: 16),
+          _Field(
+            label: 'How it speaks',
+            note: 'Only ever changes the wording, never what gets said.',
+            child: _ToneChoice(tone: view.checkIn?.tone ?? 'plain'),
+          ),
+          const SizedBox(height: 16),
+          // **What Today shows, chosen by the reader** (ADR-0081). Here
+          // rather than on Today itself: a control that reshapes a screen does
+          // not belong on that screen.
+          _Composition(composition: view.composition),
+        ],
+        // **How something made elsewhere gets in here**: the words to listen
+        // for in all of it, the tiles and the assistant.
+        SettingsGroup.ways => <Widget>[
+          Ledger(
+            children: <Widget>[
+              AppRow(
+                flat: true,
+                title: 'Words to listen for',
+                subtitle: view.keywords.isEmpty
+                    ? 'The lines that hold them, found in what you keep'
+                    : view.keywords.join(', '),
+                onTap: () => showWords(context),
+              ),
+            ],
+          ),
+          const _QuickTile(),
+          const _PhoneAssistant(),
+        ],
+        // **Everything outside the phone it talks to**: the browser, the
+        // reader's AI apps (ADR-0089), and the people they study with.
+        SettingsGroup.connectors => <Widget>[
+          const _Browser(),
+          if (connectHostUrl.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            _Connectors(connectors: view.connectors),
           ],
-        ),
-        _Party(view: view),
-        const SizedBox(height: 34),
-        Heading(SettingsGroup.data.heading),
-        _Backup(opCount: view.opCount),
-        const SizedBox(height: 30),
-        _Arrived(ladder: view.ladder),
-      ],
+          const SizedBox(height: 16),
+          Ledger(
+            children: <Widget>[
+              AppRow(
+                flat: true,
+                title: 'Share your map',
+                subtitle: 'Drawn on the phone · nothing uploaded',
+                onTap: () => showShareCard(context, view),
+              ),
+            ],
+          ),
+          _Party(view: view),
+        ],
+        // Until there is a model of our own, it asks the reader's.
+        SettingsGroup.ai => <Widget>[const _Assistant()],
+        SettingsGroup.data => <Widget>[
+          _Backup(opCount: view.opCount),
+          const SizedBox(height: 30),
+          _Arrived(ladder: view.ladder),
+        ],
+      },
     );
   }
 }
@@ -602,10 +789,7 @@ class _Field extends StatelessWidget {
       children: <Widget>[
         Padding(
           padding: EdgeInsets.only(left: 4, bottom: 7 * k),
-          child: Text(
-            label,
-            style: Typo.section.copyWith(color: p.inkSoft),
-          ),
+          child: Text(label, style: Typo.section.copyWith(color: p.inkSoft)),
         ),
         child,
         if (note != null)

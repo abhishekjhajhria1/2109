@@ -243,6 +243,7 @@ class CoreView {
     this.scene = SceneView.empty,
     this.party = PartyView.none,
     this.day = DayView.none,
+    this.ward = WardView.none,
     this.tasks = TasksView.none,
     this.keywords = const <String>[],
     this.watching = false,
@@ -251,6 +252,9 @@ class CoreView {
   /// The rest of today, planned by the core (ADR-0103). Defaulted to nothing
   /// planned, so a screen can be tested or photographed without a core.
   final DayView day;
+
+  /// Ward, the butler (ADR-0138).
+  final WardView ward;
 
   /// What the reader means to do (ADR-0103).
   final TasksView tasks;
@@ -642,6 +646,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // which is also when a Usage access switch flipped in settings arrives.
     if (state == AppLifecycleState.resumed) unawaited(sense());
 
+    // What Ward sent while the app was away, and whether it was opened -
+    // written back so the limit can learn (ADR-0138).
+    if (state == AppLifecycleState.resumed && !_safe) unawaited(_heard());
+
     final LinkListener? link = _link;
     if (link == null) return;
     if (state == AppLifecycleState.resumed) {
@@ -895,6 +903,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       _reread();
       if (!_safe) unawaited(listener.start());
       unawaited(sense());
+      if (!_safe) unawaited(_heard());
 
       // Ten seconds up and this launch was not the crash the counter guards
       // against. A timer rather than the first frame alone, because the
@@ -1157,6 +1166,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       scene: SceneView.parse(brain.scene(now)),
       party: PartyView.parse(brain.party()),
       day: DayView.parse(brain.day(now, _nights, _screenMinutes)),
+      ward: WardView.parse(brain.ward(now, _nights, _screenMinutes)),
       tasks: TasksView.parse(brain.tasks()),
       keywords: parseKeywords(brain.keywords()),
       watching: brain.mayWatch,
@@ -1219,6 +1229,18 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _nights = nights;
     _screenMinutes = minutes;
     _reread();
+  }
+
+  /// Writes `NudgeHeard` for each nudge the phone says has fired and been
+  /// answered or let go (ADR-0138). The phone hands each over once.
+  Future<void> _heard() async {
+    final List<HeardNudge> heard = await nudges.heard();
+    if (!mounted || heard.isEmpty) return;
+    act((Brain brain) {
+      for (final HeardNudge h in heard) {
+        brain.nudgeHeard(kind: h.kind, sent: h.sent, opened: h.opened);
+      }
+    });
   }
 
   /// Starts or stops each watcher to match what the log says is allowed.

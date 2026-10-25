@@ -27,7 +27,7 @@ class Nudges {
   Future<void> set(List<Nudge> nudges) async {
     final String key = <String>[
       for (final Nudge n in nudges)
-        '${n.at.millisecondsSinceEpoch}|${n.title}|${n.said}',
+        '${n.kind}|${n.at.millisecondsSinceEpoch}|${n.title}|${n.said}',
     ].join('\n');
     if (key == _last) return;
     _last = key;
@@ -35,6 +35,7 @@ class Nudges {
       await _channel.invokeMethod<void>('set', <Object?>[
         for (final Nudge n in nudges)
           <String, Object?>{
+            'kind': n.kind,
             'at_ms': n.at.millisecondsSinceEpoch,
             'title': n.title,
             'said': n.said,
@@ -47,6 +48,28 @@ class Nudges {
     }
   }
 
+  /// The nudges that fired and were opened, or were left long enough that
+  /// they will not be - each handed over once (ADR-0138).
+  Future<List<HeardNudge>> heard() async {
+    try {
+      final List<Object?> raw =
+          await _channel.invokeMethod<List<Object?>>('heard') ?? <Object?>[];
+      return <HeardNudge>[
+        for (final Object? row in raw)
+          if (row is Map)
+            HeardNudge(
+              kind: (row['kind'] as String?) ?? 'task',
+              sent: DateTime.fromMillisecondsSinceEpoch(
+                (row['sent_ms'] as num?)?.toInt() ?? 0,
+              ),
+              opened: row['opened'] == true,
+            ),
+      ];
+    } on Object {
+      return const <HeardNudge>[];
+    }
+  }
+
   /// Asks for the notification permission, at the moment the reader chose a
   /// time to be reminded — never at launch. True when it is already given.
   Future<bool> ask() async {
@@ -56,4 +79,17 @@ class Nudges {
       return false;
     }
   }
+}
+
+/// A nudge that has been and gone.
+class HeardNudge {
+  const HeardNudge({
+    required this.kind,
+    required this.sent,
+    required this.opened,
+  });
+
+  final String kind;
+  final DateTime sent;
+  final bool opened;
 }

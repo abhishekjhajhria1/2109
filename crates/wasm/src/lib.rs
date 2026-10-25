@@ -354,6 +354,25 @@ impl Brain {
         )
     }
 
+    /// Everything about Ward, the butler (ADR-0138). See
+    /// `brain_wire::butler::ward`.
+    #[wasm_bindgen(js_name = ward)]
+    pub fn ward(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        nights_json: &str,
+        screen_minutes: i32,
+    ) -> Result<String, String> {
+        brain_wire::butler::ward(
+            &self.session,
+            now_ms,
+            utc_offset_minutes,
+            nights_json,
+            screen_minutes,
+        )
+    }
+
     /// The words to listen for (ADR-0104).
     #[wasm_bindgen(js_name = keywords)]
     pub fn keywords(&self) -> Result<String, String> {
@@ -1418,6 +1437,37 @@ pub fn date_hidden_op(
     hidden: bool,
 ) -> Result<String, String> {
     brain_wire::found_dates::date_hidden_op(op_id, at_ms, note_id, block_id, said, hidden)
+}
+
+/// Builds the op of the same name. See `brain_wire::butler::butler_set_op`.
+#[wasm_bindgen(js_name = butlerSetOp)]
+pub fn butler_set_op(
+    op_id: &str,
+    at_ms: f64,
+    name: &str,
+    speaks: bool,
+    morning: i32,
+    evening: i32,
+) -> Result<String, String> {
+    brain_wire::butler::butler_set_op(op_id, at_ms, name, speaks, morning, evening)
+}
+
+/// Builds the op of the same name. See `brain_wire::butler::mood_noted_op`.
+#[wasm_bindgen(js_name = moodNotedOp)]
+pub fn mood_noted_op(op_id: &str, at_ms: f64, mood: &str) -> Result<String, String> {
+    brain_wire::butler::mood_noted_op(op_id, at_ms, mood)
+}
+
+/// Builds the op of the same name. See `brain_wire::butler::nudge_heard_op`.
+#[wasm_bindgen(js_name = nudgeHeardOp)]
+pub fn nudge_heard_op(
+    op_id: &str,
+    at_ms: f64,
+    kind: &str,
+    sent_ms: f64,
+    opened: bool,
+) -> Result<String, String> {
+    brain_wire::butler::nudge_heard_op(op_id, at_ms, kind, sent_ms, opened)
 }
 
 /// Builds the op of the same name. See `brain_wire::today_composed_op`.

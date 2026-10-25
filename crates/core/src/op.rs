@@ -704,6 +704,51 @@ pub enum OpKind {
         bands: Vec<Band>,
     },
 
+    // ---- Ward, the butler (ADR-0138) ----
+    /// How the butler is to be: its name, whether it speaks first, and when.
+    ///
+    /// **The whole setting, superseding the last**, as [`OpKind::RoutineSet`]
+    /// is. Until the first one, the butler never speaks first - a reader who
+    /// never said when hears nothing (ADR-0103 section 5).
+    ButlerSet {
+        /// What the reader calls it. `Ward` until they rename it.
+        name: String,
+        /// Whether it may speak first at all. False keeps the brief on Today
+        /// and sends nothing.
+        speaks: bool,
+        /// The morning brief, in local minutes past midnight; `None` is off.
+        ///
+        /// Local for the reason [`OpKind::RoutineSet::hour`] is: "half past
+        /// seven" is a fact about a life, not an instant.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        morning: Option<u16>,
+        /// The evening look-back, likewise.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        evening: Option<u16>,
+    },
+    /// The reader said how the day felt, with one tap.
+    ///
+    /// Their own answer, never inferred. Read for one thing only - the next
+    /// day's size (ADR-0138 section 3) - and never drawn as a chart, an
+    /// average or a streak.
+    MoodNoted {
+        /// The answer.
+        mood: Mood,
+    },
+    /// A nudge the butler sent has been and gone, and whether the reader came.
+    ///
+    /// **About the app, not the person** (ADR-0138 section 5): nothing is read
+    /// from the phone to write it, it carries no content, and it exists only
+    /// for nudges the reader turned on. It is what the learning limit counts.
+    NudgeHeard {
+        /// Which kind of nudge.
+        kind: NudgeKind,
+        /// When it fired.
+        sent: Timestamp,
+        /// Whether the reader opened the app from it.
+        opened: bool,
+    },
+
     // ---- Metering ----
     /// An AI call was made on this user's behalf.
     ///
@@ -824,13 +869,19 @@ impl OpKind {
             | OpKind::TaskDone { .. }
             | OpKind::TaskDropped { .. }
             | OpKind::KeywordsSet { .. }
-            | OpKind::TodayComposed { .. } => Category::Intent,
+            | OpKind::TodayComposed { .. }
+            // How the reader wants the butler to be, and their answer to it:
+            // both statements about how they want to be treated.
+            | OpKind::ButlerSet { .. }
+            | OpKind::MoodNoted { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
             | OpKind::FeatureEnabled { .. }
             | OpKind::NoticeShown { .. }
-            | OpKind::SuggestionFollowed { .. } => Category::Disclosure,
+            | OpKind::SuggestionFollowed { .. }
+            // What the app said and whether it was heard, as `NoticeShown`.
+            | OpKind::NudgeHeard { .. } => Category::Disclosure,
 
             OpKind::PartnerPinned { .. }
             | OpKind::PartnerReleased { .. }
@@ -903,6 +954,9 @@ impl OpKind {
             | OpKind::TaskDropped { .. }
             | OpKind::KeywordsSet { .. }
             | OpKind::TodayComposed { .. }
+            | OpKind::ButlerSet { .. }
+            | OpKind::MoodNoted { .. }
+            | OpKind::NudgeHeard { .. }
             | OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
             | OpKind::FeatureEnabled { .. }
@@ -1288,6 +1342,37 @@ pub enum Tone {
     Warm,
     /// Blunt, and allowed to be funny about it. Opt-in, obviously.
     Roast,
+}
+
+/// How the day felt, in the reader's one tap (ADR-0138).
+///
+/// Three words, not a scale: a survey asks for five faces, a person answers
+/// in one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mood {
+    /// A low day.
+    Low,
+    /// An ordinary one.
+    Okay,
+    /// A good one.
+    Good,
+}
+
+/// What a nudge from the butler was for (ADR-0138).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NudgeKind {
+    /// The morning brief.
+    Morning,
+    /// The evening look-back.
+    Evening,
+    /// The start of the routine's study.
+    Study,
+    /// Something closest to gone, on a day nothing was reviewed.
+    Fading,
+    /// A time the reader chose. Never limited.
+    Task,
 }
 
 /// One thing the companion can notice.

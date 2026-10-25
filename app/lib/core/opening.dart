@@ -49,7 +49,11 @@ enum Opening {
 
   /// Somebody's party code - the link in a QR another phone showed, opened by
   /// this phone's camera (ADR-0096). The wire word is `join:` and the code.
-  join;
+  join,
+
+  /// The evening look-back - what Ward's evening notification opens
+  /// (ADR-0138).
+  lookBack;
 
   /// From the wire word, or null for anything unrecognised. A newer launcher
   /// shortcut arriving at an older build lands here rather than crashing.
@@ -59,6 +63,7 @@ enum Opening {
     'write' => Opening.write,
     'capture' => Opening.capture,
     'map' => Opening.map,
+    'look_back' => Opening.lookBack,
     final String w when w.startsWith('join:') && w.length > 5 => Opening.join,
     _ => null,
   };
