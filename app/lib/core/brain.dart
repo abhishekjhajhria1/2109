@@ -1770,6 +1770,10 @@ class Brain {
     }
   }
 
+  /// One of the reader's own things, back when it matters (ADR-0130), or
+  /// the literal `null`.
+  String resurface(DateTime now) => _at('brain_resurface', now);
+
   // ---- Signals, one by one (ADR-0141) ----
 
   /// Which signals the reader allowed: `{apps, steps}`.

@@ -246,6 +246,7 @@ class CoreView {
     this.day = DayView.none,
     this.ward = WardView.none,
     this.signals = const <String, bool>{},
+    this.resurfaced,
     this.tasks = TasksView.none,
     this.keywords = const <String>[],
     this.watching = false,
@@ -260,6 +261,9 @@ class CoreView {
 
   /// Which signals the reader allowed, by name (`apps`, `steps`; ADR-0141).
   final Map<String, bool> signals;
+
+  /// One of the reader's own things, back when it matters (ADR-0130).
+  final Resurfaced? resurfaced;
 
   /// What the reader means to do (ADR-0103).
   final TasksView tasks;
@@ -1188,6 +1192,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       party: PartyView.parse(brain.party()),
       day: DayView.parse(brain.dayWith(now, _phone)),
       ward: WardView.parse(brain.wardWith(now, _phone)),
+      resurfaced: Resurfaced.parse(brain.resurface(now)),
       signals: <String, bool>{
         for (final MapEntry<String, Object?> e
             in (jsonDecode(brain.signals()) as Map<String, Object?>).entries)

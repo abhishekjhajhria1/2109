@@ -31,6 +31,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/when.dart';
+import 'today.dart' show openResurfaced;
 import '../core/view.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
@@ -251,6 +252,23 @@ class _DeskState extends State<Desk> {
         if (query.isNotEmpty) _Found(found: _find(query)),
         if (query.isEmpty) ...<Widget>[
           _comingUp(coming),
+          // **One of the reader's own, back when it matters** (ADR-0130):
+          // absent on most days, never a digest.
+          if (view.resurfaced != null && !_archived) ...<Widget>[
+            const SizedBox(height: 22),
+            const Heading('Back to this'),
+            Ledger(
+              children: <Widget>[
+                AppRow(
+                  flat: true,
+                  title: view.resurfaced!.title,
+                  subtitle: view.resurfaced!.why,
+                  subtitleLines: 2,
+                  onTap: () => openResurfaced(context, view.resurfaced!),
+                ),
+              ],
+            ),
+          ],
           _notes(context, shelf),
           KeyedSubtree(
             key: _at[DeskPart.saved],

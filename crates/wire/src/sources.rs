@@ -308,3 +308,29 @@ mod tests {
         assert_eq!(named, serde_json::json!([{ "concept": "quant/speed", "title": "Speed" }]));
     }
 }
+
+/// One of the reader's own things, back when it matters (ADR-0130):
+/// `{kind: "saved" | "note", id, title, concept, why}`, or `null`.
+pub fn resurface(session: &Session, now_ms: f64) -> Result<String, String> {
+    use brain_core::session::ResurfacedKind;
+    let found = session.resurface(super::at(now_ms));
+    super::encode(&found.map(|r| ResurfacedDto {
+        kind: match r.kind {
+            ResurfacedKind::Saved => "saved",
+            ResurfacedKind::Note => "note",
+        },
+        id: r.id,
+        title: r.title,
+        concept: r.concept.as_str().to_owned(),
+        why: r.why,
+    }))
+}
+
+#[derive(serde::Serialize)]
+struct ResurfacedDto {
+    kind: &'static str,
+    id: String,
+    title: String,
+    concept: String,
+    why: String,
+}

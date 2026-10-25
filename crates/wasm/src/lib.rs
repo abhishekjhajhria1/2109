@@ -382,6 +382,12 @@ impl Brain {
         brain_wire::butler::ward_with(&self.session, now_ms, utc_offset_minutes, phone_json)
     }
 
+    /// One of the reader's own things, back when it matters (ADR-0130).
+    #[wasm_bindgen(js_name = resurface)]
+    pub fn resurface(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::sources::resurface(&self.session, now_ms)
+    }
+
     /// What is coming, dates and timed tasks in one order. See
     /// `brain_wire::found_dates::coming_up`.
     #[wasm_bindgen(js_name = comingUp)]

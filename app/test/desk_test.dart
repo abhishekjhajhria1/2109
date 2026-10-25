@@ -127,6 +127,28 @@ void main() {
     expect(find.text(SettingsGroup.path.heading), findsNothing);
   });
 
+  testWidgets('one of yours comes back on the Desk, with why, and only then', (
+    WidgetTester tester,
+  ) async {
+    final Resurfaced? back = Resurfaced.parse(
+      '{"kind":"note","id":"note-1","title":"Ratios - the trick",'
+      '"concept":"gmat/ratio","why":"About Ratios, next on your path"}',
+    );
+    await _pump(
+      tester,
+      _Scrolled(
+        child: Desk(view: _view(back: back)),
+      ),
+    );
+    expect(find.text('Back to this'), findsOneWidget);
+    expect(find.text('Ratios - the trick'), findsOneWidget);
+    expect(find.text('About Ratios, next on your path'), findsOneWidget);
+
+    await _pump(tester, _Scrolled(child: Desk(view: _view())));
+    expect(find.text('Back to this'), findsNothing);
+    expect(Resurfaced.parse('null'), isNull);
+  });
+
   test('the search needs every word, and an empty one finds nothing', () {
     expect(settingsFound('dark theme').map((r) => r.$1), <String>['Theme']);
     expect(settingsFound('   '), isEmpty);
@@ -194,7 +216,7 @@ Future<void> _pump(
   await tester.pump();
 }
 
-CoreView _view({String library = '{}'}) => CoreView(
+CoreView _view({String library = '{}', Resurfaced? back}) => CoreView(
   today: TodayView.parse(
     '{"headline":"Nothing due.","due_cards":0,"due_minutes":0,'
     '"inbox_count":0,"inbox_minutes":0,"slipping":0,"next_to_learn":[],'
@@ -217,6 +239,7 @@ CoreView _view({String library = '{}'}) => CoreView(
   examBlurbs: const <String, String>{},
   notes: const <NoteRow>[],
   wanted: const <String>[],
+  resurfaced: back,
   // A literal `brain_ward` answer, as the core sends it (ADR-0138).
   ward: WardView.parse(
     '{"name":"Ward","setting":null,"part":"evening","hello":"Good evening",'

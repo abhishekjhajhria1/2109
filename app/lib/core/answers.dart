@@ -592,6 +592,39 @@ class MapNode {
   final double recall;
 }
 
+/// One of the reader's own things, back when it matters (ADR-0130).
+class Resurfaced {
+  const Resurfaced({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.concept,
+    required this.why,
+  });
+
+  /// Null when the core has nothing to bring back, which is most days.
+  static Resurfaced? parse(String json) {
+    final Object? m = jsonDecode(json);
+    if (m is! Map<String, dynamic>) return null;
+    return Resurfaced(
+      kind: _str(m, 'kind'),
+      id: _str(m, 'id'),
+      title: _str(m, 'title'),
+      concept: _str(m, 'concept'),
+      why: _str(m, 'why'),
+    );
+  }
+
+  /// `saved` or `note`.
+  final String kind;
+  final String id;
+  final String title;
+  final String concept;
+
+  /// Why now, in the core's words.
+  final String why;
+}
+
 /// One thing coming up: a found date or a timed task, in the core's order.
 class ComingItem {
   const ComingItem({

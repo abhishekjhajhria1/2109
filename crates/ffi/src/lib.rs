@@ -3263,6 +3263,18 @@ pub unsafe extern "C" fn brain_ward_with(
     })
 }
 
+/// One of the reader's own things, back when it matters (ADR-0130), or
+/// `null`. See `brain_wire::sources::resurface`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_resurface(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "resurface", move |brain| {
+        brain_wire::sources::resurface(&brain.session, now_ms)
+    })
+}
+
 /// What is coming, dates and timed tasks in one order. See
 /// `brain_wire::found_dates::coming_up`.
 ///
@@ -4958,6 +4970,11 @@ mod tests {
                 "Ward from the whole phone",
                 wasm.ward_with(now, 330, phone).expect("w"),
                 take(brain_ward_with(ffi, now, 330, c(phone).as_ptr())),
+            );
+            same(
+                "one of yours, back when it matters",
+                wasm.resurface(now).expect("r"),
+                take(brain_resurface(ffi, now)),
             );
             same(
                 "what is coming, dates and tasks in one order",

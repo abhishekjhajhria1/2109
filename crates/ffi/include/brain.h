@@ -1002,6 +1002,10 @@ char *brain_day_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minu
 char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                       const char *phone_json);
 
+/* One of the reader's own things about today's next concept or a fading
+ * one: {kind: saved|note, id, title, concept, why}, or null (ADR-0130). */
+char *brain_resurface(BrainHandle *handle, double now_ms);
+
 /* What is coming, soonest first: {items: [{kind: date|task, note, block,
  * said, task, title, start_ms}], total}. `limit` zero is all. */
 char *brain_coming_up(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,

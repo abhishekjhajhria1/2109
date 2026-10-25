@@ -48,6 +48,8 @@ import '../design/zone.dart';
 import '../sheets/capture.dart';
 import '../sheets/concept.dart';
 import '../sheets/look_back.dart';
+import '../sheets/note.dart' show showNote;
+import '../sheets/page.dart' show showKeptPage;
 import '../sheets/settings.dart' show SettingsGroup, showSettings;
 import '../sheets/ward.dart' show kindSaid;
 import '../sheets/shelf_note.dart';
@@ -148,7 +150,7 @@ class Today extends StatelessWidget {
                       // look-back in the evening, and a word when a kind of
                       // nudge stopped. Part of the spine, absent most of the
                       // day.
-                      _Ward(ward: view.ward),
+                      _Ward(ward: view.ward, back: view.resurfaced),
 
                       // ---- the bands, in the reader's own order ----
                       //
@@ -1655,15 +1657,19 @@ class _MissingRow extends StatelessWidget {
 /// **Absent beats empty.** Set up, in the morning and the afternoon, with
 /// nothing paused, this draws nothing - the day below is the brief.
 class _Ward extends StatelessWidget {
-  const _Ward({required this.ward});
+  const _Ward({required this.ward, this.back});
 
   final WardView ward;
+
+  /// One of the reader's own things, back when it matters (ADR-0130).
+  final Resurfaced? back;
 
   @override
   Widget build(BuildContext context) {
     final bool meet = ward.setting == null && ward.hello.isNotEmpty;
     final bool evening = ward.part == 'evening' && ward.setting != null;
-    if (!meet && !evening && ward.paused.isEmpty) {
+    final Resurfaced? back = this.back;
+    if (!meet && !evening && ward.paused.isEmpty && back == null) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -1674,6 +1680,14 @@ class _Ward extends StatelessWidget {
           SectionLabel(ward.name),
           Ledger(
             children: <Widget>[
+              if (back != null)
+                AppRow(
+                  flat: true,
+                  title: back.title,
+                  subtitle: 'Back to this · ${back.why}',
+                  subtitleLines: 2,
+                  onTap: () => openResurfaced(context, back),
+                ),
               if (meet)
                 AppRow(
                   flat: true,
@@ -1705,5 +1719,14 @@ class _Ward extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Opens what the core brought back: the note, or the kept page.
+void openResurfaced(BuildContext context, Resurfaced back) {
+  if (back.kind == 'note') {
+    showNote(context, back.id);
+  } else {
+    showKeptPage(context, capture: back.id, title: back.title);
   }
 }

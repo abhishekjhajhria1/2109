@@ -148,6 +148,34 @@ pub struct Phone {
     pub steps: Option<u32>,
 }
 
+/// How many of the concepts closest to gone are looked through for one of
+/// the reader's own things to bring back (ADR-0130).
+const RESURFACE_FADING: usize = 3;
+
+/// What kind of thing is brought back.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ResurfacedKind {
+    /// A save (a page, a video, a screenshot kept).
+    Saved,
+    /// A note the reader wrote.
+    Note,
+}
+
+/// One of the reader's own things, back when it matters (ADR-0130).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Resurfaced {
+    /// A save or a note.
+    pub kind: ResurfacedKind,
+    /// Its id: a capture's or a note's.
+    pub id: String,
+    /// What it is called.
+    pub title: String,
+    /// The concept it is about.
+    pub concept: ConceptId,
+    /// Why now, in the core's words.
+    pub why: String,
+}
+
 /// One thing coming up, as [`Session::coming_up`] orders them.
 #[derive(Debug)]
 pub enum Coming<'a> {
@@ -2002,6 +2030,66 @@ impl Session {
         }
         out.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then_with(|| a.2.cmp(&b.2)));
         out.into_iter().map(|(_, _, _, coming)| coming).collect()
+    }
+
+    /// One of the reader's own things, back when it matters (ADR-0130): a
+    /// save or a note about today's next concept, or about one that is
+    /// fading, with the reason. At most one, never something put away, and
+    /// nothing is kept - it is found again each time, as dates are.
+    pub fn resurface(&self, now: Now) -> Option<Resurfaced> {
+        let agenda = self.agenda(now);
+        let lexicon = self.lexicon();
+        let mut asked: Vec<(ConceptId, bool)> = Vec::new();
+        if let Some(next) = agenda.next_to_learn.first() {
+            asked.push((next.clone(), false));
+        }
+        for (concept, _) in self.forgetting(now).into_iter().take(RESURFACE_FADING) {
+            if !asked.iter().any(|(c, _)| *c == concept) {
+                asked.push((concept, true));
+            }
+        }
+        for (concept, fading) in asked {
+            let sources = self.sources_of(&concept);
+            let name = lexicon.title(&concept);
+            let why = if fading {
+                format!("About {name}, which is fading")
+            } else {
+                format!("About {name}, next on your path")
+            };
+            let saved = sources
+                .saved
+                .iter()
+                .filter(|item| item.state != crate::op::TriageState::Archived)
+                .max_by(|a, b| {
+                    a.saved_at.cmp(&b.saved_at).then_with(|| b.capture.cmp(&a.capture))
+                });
+            if let Some(item) = saved {
+                return Some(Resurfaced {
+                    kind: ResurfacedKind::Saved,
+                    id: item.capture.as_str().to_owned(),
+                    title: item.title.clone(),
+                    concept: concept.clone(),
+                    why,
+                });
+            }
+            let note = sources.notes.iter().find(|source| {
+                self.notes().page(&source.note).is_some_and(|page| !page.archived)
+            });
+            if let Some(note) = note {
+                return Some(Resurfaced {
+                    kind: ResurfacedKind::Note,
+                    id: note.note.as_str().to_owned(),
+                    title: note
+                        .title
+                        .clone()
+                        .or_else(|| note.opening.clone())
+                        .unwrap_or_else(|| "A note of yours".to_owned()),
+                    concept: concept.clone(),
+                    why,
+                });
+            }
+        }
+        None
     }
 
     /// Which nudges the reader's answers allow (ADR-0138 section 4).
