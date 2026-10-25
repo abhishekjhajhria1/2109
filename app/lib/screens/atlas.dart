@@ -551,6 +551,27 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
     _wake();
   }
 
+  /// The zoom buttons (ADR-0140's map fixes): a pinch without the pinch, for
+  /// one hand, a stylus, or a reader who never found the gesture. The same
+  /// flight a tap on a concept takes, about the middle of the view.
+  void _zoomBy(double factor) {
+    final MapCamera from = _camera.value;
+    final MapCamera to = _lens == Lens.terrain
+        ? from.copyWith(zoom: (from.zoom * factor).clamp(_minZoom, _maxZoom))
+        : from.copyWith(zoom: (from.zoom * factor).clamp(0.55, 3.4));
+    _spin = 0;
+    _drift = Offset.zero;
+    if (_still) {
+      _flight = 1;
+      _camera.value = to;
+      return;
+    }
+    _flightFrom = from;
+    _flightTo = to;
+    _flight = 0;
+    _wake();
+  }
+
   /// How far above the middle of the canvas the thing in focus sits.
   ///
   /// **A third of the way down the clear band, not the middle of it.** The
@@ -859,17 +880,41 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
                 });
               }
               if (t.isEmpty) return const SizedBox.expand();
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onScaleStart: _onScaleStart,
-                onScaleUpdate: _onScaleUpdate,
-                onScaleEnd: _onScaleEnd,
-                onTapUp: _onTapUp,
-                child: RepaintBoundary(child: _canvasFor(context)),
+              // **The canvas says what it is** (ADR-0140): a picture TalkBack
+              // cannot walk, so it names itself and points at the list, which
+              // reads every concept in order.
+              return Semantics(
+                label:
+                    'Map of ${t.places.length} concepts. Choose List to hear '
+                    'them one by one.',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onScaleStart: _onScaleStart,
+                  onScaleUpdate: _onScaleUpdate,
+                  onScaleEnd: _onScaleEnd,
+                  onTapUp: _onTapUp,
+                  child: RepaintBoundary(child: _canvasFor(context)),
+                ),
               );
             },
           ),
         ),
+
+        // Zoom, in reach of the thumb that holds the phone, clear of the
+        // panel below and the title above.
+        if (!t.isEmpty)
+          Positioned(
+            right: M.margin,
+            top: math.max(_chromeTop + 8, size.height * 0.42),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                _Zoom(sign: 1, onTap: () => _zoomBy(1.6)),
+                const SizedBox(height: 8),
+                _Zoom(sign: -1, onTap: () => _zoomBy(1 / 1.6)),
+              ],
+            ),
+          ),
 
         // The title strip. A vignette in the ground's own colour, so a bright
         // place passing under the word does not turn it to mush — and it holds
@@ -1306,6 +1351,69 @@ class _TitleStrip extends StatelessWidget {
       ],
     );
   }
+}
+
+/// One zoom button: a stroke-drawn plus or minus in a round well, never a
+/// font's character (`flutter-craft`).
+class _Zoom extends StatelessWidget {
+  const _Zoom({required this.sign, required this.onTap});
+
+  /// `1` zooms in, `-1` out.
+  final int sign;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double side = M.touch * drawScale(context);
+    return Semantics(
+      button: true,
+      label: sign > 0 ? 'Zoom in' : 'Zoom out',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: side,
+          height: side,
+          decoration: BoxDecoration(
+            color: p.surface.withValues(alpha: 0.92),
+            shape: BoxShape.circle,
+            border: Border.all(color: p.rule, width: M.hair),
+          ),
+          child: CustomPaint(
+            painter: _SignPainter(sign: sign, ink: p.ink),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SignPainter extends CustomPainter {
+  _SignPainter({required this.sign, required this.ink});
+
+  final int sign;
+  final Color ink;
+
+  late final Paint _line = Paint()
+    ..color = ink
+    ..strokeWidth = 1.8
+    ..strokeCap = StrokeCap.round
+    ..style = PaintingStyle.stroke;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = size.center(Offset.zero);
+    final double half = size.shortestSide * 0.2;
+    canvas.drawLine(c - Offset(half, 0), c + Offset(half, 0), _line);
+    if (sign > 0) {
+      canvas.drawLine(c - Offset(0, half), c + Offset(0, half), _line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SignPainter old) => old.sign != sign || old.ink != ink;
 }
 
 /// *List*, when there is a list to go back to, then the lens switch.

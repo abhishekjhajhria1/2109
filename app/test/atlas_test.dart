@@ -450,6 +450,31 @@ void main() {
     expect(find.byType(Atlas), findsOneWidget);
   });
 
+  testWidgets('the map can be zoomed without a pinch, and names itself', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final Territory t = _territory();
+    await tester.pumpWidget(_mount(Palette.light, Atlas(view: _view(t))));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Zoom in'), findsOneWidget);
+    expect(find.bySemanticsLabel('Zoom out'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Map of \d+ concepts\. Choose List')),
+      findsOneWidget,
+      reason:
+          'a canvas TalkBack cannot walk says what it is and where the list is',
+    );
+    await tester.tap(find.bySemanticsLabel('Zoom in'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.bySemanticsLabel('Zoom out'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('no name is drawn across a star the reader knows', (
     WidgetTester tester,
   ) async {
