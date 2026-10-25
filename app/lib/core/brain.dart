@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 20;
+const int expectedSchema = 21;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -1534,7 +1534,8 @@ class Brain {
   String usage() => _plain('brain_usage');
 
   /// What this app may notice elsewhere on the phone (ADR-0080), as JSON:
-  /// `{screenshot, clipboard, screenshot_answered, clipboard_answered}`.
+  /// `{screenshot, clipboard, screenshot_answered, clipboard_answered, folder,
+  /// folder_answered}`.
   ///
   /// The two `_answered` fields are what tells a screen that has never asked
   /// from one the reader turned off, which are different screens.

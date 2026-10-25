@@ -497,8 +497,8 @@ bool brain_may_observe(BrainHandle *handle);
 char *brain_usage(BrainHandle *handle);
 
 /* What this app may notice elsewhere on the phone (ADR-0080), as JSON:
- * {screenshot, clipboard, screenshot_answered, clipboard_answered}. The two
- * "answered" fields are what tells a screen that says nothing apart from one
+ * {screenshot, clipboard, screenshot_answered, clipboard_answered, folder,
+ * folder_answered} (folder: ADR-0126). The "answered" fields are what tells a screen that says nothing apart from one
  * that was turned off. */
 char *brain_catching(BrainHandle *handle);
 

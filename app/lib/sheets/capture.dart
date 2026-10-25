@@ -34,6 +34,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../core/ears.dart';
+import '../core/shot.dart' as edge;
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/skin.dart';
@@ -43,10 +44,11 @@ import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'listen.dart';
 import 'notes.dart';
+import 'shot.dart';
 import 'speak.dart';
 import 'tasks.dart';
 
-/// Opens the three ways in.
+/// Opens the ways in.
 void showCapture(BuildContext context) {
   showSheet(context, (BuildContext c) => const CaptureSheet());
 }
@@ -139,6 +141,16 @@ class _CaptureSheetState extends State<CaptureSheet> {
               subtitle: 'A blank page',
               onTap: () => _go((BuildContext c) => writeNote(c)),
             ),
+            // **Pictures the reader chooses** (ADR-0126): Android's own
+            // picker, so no permission, and each goes through the review a
+            // shared image does.
+            AppRow(
+              flat: true,
+              chevron: false,
+              title: 'From your photos',
+              subtitle: 'Choose up to ten · only their words are kept',
+              onTap: _photos,
+            ),
             // **A thing to do is something a reader arrives with too**
             // (ADR-0103): the assignment due Friday is a thought to keep
             // before it is lost, as much as a sentence is.
@@ -153,6 +165,15 @@ class _CaptureSheetState extends State<CaptureSheet> {
         ),
       ],
     );
+  }
+
+  /// The picker first, over this sheet, so there is still somewhere to come
+  /// back to when the reader chooses nothing.
+  Future<void> _photos() async {
+    final edge.SharedShots? chosen = await edge.pickPhotos();
+    if (!mounted || chosen == null) return;
+    ShellScope.of(context).dismissTop();
+    showShots(context, chosen.uris);
   }
 
   /// What the recorder will actually do when it is tapped.

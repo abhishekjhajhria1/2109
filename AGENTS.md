@@ -170,6 +170,13 @@ actually finished.
    once the reader has made Nogging the phone's assistant: the press is the
    asking, the screen's text goes to the same review, and nothing is read
    without a press.
+
+   **Since ADR-0126 the reader can link one folder** - their Screenshots
+   folder - through Android's own folder picker, after `CatchingAllowed {
+   folder }`. The app lists which pictures are new only while it is open and
+   in front, and only with the core's yes; nothing in a picture is read
+   until the reader reviews it, and nothing is written until *Keep*. It is
+   not a way back to watching: no service, no observer, no media permission.
 5. **A schema change requires an ADR.** No exceptions. See below.
 
 ## When you make a decision

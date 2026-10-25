@@ -500,6 +500,32 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_grant_is_its_own_consent_and_an_old_screenshot_grant_is_not_one() {
+        let old = Ops::default()
+            .push(0, OpKind::CatchingAllowed { source: Catch::Screenshot, granted: true })
+            .shape();
+        assert!(!old.may_catch(Catch::Folder), "ADR-0126: the watcher's grant is not this one");
+        assert!(!old.answered_about(Catch::Folder));
+
+        let linked = Ops::default()
+            .push(0, OpKind::CatchingAllowed { source: Catch::Folder, granted: true })
+            .shape();
+        assert!(linked.may_catch(Catch::Folder));
+        assert!(!linked.may_catch(Catch::Screenshot));
+        assert!(!linked.may_catch(Catch::Clipboard));
+    }
+
+    #[test]
+    fn withdrawing_the_folder_stops_may_catch() {
+        let stopped = Ops::default()
+            .push(0, OpKind::CatchingAllowed { source: Catch::Folder, granted: true })
+            .push(1, OpKind::CatchingAllowed { source: Catch::Folder, granted: false })
+            .shape();
+        assert!(!stopped.may_catch(Catch::Folder));
+        assert!(stopped.answered_about(Catch::Folder));
+    }
+
+    #[test]
     fn no_connector_is_open_until_the_reader_opens_it() {
         let quiet = Ops::default().shape();
         assert!(!quiet.may_connect(Connector::Studied));

@@ -363,6 +363,8 @@ class CatchingView {
     required this.clipboard,
     required this.screenshotAnswered,
     required this.clipboardAnswered,
+    this.folder = false,
+    this.folderAnswered = false,
   });
 
   /// A reader nobody has asked. Both off, neither answered — which is what a
@@ -384,6 +386,8 @@ class CatchingView {
       clipboard: m['clipboard'] == true,
       screenshotAnswered: m['screenshot_answered'] == true,
       clipboardAnswered: m['clipboard_answered'] == true,
+      folder: m['folder'] == true,
+      folderAnswered: m['folder_answered'] == true,
     );
   }
 
@@ -399,13 +403,25 @@ class CatchingView {
   /// Whether the reader has ever answered about the clipboard.
   final bool clipboardAnswered;
 
+  /// Whether new pictures in the linked folder may be listed (ADR-0126).
+  final bool folder;
+
+  /// Whether the reader has ever answered about the folder.
+  final bool folderAnswered;
+
   /// Whether this source is on.
-  bool granted(String source) =>
-      source == 'screenshot' ? screenshot : clipboard;
+  bool granted(String source) => switch (source) {
+    'screenshot' => screenshot,
+    'folder' => folder,
+    _ => clipboard,
+  };
 
   /// Whether the reader has answered about this source.
-  bool answered(String source) =>
-      source == 'screenshot' ? screenshotAnswered : clipboardAnswered;
+  bool answered(String source) => switch (source) {
+    'screenshot' => screenshotAnswered,
+    'folder' => folderAnswered,
+    _ => clipboardAnswered,
+  };
 
   /// Whether anything at all is being caught. The one line You needs.
   bool get any => screenshot || clipboard;

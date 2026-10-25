@@ -53,6 +53,20 @@ Future<SharedShots?> pendingShots() async {
   }
 }
 
+/// Photos the reader chose in the system's picker (ADR-0126), up to ten, in
+/// the shape of a share of many. Null when they chose nothing, or there is no
+/// picker. No permission is asked: the picker is Android's, and only what was
+/// chosen is handed over.
+Future<SharedShots?> pickPhotos() async {
+  try {
+    return shotsOf(await _channel.invokeMethod<Object?>('pick'));
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
 /// Every line of text in the image, with its box, as the core's `scan_json`.
 ///
 /// **The geometry is the point.** The core rebuilds paragraphs from line

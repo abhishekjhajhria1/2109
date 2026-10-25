@@ -3418,9 +3418,10 @@ pub fn catching_allowed_op(
     let source = match source {
         "screenshot" => Catch::Screenshot,
         "clipboard" => Catch::Clipboard,
+        "folder" => Catch::Folder,
         other => {
             return Err(format!(
-                "unknown catch source {other}; expected screenshot or clipboard"
+                "unknown catch source {other}; expected screenshot, clipboard or folder"
             ))
         }
     };
@@ -3570,6 +3571,8 @@ pub fn catching(session: &Session) -> Result<String, String> {
         clipboard: shape.may_catch(Catch::Clipboard),
         screenshot_answered: shape.answered_about(Catch::Screenshot),
         clipboard_answered: shape.answered_about(Catch::Clipboard),
+        folder: shape.may_catch(Catch::Folder),
+        folder_answered: shape.answered_about(Catch::Folder),
     })
 }
 
@@ -3580,6 +3583,9 @@ struct CatchingDto {
     clipboard: bool,
     screenshot_answered: bool,
     clipboard_answered: bool,
+    /// The linked folder (ADR-0126).
+    folder: bool,
+    folder_answered: bool,
 }
 
 /// Which connectors are open: `{studied, notes}`. ADR-0089.

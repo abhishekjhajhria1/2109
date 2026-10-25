@@ -113,6 +113,17 @@ void main() {
       expect(room, lessThan(writing));
     });
 
+    testWidgets('photos are a way in, and say only words are kept', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, const _SheetUnder(held: true));
+      expect(find.text('From your photos'), findsOneWidget);
+      expect(
+        find.text('Choose up to ten · only their words are kept'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('the recorder says a download is coming before it is tapped', (
       WidgetTester tester,
     ) async {

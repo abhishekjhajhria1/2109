@@ -53,6 +53,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import 'connect.dart';
 import 'exam_day.dart';
+import 'folder.dart';
 import 'party.dart' show showParty;
 import 'partner.dart' show showPartner;
 import 'roadmaps.dart';
@@ -390,6 +391,19 @@ class SettingsGroupBody extends StatelessWidget {
                 subtitle:
                     'Select words anywhere, then choose Keep in Nogging '
                     'from the menu',
+                subtitleLines: 2,
+              ),
+              // **The one folder the reader linked** (ADR-0126).
+              const FolderRow(),
+              // **Several at once, or from your photos** (ADR-0142,
+              // ADR-0126): nothing to switch either.
+              const AppRow(
+                flat: true,
+                chevron: false,
+                title: 'Images, up to ten at a time',
+                subtitle:
+                    'Share them to Nogging, or tap capture and choose From '
+                    'your photos. Each is reviewed; only words are kept',
                 subtitleLines: 2,
               ),
               AppRow(

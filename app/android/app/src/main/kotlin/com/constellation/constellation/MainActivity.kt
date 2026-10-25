@@ -53,6 +53,8 @@ class MainActivity : FlutterActivity() {
 
         /** The backup picker's answer (Settings > Your data > Restore a backup). */
         private const val CHOOSE_BACKUP = 4811
+        private const val PICK_PHOTOS = 4812
+        private const val LINK_FOLDER = 4813
 
         /** The steps permission's answer (ADR-0141). */
         private const val STEPS_PERMISSION = 4812
@@ -157,6 +159,12 @@ class MainActivity : FlutterActivity() {
 
     /** The answer owed to Dart for a backup the reader is choosing, if any. */
     private var restoring: MethodChannel.Result? = null
+
+    /** The answer owed to Dart for photos the reader is choosing (ADR-0126). */
+    private var picking: MethodChannel.Result? = null
+
+    /** The answer owed to Dart for a folder the reader is linking (ADR-0126). */
+    private var linking: MethodChannel.Result? = null
 
     /**
      * The images the app was opened with, if a share opened it: one, or up
@@ -470,6 +478,22 @@ class MainActivity : FlutterActivity() {
                     scanned = null
                 }
 
+                // The system photo picker (ADR-0126): no permission, the
+                // reader chooses, and only what they chose is handed over -
+                // the same shape as a share of many.
+                "pick" -> {
+                    picking?.success(null)
+                    picking = result
+                    val pick = Intent(android.provider.MediaStore.ACTION_PICK_IMAGES)
+                        .putExtra(android.provider.MediaStore.EXTRA_PICK_IMAGES_MAX, MOST_SHARED)
+                    try {
+                        startActivityForResult(pick, PICK_PHOTOS)
+                    } catch (_: Exception) {
+                        picking = null
+                        result.success(null)
+                    }
+                }
+
                 "read" -> {
                     val uri = call.arguments as? String
                     if (uri == null) {
@@ -641,6 +665,36 @@ class MainActivity : FlutterActivity() {
             }
         })
 
+        // The one folder the reader linked (ADR-0126). Asked only by Dart, so
+        // only while the app is open; whether to list at all is the core's.
+        val folder = Folder(this)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/folder")
+            .setMethodCallHandler(guarded("folder") { call, result ->
+                when (call.method) {
+                    "state" -> result.success(folder.state())
+                    "link" -> {
+                        linking?.success(null)
+                        linking = result
+                        try {
+                            startActivityForResult(Folder.linking(), LINK_FOLDER)
+                        } catch (_: Exception) {
+                            linking = null
+                            result.success(null)
+                        }
+                    }
+                    "fresh" -> result.success(folder.fresh(System.currentTimeMillis()))
+                    "seen" -> {
+                        folder.seen(System.currentTimeMillis())
+                        result.success(null)
+                    }
+                    "stop" -> {
+                        folder.stop()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            })
+
         // The day's nudges, as alarms (ADR-0103). The core chose when; this
         // only sets them.
         val nudging = MethodChannel(
@@ -683,6 +737,31 @@ class MainActivity : FlutterActivity() {
         }
         if (requestCode == STEPS_PERMISSION) {
             rest?.onStepsAnswer(sleepContract.parseResult(resultCode, data))
+        }
+        if (requestCode == LINK_FOLDER) {
+            val answer = linking ?: return
+            linking = null
+            val tree = data?.data
+            if (resultCode != RESULT_OK || tree == null || !Folder(this).linked(tree)) {
+                answer.success(null)
+                return
+            }
+            answer.success(Folder(this).state())
+        }
+        if (requestCode == PICK_PHOTOS) {
+            val answer = picking ?: return
+            picking = null
+            if (resultCode != RESULT_OK || data == null) {
+                answer.success(null)
+                return
+            }
+            val clip = data.clipData
+            val uris = if (clip != null) {
+                (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+            } else {
+                listOfNotNull(data.data)
+            }
+            answer.success(if (uris.isEmpty()) null else Images(uris, 0).wire())
         }
         if (requestCode == CHOOSE_BACKUP) {
             val answer = restoring ?: return

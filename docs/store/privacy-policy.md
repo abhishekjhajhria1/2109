@@ -31,6 +31,12 @@ each of them off, and delete what they sent.
   deleted once it has been read; password fields are never read. Nothing is
   saved until you tap *Keep*. When you share several images at once, each is
   read only when its own review opens, ten at most per share.
+- **Pictures you choose, and a folder you link.** *From your photos* opens
+  Android's own picker, and only what you choose is handed to Nogging. If
+  you link your Screenshots folder, Nogging looks at which pictures in it
+  are new - by name and date, and only while the app is open - and reads one
+  only when you review it. Nothing is moved or deleted, and *Stop* hands the
+  folder back.
 - **Words you select.** *Keep in Nogging* in another app's selection menu
   hands over only the words you selected, when you choose it; nothing is
   changed in that app.

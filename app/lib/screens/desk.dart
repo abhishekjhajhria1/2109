@@ -43,6 +43,7 @@ import '../shell/navbar.dart' show Dest;
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import '../sheets/concept.dart';
+import '../sheets/folder.dart';
 import '../sheets/found_date.dart';
 import '../sheets/note.dart';
 import '../sheets/notes.dart';
@@ -287,6 +288,8 @@ class _DeskState extends State<Desk> {
             ),
           ],
           _notes(context, shelf),
+          // New pictures in the linked folder (ADR-0126), absent otherwise.
+          const FolderTray(),
           KeyedSubtree(
             key: _at[DeskPart.saved],
             child: _Saved(library: library),

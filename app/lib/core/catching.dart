@@ -66,6 +66,10 @@ abstract final class Catch {
   static const String screenshot = 'screenshot';
   static const String clipboard = 'clipboard';
 
+  /// The one folder the reader linked (ADR-0126). Not in [both]: it has its
+  /// own row, with Android's folder picker behind it, not a switch.
+  static const String folder = 'folder';
+
   /// Both, in the order the settings screen draws them.
   static const List<String> both = <String>[screenshot, clipboard];
 }
@@ -90,8 +94,7 @@ class CatchAbility {
   /// Whether the clipboard can be read when this app comes to the front.
   final bool clipboard;
 
-  bool of(String source) =>
-      source == Catch.screenshot ? screenshot : clipboard;
+  bool of(String source) => source == Catch.screenshot ? screenshot : clipboard;
 }
 
 /// The host side of catching.

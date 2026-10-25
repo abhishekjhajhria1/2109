@@ -1206,7 +1206,7 @@ pub enum Feature {
 
 /// Something the reader makes elsewhere on their phone. ADR-0080.
 ///
-/// Two, and there will not casually be a third. Each one is a separate
+/// Three since ADR-0126, and there will not casually be a fourth. Each one is a separate
 /// intrusion with a separate system permission and a separate grant, and the
 /// bar for adding one is an ADR that says what it sees and what it cannot.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
@@ -1227,6 +1227,15 @@ pub enum Catch {
     /// dialog. So the grant is real and the reach is the moment the reader
     /// opens us - which is still whatever they copied anywhere.
     Clipboard,
+    /// New pictures in the one folder the reader linked - their Screenshots
+    /// folder, picked in Android's own folder picker (ADR-0126).
+    ///
+    /// **Listed only while the app is open and in front**, by name and date;
+    /// nothing in it is read, hashed or written until the reader taps Keep on
+    /// one. The op never names the folder. Not [`Catch::Screenshot`]: that
+    /// grant governed a watcher that no longer exists (ADR-0083), and is never
+    /// read as this one.
+    Folder,
 }
 
 /// A part of what is here that an AI app the reader connected may read.
