@@ -74,8 +74,9 @@ void main() {
 
     // The catalogue: every roadmap the syllabus declares, including the
     // fifteen bundles' worth this APK does not carry. 51 until the UPSC, MBBS,
-    // engineering and roles bundles landed on 28 Sep 2026 (ADR-0097).
-    expect(await fetchCatalog(cache, server: at), 72);
+    // engineering and roles bundles landed on 28 Sep 2026 (ADR-0097); 72
+    // until the Polymath shelf (5 Oct 2026).
+    expect(await fetchCatalog(cache, server: at), 83);
     final List<CatalogEntry> listed = cache.catalog();
     final CatalogEntry gmat = listed.firstWhere(
       (CatalogEntry e) => e.id == 'gmat',

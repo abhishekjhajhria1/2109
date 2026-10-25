@@ -121,10 +121,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      # Neither needs a build: the manifest against the code, and the palette
-      # held to the app's own tokens.
-      - name: Wiring
-        run: node extension/test/wiring.cjs
+      # No build needed: the palette held to the app's own tokens. (Wiring
+      # resolves `../vendor/brain/brain.js`, so it runs after the web bundle
+      # is built, below.)
       - name: Palette
         run: node extension/test/palette.cjs
       # Runs content.js under `vm` against a hand-rolled DOM. No build either:
@@ -206,6 +205,10 @@ jobs:
         run: |
           wasm-pack build --target web \
             --out-dir ../../extension/vendor/brain --out-name brain --release
+      # Every import in `background.js` resolved, one of which is the web
+      # bundle just built - so it cannot run before this point.
+      - name: Wiring
+        run: node extension/test/wiring.cjs
       - name: In a real browser
         run: node extension/test/browser.cjs
       # **The browser and the phone, over a real socket.** `worker.cjs` runs the
