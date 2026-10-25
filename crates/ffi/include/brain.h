@@ -986,6 +986,11 @@ char *brain_tasks(BrainHandle *handle);
 char *brain_day(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                 const char *nights_json, int32_t screen_minutes);
 
+/* What is coming, soonest first: {items: [{kind: date|task, note, block,
+ * said, task, title, start_ms}], total}. `limit` zero is all. */
+char *brain_coming_up(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                      uint32_t limit);
+
 /* Concepts whose name is being typed, best first: [{id, title, state}].
  * `limit` zero is ten (ADR-0140). */
 char *brain_find_concepts(BrainHandle *handle, double now_ms, const char *query,

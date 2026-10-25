@@ -3184,6 +3184,23 @@ pub unsafe extern "C" fn brain_day(
     })
 }
 
+/// What is coming, dates and timed tasks in one order. See
+/// `brain_wire::found_dates::coming_up`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_coming_up(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    limit: u32,
+) -> *mut c_char {
+    answering(handle, "coming_up", move |brain| {
+        brain_wire::found_dates::coming_up(&brain.session, now_ms, utc_offset_minutes, limit)
+    })
+}
+
 /// Concepts whose name is being typed, best first (ADR-0140). See
 /// `brain_wire::find_concepts`.
 ///
@@ -4835,6 +4852,11 @@ mod tests {
                 "the day, so the phone and the browser would plan one reader two days",
                 planned,
                 take(brain_day(ffi, now, 330, c(nights).as_ptr(), -1)),
+            );
+            same(
+                "what is coming, dates and tasks in one order",
+                wasm.coming_up(now, 330, 0).expect("c"),
+                take(brain_coming_up(ffi, now, 330, 0)),
             );
             same(
                 "a concept search, so the Atlas finds one topic on both",

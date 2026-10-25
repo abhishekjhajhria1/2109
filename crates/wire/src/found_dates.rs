@@ -92,6 +92,64 @@ fn about(page: &Page, found: &FoundDate) -> String {
     }
 }
 
+/// What is coming, soonest first: found dates and timed tasks in one order
+/// (`Session::coming_up`). `{items: [{kind: "date", note, block, said, title,
+/// start_ms} | {kind: "task", task, title, start_ms}], total}`; `limit` zero
+/// is all of them.
+pub fn coming_up(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    limit: u32,
+) -> Result<String, String> {
+    use brain_core::session::Coming;
+    let all = session.coming_up(at(now_ms), utc_offset_minutes);
+    let total = all.len();
+    let take = if limit == 0 { total } else { limit as usize };
+    let items: Vec<ComingDto> = all
+        .into_iter()
+        .take(take)
+        .map(|coming| match coming {
+            Coming::Date(page, found) => ComingDto {
+                kind: "date",
+                note: Some(page.note.as_str().to_owned()),
+                block: Some(found.block.as_str().to_owned()),
+                said: Some(found.said.clone()),
+                task: None,
+                title: found.title.clone(),
+                start_ms: found.start().as_millis(),
+            },
+            Coming::Task(task) => ComingDto {
+                kind: "task",
+                note: None,
+                block: None,
+                said: None,
+                task: Some(task.task.as_str().to_owned()),
+                title: task.title.clone(),
+                start_ms: task.planned.or(task.due).map_or(0, |at| at.as_millis()),
+            },
+        })
+        .collect();
+    encode(&ComingUpDto { items, total })
+}
+
+#[derive(Serialize)]
+struct ComingUpDto {
+    items: Vec<ComingDto>,
+    total: usize,
+}
+
+#[derive(Serialize)]
+struct ComingDto {
+    kind: &'static str,
+    note: Option<String>,
+    block: Option<String>,
+    said: Option<String>,
+    task: Option<String>,
+    title: String,
+    start_ms: i64,
+}
+
 /// Builds a `DateHidden` op: the reader said this date is not one to
 /// offer, or took that back.
 pub fn date_hidden_op(

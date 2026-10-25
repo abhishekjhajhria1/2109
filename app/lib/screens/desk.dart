@@ -73,6 +73,7 @@ class Desk extends StatefulWidget {
     required this.view,
     this.shelf,
     this.dates,
+    this.coming,
     this.search,
   });
 
@@ -87,6 +88,10 @@ class Desk extends StatefulWidget {
 
   /// The dates coming up, likewise: null in the app, which asks the core.
   final FoundDates Function()? dates;
+
+  /// Dates and timed tasks in one order, likewise: null in the app, which asks
+  /// the core.
+  final ComingUp Function()? coming;
 
   /// What a search finds, likewise: null in the app, which asks the core.
   final Found Function(String query)? search;
@@ -167,6 +172,16 @@ class _DeskState extends State<Desk> {
     final Brain? brain = CoreHost.maybeActOn(context)?.brain;
     if (brain == null) return Found.none;
     return Found.parse(brain.search(query));
+  }
+
+  ComingUp _coming() {
+    final ComingUp Function()? given = widget.coming;
+    if (given != null) return given();
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    // Absent a core (a test giving dates alone), every date comes first, in
+    // the order it was given.
+    if (brain == null) return ComingUp.none;
+    return ComingUp.parse(brain.comingUp());
   }
 
   FoundDates _dates() {
@@ -250,33 +265,62 @@ class _DeskState extends State<Desk> {
   /// The dates found in what was kept, soonest first, and the way to the task
   /// list. Absent until there is a date.
   Widget _comingUp(FoundDates coming) {
-    final List<FoundDate> shown = _allDates
-        ? coming.dates
-        : coming.dates.take(_fewDates).toList();
+    // **The core's order** (`brain_coming_up`): found dates and the tasks the
+    // reader gave a time, soonest first, a reminder made from a date shown
+    // once. Each date row is the found date itself, so hiding or reminding
+    // works from here as it does in the note.
+    final ComingUp merged = _archived ? ComingUp.none : _coming();
+    final List<Object> all = merged.isEmpty
+        ? <Object>[...coming.dates]
+        : <Object>[
+            for (final ComingItem item in merged.items)
+              if (item.kind == 'date')
+                ...coming.dates.where(
+                  (FoundDate d) =>
+                      d.note == item.note &&
+                      d.block == item.block &&
+                      d.said == item.said,
+                )
+              else
+                item,
+          ];
+    final int total = merged.isEmpty ? coming.total : merged.total;
+    final List<Object> shown = _allDates ? all : all.take(_fewDates).toList();
+    final DateTime now = DateTime.now();
     return KeyedSubtree(
       key: _at[DeskPart.comingUp],
-      child: coming.dates.isEmpty
+      child: all.isEmpty
           ? const SizedBox.shrink()
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 const SizedBox(height: 22),
-                Heading('Coming up · ${coming.total}'),
+                Heading('Coming up · $total'),
                 Ledger(
                   children: <Widget>[
-                    for (final FoundDate date in shown)
-                      FoundDateRow(
-                        date: date,
-                        // The toast's Undo can come after You is hidden.
-                        after: () {
-                          if (mounted) setState(() {});
-                        },
-                      ),
-                    if (coming.dates.length > shown.length)
+                    for (final Object row in shown)
+                      if (row is FoundDate)
+                        FoundDateRow(
+                          date: row,
+                          // The toast's Undo can come after You is hidden.
+                          after: () {
+                            if (mounted) setState(() {});
+                          },
+                        )
+                      else if (row is ComingItem)
+                        AppRow(
+                          flat: true,
+                          title: row.title,
+                          subtitle:
+                              'To do · ${daySaid(row.start, now)}, '
+                              '${clockSaid(row.start)}',
+                          onTap: () => showTask(context, row.task ?? ''),
+                        ),
+                    if (all.length > shown.length)
                       AppRow(
                         flat: true,
-                        title: '${coming.dates.length - shown.length} more',
-                        subtitle: 'Every date in what you kept',
+                        title: '${all.length - shown.length} more',
+                        subtitle: 'Every date and time in what you kept',
                         onTap: () => setState(() => _allDates = true),
                       ),
                     AppRow(

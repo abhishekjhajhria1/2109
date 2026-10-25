@@ -135,6 +135,31 @@ void main() {
     expect(find.text('GMAT info session'), findsNWidgets(2));
   });
 
+  testWidgets('a timed task takes its place among the dates, in the core\'s '
+      'order', (WidgetTester tester) async {
+    final FoundDates dates = FoundDates.parse(_coming);
+    // A literal `brain_coming_up`: the call on Thursday comes before Friday's
+    // session, then the fest.
+    final ComingUp merged = ComingUp.parse(
+      '{"items":[{"kind":"task","note":null,"block":null,"said":null,'
+      '"task":"t-1","title":"Call Mum","start_ms":1792680000000},'
+      '{"kind":"date","note":"poster","block":"poster-b1",'
+      '"said":"Fri 23 Oct 2026, 6 pm","task":null,"title":"GMAT info session",'
+      '"start_ms":1792758600000},{"kind":"date","note":"forms",'
+      '"block":"forms-b1","said":"24-26 Oct","task":null,"title":"Fest",'
+      '"start_ms":1792780200000},{"kind":"date","note":"forms",'
+      '"block":"forms-b0","said":"31 Oct","task":null,"title":"Apply",'
+      '"start_ms":1793385000000}],"total":4}',
+    );
+    await _pump(tester, _Under(dates: () => dates, coming: () => merged));
+    expect(find.text('Coming up · 4'), findsOneWidget);
+    final double call = tester.getTopLeft(find.text('Call Mum')).dy;
+    final double session = tester.getTopLeft(find.text('GMAT info session')).dy;
+    expect(call, lessThan(session));
+    expect(find.textContaining('To do ·'), findsOneWidget);
+    expect(find.text('1 more'), findsOneWidget, reason: 'three at a time');
+  });
+
   testWidgets('a reader with no dates sees no heading over nothing', (
     WidgetTester tester,
   ) async {
@@ -213,9 +238,10 @@ Future<void> _pump(
 
 /// The notes sheet with an empty shelf, the given dates, in a scroll view.
 class _Under extends StatelessWidget {
-  const _Under({required this.dates});
+  const _Under({required this.dates, this.coming});
 
   final FoundDates Function() dates;
+  final ComingUp Function()? coming;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -224,6 +250,7 @@ class _Under extends StatelessWidget {
       view: _view(),
       shelf: (bool archived, String label) => NoteShelf.none,
       dates: dates,
+      coming: coming,
     ),
   );
 }

@@ -134,6 +134,15 @@ pub struct Imported {
     pub already_had: usize,
 }
 
+/// One thing coming up, as [`Session::coming_up`] orders them.
+#[derive(Debug)]
+pub enum Coming<'a> {
+    /// A date found in a note.
+    Date(&'a crate::projection::notes::Page, crate::dates::FoundDate),
+    /// A task the reader gave a time or a deadline.
+    Task(&'a crate::projection::tasks::Task),
+}
+
 /// Everything one user's state, in one place.
 #[derive(Debug)]
 pub struct Session {
@@ -1901,6 +1910,36 @@ impl Session {
             tone: self.companion().tone(),
             greeting: self.greeting(now, utc_offset_minutes),
         })
+    }
+
+    /// What is coming, soonest first: the dates found in the reader's notes
+    /// and the tasks they gave a time, in one order (plan step M10, the
+    /// Desk's *Coming up*). A task made from a found date is the same
+    /// appointment, so it is not shown twice: the date stands for both.
+    pub fn coming_up(&self, now: Now, utc_offset_minutes: i16) -> Vec<Coming<'_>> {
+        let dates = crate::dates::coming(self.notes(), now, utc_offset_minutes, None);
+        let from_dates: Vec<(crate::ids::NoteId, String)> =
+            dates.iter().map(|(page, found)| (page.note.clone(), found.line.clone())).collect();
+        let mut out: Vec<(i64, u8, String, Coming<'_>)> = Vec::new();
+        for (page, found) in dates {
+            let at = found.start().as_millis();
+            let key = format!("{}#{}", page.note.as_str(), found.block.as_str());
+            out.push((at, 0, key, Coming::Date(page, found)));
+        }
+        for task in self.tasks().open() {
+            let Some(at) = task.planned.or(task.due) else { continue };
+            let made_from_a_date = task.source.as_ref().is_some_and(|source| match source {
+                crate::op::TaskSource::Note { note, line } => {
+                    from_dates.iter().any(|(n, l)| n == note && l == line)
+                }
+            });
+            if made_from_a_date {
+                continue;
+            }
+            out.push((at.as_millis(), 1, task.task.as_str().to_owned(), Coming::Task(task)));
+        }
+        out.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then_with(|| a.2.cmp(&b.2)));
+        out.into_iter().map(|(_, _, _, coming)| coming).collect()
     }
 
     /// Which nudges the reader's answers allow (ADR-0138 section 4).

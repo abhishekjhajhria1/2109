@@ -354,6 +354,18 @@ impl Brain {
         )
     }
 
+    /// What is coming, dates and timed tasks in one order. See
+    /// `brain_wire::found_dates::coming_up`.
+    #[wasm_bindgen(js_name = comingUp)]
+    pub fn coming_up(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::found_dates::coming_up(&self.session, now_ms, utc_offset_minutes, limit)
+    }
+
     /// Concepts whose name is being typed (ADR-0140). See
     /// `brain_wire::find_concepts`.
     #[wasm_bindgen(js_name = findConcepts)]

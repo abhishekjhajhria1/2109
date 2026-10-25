@@ -592,6 +592,62 @@ class MapNode {
   final double recall;
 }
 
+/// One thing coming up: a found date or a timed task, in the core's order.
+class ComingItem {
+  const ComingItem({
+    required this.kind,
+    required this.title,
+    required this.start,
+    this.note,
+    this.block,
+    this.said,
+    this.task,
+  });
+
+  /// `date` or `task`.
+  final String kind;
+  final String title;
+  final DateTime start;
+  final String? note;
+  final String? block;
+  final String? said;
+  final String? task;
+}
+
+/// What is coming, soonest first: dates and tasks in one order.
+class ComingUp {
+  const ComingUp({required this.items, required this.total});
+
+  static const ComingUp none = ComingUp(items: <ComingItem>[], total: 0);
+
+  factory ComingUp.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return ComingUp(
+      items: <ComingItem>[
+        for (final Object? row in (m['items'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            ComingItem(
+              kind: _str(row, 'kind'),
+              title: _str(row, 'title'),
+              start:
+                  _instant(row['start_ms']) ??
+                  DateTime.fromMillisecondsSinceEpoch(0),
+              note: row['note'] as String?,
+              block: row['block'] as String?,
+              said: row['said'] as String?,
+              task: row['task'] as String?,
+            ),
+      ],
+      total: _int(m, 'total'),
+    );
+  }
+
+  final List<ComingItem> items;
+  final int total;
+
+  bool get isEmpty => items.isEmpty;
+}
+
 /// A concept the Atlas's search found (ADR-0140).
 class FoundConcept {
   const FoundConcept({

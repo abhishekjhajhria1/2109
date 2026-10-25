@@ -211,3 +211,35 @@ fn a_date_gone_is_not_coming() {
     let saturday = MONDAY + 5.0 * 24.0 * HOUR;
     assert_eq!(coming(&session, "", saturday)["total"], 0);
 }
+
+#[test]
+fn coming_up_holds_dates_and_timed_tasks_in_one_order_and_a_reminder_once() {
+    let mut session = Session::new();
+    let at = MONDAY;
+    kept(&mut session, "note-k", "GMAT plan", &["GMAT info session Fri 6 pm"]);
+    let task = brain_wire::tasks::task_set_op(
+        "op-t",
+        at,
+        "t-1",
+        "Call Mum",
+        -1.0,
+        at + 2.0 * HOUR,
+        0,
+        "",
+        "",
+        "",
+    )
+    .expect("op");
+    brain_wire::append(&mut session, &task).expect("records");
+
+    let coming =
+        json(&brain_wire::found_dates::coming_up(&session, at, IST, 0).expect("answered"));
+    let kinds: Vec<&str> = coming["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .map(|i| i["kind"].as_str().expect("kind"))
+        .collect();
+    assert_eq!(kinds, vec!["task", "date"], "today's call before Friday's session: {coming}");
+    assert_eq!(coming["total"], 2);
+}

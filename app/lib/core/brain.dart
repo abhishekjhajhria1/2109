@@ -602,6 +602,11 @@ typedef _DayC =
 typedef _DayD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>, int);
 
+/// `brain_coming_up`: a clock, an offset, how many.
+typedef _ComingUpC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Uint32);
+typedef _ComingUpD = Pointer<Utf8> Function(Pointer<Void>, double, int, int);
+
 /// `brain_find_concepts`: a clock, what is typed, how many (ADR-0140).
 typedef _FindConceptsC =
     Pointer<Utf8> Function(Pointer<Void>, Double, Pointer<Utf8>, Uint32);
@@ -2243,6 +2248,21 @@ class Brain {
     } finally {
       calloc.free(cNote);
     }
+  }
+
+  /// What is coming, soonest first: found dates and timed tasks in one
+  /// order, as `{items, total}`. [limit] zero is all.
+  String comingUp({int limit = 0, DateTime? now}) {
+    final DateTime at = now ?? DateTime.now();
+    return _take(
+      'brain_coming_up',
+      _lib.lookupFunction<_ComingUpC, _ComingUpD>('brain_coming_up')(
+        _handle,
+        at.millisecondsSinceEpoch.toDouble(),
+        at.timeZoneOffset.inMinutes,
+        limit,
+      ),
+    );
   }
 
   /// Hides a found date - the reader saying it is not one to offer - or
