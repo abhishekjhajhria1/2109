@@ -700,6 +700,17 @@ pub enum OpKind {
         /// Whether it may be read.
         allowed: bool,
     },
+    /// The reader allowed, or withdrew, Study mode (ADR-0128): Nogging may
+    /// make the phone quiet for a study block the reader planned, **when they
+    /// tap Start** - never unplanned, never on its own - until the block ends
+    /// or they end it from the notification it always shows.
+    ///
+    /// Android's Do Not Disturb access is the phone's half; this is the
+    /// reader's, so it defaults to no, can be taken back, and is in the log.
+    FocusAllowed {
+        /// Whether Study mode may be offered.
+        granted: bool,
+    },
 
     // ---- The shape of Today (ADR-0081) ----
     /// The reader said which bands they want on Today, in which order.
@@ -878,6 +889,7 @@ impl OpKind {
             | OpKind::DriftingAllowed { .. }
             // A consent, beside the others (ADR-0141).
             | OpKind::SignalAllowed { .. }
+            | OpKind::FocusAllowed { .. }
             // What the reader means to do, and the words they want found:
             // both are the reader saying how their time and their attention
             // should be treated.
@@ -967,6 +979,7 @@ impl OpKind {
             | OpKind::ConnectorAllowed { .. }
             | OpKind::DriftingAllowed { .. }
             | OpKind::SignalAllowed { .. }
+            | OpKind::FocusAllowed { .. }
             | OpKind::TaskDone { .. }
             | OpKind::TaskDropped { .. }
             | OpKind::KeywordsSet { .. }

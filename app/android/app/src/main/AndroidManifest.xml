@@ -10,6 +10,10 @@
          unless the build sets BRAIN_SERVER (see lib/core/updates.dart), and it
          never sends anything. Cleartext stays blocked by the platform default,
          so the server must be HTTPS - TLS terminates in front of it. -->
+    <!-- Study mode's quiet phone (ADR-0128): an app-owned Do Not Disturb
+         rule, granted by the reader in Android's own screen, used only when
+         they tap Start on a block they planned. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <!-- The microphone, for a thought spoken rather than typed.
@@ -403,6 +407,15 @@
              the app's inbox for the core to record on the next open. -->
         <receiver
             android:name=".NudgeAction"
+            android:exported="false"/>
+
+        <!-- Study mode (ADR-0128): its end, from the alarm or from *End*, and
+             its start from the study nudge's *Start Study mode*. -->
+        <receiver
+            android:name=".FocusEnd"
+            android:exported="false"/>
+        <receiver
+            android:name=".FocusStart"
             android:exported="false"/>
 
         <!-- The exact-alarm grant changed (ADR-0122): the last list is set

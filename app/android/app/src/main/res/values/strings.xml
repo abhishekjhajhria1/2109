@@ -65,4 +65,10 @@
     <!-- The two answers on a reminder (ADR-0124). -->
     <string name="nudge_done">Done</string>
     <string name="nudge_later">Later</string>
+    <string name="focus_rule">Nogging Study mode</string>
+    <string name="focus_on">Study mode</string>
+    <string name="focus_off">Study mode ended</string>
+    <string name="focus_until">Quiet until the block ends</string>
+    <string name="focus_end">End</string>
+    <string name="focus_start">Start Study mode</string>
 </resources>

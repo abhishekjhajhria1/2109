@@ -94,6 +94,9 @@ pub struct Shape {
     /// The last answer for each signal (ADR-0141). Absent is not allowed.
     signals: BTreeMap<crate::op::Signal, bool>,
 
+    /// The last answer about Study mode (ADR-0128). Absent is not allowed.
+    focus: Option<bool>,
+
     /// The reader's own composition, if they have ever set one.
     ///
     /// `None` is the default Today. Deliberately not `DEFAULT_BANDS` eagerly:
@@ -162,6 +165,7 @@ impl Projection for Shape {
             OpKind::SignalAllowed { signal, allowed } => {
                 self.signals.insert(*signal, *allowed);
             }
+            OpKind::FocusAllowed { granted } => self.focus = Some(*granted),
             OpKind::DriftingAllowed { granted, places, minutes } => {
                 let mut kept: Vec<String> = Vec::new();
                 for place in places.iter().filter_map(|p| drift::place(p)) {
@@ -218,6 +222,16 @@ impl Shape {
     /// assumed: absent is no.
     pub fn may_read(&self, signal: crate::op::Signal) -> bool {
         self.signals.get(&signal).copied().unwrap_or(false)
+    }
+
+    /// Whether Study mode may be offered (ADR-0128). Never assumed.
+    pub fn may_focus(&self) -> bool {
+        self.focus.unwrap_or(false)
+    }
+
+    /// Whether the reader ever answered about Study mode.
+    pub fn answered_focus(&self) -> bool {
+        self.focus.is_some()
     }
 
     /// The words the reader wants found (ADR-0104).
@@ -523,6 +537,21 @@ mod tests {
             .shape();
         assert!(!stopped.may_catch(Catch::Folder));
         assert!(stopped.answered_about(Catch::Folder));
+    }
+
+    #[test]
+    fn study_mode_is_off_until_allowed_and_withdrawable() {
+        let quiet = Ops::default().shape();
+        assert!(!quiet.may_focus());
+        assert!(!quiet.answered_focus());
+        let allowed = Ops::default().push(0, OpKind::FocusAllowed { granted: true }).shape();
+        assert!(allowed.may_focus());
+        let withdrawn = Ops::default()
+            .push(0, OpKind::FocusAllowed { granted: true })
+            .push(1, OpKind::FocusAllowed { granted: false })
+            .shape();
+        assert!(!withdrawn.may_focus());
+        assert!(withdrawn.answered_focus());
     }
 
     #[test]

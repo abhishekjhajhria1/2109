@@ -1894,7 +1894,11 @@ impl Session {
             },
             steps: phone.steps.filter(|_| shape.may_read(crate::op::Signal::Steps)),
         };
-        crate::day::plan(&known, signals, now, utc_offset_minutes)
+        let mut plan = crate::day::plan(&known, signals, now, utc_offset_minutes);
+        // Whether a study block may offer Study mode is the log's answer
+        // (ADR-0128); starting it is always the reader's tap.
+        plan.focus = shape.may_focus();
+        plan
     }
 
     /// Ward, the butler (ADR-0138): its setting, the moods noted, what it sent.

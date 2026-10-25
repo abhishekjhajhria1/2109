@@ -66,6 +66,7 @@ class Nudges(private val context: Context) {
         const val AT = "at"
         const val TASK = "task"
         const val LATER = "later"
+        const val FOCUS = "focus_until"
         const val ACTION = "action"
 
         /** On the activity's intent: which nudge opened it. */
@@ -216,7 +217,8 @@ class Nudges(private val context: Context) {
                     .put("kind", nudge["kind"] as? String ?: "task")
                     .put("exact", nudge["exact"] == true)
                     .put("task", nudge["task"] as? String ?: "")
-                    .put("later_ms", (nudge["later_ms"] as? Number)?.toLong() ?: 0L),
+                    .put("later_ms", (nudge["later_ms"] as? Number)?.toLong() ?: 0L)
+                    .put("focus_until_ms", (nudge["focus_until_ms"] as? Number)?.toLong() ?: 0L),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -239,6 +241,7 @@ class Nudges(private val context: Context) {
                 "exact" to o.optBoolean("exact"),
                 "task" to o.optString("task").ifEmpty { null },
                 "later_ms" to o.optLong("later_ms").takeIf { it > 0 },
+                "focus_until_ms" to o.optLong("focus_until_ms").takeIf { it > 0 },
             )
         }
         schedule(nudges)
@@ -263,7 +266,8 @@ class Nudges(private val context: Context) {
             val kind = nudge["kind"] as? String ?: "task"
             val task = nudge["task"] as? String
             val later = (nudge["later_ms"] as? Number)?.toLong() ?: 0L
-            val intent = pending(set, title, said, kind, at, task, later)
+            val focus = (nudge["focus_until_ms"] as? Number)?.toLong() ?: 0L
+            val intent = pending(set, title, said, kind, at, task, later, focus)
             // **Exactly, only for a time the reader gave a task**, and only
             // with the reader's grant (ADR-0122). Everything else keeps the
             // window, so the app's own suggestions never wake a phone to the
@@ -286,6 +290,7 @@ class Nudges(private val context: Context) {
         at: Long,
         task: String?,
         later: Long,
+        focus: Long = 0L,
     ): PendingIntent {
         val intent = Intent(context, NudgeReceiver::class.java)
             .putExtra(WHICH, which)
@@ -293,6 +298,7 @@ class Nudges(private val context: Context) {
             intent.putExtra(TITLE, title).putExtra(SAID, said)
                 .putExtra(KIND, kind).putExtra(AT, at)
                 .putExtra(TASK, task).putExtra(LATER, later)
+                .putExtra(FOCUS, focus)
         }
         return PendingIntent.getBroadcast(
             context,
@@ -365,6 +371,23 @@ class NudgeReceiver : BroadcastReceiver() {
             )
             builder.addAction(
                 Notification.Action.Builder(null, context.getString(R.string.nudge_later), answer("later", 9400)).build(),
+            )
+        }
+        // **Study mode, offered on the study nudge** (ADR-0128): the core put
+        // the block's end here only when the reader allowed it; the tap is
+        // the start, and without Android's access there is no button.
+        val focus = intent.getLongExtra(Nudges.FOCUS, 0L)
+        if (kind == "study" && focus > System.currentTimeMillis() && Focus.access(context)) {
+            val start = PendingIntent.getBroadcast(
+                context,
+                9500 + which,
+                Intent(context, FocusStart::class.java)
+                    .putExtra(FocusStart.UNTIL, focus)
+                    .putExtra(FocusStart.WHICH, which),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(
+                Notification.Action.Builder(null, context.getString(R.string.focus_start), start).build(),
             )
         }
         val notification = builder.build()

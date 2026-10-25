@@ -124,6 +124,20 @@ pub struct Block {
     pub chosen: bool,
 }
 
+impl Block {
+    /// Whether this is a block of study - a review or something to learn -
+    /// which is what Study mode is for (ADR-0128). Rest, tasks and breaks are
+    /// not.
+    pub fn studies(&self) -> bool {
+        matches!(self.kind, BlockKind::Review | BlockKind::Learn)
+    }
+
+    /// When it ends.
+    pub fn ends(&self) -> Timestamp {
+        Timestamp::from_millis(self.starts.as_millis() + i64::from(self.minutes) * MINUTE)
+    }
+}
+
 /// An instant the reader asked to hear from the app today.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Nudge {
@@ -180,6 +194,9 @@ pub struct Plan {
     pub minutes: u32,
     /// Whether it is quiet hours now, and nothing more is planned tonight.
     pub quiet: bool,
+    /// Whether the reader allowed Study mode (ADR-0128), so a study block may
+    /// offer it. Set by `Session` from the log; the plan itself never starts it.
+    pub focus: bool,
 }
 
 /// Everything the plan is built from that the log knows.
@@ -557,7 +574,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
 
     let said = day_said(&blocks, short, low, long_screen, exam_close, day_off, capacity, tone);
 
-    Plan { blocks, said, nudges, minutes: capacity, quiet: false }
+    Plan { blocks, said, nudges, minutes: capacity, quiet: false, focus: false }
 }
 
 /// The timeline as it is built.

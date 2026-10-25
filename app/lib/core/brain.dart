@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 21;
+const int expectedSchema = 22;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -2100,6 +2100,26 @@ class Brain {
   /// (ADR-0015). False until they said yes. A system permission is not this.
   bool get mayWatch =>
       _lib.lookupFunction<_AskC, _AskD>('brain_may_watch')(_handle);
+
+  /// Records the reader allowing, or withdrawing, Study mode (ADR-0128).
+  void allowFocus(bool granted, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_focus_allowed_op',
+          _lib.lookupFunction<_GrantC, _GrantD>('brain_focus_allowed_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            granted,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+    }
+  }
 
   /// Records the reader allowing, or withdrawing, that.
   void allowWatching(bool granted, DateTime at) {

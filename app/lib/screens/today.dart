@@ -47,6 +47,7 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/capture.dart';
 import '../sheets/concept.dart';
+import '../sheets/focus.dart';
 import '../sheets/look_back.dart';
 import '../sheets/week.dart';
 import '../sheets/note.dart' show showNote;
@@ -1193,7 +1194,7 @@ class _Day extends StatelessWidget {
             ),
           Ledger(
             children: <Widget>[
-              for (final DayBlock block in day.blocks)
+              for (final DayBlock block in day.blocks) ...<Widget>[
                 AppRow(
                   flat: true,
                   title: block.title,
@@ -1203,6 +1204,11 @@ class _Day extends StatelessWidget {
                   subtitleLines: 2,
                   onTap: _open(context, block),
                 ),
+                // Study mode under the study block on now or next (ADR-0128),
+                // once the reader allowed it. Their tap starts it.
+                if (identical(block, _focusable(day)))
+                  FocusStartRow(block: block),
+              ],
               AppRow(
                 flat: true,
                 title: 'Things to do',
@@ -1214,6 +1220,16 @@ class _Day extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// The study block on now or next that may offer Study mode, if any.
+  static DayBlock? _focusable(DayView day) {
+    final DateTime now = DateTime.now();
+    for (final DayBlock block in day.blocks) {
+      final DateTime? ends = block.ends;
+      if (block.focus && ends != null && ends.isAfter(now)) return block;
+    }
+    return null;
   }
 
   /// What a block opens: its task, its concept, or the review. A rest and a

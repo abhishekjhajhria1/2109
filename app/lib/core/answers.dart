@@ -3140,6 +3140,7 @@ class DayView {
     required this.minutes,
     required this.blocks,
     required this.nudges,
+    this.focus = false,
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3157,6 +3158,7 @@ class DayView {
     return DayView(
       said: _maybe(m, 'said'),
       quiet: m['quiet'] == true,
+      focus: m['focus'] == true,
       minutes: _int(m, 'minutes'),
       blocks: <DayBlock>[
         for (final Object? row in (m['blocks'] as List?) ?? const <Object?>[])
@@ -3174,6 +3176,10 @@ class DayView {
 
   /// Quiet hours now: nothing more is planned tonight.
   final bool quiet;
+
+  /// Whether the reader allowed Study mode (ADR-0128). A consent: a missing
+  /// key reads as no.
+  final bool focus;
 
   /// The minutes of study the day was sized for.
   final int minutes;
@@ -3199,6 +3205,8 @@ class DayBlock {
     required this.chosen,
     this.task,
     this.concept,
+    this.focus = false,
+    this.ends,
   });
 
   factory DayBlock.from(Map<String, dynamic> m) => DayBlock(
@@ -3210,7 +3218,16 @@ class DayBlock {
     chosen: m['chosen'] == true,
     task: m['task'] as String?,
     concept: m['concept'] as String?,
+    focus: m['focus'] == true,
+    ends: _instant(m['ends_ms']),
   );
+
+  /// Whether Study mode may be offered for it (ADR-0128): allowed, and a
+  /// block of study. The core's answer.
+  final bool focus;
+
+  /// When it ends, or null from an older core.
+  final DateTime? ends;
 
   /// `rest`, `task`, `review`, `learn` or `break`.
   final String kind;

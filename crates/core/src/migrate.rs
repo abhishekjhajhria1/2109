@@ -317,6 +317,14 @@ pub const STEPS: &[Step] = &[
         reason: "Catch::Folder: new pictures in the one folder the reader \
                  linked, listed only while the app is open (ADR-0126)",
     },
+    Step {
+        from: 21,
+        to: 22,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "FocusAllowed: Study mode, a quiet phone for a block the reader \
+                 planned, started only by their tap (ADR-0128)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

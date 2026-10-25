@@ -509,6 +509,9 @@ char *brain_catching(BrainHandle *handle);
 char *brain_catching_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                                 const char *source, bool granted);
 
+/* Builds FocusAllowed (ADR-0128): whether Study mode may be offered. */
+char *brain_focus_allowed_op(BrainHandle *handle, const char *op_id, double at_ms, bool granted);
+
 /* Which connectors are open (ADR-0089), as JSON: {studied, notes}. */
 char *brain_connectors(BrainHandle *handle);
 

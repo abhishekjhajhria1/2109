@@ -146,6 +146,7 @@
   {"id":"m17","status":"built","summary":"Built 25 Oct: Keep in Nogging in the selection menu (ADR-0121); several images in one share, ten at most, one review each, and Direct Share ranking on every share (ADR-0142). Not run on a device."},
   {"id":"m26","status":"built"},
   {"id":"m27","status":"built"},
+  {"id":"m24","status":"built","summary":"Built 25 Oct (ADR-0128): FocusAllowed (schema 22), an app-owned AutomaticZenRule started only by the reader's tap on Today's study block or the study nudge, ended at the block's end or by End. Not run on a device."},
   {"id":"m23","status":"partial","summary":"Built 25 Oct (ADR-0127): PDFs by share and picker (Android 15 text, or pages read as pictures, 20 at most), paragraphs and the 60,000 cut in the core, kept as a quoted note on Keep; Pocket, Raindrop, Instapaper and bookmarks-HTML import as bookmarks, nothing fetched. Not built: a PDF link shared as an address, downloaded on tap. Not run on a device."},
   {"id":"m22","status":"partial","summary":"Built 25 Oct (ADR-0126): From your photos (system picker, up to ten) and Your screenshots folder (Catch::Folder, schema 21, listed only while open, nothing read until Keep). Not built: the ML Kit document scanner, which waits on the owner accepting the Play services dependency. Not run on a device."}
  ],

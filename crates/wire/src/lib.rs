@@ -3492,6 +3492,11 @@ pub fn catching_allowed_op(
     build(op_id, at_ms, OpKind::CatchingAllowed { source, granted })
 }
 
+/// Builds `FocusAllowed` (ADR-0128): whether Study mode may be offered.
+pub fn focus_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    build(op_id, at_ms, OpKind::FocusAllowed { granted })
+}
+
 /// Builds the op that allows, or withdraws, an AI app the reader connected
 /// reading one part of what is here - ADR-0089.
 ///

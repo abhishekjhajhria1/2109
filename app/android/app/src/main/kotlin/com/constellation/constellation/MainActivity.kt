@@ -716,6 +716,36 @@ class MainActivity : FlutterActivity() {
             }
         })
 
+        // Study mode (ADR-0128): started only by the reader's tap, which is
+        // the only thing that calls `start`.
+        MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/focus")
+            .setMethodCallHandler(guarded("focus") { call, result ->
+                when (call.method) {
+                    "state" -> result.success(Focus.state(this))
+                    "access" -> {
+                        try {
+                            startActivity(Focus.accessScreen())
+                        } catch (_: Exception) {
+                            // No such screen on this build; the row says why.
+                        }
+                        result.success(null)
+                    }
+                    "start" -> {
+                        val until = (call.arguments as? Number)?.toLong() ?: 0L
+                        result.success(Focus.start(this, until))
+                    }
+                    "end" -> {
+                        Focus.end(this)
+                        result.success(null)
+                    }
+                    "remove" -> {
+                        Focus.remove(this)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            })
+
         // The one folder the reader linked (ADR-0126). Asked only by Dart, so
         // only while the app is open; whether to list at all is the core's.
         val folder = Folder(this)

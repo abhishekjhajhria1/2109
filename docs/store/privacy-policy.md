@@ -42,6 +42,10 @@ each of them off, and delete what they sent.
   you keep are saved, as a note; the file is not kept. A bookmarks file you
   bring in becomes links to read later; no page is fetched until you open
   it.
+- **Study mode.** If you allow it, Nogging can turn on its own Do Not
+  Disturb mode for a study block you planned, only when you tap Start, until
+  the block ends or you end it. It uses Android's Do Not Disturb access, which
+  you grant and can take back in Android's settings; nothing leaves the phone.
 - **Words you select.** *Keep in Nogging* in another app's selection menu
   hands over only the words you selected, when you choose it; nothing is
   changed in that app.

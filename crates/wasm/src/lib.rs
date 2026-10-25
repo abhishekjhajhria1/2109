@@ -1366,6 +1366,12 @@ pub fn watching_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<Str
     brain_wire::watching_allowed_op(op_id, at_ms, granted)
 }
 
+/// Builds the op of the same name. See `brain_wire::focus_allowed_op`.
+#[wasm_bindgen(js_name = focusAllowedOp)]
+pub fn focus_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    brain_wire::focus_allowed_op(op_id, at_ms, granted)
+}
+
 /// Builds the op of the same name. See `brain_wire::observing_allowed_op`.
 #[wasm_bindgen(js_name = observingAllowedOp)]
 pub fn observing_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {

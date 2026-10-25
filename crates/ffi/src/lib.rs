@@ -2643,6 +2643,27 @@ pub unsafe extern "C" fn brain_catching_allowed_op(
     })
 }
 
+/// Builds `FocusAllowed` (ADR-0128). See `brain_wire::focus_allowed_op`.
+///
+/// # Safety
+/// `handle` must be live; `op_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_focus_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    granted: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    answering(handle, "focus_allowed_op", move |_| {
+        brain_wire::focus_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            granted,
+        )
+    })
+}
+
 /// Which connectors are open. See `brain_wire::connectors`.
 ///
 /// # Safety
@@ -4952,6 +4973,11 @@ mod tests {
                 "a watching grant, the consent screen time needs on the phone",
                 brain_wasm::watching_allowed_op("op-watch", now, true).expect("w"),
                 take(brain_watching_allowed_op(ffi, c("op-watch").as_ptr(), now, true)),
+            );
+            same(
+                "Study mode allowed, so a study block may offer it",
+                brain_wasm::focus_allowed_op("op-focus", now, true).expect("f"),
+                take(brain_focus_allowed_op(ffi, c("op-focus").as_ptr(), now, true)),
             );
             same(
                 "a task done",

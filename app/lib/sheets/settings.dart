@@ -53,6 +53,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import 'connect.dart';
 import 'exam_day.dart';
+import 'focus.dart';
 import 'folder.dart';
 import 'party.dart' show showParty;
 import 'partner.dart' show showPartner;
@@ -168,6 +169,7 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Exam day', SettingsGroup.path, 'date exam when'),
       ('Days you mean to work', SettingsGroup.rhythm, 'routine week days'),
       ('How long you can give it', SettingsGroup.rhythm, 'minutes length'),
+      ('Study mode', SettingsGroup.rhythm, 'focus quiet do not disturb dnd'),
       ('Sleep', SettingsGroup.signals, 'health connect nights rest'),
       ('Screen time', SettingsGroup.signals, 'usage phone digital wellbeing'),
       ('What you copy', SettingsGroup.signals, 'clipboard catching'),
@@ -321,6 +323,9 @@ class SettingsGroupBody extends StatelessWidget {
           // control it measures, because a mirror somewhere else on the
           // screen is a scoreboard.
           _Kept(kept: view.kept, routine: view.routine),
+          // A quiet phone for a planned block (ADR-0128).
+          const SizedBox(height: 16),
+          StudyModeRow(allowed: view.day.focus),
         ],
         // **Every signal the app may read, beside its switch** (rule 4): the
         // night, the screen, and what the reader copies.
