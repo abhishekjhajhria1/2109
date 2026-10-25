@@ -1260,6 +1260,40 @@ pub fn map_nodes(session: &Session, now_ms: f64) -> Result<String, String> {
     encode(&nodes)
 }
 
+/// Concepts whose name a reader is typing into the Atlas's search, best first
+/// (ADR-0140): `[{id, title, state}]`, `state` as [`map_nodes`] names a
+/// temperature. `limit` zero is ten.
+pub fn find_concepts(
+    session: &Session,
+    now_ms: f64,
+    query: &str,
+    limit: u32,
+) -> Result<String, String> {
+    let now = at(now_ms);
+    let knowledge = session.knowledge();
+    let lexicon = session.lexicon();
+    let limit = if limit == 0 { 10 } else { limit as usize };
+    encode(
+        &lexicon
+            .find(query, limit)
+            .into_iter()
+            .map(|concept| FoundConceptDto {
+                id: id_of(concept),
+                title: lexicon.title(concept),
+                state: temperature_name(knowledge.temperature(concept, now)),
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// One concept a search found.
+#[derive(Serialize)]
+struct FoundConceptDto {
+    id: String,
+    title: String,
+    state: &'static str,
+}
+
 /// Every curated edge, for drawing the map.
 ///
 /// The other half of [`map_nodes`], and it exists for the same reason that one

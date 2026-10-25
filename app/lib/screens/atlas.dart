@@ -89,10 +89,14 @@ enum Lens {
 
 /// The third destination.
 class Atlas extends StatefulWidget {
-  const Atlas({super.key, required this.view});
+  const Atlas({super.key, required this.view, this.onList});
 
   /// Everything the core currently says.
   final CoreView view;
+
+  /// Back to the list the Atlas opens on (ADR-0140). Null where the map stands
+  /// alone, and then no link is drawn.
+  final VoidCallback? onList;
 
   @override
   State<Atlas> createState() => _AtlasState();
@@ -894,7 +898,8 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
                 'Atlas',
                 style: Typo.hero(context).copyWith(color: p.ink),
               ),
-              lenses: _LensSwitch(
+              lenses: _Lenses(
+                onList: widget.onList,
                 current: _lens,
                 onTap: () => setState(() {
                   _lens = _lens.other;
@@ -1255,11 +1260,13 @@ bool headerStacks(BuildContext context, double width) {
 
   final double title = wide('Atlas', Typo.hero(context));
   final double lenses =
-      wide(
-        Lens.values.map((Lens l) => l.label).join('  ·  '),
-        Typo.section,
-      ) +
-      8; // the switch's own horizontal padding
+      wide(Lens.values.map((Lens l) => l.label).join('  ·  '), Typo.section) +
+      8 + // the switch's own horizontal padding
+      // *List* beside it (ADR-0140), measured whether or not it is drawn: a
+      // title that stacks on the list's map and not on a bare one would jump.
+      wide('List', weighted(Typo.section, 600)) +
+      8 +
+      14;
   const double gap = 16;
   return title + gap + lenses > width - 2 * M.margin;
 }
@@ -1295,6 +1302,50 @@ class _TitleStrip extends StatelessWidget {
     return Row(
       children: <Widget>[
         Expanded(child: title),
+        lenses,
+      ],
+    );
+  }
+}
+
+/// *List*, when there is a list to go back to, then the lens switch.
+class _Lenses extends StatelessWidget {
+  const _Lenses({required this.current, required this.onTap, this.onList});
+
+  final Lens current;
+  final VoidCallback onTap;
+  final VoidCallback? onList;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final VoidCallback? list = onList;
+    final Widget lenses = _LensSwitch(current: current, onTap: onTap);
+    if (list == null) return lenses;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Semantics(
+          button: true,
+          label: 'Show the list',
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: list,
+            child: Container(
+              constraints: BoxConstraints(
+                minHeight: M.touch * drawScale(context),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
+              child: Text(
+                'List',
+                style: weighted(Typo.section, 600).copyWith(color: p.accent),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
         lenses,
       ],
     );
@@ -1695,10 +1746,7 @@ class _List extends StatelessWidget {
       children: <Widget>[
         Padding(
           padding: EdgeInsets.fromLTRB(RowRule.padH, 12 * k, RowRule.padH, 2),
-          child: Text(
-            heading,
-            style: Typo.section.copyWith(color: p.inkSoft),
-          ),
+          child: Text(heading, style: Typo.section.copyWith(color: p.inkSoft)),
         ),
         for (int i = 0; i < shown; i++)
           _Neighbour(

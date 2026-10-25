@@ -43,7 +43,7 @@ import 'design/skin.dart';
 import 'design/tokens.dart';
 import 'design/type.dart';
 import 'screens/arrival.dart';
-import 'screens/atlas.dart';
+import 'screens/atlas_list.dart';
 import 'screens/path.dart';
 import 'screens/review.dart';
 import 'screens/today.dart';
@@ -754,7 +754,7 @@ Widget _screen(
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
   ),
   Dest.path => PathScreen(view: view),
-  Dest.atlas => Atlas(view: view),
+  Dest.atlas => AtlasHome(view: view),
   Dest.you => You(
     view: view,
     // The portrait is the reader's own sky, and the place to explore it is one

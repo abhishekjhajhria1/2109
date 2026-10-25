@@ -3184,6 +3184,29 @@ pub unsafe extern "C" fn brain_day(
     })
 }
 
+/// Concepts whose name is being typed, best first (ADR-0140). See
+/// `brain_wire::find_concepts`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_find_concepts(
+    handle: *mut Brain,
+    now_ms: f64,
+    query: *const c_char,
+    limit: u32,
+) -> *mut c_char {
+    let query = borrow(query).map(str::to_owned);
+    answering(handle, "find_concepts", move |brain| {
+        brain_wire::find_concepts(
+            &brain.session,
+            now_ms,
+            &query.ok_or("query was null or not valid UTF-8")?,
+            limit,
+        )
+    })
+}
+
 /// Everything about Ward, the butler, for this moment (ADR-0138). See
 /// `brain_wire::butler::ward`. `nights_json` and `screen_minutes` as for
 /// `brain_day`.
@@ -4812,6 +4835,11 @@ mod tests {
                 "the day, so the phone and the browser would plan one reader two days",
                 planned,
                 take(brain_day(ffi, now, 330, c(nights).as_ptr(), -1)),
+            );
+            same(
+                "a concept search, so the Atlas finds one topic on both",
+                wasm.find_concepts(now, "rat", 5).expect("f"),
+                take(brain_find_concepts(ffi, now, c("rat").as_ptr(), 5)),
             );
             // Ward (ADR-0138): its three ops built alike on both sides, then
             // the whole answer once they are in the log.

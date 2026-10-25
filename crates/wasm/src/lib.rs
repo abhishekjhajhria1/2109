@@ -354,6 +354,18 @@ impl Brain {
         )
     }
 
+    /// Concepts whose name is being typed (ADR-0140). See
+    /// `brain_wire::find_concepts`.
+    #[wasm_bindgen(js_name = findConcepts)]
+    pub fn find_concepts(
+        &self,
+        now_ms: f64,
+        query: &str,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::find_concepts(&self.session, now_ms, query, limit)
+    }
+
     /// Everything about Ward, the butler (ADR-0138). See
     /// `brain_wire::butler::ward`.
     #[wasm_bindgen(js_name = ward)]

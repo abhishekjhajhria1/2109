@@ -984,6 +984,11 @@ char *brain_tasks(BrainHandle *handle);
 char *brain_day(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                 const char *nights_json, int32_t screen_minutes);
 
+/* Concepts whose name is being typed, best first: [{id, title, state}].
+ * `limit` zero is ten (ADR-0140). */
+char *brain_find_concepts(BrainHandle *handle, double now_ms, const char *query,
+                          uint32_t limit);
+
 /* Ward, the butler (ADR-0138): {name, setting: {speaks, morning, evening} |
  * null, part, hello, date, you, morning: {said, lines: [{said, why}], body},
  * look_back: {said, done, reviewed, reviewed_more, moves: [{task, title}],

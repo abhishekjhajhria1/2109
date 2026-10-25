@@ -602,6 +602,12 @@ typedef _DayC =
 typedef _DayD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>, int);
 
+/// `brain_find_concepts`: a clock, what is typed, how many (ADR-0140).
+typedef _FindConceptsC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Pointer<Utf8>, Uint32);
+typedef _FindConceptsD =
+    Pointer<Utf8> Function(Pointer<Void>, double, Pointer<Utf8>, int);
+
 /// `brain_butler_set_op`: an op id, an instant, the name, whether it speaks
 /// first, and the morning and evening minutes (`-1` off) (ADR-0138).
 typedef _ButlerSetC =
@@ -1710,6 +1716,27 @@ class Brain {
       );
     } finally {
       calloc.free(nights);
+    }
+  }
+
+  /// Concepts whose name is being typed into the Atlas, best first, each
+  /// with its temperature: `[{id, title, state}]` (ADR-0140).
+  String findConcepts(String query, {int limit = 10, DateTime? now}) {
+    final Pointer<Utf8> typed = query.toNativeUtf8();
+    try {
+      return _take(
+        'brain_find_concepts',
+        _lib.lookupFunction<_FindConceptsC, _FindConceptsD>(
+          'brain_find_concepts',
+        )(
+          _handle,
+          (now ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+          typed,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(typed);
     }
   }
 

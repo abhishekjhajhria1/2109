@@ -592,6 +592,28 @@ class MapNode {
   final double recall;
 }
 
+/// A concept the Atlas's search found (ADR-0140).
+class FoundConcept {
+  const FoundConcept({
+    required this.id,
+    required this.title,
+    required this.heat,
+  });
+
+  static List<FoundConcept> parseAll(String json) => <FoundConcept>[
+    for (final Map<String, dynamic> m in _rows(json))
+      FoundConcept(
+        id: _str(m, 'id'),
+        title: _str(m, 'title'),
+        heat: Heat.parse(m['state'] as String?),
+      ),
+  ];
+
+  final String id;
+  final String title;
+  final Heat heat;
+}
+
 /// Why one card keeps being failed. From `brain_diagnose`.
 ///
 /// **The most valuable thing this product can say**, and the reason it models a

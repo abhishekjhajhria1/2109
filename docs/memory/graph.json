@@ -6,7 +6,7 @@
   "A second brain + learning roadmap (GMAT/GRE/CAT first), Flutter app over a Rust core (crates/), a browser extension on the same core as WASM.",
   "Since 20 Oct 2026 the owner is turning it into a WHOLE-LIFE ASSISTANT, a butler like Alfred/Jarvis, that makes people smarter from day one (see decision nodes below).",
   "",
-  "State: branch ccr-b028d0b3-tuqbes, draft PR #2. Rust 1163 tests, Flutter 411. Schema 18 (Ward, ADR-0138); Settings is a room and You a greeting (ADR-0139). Nothing since ADR-0110 run on a device by us; the owner installed the release APK on 20 Oct.",
+  "State: branch ccr-b028d0b3-tuqbes, draft PR #2. Rust 1166 tests, Flutter 414. Schema 18 (Ward, ADR-0138); Settings is a room and You a greeting (ADR-0139); the Atlas opens on a list (ADR-0140). Nothing since ADR-0110 run on a device by us; the owner installed the release APK on 20 Oct.",
   "Rules that bite: AGENTS.md rules 1-5 (append-only log, core owns logic, consent is an op, schema change needs an ADR). Read docs/known-traps.md before 'fixing' anything odd.",
   "Building the phone core on Linux: .cargo/config.toml names Windows linkers - set CARGO_TARGET_*_LINUX_ANDROID_LINKER (known-traps), never pipe the build through | tail before stamping.",
   "Flutter here: export PATH=/root/sdk/flutter/bin:$PATH ANDROID_HOME=/root/sdk/android-sdk. Don't run dart format on the whole tree (known-traps).",
@@ -64,7 +64,7 @@
   {"id":"dec-habits","type":"decision","title":"Life habits the butler helps with: sleep and rest, movement, phone and focus, mind and mood","status":"decided"},
   {"id":"dec-you-header-redo","type":"decision","title":"Completely redo the top of You (sky band, gear)","status":"built","summary":"Built 25 Oct (ADR-0139): greeting, date, the core line you_brief; the disc opens Settings. No name until sign-in.","said":[{"date":"2026-10-20","words":"we also have to improve the top part of you section ...the way it shows sky and setting gear ... (complete redo this)"}]},
   {"id":"dec-settings-screen","type":"decision","title":"Settings becomes its own screen, not a pop-up sheet","status":"built","said":[{"date":"2026-10-20","words":"how the settings menu popup make it different screen"}],"summary":"Built 25 Oct (ADR-0139): a room with a back arrow, system back and edge swipe."},
-  {"id":"dec-atlas-redo","type":"decision","title":"Redo the Atlas so it scrolls easily and its colours and graph are readable","status":"decided","summary":"All three designs, as views of one Atlas: list-first with search and an overview (first), a zoomable map with subject/district/concept levels (layout moves into the Rust core), and shelves of district cards. Plus the map fixes: readable temperatures with shapes, +/- and whole-map buttons, Semantics.","said":[{"date":"2026-10-20","words":"the atlas section is hard to scroll and dive through the colour and graph we use to show things is hard to read and access and not that appealing too"}]},
+  {"id":"dec-atlas-redo","type":"decision","title":"Redo the Atlas so it scrolls easily and its colours and graph are readable","status":"partial","summary":"List first BUILT 25 Oct (ADR-0140): search from the core, your paths / everything, districts in words, concepts foundations first; the map one tap away. Not built: the zoomable level map, shelves, the map fixes (shapes per temperature, +/- buttons, Semantics), the Stars lens removal.","said":[{"date":"2026-10-20","words":"the atlas section is hard to scroll and dive through the colour and graph we use to show things is hard to read and access and not that appealing too"}]},
   {"id":"dec-per-app-usage","type":"decision","title":"Read screen time per app (Digital Wellbeing's data)","status":"decided","summary":"Supersedes ADR-0103 §4 ('never which apps') - needs a new ADR and a Play usage-access declaration.","said":[{"date":"2026-10-21","words":"Everything per app"}]},
   {"id":"dec-desk-in-you","type":"decision","title":"Desk in You, current You becomes Settings behind a gear","status":"built","said":[{"date":"2026-10-19","words":"move desk into you and the current you section will become a tab / button \"setting\" or \"manage app\" (on top right corner in you section with a gear logo there)"}]},
   {"id":"dec-name-later","type":"decision","title":"The app's final name is decided later","status":"decided","summary":"Working name Nogging. Free names with a Japanese or German touch were suggested on 19-20 Oct."},
@@ -134,7 +134,8 @@
   {"id":"feat-calm-look","type":"feature","title":"The calm look, step 1: warm palettes, readable greys, one blue for actions, plain-word labels, 13pt floor","status":"built","summary":"ADR-0118, 21 Oct. Contrast floors enforced in theme_test. Not yet: temperature shapes, plain core sentences, cards, the extension palette, re-shot goldens.","refs":["docs/adr/0118-the-calm-look.md","app/lib/design/tokens.dart"]},
   {"id":"dec-mvp-first","type":"decision","title":"Build the MVP first: finish the half-baked Desk/Settings work, the You greeting, Settings screen, the butler's brief, look-back and mood, then the Atlas list; content later","status":"decided","said":[{"date":"2026-10-25","words":"Complete the pending half baked and planned  but priorities features first and the content can be redone later"},{"date":"2026-10-25","words":"MVP first (Recommended)"}],"tags":["plan","mvp"]},
   {"id":"feat-ward","type":"feature","title":"Ward, the butler: morning brief, evening look-back, one-tap mood, nudges whose limit learns","status":"built","summary":"ADR-0138; schema 18 (ButlerSet, MoodNoted, NudgeHeard). Core butler.rs + projection/butler.rs; wire butler.rs; brain_ward; Dart WardView, sheets/look_back.dart, sheets/ward.dart; Android Nudges.kt records fired/opened. Not run on a device.","refs":["docs/adr/0138-ward-the-butler.md"],"tags":["butler","mvp"]},
-  {"id":"feat-settings-room","type":"feature","title":"Settings as a room with a search and ten groups; You opens on a greeting","status":"built","summary":"ADR-0139; app/lib/shell/room.dart, sheets/settings.dart (SettingsIndex, SettingsGroupBody), screens/you.dart. Not run on a device.","refs":["docs/adr/0139-settings-is-a-room-and-you-is-greeted.md"],"tags":["you","settings","mvp"]}
+  {"id":"feat-settings-room","type":"feature","title":"Settings as a room with a search and ten groups; You opens on a greeting","status":"built","summary":"ADR-0139; app/lib/shell/room.dart, sheets/settings.dart (SettingsIndex, SettingsGroupBody), screens/you.dart. Not run on a device.","refs":["docs/adr/0139-settings-is-a-room-and-you-is-greeted.md"],"tags":["you","settings","mvp"]},
+  {"id":"feat-atlas-list","type":"feature","title":"The Atlas opens on a list, with a concept search the core answers","status":"built","summary":"ADR-0140; app/lib/screens/atlas_list.dart (AtlasHome, AtlasList); Lexicon::find, brain_find_concepts. Not run on a device.","refs":["docs/adr/0140-the-atlas-opens-on-a-list.md"],"tags":["atlas","mvp"]}
  ],
  "edges": [
   ["feat-notes-keep","records","adr-0110"],
@@ -236,6 +237,8 @@
   ["feat-settings-room","records","adr-0139"],
   ["feat-ward","implements","dec-proactive"],
   ["feat-settings-room","implements","dec-settings-screen"],
-  ["feat-settings-room","implements","dec-you-header-redo"]
+  ["feat-settings-room","implements","dec-you-header-redo"],
+  ["feat-atlas-list","records","adr-0140"],
+  ["feat-atlas-list","implements","dec-atlas-redo"]
  ]
 }
