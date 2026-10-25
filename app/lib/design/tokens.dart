@@ -9,10 +9,10 @@
 ///
 /// If you are adding a colour and it means neither, use ink.
 ///
-/// **The browser does not have this palette yet.** `extension/src/popup.css`
-/// still carries ADR-0054's graphite; the phone moved first (the owner's
-/// "Android first", 20 Oct 2026) and the popup follows in its own step.
-/// Dusk is the phone's alone: the popup follows the OS.
+/// **The browser carries this palette too** (since 25 Oct 2026):
+/// `extension/src/popup.css` and `content.js` repeat it, held to it by
+/// `extension/test/palette.cjs`. Dusk is the phone's alone: the popup follows
+/// the OS.
 library;
 
 import 'dart:ui' show Color;

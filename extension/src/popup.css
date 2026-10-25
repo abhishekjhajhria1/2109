@@ -85,27 +85,26 @@
 }
 
 :root {
-  /* Graphite on paper (ADR-0054). Neutrals with almost no hue, so the five
-     temperatures are unmistakably the only colour on the page. The same
-     values as the phone's `Palette.light` — the browser and the phone draw one
+  /* Warm paper (ADR-0118, which replaced ADR-0054's graphite). The same
+     values as the phone's `Palette.light` - the browser and the phone draw one
      learner in one set of colours. */
-  --ground: #f0f1f2;
+  --ground: #faf8f4;
   --surface: #ffffff;
-  --surface-sunk: #e6e7e9;
-  --surface-hover: #f5f6f7;
-  --rule: #d9dadd;
-  --rule-soft: #e8e9eb;
-  --ink: #111214;
-  --ink-soft: #54565c;
-  --ink-faint: #85878e;
+  --surface-sunk: #efebe4;
+  --surface-hover: #f5f2ec;
+  --rule: #c9c3b8;
+  --rule-soft: #e3ded5;
+  --ink: #1f2328;
+  --ink-soft: #4a5059;
+  --ink-faint: #646973;
 
   /* The stellar sequence, as ink on paper — a step deeper than before, so each
      reads as ink against a ground that no longer tints it. */
-  --t-unlit: #b9bbc1;
-  --t-seen: #a8502f;
-  --t-encoded: #946a17;
-  --t-mastered: #0f7a66;
-  --t-cooling: #874566;
+  --t-unlit: #8a8d94;
+  --t-seen: #c8641f;
+  --t-encoded: #896600;
+  --t-mastered: #05542e;
+  --t-cooling: #a24174;
 
   /* Links on the map, which must recede behind the stars. */
   --d-link: rgba(17, 18, 20, 0.13);
@@ -129,28 +128,27 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Graphite on black (ADR-0054), the phone's `Palette.dark`. The panel
-       still separates from the ground by value — #141518 on #050506 is the
-       same gap the old deep-space pair was widened to, after a surface at nine
-       points of luminance read as a faint box drawn on a flat page. */
-    --ground: #050506;
-    --surface: #141518;
-    --surface-sunk: #0b0b0d;
-    --surface-hover: #1b1c20;
-    --rule: #26282c;
-    --rule-soft: #1a1b1e;
-    --ink: #ecedef;
-    --ink-soft: #9b9da4;
-    --ink-faint: #6c6e76;
+    /* Warm charcoal (ADR-0118), the phone's `Palette.dark`: never pure
+       black, which smears light text for readers with astigmatism. The panel
+       separates from the ground by value, #25231f on #1a1917. */
+    --ground: #1a1917;
+    --surface: #25231f;
+    --surface-sunk: #131210;
+    --surface-hover: #2c2a26;
+    --rule: #4a4640;
+    --rule-soft: #302e2a;
+    --ink: #eeebe5;
+    --ink-soft: #c0bbb2;
+    --ink-faint: #a29d94;
 
     /* The same sequence, as emitted light — a step brighter than on paper, so
        on a black ground each reads as light rather than as paint. */
-    --t-unlit: #3a3c42;
+    --t-unlit: #77726a;
     --t-unlit-ring: #55585f;
-    --t-seen: #d27a57;
-    --t-encoded: #e6b566;
-    --t-mastered: #7ee8d2;
-    --t-cooling: #b27394;
+    --t-seen: #c57444;
+    --t-encoded: #ddb458;
+    --t-mastered: #9defba;
+    --t-cooling: #d187aa;
 
     --d-link: rgba(236, 237, 239, 0.11);
 
