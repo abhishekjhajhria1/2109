@@ -17,13 +17,33 @@ import 'package:flutter/services.dart';
 /// Talks to `MainActivity`.
 const MethodChannel _channel = MethodChannel('constellation/shot');
 
-/// What the app was opened with, if a share opened it.
+/// Images from one share (ADR-0142): one, or the first ten of many, and how
+/// many past ten were left out.
+typedef SharedShots = ({List<String> uris, int left});
+
+/// What `MainActivity` sends for a share of images. Checked, never cast; a
+/// bare uri is one image, the shape an older host sent.
+SharedShots? shotsOf(Object? raw) {
+  if (raw is String && raw.isNotEmpty) return (uris: <String>[raw], left: 0);
+  if (raw is! Map) return null;
+  final Object? uris = raw['uris'];
+  final Object? left = raw['left'];
+  if (uris is! List) return null;
+  final List<String> all = <String>[
+    for (final Object? uri in uris)
+      if (uri is String && uri.isNotEmpty) uri,
+  ];
+  if (all.isEmpty) return null;
+  return (uris: all, left: left is num ? left.toInt() : 0);
+}
+
+/// What the app was opened with, if a share of images opened it.
 ///
 /// Null is the ordinary case: somebody tapped the icon. **Asking clears it**,
 /// so a rebuild does not reopen the same screenshot twice.
-Future<String?> pendingShot() async {
+Future<SharedShots?> pendingShots() async {
   try {
-    return await _channel.invokeMethod<String>('pending');
+    return shotsOf(await _channel.invokeMethod<Object?>('pending'));
   } on MissingPluginException {
     // No host channel — the camera, a test, or a platform that is not Android
     // yet. An app that cannot be shared to still runs.
@@ -54,7 +74,7 @@ Future<String?> readShot(String uri) async {
 typedef SharedText = ({String text, String subject});
 
 /// The words or link the app was opened with, if a text share opened it.
-/// **Asking clears it**, as [pendingShot] does.
+/// **Asking clears it**, as [pendingShots] does.
 Future<SharedText?> pendingText() async {
   try {
     return _textOf(await _channel.invokeMethod<Object?>('pendingText'));
@@ -88,17 +108,20 @@ SharedText? _textOf(Object? raw) {
   return (text: text, subject: subject is String ? subject : '');
 }
 
-/// Called when a share arrives while the app is already open: a screenshot to
+/// Called when a share arrives while the app is already open: images to
 /// [handler], words or a link to [onText], a screen a long press read to
 /// [onScan].
 void onSharedShot(
-  void Function(String uri) handler, {
+  void Function(SharedShots shots) handler, {
   void Function(SharedText shared)? onText,
   void Function(String scan)? onScan,
 }) {
   _channel.setMethodCallHandler((MethodCall call) async {
-    if (call.method == 'shared' && call.arguments is String) {
-      handler(call.arguments as String);
+    final SharedShots? shots = call.method == 'shared'
+        ? shotsOf(call.arguments)
+        : null;
+    if (shots != null) {
+      handler(shots);
     } else if (call.method == 'sharedText') {
       final SharedText? shared = _textOf(call.arguments);
       if (shared != null) onText?.call(shared);

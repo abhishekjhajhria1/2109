@@ -43,6 +43,42 @@ void showShot(BuildContext context, String uri) {
   showSheet(context, (BuildContext _) => ShotSheet(uri: uri));
 }
 
+/// Opens the first of several shared images (ADR-0142). Each has its own
+/// review, read only when it shows, and *Keep* or *Not this one* moves on to
+/// the next. [left] is how many past ten the share held, said once.
+void showShots(BuildContext context, List<String> uris, {int left = 0}) {
+  if (uris.isEmpty) return;
+  if (uris.length == 1 && left == 0) return showShot(context, uris.single);
+  final ShotQueue queue = ShotQueue(uris: uris, left: left);
+  showSheet(
+    context,
+    (BuildContext _) => ShotSheet(uri: uris.first, queue: queue),
+  );
+}
+
+/// Where one share of several images has got to.
+class ShotQueue {
+  ShotQueue({required this.uris, required this.left});
+
+  /// Every image of the share, in the order sent.
+  final List<String> uris;
+
+  /// How many past ten were left out.
+  final int left;
+
+  /// Which image is showing, from zero.
+  int at = 0;
+
+  /// How many were kept as notes so far.
+  int kept = 0;
+
+  /// `Image 2 of 4`.
+  String get position => 'Image ${at + 1} of ${uris.length}';
+
+  /// Whether another image follows this one.
+  bool get more => at + 1 < uris.length;
+}
+
 /// Opens the sheet for a screen a long press read (ADR-0114). The lines are
 /// already lines, so nothing is recognised: the core reads them as it reads
 /// OCR's.
@@ -52,8 +88,11 @@ void showScreen(BuildContext context, String scan) {
 
 /// The sheet.
 class ShotSheet extends StatefulWidget {
-  const ShotSheet({super.key, this.uri, this.scan})
+  const ShotSheet({super.key, this.uri, this.scan, this.queue})
     : assert(uri != null || scan != null, 'an image or its lines');
+
+  /// The rest of a share of several images (ADR-0142), or null for one.
+  final ShotQueue? queue;
 
   /// The `content://` uri Android handed over, for a shared or kept image.
   final String? uri;
@@ -116,6 +155,57 @@ class _ShotSheetState extends State<ShotSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final ShotQueue? queue = widget.queue;
+    if (queue == null) return _body(context);
+    final Palette p = Skin.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(queue.position, style: Typo.caption.copyWith(color: p.inkSoft)),
+        if (queue.at == 0 && queue.left > 0)
+          Text(
+            queue.left == 1
+                ? 'One more was in the share. Ten at a time - share it again.'
+                : '${queue.left} more were in the share. Ten at a time - share '
+                      'them again.',
+            style: Typo.caption.copyWith(color: p.inkFaint),
+          ),
+        const SizedBox(height: 10),
+        _body(context),
+        // A page with nothing to keep still has to let the reader on.
+        if (!_working && (_read == null || _read!.isBlank) && queue.more)
+          Ledger(
+            children: <Widget>[
+              AppRow(
+                flat: true,
+                chevron: false,
+                title: 'Next image',
+                onTap: () => _next(context),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// The next image of the share, or the end of it (ADR-0142): kept ones are
+  /// in the notes, said once, and nothing opens on top of the reader.
+  void _next(BuildContext context) {
+    final ShotQueue? queue = widget.queue;
+    final ShellScope shell = ShellScope.of(context);
+    shell.dismissTop();
+    if (queue == null) return;
+    if (queue.more) {
+      queue.at += 1;
+      final String uri = queue.uris[queue.at];
+      showSheet(context, (BuildContext _) => ShotSheet(uri: uri, queue: queue));
+    } else if (queue.kept > 0) {
+      shell.say?.call(queue.kept == 1 ? 'Kept as a note.' : 'Kept as notes.');
+    }
+  }
+
+  Widget _body(BuildContext context) {
     final Palette p = Skin.of(context);
 
     if (_working) {
@@ -249,7 +339,9 @@ class _ShotSheetState extends State<ShotSheet> {
               chevron: false,
               title: 'Not this one',
               subtitle: 'Forgotten. Nothing is written down',
-              onTap: () => ShellScope.of(context).dismissTop(),
+              onTap: () => widget.queue == null
+                  ? ShellScope.of(context).dismissTop()
+                  : _next(context),
             ),
           ],
         ),
@@ -285,6 +377,13 @@ class _ShotSheetState extends State<ShotSheet> {
       made = note;
     });
 
+    final ShotQueue? queue = widget.queue;
+    if (queue != null) {
+      // Several in one share: the next review, not a note on top of it.
+      if (made != null) queue.kept += 1;
+      _next(context);
+      return;
+    }
     ShellScope.of(context).dismissTop();
     final String? id = made;
     if (id != null) showNote(context, id);

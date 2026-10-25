@@ -51,7 +51,7 @@ void main() {
       String? scanned;
       String? image;
       onSharedShot(
-        (String uri) => image = uri,
+        (SharedShots shots) => image = shots.uris.first,
         onScan: (String scan) => scanned = scan,
       );
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

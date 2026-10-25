@@ -29,7 +29,8 @@ each of them off, and delete what they sent.
   asks you, or - if you made Nogging your phone's assistant - the screen you
   are on when you hold the power button, is read on your phone. An image is
   deleted once it has been read; password fields are never read. Nothing is
-  saved until you tap *Keep*.
+  saved until you tap *Keep*. When you share several images at once, each is
+  read only when its own review opens, ten at most per share.
 - **Words you select.** *Keep in Nogging* in another app's selection menu
   hands over only the words you selected, when you choose it; nothing is
   changed in that app.

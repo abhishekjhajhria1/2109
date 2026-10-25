@@ -180,6 +180,13 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="image/*"/>
             </intent-filter>
+            <!-- Several images in one share (ADR-0142): each reviewed on its
+                 own, the first ten of them, read only when its review shows. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
             <!-- A link or words shared from a browser, a video app or a chat
                  (ADR-0102). The same explicit action as a screenshot: the
                  reader chose Nogging in the system's sheet. -->

@@ -367,8 +367,8 @@ class _SharedState extends State<_Shared> {
   }
 
   Future<void> _pending() async {
-    final String? uri = await edge.pendingShot();
-    if (uri != null && mounted) _open(uri);
+    final edge.SharedShots? shots = await edge.pendingShots();
+    if (shots != null && mounted) _open(shots);
     final edge.SharedText? text = await edge.pendingText();
     if (text != null && mounted) _openText(text);
     final String? scan = await edge.pendingScan();
@@ -393,12 +393,12 @@ class _SharedState extends State<_Shared> {
     });
   }
 
-  void _open(String uri) {
+  void _open(edge.SharedShots shots) {
     if (!mounted) return;
     // After the frame: a share can land while the tree is still building, and
     // pushing a sheet during a build is a setState-during-build error.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showShot(context, uri);
+      if (mounted) showShots(context, shots.uris, left: shots.left);
     });
   }
 

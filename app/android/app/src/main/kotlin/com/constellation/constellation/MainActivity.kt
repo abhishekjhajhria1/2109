@@ -98,6 +98,13 @@ class MainActivity : FlutterActivity() {
         const val KEEP_CATEGORY = "com.constellation.constellation.category.KEEP"
 
         /**
+         * The most images one share brings (ADR-0142). Each is reviewed on its
+         * own, so a share of forty would be forty sheets; the rest are said
+         * to be left out, never dropped silently.
+         */
+        const val MOST_SHARED = 10
+
+        /**
          * The wire word for an intent: a party code opened from its link
          * (ADR-0096) - `elevenx://join/7K2M9QXD`, which is what the party
          * host's page sends a phone's camera to - or an action's word.
@@ -151,8 +158,11 @@ class MainActivity : FlutterActivity() {
     /** The answer owed to Dart for a backup the reader is choosing, if any. */
     private var restoring: MethodChannel.Result? = null
 
-    /** The image the app was opened with, if it was opened by a share. */
-    private var shared: Uri? = null
+    /**
+     * The images the app was opened with, if a share opened it: one, or up
+     * to [MOST_SHARED] of a share of many (ADR-0142).
+     */
+    private var shared: Images? = null
 
     /** The screen's lines, if a long press opened the app (ADR-0114). */
     private var scanned: String? = null
@@ -171,7 +181,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        shared = imageFrom(intent)
+        shared = imagesFrom(intent)
         scanned = scanFrom(intent)
         sharedText = textFrom(intent)
         opened = openingOf(intent)
@@ -262,9 +272,50 @@ class MainActivity : FlutterActivity() {
             channel?.invokeMethod("sharedScan", lines)
             return
         }
-        val uri = imageFrom(intent) ?: return
-        shared = uri
-        channel?.invokeMethod("shared", uri.toString())
+        val images = imagesFrom(intent) ?: return
+        shared = images
+        channel?.invokeMethod("shared", images.wire())
+    }
+
+    /** Images from one share, and how many past [MOST_SHARED] were left out. */
+    private class Images(val uris: List<Uri>, val left: Int) {
+        fun wire(): Map<String, Any> =
+            mapOf("uris" to uris.map(Uri::toString), "left" to left)
+    }
+
+    /**
+     * One image, or the first [MOST_SHARED] of a share of many (ADR-0142).
+     * Nothing is opened here: each is read only when its own review shows.
+     */
+    private fun imagesFrom(intent: Intent?): Images? {
+        if (intent?.action == Intent.ACTION_SEND_MULTIPLE) {
+            if (intent.type?.startsWith("image/") != true) return null
+            @Suppress("DEPRECATION")
+            val all = intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+                ?.filterNotNull()
+                .orEmpty()
+            if (all.isEmpty()) return null
+            reportKeep(intent)
+            return Images(all.take(MOST_SHARED), (all.size - MOST_SHARED).coerceAtLeast(0))
+        }
+        return imageFrom(intent)?.let { Images(listOf(it), 0) }
+    }
+
+    /**
+     * Tells the system a share came in, which is what ranks *Keep in Nogging*
+     * in the share sheet's first row (Direct Share). Through the target says
+     * so; any other share pushes the shortcut again, which also counts.
+     */
+    private fun reportKeep(intent: Intent) {
+        try {
+            if (intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) == KEEP_SHORTCUT) {
+                getSystemService(ShortcutManager::class.java)?.reportShortcutUsed(KEEP_SHORTCUT)
+            } else {
+                publishKeep()
+            }
+        } catch (_: Throwable) {
+            // Ranking is a courtesy; the share itself is what matters.
+        }
     }
 
     /**
@@ -294,13 +345,7 @@ class MainActivity : FlutterActivity() {
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         if (text.isNullOrBlank()) return null
         val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: ""
-        if (intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) == KEEP_SHORTCUT) {
-            try {
-                getSystemService(ShortcutManager::class.java)?.reportShortcutUsed(KEEP_SHORTCUT)
-            } catch (_: Throwable) {
-                // Ranking is a courtesy.
-            }
-        }
+        reportKeep(intent)
         return mapOf("text" to text, "subject" to subject)
     }
 
@@ -389,15 +434,8 @@ class MainActivity : FlutterActivity() {
         }
         if (intent.action != Intent.ACTION_SEND) return null
         if (intent.type?.startsWith("image/") != true) return null
-        // A share that came through *Keep in Nogging* says so, and telling the
-        // system is what moves the target up the first row for next time.
-        if (intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) == KEEP_SHORTCUT) {
-            try {
-                getSystemService(ShortcutManager::class.java)?.reportShortcutUsed(KEEP_SHORTCUT)
-            } catch (_: Throwable) {
-                // Ranking is a courtesy; the share itself is what matters.
-            }
-        }
+        // Telling the system is what moves the target up the first row.
+        reportKeep(intent)
         @Suppress("DEPRECATION")
         return intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
     }
@@ -415,7 +453,7 @@ class MainActivity : FlutterActivity() {
                 // What the app was opened with. Null is the ordinary case — the
                 // app was launched from its icon.
                 "pending" -> {
-                    result.success(shared?.toString())
+                    result.success(shared?.wire())
                     shared = null
                 }
 

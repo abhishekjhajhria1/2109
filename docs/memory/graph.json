@@ -142,7 +142,7 @@
   {"id":"m19","status":"built"},
   {"id":"m20","status":"built"},
   {"id":"m18","status":"built"},
-  {"id":"m17","status":"partial","summary":"Built 25 Oct: Keep in Nogging in the selection menu (ADR-0121). Not built: SEND_MULTIPLE images, Direct Share ranking."},
+  {"id":"m17","status":"built","summary":"Built 25 Oct: Keep in Nogging in the selection menu (ADR-0121); several images in one share, ten at most, one review each, and Direct Share ranking on every share (ADR-0142). Not run on a device."},
   {"id":"m26","status":"built"},
   {"id":"m27","status":"built"}
  ],
