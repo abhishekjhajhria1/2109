@@ -986,6 +986,22 @@ char *brain_tasks(BrainHandle *handle);
 char *brain_day(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                 const char *nights_json, int32_t screen_minutes);
 
+/* Builds SignalAllowed for "apps" or "steps" (ADR-0141). */
+char *brain_signal_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *signal, bool allowed);
+
+/* Which signals the reader allowed: {apps, steps}. */
+char *brain_signals(BrainHandle *handle);
+
+/* The day, and Ward, from everything the phone read today: `phone_json` is
+ * {nights, screen, apps: [{name, minutes}], steps}, read and never kept; what
+ * the reader did not allow is ignored (ADR-0141). Answers as brain_day and
+ * brain_ward. */
+char *brain_day_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                     const char *phone_json);
+char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                      const char *phone_json);
+
 /* What is coming, soonest first: {items: [{kind: date|task, note, block,
  * said, task, title, start_ms}], total}. `limit` zero is all. */
 char *brain_coming_up(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,

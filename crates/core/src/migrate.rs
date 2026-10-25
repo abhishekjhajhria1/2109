@@ -293,6 +293,14 @@ pub const STEPS: &[Step] = &[
                  name and hours, the evening's one-tap mood, and the nudges it \
                  sent and whether they were opened (ADR-0138)",
     },
+    Step {
+        from: 18,
+        to: 19,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "SignalAllowed, one consent per signal the phone may hand the \
+                 core - which apps, and steps (ADR-0141)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

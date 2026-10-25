@@ -91,6 +91,9 @@ pub struct Shape {
     /// the same reason as [`Shape::catching`].
     connectors: BTreeMap<Connector, bool>,
 
+    /// The last answer for each signal (ADR-0141). Absent is not allowed.
+    signals: BTreeMap<crate::op::Signal, bool>,
+
     /// The reader's own composition, if they have ever set one.
     ///
     /// `None` is the default Today. Deliberately not `DEFAULT_BANDS` eagerly:
@@ -156,6 +159,9 @@ impl Projection for Shape {
             // device's older build: a place the core would not have built is
             // dropped rather than trusted, and a grant left with no place in
             // it is no grant at all.
+            OpKind::SignalAllowed { signal, allowed } => {
+                self.signals.insert(*signal, *allowed);
+            }
             OpKind::DriftingAllowed { granted, places, minutes } => {
                 let mut kept: Vec<String> = Vec::new();
                 for place in places.iter().filter_map(|p| drift::place(p)) {
@@ -206,6 +212,12 @@ impl Shape {
     /// `connect.rs`, which asks this first.
     pub fn may_connect(&self, connector: Connector) -> bool {
         self.connectors.get(&connector).copied().unwrap_or(false)
+    }
+
+    /// Whether the reader allowed this signal to be read (ADR-0141). Never
+    /// assumed: absent is no.
+    pub fn may_read(&self, signal: crate::op::Signal) -> bool {
+        self.signals.get(&signal).copied().unwrap_or(false)
     }
 
     /// The words the reader wants found (ADR-0104).

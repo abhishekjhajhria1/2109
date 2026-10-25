@@ -81,6 +81,10 @@
          in Health Connect itself, after which this app simply sees no nights. -->
     <uses-permission android:name="android.permission.health.READ_SLEEP"/>
 
+    <!-- Steps, only once the reader turns *Steps* on (ADR-0141): today's
+         total, read, handed to the core and dropped, never stored. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
+
     <!-- Today's screen time, as one total (ADR-0103 section 4). A special
          permission the reader grants in the system's own Usage access screen -
          no dialog can grant it - and read only when the log also holds

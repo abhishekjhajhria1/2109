@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 18;
+const int expectedSchema = 19;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -601,6 +601,31 @@ typedef _DayC =
     Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>, Int32);
 typedef _DayD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>, int);
+
+/// `brain_day_with` / `brain_ward_with`: a clock, an offset, the phone's
+/// reading of today as one JSON object (ADR-0141).
+typedef _WithC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>);
+typedef _WithD =
+    Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>);
+
+/// `brain_signal_allowed_op`: an op id, an instant, the signal, allowed.
+typedef _SignalC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Bool,
+    );
+typedef _SignalD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      bool,
+    );
 
 /// `brain_coming_up`: a clock, an offset, how many.
 typedef _ComingUpC =
@@ -1742,6 +1767,61 @@ class Brain {
       );
     } finally {
       calloc.free(typed);
+    }
+  }
+
+  // ---- Signals, one by one (ADR-0141) ----
+
+  /// Which signals the reader allowed: `{apps, steps}`.
+  String signals() => _plain('brain_signals');
+
+  /// Records that the reader allowed, or withdrew, [signal] (`apps` or
+  /// `steps`).
+  void allowSignal(String signal, bool allowed, {DateTime? at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> which = signal.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_signal_allowed_op',
+          _lib.lookupFunction<_SignalC, _SignalD>('brain_signal_allowed_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            which,
+            allowed,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(which);
+    }
+  }
+
+  /// The day, from everything the phone read today ([phoneJson] is
+  /// `{nights, screen, apps, steps}`; read and never kept).
+  String dayWith(DateTime now, String phoneJson) =>
+      _with('brain_day_with', now, phoneJson);
+
+  /// Ward, likewise.
+  String wardWith(DateTime now, String phoneJson) =>
+      _with('brain_ward_with', now, phoneJson);
+
+  String _with(String name, DateTime now, String phoneJson) {
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    try {
+      return _take(
+        name,
+        _lib.lookupFunction<_WithC, _WithD>(name)(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+        ),
+      );
+    } finally {
+      calloc.free(phone);
     }
   }
 

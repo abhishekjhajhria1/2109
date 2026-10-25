@@ -170,6 +170,11 @@ pub fn day(
     encode(&day_dto(&plan))
 }
 
+/// A planned day, encoded as [`day`] answers it.
+pub(crate) fn encode_day(plan: &Plan) -> Result<String, String> {
+    encode(&day_dto(plan))
+}
+
 /// The words to listen for, as the reader wrote them.
 pub fn keywords(session: &Session) -> Result<String, String> {
     encode(&session.shape().keywords())

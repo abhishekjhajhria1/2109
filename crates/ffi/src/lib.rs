@@ -3184,6 +3184,85 @@ pub unsafe extern "C" fn brain_day(
     })
 }
 
+/// Builds `SignalAllowed` for `apps` or `steps` (ADR-0141).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_signal_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    signal: *const c_char,
+    allowed: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let signal = borrow(signal).map(str::to_owned);
+    answering(handle, "signal_allowed_op", move |_| {
+        brain_wire::signals::signal_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &signal.ok_or("signal was null or not valid UTF-8")?,
+            allowed,
+        )
+    })
+}
+
+/// Which signals the reader allowed: `{apps, steps}` (ADR-0141).
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_signals(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "signals", |brain| brain_wire::signals::signals(&brain.session))
+}
+
+/// The day, from everything the phone read today as one JSON object
+/// (ADR-0141). See `brain_wire::signals::day_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_day_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "day_with", move |brain| {
+        brain_wire::signals::day_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Ward, from everything the phone read today (ADR-0141). See
+/// `brain_wire::butler::ward_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ward_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "ward_with", move |brain| {
+        brain_wire::butler::ward_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// What is coming, dates and timed tasks in one order. See
 /// `brain_wire::found_dates::coming_up`.
 ///
@@ -4852,6 +4931,33 @@ mod tests {
                 "the day, so the phone and the browser would plan one reader two days",
                 planned,
                 take(brain_day(ffi, now, 330, c(nights).as_ptr(), -1)),
+            );
+            let apps_on =
+                brain_wasm::signal_allowed_op("op-sig", now, "steps", true).expect("s");
+            same(
+                "a signal allowed",
+                apps_on.clone(),
+                take(brain_signal_allowed_op(
+                    ffi,
+                    c("op-sig").as_ptr(),
+                    now,
+                    c("steps").as_ptr(),
+                    true,
+                )),
+            );
+            wasm.append(&apps_on).expect("appends");
+            take(brain_append(ffi, c(&apps_on).as_ptr())).expect("appends");
+            same("the signals allowed", wasm.signals().expect("s"), take(brain_signals(ffi)));
+            let phone = r#"{"nights":[],"screen":300,"apps":[{"name":"Instagram","minutes":120}],"steps":800}"#;
+            same(
+                "the day from the whole phone",
+                wasm.day_with(now, 330, phone).expect("d"),
+                take(brain_day_with(ffi, now, 330, c(phone).as_ptr())),
+            );
+            same(
+                "Ward from the whole phone",
+                wasm.ward_with(now, 330, phone).expect("w"),
+                take(brain_ward_with(ffi, now, 330, c(phone).as_ptr())),
             );
             same(
                 "what is coming, dates and tasks in one order",

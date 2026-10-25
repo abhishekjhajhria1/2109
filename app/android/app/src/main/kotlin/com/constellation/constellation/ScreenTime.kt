@@ -73,6 +73,11 @@ class ScreenTime(private val activity: Activity) {
 
             "today" -> result.success(if (granted()) minutesToday() else null)
 
+            // Which apps, the top few, by minutes in front today (ADR-0141).
+            // Asked only once the reader turned *Which apps* on; read here,
+            // handed to the core, dropped.
+            "apps" -> result.success(if (granted()) appsToday() else emptyList<Map<String, Any>>())
+
             // Whether this copy came from outside a store. Android 13 and
             // later block Usage access for such an app until the reader allows
             // restricted settings on its app info page, and the switch is
@@ -125,6 +130,41 @@ class ScreenTime(private val activity: Activity) {
      * A screen already on at midnight is counted from midnight: the first event
      * of the day is then its turning off.
      */
+    private fun appsToday(): List<Map<String, Any>> {
+        val usage = activity.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
+        val start = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val now = System.currentTimeMillis()
+        val events = usage.queryEvents(start, now) ?: return emptyList()
+        val event = UsageEvents.Event()
+        val opened = HashMap<String, Long>()
+        val total = HashMap<String, Long>()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val name = event.packageName ?: continue
+            when (event.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> opened[name] = event.timeStamp
+                UsageEvents.Event.ACTIVITY_PAUSED -> {
+                    val from = opened.remove(name) ?: continue
+                    total[name] = (total[name] ?: 0L) + (event.timeStamp - from)
+                }
+            }
+        }
+        for ((name, from) in opened) total[name] = (total[name] ?: 0L) + (now - from)
+        val pm = activity.packageManager
+        return total.entries
+            .filter { it.key != activity.packageName && it.value >= 60_000L }
+            .sortedByDescending { it.value }
+            .take(5)
+            .map { (name, ms) ->
+                val label = try {
+                    pm.getApplicationLabel(pm.getApplicationInfo(name, 0)).toString()
+                } catch (_: Exception) {
+                    name
+                }
+                mapOf("name" to label, "minutes" to (ms / 60_000L).toInt())
+            }
+    }
+
     private fun minutesToday(): Int? {
         val usage = activity.getSystemService(UsageStatsManager::class.java) ?: return null
         val start = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()

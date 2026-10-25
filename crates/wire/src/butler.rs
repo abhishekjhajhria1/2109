@@ -9,7 +9,7 @@ use super::{at, encode, encode_op, nights_from};
 use brain_core::butler::{Line, LookBack, Morning};
 use brain_core::op::{Mood, NudgeKind, OpKind};
 use brain_core::projection::butler::LONGEST_NAME;
-use brain_core::session::Session;
+use brain_core::session::{Phone, Session};
 use brain_core::time::Timestamp;
 use serde::Serialize;
 
@@ -21,8 +21,31 @@ pub fn ward(
     nights_json: &str,
     screen_minutes: i32,
 ) -> Result<String, String> {
-    let nights = nights_from(nights_json)?;
-    let screen = u32::try_from(screen_minutes).ok();
+    let phone = Phone {
+        nights: nights_from(nights_json)?,
+        screen: u32::try_from(screen_minutes).ok(),
+        ..Phone::default()
+    };
+    ward_of(session, now_ms, utc_offset_minutes, &phone)
+}
+
+/// Everything about Ward, from everything the phone handed in (ADR-0141).
+pub fn ward_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    ward_of(session, now_ms, utc_offset_minutes, &phone)
+}
+
+fn ward_of(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone: &Phone,
+) -> Result<String, String> {
     let now = at(now_ms);
     let butler = session.butler();
     let greeting = session.greeting(now, utc_offset_minutes);
@@ -38,7 +61,7 @@ pub fn ward(
         hello: greeting.hello,
         date: greeting.date,
         you: session.you_brief(now, utc_offset_minutes),
-        morning: morning_dto(&session.morning(now, utc_offset_minutes, &nights, screen)),
+        morning: morning_dto(&session.morning_with(now, utc_offset_minutes, phone)),
         look_back: look_back_dto(session.look_back(now, utc_offset_minutes)),
         paused: allowance.paused.iter().map(|kind| kind_name(*kind)).collect(),
         helpful: allowance.helpful,

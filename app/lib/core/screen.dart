@@ -49,6 +49,25 @@ class ScreenTime {
     }
   }
 
+  /// Which apps today's screen time went to, the top few, as `{name,
+  /// minutes}`. **The caller checks the core first** ([Brain.signals]).
+  Future<List<Map<String, Object?>>> apps() async {
+    try {
+      final List<Object?> rows =
+          await _channel.invokeMethod<List<Object?>>('apps') ?? <Object?>[];
+      return <Map<String, Object?>>[
+        for (final Object? row in rows)
+          if (row is Map)
+            <String, Object?>{
+              'name': row['name'] as String? ?? '',
+              'minutes': (row['minutes'] as num?)?.toInt() ?? 0,
+            },
+      ];
+    } on Object {
+      return const <Map<String, Object?>>[];
+    }
+  }
+
   /// Whether this copy was installed from outside a store - then Android
   /// blocks Usage access until restricted settings are allowed for it.
   Future<bool> sideloaded() async {

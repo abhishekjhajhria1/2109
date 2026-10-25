@@ -134,6 +134,20 @@ pub struct Imported {
     pub already_had: usize,
 }
 
+/// Everything the phone may hand the core about today, as arguments: read,
+/// used, dropped (ADR-0073, ADR-0103, ADR-0141). Never an op.
+#[derive(Clone, Default, Debug)]
+pub struct Phone {
+    /// The nights the health store reported.
+    pub nights: Vec<crate::rest::Night>,
+    /// Today's screen time in minutes.
+    pub screen: Option<u32>,
+    /// The apps it went to, the top few.
+    pub apps: Vec<crate::day::AppUse>,
+    /// Today's steps.
+    pub steps: Option<u32>,
+}
+
 /// One thing coming up, as [`Session::coming_up`] orders them.
 #[derive(Debug)]
 pub enum Coming<'a> {
@@ -1771,7 +1785,20 @@ impl Session {
         nights: &[crate::rest::Night],
         screen_minutes: Option<u32>,
     ) -> crate::day::Plan {
-        let mut plan = self.planned(now, utc_offset_minutes, nights, screen_minutes);
+        let phone =
+            Phone { nights: nights.to_vec(), screen: screen_minutes, ..Phone::default() };
+        self.day_with(now, utc_offset_minutes, &phone)
+    }
+
+    /// The day, from everything the phone may hand the core (ADR-0141):
+    /// what the reader did not allow is ignored here, whatever was sent.
+    pub fn day_with(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::day::Plan {
+        let mut plan = self.planned_with(now, utc_offset_minutes, phone);
         plan.nudges = self.ward_nudges(&plan, now, utc_offset_minutes);
         plan
     }
@@ -1784,6 +1811,17 @@ impl Session {
         utc_offset_minutes: i16,
         nights: &[crate::rest::Night],
         screen_minutes: Option<u32>,
+    ) -> crate::day::Plan {
+        let phone =
+            Phone { nights: nights.to_vec(), screen: screen_minutes, ..Phone::default() };
+        self.planned_with(now, utc_offset_minutes, &phone)
+    }
+
+    fn planned_with(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
     ) -> crate::day::Plan {
         let companion = self.companion();
         let agenda = self.agenda(now);
@@ -1815,9 +1853,18 @@ impl Session {
             tone: companion.tone(),
             low_evening,
         };
+        let shape = self.shape();
+        let watching = companion.may_watch();
         let signals = crate::day::Signals {
-            slept: crate::day::last_night(nights, now, utc_offset_minutes),
-            screen: screen_minutes.filter(|_| companion.may_watch()),
+            slept: crate::day::last_night(&phone.nights, now, utc_offset_minutes),
+            screen: phone.screen.filter(|_| watching),
+            // Which apps is the total broken down: both grants, or nothing.
+            apps: if watching && shape.may_read(crate::op::Signal::Apps) {
+                phone.apps.clone()
+            } else {
+                Vec::new()
+            },
+            steps: phone.steps.filter(|_| shape.may_read(crate::op::Signal::Steps)),
         };
         crate::day::plan(&known, signals, now, utc_offset_minutes)
     }
@@ -1852,6 +1899,21 @@ impl Session {
             self.soon(now, utc_offset_minutes).as_ref(),
             self.library().inbox().len(),
             self.tasks().open().len(),
+        )
+    }
+
+    /// The morning brief, from everything the phone may hand the core.
+    pub fn morning_with(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::butler::Morning {
+        let plan = self.planned_with(now, utc_offset_minutes, phone);
+        crate::butler::morning(
+            &plan,
+            self.soon(now, utc_offset_minutes).as_ref(),
+            self.greeting(now, utc_offset_minutes),
         )
     }
 

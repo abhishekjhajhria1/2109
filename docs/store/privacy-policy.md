@@ -32,8 +32,10 @@ each of them off, and delete what they sent.
   saved until you tap *Keep*.
 - **The clipboard.** Read only while Nogging is open, only if you allowed it,
   and nothing is saved unless you tap *Keep*.
-- **Sleep** from Health Connect, and **today's screen time**, if you allowed
-  them. They are read to plan your day and not kept.
+- **Sleep** and **steps** from Health Connect, **today's screen time**, and
+  **which apps** it went to (the top few, by name and minutes), each only if
+  you turned it on. They are read on your phone to plan your day and are not
+  kept, sent or shared.
 - **Dates in your notes.** Found on your phone. *Add to calendar* opens your own
   calendar app; Nogging does not read your calendar.
 

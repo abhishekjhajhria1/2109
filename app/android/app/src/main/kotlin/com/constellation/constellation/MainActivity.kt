@@ -54,6 +54,9 @@ class MainActivity : FlutterActivity() {
         /** The backup picker's answer (Settings > Your data > Restore a backup). */
         private const val CHOOSE_BACKUP = 4811
 
+        /** The steps permission's answer (ADR-0141). */
+        private const val STEPS_PERMISSION = 4812
+
         /**
          * The four ways something outside the app can ask it to capture
          * (ADR-0076) — three launcher shortcuts and the Quick Settings tile.
@@ -455,6 +458,12 @@ class MainActivity : FlutterActivity() {
                 SLEEP_PERMISSION,
             )
         }
+        sleep.askSteps = {
+            startActivityForResult(
+                sleepContract.createIntent(this, setOf(Rest.READ_STEPS)),
+                STEPS_PERMISSION,
+            )
+        }
         this.rest = sleep
         nights.setMethodCallHandler(guarded("rest") { call, result -> sleep.handle(call, result) })
 
@@ -619,6 +628,9 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == SLEEP_PERMISSION) {
             rest?.onAnswer(sleepContract.parseResult(resultCode, data))
+        }
+        if (requestCode == STEPS_PERMISSION) {
+            rest?.onStepsAnswer(sleepContract.parseResult(resultCode, data))
         }
         if (requestCode == CHOOSE_BACKUP) {
             val answer = restoring ?: return

@@ -923,6 +923,7 @@ pub mod found_dates;
 pub mod intentions;
 pub mod link;
 pub mod party;
+pub mod signals;
 pub mod sources;
 pub mod tasks;
 

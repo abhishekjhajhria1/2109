@@ -5,6 +5,8 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import io.flutter.plugin.common.MethodCall
@@ -36,15 +38,24 @@ import kotlinx.coroutines.withContext
  * ## Read, and only sleep
  *
  * One permission, `READ_SLEEP`, asked for at the moment a reader turns the
- * feature on and never at launch. No steps, no heart rate, no writing. The
- * reader can take it back in Health Connect itself, and this answers `false`
- * from then on without being told.
+ * feature on and never at launch. No heart rate, no writing. The reader can
+ * take it back in Health Connect itself, and this answers `false` from then
+ * on without being told.
+ *
+ * ## And steps, once the reader turns them on (ADR-0141)
+ *
+ * `READ_STEPS`, asked when the *Steps* switch is turned on, after the
+ * `SignalAllowed` op says yes. Today's total only, aggregated by Health
+ * Connect, handed to the core and dropped.
  */
 class Rest(private val context: Context, private val channel: MethodChannel) {
 
     companion object {
         /** The one permission, named once. */
         val READ_SLEEP: String = HealthPermission.getReadPermission(SleepSessionRecord::class)
+
+        /** Steps, for the *Steps* switch (ADR-0141). */
+        val READ_STEPS: String = HealthPermission.getReadPermission(StepsRecord::class)
 
         /** How far back to look. Enough for the core's evidence gate, and no more. */
         private const val DAYS = 60L
@@ -54,6 +65,9 @@ class Rest(private val context: Context, private val channel: MethodChannel) {
 
     /** Set by the activity, because only an activity can ask for a permission. */
     var ask: (() -> Unit)? = null
+
+    /** Likewise, for steps. */
+    var askSteps: (() -> Unit)? = null
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -85,6 +99,22 @@ class Rest(private val context: Context, private val channel: MethodChannel) {
 
             "nights" -> work.launch { nights(result) }
 
+            "stepsGranted" -> work.launch {
+                result.success(runCatching { has(READ_STEPS) }.getOrDefault(false))
+            }
+
+            "askSteps" -> {
+                val asking = askSteps
+                if (asking == null) {
+                    result.error("no-activity", "there is no screen to ask from", null)
+                } else {
+                    asking()
+                    result.success(null)
+                }
+            }
+
+            "steps" -> work.launch { result.success(runCatching { stepsToday() }.getOrNull()) }
+
             else -> result.notImplemented()
         }
     }
@@ -94,8 +124,37 @@ class Rest(private val context: Context, private val channel: MethodChannel) {
         channel.invokeMethod("granted", granted.contains(READ_SLEEP))
     }
 
+    /** The answer to the steps dialog. */
+    fun onStepsAnswer(granted: Set<String>) {
+        channel.invokeMethod("stepsGranted", granted.contains(READ_STEPS))
+    }
+
     fun close() {
         work.cancel()
+    }
+
+    private suspend fun has(permission: String): Boolean {
+        if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
+            return false
+        }
+        val client = HealthConnectClient.getOrCreate(context)
+        return client.permissionController.getGrantedPermissions().contains(permission)
+    }
+
+    /** Today's steps since local midnight, or null without the grant. */
+    private suspend fun stepsToday(): Int? {
+        if (!has(READ_STEPS)) return null
+        val client = HealthConnectClient.getOrCreate(context)
+        val start = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+        val total = withContext(Dispatchers.IO) {
+            client.aggregate(
+                AggregateRequest(
+                    metrics = setOf(StepsRecord.COUNT_TOTAL),
+                    timeRangeFilter = TimeRangeFilter.between(start, Instant.now()),
+                ),
+            )[StepsRecord.COUNT_TOTAL]
+        }
+        return total?.toInt() ?: 0
     }
 
     private suspend fun granted(): Boolean {

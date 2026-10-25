@@ -687,6 +687,20 @@ pub enum OpKind {
         minutes: u32,
     },
 
+    // ---- Signals, one by one (ADR-0141) ----
+    /// The reader allowed, or withdrew, the reading of one signal.
+    ///
+    /// One op for every signal past the first two (`WatchingAllowed` for the
+    /// screen's total, sleep through the phone's own grant): each is off until
+    /// this says yes, can be taken back, and is auditable a year later (rule
+    /// 4). What is read is an argument to a query and never an op.
+    SignalAllowed {
+        /// Which signal.
+        signal: Signal,
+        /// Whether it may be read.
+        allowed: bool,
+    },
+
     // ---- The shape of Today (ADR-0081) ----
     /// The reader said which bands they want on Today, in which order.
     ///
@@ -862,6 +876,8 @@ impl OpKind {
             // And so is this: where the reader says they drift, and that the
             // browser may tell them.
             | OpKind::DriftingAllowed { .. }
+            // A consent, beside the others (ADR-0141).
+            | OpKind::SignalAllowed { .. }
             // What the reader means to do, and the words they want found:
             // both are the reader saying how their time and their attention
             // should be treated.
@@ -950,6 +966,7 @@ impl OpKind {
             | OpKind::CatchingAllowed { .. }
             | OpKind::ConnectorAllowed { .. }
             | OpKind::DriftingAllowed { .. }
+            | OpKind::SignalAllowed { .. }
             | OpKind::TaskDone { .. }
             | OpKind::TaskDropped { .. }
             | OpKind::KeywordsSet { .. }
@@ -1342,6 +1359,17 @@ pub enum Tone {
     Warm,
     /// Blunt, and allowed to be funny about it. Opt-in, obviously.
     Roast,
+}
+
+/// A signal from the phone that the reader may let the core read (ADR-0141).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Signal {
+    /// Which apps today's screen time went to: the top few, by name and
+    /// minutes. Needs `WatchingAllowed` too.
+    Apps,
+    /// Today's steps, from Health Connect.
+    Steps,
 }
 
 /// How the day felt, in the reader's one tap (ADR-0138).

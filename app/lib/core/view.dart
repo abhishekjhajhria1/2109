@@ -245,6 +245,7 @@ class CoreView {
     this.party = PartyView.none,
     this.day = DayView.none,
     this.ward = WardView.none,
+    this.signals = const <String, bool>{},
     this.tasks = TasksView.none,
     this.keywords = const <String>[],
     this.watching = false,
@@ -256,6 +257,9 @@ class CoreView {
 
   /// Ward, the butler (ADR-0138).
   final WardView ward;
+
+  /// Which signals the reader allowed, by name (`apps`, `steps`; ADR-0141).
+  final Map<String, bool> signals;
 
   /// What the reader means to do (ADR-0103).
   final TasksView tasks;
@@ -593,6 +597,19 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// written anywhere**. Both are arguments, like the clock.
   String _nights = '[]';
   int? _screenMinutes;
+
+  /// Which apps today went to, and today's steps - read only with their
+  /// grants in the log (ADR-0141), handed to the core, never kept.
+  List<Map<String, Object?>> _apps = const <Map<String, Object?>>[];
+  int? _steps;
+
+  /// Everything the phone read today, as the core takes it.
+  String get _phone => jsonEncode(<String, Object?>{
+    'nights': jsonDecode(_nights),
+    'screen': _screenMinutes,
+    'apps': _apps,
+    'steps': _steps,
+  });
 
   /// Today's screen time, asked only with both consents (ADR-0103 §4).
   final ScreenTime screen = ScreenTime();
@@ -1169,8 +1186,13 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       yours: yours,
       scene: SceneView.parse(brain.scene(now)),
       party: PartyView.parse(brain.party()),
-      day: DayView.parse(brain.day(now, _nights, _screenMinutes)),
-      ward: WardView.parse(brain.ward(now, _nights, _screenMinutes)),
+      day: DayView.parse(brain.dayWith(now, _phone)),
+      ward: WardView.parse(brain.wardWith(now, _phone)),
+      signals: <String, bool>{
+        for (final MapEntry<String, Object?> e
+            in (jsonDecode(brain.signals()) as Map<String, Object?>).entries)
+          e.key: e.value == true,
+      },
       tasks: TasksView.parse(brain.tasks()),
       keywords: parseKeywords(brain.keywords()),
       watching: brain.mayWatch,
@@ -1228,10 +1250,26 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (brain == null || _safe) return;
     final String nights = Rest.encode(await Rest.read());
     final int? minutes = brain.mayWatch ? await screen.today() : null;
+    // Each only with its own grant in the log (ADR-0141): the core ignores
+    // them otherwise anyway, and asking the phone would still be reading.
+    final Map<String, Object?> allowed =
+        jsonDecode(brain.signals()) as Map<String, Object?>;
+    final List<Map<String, Object?>> apps = allowed['apps'] == true
+        ? await screen.apps()
+        : const <Map<String, Object?>>[];
+    final int? steps = allowed['steps'] == true ? await Rest.steps() : null;
     if (!mounted) return;
-    if (nights == _nights && minutes == _screenMinutes) return;
+    final bool sameApps = jsonEncode(apps) == jsonEncode(_apps);
+    if (nights == _nights &&
+        minutes == _screenMinutes &&
+        sameApps &&
+        steps == _steps) {
+      return;
+    }
     _nights = nights;
     _screenMinutes = minutes;
+    _apps = apps;
+    _steps = steps;
     _reread();
   }
 

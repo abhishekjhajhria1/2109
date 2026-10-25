@@ -354,6 +354,34 @@ impl Brain {
         )
     }
 
+    /// Which signals the reader allowed (ADR-0141).
+    #[wasm_bindgen(js_name = signals)]
+    pub fn signals(&self) -> Result<String, String> {
+        brain_wire::signals::signals(&self.session)
+    }
+
+    /// The day from everything the phone read (ADR-0141).
+    #[wasm_bindgen(js_name = dayWith)]
+    pub fn day_with(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        phone_json: &str,
+    ) -> Result<String, String> {
+        brain_wire::signals::day_with(&self.session, now_ms, utc_offset_minutes, phone_json)
+    }
+
+    /// Ward from everything the phone read (ADR-0141).
+    #[wasm_bindgen(js_name = wardWith)]
+    pub fn ward_with(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        phone_json: &str,
+    ) -> Result<String, String> {
+        brain_wire::butler::ward_with(&self.session, now_ms, utc_offset_minutes, phone_json)
+    }
+
     /// What is coming, dates and timed tasks in one order. See
     /// `brain_wire::found_dates::coming_up`.
     #[wasm_bindgen(js_name = comingUp)]
@@ -1461,6 +1489,17 @@ pub fn date_hidden_op(
     hidden: bool,
 ) -> Result<String, String> {
     brain_wire::found_dates::date_hidden_op(op_id, at_ms, note_id, block_id, said, hidden)
+}
+
+/// Builds the op of the same name. See `brain_wire::signals::signal_allowed_op`.
+#[wasm_bindgen(js_name = signalAllowedOp)]
+pub fn signal_allowed_op(
+    op_id: &str,
+    at_ms: f64,
+    signal: &str,
+    allowed: bool,
+) -> Result<String, String> {
+    brain_wire::signals::signal_allowed_op(op_id, at_ms, signal, allowed)
 }
 
 /// Builds the op of the same name. See `brain_wire::butler::butler_set_op`.

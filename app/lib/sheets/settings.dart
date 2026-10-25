@@ -322,6 +322,25 @@ class SettingsGroupBody extends StatelessWidget {
         SettingsGroup.signals => <Widget>[
           _Sleep(opCount: view.opCount),
           _ScreenTime(watching: view.watching),
+          if (view.watching)
+            _Signal(
+              signal: 'apps',
+              label: 'Which apps',
+              on: view.signals['apps'] ?? false,
+              note:
+                  'When a long day on screens leads your plan, it can say '
+                  'which app took most of it. The top few are read on this '
+                  'phone each time and never kept.',
+            ),
+          _Signal(
+            signal: 'steps',
+            label: 'Steps',
+            on: view.signals['steps'] ?? false,
+            note:
+                'A quiet afternoon on your feet opens the plan with a short '
+                'walk. Only today’s total is read, from Health Connect, and '
+                'never kept.',
+          ),
           const SizedBox(height: 16),
           const _Catching(),
         ],
@@ -1875,8 +1894,8 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
         ? '${_spoken(minutes)} on screens today. Only the total is read, and '
               'nothing is kept.'
         : 'After a long day on screens, the plan starts with a rest away from '
-              'them. Only today’s total is read — never which apps '
-              '— and nothing is kept.';
+              'them. Only today’s total is read — which apps only if you turn '
+              'that on below — and nothing is kept.';
 
     return Padding(
       padding: const EdgeInsets.only(top: 20),
@@ -1959,6 +1978,48 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
     final String h = hours == 1 ? 'An hour' : '$hours hours';
     return rest == 0 ? h : '$h and $rest minutes';
   }
+}
+
+/// One signal's switch (ADR-0141): the op first, then the phone's own grant.
+class _Signal extends StatelessWidget {
+  const _Signal({
+    required this.signal,
+    required this.label,
+    required this.on,
+    required this.note,
+  });
+
+  /// The core's word: `apps` or `steps`.
+  final String signal;
+  final String label;
+  final bool on;
+  final String note;
+
+  Future<void> _set(BuildContext context, bool allowed) async {
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (core == null) return;
+    core.act((Brain brain) => brain.allowSignal(signal, allowed));
+    if (allowed && signal == 'apps') await core.screen.ask();
+    if (allowed && signal == 'steps' && !await Rest.stepsGranted()) {
+      await Rest.askForSteps();
+    }
+    unawaited(core.sense());
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20),
+    child: _Field(
+      label: label,
+      note: note,
+      child: Segmented<bool>(
+        options: const <bool>[true, false],
+        selected: on,
+        label: (bool v) => v ? 'On' : 'Off',
+        onChanged: (bool v) => unawaited(_set(context, v)),
+      ),
+    ),
+  );
 }
 
 /// The receipt: what has arrived, most recent first, each with the reason it
