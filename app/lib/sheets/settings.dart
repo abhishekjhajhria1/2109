@@ -381,6 +381,17 @@ class SettingsGroupBody extends StatelessWidget {
         SettingsGroup.ways => <Widget>[
           Ledger(
             children: <Widget>[
+              // **From any app's selection menu** (ADR-0121): nothing to
+              // switch, so a row that says where it is.
+              const AppRow(
+                flat: true,
+                chevron: false,
+                title: 'Keep from any app',
+                subtitle:
+                    'Select words anywhere, then choose Keep in Nogging '
+                    'from the menu',
+                subtitleLines: 2,
+              ),
               AppRow(
                 flat: true,
                 title: 'Words to listen for',

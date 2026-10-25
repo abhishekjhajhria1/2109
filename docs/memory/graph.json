@@ -140,7 +140,8 @@
   {"id":"feat-restricted-steps","type":"feature","title":"Screen time: the three steps when Android blocks a sideloaded copy","status":"built","summary":"Settings > Signals and privacy. ScreenTime.kt sideloaded() from getInstallSourceInfo; app info, allow restricted settings, Usage access. 25 Oct 2026. Not run on a device.","tags":["signals","mvp"]},
   {"id":"m19","status":"built"},
   {"id":"m20","status":"built"},
-  {"id":"m18","status":"built"}
+  {"id":"m18","status":"built"},
+  {"id":"m17","status":"partial","summary":"Built 25 Oct: Keep in Nogging in the selection menu (ADR-0121). Not built: SEND_MULTIPLE images, Direct Share ranking."}
  ],
  "edges": [
   ["feat-notes-keep","records","adr-0110"],

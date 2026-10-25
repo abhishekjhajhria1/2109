@@ -30,6 +30,9 @@ each of them off, and delete what they sent.
   are on when you hold the power button, is read on your phone. An image is
   deleted once it has been read; password fields are never read. Nothing is
   saved until you tap *Keep*.
+- **Words you select.** *Keep in Nogging* in another app's selection menu
+  hands over only the words you selected, when you choose it; nothing is
+  changed in that app.
 - **The clipboard.** Read only while Nogging is open, only if you allowed it,
   and nothing is saved unless you tap *Keep*.
 - **Sleep** and **steps** from Health Connect, **today's screen time**, and

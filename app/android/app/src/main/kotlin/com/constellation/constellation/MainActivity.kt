@@ -275,6 +275,14 @@ class MainActivity : FlutterActivity() {
      * text *is* - a link, a video, a note - is the core's call, not this one.
      */
     private fun textFrom(intent: Intent?): Map<String, String>? {
+        // The selection menu (ADR-0121): the selected words, into the same
+        // review as a share. Nothing is set as a result, so the app the
+        // reader was in keeps its text exactly as it was.
+        if (intent?.action == Intent.ACTION_PROCESS_TEXT) {
+            val selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+            if (selected.isNullOrBlank()) return null
+            return mapOf("text" to selected, "subject" to "")
+        }
         if (intent == null || intent.action != Intent.ACTION_SEND) return null
         if (intent.type?.startsWith("text/") != true) return null
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()

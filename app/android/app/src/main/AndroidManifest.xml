@@ -213,6 +213,22 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- *Keep in Nogging* in every app's text-selection menu (ADR-0121):
+             the reader selects and taps, which is the asking rule 4 needs.
+             The words go to the same review a shared text does, and nothing
+             is handed back - the selection is never replaced. -->
+        <activity-alias
+            android:name="KeepSelection"
+            android:exported="true"
+            android:label="@string/share_keep_short"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity-alias>
+
         <!-- Capture from the top of the screen (ADR-0076).
 
              A Quick Settings tile is one swipe from anywhere on the phone,
