@@ -118,9 +118,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # 22, not 20: browser.cjs and pairing.cjs speak CDP over the global
+      # `WebSocket`, which Node only has from 22.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       # No build needed: the palette held to the app's own tokens. (Wiring
       # resolves `../vendor/brain/brain.js`, so it runs after the web bundle
       # is built, below.)
