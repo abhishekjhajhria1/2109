@@ -1198,6 +1198,10 @@ pub enum Feature {
     FreeRecall,
     /// What a second exam shares with the first.
     OverlapView,
+    /// A quiet look back at the week, once a week (ADR-0131). Not on the
+    /// ladder: a switch the reader turns on, and the latest of
+    /// `FeatureEnabled` / `FeatureDismissed` for it decides.
+    WeeklyReview,
 }
 
 /// Something the reader makes elsewhere on their phone. ADR-0080.
@@ -1401,6 +1405,8 @@ pub enum NudgeKind {
     Fading,
     /// A time the reader chose. Never limited.
     Task,
+    /// The week's look back, on the review day (ADR-0131).
+    Week,
 }
 
 /// One thing the companion can notice.

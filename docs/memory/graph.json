@@ -69,6 +69,7 @@
   {"id":"dec-desk-in-you","type":"decision","title":"Desk in You, current You becomes Settings behind a gear","status":"built","said":[{"date":"2026-10-19","words":"move desk into you and the current you section will become a tab / button \"setting\" or \"manage app\" (on top right corner in you section with a gear logo there)"}]},
   {"id":"dec-name-later","type":"decision","title":"The app's final name is decided later","status":"decided","summary":"Working name Nogging. Free names with a Japanese or German touch were suggested on 19-20 Oct."},
   {"id":"dec-glass","type":"decision","title":"Glass wherever it can be, with accessibility fallbacks","status":"decided","summary":"Plan steps M03, M09, M15, M16 (ADR-0118). May need rethinking against the calm-and-soft look."},
+  {"id":"q-week-offer","type":"question","title":"Your week: its name, and should the ladder offer it?","status":"open","summary":"Built 25 Oct (ADR-0131) as 'Your week', a switch in Ward's settings, off until turned on. Open: keep the name, and whether the ladder also offers it after a few weeks (ActiveDays) or only the switch."},
   {"id":"q-butler-name","type":"question","title":"Which butler name by default?","status":"decided","said":[{"date":"2026-10-25","words":"Jeeves-style: 'Ward'"}],"summary":"Ward, renameable."},
   {"id":"q-you-header","type":"question","title":"Which design for the top of You?","status":"decided","summary":"Answered 21 Oct: design A, the greeting header (docs/memory/research/you-header-settings.md §3). Initial disc top right opens Settings; no sky, ruler or zero; collapses on scroll."},
   {"id":"q-atlas-design","type":"question","title":"Which Atlas redesign?","status":"decided","summary":"Answered 21 Oct: all three - list first with search and a small map (A), a zoomable level map (B), shelves of district cards (C). Research: docs/memory/research/atlas.md §4."},
@@ -142,7 +143,8 @@
   {"id":"m20","status":"built"},
   {"id":"m18","status":"built"},
   {"id":"m17","status":"partial","summary":"Built 25 Oct: Keep in Nogging in the selection menu (ADR-0121). Not built: SEND_MULTIPLE images, Direct Share ranking."},
-  {"id":"m26","status":"built"}
+  {"id":"m26","status":"built"},
+  {"id":"m27","status":"built"}
  ],
  "edges": [
   ["feat-notes-keep","records","adr-0110"],
@@ -197,6 +199,7 @@
   ["dec-atlas-redo","answers","tester-1"],
   ["dec-whole-life","decided_by","owner"],
   ["dec-on-device-model","decided_by","owner"],
+  ["q-week-offer","blocks","m27"],
   ["q-butler-name","blocks","dec-persona"],
   ["q-you-header","blocks","dec-you-header-redo"],
   ["q-atlas-design","blocks","dec-atlas-redo"],

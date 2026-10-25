@@ -69,8 +69,7 @@ class LookBackSheet extends StatelessWidget {
                 AppRow(
                   flat: true,
                   chevron: false,
-                  title:
-                      'Reviewed ${_named(reviewed, more: back.reviewedMore)}',
+                  title: 'Reviewed ${named(reviewed, more: back.reviewedMore)}',
                 ),
             ],
           ),
@@ -115,7 +114,7 @@ class LookBackSheet extends StatelessWidget {
   }
 
   /// `Ratios, Bayes and Fractions`, or `…, and others`.
-  static String _named(List<String> names, {required bool more}) {
+  static String named(List<String> names, {required bool more}) {
     if (more) return '${names.join(', ')} and others';
     if (names.length == 1) return names.first;
     return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';

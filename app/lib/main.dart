@@ -52,6 +52,7 @@ import 'sheets/caught.dart';
 import 'sheets/kept.dart' show keepShared;
 import 'sheets/listen.dart';
 import 'sheets/look_back.dart';
+import 'sheets/week.dart';
 import 'sheets/notes.dart' show writeNote;
 import 'sheets/party.dart' show showParty;
 import 'sheets/shot.dart';
@@ -476,6 +477,8 @@ class _OpenedState extends State<_Opened> {
           showParty(context, code: opened.code);
         case Opening.lookBack:
           showLookBack(context);
+        case Opening.week:
+          showWeek(context);
       }
     });
   }

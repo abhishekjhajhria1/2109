@@ -247,6 +247,7 @@ class CoreView {
     this.ward = WardView.none,
     this.signals = const <String, bool>{},
     this.resurfaced,
+    this.week = WeekView.none,
     this.tasks = TasksView.none,
     this.keywords = const <String>[],
     this.watching = false,
@@ -264,6 +265,9 @@ class CoreView {
 
   /// One of the reader's own things, back when it matters (ADR-0130).
   final Resurfaced? resurfaced;
+
+  /// The week, looked back on (ADR-0131).
+  final WeekView week;
 
   /// What the reader means to do (ADR-0103).
   final TasksView tasks;
@@ -1193,6 +1197,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       day: DayView.parse(brain.dayWith(now, _phone)),
       ward: WardView.parse(brain.wardWith(now, _phone)),
       resurfaced: Resurfaced.parse(brain.resurface(now)),
+      week: WeekView.parse(brain.week(now)),
       signals: <String, bool>{
         for (final MapEntry<String, Object?> e
             in (jsonDecode(brain.signals()) as Map<String, Object?>).entries)

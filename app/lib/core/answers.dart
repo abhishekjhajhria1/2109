@@ -3438,6 +3438,84 @@ class LookBackView {
   final bool askMood;
 }
 
+/// The week, looked back on (ADR-0131). **Names, never a number**: each list
+/// is a few titles, and a `More` flag stands for the rest.
+class WeekView {
+  const WeekView({
+    required this.on,
+    required this.day,
+    required this.today,
+    required this.said,
+    required this.kept,
+    required this.keptMore,
+    required this.done,
+    required this.doneMore,
+    required this.open,
+    required this.openMore,
+    required this.practised,
+    required this.practisedMore,
+  });
+
+  static const WeekView none = WeekView(
+    on: false,
+    day: 'Sunday',
+    today: false,
+    said: '',
+    kept: <String>[],
+    keptMore: false,
+    done: <String>[],
+    doneMore: false,
+    open: <MoveRow>[],
+    openMore: false,
+    practised: <String>[],
+    practisedMore: false,
+  );
+
+  factory WeekView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return WeekView(
+      on: m['on'] == true,
+      day: _str(m, 'day'),
+      today: m['today'] == true,
+      said: _str(m, 'said'),
+      kept: _strings(m, 'kept'),
+      keptMore: m['kept_more'] == true,
+      done: _strings(m, 'done'),
+      doneMore: m['done_more'] == true,
+      open: <MoveRow>[
+        for (final Object? row in (m['open'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            MoveRow(task: _str(row, 'task'), title: _str(row, 'title')),
+      ],
+      openMore: m['open_more'] == true,
+      practised: _strings(m, 'practised'),
+      practisedMore: m['practised_more'] == true,
+    );
+  }
+
+  /// Whether the reader turned it on.
+  final bool on;
+
+  /// The weekday it falls on: `Sunday`.
+  final String day;
+
+  /// Whether today is that day.
+  final bool today;
+
+  /// Whether it is offered now: on, and the day.
+  bool get due => on && today;
+
+  final String said;
+  final List<String> kept;
+  final bool keptMore;
+  final List<String> done;
+  final bool doneMore;
+  final List<MoveRow> open;
+  final bool openMore;
+  final List<String> practised;
+  final bool practisedMore;
+}
+
 /// Every task: what is open, and the few most recently done.
 class TasksView {
   const TasksView({required this.open, required this.done});

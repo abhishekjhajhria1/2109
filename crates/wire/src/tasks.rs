@@ -350,8 +350,9 @@ struct BlockDto {
 /// One nudge.
 #[derive(Serialize)]
 struct NudgeDto {
-    /// `morning`, `evening`, `study`, `fading` or `task` (ADR-0138): what the
-    /// phone reports back once it has fired, for the limit.
+    /// `morning`, `evening`, `study`, `fading`, `task` (ADR-0138) or `week`
+    /// (ADR-0131): what the phone reports back once it has fired, for the
+    /// limit.
     kind: &'static str,
     at_ms: i64,
     title: String,

@@ -182,16 +182,22 @@ class MainActivity : FlutterActivity() {
     /**
      * Keeps that the app was opened from one of Ward's nudges (ADR-0138), so
      * the core can count it. An evening one also asks Dart to open the
-     * look-back, which is what that notification promised.
+     * look-back, and the week's the week: what each notification promised.
      */
     private fun nudgeOpened(intent: Intent?) {
         val kind = intent?.getStringExtra(Nudges.OPENED_KIND) ?: return
         val at = intent.getLongExtra(Nudges.OPENED_AT, 0L)
         Nudges.opened(this, kind, at)
         intent.removeExtra(Nudges.OPENED_KIND)
-        if (kind == "evening") {
-            opened = "look_back"
-            openings?.invokeMethod("opened", "look_back")
+        // The week's opens the week (ADR-0131).
+        val opening = when (kind) {
+            "evening" -> "look_back"
+            "week" -> "week"
+            else -> null
+        }
+        if (opening != null) {
+            opened = opening
+            openings?.invokeMethod("opened", opening)
         }
     }
 

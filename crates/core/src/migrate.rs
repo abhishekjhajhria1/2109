@@ -301,6 +301,14 @@ pub const STEPS: &[Step] = &[
         reason: "SignalAllowed, one consent per signal the phone may hand the \
                  core - which apps, and steps (ADR-0141)",
     },
+    Step {
+        from: 19,
+        to: 20,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Feature::WeeklyReview and NudgeKind::Week: the week, looked back \
+                 on once, off until the reader turns it on (ADR-0131)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

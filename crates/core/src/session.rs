@@ -2002,6 +2002,89 @@ impl Session {
         })
     }
 
+    /// Whether the reader turned the week's look back on (ADR-0131).
+    pub fn week_is_on(&self) -> bool {
+        self.readiness().is_on(crate::op::Feature::WeeklyReview)
+    }
+
+    /// The weekday the week is looked back on, Monday as 0 (ADR-0131).
+    pub fn review_weekday(&self) -> usize {
+        crate::butler::review_weekday(
+            self.companion().routine().map_or(&[][..], |routine| &routine.days[..]),
+        )
+    }
+
+    /// Whether a local day is the review day, with the week turned on.
+    fn reviews_on(&self, day: i64) -> bool {
+        self.week_is_on() && crate::butler::weekday_of(day) == self.review_weekday()
+    }
+
+    /// The week, looked back on: the seven local days ending today
+    /// (ADR-0131). Asked for on any day; the review day is when it is offered.
+    pub fn week(&self, now: Now, utc_offset_minutes: i16) -> crate::butler::Week {
+        let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+        let from = crate::butler::local_instant(today - 6, 0, utc_offset_minutes);
+        let until = crate::butler::local_instant(today + 1, 0, utc_offset_minutes);
+        let once = |names: &mut Vec<String>, name: String| {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        };
+
+        let mut kept: Vec<(crate::time::Timestamp, String)> = self
+            .library()
+            .saved_between(from, until)
+            .into_iter()
+            .map(|item| (item.saved_at, item.title.clone()))
+            .collect();
+        for page in self.notes().pages() {
+            if page.created >= from && page.created < until {
+                let title = page.title.clone().unwrap_or_else(|| "A note".to_owned());
+                kept.push((page.created, title));
+            }
+        }
+        kept.sort();
+        let mut kept_names: Vec<String> = Vec::new();
+        for (_, title) in kept {
+            once(&mut kept_names, title);
+        }
+
+        let tasks = self.tasks();
+        let mut done: Vec<_> = tasks
+            .done()
+            .into_iter()
+            .filter_map(|task| {
+                task.done_at.filter(|at| *at >= from && *at < until).map(|at| (at, task))
+            })
+            .collect();
+        done.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.task.cmp(&b.1.task)));
+        let open: Vec<(crate::ids::TaskId, String)> = tasks
+            .open()
+            .into_iter()
+            .filter(|task| {
+                task.due.is_some_and(|due| due < until)
+                    || task.planned.is_some_and(|at| at < until)
+            })
+            .map(|task| (task.task.clone(), task.title.clone()))
+            .collect();
+
+        let lexicon = self.lexicon();
+        let mut practised: Vec<String> = Vec::new();
+        for card in self.butler().reviewed_between(from, until) {
+            if let Some(state) = self.knowledge().card(card) {
+                once(&mut practised, lexicon.title(&state.concept));
+            }
+        }
+
+        crate::butler::week(crate::butler::WeekHeld {
+            kept: kept_names,
+            done: done.into_iter().map(|(_, task)| task.title.clone()).collect(),
+            open,
+            practised,
+            tone: self.companion().tone(),
+        })
+    }
+
     /// What is coming, soonest first: the dates found in the reader's notes
     /// and the tasks they gave a time, in one order (plan step M10, the
     /// Desk's *Coming up*). A task made from a found date is the same
@@ -2177,7 +2260,53 @@ impl Session {
                 }
             }
         }
+        self.week_nudges(&mut nudges, now, utc_offset_minutes);
         crate::butler::limit(nudges, &self.allowance(), utc_offset_minutes)
+    }
+
+    /// The week's nudge on the review day, today or tomorrow, standing in for
+    /// that day's evening and helpful nudges (ADR-0131 section 4). Nothing
+    /// when Ward was told to stay quiet.
+    fn week_nudges(
+        &self,
+        nudges: &mut Vec<crate::day::Nudge>,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) {
+        use crate::op::NudgeKind;
+        let setting = self.butler().setting();
+        if setting.is_some_and(|s| !s.speaks) {
+            return;
+        }
+        let minute = crate::butler::week_minute(
+            setting.and_then(|s| s.evening),
+            self.companion().routine().filter(|r| !r.days.is_empty()).map(|r| r.hour),
+        );
+        let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+        for day in [today, today + 1] {
+            if !self.reviews_on(day) {
+                continue;
+            }
+            nudges.retain(|nudge| {
+                !(matches!(
+                    nudge.kind,
+                    NudgeKind::Evening | NudgeKind::Study | NudgeKind::Fading
+                ) && crate::butler::local_day(nudge.at, utc_offset_minutes) == day)
+            });
+            let at = crate::butler::local_instant(day, minute, utc_offset_minutes);
+            if at <= now.instant() {
+                continue;
+            }
+            nudges.push(crate::day::Nudge {
+                kind: NudgeKind::Week,
+                at,
+                title: self.butler().name().to_owned(),
+                said: crate::butler::week_body(self.companion().tone()),
+                task: None,
+                exact: false,
+                later: None,
+            });
+        }
     }
 
     /// The lines of `text` that hold the reader's words (ADR-0104) - a

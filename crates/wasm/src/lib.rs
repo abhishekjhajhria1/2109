@@ -388,6 +388,12 @@ impl Brain {
         brain_wire::sources::resurface(&self.session, now_ms)
     }
 
+    /// The week, looked back on (ADR-0131). See `brain_wire::butler::week`.
+    #[wasm_bindgen(js_name = week)]
+    pub fn week(&self, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
+        brain_wire::butler::week(&self.session, now_ms, utc_offset_minutes)
+    }
+
     /// What is coming, dates and timed tasks in one order. See
     /// `brain_wire::found_dates::coming_up`.
     #[wasm_bindgen(js_name = comingUp)]

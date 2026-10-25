@@ -319,7 +319,20 @@ impl Library {
         self.in_state(state).iter().filter_map(|item| item.minutes()).sum()
     }
 
-    /// One item.
+    /// What was saved in `[from, until)`, oldest first (ADR-0131).
+    pub fn saved_between(&self, from: Timestamp, until: Timestamp) -> Vec<&Item> {
+        let mut items: Vec<&Item> = self
+            .items
+            .values()
+            .filter(|item| item.saved_at >= from && item.saved_at < until)
+            .collect();
+        items.sort_by(|a, b| {
+            a.saved_at.cmp(&b.saved_at).then_with(|| a.capture.cmp(&b.capture))
+        });
+        items
+    }
+
+    /// One item, by id.
     pub fn item(&self, capture: &CaptureId) -> Option<&Item> {
         self.items.get(capture)
     }

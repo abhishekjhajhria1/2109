@@ -9,6 +9,7 @@ import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/sheets/look_back.dart';
 import 'package:constellation/sheets/ward.dart';
+import 'package:constellation/sheets/week.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/shell.dart';
@@ -31,6 +32,14 @@ const String _never =
     '"look_back":{"said":"A quiet day. Nothing was due.","done":[],'
     '"reviewed":[],"reviewed_more":false,"moves":[],"ask_mood":true},'
     '"paused":[],"helpful":1}';
+
+const String _week =
+    '{"on":true,"day":"Sunday","today":true,'
+    '"said":"Here is your week, and what is still open.",'
+    '"kept":["Ratios, explained","Mock plan"],"kept_more":false,'
+    '"done":["Pay the fee"],"done_more":true,'
+    '"open":[{"task":"t-2","title":"Call the centre"}],"open_more":false,'
+    '"practised":["Ratios","Bayes"],"practised_more":false}';
 
 void main() {
   test('the answer is read whole, the setting and the pauses included', () {
@@ -95,6 +104,43 @@ void main() {
     expect(find.text('7:30'), findsOneWidget);
     expect(find.text('21:00'), findsOneWidget);
     expect(find.text('Start them again'), findsOneWidget);
+  });
+
+  test('the week is read whole, and offered only when on and on its day', () {
+    final WeekView week = WeekView.parse(_week);
+    expect(week.due, isTrue);
+    expect(week.open.single.task, 't-2');
+    expect(
+      WeekView.parse(_week.replaceFirst('"on":true', '"on":false')).due,
+      isFalse,
+    );
+    expect(
+      WeekView.parse(_week.replaceFirst('"today":true', '"today":false')).due,
+      isFalse,
+    );
+  });
+
+  testWidgets('the week names what it held and never counts it', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, WeekSheet(view: WeekView.parse(_week)));
+    expect(find.text('Your week'), findsOneWidget);
+    expect(find.text('Mock plan'), findsOneWidget);
+    expect(find.text('Pay the fee'), findsOneWidget);
+    expect(find.text('And others'), findsOneWidget, reason: 'done_more');
+    expect(find.text('Call the centre'), findsOneWidget);
+    expect(find.text('Ratios and Bayes'), findsOneWidget);
+    // **Never a number** (ADR-0131): no count, no total, no last week.
+    expect(find.textContaining(RegExp(r'\d')), findsNothing);
+  });
+
+  testWidgets('the week is a switch in Ward, off until turned on', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, WardSettings(view: _view(_evening)));
+    expect(find.text('Your week'), findsOneWidget);
+    expect(find.text('On Sundays'), findsOneWidget);
+    expect(find.text('Off'), findsWidgets);
   });
 
   test('the brief never comes in quiet hours, and Off is a choice', () {

@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 19;
+const int expectedSchema = 20;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -1773,6 +1773,9 @@ class Brain {
   /// One of the reader's own things, back when it matters (ADR-0130), or
   /// the literal `null`.
   String resurface(DateTime now) => _at('brain_resurface', now);
+
+  /// The week, looked back on (ADR-0131).
+  String week(DateTime now) => _atLocal('brain_week', now);
 
   // ---- Signals, one by one (ADR-0141) ----
 

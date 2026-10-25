@@ -3275,6 +3275,21 @@ pub unsafe extern "C" fn brain_resurface(handle: *mut Brain, now_ms: f64) -> *mu
     })
 }
 
+/// The week, looked back on (ADR-0131). See `brain_wire::butler::week`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_week(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "week", move |brain| {
+        brain_wire::butler::week(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
 /// What is coming, dates and timed tasks in one order. See
 /// `brain_wire::found_dates::coming_up`.
 ///
@@ -4975,6 +4990,11 @@ mod tests {
                 "one of yours, back when it matters",
                 wasm.resurface(now).expect("r"),
                 take(brain_resurface(ffi, now)),
+            );
+            same(
+                "the week, looked back on",
+                wasm.week(now, 330).expect("w"),
+                take(brain_week(ffi, now, 330)),
             );
             same(
                 "what is coming, dates and tasks in one order",

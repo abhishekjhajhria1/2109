@@ -53,7 +53,11 @@ enum Opening {
 
   /// The evening look-back - what Ward's evening notification opens
   /// (ADR-0138).
-  lookBack;
+  lookBack,
+
+  /// The week, looked back on - what the week's notification opens
+  /// (ADR-0131).
+  week;
 
   /// From the wire word, or null for anything unrecognised. A newer launcher
   /// shortcut arriving at an older build lands here rather than crashing.
@@ -64,6 +68,7 @@ enum Opening {
     'capture' => Opening.capture,
     'map' => Opening.map,
     'look_back' => Opening.lookBack,
+    'week' => Opening.week,
     final String w when w.startsWith('join:') && w.length > 5 => Opening.join,
     _ => null,
   };

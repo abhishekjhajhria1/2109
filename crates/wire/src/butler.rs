@@ -68,6 +68,37 @@ fn ward_of(
     })
 }
 
+/// The week, looked back on (ADR-0131): whether it is on, the day it falls
+/// on and whether that is today, and what the seven days ending today held,
+/// by name.
+pub fn week(session: &Session, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
+    let now = at(now_ms);
+    let review = session.review_weekday();
+    let today = brain_core::butler::weekday_of(brain_core::butler::local_day(
+        now.instant(),
+        utc_offset_minutes,
+    )) == review;
+    let week = session.week(now, utc_offset_minutes);
+    encode(&WeekDto {
+        on: session.week_is_on(),
+        day: brain_core::butler::weekday_name(review),
+        today,
+        said: week.said,
+        kept: week.kept,
+        kept_more: week.kept_more,
+        done: week.done,
+        done_more: week.done_more,
+        open: week
+            .open
+            .into_iter()
+            .map(|(task, title)| MoveDto { task: task.as_str().to_owned(), title })
+            .collect(),
+        open_more: week.open_more,
+        practised: week.practised,
+        practised_more: week.practised_more,
+    })
+}
+
 /// Builds `ButlerSet`: the whole setting, superseding the last. A minute of
 /// `-1` (or anything outside a day) is off.
 pub fn butler_set_op(
@@ -124,6 +155,7 @@ pub(crate) fn kind_name(kind: NudgeKind) -> &'static str {
         NudgeKind::Study => "study",
         NudgeKind::Fading => "fading",
         NudgeKind::Task => "task",
+        NudgeKind::Week => "week",
     }
 }
 
@@ -134,6 +166,7 @@ fn kind_from(kind: &str) -> Result<NudgeKind, String> {
         "study" => NudgeKind::Study,
         "fading" => NudgeKind::Fading,
         "task" => NudgeKind::Task,
+        "week" => NudgeKind::Week,
         other => return Err(format!("not a kind of nudge: {other:?}")),
     })
 }
@@ -227,4 +260,25 @@ struct LookBackDto {
 struct MoveDto {
     task: String,
     title: String,
+}
+
+/// The week (ADR-0131). **No number in it**: every list is names, and a
+/// `_more` flag stands for the rest.
+#[derive(Serialize)]
+struct WeekDto {
+    /// Whether the reader turned it on.
+    on: bool,
+    /// The weekday it is looked back on: `Sunday`.
+    day: &'static str,
+    /// Whether today is that day.
+    today: bool,
+    said: String,
+    kept: Vec<String>,
+    kept_more: bool,
+    done: Vec<String>,
+    done_more: bool,
+    open: Vec<MoveDto>,
+    open_more: bool,
+    practised: Vec<String>,
+    practised_more: bool,
 }

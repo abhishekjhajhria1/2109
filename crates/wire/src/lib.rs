@@ -3996,6 +3996,7 @@ fn feature_from(name: &str) -> Result<Feature, String> {
         "subject_filters" => Ok(Feature::SubjectFilters),
         "free_recall" => Ok(Feature::FreeRecall),
         "overlap_view" => Ok(Feature::OverlapView),
+        "weekly_review" => Ok(Feature::WeeklyReview),
         other => Err(format!("unknown feature {other:?}")),
     }
 }
@@ -4983,5 +4984,6 @@ fn feature_name(feature: &Feature) -> &'static str {
         Feature::SubjectFilters => "subject_filters",
         Feature::FreeRecall => "free_recall",
         Feature::OverlapView => "overlap_view",
+        Feature::WeeklyReview => "weekly_review",
     }
 }

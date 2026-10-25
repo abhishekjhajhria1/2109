@@ -48,6 +48,7 @@ import '../design/zone.dart';
 import '../sheets/capture.dart';
 import '../sheets/concept.dart';
 import '../sheets/look_back.dart';
+import '../sheets/week.dart';
 import '../sheets/note.dart' show showNote;
 import '../sheets/page.dart' show showKeptPage;
 import '../sheets/settings.dart' show SettingsGroup, showSettings;
@@ -150,7 +151,11 @@ class Today extends StatelessWidget {
                       // look-back in the evening, and a word when a kind of
                       // nudge stopped. Part of the spine, absent most of the
                       // day.
-                      _Ward(ward: view.ward, back: view.resurfaced),
+                      _Ward(
+                        ward: view.ward,
+                        back: view.resurfaced,
+                        week: view.week,
+                      ),
 
                       // ---- the bands, in the reader's own order ----
                       //
@@ -1657,9 +1662,12 @@ class _MissingRow extends StatelessWidget {
 /// **Absent beats empty.** Set up, in the morning and the afternoon, with
 /// nothing paused, this draws nothing - the day below is the brief.
 class _Ward extends StatelessWidget {
-  const _Ward({required this.ward, this.back});
+  const _Ward({required this.ward, this.back, this.week = WeekView.none});
 
   final WardView ward;
+
+  /// The week, offered all of its review day (ADR-0131).
+  final WeekView week;
 
   /// One of the reader's own things, back when it matters (ADR-0130).
   final Resurfaced? back;
@@ -1669,7 +1677,8 @@ class _Ward extends StatelessWidget {
     final bool meet = ward.setting == null && ward.hello.isNotEmpty;
     final bool evening = ward.part == 'evening' && ward.setting != null;
     final Resurfaced? back = this.back;
-    if (!meet && !evening && ward.paused.isEmpty && back == null) {
+    final bool weekly = week.due;
+    if (!meet && !evening && !weekly && ward.paused.isEmpty && back == null) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -1695,6 +1704,14 @@ class _Ward extends StatelessWidget {
                   subtitle: '${ward.name} says nothing until you choose when',
                   subtitleLines: 2,
                   onTap: () => showSettings(context, at: SettingsGroup.butler),
+                ),
+              if (weekly)
+                AppRow(
+                  flat: true,
+                  title: 'Look back at your week',
+                  subtitle: week.said,
+                  subtitleLines: 2,
+                  onTap: () => showWeek(context),
                 ),
               if (evening)
                 AppRow(

@@ -49,6 +49,7 @@ import '../sheets/notes.dart';
 import '../sheets/page.dart';
 import '../sheets/shelf_note.dart';
 import '../sheets/tasks.dart';
+import '../sheets/week.dart';
 import '../sheets/yours.dart';
 
 /// Opens You at [part] of the Desk.
@@ -265,6 +266,22 @@ class _DeskState extends State<Desk> {
                   subtitle: view.resurfaced!.why,
                   subtitleLines: 2,
                   onTap: () => openResurfaced(context, view.resurfaced!),
+                ),
+              ],
+            ),
+          ],
+          // The week, on its day (ADR-0131).
+          if (view.week.due) ...<Widget>[
+            const SizedBox(height: 22),
+            const Heading('Your week'),
+            Ledger(
+              children: <Widget>[
+                AppRow(
+                  flat: true,
+                  title: 'Look back at your week',
+                  subtitle: view.week.said,
+                  subtitleLines: 2,
+                  onTap: () => showWeek(context),
                 ),
               ],
             ),

@@ -1006,6 +1006,11 @@ char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_min
  * one: {kind: saved|note, id, title, concept, why}, or null (ADR-0130). */
 char *brain_resurface(BrainHandle *handle, double now_ms);
 
+/* The week, looked back on (ADR-0131): {on, day, today, said, kept,
+ * kept_more, done, done_more, open: [{task, title}], open_more, practised,
+ * practised_more}. Names only, no number. */
+char *brain_week(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
+
 /* What is coming, soonest first: {items: [{kind: date|task, note, block,
  * said, task, title, start_ms}], total}. `limit` zero is all. */
 char *brain_coming_up(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,

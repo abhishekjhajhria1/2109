@@ -13,7 +13,7 @@
 
 use crate::day::{Block, BlockKind, Nudge, Plan};
 use crate::ids::TaskId;
-use crate::op::{NudgeKind, Tone};
+use crate::op::{NudgeKind, Tone, Weekday};
 use crate::projection::butler::Butler;
 use crate::time::{Now, Timestamp};
 
@@ -47,6 +47,14 @@ pub const SOON_DAYS: i64 = 7;
 
 /// What a look-back names by title, at most, before it says "and others".
 const NAMED: usize = 3;
+
+/// What the week names of each kind, at most, before it says "and others"
+/// (ADR-0131).
+pub const WEEK_NAMED: usize = 5;
+
+/// When the week speaks with neither Ward's evening nor a routine to say
+/// when: early evening, as [`FADING_AT`].
+pub const WEEK_AT: i64 = 18 * 60;
 
 const WEEKDAYS: [&str; 7] =
     ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -319,6 +327,122 @@ pub fn you_brief(soon: Option<&Soon>, to_read: usize, to_do: usize) -> String {
     parts.join(" ")
 }
 
+/// The weekday of a local day, Monday as 0.
+pub fn weekday_of(day: i64) -> usize {
+    // 1 Jan 1970 was a Thursday.
+    (day + 3).rem_euclid(7) as usize
+}
+
+/// Which weekday the week is looked back on, Monday as 0 (ADR-0131 section
+/// 2): the day after the routine's last day, or Sunday when there is no
+/// routine or its last day is Sunday.
+pub fn review_weekday(days: &[Weekday]) -> usize {
+    match days.iter().max() {
+        Some(last) if *last != Weekday::Sun => *last as usize + 1,
+        _ => 6,
+    }
+}
+
+/// The weekday's name: `Sunday`.
+pub fn weekday_name(weekday: usize) -> &'static str {
+    WEEKDAYS[weekday % 7]
+}
+
+/// The week, looked back on (ADR-0131). Every item is a name; nothing here is
+/// a number, and nothing is measured against another week.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Week {
+    /// One sentence for the top, in the reader's tone.
+    pub said: String,
+    /// What was saved and the notes begun, by title.
+    pub kept: Vec<String>,
+    /// Whether more were kept than are named.
+    pub kept_more: bool,
+    /// Tasks ticked done, by title.
+    pub done: Vec<String>,
+    /// Whether more were done than are named.
+    pub done_more: bool,
+    /// Tasks meant for the week that are still open.
+    pub open: Vec<(TaskId, String)>,
+    /// Whether more are open than are named.
+    pub open_more: bool,
+    /// The concepts reviewed, by name.
+    pub practised: Vec<String>,
+    /// Whether more were reviewed than are named.
+    pub practised_more: bool,
+}
+
+/// What a week is made from, every list oldest first and each name once.
+pub struct WeekHeld {
+    /// Titles of what was saved and of the notes begun.
+    pub kept: Vec<String>,
+    /// Titles of the tasks ticked.
+    pub done: Vec<String>,
+    /// Tasks meant for the week and still open.
+    pub open: Vec<(TaskId, String)>,
+    /// Names of the concepts reviewed.
+    pub practised: Vec<String>,
+    /// The reader's tone.
+    pub tone: Tone,
+}
+
+fn named<T>(mut all: Vec<T>) -> (Vec<T>, bool) {
+    let more = all.len() > WEEK_NAMED;
+    all.truncate(WEEK_NAMED);
+    (all, more)
+}
+
+/// The week, from what it held.
+pub fn week(held: WeekHeld) -> Week {
+    let did_something =
+        !held.kept.is_empty() || !held.done.is_empty() || !held.practised.is_empty();
+    let said = match (did_something, held.open.is_empty(), held.tone) {
+        (false, true, Tone::Warm) => "A quiet week. The next one is yours.".to_owned(),
+        (false, true, Tone::Roast) => "A week off, apparently.".to_owned(),
+        (false, true, Tone::Plain) => "A quiet week.".to_owned(),
+        (false, false, Tone::Warm) => {
+            "This week got away from you. What's open is still here.".to_owned()
+        }
+        (false, false, Tone::Roast) => {
+            "This week was a write-off. The list remembers.".to_owned()
+        }
+        (false, false, Tone::Plain) => {
+            "Nothing was done this week. Here is what is still open.".to_owned()
+        }
+        (true, true, Tone::Warm) => "A good week, and nothing left over.".to_owned(),
+        (true, true, Tone::Roast) => "Not bad. Nothing left hanging.".to_owned(),
+        (true, true, Tone::Plain) => "Here is your week.".to_owned(),
+        (true, false, Tone::Roast) => {
+            "Here's your week. Some of it is still waiting.".to_owned()
+        }
+        (true, false, _) => "Here is your week, and what is still open.".to_owned(),
+    };
+    let (kept, kept_more) = named(held.kept);
+    let (done, done_more) = named(held.done);
+    let (open, open_more) = named(held.open);
+    let (practised, practised_more) = named(held.practised);
+    Week { said, kept, kept_more, done, done_more, open, open_more, practised, practised_more }
+}
+
+/// What the week's notification says. No counts, as the evening's.
+pub fn week_body(tone: Tone) -> String {
+    match tone {
+        Tone::Plain => "A look back at your week.".to_owned(),
+        Tone::Warm => "Your week, looked back on. A quiet minute is enough.".to_owned(),
+        Tone::Roast => "The week's over. Come and see what happened.".to_owned(),
+    }
+}
+
+/// The local minute the week speaks at (ADR-0131 section 3): Ward's evening,
+/// else the routine's hour, else [`WEEK_AT`] - moved out of quiet hours.
+pub fn week_minute(evening: Option<u16>, routine_hour: Option<u8>) -> i64 {
+    let minute = evening
+        .map(i64::from)
+        .or(routine_hour.map(|hour| i64::from(hour) * 60))
+        .unwrap_or(WEEK_AT);
+    minute.clamp(crate::day::QUIET_UNTIL, crate::day::QUIET_FROM - 1)
+}
+
 /// Which nudges the reader's answers allow (ADR-0138 section 4).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Allowance {
@@ -337,15 +461,19 @@ impl Allowance {
 
 /// The allowance, counted from what was heard.
 pub fn allowance(butler: &Butler) -> Allowance {
-    let paused: Vec<NudgeKind> =
-        [NudgeKind::Morning, NudgeKind::Evening, NudgeKind::Study, NudgeKind::Fading]
-            .into_iter()
-            .filter(|kind| {
-                let heard = butler.heard_of(*kind);
-                heard.len() >= PAUSE_AFTER
-                    && heard.iter().rev().take(PAUSE_AFTER).all(|h| !h.opened)
-            })
-            .collect();
+    let paused: Vec<NudgeKind> = [
+        NudgeKind::Morning,
+        NudgeKind::Evening,
+        NudgeKind::Study,
+        NudgeKind::Fading,
+        NudgeKind::Week,
+    ]
+    .into_iter()
+    .filter(|kind| {
+        let heard = butler.heard_of(*kind);
+        heard.len() >= PAUSE_AFTER && heard.iter().rev().take(PAUSE_AFTER).all(|h| !h.opened)
+    })
+    .collect();
 
     let helpful = butler.heard_helpful();
     let recent: Vec<_> = helpful.iter().rev().take(HELPFUL_WINDOW).collect();
@@ -580,6 +708,53 @@ mod tests {
         );
         let late = Now::at(local_instant(WEDNESDAY, 19 * 60, 0));
         assert_eq!(fading_at(&plan, late, 0), None);
+    }
+
+    #[test]
+    fn the_week_falls_the_day_after_the_routine_and_on_sunday_otherwise() {
+        use Weekday::*;
+        assert_eq!(review_weekday(&[]), 6, "no routine: Sunday");
+        assert_eq!(review_weekday(&[Mon, Tue, Wed, Thu, Fri]), 5, "Saturday");
+        assert_eq!(review_weekday(&[Mon, Sat]), 6, "Sunday");
+        assert_eq!(review_weekday(&[Sat, Sun]), 6, "a week does not end on a Monday");
+        assert_eq!(weekday_name(review_weekday(&[])), "Sunday");
+        assert_eq!(weekday_of(WEDNESDAY), 2);
+    }
+
+    #[test]
+    fn the_week_never_speaks_in_quiet_hours() {
+        assert_eq!(week_minute(Some(21 * 60), Some(6)), 21 * 60, "Ward's evening first");
+        assert_eq!(week_minute(None, Some(6)), crate::day::QUIET_UNTIL, "not at six");
+        assert_eq!(week_minute(Some(23 * 60 + 30), None), crate::day::QUIET_FROM - 1);
+        assert_eq!(week_minute(None, None), WEEK_AT);
+    }
+
+    #[test]
+    fn the_week_names_a_few_and_never_keeps_score() {
+        let names = |n: usize| (0..n).map(|i| format!("Thing {i}")).collect::<Vec<_>>();
+        for tone in [Tone::Plain, Tone::Warm, Tone::Roast] {
+            for (kept, open) in [(0, 0), (0, 1), (8, 0), (8, 1)] {
+                let held = WeekHeld {
+                    kept: names(kept),
+                    done: Vec::new(),
+                    open: (0..open)
+                        .map(|i| (TaskId::new(format!("t{i}")), "Open".into()))
+                        .collect(),
+                    practised: Vec::new(),
+                    tone,
+                };
+                let week = week(held);
+                assert_eq!(week.kept.len(), kept.min(WEEK_NAMED));
+                assert_eq!(week.kept_more, kept > WEEK_NAMED);
+                for said in [week.said.as_str(), week_body(tone).as_str()] {
+                    let lower = said.to_lowercase();
+                    assert!(!said.chars().any(|c| c.is_ascii_digit()), "{said}");
+                    for refused in ["streak", "best", "last week", "record", "%"] {
+                        assert!(!lower.contains(refused), "{said}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]

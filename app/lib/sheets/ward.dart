@@ -49,6 +49,7 @@ const Map<String, String> kindSaid = <String, String>{
   'evening': 'The evening look-back',
   'study': 'The start of your study',
   'fading': 'What is fading',
+  'week': 'Your week',
 };
 
 class WardSettings extends StatefulWidget {
@@ -111,6 +112,19 @@ class _WardSettingsState extends State<WardSettings> {
     final int? m = morning != null ? morning() : s.morning;
     final int? e = evening != null ? evening() : s.evening;
     if (speaksNow && (m != null || e != null)) unawaited(host.nudges.ask());
+  }
+
+  /// Turns the week on or off (ADR-0131): the latest of the two ops decides.
+  void _week(bool on) {
+    final CoreHostState? host = _host;
+    if (host == null) return;
+    final DateTime now = DateTime.now();
+    host.act(
+      (Brain brain) => on
+          ? brain.enableFeature('weekly_review', now)
+          : brain.dismissFeature('weekly_review', now),
+    );
+    if (on) unawaited(host.nudges.ask());
   }
 
   @override
@@ -185,6 +199,21 @@ class _WardSettingsState extends State<WardSettings> {
             style: Typo.caption.copyWith(color: p.inkFaint),
           ),
         ],
+        const SizedBox(height: 22),
+        _Label('Your week'),
+        Segmented<bool>(
+          options: const <bool>[true, false],
+          selected: widget.view.week.on,
+          label: (bool on) => on ? 'On ${widget.view.week.day}s' : 'Off',
+          onChanged: _week,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'One look back at the week: what you kept, did and practised, and '
+          'what is still open. By name, never a score. It stands in for that '
+          "evening's look-back.",
+          style: Typo.caption.copyWith(color: p.inkFaint),
+        ),
         if (ward.paused.isNotEmpty) ...<Widget>[
           const SizedBox(height: 22),
           _Label('Stopped, because they went unopened'),

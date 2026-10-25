@@ -2142,6 +2142,7 @@ class _Arrived extends StatelessWidget {
     'subject_filters' => 'Subject filters',
     'free_recall' => 'Free recall',
     'overlap_view' => 'Overlap view',
+    'weekly_review' => 'Your week',
     _ => id,
   };
 }
