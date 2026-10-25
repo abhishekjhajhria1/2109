@@ -40,6 +40,19 @@ import java.time.ZoneId
  */
 class ScreenTime(private val activity: Activity) {
 
+    companion object {
+        /** Installers Android treats as stores: Play, and the phone makers'. */
+        private val STORES = setOf(
+            "com.android.vending",
+            "com.sec.android.app.samsungapps",
+            "com.huawei.appmarket",
+            "com.xiaomi.market",
+            "com.heytap.market",
+            "com.oppo.market",
+        )
+    }
+
+
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "granted" -> result.success(granted())
@@ -60,8 +73,33 @@ class ScreenTime(private val activity: Activity) {
 
             "today" -> result.success(if (granted()) minutesToday() else null)
 
+            // Whether this copy came from outside a store. Android 13 and
+            // later block Usage access for such an app until the reader allows
+            // restricted settings on its app info page, and the switch is
+            // greyed out with no word of why - so the steps are said instead.
+            "sideloaded" -> result.success(sideloaded())
+
+            // The app info page, where the restricted-settings menu is.
+            "appInfo" -> {
+                activity.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(Uri.parse("package:${activity.packageName}")),
+                )
+                result.success(null)
+            }
+
             else -> result.notImplemented()
         }
+    }
+
+    private fun sideloaded(): Boolean {
+        val installer = try {
+            activity.packageManager.getInstallSourceInfo(activity.packageName)
+                .installingPackageName
+        } catch (_: Exception) {
+            null
+        }
+        return installer == null || installer !in STORES
     }
 
     private fun granted(): Boolean {

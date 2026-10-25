@@ -1746,6 +1746,7 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
   /// Whether this phone can be asked. Null until it has been.
   bool? _can;
   bool _granted = false;
+  bool _sideloaded = false;
   int? _minutes;
 
   @override
@@ -1782,6 +1783,7 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
     }
     final bool can = await screen.available();
     final bool granted = can && await screen.granted();
+    final bool sideloaded = can && !granted && await screen.sideloaded();
     // Read only with the grant in the log as well as the phone's.
     final int? minutes = granted && widget.watching
         ? await screen.today()
@@ -1790,6 +1792,7 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
     setState(() {
       _can = can;
       _granted = granted;
+      _sideloaded = sideloaded;
       _minutes = minutes;
     });
   }
@@ -1830,7 +1833,7 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
               onChanged: (bool on) => unawaited(_set(on)),
             ),
           ),
-          if (widget.watching && !_granted) ...<Widget>[
+          if (widget.watching && !_granted && !_sideloaded) ...<Widget>[
             const _Refused(
               said:
                   'Your phone is not allowing this yet. Turn on Usage access '
@@ -1842,6 +1845,41 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
                   flat: true,
                   title: 'Open Usage access',
                   subtitle: 'The system’s own switch',
+                  onTap: () =>
+                      unawaited(CoreHost.maybeActOn(context)?.screen.ask()),
+                ),
+              ],
+            ),
+          ],
+          // **Installed outside a store, Android greys the switch out and
+          // says nothing about why** (the owner's phone, 20 Oct 2026). The
+          // way through is on the app info page, so it is said as steps.
+          if (widget.watching && !_granted && _sideloaded) ...<Widget>[
+            const _Refused(
+              said:
+                  'Android is blocking this because Nogging was installed '
+                  'outside a store. Three steps let it through.',
+            ),
+            Ledger(
+              children: <Widget>[
+                AppRow(
+                  flat: true,
+                  title: '1  Open Nogging’s app info',
+                  subtitle: 'The system’s page for this app',
+                  onTap: () =>
+                      unawaited(CoreHost.maybeActOn(context)?.screen.appInfo()),
+                ),
+                const AppRow(
+                  flat: true,
+                  chevron: false,
+                  title:
+                      '2  Tap the three dots, then Allow restricted settings',
+                  subtitle: 'At the top right of that page',
+                ),
+                AppRow(
+                  flat: true,
+                  title: '3  Turn on Usage access',
+                  subtitle: 'Then come back here',
                   onTap: () =>
                       unawaited(CoreHost.maybeActOn(context)?.screen.ask()),
                 ),
