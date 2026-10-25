@@ -353,6 +353,25 @@ typedef _KeepSharedD =
       Pointer<Utf8>,
     );
 
+/// `(handle, text, op_prefix, capture_prefix, at_ms)` — a bookmark export
+/// (ADR-0127).
+typedef _ImportC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
+    );
+typedef _ImportD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
+    );
+
 /// `(handle, op_id, at_ms, a, b)` — an op builder that names two things: a
 /// note and its title, or a note and one of its blocks.
 typedef _TwoTextOpC =
@@ -2663,6 +2682,45 @@ class Brain {
       append(jsonEncode(op));
     }
     return ops.length;
+  }
+
+  /// A PDF's words as a note to keep (ADR-0127): `{note, words, cut}`, the
+  /// paragraphs quoted and cut at the core's limit.
+  String documentNote(String text) => _withText('brain_document_note', text);
+
+  /// Brings in a Pocket, Raindrop or Instapaper export, or a browser's
+  /// bookmarks file (ADR-0127), and answers what the core found:
+  /// `{format, new, already, unreadable, left}`. Every link not kept before
+  /// is appended as a bookmark; **nothing is fetched** - each page is read
+  /// when it is opened.
+  Map<String, dynamic> importBookmarks(String text, DateTime at) {
+    final String id = mintOpId();
+    final Pointer<Utf8> body = text.toNativeUtf8();
+    final Pointer<Utf8> ops = 'imp-$id'.toNativeUtf8();
+    final Pointer<Utf8> captures = 'cap-$id'.toNativeUtf8();
+    final String json;
+    try {
+      json = _take(
+        'brain_bookmark_import',
+        _lib.lookupFunction<_ImportC, _ImportD>('brain_bookmark_import')(
+          _handle,
+          body,
+          ops,
+          captures,
+          at.millisecondsSinceEpoch.toDouble(),
+        ),
+      );
+    } finally {
+      calloc.free(body);
+      calloc.free(ops);
+      calloc.free(captures);
+    }
+    final Object? answer = jsonDecode(json);
+    if (answer is! Map<String, dynamic>) return const <String, dynamic>{};
+    for (final Object? op in (answer['ops'] as List?) ?? const <Object?>[]) {
+      if (op is Map<String, dynamic>) append(jsonEncode(op));
+    }
+    return answer..remove('ops');
   }
 
   /// Keeps the words of a saved page, read by the core from its [html]

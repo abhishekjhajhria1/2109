@@ -67,6 +67,67 @@ Future<SharedShots?> pickPhotos() async {
   }
 }
 
+/// A PDF's words, as the phone read them (ADR-0127): its file name, how many
+/// pages it has, its words (pages split by a form feed), whether they were
+/// read from the pages' pictures, and how many pages were read.
+typedef PdfWords = ({
+  String name,
+  int pages,
+  String text,
+  bool pictures,
+  int read,
+});
+
+/// What `MainActivity` sends for a PDF. Checked, never cast.
+PdfWords? pdfOf(Object? raw) {
+  if (raw is! Map) return null;
+  final Object? name = raw['name'];
+  final Object? text = raw['text'];
+  final Object? pages = raw['pages'];
+  final Object? read = raw['read'];
+  return (
+    name: name is String ? name : 'A PDF',
+    pages: pages is num ? pages.toInt() : 0,
+    text: text is String ? text : '',
+    pictures: raw['pictures'] == true,
+    read: read is num ? read.toInt() : 0,
+  );
+}
+
+/// The PDF the app was opened with, if a share opened it. **Asking clears
+/// it.**
+Future<String?> pendingPdf() async {
+  try {
+    return await _channel.invokeMethod<String>('pendingPdf');
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+/// A PDF the reader chooses in Android's file picker, by uri.
+Future<String?> pickPdf() async {
+  try {
+    return await _channel.invokeMethod<String>('pickPdf');
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+/// The words of a PDF, read on the phone. Null when it could not be opened.
+Future<PdfWords?> readPdf(String uri) async {
+  try {
+    return pdfOf(await _channel.invokeMethod<Object?>('readPdf', uri));
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
 /// Every line of text in the image, with its box, as the core's `scan_json`.
 ///
 /// **The geometry is the point.** The core rebuilds paragraphs from line
@@ -129,6 +190,7 @@ void onSharedShot(
   void Function(SharedShots shots) handler, {
   void Function(SharedText shared)? onText,
   void Function(String scan)? onScan,
+  void Function(String uri)? onPdf,
 }) {
   _channel.setMethodCallHandler((MethodCall call) async {
     final SharedShots? shots = call.method == 'shared'
@@ -141,6 +203,8 @@ void onSharedShot(
       if (shared != null) onText?.call(shared);
     } else if (call.method == 'sharedScan' && call.arguments is String) {
       onScan?.call(call.arguments as String);
+    } else if (call.method == 'sharedPdf' && call.arguments is String) {
+      onPdf?.call(call.arguments as String);
     }
     return null;
   });

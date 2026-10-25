@@ -1006,6 +1006,17 @@ char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_min
  * one: {kind: saved|note, id, title, concept, why}, or null (ADR-0130). */
 char *brain_resurface(BrainHandle *handle, double now_ms);
 
+/* A PDF's words as a note to keep (ADR-0127): {note, words, cut}. `note` is
+ * the paragraphs quoted, cut at 60,000 characters, and `cut` says so. */
+char *brain_document_note(BrainHandle *handle, const char *text);
+
+/* A Pocket, Raindrop or Instapaper export, or a browser's bookmarks file,
+ * read (ADR-0127): {format, ops, new, already, unreadable, left}. `ops` are
+ * CaptureSaved for links not kept before, to append in order; nothing is
+ * appended or fetched. Ids are the prefixes plus -00000, -00001, ... */
+char *brain_bookmark_import(BrainHandle *handle, const char *text, const char *op_id_prefix,
+                            const char *capture_id_prefix, double at_ms);
+
 /* The week, looked back on (ADR-0131): {on, day, today, said, kept,
  * kept_more, done, done_more, open: [{task, title}], open_more, practised,
  * practised_more}. Names only, no number. */

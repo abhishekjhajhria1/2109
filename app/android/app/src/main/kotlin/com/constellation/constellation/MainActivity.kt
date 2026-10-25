@@ -55,6 +55,7 @@ class MainActivity : FlutterActivity() {
         private const val CHOOSE_BACKUP = 4811
         private const val PICK_PHOTOS = 4812
         private const val LINK_FOLDER = 4813
+        private const val PICK_PDF = 4814
 
         /** The steps permission's answer (ADR-0141). */
         private const val STEPS_PERMISSION = 4812
@@ -166,6 +167,12 @@ class MainActivity : FlutterActivity() {
     /** The answer owed to Dart for a folder the reader is linking (ADR-0126). */
     private var linking: MethodChannel.Result? = null
 
+    /** The answer owed to Dart for a PDF the reader is choosing (ADR-0127). */
+    private var choosingPdf: MethodChannel.Result? = null
+
+    /** A PDF the app was opened with, if a share opened it (ADR-0127). */
+    private var sharedPdf: Uri? = null
+
     /**
      * The images the app was opened with, if a share opened it: one, or up
      * to [MOST_SHARED] of a share of many (ADR-0142).
@@ -190,6 +197,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         shared = imagesFrom(intent)
+        sharedPdf = pdfFrom(intent)
         scanned = scanFrom(intent)
         sharedText = textFrom(intent)
         opened = openingOf(intent)
@@ -280,9 +288,22 @@ class MainActivity : FlutterActivity() {
             channel?.invokeMethod("sharedScan", lines)
             return
         }
+        pdfFrom(intent)?.let { pdf ->
+            sharedPdf = pdf
+            channel?.invokeMethod("sharedPdf", pdf.toString())
+            return
+        }
         val images = imagesFrom(intent) ?: return
         shared = images
         channel?.invokeMethod("shared", images.wire())
+    }
+
+    /** A PDF shared from another app (ADR-0127). Opened only when reviewed. */
+    private fun pdfFrom(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_SEND || intent.type != "application/pdf") return null
+        reportKeep(intent)
+        @Suppress("DEPRECATION")
+        return intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
     }
 
     /** Images from one share, and how many past [MOST_SHARED] were left out. */
@@ -473,6 +494,36 @@ class MainActivity : FlutterActivity() {
                 }
 
                 // The screen a long press read (ADR-0114), already lines.
+                // A PDF the app was opened with (ADR-0127). Asking clears it.
+                "pendingPdf" -> {
+                    result.success(sharedPdf?.toString())
+                    sharedPdf = null
+                }
+
+                "readPdf" -> {
+                    val uri = call.arguments as? String
+                    if (uri == null) {
+                        result.error("no-uri", "readPdf needs a uri", null)
+                    } else {
+                        Files(this).read(Uri.parse(uri), result)
+                    }
+                }
+
+                // A PDF the reader chooses in Android's own file picker.
+                "pickPdf" -> {
+                    choosingPdf?.success(null)
+                    choosingPdf = result
+                    val pick = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/pdf")
+                    try {
+                        startActivityForResult(pick, PICK_PDF)
+                    } catch (_: Exception) {
+                        choosingPdf = null
+                        result.success(null)
+                    }
+                }
+
                 "pendingScan" -> {
                     result.success(scanned)
                     scanned = null
@@ -737,6 +788,11 @@ class MainActivity : FlutterActivity() {
         }
         if (requestCode == STEPS_PERMISSION) {
             rest?.onStepsAnswer(sleepContract.parseResult(resultCode, data))
+        }
+        if (requestCode == PICK_PDF) {
+            val answer = choosingPdf ?: return
+            choosingPdf = null
+            answer.success(if (resultCode == RESULT_OK) data?.data?.toString() else null)
         }
         if (requestCode == LINK_FOLDER) {
             val answer = linking ?: return

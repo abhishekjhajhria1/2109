@@ -37,6 +37,11 @@ each of them off, and delete what they sent.
   are new - by name and date, and only while the app is open - and reads one
   only when you review it. Nothing is moved or deleted, and *Stop* hands the
   folder back.
+- **PDFs and bookmark files.** A PDF you share or choose is read on your
+  phone - its own text, or its pages read as pictures - and only the words
+  you keep are saved, as a note; the file is not kept. A bookmarks file you
+  bring in becomes links to read later; no page is fetched until you open
+  it.
 - **Words you select.** *Keep in Nogging* in another app's selection menu
   hands over only the words you selected, when you choose it; nothing is
   changed in that app.

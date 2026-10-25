@@ -42,6 +42,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
+import 'document.dart';
 import 'listen.dart';
 import 'notes.dart';
 import 'shot.dart';
@@ -151,6 +152,15 @@ class _CaptureSheetState extends State<CaptureSheet> {
               subtitle: 'Choose up to ten · only their words are kept',
               onTap: _photos,
             ),
+            // **A PDF** (ADR-0127): Android's file picker, then its words
+            // reviewed before any is kept.
+            AppRow(
+              flat: true,
+              chevron: false,
+              title: 'A PDF',
+              subtitle: 'Notes, a past paper, a guide · its words, read here',
+              onTap: _pdf,
+            ),
             // **A thing to do is something a reader arrives with too**
             // (ADR-0103): the assignment due Friday is a thought to keep
             // before it is lost, as much as a sentence is.
@@ -174,6 +184,13 @@ class _CaptureSheetState extends State<CaptureSheet> {
     if (!mounted || chosen == null) return;
     ShellScope.of(context).dismissTop();
     showShots(context, chosen.uris);
+  }
+
+  Future<void> _pdf() async {
+    final String? uri = await edge.pickPdf();
+    if (!mounted || uri == null) return;
+    ShellScope.of(context).dismissTop();
+    showDocument(context, uri);
   }
 
   /// What the recorder will actually do when it is tapped.

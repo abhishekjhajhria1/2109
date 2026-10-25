@@ -54,12 +54,18 @@ pub fn read(text: &str, subject: &str) -> Inbound {
     } else {
         host.clone()
     };
-    let video = VIDEO_HOSTS.iter().any(|v| host == *v || host.ends_with(&format!(".{v}")));
+    let video = is_video(&url);
     Inbound::Link {
         url,
         title,
         kind: if video { CaptureKind::Video } else { CaptureKind::Bookmark },
     }
+}
+
+/// Whether an address is on one of the sites that are videos.
+pub fn is_video(url: &str) -> bool {
+    let host = host_of(url);
+    VIDEO_HOSTS.iter().any(|v| host == *v || host.ends_with(&format!(".{v}")))
 }
 
 /// The first `http://` or `https://` address in `text`, without the

@@ -388,6 +388,18 @@ impl Brain {
         brain_wire::sources::resurface(&self.session, now_ms)
     }
 
+    /// A bookmark export, read (ADR-0127). See `brain_wire::bookmark_import`.
+    #[wasm_bindgen(js_name = bookmarkImport)]
+    pub fn bookmark_import(
+        &self,
+        text: &str,
+        op_id_prefix: &str,
+        capture_id_prefix: &str,
+        at_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::bookmark_import(&self.session, text, op_id_prefix, capture_id_prefix, at_ms)
+    }
+
     /// The week, looked back on (ADR-0131). See `brain_wire::butler::week`.
     #[wasm_bindgen(js_name = week)]
     pub fn week(&self, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
@@ -1045,6 +1057,13 @@ pub fn reminder_cleared_op(
 //
 // Free functions: none of these needs a log. Hex and base64 cross as strings,
 // so this boundary never passes bytes.
+
+/// A PDF's words, as a note to keep (ADR-0127). See
+/// `brain_wire::document_note`.
+#[wasm_bindgen(js_name = documentNote)]
+pub fn document_note(text: &str) -> Result<String, String> {
+    brain_wire::document_note(text)
+}
 
 /// This device's public key. See `brain_wire::link::public_key`.
 #[wasm_bindgen(js_name = linkPublic)]

@@ -87,6 +87,7 @@
 
 pub mod archive;
 pub mod blocks;
+pub mod bookmarks;
 pub mod brief;
 pub mod butler;
 pub mod connect;

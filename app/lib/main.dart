@@ -49,14 +49,15 @@ import 'screens/review.dart';
 import 'screens/today.dart';
 import 'sheets/capture.dart';
 import 'sheets/caught.dart';
+import 'sheets/document.dart';
 import 'sheets/kept.dart' show keepShared;
 import 'sheets/listen.dart';
 import 'sheets/look_back.dart';
-import 'sheets/week.dart';
 import 'sheets/notes.dart' show writeNote;
 import 'sheets/party.dart' show showParty;
 import 'sheets/shot.dart';
 import 'sheets/speak.dart';
+import 'sheets/week.dart';
 import 'screens/you.dart';
 import 'shell/navbar.dart';
 import 'shell/prefs.dart';
@@ -355,7 +356,12 @@ class _SharedState extends State<_Shared> {
   @override
   void initState() {
     super.initState();
-    edge.onSharedShot(_open, onText: _openText, onScan: _openScan);
+    edge.onSharedShot(
+      _open,
+      onText: _openText,
+      onScan: _openScan,
+      onPdf: _openPdf,
+    );
   }
 
   @override
@@ -373,6 +379,16 @@ class _SharedState extends State<_Shared> {
     if (text != null && mounted) _openText(text);
     final String? scan = await edge.pendingScan();
     if (scan != null && mounted) _openScan(scan);
+    final String? pdf = await edge.pendingPdf();
+    if (pdf != null && mounted) _openPdf(pdf);
+  }
+
+  /// A PDF from another app (ADR-0127): its words reviewed before any is kept.
+  void _openPdf(String uri) {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showDocument(context, uri);
+    });
   }
 
   /// A screen a long press read (ADR-0114): already lines, so the same review

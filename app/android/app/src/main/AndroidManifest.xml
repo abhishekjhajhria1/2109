@@ -180,6 +180,13 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="image/*"/>
             </intent-filter>
+            <!-- A PDF (ADR-0127): its words read on the phone when reviewed,
+                 kept as a note only on Keep. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/pdf"/>
+            </intent-filter>
             <!-- Several images in one share (ADR-0142): each reviewed on its
                  own, the first ten of them, read only when its review shows. -->
             <intent-filter>

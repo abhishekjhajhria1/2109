@@ -184,7 +184,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Share your map', SettingsGroup.connectors, 'picture card share'),
       ('Studying with you', SettingsGroup.connectors, 'friends partner group'),
       ('Your own AI', SettingsGroup.ai, 'key claude openai gemini model'),
-      ('Backup', SettingsGroup.data, 'export save file restore'),
+      (
+        'Backup',
+        SettingsGroup.data,
+        'export save file restore import pocket raindrop instapaper bookmarks',
+      ),
       ('Everything that has arrived', SettingsGroup.data, 'features ladder'),
     ];
 
@@ -1455,6 +1459,32 @@ class _BackupState extends State<_Backup> {
     });
   }
 
+  /// A Pocket, Raindrop or Instapaper export, or a browser's bookmarks file
+  /// (ADR-0127): every link not here already, kept as a bookmark to read
+  /// later. Nothing is fetched; each page is read when it is opened.
+  Future<void> _bookmarks() async {
+    if (_busy) return;
+    String? text;
+    try {
+      text = await _picker.invokeMethod<String>('choose');
+    } on Object {
+      text = null;
+    }
+    if (!mounted || text == null) return;
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (core == null) return;
+    Map<String, dynamic> found = const <String, dynamic>{};
+    core.act(
+      (Brain brain) => found = brain.importBookmarks(text!, DateTime.now()),
+    );
+    if (!mounted) return;
+    setState(() {
+      _restored = importSaid(found);
+      _failed = null;
+      _wrote = null;
+    });
+  }
+
   Future<void> _save() async {
     if (_busy) return;
     setState(() {
@@ -1521,6 +1551,15 @@ class _BackupState extends State<_Backup> {
                   'nothing is lost',
               subtitleLines: 2,
               onTap: _busy ? null : _restore,
+            ),
+            AppRow(
+              flat: true,
+              title: 'Bring in your bookmarks',
+              subtitle:
+                  'An export from Pocket, Raindrop or Instapaper, or a '
+                  "browser's bookmarks file. Pages are read when you open them",
+              subtitleLines: 2,
+              onTap: _busy ? null : _bookmarks,
             ),
           ],
         ),
@@ -2321,4 +2360,35 @@ class _Kept extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What an import found, in a sentence: never a zero said as a number.
+String importSaid(Map<String, dynamic> found) {
+  int n(String key) => (found[key] as num?)?.toInt() ?? 0;
+  final String from = switch (found['format']) {
+    'pocket' => ' from Pocket',
+    'raindrop' => ' from Raindrop',
+    'instapaper' => ' from Instapaper',
+    _ => '',
+  };
+  if (n('new') == 0 && n('already') == 0) {
+    return 'No links could be read from that file. Choose an export from '
+        'Pocket, Raindrop or Instapaper, or a bookmarks file.';
+  }
+  final List<String> parts = <String>[
+    if (n('new') == 0)
+      'Every link in that file is already here.'
+    else
+      n('new') == 1
+          ? '1 link$from is in To read.'
+          : '${n('new')} links$from are in To read.',
+    if (n('already') > 0 && n('new') > 0) '${n('already')} already here.',
+    if (n('unreadable') > 0)
+      '${n('unreadable')} ${n('unreadable') == 1 ? 'row was' : 'rows were'} '
+          'not a link.',
+    if (n('left') > 0)
+      '${n('left')} more are past the first five thousand: import the file '
+          'again to bring them.',
+  ];
+  return parts.join(' ');
 }

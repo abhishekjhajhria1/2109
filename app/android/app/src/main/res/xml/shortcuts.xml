@@ -64,6 +64,7 @@
     <share-target android:targetClass="com.constellation.constellation.MainActivity">
         <data android:mimeType="image/*" />
         <data android:mimeType="text/plain" />
+        <data android:mimeType="application/pdf" />
         <category android:name="com.constellation.constellation.category.KEEP" />
     </share-target>
 </shortcuts>

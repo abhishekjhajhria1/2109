@@ -3275,6 +3275,48 @@ pub unsafe extern "C" fn brain_resurface(handle: *mut Brain, now_ms: f64) -> *mu
     })
 }
 
+/// A PDF's words, as a note to keep (ADR-0127). See
+/// `brain_wire::document_note`.
+///
+/// # Safety
+/// `handle` must be live, and `text` NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_document_note(
+    handle: *mut Brain,
+    text: *const c_char,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "document_note", move |_| {
+        brain_wire::document_note(&text.ok_or("text was null or not valid UTF-8")?)
+    })
+}
+
+/// A bookmark export, read (ADR-0127). See `brain_wire::bookmark_import`.
+///
+/// # Safety
+/// `handle` must be live, and the three strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_bookmark_import(
+    handle: *mut Brain,
+    text: *const c_char,
+    op_id_prefix: *const c_char,
+    capture_id_prefix: *const c_char,
+    at_ms: f64,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    let ops = borrow(op_id_prefix).map(str::to_owned);
+    let captures = borrow(capture_id_prefix).map(str::to_owned);
+    answering(handle, "bookmark_import", move |brain| {
+        brain_wire::bookmark_import(
+            &brain.session,
+            &text.ok_or("text was null or not valid UTF-8")?,
+            &ops.ok_or("op_id_prefix was null or not valid UTF-8")?,
+            &captures.ok_or("capture_id_prefix was null or not valid UTF-8")?,
+            at_ms,
+        )
+    })
+}
+
 /// The week, looked back on (ADR-0131). See `brain_wire::butler::week`.
 ///
 /// # Safety
@@ -4990,6 +5032,23 @@ mod tests {
                 "one of yours, back when it matters",
                 wasm.resurface(now).expect("r"),
                 take(brain_resurface(ffi, now)),
+            );
+            same(
+                "a PDF's words, as a note",
+                brain_wasm::document_note("Two lines of a\npage.\u{c}Next").expect("d"),
+                take(brain_document_note(ffi, c("Two lines of a\npage.\u{c}Next").as_ptr())),
+            );
+            let export = "title,url,time_added\nRatios,https://example.com/r,1\nx,nope,2\n";
+            same(
+                "a bookmark export, read",
+                wasm.bookmark_import(export, "imp", "cap", now).expect("b"),
+                take(brain_bookmark_import(
+                    ffi,
+                    c(export).as_ptr(),
+                    c("imp").as_ptr(),
+                    c("cap").as_ptr(),
+                    now,
+                )),
             );
             same(
                 "the week, looked back on",

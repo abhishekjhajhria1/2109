@@ -2572,6 +2572,70 @@ pub fn keep_shared(
     Ok(answer.to_string())
 }
 
+/// A PDF's words, as a note to keep (ADR-0127): `{note, words, cut}`. `note`
+/// is the paragraphs quoted - these were the document's words, not the
+/// reader's, as a kept screenshot's are - for `note_save_ops`; empty when the
+/// PDF held no text. `cut` says the document held more than was kept.
+pub fn document_note(text: &str) -> Result<String, String> {
+    let doc = brain_core::page::document(text);
+    let note: String =
+        doc.paragraphs.iter().map(|p| format!("> {p}")).collect::<Vec<_>>().join("\n\n");
+    encode(&serde_json::json!({ "note": note, "words": doc.words, "cut": doc.cut }))
+}
+
+/// A bookmark export, read (ADR-0127): `{format, ops, new, already,
+/// unreadable, left}`. `ops` are the `CaptureSaved` for every link not kept
+/// before, ready to append in order; nothing is appended or fetched here, and
+/// each page's words are read only when the reader opens it.
+///
+/// Ids are minted at the edge: `op_id_prefix` and `capture_id_prefix` each
+/// gain `-00000`, `-00001`, ... so ops written in one millisecond still fold
+/// in file order (ADR-0067).
+pub fn bookmark_import(
+    session: &Session,
+    text: &str,
+    op_id_prefix: &str,
+    capture_id_prefix: &str,
+    at_ms: f64,
+) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let export = brain_core::bookmarks::read(text);
+    let mut ops: Vec<serde_json::Value> = Vec::new();
+    let mut already = 0usize;
+    for bookmark in &export.links {
+        if session.library().with_url(&bookmark.url).is_some() {
+            already += 1;
+            continue;
+        }
+        let n = ops.len();
+        let hash: String = Sha256::digest(bookmark.url.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let op = capture_saved_op(
+            &format!("{op_id_prefix}-{n:05}"),
+            at_ms,
+            &format!("{capture_id_prefix}-{n:05}"),
+            &bookmark.url,
+            &bookmark.title,
+            if bookmark.video { "video" } else { "bookmark" },
+            &hash,
+            0,
+            None,
+        )?;
+        ops.push(serde_json::from_str(&op).map_err(|e| format!("could not read op: {e}"))?);
+    }
+    let answer = serde_json::json!({
+        "format": export.format,
+        "new": ops.len(),
+        "already": already,
+        "unreadable": export.unreadable,
+        "left": export.left,
+        "ops": ops,
+    });
+    Ok(answer.to_string())
+}
+
 /// Builds a `CardReviewed` op.
 ///
 /// The single most important op in the system, and the one a surface is most

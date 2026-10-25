@@ -400,6 +400,59 @@ fn entity(name: &str) -> Option<char> {
 }
 
 /// Runs of whitespace as one space, trimmed.
+/// A document's words, as the reader keeps them (ADR-0127).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Document {
+    /// Its paragraphs, each one line, at most [`LONGEST`] characters in all.
+    pub paragraphs: Vec<String>,
+    /// How many words they hold.
+    pub words: u32,
+    /// Whether the document held more than was kept.
+    pub cut: bool,
+}
+
+/// The words a phone took out of a PDF, page by page (ADR-0127), as
+/// paragraphs. A PDF's text comes as one line per printed line, so lines are
+/// joined into paragraphs at blank lines, a word broken at a line's end by a
+/// hyphen is mended, and a page break (form feed) ends a paragraph. Cut at
+/// [`LONGEST`] on a paragraph, as a page is, and the cut said.
+pub fn document(text: &str) -> Document {
+    let text = text.replace('\r', "").replace('\u{c}', "\n\n");
+    let mut paragraphs: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for line in text.split('\n') {
+        let line = collapse(line);
+        if line.is_empty() {
+            if !current.is_empty() {
+                paragraphs.push(std::mem::take(&mut current));
+            }
+            continue;
+        }
+        if current.ends_with('-')
+            && line.chars().next().is_some_and(char::is_lowercase)
+            && current.chars().rev().nth(1).is_some_and(char::is_alphabetic)
+        {
+            current.pop();
+            current.push_str(&line);
+        } else {
+            if !current.is_empty() {
+                current.push(' ');
+            }
+            current.push_str(&line);
+        }
+    }
+    if !current.is_empty() {
+        paragraphs.push(current);
+    }
+    let whole = paragraphs.join("\n\n");
+    let kept = cut(&whole, LONGEST);
+    let cut_off = kept.len() < whole.len();
+    let paragraphs: Vec<String> =
+        kept.split("\n\n").map(str::to_owned).filter(|p| !p.is_empty()).collect();
+    let words = u32::try_from(words(&kept)).unwrap_or(u32::MAX);
+    Document { paragraphs, words, cut: cut_off }
+}
+
 fn collapse(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -442,6 +495,35 @@ fn cut(text: &str, longest: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_pdfs_lines_become_paragraphs_and_a_broken_word_is_mended() {
+        let doc = super::document(
+            "Ratios compare two quan-\ntities of the same kind.\nThey are\n\nwritten a:b.\u{c}Next page",
+        );
+        assert_eq!(
+            doc.paragraphs,
+            vec![
+                "Ratios compare two quantities of the same kind. They are".to_owned(),
+                "written a:b.".to_owned(),
+                "Next page".to_owned(),
+            ]
+        );
+        assert!(!doc.cut);
+        assert_eq!(doc.words, 14);
+        let well_known = super::document("A well-\nKnown fact");
+        assert_eq!(well_known.paragraphs, vec!["A well- Known fact".to_owned()]);
+    }
+
+    #[test]
+    fn a_long_pdf_is_cut_on_a_paragraph_and_says_so() {
+        let para = "word ".repeat(400);
+        let text = vec![para.trim(); 40].join("\n\n");
+        let doc = super::document(&text);
+        assert!(doc.cut);
+        assert!(doc.paragraphs.join("\n\n").chars().count() <= super::LONGEST);
+        assert!(super::document("").paragraphs.is_empty());
+    }
+
     use super::*;
 
     fn many(word: &str, times: usize) -> String {
