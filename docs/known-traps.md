@@ -2684,3 +2684,14 @@ stamping.
 **If you change it:** the freshness check, the one thing that looks at the
 library, says green over a library missing the new export.
 **See:** `docs/runbooks/run-on-android.md`; `tools/core-freshness.cjs`.
+
+### The app will not open after a schema bump, and every check is green
+**Looks like:** a fresh APK installs and then shows the failure screen, or
+nothing, on every launch. `cargo test`, `flutter test`, `core-freshness` and
+CI are all green.
+**Actually:** the core's `SCHEMA_VERSION` moved (22 to 23 on 25 Oct 2026, for
+`AskingAllowed`) and `expectedSchema` in `app/lib/core/brain.dart` did not, so
+`Brain.open` refused its own core. The Dart tests never open a real core, so
+none of them could see it.
+**Caught by:** `app/test/schema_test.dart` since then, which reads the Rust
+constant and compares. Step 8 of the `new-op` skill is still the rule.
