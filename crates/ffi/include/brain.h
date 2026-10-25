@@ -1009,6 +1009,11 @@ char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_min
  * one: {kind: saved|note, id, title, concept, why}, or null (ADR-0130). */
 char *brain_resurface(BrainHandle *handle, double now_ms);
 
+/* A question answered from the reader's own notes and saved pages, no
+ * model (ADR-0129): {asking, said, cited: [{kind: note|capture, id, title,
+ * passage, url}]}. */
+char *brain_ask(BrainHandle *handle, const char *question, double now_ms);
+
 /* A PDF's words as a note to keep (ADR-0127): {note, words, cut}. `note` is
  * the paragraphs quoted, cut at 60,000 characters, and `cut` says so. */
 char *brain_document_note(BrainHandle *handle, const char *text);

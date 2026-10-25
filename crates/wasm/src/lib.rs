@@ -388,6 +388,13 @@ impl Brain {
         brain_wire::sources::resurface(&self.session, now_ms)
     }
 
+    /// A question answered from the reader's own things (ADR-0129). See
+    /// `brain_wire::finding::ask`.
+    #[wasm_bindgen(js_name = ask)]
+    pub fn ask(&self, question: &str, now_ms: f64) -> Result<String, String> {
+        brain_wire::finding::ask(&self.session, question, now_ms)
+    }
+
     /// A bookmark export, read (ADR-0127). See `brain_wire::bookmark_import`.
     #[wasm_bindgen(js_name = bookmarkImport)]
     pub fn bookmark_import(

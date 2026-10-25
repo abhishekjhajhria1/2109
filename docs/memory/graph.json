@@ -70,6 +70,7 @@
   {"id":"dec-name-later","type":"decision","title":"The app's final name is decided later","status":"decided","summary":"Working name Nogging. Free names with a Japanese or German touch were suggested on 19-20 Oct."},
   {"id":"dec-glass","type":"decision","title":"Glass wherever it can be, with accessibility fallbacks","status":"decided","summary":"Plan steps M03, M09, M15, M16 (ADR-0118). May need rethinking against the calm-and-soft look."},
   {"id":"q-scanner-dep","type":"question","title":"Accept the document scanner's Google Play services dependency?","status":"open","summary":"M22's Scan a page needs play-services-mlkit-document-scanner: no scanner on de-Googled phones; the picker and the folder work without it (ADR-0126 §7)."},
+  {"id":"q-ask-model","type":"question","title":"Ask: should the reader's own AI word answers over the cited passages (option b)?","status":"open","summary":"ADR-0129 built option (a), retrieval only. (b) lends note passages to the reader's AI provider behind its own grant (recommended: its own, in Settings > Your own AI), with AiPurpose::Ask and the store disclosures."},
   {"id":"q-week-offer","type":"question","title":"Your week: its name, and should the ladder offer it?","status":"open","summary":"Built 25 Oct (ADR-0131) as 'Your week', a switch in Ward's settings, off until turned on. Open: keep the name, and whether the ladder also offers it after a few weeks (ActiveDays) or only the switch."},
   {"id":"q-butler-name","type":"question","title":"Which butler name by default?","status":"decided","said":[{"date":"2026-10-25","words":"Jeeves-style: 'Ward'"}],"summary":"Ward, renameable."},
   {"id":"q-you-header","type":"question","title":"Which design for the top of You?","status":"decided","summary":"Answered 21 Oct: design A, the greeting header (docs/memory/research/you-header-settings.md §3). Initial disc top right opens Settings; no sky, ruler or zero; collapses on scroll."},
@@ -146,6 +147,7 @@
   {"id":"m17","status":"built","summary":"Built 25 Oct: Keep in Nogging in the selection menu (ADR-0121); several images in one share, ten at most, one review each, and Direct Share ranking on every share (ADR-0142). Not run on a device."},
   {"id":"m26","status":"built"},
   {"id":"m27","status":"built"},
+  {"id":"m25","status":"partial","summary":"Built 25 Oct (ADR-0129, option a): a question in the Desk search is answered with up to three of the reader's own passages, cited, no model, no schema change. Not built: option (b), the reader's own AI wording it behind its own grant - the owner's call. Not run on a device."},
   {"id":"m24","status":"built","summary":"Built 25 Oct (ADR-0128): FocusAllowed (schema 22), an app-owned AutomaticZenRule started only by the reader's tap on Today's study block or the study nudge, ended at the block's end or by End. Not run on a device."},
   {"id":"m23","status":"partial","summary":"Built 25 Oct (ADR-0127): PDFs by share and picker (Android 15 text, or pages read as pictures, 20 at most), paragraphs and the 60,000 cut in the core, kept as a quoted note on Keep; Pocket, Raindrop, Instapaper and bookmarks-HTML import as bookmarks, nothing fetched. Not built: a PDF link shared as an address, downloaded on tap. Not run on a device."},
   {"id":"m22","status":"partial","summary":"Built 25 Oct (ADR-0126): From your photos (system picker, up to ten) and Your screenshots folder (Catch::Folder, schema 21, listed only while open, nothing read until Keep). Not built: the ML Kit document scanner, which waits on the owner accepting the Play services dependency. Not run on a device."}
@@ -204,6 +206,7 @@
   ["dec-whole-life","decided_by","owner"],
   ["dec-on-device-model","decided_by","owner"],
   ["q-week-offer","blocks","m27"],
+  ["q-ask-model","blocks","m25"],
   ["q-scanner-dep","blocks","m22"],
   ["q-butler-name","blocks","dec-persona"],
   ["q-you-header","blocks","dec-you-header-redo"],

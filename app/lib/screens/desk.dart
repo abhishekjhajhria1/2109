@@ -78,6 +78,7 @@ class Desk extends StatefulWidget {
     this.dates,
     this.coming,
     this.search,
+    this.ask,
   });
 
   /// Everything the core currently says. Passed in rather than read from the
@@ -98,6 +99,9 @@ class Desk extends StatefulWidget {
 
   /// What a search finds, likewise: null in the app, which asks the core.
   final Found Function(String query)? search;
+
+  /// What a question is answered with, likewise (ADR-0129).
+  final Asked Function(String query)? ask;
 
   @override
   State<Desk> createState() => _DeskState();
@@ -177,6 +181,14 @@ class _DeskState extends State<Desk> {
     return Found.parse(brain.search(query));
   }
 
+  Asked _question(String query) {
+    final Asked Function(String)? given = widget.ask;
+    if (given != null) return given(query);
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return Asked.none;
+    return Asked.parse(brain.ask(query, DateTime.now()));
+  }
+
   ComingUp _coming() {
     final ComingUp Function()? given = widget.coming;
     if (given != null) return given();
@@ -246,11 +258,14 @@ class _DeskState extends State<Desk> {
         if (searchable)
           Writing(
             controller: _query,
-            hint: 'Search notes and what you kept',
+            hint: 'Search or ask what you kept',
             action: TextInputAction.search,
             capitalization: TextCapitalization.none,
             onChanged: (_) => setState(() {}),
           ),
+        // **A question is answered first, from what was kept** (ADR-0129):
+        // the reader's own passages, cited - then the search as ever.
+        if (query.isNotEmpty) _Answer(asked: _question(query)),
         if (query.isNotEmpty) _Found(found: _find(query)),
         if (query.isEmpty) ...<Widget>[
           _comingUp(coming),
@@ -634,6 +649,53 @@ class _ItemRow extends StatelessWidget {
 }
 
 /// What a search found, in the core's order, or one line saying nothing was.
+/// The answer to a question, from what the reader kept (ADR-0129). Absent
+/// when the query is not a question.
+class _Answer extends StatelessWidget {
+  const _Answer({required this.asked});
+
+  final Asked asked;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!asked.asking) return const SizedBox.shrink();
+    final Palette p = Skin.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const Heading('From what you kept'),
+          Text(asked.said, style: Typo.body.copyWith(color: p.inkSoft)),
+          if (asked.cited.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            Ledger(
+              children: <Widget>[
+                for (final CitedRow row in asked.cited)
+                  AppRow(
+                    flat: true,
+                    title: row.kind == 'note'
+                        ? 'Your note “${row.title}”'
+                        : row.title,
+                    subtitle: row.passage,
+                    subtitleLines: 4,
+                    onTap: () => row.kind == 'note'
+                        ? showNote(context, row.id)
+                        : showKeptPage(
+                            context,
+                            capture: row.id,
+                            title: row.title,
+                          ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _Found extends StatelessWidget {
   const _Found({required this.found});
 

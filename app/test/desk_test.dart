@@ -149,6 +149,43 @@ void main() {
     expect(Resurfaced.parse('null'), isNull);
   });
 
+  testWidgets('a question is answered with your own words, cited', (
+    WidgetTester tester,
+  ) async {
+    final Asked asked = Asked.parse(
+      '{"asking":true,"said":"From your notes.","cited":[{"kind":"note",'
+      '"id":"note-1","title":"Applying","passage":"My GMAT application '
+      'number is GM-48213.","url":null}]}',
+    );
+    await _pump(
+      tester,
+      _Scrolled(
+        child: Desk(
+          view: _view(library: _library),
+          ask: (String _) => asked,
+          search: (String _) => Found.none,
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.byType(EditableText).first,
+      'what is my number?',
+    );
+    await tester.pump();
+    expect(find.text('From what you kept'), findsOneWidget);
+    expect(find.text('From your notes.'), findsOneWidget);
+    expect(find.text('Your note “Applying”'), findsOneWidget);
+    expect(
+      find.text('My GMAT application number is GM-48213.'),
+      findsOneWidget,
+    );
+
+    expect(
+      Asked.parse('{"asking":false,"said":"","cited":[]}').asking,
+      isFalse,
+    );
+  });
+
   test('the search needs every word, and an empty one finds nothing', () {
     expect(settingsFound('dark theme').map((r) => r.$1), <String>['Theme']);
     expect(settingsFound('   '), isEmpty);

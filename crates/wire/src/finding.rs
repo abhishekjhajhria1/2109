@@ -108,6 +108,63 @@ pub fn search(
     encode(&SearchDto { query: query.trim().to_owned(), hits })
 }
 
+/// A question answered from the reader's own things (ADR-0129): `{asking,
+/// said, cited: [{kind, id, title, passage, url}]}`. `asking` is whether the
+/// core reads the query as a question at all - a surface shows an answer
+/// only then; `said` leads it, and says plainly when nothing kept says it.
+/// **No model is asked**, and every cited id is one that exists.
+pub fn ask(session: &Session, question: &str, now_ms: f64) -> Result<String, String> {
+    let asking = brain_core::ask::is_question(question);
+    let cited = if asking { session.ask(question, at(now_ms)) } else { Vec::new() };
+    let notes = cited.iter().filter(|c| matches!(c.owner, Owner::Note(_))).count();
+    let said = if !asking {
+        String::new()
+    } else if cited.is_empty() {
+        "Nothing you kept says that yet.".to_owned()
+    } else if notes == cited.len() {
+        "From your notes.".to_owned()
+    } else if notes == 0 {
+        "From pages you saved.".to_owned()
+    } else {
+        "From your notes and pages you saved.".to_owned()
+    };
+    let library = session.library();
+    let cited: Vec<CitedDto> = cited
+        .into_iter()
+        .map(|c| {
+            let (kind, id, url) = match &c.owner {
+                Owner::Note(note) => ("note", note.as_str().to_owned(), None),
+                Owner::Capture(capture) => (
+                    "capture",
+                    capture.as_str().to_owned(),
+                    library.item(capture).map(|item| item.url.clone()),
+                ),
+            };
+            CitedDto { kind, id, title: c.title, passage: c.passage, url }
+        })
+        .collect();
+    encode(&AskDto { asking, said, cited })
+}
+
+#[derive(Serialize)]
+struct AskDto {
+    asking: bool,
+    said: String,
+    cited: Vec<CitedDto>,
+}
+
+#[derive(Serialize)]
+struct CitedDto {
+    /// `note` or `capture`.
+    kind: &'static str,
+    id: String,
+    title: String,
+    /// The reader's own words that hold the answer.
+    passage: String,
+    /// A saved page's address, so it opens in place.
+    url: Option<String>,
+}
+
 /// What else the reader has about the same thing as one note (`kind` is
 /// `note`) or one saved page (`capture`), most related first, each with why.
 pub fn related(session: &Session, kind: &str, id: &str, limit: u32) -> Result<String, String> {

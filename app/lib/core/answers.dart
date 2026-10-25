@@ -608,6 +608,58 @@ class MapNode {
   final double recall;
 }
 
+/// A question answered from what the reader kept (ADR-0129): the reader's
+/// own passages, each with where it came from. **No model wrote any of it.**
+class Asked {
+  const Asked({required this.asking, required this.said, required this.cited});
+
+  static const Asked none = Asked(asking: false, said: '', cited: <CitedRow>[]);
+
+  factory Asked.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return Asked(
+      asking: m['asking'] == true,
+      said: _str(m, 'said'),
+      cited: <CitedRow>[
+        for (final Object? row in (m['cited'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            CitedRow(
+              kind: _str(row, 'kind'),
+              id: _str(row, 'id'),
+              title: _str(row, 'title'),
+              passage: _str(row, 'passage'),
+              url: row['url'] as String?,
+            ),
+      ],
+    );
+  }
+
+  /// Whether the core read the query as a question.
+  final bool asking;
+
+  /// The line that leads the answer, or says nothing kept says it.
+  final String said;
+  final List<CitedRow> cited;
+}
+
+/// One thing an answer cites.
+class CitedRow {
+  const CitedRow({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.passage,
+    this.url,
+  });
+
+  /// `note` or `capture`.
+  final String kind;
+  final String id;
+  final String title;
+  final String passage;
+  final String? url;
+}
+
 /// One of the reader's own things, back when it matters (ADR-0130).
 class Resurfaced {
   const Resurfaced({

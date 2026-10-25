@@ -2977,6 +2977,47 @@ impl Session {
         found
     }
 
+    /// A question answered from the reader's own notes and saved pages
+    /// (ADR-0129): at most [`crate::ask::MOST_CITED`] of them, each with the
+    /// passage that holds the answer, best first. **No model**: the index
+    /// finds, and an answer is the reader's own words with where they came
+    /// from. Empty when nothing kept says it - never filled in.
+    pub fn ask(&self, question: &str, now: Now) -> Vec<Cited> {
+        let terms = crate::ask::terms(question);
+        if terms.is_empty() {
+            return Vec::new();
+        }
+        let mut cited: Vec<Cited> = Vec::new();
+        for found in self.search(&terms.join(" "), Scope::everything(), 40, now) {
+            if found.how == Match::Near {
+                continue;
+            }
+            let owner = match &found.at {
+                Where::Capture(capture)
+                | Where::Page(capture)
+                | Where::Highlight(capture, _) => Owner::Capture(capture.clone()),
+                Where::Note(note) | Where::Block(note, _) => Owner::Note(note.clone()),
+            };
+            if cited.iter().any(|c| c.owner == owner) {
+                continue;
+            }
+            let passage = if found.excerpt.trim().is_empty() {
+                self.owner_text(&owner)
+                    .split_whitespace()
+                    .take(40)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            } else {
+                found.excerpt.clone()
+            };
+            cited.push(Cited { title: self.owner_title(&owner), owner, passage });
+            if cited.len() == crate::ask::MOST_CITED {
+                break;
+            }
+        }
+        cited
+    }
+
     /// What else the reader has that is about the same thing as `of`: their
     /// notes and their saved pages, each with why, most related first.
     ///
@@ -3169,6 +3210,17 @@ pub enum Owner {
     Note(NoteId),
     /// A saved page.
     Capture(CaptureId),
+}
+
+/// One thing an answer cites (ADR-0129).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Cited {
+    /// The note or saved page it came from - always one that exists.
+    pub owner: Owner,
+    /// What it is called.
+    pub title: String,
+    /// The passage that holds the answer, in the reader's own words.
+    pub passage: String,
 }
 
 /// One answer to [`Session::related`].

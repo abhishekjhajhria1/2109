@@ -3296,6 +3296,27 @@ pub unsafe extern "C" fn brain_resurface(handle: *mut Brain, now_ms: f64) -> *mu
     })
 }
 
+/// A question answered from the reader's own things (ADR-0129). See
+/// `brain_wire::finding::ask`.
+///
+/// # Safety
+/// `handle` must be live, and `question` NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ask(
+    handle: *mut Brain,
+    question: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let question = borrow(question).map(str::to_owned);
+    answering(handle, "ask", move |brain| {
+        brain_wire::finding::ask(
+            &brain.session,
+            &question.ok_or("question was null or not valid UTF-8")?,
+            now_ms,
+        )
+    })
+}
+
 /// A PDF's words, as a note to keep (ADR-0127). See
 /// `brain_wire::document_note`.
 ///
@@ -5058,6 +5079,11 @@ mod tests {
                 "one of yours, back when it matters",
                 wasm.resurface(now).expect("r"),
                 take(brain_resurface(ffi, now)),
+            );
+            same(
+                "a question, answered from what was kept",
+                wasm.ask("what is the trick for ratios?", now).expect("a"),
+                take(brain_ask(ffi, c("what is the trick for ratios?").as_ptr(), now)),
             );
             same(
                 "a PDF's words, as a note",

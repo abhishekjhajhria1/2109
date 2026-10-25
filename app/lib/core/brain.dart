@@ -2770,6 +2770,11 @@ class Brain {
   /// One search across everything kept (ADR-0115): notes, saved pages - their
   /// titles and their words - and marked passages, best first. Ask for some
   /// kinds by setting their flags; none set is all three.
+  /// A question answered from the reader's own notes and saved pages, with
+  /// no model (ADR-0129): `{asking, said, cited}`.
+  String ask(String question, DateTime now) =>
+      _textAt('brain_ask', question, now);
+
   String search(
     String query, {
     bool captures = false,
