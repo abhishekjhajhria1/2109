@@ -62,4 +62,7 @@
          reader sees in system settings. -->
     <string name="nudge_channel">Your day</string>
     <string name="nudge_channel_description">When something you planned, or your routine, starts. Never between 11 pm and 7 am.</string>
+    <!-- The two answers on a reminder (ADR-0124). -->
+    <string name="nudge_done">Done</string>
+    <string name="nudge_later">Later</string>
 </resources>

@@ -271,6 +271,8 @@ fn day_dto(plan: &Plan) -> DayDto {
                 title: nudge.title.clone(),
                 said: nudge.said.clone(),
                 task: nudge.task.as_ref().map(|task| task.as_str().to_owned()),
+                exact: nudge.exact,
+                later_ms: nudge.later.map(|at| at.as_millis()),
             })
             .collect(),
     }
@@ -350,6 +352,10 @@ struct NudgeDto {
     title: String,
     said: String,
     task: Option<String>,
+    /// Ring at exactly `at_ms` (ADR-0122): a time the reader gave a task.
+    exact: bool,
+    /// Where *Later* moves it (ADR-0124), or null when it has no actions.
+    later_ms: Option<i64>,
 }
 
 /// One line holding the reader's words.

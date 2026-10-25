@@ -57,9 +57,17 @@
          Asked for **at the moment the first recording starts**, alongside the
          microphone and never at launch, and a refusal is a worse recording
          rather than no recording: the sheet says the notice will not appear and
-         the phone's own microphone indicator still does. This app posts
-         nothing else, ever - there are no reminders and no re-engagement. -->
+         the phone's own microphone indicator still does. Beside that it posts
+         the day's nudges (ADR-0103) and Ward's brief and look-back (ADR-0138),
+         each only at times the reader chose - never re-engagement. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <!-- A reminder rings at the minute the reader gave it (ADR-0122).
+         SCHEDULE_EXACT_ALARM, which the reader grants or refuses in Alarms &
+         reminders, and never USE_EXACT_ALARM, which Play keeps for clocks and
+         calendars. Used only for a task the reader timed; everything the app
+         chose keeps a ten-minute window. Refused, the window is used. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 
     <!-- Sleep, and only sleep (ADR-0073).
 
@@ -356,6 +364,22 @@
         <receiver
             android:name=".NudgeReceiver"
             android:exported="false"/>
+
+        <!-- Done and Later on a reminder (ADR-0124): the tap is written to
+             the app's inbox for the core to record on the next open. -->
+        <receiver
+            android:name=".NudgeAction"
+            android:exported="false"/>
+
+        <!-- The exact-alarm grant changed (ADR-0122): the last list is set
+             again. Sent by the system only. -->
+        <receiver
+            android:name=".ExactAlarmsChanged"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
+            </intent-filter>
+        </receiver>
 
         <!-- A reboot clears every alarm: this sets the day's nudges again from
              the list the app last handed over. Exported because the system

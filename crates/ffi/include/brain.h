@@ -977,10 +977,12 @@ char *brain_tasks(BrainHandle *handle);
 
 /* The rest of today, planned by the core: {said, quiet, minutes, blocks:
  * [{kind, starts_ms, minutes, title, why, task, concept, chosen}], nudges:
- * [{kind, at_ms, title, said, task}]} - kind one of morning, evening, study,
- * fading, task (ADR-0138). `nights_json` as brain_rested takes it and
- * `screen_minutes` (negative: none) are read and never kept; the core ignores
- * screen time unless the reader allowed watching. */
+ * [{kind, at_ms, title, said, task, exact, later_ms}]} - kind one of morning,
+ * evening, study, fading, task (ADR-0138); exact for a time the reader gave a
+ * task (ADR-0122); later_ms where Later moves it (ADR-0124). `nights_json`
+ * as brain_rested takes it and `screen_minutes` (negative: none) are read and
+ * never kept; the core ignores screen time unless the reader allowed
+ * watching. */
 char *brain_day(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                 const char *nights_json, int32_t screen_minutes);
 

@@ -91,6 +91,24 @@ class _TasksSheetState extends State<TasksSheet> {
   /// How many found lines are shown before *more*.
   static const int _fewFound = 3;
 
+  /// Whether reminders may ring at their exact minute (ADR-0122). Null until
+  /// the phone has said; asked only here, where a reader gives tasks times.
+  bool? _exact;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_exact == null) unawaited(_lookExact());
+  }
+
+  Future<void> _lookExact() async {
+    final bool? allowed = await CoreHost.maybeActOn(
+      context,
+    )?.nudges.exactAllowed();
+    if (!mounted || allowed == null) return;
+    setState(() => _exact = allowed);
+  }
+
   IntentionRead? _readOf(String text) {
     if (text.trim().isEmpty) return null;
     final IntentionRead? Function(String)? given = widget.read;
@@ -207,6 +225,28 @@ class _TasksSheetState extends State<TasksSheet> {
           'date are planned into your day.',
           style: Typo.body.copyWith(color: p.inkSoft),
         ),
+        // **Asked where it matters, once a time has been given** (ADR-0122):
+        // without the grant a reminder may ring up to ten minutes late.
+        if (_exact == false &&
+            tasks.open.any((TaskRow t) => t.planned != null)) ...<Widget>[
+          const SizedBox(height: 10),
+          Ledger(
+            children: <Widget>[
+              AppRow(
+                flat: true,
+                title: 'Ring reminders on time',
+                subtitle:
+                    'Without this, Android may ring one up to ten '
+                    'minutes late',
+                subtitleLines: 2,
+                onTap: () async {
+                  await CoreHost.maybeActOn(context)?.nudges.askExact();
+                  if (mounted) setState(() => _exact = null);
+                },
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         Writing(
           controller: _title,
@@ -261,17 +301,13 @@ class _TasksSheetState extends State<TasksSheet> {
                     if (f.read.timed) intentionSaid(f.read, now),
                     'From ${f.noteTitle ?? 'a note'}',
                   ].join(' · '),
-                  trailing: Text(
-                    'Add',
-                    style: Typo.sub.copyWith(color: p.ink),
-                  ),
+                  trailing: Text('Add', style: Typo.sub.copyWith(color: p.ink)),
                   onTap: () => _take(f),
                 ),
               if (found.intentions.length > shownFound.length)
                 AppRow(
                   flat: true,
-                  title:
-                      '${found.intentions.length - shownFound.length} more',
+                  title: '${found.intentions.length - shownFound.length} more',
                   subtitle: 'Every line in your notes that says to do it',
                   onTap: () => setState(() => _allFound = true),
                 ),

@@ -546,6 +546,14 @@ class MainActivity : FlutterActivity() {
         val screenTime = ScreenTime(this)
         screen.setMethodCallHandler(guarded("screen") { call, result -> screenTime.handle(call, result) })
 
+        // Taps made outside the app (ADR-0123): Done and Later on a
+        // reminder, a tick on the widget. Read, recorded, then cleared.
+        val inbox = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/inbox",
+        )
+        inbox.setMethodCallHandler(guarded("inbox") { call, result -> Inbox.handle(this, call, result) })
+
         // A backup chosen with the system's own file picker. The file is
         // read once and handed to Dart, which merges it into the log; nothing
         // else on the phone is read, and no storage permission is needed.

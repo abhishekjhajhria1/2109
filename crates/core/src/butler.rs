@@ -425,6 +425,8 @@ mod tests {
             title: String::new(),
             said: String::new(),
             task: None,
+            exact: false,
+            later: None,
         }
     }
 

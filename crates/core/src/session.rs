@@ -1948,6 +1948,8 @@ impl Session {
                             title: name.clone(),
                             said: brief.body(),
                             task: None,
+                            exact: false,
+                            later: None,
                         });
                     }
                 }
@@ -1960,6 +1962,8 @@ impl Session {
                             title: name.clone(),
                             said: crate::butler::evening_body(tone),
                             task: None,
+                            exact: false,
+                            later: None,
                         });
                     }
                 }
@@ -1977,6 +1981,8 @@ impl Session {
                             title: lexicon.title(concept),
                             said: crate::butler::fading_body(tone),
                             task: None,
+                            exact: false,
+                            later: None,
                         });
                     }
                 }

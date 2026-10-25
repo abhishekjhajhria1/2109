@@ -27,7 +27,8 @@ class Nudges {
   Future<void> set(List<Nudge> nudges) async {
     final String key = <String>[
       for (final Nudge n in nudges)
-        '${n.kind}|${n.at.millisecondsSinceEpoch}|${n.title}|${n.said}',
+        '${n.kind}|${n.at.millisecondsSinceEpoch}|${n.title}|${n.said}|'
+            '${n.task}|${n.exact}|${n.later?.millisecondsSinceEpoch}',
     ].join('\n');
     if (key == _last) return;
     _last = key;
@@ -39,12 +40,34 @@ class Nudges {
             'at_ms': n.at.millisecondsSinceEpoch,
             'title': n.title,
             'said': n.said,
+            'task': n.task,
+            'exact': n.exact,
+            'later_ms': n.later?.millisecondsSinceEpoch,
           },
       ]);
     } on Object {
       // A phone with no channel — a test, or a platform without alarms. The
       // plan still draws; it simply cannot speak.
       _last = '';
+    }
+  }
+
+  /// Whether a reminder may ring at its exact minute (ADR-0122).
+  Future<bool> exactAllowed() async {
+    try {
+      return await _channel.invokeMethod<bool>('exactAllowed') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Opens Android's *Alarms & reminders* switch for this app. The answer
+  /// arrives as the app resuming, and the phone sets the list again itself.
+  Future<void> askExact() async {
+    try {
+      await _channel.invokeMethod<void>('askExact');
+    } on Object {
+      // No such screen: reminders keep their window.
     }
   }
 

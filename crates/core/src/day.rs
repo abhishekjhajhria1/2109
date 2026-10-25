@@ -137,6 +137,34 @@ pub struct Nudge {
     pub said: String,
     /// The task, when it is about one.
     pub task: Option<TaskId>,
+    /// Whether it should ring at exactly [`Nudge::at`] (ADR-0122): only a time
+    /// the reader gave a task. Everything the app chose may arrive within its
+    /// window.
+    pub exact: bool,
+    /// When *Later* on the notification moves it to (ADR-0124), for a task
+    /// nudge; `None` for every other kind, which carries no actions.
+    pub later: Option<Timestamp>,
+}
+
+/// How far *Later* moves a reminder, in minutes (ADR-0124).
+pub const LATER_MINUTES: i64 = 60;
+
+/// When *Later* moves a reminder that rang at `at`: an hour on, or - when
+/// that would be in quiet hours - an hour after they end the next morning.
+pub fn later_than(at: Timestamp, utc_offset_minutes: i16) -> Timestamp {
+    let offset = i64::from(utc_offset_minutes) * MINUTE;
+    let then = at.as_millis() + LATER_MINUTES * MINUTE;
+    let day = (at.as_millis() + offset).div_euclid(DAY_MS);
+    let midnight = day * DAY_MS - offset;
+    let quiet = midnight + QUIET_FROM * MINUTE;
+    let wakes = midnight + QUIET_UNTIL * MINUTE;
+    if then < wakes {
+        return Timestamp::from_millis(wakes + LATER_MINUTES * MINUTE);
+    }
+    if then >= quiet {
+        return Timestamp::from_millis(wakes + DAY_MS + LATER_MINUTES * MINUTE);
+    }
+    Timestamp::from_millis(then)
 }
 
 /// The day, planned.
@@ -466,6 +494,8 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 title: first.title.clone(),
                 said: first.why.clone(),
                 task: None,
+                exact: false,
+                later: None,
             });
         }
     }
@@ -477,6 +507,9 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             title: block.title.clone(),
             said: block.why.clone(),
             task: block.task.clone(),
+            // A time the reader gave is the one they meant (ADR-0122).
+            exact: block.task.is_some(),
+            later: block.task.as_ref().map(|_| later_than(block.starts, utc_offset_minutes)),
         });
     }
     nudges.sort_by_key(|nudge| nudge.at);
@@ -1064,5 +1097,37 @@ mod tests {
             plan(&k, signals, now(WEDNESDAY, 10, 0), IST),
             plan(&k, signals, now(WEDNESDAY, 10, 0), IST)
         );
+    }
+
+    #[test]
+    fn later_is_an_hour_on_and_never_in_quiet_hours() {
+        let at = |minute: i64| Timestamp::from_millis(WEDNESDAY * DAY_MS + minute * MINUTE);
+        assert_eq!(later_than(at(18 * 60), 0), at(19 * 60));
+        assert_eq!(
+            later_than(at(22 * 60 + 30), 0),
+            at(24 * 60 + 8 * 60),
+            "next morning at eight"
+        );
+        assert_eq!(later_than(at(5 * 60), 0), at(8 * 60), "after quiet hours end");
+    }
+
+    #[test]
+    fn only_a_time_the_reader_gave_rings_exactly() {
+        let routine = evenings();
+        let essay = Task {
+            planned: Some(Timestamp::from_millis(WEDNESDAY * DAY_MS + 21 * 60 * MINUTE)),
+            ..task("essay", None, None, Some(30))
+        };
+        let tasks = [&essay];
+        let plan = plan(
+            &known(Some(&routine), &tasks),
+            Signals::default(),
+            Now::at(Timestamp::from_millis(WEDNESDAY * DAY_MS + 9 * 60 * MINUTE)),
+            0,
+        );
+        let study = plan.nudges.iter().find(|n| n.kind == NudgeKind::Study).expect("study");
+        let chosen = plan.nudges.iter().find(|n| n.kind == NudgeKind::Task).expect("task");
+        assert!(!study.exact && study.later.is_none(), "the app's own time may drift");
+        assert!(chosen.exact && chosen.later.is_some());
     }
 }

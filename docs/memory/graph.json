@@ -6,7 +6,7 @@
   "A second brain + learning roadmap (GMAT/GRE/CAT first), Flutter app over a Rust core (crates/), a browser extension on the same core as WASM.",
   "Since 20 Oct 2026 the owner is turning it into a WHOLE-LIFE ASSISTANT, a butler like Alfred/Jarvis, that makes people smarter from day one (see decision nodes below).",
   "",
-  "State: branch ccr-b028d0b3-tuqbes, draft PR #2. Rust 1166 tests, Flutter 416. Schema 18 (Ward, ADR-0138); Settings is a room and You a greeting (ADR-0139); the Atlas opens on a list (ADR-0140). Nothing since ADR-0110 run on a device by us; the owner installed the release APK on 20 Oct.",
+  "State: branch ccr-b028d0b3-tuqbes, draft PR #2. Rust 1168 tests, Flutter 418. Reminders ring on time and answer Done or Later (ADR-0122-0124). Schema 18 (Ward, ADR-0138); Settings is a room and You a greeting (ADR-0139); the Atlas opens on a list (ADR-0140). Nothing since ADR-0110 run on a device by us; the owner installed the release APK on 20 Oct.",
   "Rules that bite: AGENTS.md rules 1-5 (append-only log, core owns logic, consent is an op, schema change needs an ADR). Read docs/known-traps.md before 'fixing' anything odd.",
   "Building the phone core on Linux: .cargo/config.toml names Windows linkers - set CARGO_TARGET_*_LINUX_ANDROID_LINKER (known-traps), never pipe the build through | tail before stamping.",
   "Flutter here: export PATH=/root/sdk/flutter/bin:$PATH ANDROID_HOME=/root/sdk/android-sdk. Don't run dart format on the whole tree (known-traps).",
@@ -110,8 +110,8 @@
   {"id":"rule-phone-only","type":"rule","title":"No accounts; everything stays on the phone (backup moves it)","status":"live","summary":"The design so far (ADR-0113). The owner's sign-in decision ends it once its ADR is accepted."},
   {"id":"m01","status":"partial"},
   {"id":"m02","status":"built"},
-  {"id":"m10","status":"partial","summary":"Built: BAND_ORDER split. Not built: desk_soon, the short sky's framing, today's ticks."},
-  {"id":"m11","status":"partial"},
+  {"id":"m10","status":"partial","summary":"Built: BAND_ORDER split. Obsolete since ADR-0139: the sky framing and today ticks. Not built: desk_soon (Coming up merging dates and tasks)."},
+  {"id":"m11","status":"built","summary":"Done differently, 25 Oct (ADR-0139): You is a greeting and Settings a room with a search and ten groups; the short sky, jump row and glass header are not built and not needed."},
   {"id":"m12","status":"partial"},
   {"id":"m13","status":"built"},
   {"id":"m14","status":"built"},
@@ -137,7 +137,10 @@
   {"id":"feat-settings-room","type":"feature","title":"Settings as a room with a search and ten groups; You opens on a greeting","status":"built","summary":"ADR-0139; app/lib/shell/room.dart, sheets/settings.dart (SettingsIndex, SettingsGroupBody), screens/you.dart. Not run on a device.","refs":["docs/adr/0139-settings-is-a-room-and-you-is-greeted.md"],"tags":["you","settings","mvp"]},
   {"id":"feat-atlas-list","type":"feature","title":"The Atlas opens on a list, with a concept search the core answers","status":"built","summary":"ADR-0140; app/lib/screens/atlas_list.dart (AtlasHome, AtlasList); Lexicon::find, brain_find_concepts. Not run on a device.","refs":["docs/adr/0140-the-atlas-opens-on-a-list.md"],"tags":["atlas","mvp"]},
   {"id":"feat-restore","type":"feature","title":"Restore a backup from a file, merged into the log","status":"built","summary":"Settings > Your data. Android document picker (constellation/backup), brain_import merges by op id and persists; nothing is lost. 25 Oct 2026. Not run on a device.","tags":["data","mvp"]},
-  {"id":"feat-restricted-steps","type":"feature","title":"Screen time: the three steps when Android blocks a sideloaded copy","status":"built","summary":"Settings > Signals and privacy. ScreenTime.kt sideloaded() from getInstallSourceInfo; app info, allow restricted settings, Usage access. 25 Oct 2026. Not run on a device.","tags":["signals","mvp"]}
+  {"id":"feat-restricted-steps","type":"feature","title":"Screen time: the three steps when Android blocks a sideloaded copy","status":"built","summary":"Settings > Signals and privacy. ScreenTime.kt sideloaded() from getInstallSourceInfo; app info, allow restricted settings, Usage access. 25 Oct 2026. Not run on a device.","tags":["signals","mvp"]},
+  {"id":"m19","status":"built"},
+  {"id":"m20","status":"built"},
+  {"id":"m18","status":"built"}
  ],
  "edges": [
   ["feat-notes-keep","records","adr-0110"],

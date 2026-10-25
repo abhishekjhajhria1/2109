@@ -28,6 +28,7 @@ import 'glance.dart';
 import 'launches.dart';
 import 'lending.dart';
 import 'link.dart';
+import 'inbox.dart';
 import 'nudges.dart';
 import 'party.dart';
 import 'rest.dart';
@@ -598,6 +599,9 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
 
   /// The day's nudges, handed to the phone to set.
   final Nudges nudges = Nudges();
+
+  /// Taps made outside the app, waiting to be recorded (ADR-0123).
+  final Inbox inbox = Inbox();
 
   @override
   void initState() {
@@ -1234,6 +1238,16 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// Writes `NudgeHeard` for each nudge the phone says has fired and been
   /// answered or let go (ADR-0138). The phone hands each over once.
   Future<void> _heard() async {
+    // Done and Later answered on a notification, first: the plan the nudges
+    // are set from should already know (ADR-0123).
+    final List<String> taps = await inbox.read();
+    if (mounted && taps.isNotEmpty) {
+      int read = 0;
+      act((Brain brain) {
+        read = record(brain, taps, _view?.tasks.open ?? const <TaskRow>[]);
+      });
+      await inbox.clear(read);
+    }
     final List<HeardNudge> heard = await nudges.heard();
     if (!mounted || heard.isEmpty) return;
     act((Brain brain) {

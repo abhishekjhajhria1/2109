@@ -3140,6 +3140,8 @@ class Nudge {
     required this.title,
     required this.said,
     this.task,
+    this.exact = false,
+    this.later,
   });
 
   factory Nudge.from(Map<String, dynamic> m) => Nudge(
@@ -3148,7 +3150,15 @@ class Nudge {
     title: _str(m, 'title'),
     said: _str(m, 'said'),
     task: m['task'] as String?,
+    exact: m['exact'] == true,
+    later: _instant(m['later_ms']),
   );
+
+  /// Whether it rings at exactly [at] (ADR-0122): a time the reader gave.
+  final bool exact;
+
+  /// Where *Later* on the notification moves it (ADR-0124), or null.
+  final DateTime? later;
 
   /// `morning`, `evening`, `study`, `fading` or `task` (ADR-0138): what the
   /// phone reports back once it has fired, so the core can count it.
