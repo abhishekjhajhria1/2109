@@ -2011,6 +2011,15 @@ impl Session {
         self.readiness().is_on(crate::op::Feature::WeeklyReview)
     }
 
+    /// Whether to offer the week, once (ADR-0131, the owner's 25 Oct answer):
+    /// after [`crate::butler::WEEK_OFFER_DAYS`] days of use, and never again
+    /// once it was turned on, or turned down.
+    pub fn week_offered(&self) -> bool {
+        let readiness = self.readiness();
+        !readiness.already_handled(crate::op::Feature::WeeklyReview)
+            && readiness.active_days() >= crate::butler::WEEK_OFFER_DAYS
+    }
+
     /// The weekday the week is looked back on, Monday as 0 (ADR-0131).
     pub fn review_weekday(&self) -> usize {
         crate::butler::review_weekday(

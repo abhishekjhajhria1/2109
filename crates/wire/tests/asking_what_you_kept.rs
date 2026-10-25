@@ -72,3 +72,47 @@ fn a_search_is_not_a_question_and_nothing_is_never_filled_in() {
     assert_eq!(nothing["said"], "Nothing you kept says that yet.");
     assert!(nothing["cited"].as_array().expect("c").is_empty());
 }
+
+const CLAUDE: &str = r#"{"dialect":"anthropic","base_url":"https://api.anthropic.com","model":"claude-haiku-4-5-20251001"}"#;
+
+#[test]
+fn your_own_ai_words_it_only_with_the_grant_and_only_from_what_is_cited() {
+    let mut session = kept();
+    record(&mut session, brain_wire::note_created_op("op-x", NOW - 5.0, "note-2"));
+    record(
+        &mut session,
+        brain_wire::block_upserted_op(
+            "op-y",
+            NOW - 4.0,
+            "note-2",
+            "b-9",
+            None,
+            0,
+            "A private line about the weekend plans with family.",
+        ),
+    );
+    let question = "what is my GMAT application number?";
+    let refused = brain_wire::ai::ask(&session, question, CLAUDE, NOW);
+    assert!(refused.is_err(), "no grant, no call");
+    assert_eq!(ask(&session, question)["lend"], false);
+
+    record(&mut session, brain_wire::asking_allowed_op("op-g", NOW - 1.0, true));
+    assert_eq!(ask(&session, question)["lend"], true);
+    let call = brain_wire::ai::ask(&session, question, CLAUDE, NOW).expect("builds");
+    assert!(call.contains("GM-48213"), "the cited passage goes: {call}");
+    assert!(!call.contains("weekend"), "nothing uncited goes");
+    assert!(call.contains("\"purpose\":\"ask\""), "{call}");
+
+    let nothing = brain_wire::ai::ask(&session, "when is the CAT exam?", CLAUDE, NOW);
+    assert!(nothing.is_err(), "nothing cited, nothing to word");
+
+    let answered = brain_wire::ai::answer(
+        &session,
+        "ask",
+        "anthropic",
+        200,
+        r#"{"content":[{"type":"text","text":"It is GM-48213."}],"usage":{"input_tokens":90,"output_tokens":8}}"#,
+    )
+    .expect("an answer");
+    assert!(answered.contains("GM-48213"));
+}

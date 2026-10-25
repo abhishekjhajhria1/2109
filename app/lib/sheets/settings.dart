@@ -187,6 +187,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Studying with you', SettingsGroup.connectors, 'friends partner group'),
       ('Your own AI', SettingsGroup.ai, 'key claude openai gemini model'),
       (
+        'Word answers from your notes',
+        SettingsGroup.ai,
+        'ask question answer ai notes',
+      ),
+      (
         'Backup',
         SettingsGroup.data,
         'export save file restore import pocket raindrop instapaper bookmarks',
@@ -450,7 +455,27 @@ class SettingsGroupBody extends StatelessWidget {
           _Party(view: view),
         ],
         // Until there is a model of our own, it asks the reader's.
-        SettingsGroup.ai => <Widget>[const _Assistant()],
+        SettingsGroup.ai => <Widget>[
+          const _Assistant(),
+          // **Its own switch** (ADR-0143): lending the passages a question
+          // cites to the reader's own AI is a separate disclosure from asking
+          // it to explain a concept.
+          _Field(
+            label: 'Word answers from your notes',
+            note:
+                'When you ask a question on your Desk, your AI may word the '
+                'answer from only the passages it cites - sent to the '
+                'provider you chose, on your tap, and nowhere else.',
+            child: Segmented<bool>(
+              options: const <bool>[true, false],
+              selected: view.lendToAsk,
+              label: (bool v) => v ? 'On' : 'Off',
+              onChanged: (bool v) => CoreHost.maybeActOn(
+                context,
+              )?.act((Brain brain) => brain.allowAsking(v, DateTime.now())),
+            ),
+          ),
+        ],
         SettingsGroup.data => <Widget>[
           _Backup(opCount: view.opCount),
           const SizedBox(height: 30),

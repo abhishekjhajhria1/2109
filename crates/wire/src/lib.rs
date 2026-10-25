@@ -3492,6 +3492,12 @@ pub fn catching_allowed_op(
     build(op_id, at_ms, OpKind::CatchingAllowed { source, granted })
 }
 
+/// Builds `AskingAllowed` (ADR-0143): whether the reader's own AI may word an
+/// answer from the passages a question cites.
+pub fn asking_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    build(op_id, at_ms, OpKind::AskingAllowed { granted })
+}
+
 /// Builds `FocusAllowed` (ADR-0128): whether Study mode may be offered.
 pub fn focus_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
     build(op_id, at_ms, OpKind::FocusAllowed { granted })

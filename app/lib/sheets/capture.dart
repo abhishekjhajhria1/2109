@@ -152,6 +152,16 @@ class _CaptureSheetState extends State<CaptureSheet> {
               subtitle: 'Choose up to ten · only their words are kept',
               onTap: _photos,
             ),
+            // **Scan a page** (ADR-0126 §7): Google's scanner, then the
+            // PDF review - one scan, one note.
+            AppRow(
+              flat: true,
+              chevron: false,
+              title: 'Scan a page',
+              subtitle:
+                  'A book, a handout, a whiteboard · its words, read here',
+              onTap: _scan,
+            ),
             // **A PDF** (ADR-0127): Android's file picker, then its words
             // reviewed before any is kept.
             AppRow(
@@ -184,6 +194,22 @@ class _CaptureSheetState extends State<CaptureSheet> {
     if (!mounted || chosen == null) return;
     ShellScope.of(context).dismissTop();
     showShots(context, chosen.uris);
+  }
+
+  Future<void> _scan() async {
+    final edge.Scanned scanned = await edge.scanPages();
+    if (!mounted) return;
+    final String? pdf = scanned.pdf;
+    if (pdf == null) {
+      if (scanned.noScanner) {
+        ShellScope.of(context).say?.call(
+          'This phone has no scanner. Choose From your photos instead.',
+        );
+      }
+      return;
+    }
+    ShellScope.of(context).dismissTop();
+    showDocument(context, pdf);
   }
 
   Future<void> _pdf() async {

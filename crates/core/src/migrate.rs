@@ -325,6 +325,14 @@ pub const STEPS: &[Step] = &[
         reason: "FocusAllowed: Study mode, a quiet phone for a block the reader \
                  planned, started only by their tap (ADR-0128)",
     },
+    Step {
+        from: 22,
+        to: 23,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "AskingAllowed and AiPurpose::Ask: the reader's own AI may word \
+                 an answer from the passages it cites, on their tap (ADR-0143)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

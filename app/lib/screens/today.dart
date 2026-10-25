@@ -34,6 +34,7 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/brain.dart';
 import '../core/view.dart';
 import '../core/when.dart';
 import '../design/instrument.dart';
@@ -1694,7 +1695,13 @@ class _Ward extends StatelessWidget {
     final bool evening = ward.part == 'evening' && ward.setting != null;
     final Resurfaced? back = this.back;
     final bool weekly = week.due;
-    if (!meet && !evening && !weekly && ward.paused.isEmpty && back == null) {
+    final bool offerWeek = week.offer;
+    if (!meet &&
+        !evening &&
+        !weekly &&
+        !offerWeek &&
+        ward.paused.isEmpty &&
+        back == null) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -1721,6 +1728,27 @@ class _Ward extends StatelessWidget {
                   subtitleLines: 2,
                   onTap: () => showSettings(context, at: SettingsGroup.butler),
                 ),
+              // **Offered once**, after two weeks of use (ADR-0131): either
+              // answer is remembered and the row does not come back.
+              if (offerWeek) ...<Widget>[
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'A quiet look back at your week',
+                  subtitle:
+                      'Each ${week.day}: what you kept, did and practised, by '
+                      'name. Tap to turn it on',
+                  subtitleLines: 2,
+                  onTap: () => _answerWeek(context, true),
+                ),
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'Not now',
+                  subtitle: 'It stays in Settings if you want it later',
+                  onTap: () => _answerWeek(context, false),
+                ),
+              ],
               if (weekly)
                 AppRow(
                   flat: true,
@@ -1753,6 +1781,17 @@ class _Ward extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The reader's answer to the week's one offer (ADR-0131).
+void _answerWeek(BuildContext context, bool on) {
+  final DateTime now = DateTime.now();
+  CoreHost.actOn(context).act(
+    (Brain brain) => on
+        ? brain.enableFeature('weekly_review', now)
+        : brain.dismissFeature('weekly_review', now),
+  );
+  if (on) ShellScope.of(context).say?.call('Your week is on.');
 }
 
 /// Opens what the core brought back: the note, or the kept page.

@@ -97,6 +97,10 @@ pub struct Shape {
     /// The last answer about Study mode (ADR-0128). Absent is not allowed.
     focus: Option<bool>,
 
+    /// The last answer about lending cited passages to the reader's own AI
+    /// (ADR-0143). Absent is not allowed.
+    asking: Option<bool>,
+
     /// The reader's own composition, if they have ever set one.
     ///
     /// `None` is the default Today. Deliberately not `DEFAULT_BANDS` eagerly:
@@ -166,6 +170,7 @@ impl Projection for Shape {
                 self.signals.insert(*signal, *allowed);
             }
             OpKind::FocusAllowed { granted } => self.focus = Some(*granted),
+            OpKind::AskingAllowed { granted } => self.asking = Some(*granted),
             OpKind::DriftingAllowed { granted, places, minutes } => {
                 let mut kept: Vec<String> = Vec::new();
                 for place in places.iter().filter_map(|p| drift::place(p)) {
@@ -227,6 +232,12 @@ impl Shape {
     /// Whether Study mode may be offered (ADR-0128). Never assumed.
     pub fn may_focus(&self) -> bool {
         self.focus.unwrap_or(false)
+    }
+
+    /// Whether the reader's own AI may word an answer from the passages a
+    /// question cites (ADR-0143). Never assumed.
+    pub fn may_lend_to_ask(&self) -> bool {
+        self.asking.unwrap_or(false)
     }
 
     /// Whether the reader ever answered about Study mode.

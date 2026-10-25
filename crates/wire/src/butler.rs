@@ -81,6 +81,7 @@ pub fn week(session: &Session, now_ms: f64, utc_offset_minutes: i16) -> Result<S
     let week = session.week(now, utc_offset_minutes);
     encode(&WeekDto {
         on: session.week_is_on(),
+        offer: session.week_offered(),
         day: brain_core::butler::weekday_name(review),
         today,
         said: week.said,
@@ -268,6 +269,9 @@ struct MoveDto {
 struct WeekDto {
     /// Whether the reader turned it on.
     on: bool,
+    /// Whether to offer it, once: after two weeks of use, never again after
+    /// an answer.
+    offer: bool,
     /// The weekday it is looked back on: `Sunday`.
     day: &'static str,
     /// Whether today is that day.

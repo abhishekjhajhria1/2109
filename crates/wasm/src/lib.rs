@@ -634,6 +634,18 @@ impl Brain {
         brain_wire::ai::explain(&self.session, concept, endpoint_json, now_ms)
     }
 
+    /// A call that words an answer from cited passages (ADR-0143). See
+    /// `brain_wire::ai::ask`.
+    #[wasm_bindgen(js_name = aiAsk)]
+    pub fn ai_ask(
+        &self,
+        question: &str,
+        endpoint_json: &str,
+        now_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::ai::ask(&self.session, question, endpoint_json, now_ms)
+    }
+
     /// A call for a note on a capture. See `brain_wire::ai::capture_note`.
     #[wasm_bindgen(js_name = aiCaptureNote)]
     pub fn ai_capture_note(
@@ -1371,6 +1383,12 @@ pub fn routine_set_op(
 #[wasm_bindgen(js_name = watchingAllowedOp)]
 pub fn watching_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
     brain_wire::watching_allowed_op(op_id, at_ms, granted)
+}
+
+/// Builds the op of the same name. See `brain_wire::asking_allowed_op`.
+#[wasm_bindgen(js_name = askingAllowedOp)]
+pub fn asking_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    brain_wire::asking_allowed_op(op_id, at_ms, granted)
 }
 
 /// Builds the op of the same name. See `brain_wire::focus_allowed_op`.

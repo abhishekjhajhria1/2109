@@ -42,6 +42,13 @@ each of them off, and delete what they sent.
   you keep are saved, as a note; the file is not kept. A bookmarks file you
   bring in becomes links to read later; no page is fetched until you open
   it.
+- **Asking what you kept.** A question you type on your Desk is answered on
+  your phone from your own notes and saved pages. If you turn on *Word
+  answers from your notes* and tap *Word this with your AI*, only the few
+  passages that answer cites are sent to the AI provider whose key you saved.
+- **Scanning a page.** *Scan a page* opens Google Play services' document
+  scanner, which takes the photo; Nogging reads the scanned pages on your
+  phone and keeps only the words you keep.
 - **Study mode.** If you allow it, Nogging can turn on its own Do Not
   Disturb mode for a study block you planned, only when you tap Start, until
   the block ends or you end it. It uses Android's Do Not Disturb access, which

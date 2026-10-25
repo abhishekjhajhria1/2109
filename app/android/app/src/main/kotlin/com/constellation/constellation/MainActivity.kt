@@ -56,6 +56,7 @@ class MainActivity : FlutterActivity() {
         private const val PICK_PHOTOS = 4812
         private const val LINK_FOLDER = 4813
         private const val PICK_PDF = 4814
+        private const val SCAN_PAGES = 4815
 
         /** The steps permission's answer (ADR-0141). */
         private const val STEPS_PERMISSION = 4812
@@ -169,6 +170,9 @@ class MainActivity : FlutterActivity() {
 
     /** The answer owed to Dart for a PDF the reader is choosing (ADR-0127). */
     private var choosingPdf: MethodChannel.Result? = null
+
+    /** The answer owed to Dart for a scan the reader is making (ADR-0126). */
+    private var scanning: MethodChannel.Result? = null
 
     /** A PDF the app was opened with, if a share opened it (ADR-0127). */
     private var sharedPdf: Uri? = null
@@ -509,6 +513,39 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
+                // **Scan a page** (ADR-0126 §7): Google's scanner, its own
+                // screen and its own camera; one PDF comes back, for the PDF
+                // review. Null when the reader backed out or there is no
+                // scanner on this phone.
+                "scan" -> {
+                    scanning?.success(null)
+                    scanning = result
+                    val options = com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.Builder()
+                        .setGalleryImportAllowed(false)
+                        .setPageLimit(Files.OCR_PAGES)
+                        .setResultFormats(
+                            com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.RESULT_FORMAT_PDF,
+                        )
+                        .setScannerMode(
+                            com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.SCANNER_MODE_FULL,
+                        )
+                        .build()
+                    com.google.mlkit.vision.documentscanner.GmsDocumentScanning.getClient(options)
+                        .getStartScanIntent(this)
+                        .addOnSuccessListener { sender ->
+                            try {
+                                startIntentSenderForResult(sender, SCAN_PAGES, null, 0, 0, 0)
+                            } catch (_: Exception) {
+                                scanning?.success(null)
+                                scanning = null
+                            }
+                        }
+                        .addOnFailureListener {
+                            scanning?.error("no-scanner", "this phone has no document scanner", null)
+                            scanning = null
+                        }
+                }
+
                 // A PDF the reader chooses in Android's own file picker.
                 "pickPdf" -> {
                     choosingPdf?.success(null)
@@ -818,6 +855,17 @@ class MainActivity : FlutterActivity() {
         }
         if (requestCode == STEPS_PERMISSION) {
             rest?.onStepsAnswer(sleepContract.parseResult(resultCode, data))
+        }
+        if (requestCode == SCAN_PAGES) {
+            val answer = scanning ?: return
+            scanning = null
+            val pdf = if (resultCode == RESULT_OK) {
+                com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+                    .fromActivityResultIntent(data)?.pdf?.uri
+            } else {
+                null
+            }
+            answer.success(pdf?.toString())
         }
         if (requestCode == PICK_PDF) {
             val answer = choosingPdf ?: return

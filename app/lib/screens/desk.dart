@@ -42,6 +42,7 @@ import '../design/type.dart';
 import '../shell/navbar.dart' show Dest;
 import '../shell/shell.dart';
 import '../shell/target.dart';
+import '../sheets/ask.dart';
 import '../sheets/concept.dart';
 import '../sheets/folder.dart';
 import '../sheets/found_date.dart';
@@ -265,7 +266,7 @@ class _DeskState extends State<Desk> {
           ),
         // **A question is answered first, from what was kept** (ADR-0129):
         // the reader's own passages, cited - then the search as ever.
-        if (query.isNotEmpty) _Answer(asked: _question(query)),
+        if (query.isNotEmpty) _Answer(asked: _question(query), question: query),
         if (query.isNotEmpty) _Found(found: _find(query)),
         if (query.isEmpty) ...<Widget>[
           _comingUp(coming),
@@ -652,9 +653,12 @@ class _ItemRow extends StatelessWidget {
 /// The answer to a question, from what the reader kept (ADR-0129). Absent
 /// when the query is not a question.
 class _Answer extends StatelessWidget {
-  const _Answer({required this.asked});
+  const _Answer({required this.asked, required this.question});
 
   final Asked asked;
+
+  /// What was asked, as typed.
+  final String question;
 
   @override
   Widget build(BuildContext context) {
@@ -668,6 +672,17 @@ class _Answer extends StatelessWidget {
           const Heading('From what you kept'),
           Text(asked.said, style: Typo.body.copyWith(color: p.inkSoft)),
           if (asked.cited.isNotEmpty) ...<Widget>[
+            // **Worded by the reader's own AI, on a tap** (ADR-0143): only
+            // with their grant, and only from the passages below.
+            if (asked.lend) ...<Widget>[
+              const SizedBox(height: 10),
+              AiSaid(
+                key: ValueKey<String>('ask:$question'),
+                about: Asking.question,
+                subject: question,
+                offer: 'Word this with your AI',
+              ),
+            ],
             const SizedBox(height: 10),
             Ledger(
               children: <Widget>[

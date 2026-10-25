@@ -117,6 +117,21 @@ Future<String?> pickPdf() async {
   }
 }
 
+/// What a scan came to (ADR-0126 §7): the PDF's uri, or why there is none.
+typedef Scanned = ({String? pdf, bool noScanner});
+
+/// Opens Google's document scanner. A PDF of the pages comes back, for the
+/// PDF review; `noScanner` when this phone has none (no Play services).
+Future<Scanned> scanPages() async {
+  try {
+    return (pdf: await _channel.invokeMethod<String>('scan'), noScanner: false);
+  } on MissingPluginException {
+    return (pdf: null, noScanner: true);
+  } on PlatformException catch (e) {
+    return (pdf: null, noScanner: e.code == 'no-scanner');
+  }
+}
+
 /// The words of a PDF, read on the phone. Null when it could not be opened.
 Future<PdfWords?> readPdf(String uri) async {
   try {

@@ -611,7 +611,12 @@ class MapNode {
 /// A question answered from what the reader kept (ADR-0129): the reader's
 /// own passages, each with where it came from. **No model wrote any of it.**
 class Asked {
-  const Asked({required this.asking, required this.said, required this.cited});
+  const Asked({
+    required this.asking,
+    required this.said,
+    required this.cited,
+    this.lend = false,
+  });
 
   static const Asked none = Asked(asking: false, said: '', cited: <CitedRow>[]);
 
@@ -619,6 +624,7 @@ class Asked {
     final Map<String, dynamic> m = _obj(json);
     return Asked(
       asking: m['asking'] == true,
+      lend: m['lend'] == true,
       said: _str(m, 'said'),
       cited: <CitedRow>[
         for (final Object? row in (m['cited'] as List?) ?? const <Object?>[])
@@ -636,6 +642,10 @@ class Asked {
 
   /// Whether the core read the query as a question.
   final bool asking;
+
+  /// Whether the reader's own AI may word the answer from what is cited
+  /// (ADR-0143). A consent: a missing key reads as no.
+  final bool lend;
 
   /// The line that leads the answer, or says nothing kept says it.
   final String said;
@@ -3528,6 +3538,7 @@ class LookBackView {
 class WeekView {
   const WeekView({
     required this.on,
+    this.offer = false,
     required this.day,
     required this.today,
     required this.said,
@@ -3560,6 +3571,7 @@ class WeekView {
     final Map<String, dynamic> m = _obj(json);
     return WeekView(
       on: m['on'] == true,
+      offer: m['offer'] == true,
       day: _str(m, 'day'),
       today: m['today'] == true,
       said: _str(m, 'said'),
@@ -3580,6 +3592,9 @@ class WeekView {
 
   /// Whether the reader turned it on.
   final bool on;
+
+  /// Whether to offer it, once, after two weeks of use (the core's answer).
+  final bool offer;
 
   /// The weekday it falls on: `Sunday`.
   final String day;

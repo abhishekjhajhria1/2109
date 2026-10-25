@@ -140,6 +140,13 @@ dependencies {
     // core. It produces lines and boxes and decides nothing about them.
     implementation("com.google.mlkit:text-recognition:16.0.1")
 
+    // **Scan a page** (ADR-0126 §7, the owner's yes on 25 Oct 2026): Google
+    // Play services' document scanner, free, with no camera permission in this
+    // app - the scanner is Google's own screen. It hands back one PDF, which
+    // takes the PDF review (ADR-0127). Absent on a phone without Play
+    // services, where the row says so and the picker and the folder still work.
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+
     // **Whisper, on the device** (ADR-0072). The model is not in here: it is
     // tens of megabytes, most readers never ask for it, and it is fetched once
     // and verified by hash. This is the engine that reads it.

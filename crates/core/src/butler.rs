@@ -52,6 +52,10 @@ const NAMED: usize = 3;
 /// (ADR-0131).
 pub const WEEK_NAMED: usize = 5;
 
+/// Days of use before the week is offered, once: two weeks is enough to
+/// have a week worth looking back on twice.
+pub const WEEK_OFFER_DAYS: usize = 14;
+
 /// When the week speaks with neither Ward's evening nor a routine to say
 /// when: early evening, as [`FADING_AT`].
 pub const WEEK_AT: i64 = 18 * 60;

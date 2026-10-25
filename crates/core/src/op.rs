@@ -711,6 +711,14 @@ pub enum OpKind {
         /// Whether Study mode may be offered.
         granted: bool,
     },
+    /// The reader allowed, or withdrew, their own AI wording an answer to a
+    /// question asked of what they kept (ADR-0143): only the passages the
+    /// answer cites are sent, to the provider whose key they saved, and only
+    /// when they tap. Defaults to no; the retrieval answer needs no grant.
+    AskingAllowed {
+        /// Whether cited passages may be lent to the reader's own AI.
+        granted: bool,
+    },
 
     // ---- The shape of Today (ADR-0081) ----
     /// The reader said which bands they want on Today, in which order.
@@ -890,6 +898,7 @@ impl OpKind {
             // A consent, beside the others (ADR-0141).
             | OpKind::SignalAllowed { .. }
             | OpKind::FocusAllowed { .. }
+            | OpKind::AskingAllowed { .. }
             // What the reader means to do, and the words they want found:
             // both are the reader saying how their time and their attention
             // should be treated.
@@ -980,6 +989,7 @@ impl OpKind {
             | OpKind::DriftingAllowed { .. }
             | OpKind::SignalAllowed { .. }
             | OpKind::FocusAllowed { .. }
+            | OpKind::AskingAllowed { .. }
             | OpKind::TaskDone { .. }
             | OpKind::TaskDropped { .. }
             | OpKind::KeywordsSet { .. }
@@ -1527,6 +1537,8 @@ pub enum AiPurpose {
     /// sentence for it. This one makes that sentence sound like someone. If it
     /// never runs, the app still speaks - see ADR-0015.
     Companion,
+    /// Wording an answer from the passages a question cited (ADR-0143).
+    Ask,
 }
 
 /// How much of a reader's graph the party may see.

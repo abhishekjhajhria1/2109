@@ -1099,6 +1099,16 @@ char *brain_ai_explain(BrainHandle *handle, const char *concept, const char *end
 char *brain_ai_capture_note(BrainHandle *handle, const char *capture,
                             const char *endpoint_json, double now_ms);
 
+/* A call that words an answer from the passages a question cites, with the
+ * reader's own key attached by the caller (ADR-0143). Refused without
+ * AskingAllowed, and when nothing kept says it. */
+char *brain_ai_ask(BrainHandle *handle, const char *question, const char *endpoint_json,
+                   double now_ms);
+
+/* Builds AskingAllowed (ADR-0143). */
+char *brain_asking_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              bool granted);
+
 /* Reads a provider's answer. `purpose` is the call's own; `dialect` is
  * "anthropic" or "openai". Returns {purpose, said, tokens_in, tokens_out}, or
  * NULL with a sentence a person can act on. A refused key repeats nothing the

@@ -184,6 +184,10 @@ void main() {
       Asked.parse('{"asking":false,"said":"","cited":[]}').asking,
       isFalse,
     );
+    // **Your own AI only with its own grant** (ADR-0143).
+    expect(find.text('Word this with your AI'), findsNothing);
+    expect(Asked.parse('{"asking":true,"lend":true,"cited":[]}').lend, isTrue);
+    expect(Asked.parse('{"asking":true,"cited":[]}').lend, isFalse);
   });
 
   test('the search needs every word, and an empty one finds nothing', () {

@@ -191,6 +191,7 @@ fn it_names_the_week_and_holds_no_number() {
             "done_more",
             "kept",
             "kept_more",
+            "offer",
             "on",
             "open",
             "open_more",
@@ -204,4 +205,21 @@ fn it_names_the_week_and_holds_no_number() {
     for (key, value) in answer.as_object().expect("object") {
         assert!(!value.is_number(), "{key} is a number: {value}");
     }
+}
+
+#[test]
+fn it_is_offered_once_after_two_weeks_and_never_after_an_answer() {
+    let mut session = Session::new();
+    record(&mut session, brain_wire::exam_chosen_op("op-0", NOW - 20.0 * DAY, "gmat"));
+    assert_eq!(week(&session, NOW)["offer"], false, "one day of use");
+    for n in 1..14 {
+        record(
+            &mut session,
+            brain_wire::exam_chosen_op(&format!("op-{n}"), NOW - (20 - n) as f64 * DAY, "gmat"),
+        );
+    }
+    assert_eq!(week(&session, NOW)["offer"], true, "fourteen days of use");
+    record(&mut session, brain_wire::feature_dismissed_op("op-no", NOW, "weekly_review"));
+    assert_eq!(week(&session, NOW)["offer"], false, "not now is an answer");
+    assert_eq!(week(&session, NOW)["on"], false);
 }

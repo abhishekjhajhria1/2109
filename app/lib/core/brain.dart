@@ -936,6 +936,11 @@ class Brain {
       _twoTextAt('brain_ai_explain', concept, endpointJson, now);
 
   /// A call for a sentence or two about something saved.
+  /// A call that words an answer from the passages [question] cites
+  /// (ADR-0143). Refused without the reader's grant.
+  String aiAsk(String question, String endpointJson, DateTime now) =>
+      _twoTextAt('brain_ai_ask', question, endpointJson, now);
+
   String aiCaptureNote(String capture, String endpointJson, DateTime now) =>
       _twoTextAt('brain_ai_capture_note', capture, endpointJson, now);
 
@@ -2100,6 +2105,27 @@ class Brain {
   /// (ADR-0015). False until they said yes. A system permission is not this.
   bool get mayWatch =>
       _lib.lookupFunction<_AskC, _AskD>('brain_may_watch')(_handle);
+
+  /// Records the reader allowing, or withdrawing, their own AI wording an
+  /// answer from the passages a question cites (ADR-0143).
+  void allowAsking(bool granted, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_asking_allowed_op',
+          _lib.lookupFunction<_GrantC, _GrantD>('brain_asking_allowed_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            granted,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+    }
+  }
 
   /// Records the reader allowing, or withdrawing, Study mode (ADR-0128).
   void allowFocus(bool granted, DateTime at) {

@@ -248,6 +248,7 @@ class CoreView {
     this.signals = const <String, bool>{},
     this.resurfaced,
     this.week = WeekView.none,
+    this.lendToAsk = false,
     this.tasks = TasksView.none,
     this.keywords = const <String>[],
     this.watching = false,
@@ -268,6 +269,10 @@ class CoreView {
 
   /// The week, looked back on (ADR-0131).
   final WeekView week;
+
+  /// Whether the reader's own AI may word answers from cited passages
+  /// (ADR-0143).
+  final bool lendToAsk;
 
   /// What the reader means to do (ADR-0103).
   final TasksView tasks;
@@ -1198,6 +1203,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       ward: WardView.parse(brain.wardWith(now, _phone)),
       resurfaced: Resurfaced.parse(brain.resurface(now)),
       week: WeekView.parse(brain.week(now)),
+      lendToAsk: Asked.parse(brain.ask('', now)).lend,
       signals: <String, bool>{
         for (final MapEntry<String, Object?> e
             in (jsonDecode(brain.signals()) as Map<String, Object?>).entries)

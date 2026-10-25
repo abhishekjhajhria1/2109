@@ -143,7 +143,7 @@ pub fn ask(session: &Session, question: &str, now_ms: f64) -> Result<String, Str
             CitedDto { kind, id, title: c.title, passage: c.passage, url }
         })
         .collect();
-    encode(&AskDto { asking, said, cited })
+    encode(&AskDto { asking, said, cited, lend: session.shape().may_lend_to_ask() })
 }
 
 #[derive(Serialize)]
@@ -151,6 +151,9 @@ struct AskDto {
     asking: bool,
     said: String,
     cited: Vec<CitedDto>,
+    /// Whether the reader allowed their own AI to word an answer from the
+    /// cited passages (ADR-0143).
+    lend: bool,
 }
 
 #[derive(Serialize)]

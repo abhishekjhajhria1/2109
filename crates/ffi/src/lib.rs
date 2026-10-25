@@ -3609,6 +3609,51 @@ pub unsafe extern "C" fn brain_ai_explain(
     })
 }
 
+/// A call that words an answer from cited passages (ADR-0143). See
+/// `brain_wire::ai::ask`.
+///
+/// # Safety
+/// `handle` must be live, and every string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_ask(
+    handle: *mut Brain,
+    question: *const c_char,
+    endpoint_json: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let question = borrow(question).map(str::to_owned);
+    let endpoint = borrow(endpoint_json).map(str::to_owned);
+    answering(handle, "ai_ask", move |brain| {
+        brain_wire::ai::ask(
+            &brain.session,
+            &question.ok_or("question was null or not valid UTF-8")?,
+            &endpoint.ok_or("endpoint_json was null or not valid UTF-8")?,
+            now_ms,
+        )
+    })
+}
+
+/// Builds `AskingAllowed` (ADR-0143). See `brain_wire::asking_allowed_op`.
+///
+/// # Safety
+/// `handle` must be live; `op_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_asking_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    granted: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    answering(handle, "asking_allowed_op", move |_| {
+        brain_wire::asking_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            granted,
+        )
+    })
+}
+
 /// A call for a short note on a capture. See `brain_wire::ai::capture_note`.
 ///
 /// # Safety
@@ -4994,6 +5039,11 @@ mod tests {
                 "a watching grant, the consent screen time needs on the phone",
                 brain_wasm::watching_allowed_op("op-watch", now, true).expect("w"),
                 take(brain_watching_allowed_op(ffi, c("op-watch").as_ptr(), now, true)),
+            );
+            same(
+                "asking allowed, so the reader's own AI may word an answer",
+                brain_wasm::asking_allowed_op("op-ask", now, true).expect("a"),
+                take(brain_asking_allowed_op(ffi, c("op-ask").as_ptr(), now, true)),
             );
             same(
                 "Study mode allowed, so a study block may offer it",
