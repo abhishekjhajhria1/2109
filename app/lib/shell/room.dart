@@ -13,6 +13,7 @@
 /// ground would show the destination through it (`docs/known-traps.md`).
 library;
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
@@ -86,34 +87,35 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           SizedBox(height: top),
-          Semantics(
-            header: true,
-            child: SizedBox(
-              height: 56,
-              child: Row(
-                children: <Widget>[
-                  const SizedBox(width: M.margin - 12),
-                  Semantics(
-                    button: true,
-                    label: 'Back',
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _back,
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Center(
-                          child: Transform.flip(
-                            flipX: true,
-                            child: Glyph(Glyphs.arrow, size: 20, color: p.ink),
-                          ),
+          SizedBox(
+            height: 56,
+            child: Row(
+              children: <Widget>[
+                const SizedBox(width: M.margin - 12),
+                Semantics(
+                  container: true,
+                  button: true,
+                  label: 'Back',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _back,
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: Transform.flip(
+                          flipX: true,
+                          child: Glyph(Glyphs.arrow, size: 20, color: p.ink),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  Expanded(
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Semantics(
+                    header: true,
                     child: Text(
                       widget.title,
                       maxLines: 1,
@@ -121,9 +123,9 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
                       style: Typo.title(context).copyWith(color: p.ink),
                     ),
                   ),
-                  const SizedBox(width: M.margin),
-                ],
-              ),
+                ),
+                const SizedBox(width: M.margin),
+              ],
             ),
           ),
           Expanded(
@@ -155,6 +157,9 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
     // finger, and a release past half the width, or a flick, leaves.
     final Widget swiped = GestureDetector(
       behavior: HitTestBehavior.translucent,
+      // Where the finger went down, not where the drag was recognised: the
+      // edge is the first 20pt, and slop alone would carry a start past it.
+      dragStartBehavior: DragStartBehavior.down,
       onHorizontalDragStart: (DragStartDetails d) {
         _dragFrom = d.globalPosition.dx <= 20 ? d.globalPosition.dx : null;
       },

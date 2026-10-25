@@ -51,6 +51,9 @@ class MainActivity : FlutterActivity() {
         /** Anything unique; the framework only compares it back to us. */
         private const val SLEEP_PERMISSION = 4803
 
+        /** The backup picker's answer (Settings > Your data > Restore a backup). */
+        private const val CHOOSE_BACKUP = 4811
+
         /**
          * The four ways something outside the app can ask it to capture
          * (ADR-0076) — three launcher shortcuts and the Quick Settings tile.
@@ -141,6 +144,9 @@ class MainActivity : FlutterActivity() {
      * and this drives it by hand.
      */
     private val sleepContract = sleepPermissionContract()
+
+    /** The answer owed to Dart for a backup the reader is choosing, if any. */
+    private var restoring: MethodChannel.Result? = null
 
     /** The image the app was opened with, if it was opened by a share. */
     private var shared: Uri? = null
@@ -540,6 +546,32 @@ class MainActivity : FlutterActivity() {
         val screenTime = ScreenTime(this)
         screen.setMethodCallHandler(guarded("screen") { call, result -> screenTime.handle(call, result) })
 
+        // A backup chosen with the system's own file picker. The file is
+        // read once and handed to Dart, which merges it into the log; nothing
+        // else on the phone is read, and no storage permission is needed.
+        val backups = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/backup",
+        )
+        backups.setMethodCallHandler(guarded("backup") { call, result ->
+            when (call.method) {
+                "choose" -> {
+                    restoring?.success(null)
+                    restoring = result
+                    val pick = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        .setType("*/*")
+                    try {
+                        startActivityForResult(pick, CHOOSE_BACKUP)
+                    } catch (_: Exception) {
+                        restoring = null
+                        result.success(null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        })
+
         // The day's nudges, as alarms (ADR-0103). The core chose when; this
         // only sets them.
         val nudging = MethodChannel(
@@ -579,6 +611,21 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == SLEEP_PERMISSION) {
             rest?.onAnswer(sleepContract.parseResult(resultCode, data))
+        }
+        if (requestCode == CHOOSE_BACKUP) {
+            val answer = restoring ?: return
+            restoring = null
+            val uri = data?.data
+            if (resultCode != RESULT_OK || uri == null) {
+                answer.success(null)
+                return
+            }
+            val text = try {
+                contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            } catch (_: Exception) {
+                null
+            }
+            answer.success(text)
         }
     }
 

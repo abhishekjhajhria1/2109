@@ -26,9 +26,11 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart' show TextCapitalization, TextInputAction;
+import 'package:flutter/services.dart'
+    show MethodChannel, TextCapitalization, TextInputAction;
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -1362,7 +1364,52 @@ class _Backup extends StatefulWidget {
 class _BackupState extends State<_Backup> {
   String? _wrote;
   String? _failed;
+  String? _restored;
   bool _busy = false;
+
+  static const MethodChannel _picker = MethodChannel('constellation/backup');
+
+  /// **Merged, never replaced** (ADR-0018): every op carries its id, so a
+  /// backup brought back twice adds nothing the second time, and one from
+  /// another phone interleaves with this one. Nothing here can lose anything,
+  /// so nothing asks *are you sure*.
+  Future<void> _restore() async {
+    if (_busy) return;
+    String? text;
+    try {
+      text = await _picker.invokeMethod<String>('choose');
+    } on Object {
+      text = null;
+    }
+    if (!mounted || text == null) return;
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (core == null) return;
+    String? said;
+    String? failed;
+    core.act((Brain brain) {
+      try {
+        final Object? answer = jsonDecode(brain.import(text!));
+        final int added = answer is Map
+            ? (answer['added'] as num?)?.toInt() ?? 0
+            : 0;
+        final int had = answer is Map
+            ? (answer['already_had'] as num?)?.toInt() ?? 0
+            : 0;
+        said = added == 0
+            ? 'Everything in that backup is already here.'
+            : '$added ${added == 1 ? 'entry' : 'entries'} brought back'
+                  '${had > 0 ? ', $had already here' : ''}.';
+      } on Object catch (e) {
+        failed = 'That file is not a backup this app can read. $e';
+      }
+    });
+    if (!mounted) return;
+    setState(() {
+      _restored = said;
+      _failed = failed;
+      _wrote = null;
+    });
+  }
 
   Future<void> _save() async {
     if (_busy) return;
@@ -1422,8 +1469,21 @@ class _BackupState extends State<_Backup> {
               chevron: false,
               onTap: _busy ? null : _save,
             ),
+            AppRow(
+              flat: true,
+              title: 'Restore a backup',
+              subtitle:
+                  'Choose a backup file. It is added to what is here; '
+                  'nothing is lost',
+              subtitleLines: 2,
+              onTap: _busy ? null : _restore,
+            ),
           ],
         ),
+        if (_restored != null) ...[
+          const SizedBox(height: 10),
+          Text(_restored!, style: Typo.caption.copyWith(color: p.inkSoft)),
+        ],
         if (_wrote != null) ...[
           const SizedBox(height: 10),
           Text(
