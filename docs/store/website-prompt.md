@@ -24,20 +24,29 @@ The page has two readers at once:
 - **The story:** Saekhi is the founder's own nickname. The app carries a person's name because it is meant to feel like a person: someone who knows your day and wants you to grow. `[STORY - the founder decides whether the site says whose nickname it is; if not, leave this out.]` Never invent a meaning or an origin for the name.
 - **One line:** A friend for your day, and a tutor for your life.
 - **The assistant is called Saekhi too:** "Ask Saekhi", "Saekhi reminded me". One name for the app and its voice.
-- **Logo:** `[LOGO - to be designed]`. Leave an SVG slot, and use it for the favicon and the Open Graph image. The old samurai-helmet mark belonged to the previous name.
+- **Logo:** an S with a small round friend beside it, ink on warm paper. Use the app's own icon files (`site/favicon.png`, `site/apple-touch-icon.png`, `extension/icons/128.png`) or leave an SVG slot for it; use it for the favicon and the Open Graph image.
 
 ## 2. What Saekhi is (the source of truth for all copy)
 
-**The idea.** Royal families have always raised their children the same way: private tutors, a fixed daily rhythm, many languages, every domain, many skills. Saekhi gives that education to everyone. It starts with India's 43 million college students (AISHE 2021-22, Ministry of Education), then young professionals, then anyone.
+**The motto.** Saekhi helps you grow a little smarter and wiser every day. Six things, each with what Saekhi actually does for it:
 
-**Two halves, equal partners.**
+1. **Know the world.** A working knowledge of every domain, not just your syllabus: history and world affairs, science and how things work, books and ideas, the arts, money and careers. *How:* one short idea a day from a library of 140+ great works and 50+ learning roadmaps, picked from what you care about, and Saekhi mentions other fields now and then so your world keeps widening.
+2. **Solve problems.** Think clearly when something is hard. *How:* the patterns behind problems (reasoning, maths, the classic problem types), practised a little at a time, and Saekhi points out when a new problem looks like one you've solved before.
+3. **Stay calm.** Clear-headed under exams, deadlines and a phone that never stops. *How:* a day that plans itself, quiet reminders instead of a flood, Study mode that makes the phone quiet for a block you planned, and a gentle eye on sleep, movement and mood if you turn those on.
+4. **Remember what you learn.** The lessons, the books you read and the things you saved stop slipping away. *How:* everything you keep turns into short recall at the moment you're about to forget it (spaced repetition), and things you saved come back when they matter.
+5. **Get more done.** Less time lost to remembering, searching and deciding. *How:* classes, assignments, reminders and notes in one place; Saekhi sends you to the right app for each thing at the time you usually go.
+6. **Grow wise.** Over months, knowing what matters and judging well. *How:* a look back each evening and each week, and a letter each month: who you were, who you are now, in plain words from your own record.
+
+**Who it's for.** College students first: India alone has 43 million (AISHE 2021-22, Ministry of Education). Then young professionals, then anyone who wants to keep growing.
+
+**How it works: two halves, equal partners.**
 1. **It runs your day.**
    - Classes and assignments: from a photo of the timetable, typed or said once, or from Google Classroom.
    - Placement prep, a quick spending log, sleep, food and water, movement, mood.
    - Reminders are quiet: home-screen widgets, silent notifications, and sound only for what truly matters.
 2. **It grows the person.**
    - Knowledge: history and world affairs; books, ideas and the arts; money and careers.
-   - Skills: speaking and writing, people skills, body and hands.
+   - Skills: problem solving, speaking and writing, people skills, body and hands.
    - Languages.
    - You pick what to learn. Saekhi mentions other things now and then.
 
@@ -45,14 +54,13 @@ The page has two readers at once:
 - Saekhi sends you to the app that teaches each thing best (Duolingo, YouTube, podcasts, Coursera) at the moment you are most likely to go.
 - It learns what you did there.
 - It adds what those apps don't: stories, context, and spaced recall so it stays.
-- It also has its own library: 140+ great works, one page each; 50+ learning roadmaps; and spaced repetition (FSRS-6).
 
 **A second brain.** Keep anything from any app (a share, a screenshot, a PDF, a selected sentence), and it comes back when it matters.
 
 **Growth you can see, never a score.**
 - A map of what you know.
 - Plain facts from your own record ("38 hours of French, 6 books").
-- A letter from Saekhi each month: who you were, who you are now.
+- The monthly letter.
 
 **Promises (show these prominently):**
 - Nothing is kept without your tap.
@@ -86,18 +94,18 @@ The page has two readers at once:
 ## 3. Sections, in this order
 
 1. **Hero.**
-   - The logo slot, "Saekhi" with its pronunciation, the one line, and the sub-line "Run your day. Become someone. Both at once."
+   - The logo, "Saekhi" with its pronunciation, the one line, and the sub-line "Know more. Think clearly. Stay calm. Remember what you learn."
    - Two buttons: **Join the Android beta** (an email field) and **For investors** (scrolls to section 9).
    - Beside it, a simple phone frame showing Saekhi's Today screen with real-looking text:
      > Good evening. Maths at 9 tomorrow, room 204.
-     > 10 minutes of French before bed? You usually go at 9.
+     > 3 cards from the book you finished, before they fade.
      > Today's idea: why Rome fell, in 3 minutes.
    - No stock photos of people.
-2. **The problem.** College is when you could become anyone, and the phone eats the time. Give three facts with small source links:
+2. **The problem.** You read, watch and study a lot, and most of it is gone in a week. The rest sits in tabs you'll never open. Exams, deadlines and a phone that never stops make it hard to stay calm, let alone grow. Give three facts with small source links:
+   - Without review, memory of something new drops steeply within the first day (Ebbinghaus's forgetting curve, replicated by Murre & Dros, *PLOS ONE*, 2015).
    - 52% of people who sign up for an online course never start it (Reich & Ruipérez-Valiente, *Science*, 2019).
    - Close to half of people turn off an app's notifications at 2-5 a week (Localytics survey).
-   - Saving things feels like learning, but isn't.
-3. **The idea.** "The education royal families give their children, for everyone." Two or three sentences: private tutors, a daily rhythm, many languages, every domain; now a friend on your phone. If the founder agrees, end with one line on the name being the founder's nickname.
+3. **What you become.** The six parts of the motto as six calm tiles: *Know the world*, *Solve problems*, *Stay calm*, *Remember*, *Get more done*, *Grow wise*. Each has one line on what it means and one line on how Saekhi does it, with "Coming" on anything not live yet.
 4. **How it works.** Three columns: *Runs your day* / *Finds your tutors* / *Grows the person*, each with 3-4 short lines and a small line illustration.
 5. **A day with Saekhi.** A vertical timeline: 7:30 the brief, 9:00 class reminder, 13:00 a silent nudge to eat, 18:00 "your podcast is 12 min from the end", 21:00 French at your usual time, 23:00 the look-back and one-tap mood. Show how quiet it is.
 6. **Works with what you already use.** Saekhi doesn't replace your apps; it gets you to them and makes what you learn stick. Show a calm row of *categories* (language apps, video, podcasts, courses, fitness, calendar), not other companies' logos, labelled "Coming" where they are.
@@ -107,7 +115,7 @@ The page has two readers at once:
    - **Market:** 43.3 million students in Indian higher education (AISHE 2021-22), then young professionals, then everyone.
    - **Why now:** phones now run AI on the device. Students already juggle ten learning apps and nobody joins them up.
    - **The moat:**
-     - a learner model that runs on the phone;
+     - a learner model that runs on the phone and knows what each person is about to forget;
      - a personal record that can explain every suggestion it makes;
      - one core shared by Android, iPhone and the browser;
      - privacy as the product.
@@ -119,7 +127,7 @@ The page has two readers at once:
     - Is it free?
     - Does it read my messages? (No.)
     - iPhone?
-    - How do you say Saekhi, and what does it mean?
+    - How do you say Saekhi?
     - Does it replace Duolingo? (No, it gets you there and makes it stick.)
 11. **Footer.** Privacy policy, contact `[email]`, "Made in India".
 
@@ -127,12 +135,12 @@ The page has two readers at once:
 
 - **Calm, warm, editorial.** It must not look like an AI startup or a festival poster:
   - no neon, no glowing orbs, no purple gradients;
-  - no robot or sparkle icons;
+  - no robot, brain or sparkle icons;
   - no stacks of glass cards;
   - no rangoli borders, diyas or temple clip-art.
 - **Palette:**
-  - Light: a warm paper background (around `#F7F3EC`), near-black ink text, quiet greys, and **one** blue only for actions (around `#2F5BD3`).
-  - Dark mode: a warm charcoal background with the same single accent.
+  - Light: a warm paper background (around `#FAF8F4`), near-black ink text (around `#1F2328`), quiet greys, and **one** blue only for actions (around `#3451C7`). These are the app's own colours.
+  - Dark mode: a warm charcoal background (around `#1A1917`) with the same single accent.
 - **Type:** a serif for headlines (Fraunces or Source Serif) and a clean sans for body (Inter). Generous line height, lines no wider than about 68 characters.
 - **Illustrations:** thin single-weight line drawings.
 - **Motion:** gentle fade and rise on scroll, and none at all when the visitor has asked for reduced motion.
@@ -144,6 +152,7 @@ The page has two readers at once:
 
 - Plain words, short sentences, sentence case. Speak to the student as "you".
 - Call Saekhi by name, never "he", "she" or "it". Saekhi is a friend and tutor, never a servant: no "at your service", no "your wish is my command".
+- **Promise practice, not miracles.** Saekhi *helps* you become smarter, calmer and wiser, a little every day. Never claim it raises IQ, makes you a genius, or guarantees grades. (A brain-training company paid the US FTC $2 million in 2016 for claims like that.)
 - No exclamation marks, no emoji, no "revolutionary", "AI-powered", "unlock your potential" or "supercharge".
 - Every number has a source link; every unknown is a visible `[placeholder]`.
 - No fake testimonials, user counts, investor logos or press quotes.
@@ -152,5 +161,5 @@ The page has two readers at once:
 
 - A static site: one `index.html` with inline CSS and very little JavaScript (or Astro, if preferred), deployable to Cloudflare Pages.
 - The beta form posts to `[FORM_ENDPOINT]`. Under the form: "We use your email only to send your beta invite."
-- Page title: "Saekhi - a friend for your day, a tutor for your life". Write a meta description too.
+- Page title: "Saekhi - grow smarter and wiser every day". Write a meta description too.
 - An Open Graph image (the logo plus the one line) and a favicon.
