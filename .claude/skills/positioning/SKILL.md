@@ -16,8 +16,11 @@ of them. Change this file first, then the copy.
 > keeps up when the plan changes.
 
 Lines in use:
-- **"Life doesn't go to plan. Saekhi keeps up."** - the headline of both the
-  home page and the investor note, so the two never disagree.
+- **"The personal assistant that turns chaos into a plan."** - the headline
+  of both the home page and the investor note, so the two never disagree.
+  Chosen by the owner on 28 Oct 2026 over "Life doesn't go to plan. Saekhi
+  keeps up.", which they asked to change: they wanted the words "personal
+  assistant" in it, and a line that says what Saekhi does.
 - **"Less on your mind. More in it."** - the home page's closing line.
 - Say "personal assistant" once, near the top, then only "Saekhi".
 
