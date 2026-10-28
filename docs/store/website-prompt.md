@@ -24,7 +24,7 @@ The page has two readers at once:
 ## 1. The brand
 
 - **Name:** Saekhi, said "SAY-khee". Put the pronunciation in small type the first time the name appears. It is the founder's nickname; there is no story behind it to tell. Never invent a meaning or an origin for the name.
-- **The headline:** Less on your mind. More in it.
+- **The headline:** Life doesn't go to plan. Saekhi keeps up. (The same on the home page and the investor note. "Less on your mind" closes the home page.) The `positioning` skill holds the one sentence and the words; this file follows it.
 - **What Saekhi is, said once:** "a personal assistant". Use those words once, near the top (and in the page title and store listing); everywhere else it is just "Saekhi". The name comes first and the category explains it.
 - **The assistant is called Saekhi too:** "Ask Saekhi", "Saekhi reminded me". One name for the app and its voice. In the app a reader can keep Saekhi or bring a name of their own, and that is the whole choice: never suggest or show any other name.
 - **Logo:** a calligraphic S - one stroke, thin at its ends and full through its bowls - in ink on warm paper (ADR-0144). Use the app's own icon files (`website/favicon.png`, `website/apple-touch-icon.png`, `website/assets/mark.svg`); use it for the favicon and the Open Graph image.
@@ -90,16 +90,18 @@ the whole vision, but **never give a date** for anything that is coming.
 
 ## 4. Sections, in this order
 
-1. **Hero.** The logo, the kicker "For students and young professionals - Android beta", the headline, one sentence with "personal assistant" in it, two buttons (**Join the Android beta**, **For investors**), the pronunciation, and the real Today screen in a phone frame. No stock photos of people.
-2. **The problem.** "Everything is in your pocket. All of it is on your mind." Three facts with source links: a mind holds about four things at once (Cowan, 2001); 40% of Gen Z feel stressed or anxious all or most of the time (Deloitte Gen Z and Millennial Survey, 2025); memory of something new falls fastest on the first day (Murre & Dros, 2015).
-3. **Why Saekhi.** "The most capable people never did it alone." The four lines from section 2 above, the Bloom fact, and one closing sentence: Saekhi is built so that kind of help is not only for the few.
-4. **What we're building.** "Keeps your day. Grows your mind." The two jobs with their six goals, each goal with its Live and Coming lists, and the real screen for each goal beside it.
-5. **A day with Saekhi.** A quiet timeline from the morning brief to the evening look-back, each moment tagged Live or Coming (the timetable and the spending log appear here as Coming).
-6. **Keep anything, from anywhere.** The eight ways in.
-7. **Five promises.**
-8. **Who is building it.** A short note from the founder, Abhishek Jhajhria, a recent graduate: college was juggling, the people worth admiring had help, and Saekhi is that help for everyone. No photo. Then four numbers: tests, roadmaps, works in the library, the beta.
-9. **For investors.** 43.3 million students; a link to the brief.
-10. **FAQ.** Can Saekhi do things for me? (Some today, more soon, and it says when something is out of reach.) Is it a chatbot? (No; nothing to prompt.) Is it free? Does it read my messages? Will it replace Duolingo? Which phones? How do you say Saekhi? Only for exams?
+The owner's brief for the home page, 28 Oct 2026: *"make the website show what I am what I'm building why and how it will help and genuinely ease users life"*.
+
+1. **Hero: what Saekhi is.** The logo, the kicker "For college students - Android beta", the headline, one sentence with "personal assistant" in it, two buttons (**Join the Android beta**, **Why I'm building it**), the pronunciation, and the real *Things to do* screen with a line caught from a lecture.
+2. **Who I am, and why.** "Hi, I'm Abhishek." A short first-person letter: a recent graduate whose college was juggling, now with a 9-to-7 job on top; the problem in its three parts with sources (placement week at IIT Bombay, Cowan, Deloitte); why planners and chat apps don't fix it; and what Saekhi is for. Signed. No invented personal anecdotes: only what the owner has said.
+3. **What Saekhi does.** "Catch it. Plan it. Keep up." Four steps (catches, plans, keeps up, then helps you grow), each with Live and Coming items and the real screen beside it.
+4. **How it helps.** "One messy day, with Saekhi." A timeline of a real-feeling day: the morning brief, a shortlist screenshot kept and turned into a reminder, a reminder that rings, the interview moving (re-planning, Coming), Study mode, the evening look-back.
+5. **Hand it anything.** The eight ways in.
+6. **Five promises.**
+7. **What works today, and what's next.** The honest ledger, with the 15 daily students.
+8. **FAQ.** Can Saekhi do things for me? Is it a chatbot? Is it free? Does it read my messages? Who is it for? Which phones? How do you say Saekhi?
+9. **For investors.** 43.3 million students; a link to the note.
+10. **Close.** "Less on your mind, starting today." and the beta button.
 11. **Footer.** Privacy policy, contact `hello@saekhi.com`, "Made in India".
 
 ## 5. Design

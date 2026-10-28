@@ -16,8 +16,9 @@ of them. Change this file first, then the copy.
 > keeps up when the plan changes.
 
 Lines in use:
-- **"Life doesn't go to plan. Saekhi keeps up."** - the investor note.
-- **"Less on your mind. More in it."** - the home page.
+- **"Life doesn't go to plan. Saekhi keeps up."** - the headline of both the
+  home page and the investor note, so the two never disagree.
+- **"Less on your mind. More in it."** - the home page's closing line.
 - Say "personal assistant" once, near the top, then only "Saekhi".
 
 ## The problem, in the owner's words
@@ -52,7 +53,7 @@ graduate, so a graduating batch moves with Saekhi instead of churning.
 
 | | What it means | Live today | Next |
 |---|---|---|---|
-| **Catches it** | Takes things in as they arrive | Share, select, the screen tile, the power button, photos, scans, PDFs, bookmarks, voice; dates and times found in what is kept; "remind me to call Mum at 6" becomes a task | Timetable from a photo; Google Classroom; a kept screenshot read into reminders (M33); opt-in notification catch (M30) |
+| **Catches it** | Takes things in as they arrive | Share, select, the screen tile, the power button, photos, scans, PDFs, bookmarks, voice; dates, times and places found in what is kept, a kept screenshot included (ADR-0111), one tap from a reminder; "remind me to call Mum at 6" becomes a task | Timetable from a photo; Google Classroom; more read out of a screenshot - links, facts, actions (M33); opt-in notification catch (M30) |
 | **Plans it** | Turns it into a day | A plan for today around what's due; one thing next; reminders answered Done or Later from the notification; morning brief | Saying what can wait when there's too much |
 | **Keeps up** | Stays current as life changes | Later in one tap; the evening look-back carries the undone to tomorrow; nothing lost after a quiet week | **Re-planning the day when one thing moves** - the heart of the idea, and the first thing the round builds |
 | **Then helps them grow** | Uses the room it makes | Recall before forgetting; roadmaps for exams and interview roles; the Atlas; Ask your notes | The right tutor app at the right time; a mock-interview tutor; a monthly letter |

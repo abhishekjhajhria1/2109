@@ -7,7 +7,7 @@ bundles from (ADR-0082) and must stay a plain file server.
 
 | Page | For |
 |---|---|
-| `index.html` | The home page, told as a story: the problem, help that was only for the few, what we're building (two jobs, six goals, Live and Coming), a day, promises, the founder |
+| `index.html` | The home page: what Saekhi is, who is building it and why (a letter from Abhishek), what Saekhi does (catch, plan, keep up, then grow), one messy day with Saekhi, the ways in, promises, what works today and what's next |
 | `guide.html` | Getting started: everything the beta does, and where to find it |
 | `investors/index.html` | The pitch, at **investors.saekhi.com** (and `saekhi.com/investors/`): a note from the founder - one night in placement week, the gap between AI and a student's day, what Saekhi does, who uses it, why now, the team, and the $500k budget line by line. Kept out of search (`noindex`) |
 | `privacy.html` | The privacy policy, from `docs/store/privacy-policy.md` |
