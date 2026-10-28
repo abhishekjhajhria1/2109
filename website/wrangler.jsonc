@@ -4,12 +4,17 @@
 //
 //   cd website && npx wrangler deploy
 //
-// No script: every path is a file or the 404 page.
+// One small script, worker.js: on investors.saekhi.com it serves the investors
+// page at the root. Everywhere else every path is a file or the 404 page.
 {
   "name": "saekhi",
   "compatibility_date": "2026-09-22",
+  "main": "worker.js",
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
+    // The script decides by host, so it runs before any file is matched.
+    "run_worker_first": true,
     // A missing page shows website/404.html with a real 404 status.
     "not_found_handling": "404-page"
   }

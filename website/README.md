@@ -9,7 +9,7 @@ bundles from (ADR-0082) and must stay a plain file server.
 |---|---|
 | `index.html` | The home page, told as a story: the problem, help that was only for the few, what we're building (two jobs, six goals, Live and Coming), a day, promises, the founder |
 | `guide.html` | Getting started: everything the beta does, and where to find it |
-| `investors.html` | The brief: thesis, moat, where it stands, how to reach us |
+| `investors/index.html` | The pitch, at **investors.saekhi.com** (and `saekhi.com/investors/`): four answers, the product, why it wins, the moat, the plan, the team, the round. Kept out of search (`noindex`) |
 | `privacy.html` | The privacy policy, from `docs/store/privacy-policy.md` |
 | `contact.html` | One address, `hello@saekhi.com`, for the beta, investors and ideas |
 | `404.html` | Served for any path that is not a file |
@@ -32,10 +32,18 @@ npx wrangler deploy               # a Worker called `saekhi`, assets only
 ```
 
 Then, in Cloudflare, give the Worker the domain once it is bought
-(`saekhi.com`), and turn on **Email Routing** for `hello@saekhi.com`,
+(`saekhi.com`) **and `investors.saekhi.com` too**, as two custom domains on
+the same Worker, and turn on **Email Routing** for `hello@saekhi.com`,
 forwarding to the owner's inbox. **Until both are done, the address on every
 page bounces** and the share image's `https://saekhi.com/assets/og.png` does
-not resolve. `.assetsignore` keeps this README and the config off the site.
+not resolve. `.assetsignore` keeps this README, the config and the script off
+the site.
+
+**The one script**, `worker.js`, is what makes the subdomain work: on
+`investors.saekhi.com` the root serves `investors/index.html`, `/assets/` and
+the icons are shared with the main site (the investors page refers to them as
+`../assets/`, which is `/assets/` at that root), and any other path redirects
+to the same path on `saekhi.com`. On every other host it only serves files.
 
 ## Where everything comes from
 
@@ -74,7 +82,10 @@ page tells.
 
 **Still to fill in** (each is visible on the page in square brackets):
 
-- `investors.html`: traction, and what is being raised;
+- `investors/index.html`: the daily-user target the round aims for, and a yes
+  from each advisor named there before the page is sent to anyone;
 - `privacy.html`: the minimum age.
 
-The header and the footer are repeated in all six pages; change them together.
+The header and the footer are repeated in the five main pages; change them
+together. The investors page has its own header (its sections, and *Talk to
+us*) and links back with `../`.

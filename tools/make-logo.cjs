@@ -444,10 +444,16 @@ function writeWebsite() {
     })
   );
 
-  const dir = path.join(ROOT, "website");
+  // Every page, and the investors page in its own folder (investors.saekhi.com).
+  const pages = ["", "investors"].flatMap((sub) =>
+    fs
+      .readdirSync(path.join(ROOT, "website", sub))
+      .filter((f) => f.endsWith(".html"))
+      .map((f) => path.join(sub, f))
+  );
   const nib = nibPath();
-  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith(".html"))) {
-    const file = path.join(dir, name);
+  for (const name of pages) {
+    const file = path.join(ROOT, "website", name);
     const before = fs.readFileSync(file, "utf8");
     const after = before
       .replace(/(<path data-mark="ink"[^>]*?\sd=")[^"]*(")/g, `$1${ink}$2`)
