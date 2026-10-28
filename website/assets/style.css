@@ -1277,6 +1277,9 @@ section.tight + section {
   color: var(--ink);
   font-weight: 500;
 }
+.note-line + .trio {
+  margin-top: clamp(44px, 6vw, 72px);
+}
 .note-line {
   margin-top: clamp(28px, 4vw, 44px);
   color: var(--ink-soft);
