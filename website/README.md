@@ -7,7 +7,7 @@ bundles from (ADR-0082) and must stay a plain file server.
 
 | Page | For |
 |---|---|
-| `index.html` | The home page: the motto, real screens, how it works, promises, what is live |
+| `index.html` | The home page, told as a story: the problem, help that was only for the few, what we're building (two jobs, six goals, Live and Coming), a day, promises, the founder |
 | `guide.html` | Getting started: everything the beta does, and where to find it |
 | `investors.html` | The brief: thesis, moat, where it stands, how to reach us |
 | `privacy.html` | The privacy policy, from `docs/store/privacy-policy.md` |
@@ -62,12 +62,19 @@ Nothing here is drawn by hand, so nothing here is out of date for long:
 
 Everything on the site must be true today. A feature that is built is marked
 **Live**; one that is decided but not built is **Coming**; a number has a
-source in the page's footnotes. When a feature ships, move its tag; when
+source in the page's footnotes. **Nothing Coming gets a date.** When a feature
+ships, move its tag (on the home page, a Coming row is `class="soon"`); when
 something stops being true, change the page in the same commit.
+
+Saekhi is called "a personal assistant" once, in the hero; everywhere else it is
+just Saekhi, and never "he", "she" or "it". The idea of a fictional butler and
+AI assistant is behind the page, and their names are never on it.
+`docs/store/website-prompt.md` holds the rest of the rules and the story the
+page tells.
 
 **Still to fill in** (each is visible on the page in square brackets):
 
-- `investors.html`: traction, team, and what is being raised;
-- `privacy.html`: the minimum age, and the founder's name or company.
+- `investors.html`: traction, and what is being raised;
+- `privacy.html`: the minimum age.
 
 The header and the footer are repeated in all six pages; change them together.

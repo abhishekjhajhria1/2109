@@ -6,7 +6,7 @@
 > owner's to fill in. If the app changes what leaves the phone, this changes
 > in the same release.
 
-**Who we are.** Saekhi is made by [owner's name or company], [country].
+**Who we are.** Saekhi is made by Abhishek Jhajhria, India.
 Contact: [contact address].
 
 ## The short version
