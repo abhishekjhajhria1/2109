@@ -1344,6 +1344,39 @@ section.tight + section {
   color: var(--ink);
   font-weight: 500;
 }
+/* Who else is here: one row each, the name and what it is. */
+.rivals {
+  display: grid;
+  max-width: 52rem;
+  border-top: 1px solid var(--ink);
+}
+.rival {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 2fr);
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule-soft);
+  color: var(--ink-soft);
+}
+.rival b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.rival.us {
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink);
+}
+.rival.us b {
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 420;
+}
+@media (max-width: 640px) {
+  .rival {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
 /* The budget: what each line buys, and what it costs, on one row. */
 .budget {
   display: grid;

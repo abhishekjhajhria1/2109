@@ -1,0 +1,105 @@
+---
+name: positioning
+description: What Saekhi is, who it is for, what it is not, and the words that describe it - the one sentence, the problem in the owner's three parts, the four things Saekhi does, the competitors with sources, which features may be called Live and which are Next, and the words to use and avoid. Use whenever writing anything a person outside the team reads about Saekhi as a whole - the website, the investor note, a store listing, onboarding, an email, a tagline or an app description - and whenever choosing between two ways of describing the product.
+---
+
+# Positioning
+
+Every description of Saekhi starts from the same few sentences. When a page,
+a listing and an email describe Saekhi differently, the reader believes none
+of them. Change this file first, then the copy.
+
+## The one sentence
+
+> Saekhi is a personal assistant for students whose days don't go to plan.
+> It catches what comes at them from everywhere, turns it into a plan, and
+> keeps up when the plan changes.
+
+Lines in use:
+- **"Life doesn't go to plan. Saekhi keeps up."** - the investor note.
+- **"Less on your mind. More in it."** - the home page.
+- Say "personal assistant" once, near the top, then only "Saekhi".
+
+## The problem, in the owner's words
+
+> "how we can organise the unorganised life or atleast help user do things
+> even with unorganised schedule" - "changing plans, scattered information,
+> more on plate then what students can eat or digest" (28 Oct 2026)
+
+Three parts, always in this order:
+1. **Plans change under them.** Placement week is the sharpest example
+   (IIT Bombay's *Insight*, April 2026: the Day 1 evening slot officially
+   ends at 1 a.m.; a 2023-24 student waited for an update until 2 a.m. and
+   reported at 8; a company released a new shortlist on interview day with
+   none of the original names). An ordinary week is a smaller version.
+2. **Information is everywhere.** Class WhatsApp groups, the placement
+   cell's emails, the college portal, a photo of a notice, a forwarded
+   screenshot.
+3. **More on the plate than anyone can digest.** About four things held at
+   once (Cowan 2001); 40% of Gen Z stressed or anxious most of the time
+   (Deloitte 2025).
+
+The gap: **planners wait to be filled in; chatbots wait to be asked. Nobody
+does the organizing for you.**
+
+## Who
+
+College students in India first (43.3M in higher education, AISHE
+2021-22). Then young working professionals - the same students, after they
+graduate, so a graduating batch moves with Saekhi instead of churning.
+
+## What Saekhi does: four verbs
+
+| | What it means | Live today | Next |
+|---|---|---|---|
+| **Catches it** | Takes things in as they arrive | Share, select, the screen tile, the power button, photos, scans, PDFs, bookmarks, voice; dates and times found in what is kept; "remind me to call Mum at 6" becomes a task | Timetable from a photo; Google Classroom; a kept screenshot read into reminders (M33); opt-in notification catch (M30) |
+| **Plans it** | Turns it into a day | A plan for today around what's due; one thing next; reminders answered Done or Later from the notification; morning brief | Saying what can wait when there's too much |
+| **Keeps up** | Stays current as life changes | Later in one tap; the evening look-back carries the undone to tomorrow; nothing lost after a quiet week | **Re-planning the day when one thing moves** - the heart of the idea, and the first thing the round builds |
+| **Then helps them grow** | Uses the room it makes | Recall before forgetting; roadmaps for exams and interview roles; the Atlas; Ask your notes | The right tutor app at the right time; a mock-interview tutor; a monthly letter |
+
+"Then helps them grow" is the second half. It is never the lead: the owner
+said "It's not about prep material". The growth motto (`dec-motto`) still
+stands for the product; it is not the pitch.
+
+## What Saekhi is not
+
+| Not | Why it matters |
+|---|---|
+| A planner | Planners need you to be organized - that is the problem. "Productivity app" is a category investors are pulling back from |
+| A chatbot | A chatbot waits to be asked and doesn't know your week |
+| Edtech or prep material | The owner's correction; Indian edtech is a sector investors are wary of |
+| A notes app | Notes hold what you put in; Saekhi acts on it |
+| A butler or servant | Saekhi is a guide and an assistant; no "at your service" |
+
+## Who else is here (verify before quoting; dates matter)
+
+| | What it is | What it shows | Sources |
+|---|---|---|---|
+| **Saturn** | Social calendar for US high school and college students; class schedules shared with friends | Students will make a schedule app part of their day. General Catalyst led its seed (2019, Niko Bonatsos); Snap acquired it in June 2025 | TechCrunch, 20 Jun 2025; Bonatsos, "Our investment in Saturn" |
+| **Tiimo** | Visual planner for neurodivergent people | Apple's iPhone App of the Year 2025: planning is hard for many and the need is recognised. You build the plan with it | Daring Fireball, Dec 2025 |
+| **Chat assistants** (ChatGPT, Gemini) | Answer anything | They wait to be asked and have to be told your situation | - |
+| **Calendars and notes** (Google Calendar, Notion, Keep) | Hold what you put in | They are only as current as your typing | - |
+
+Never write "no competitors". Saekhi's bet is the part between them: taking
+things in as they arrive and keeping the plan current on its own.
+
+## Words
+
+- **Use:** assistant, catches, plans, keeps up, re-plans, what can wait,
+  your week, students, young professionals, on your phone.
+- **Avoid:** productivity, planner (except in contrast), AI-powered,
+  revolutionary, supercharge, unlock, hustle, optimize, edtech, butler,
+  Jarvis, Alfred, any assistant name but Saekhi or the user's own.
+- **Pronouns:** in product copy, call Saekhi by name, never "he" or "she";
+  avoid "it" where the name reads naturally. In the founder's own voice
+  (the investor note, emails) "it" is fine, as a person would say it.
+
+## Claims allowed, with their source
+
+| Claim | Source |
+|---|---|
+| 15 students use Saekhi every day | The owner, October 2026 |
+| 43.3M students in Indian higher education | AISHE 2021-22 |
+| About 33 cents of cloud AI per active student a month | Our estimate; state the assumption (20 requests a day, ~3,000 tokens in and 500 out, Claude Haiku 5.5 list price) |
+| Test counts | Measure on the day; never copy an old number |
+| Everything on the phone, offline, no analytics, no ads | The architecture; true today |

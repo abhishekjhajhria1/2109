@@ -92,7 +92,7 @@ stale for a week in September 2026 while every check here was green.
 
 ## The skills, and which one you want
 
-`.claude/skills/` holds eleven. They are the accumulated *how*, and they name the
+`.claude/skills/` holds fourteen. They are the accumulated *how*, and they name the
 traps this repo has actually fallen into. Load the relevant one before you start,
 not after something breaks.
 
@@ -121,10 +121,19 @@ and the `constellation` AVD already exists, and
 | Touch scheduling, calibration, or anything "smarter" | `learner-model` |
 | Record something new in the log | `new-op` |
 | Say a change is done | `ship-check` |
+| Discuss a problem, a plan or a decision with the owner | `founder-advisor` |
+| Describe Saekhi to anyone outside the team (site, store, onboarding, email) | `positioning` |
+| Write anything an investor reads, or plan the raise | `investor-pitch` |
 
 `taste` and `ship-check` are the two most often skipped and the two most often
 needed: one decides whether the work should exist, the other whether it is
 actually finished.
+
+The last three were **written on 28 Oct 2026** from research the owner asked
+for, after the investor note read like a list of red flags: how the owner wants
+to be advised ("act like my advisor", not a sage), what Saekhi is and is not,
+and what a pre-seed investor reads for. They are about words, not code, and
+they are kept as current as the code is.
 
 ## Rules that are not negotiable
 
