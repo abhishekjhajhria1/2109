@@ -175,7 +175,7 @@ Future<SharedText?> pendingText() async {
   }
 }
 
-/// The screen a long press read, if Nogging is the phone's assistant and a
+/// The screen a long press read, if Saekhi is the phone's assistant and a
 /// press opened the app (ADR-0114): already lines and boxes, the shape
 /// [readShot] returns, so it takes the same road to the core. **Asking clears
 /// it.**

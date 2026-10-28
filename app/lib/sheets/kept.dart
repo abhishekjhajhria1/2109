@@ -1,6 +1,6 @@
 /// The receipt for a link shared from another app (ADR-0102).
 ///
-/// **Kept on the share, receipted here.** The reader chose Nogging in the system's
+/// **Kept on the share, receipted here.** The reader chose Saekhi in the system's
 /// share sheet - that tap is the explicit action rule 4 asks for - so the link
 /// is in the library before this opens, filed against whatever concepts its
 /// words named. Asking "keep it?" a second time would be the four taps too

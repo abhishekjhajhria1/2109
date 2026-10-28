@@ -122,8 +122,8 @@ test, and each has cost something to hold.
   Anything that reads a caught item before the tap breaks the rule outright.
 
   **Superseded on Android, 23 Sep 2026 (ADR-0083):** the screenshot watcher
-  is gone. A screenshot reaches Nogging only because the reader shared it, as a
-  message is shared - *Keep in Nogging* sits in the share sheet's first row -
+  is gone. A screenshot reaches Saekhi only because the reader shared it, as a
+  message is shared - *Keep in Saekhi* sits in the share sheet's first row -
   because Play grants the all-photos permission to photo-core apps only. The
   only whole-phone reach left is the clipboard, read when the reader opens the
   app. The iOS half is an extension whose target is not made yet.
@@ -1978,9 +1978,9 @@ surface exists again.
   app on every Android from 13 to 16.
 - ***Add to calendar* (ADR-0111) has never opened a calendar app**: compiled
   the same day, and never tapped.
-- **Nogging as the phone's assistant (ADR-0114) has never answered a press.**
+- **Saekhi as the phone's assistant (ADR-0114) has never answered a press.**
   `Assisting.kt` and `Hearing.kt` compile and lint; unproved: that Android
-  lists Nogging under *Digital assistant app*, the order and timing of
+  lists Saekhi under *Digital assistant app*, the order and timing of
   `onHandleAssist` and `onHandleScreenshot` (the session waits 1.5 s at most),
   that the screen's coordinates come out in reading order, and that voice
   typing in other apps still works with `Hearing` as the default recognizer.
@@ -2070,9 +2070,10 @@ Do not settle these by assuming an answer.
   crowd-sourced? Leaning: AI-generated from official syllabi, human-reviewed.
 - **Who writes the flashcards** — user, AI, or AI-drafts-user-edits?
 - **The name.** Working name: Constellation. *(Settled 21 Sep 2026 as **11x**,
-  and again 5 Oct 2026: the product is **Nogging**, at `nogg.ing`, its mark a
-  kabuto with 11x hidden in it (ADR-0105); the code keeps `constellation` as
-  its identifier.)*
+  again 5 Oct 2026 as **Nogging**, at `nogg.ing`, its mark a kabuto with 11x
+  hidden in it (ADR-0105), and again 28 Oct 2026: the product is **Saekhi**,
+  the owner's nickname, said "SAY-khee", its mark a calligraphic S (ADR-0144);
+  the code keeps `constellation` as its identifier.)*
 - **Three proposals written 23 Sep 2026, awaiting the owner:** the first
   session walks the prerequisite graph and a recalled concept vouches for what
   it stands on (ADR-0085); every word in one catalogue in the core with the

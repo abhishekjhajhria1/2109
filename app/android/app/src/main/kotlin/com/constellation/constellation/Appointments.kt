@@ -24,7 +24,7 @@ import io.flutter.plugin.common.MethodChannel
  * no calendar permission at all - the app that writes the event is the
  * calendar, at the reader's tap. Reading the calendar is a different power,
  * ADR-0108's `CalendarAllowed`, and nothing here asks for it. A `geo:` search
- * opens the map app on a name; no location is read, and Nogging learns nothing
+ * opens the map app on a name; no location is read, and Saekhi learns nothing
  * about where anyone is. A page is opened only if it is a web address: a kept
  * link is the reader's, but `intent:` and `file:` are not pages.
  *

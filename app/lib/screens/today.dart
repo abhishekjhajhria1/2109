@@ -911,7 +911,7 @@ class _Safe extends StatelessWidget {
         children: [
           AppRow(
             flat: true,
-            title: 'Nogging closed unexpectedly twice',
+            title: 'Saekhi closed unexpectedly twice',
             subtitle:
                 'Things that run in the background are off for now. Turn them back on',
             subtitleLines: 2,

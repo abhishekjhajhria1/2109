@@ -12,12 +12,12 @@ import android.speech.SpeechRecognizer
  * the phone's own (ADR-0114 §5).
  *
  * Android will not list an assistant that names no `recognitionService`, and
- * when the reader makes Nogging the assistant it may make this the phone's
+ * when the reader makes Saekhi the assistant it may make this the phone's
  * default recognizer. A recognizer that refused would break voice input in
  * every app that asks the default. So this one hands each request to another
  * recognizer on the phone - the on-device one where there is one, otherwise
  * the first that is not this app's - and forwards every answer back. Nothing
- * is heard, kept or sent by Nogging here.
+ * is heard, kept or sent by Saekhi here.
  *
  * With nothing to forward to it says `ERROR_CLIENT`, and never pretends to
  * listen.

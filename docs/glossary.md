@@ -239,7 +239,7 @@ by the log, and the only colour a fact carries is a temperature.
 The hour the scene is painted in: the sun's height from the reader's own clock
 and the date, at 30°N for everybody (`scene::light_at`), named as a **phase** -
 `night`, `dawn`, `golden`, `day`, `dusk`. **Never the reader's location**,
-which Nogging does not know. Not "weather" and not "mood".
+which Saekhi does not know. Not "weather" and not "mood".
 
 **Dusk** (the theme)
 The third palette, between Light and Dark (ADR-0098): a graphite ground lifted

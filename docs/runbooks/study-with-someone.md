@@ -50,7 +50,7 @@ On two phones: **You → Study with someone**, sign in on each with a real email
 domain). On one, type a name and tap **For one person**; point the other
 phone's camera at the QR and open the link, or type the code under *Enter
 their code*. On both, choose **Your shape** under *What they see of you*. Close
-and reopen Nogging on each: the other appears under *Studying with you* as *Here
+and reopen Saekhi on each: the other appears under *Studying with you* as *Here
 today*, and tapping them draws their landscape.
 
 ## If it goes wrong
@@ -62,6 +62,6 @@ today*, and tapping them draws their landscape.
   pasted wrong: `npx wrangler secret put MAIL_KEY` in `party/` sets it again.
   Brevo's *Transactional → Logs* shows every attempt.
 - **"Too many codes for this address"** - five an hour, on purpose. Wait.
-- A partner never appears - they have not opened Nogging since entering the code,
+- A partner never appears - they have not opened Saekhi since entering the code,
   or they share *Nothing*. Their row reads *Shares nothing with you* when that
   is why.

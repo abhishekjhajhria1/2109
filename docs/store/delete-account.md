@@ -1,10 +1,10 @@
-# Delete your Nogging account (DRAFT)
+# Delete your Saekhi account (DRAFT)
 
 > **Draft, for the owner to publish at a public URL** given to Play under
 > *App content → Data deletion* (`docs/runbooks/ship-it.md`, stage 3). Play
 > asks for a way to request deletion **without** reinstalling the app.
 
-Nogging keeps almost everything on your phone. The only account is the one you
+Saekhi keeps almost everything on your phone. The only account is the one you
 make to **study with someone** (a party).
 
 ## In the app

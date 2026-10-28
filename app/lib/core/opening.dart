@@ -123,7 +123,7 @@ Future<bool> canOfferTile() async {
   }
 }
 
-/// Whether the reader made Nogging the phone's assistant (ADR-0114), or null
+/// Whether the reader made Saekhi the phone's assistant (ADR-0114), or null
 /// where the platform cannot say - iOS, a test, an older build.
 Future<bool?> assistantHeld() async {
   try {

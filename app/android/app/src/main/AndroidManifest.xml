@@ -111,7 +111,7 @@
          taken anywhere on the phone. Google Play grants the all-photos
          permission only to apps whose core function is photos, and the owner
          chose the messaging-app way: a screenshot arrives because the reader
-         shared it, through the `SEND` filter below and *Keep in Nogging* in the
+         shared it, through the `SEND` filter below and *Keep in Saekhi* in the
          share sheet's first row. An update that stops declaring a runtime
          permission also takes it away, so readers who granted it are released
          from it by installing this. -->
@@ -138,7 +138,7 @@
          The rules and the reason for each are in `backup_rules.xml`. -->
     <application
         android:enableOnBackInvokedCallback="true"
-        android:label="Nogging"
+        android:label="Saekhi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
@@ -200,7 +200,7 @@
             </intent-filter>
             <!-- A link or words shared from a browser, a video app or a chat
                  (ADR-0102). The same explicit action as a screenshot: the
-                 reader chose Nogging in the system's sheet. -->
+                 reader chose Saekhi in the system's sheet. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -231,7 +231,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- *Keep in Nogging* in every app's text-selection menu (ADR-0121):
+        <!-- *Keep in Saekhi* in every app's text-selection menu (ADR-0121):
              the reader selects and taps, which is the asking rule 4 needs.
              The words go to the same review a shared text does, and nothing
              is handed back - the selection is never replaced. -->
@@ -294,7 +294,7 @@
             android:launchMode="singleInstance"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|smallestScreenSize" />
 
-        <!-- Nogging as the phone's assistant (ADR-0114), once the reader
+        <!-- Saekhi as the phone's assistant (ADR-0114), once the reader
              chooses it in Android's Digital assistant app setting: a long
              press of the power button reads the screen they are on, once, for
              the screenshot's own review. Only the system may bind these. -->

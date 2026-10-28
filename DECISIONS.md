@@ -812,7 +812,13 @@ the audit found that the tests cannot.*
       willing to be spoken to (`RoutineSet`) instead of what to say. One
       repeating alarm, registered synchronously at the top level, asking the
       core what is due. Every MV3 constraint above held exactly as written.
-- [x] Name. **Nogging**, at `nogg.ing`, chosen by the owner on 5 Oct 2026, and
+- [x] Name. **Saekhi** (said "SAY-khee", the owner's nickname), chosen by the
+      owner on 28 Oct 2026, and its mark a calligraphic S, ink on warm paper
+      (ADR-0144); the butler is called Saekhi too until the reader renames it.
+      `saekhi.com` and `saekhi.in` were free and are not yet bought. Say Saekhi
+      in anything a reader sees; the code keeps `constellation`, `11x` and, for
+      the butler, `Ward`.
+- [x] Name, before. **Nogging**, at `nogg.ing`, chosen by the owner on 5 Oct 2026, and
       its mark a kabuto with 11x hidden in it (ADR-0105). Before it, **11x**
       (21 Sep 2026, `c0999f9`). The code, the Dart package and the Android
       application id still say `constellation`, deliberately: renaming an

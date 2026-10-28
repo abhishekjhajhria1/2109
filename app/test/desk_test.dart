@@ -283,7 +283,7 @@ CoreView _view({String library = '{}', Resurfaced? back}) => CoreView(
   resurfaced: back,
   // A literal `brain_ward` answer, as the core sends it (ADR-0138).
   ward: WardView.parse(
-    '{"name":"Ward","setting":null,"part":"evening","hello":"Good evening",'
+    '{"name":"Saekhi","setting":null,"part":"evening","hello":"Good evening",'
     '"date":"Saturday 25 October","you":"1 page to read.",'
     '"morning":{"said":null,"lines":[],"body":null},'
     '"look_back":{"said":"A quiet day. Nothing was due.","done":[],'

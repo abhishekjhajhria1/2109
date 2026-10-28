@@ -102,9 +102,10 @@ the old one.
 
 **The application id is permanent on Play.** It is still the template's
 `com.constellation.constellation` (`build.gradle.kts`, under a TODO), from
-before the product was called Nogging. Once one build is uploaded, that id is
-the app forever; a different id is a different app with no users. Decide it -
-keep it, or something like `app.nogging` - **before the first upload**, and
+before the product had a name. Once one build is uploaded, that id is the app
+forever; a different id is a different app with no users. Decide it - keep it,
+or something like `com.saekhi.app` once `saekhi.com` is bought (ADR-0144) -
+**before the first upload**, and
 change `applicationId` and `namespace` together.
 
 ---

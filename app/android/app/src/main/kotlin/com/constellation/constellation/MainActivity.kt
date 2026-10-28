@@ -35,7 +35,7 @@ import java.io.File
  *    action rule 4 in `AGENTS.md` requires — nothing is read from the screen,
  *    nothing runs in the background, and no permission is held. The system
  *    asked, and the person chose us. Since ADR-0083 this is the **only** way a
- *    screenshot arrives, and [publishKeep] puts *Keep in Nogging* in the share
+ *    screenshot arrives, and [publishKeep] puts *Keep in Saekhi* in the share
  *    sheet's first row, the way a messaging app puts a chat there.
  * 2. **Recognise text on the device.** ML Kit's Latin recogniser is bundled
  *    with the app and runs offline, so a screenshot never leaves the phone to
@@ -232,7 +232,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Puts *Keep in Nogging* in the share sheet's first row (ADR-0083).
+     * Puts *Keep in Saekhi* in the share sheet's first row (ADR-0083).
      *
      * **One target, not one per path.** A capture is not filed by path — the
      * core matches it against every concept — so a target named after a path
@@ -335,7 +335,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Tells the system a share came in, which is what ranks *Keep in Nogging*
+     * Tells the system a share came in, which is what ranks *Keep in Saekhi*
      * in the share sheet's first row (Direct Share). Through the target says
      * so; any other share pushes the shortcut again, which also counts.
      */
@@ -361,7 +361,7 @@ class MainActivity : FlutterActivity() {
 
     /**
      * A link or words shared from another app (ADR-0102). The share is the
-     * explicit action: the reader chose Nogging in the system's sheet. What the
+     * explicit action: the reader chose Saekhi in the system's sheet. What the
      * text *is* - a link, a video, a note - is the core's call, not this one.
      */
     private fun textFrom(intent: Intent?): Map<String, String>? {
@@ -428,7 +428,7 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    /** Whether the reader made Nogging the phone's assistant. */
+    /** Whether the reader made Saekhi the phone's assistant. */
     private fun assistantHeld(): Boolean = try {
         val roles = getSystemService(RoleManager::class.java)
         roles != null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
@@ -652,7 +652,7 @@ class MainActivity : FlutterActivity() {
 
                 "tileOfferable" -> result.success(tileOfferable())
 
-                // ADR-0114: whether Nogging is the phone's assistant, and
+                // ADR-0114: whether Saekhi is the phone's assistant, and
                 // Android's own setting for choosing one. The role is the
                 // reader's to give; the app can only open the door.
                 "assistantHeld" -> result.success(assistantHeld())

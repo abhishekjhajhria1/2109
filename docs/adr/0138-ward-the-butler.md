@@ -1,6 +1,6 @@
 # ADR-0138: Ward, the butler - a morning brief, an evening look-back, a one-tap mood, and nudges whose limit learns
 
-- **Status:** Accepted - 25 Oct 2026
+- **Status:** Accepted - 25 Oct 2026. **Amended by ADR-0144:** the default name is Saekhi, and a stored `Ward` reads as no name chosen
 - **Date:** 2026-10-25
 - **Deciders:** the owner, with Claude. The owner's words:
   - 20 Oct 2026: *"create an new plan for this app to work like more of an

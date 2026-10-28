@@ -88,15 +88,15 @@ async function main() {
 
   step(4, "Asking it whether it answers");
   let answer = "";
-  for (let attempt = 0; attempt < 6 && !answer.includes("Nogging connector host"); attempt++) {
+  for (let attempt = 0; attempt < 6 && !answer.includes("Saekhi connector host"); attempt++) {
     try {
       answer = await (await fetch(url)).text();
     } catch {
       answer = "";
     }
-    if (!answer.includes("Nogging connector host")) await new Promise((r) => setTimeout(r, 3000));
+    if (!answer.includes("Saekhi connector host")) await new Promise((r) => setTimeout(r, 3000));
   }
-  if (!answer.includes("Nogging connector host")) fail(`${url} did not answer yet. Try it in a browser in a minute.`);
+  if (!answer.includes("Saekhi connector host")) fail(`${url} did not answer yet. Try it in a browser in a minute.`);
 
   console.log(`\nDone. The connector host is live at:\n\n   ${url}\n`);
   console.log("Build the app with it, beside the content address:\n");

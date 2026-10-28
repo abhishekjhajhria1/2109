@@ -10,9 +10,14 @@ use crate::op::{Mood, NudgeKind, Op, OpKind};
 use crate::projection::Projection;
 use crate::time::Timestamp;
 
-/// What the butler is called until the reader renames it (the owner, 25 Oct
-/// 2026).
-pub const DEFAULT_NAME: &str = "Ward";
+/// What the butler is called until the reader renames it: the product's own
+/// name, Saekhi (ADR-0144). It was `Ward` from 25 to 28 Oct 2026.
+pub const DEFAULT_NAME: &str = "Saekhi";
+
+/// The default before ADR-0144. The settings sheet wrote it whenever the name
+/// field was left empty, so in the log it means "no name chosen", and it is
+/// read as [`DEFAULT_NAME`] rather than kept as a choice.
+const FORMER_DEFAULT: &str = "Ward";
 
 /// The longest name kept. A name is a word or two, and a notification title
 /// that runs off the screen is no name.
@@ -70,7 +75,11 @@ impl Projection for Butler {
             OpKind::ButlerSet { name, speaks, morning, evening } => {
                 let name: String = name.trim().chars().take(LONGEST_NAME).collect();
                 self.setting = Some(Setting {
-                    name: if name.is_empty() { DEFAULT_NAME.to_owned() } else { name },
+                    name: if name.is_empty() || name == FORMER_DEFAULT {
+                        DEFAULT_NAME.to_owned()
+                    } else {
+                        name
+                    },
                     speaks: *speaks,
                     // A minute past the end of a day is no minute; an op that
                     // says one came from somewhere that did not check.
@@ -188,14 +197,24 @@ mod tests {
     }
 
     #[test]
-    fn ward_is_the_name_until_the_reader_gives_another() {
+    fn saekhi_is_the_name_until_the_reader_gives_another() {
         let mut butler = Butler::default();
-        assert_eq!(butler.name(), "Ward");
+        assert_eq!(butler.name(), "Saekhi");
         assert!(butler.setting().is_none(), "never set up, so never speaks first");
         butler.apply(&set(1, "  Alfred  "));
         assert_eq!(butler.name(), "Alfred");
         butler.apply(&set(2, "   "));
-        assert_eq!(butler.name(), "Ward", "an empty name is no name");
+        assert_eq!(butler.name(), "Saekhi", "an empty name is no name");
+    }
+
+    #[test]
+    fn the_former_default_in_the_log_reads_as_no_name_chosen() {
+        let mut butler = Butler::default();
+        butler.apply(&set(1, "Ward"));
+        assert_eq!(butler.name(), "Saekhi", "the sheet wrote Ward for an empty field");
+        assert!(butler.setting().is_some(), "the setting itself still stands");
+        butler.apply(&set(2, "Wardrobe"));
+        assert_eq!(butler.name(), "Wardrobe", "only the exact old default");
     }
 
     #[test]

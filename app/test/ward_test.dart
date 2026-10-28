@@ -17,7 +17,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const String _evening =
-    '{"name":"Ward","setting":{"speaks":true,"morning":450,"evening":1260},'
+    '{"name":"Saekhi","setting":{"speaks":true,"morning":450,"evening":1260},'
     '"part":"evening","hello":"Good evening","date":"Monday 19 October",'
     '"you":"","morning":{"said":null,"lines":[],"body":null},'
     '"look_back":{"said":"Here is today, and what moves to tomorrow.",'
@@ -26,7 +26,7 @@ const String _evening =
     '"ask_mood":true},"paused":["morning"],"helpful":1}';
 
 const String _never =
-    '{"name":"Ward","setting":null,"part":"morning","hello":"Good morning",'
+    '{"name":"Saekhi","setting":null,"part":"morning","hello":"Good morning",'
     '"date":"Monday 19 October","you":"",'
     '"morning":{"said":null,"lines":[],"body":null},'
     '"look_back":{"said":"A quiet day. Nothing was due.","done":[],'
@@ -83,7 +83,7 @@ void main() {
     expect(find.text('How did today feel?'), findsNothing);
   });
 
-  testWidgets('before it is set up, Ward says it will say nothing', (
+  testWidgets('before it is set up, Saekhi says it will say nothing', (
     WidgetTester tester,
   ) async {
     await _pump(tester, WardSettings(view: _view(_never)));
@@ -134,7 +134,7 @@ void main() {
     expect(find.textContaining(RegExp(r'\d')), findsNothing);
   });
 
-  testWidgets('the week is a switch in Ward, off until turned on', (
+  testWidgets('the week is a switch in the butler settings, off until turned on', (
     WidgetTester tester,
   ) async {
     await _pump(tester, WardSettings(view: _view(_evening)));

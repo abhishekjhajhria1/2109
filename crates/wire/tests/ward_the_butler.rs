@@ -77,7 +77,7 @@ fn ward_is_quiet_until_asked_and_then_briefs_and_looks_back() {
     a_task(&mut session, "t-1", "Call Mum", MONDAY + 8.0 * HOUR);
 
     let before = ward(&session, MONDAY);
-    assert_eq!(before["name"], "Ward");
+    assert_eq!(before["name"], "Saekhi");
     assert!(before["setting"].is_null(), "never set up");
     assert_eq!(before["hello"], "Good morning");
     assert_eq!(before["date"], "Monday 19 October");
@@ -97,7 +97,7 @@ fn ward_is_quiet_until_asked_and_then_briefs_and_looks_back() {
         .find(|n| n["kind"] == "morning")
         .expect("a brief")
         .clone();
-    assert_eq!(morning["title"], "Ward");
+    assert_eq!(morning["title"], "Saekhi", "set up as Ward before ADR-0144: no name chosen");
     assert!(morning["said"].as_str().expect("said").starts_with("Good morning."), "{morning}");
     let evening = plan["nudges"]
         .as_array()

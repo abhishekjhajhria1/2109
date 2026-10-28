@@ -1,7 +1,7 @@
 /// Fetching a kept link's page, once, so the core can keep its words
 /// (ADR-0115).
 ///
-/// **The share is the asking.** The reader chose Nogging in the system's share
+/// **The share is the asking.** The reader chose Saekhi in the system's share
 /// sheet a moment ago (ADR-0102), and fetching the page is what their browser
 /// did a moment before that - so this asks nothing more. It runs only after a
 /// link is kept, never for one kept already, and never for a video, whose page
@@ -43,7 +43,7 @@ Future<String?> fetchPage(String address, {HttpClient? client}) async {
         ..connectionTimeout = _patience
         // A browser's word for itself, then this app's: some hosts answer a
         // client they do not recognise with an empty page.
-        ..userAgent = 'Mozilla/5.0 (Linux; Android) Nogging/1');
+        ..userAgent = 'Mozilla/5.0 (Linux; Android) Saekhi/1');
   try {
     final HttpClientRequest req = await http.getUrl(uri).timeout(_patience);
     // **Nothing but what is wanted.** No cookie, no credential, no referrer:

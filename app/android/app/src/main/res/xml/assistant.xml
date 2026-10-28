@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nogging as the phone's assistant (ADR-0114). `supportsAssist` is what puts
+<!-- Saekhi as the phone's assistant (ADR-0114). `supportsAssist` is what puts
      it in Android's Digital assistant app list and gives a press the screen;
      the recognizer is required by Android and passes everything through
      (`Hearing.kt`). Never from the lock screen: the screen behind a lock is

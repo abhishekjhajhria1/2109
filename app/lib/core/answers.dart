@@ -3373,7 +3373,7 @@ class WardView {
 
   /// Before the first answer, and in every test that does not set one.
   static const WardView none = WardView(
-    name: 'Ward',
+    name: 'Saekhi',
     setting: null,
     hello: '',
     date: '',
@@ -3387,7 +3387,7 @@ class WardView {
     final Map<String, dynamic> m = _obj(json);
     final Object? setting = m['setting'];
     return WardView(
-      name: _maybe(m, 'name') ?? 'Ward',
+      name: _maybe(m, 'name') ?? 'Saekhi',
       setting: setting is Map<String, dynamic>
           ? WardSetting(
               speaks: setting['speaks'] == true,

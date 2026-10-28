@@ -1,7 +1,7 @@
 /// Study mode's doors (ADR-0128): the consent, the row in Settings, and
 /// *Start Study mode* on the study block Today is about to begin.
 ///
-/// The one sentence: **may Nogging make your phone quiet for a block you
+/// The one sentence: **may Saekhi make your phone quiet for a block you
 /// planned?** Asked once, in our words, before Android's own screen - and
 /// **started only by the reader's tap**, never on its own, ended by the
 /// block's end or by *End* on the notification it always shows.
@@ -57,7 +57,7 @@ class FocusConsent extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           'It never starts on its own. End it any time from its notification. '
-          'Android will ask you to let Nogging use Do Not Disturb.',
+          'Android will ask you to let Saekhi use Do Not Disturb.',
           style: Typo.sub.copyWith(color: p.inkSoft),
         ),
         const SizedBox(height: 18),
@@ -161,7 +161,7 @@ class _StudyModeRowState extends State<StudyModeRow>
           subtitle: !on
               ? 'A quiet phone for a study block you planned. Off'
               : !_state.access
-              ? 'Allowed, but Android has not let Nogging use Do Not Disturb · '
+              ? 'Allowed, but Android has not let Saekhi use Do Not Disturb · '
                     'tap to stop'
               : 'On. Start it from a study block on Today · tap to stop',
           subtitleLines: 2,
@@ -172,7 +172,7 @@ class _StudyModeRowState extends State<StudyModeRow>
         if (on && !_state.access)
           AppRow(
             flat: true,
-            title: 'Let Nogging use Do Not Disturb',
+            title: 'Let Saekhi use Do Not Disturb',
             subtitle: 'Android’s own screen',
             onTap: widget.host.openAccess,
           ),
@@ -258,7 +258,7 @@ class _FocusStartRowState extends State<FocusStartRow> {
       title: 'Start Study mode',
       subtitle: _state.access
           ? 'A quiet phone until ${_clock(ends)}'
-          : 'First let Nogging use Do Not Disturb, in Android’s screen',
+          : 'First let Saekhi use Do Not Disturb, in Android’s screen',
       onTap: _start,
     );
   }

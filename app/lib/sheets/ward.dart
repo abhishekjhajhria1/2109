@@ -102,7 +102,9 @@ class _WardSettingsState extends State<WardSettings> {
     final String called = (name ?? _name.text).trim();
     host.act(
       (Brain brain) => brain.setButler(
-        name: called.isEmpty ? 'Ward' : called,
+        // Empty is "no name chosen": the core answers with its default
+        // (ADR-0144), rather than this sheet writing one into the log.
+        name: called,
         speaks: speaks ?? s.speaks,
         morning: morning != null ? morning() : s.morning,
         evening: evening != null ? evening() : s.evening,
@@ -149,7 +151,7 @@ class _WardSettingsState extends State<WardSettings> {
         _Label('What you call it'),
         Writing(
           controller: _name,
-          hint: 'Ward',
+          hint: 'Saekhi',
           capitalization: TextCapitalization.words,
           onSubmitted: (String typed) => _write(_host, name: typed),
         ),

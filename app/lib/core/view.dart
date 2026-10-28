@@ -671,7 +671,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // switch still drawn as on would be this app lying about what it can see.
     if (state == AppLifecycleState.resumed) unawaited(catching.look());
 
-    // **Whenever Nogging opens** is when a box goes out and the day is marked
+    // **Whenever Saekhi opens** is when a box goes out and the day is marked
     // (ADR-0096): coming back to the app is opening it.
     if (state == AppLifecycleState.resumed && !_safe) unawaited(_syncParty());
 

@@ -1,4 +1,4 @@
-# Nogging - privacy policy (DRAFT)
+# Saekhi - privacy policy (DRAFT)
 
 > **Draft, written from the code on 18 Oct 2026 for the owner to read, correct
 > and publish** (`docs/runbooks/ship-it.md`, stage 3). Nothing here is
@@ -6,12 +6,12 @@
 > owner's to fill in. If the app changes what leaves the phone, this changes
 > in the same release.
 
-**Who we are.** Nogging is made by [owner's name or company], [country].
+**Who we are.** Saekhi is made by [owner's name or company], [country].
 Contact: [contact address].
 
 ## The short version
 
-Nogging keeps your notes, what you save, and what you study **on your phone**.
+Saekhi keeps your notes, what you save, and what you study **on your phone**.
 It has no analytics, no advertising and no tracking. Three optional features
 send something off the phone, and only after you turn them on. You can turn
 each of them off, and delete what they sent.
@@ -25,15 +25,15 @@ each of them off, and delete what they sent.
 - **What you record.** The microphone is used only while you record, and the
   audio is turned into words on your phone and then deleted.
 - **What you share or keep from the screen.** A screenshot you share to
-  Nogging, a screen you keep with the *Keep the screen* tile after Android
-  asks you, or - if you made Nogging your phone's assistant - the screen you
+  Saekhi, a screen you keep with the *Keep the screen* tile after Android
+  asks you, or - if you made Saekhi your phone's assistant - the screen you
   are on when you hold the power button, is read on your phone. An image is
   deleted once it has been read; password fields are never read. Nothing is
   saved until you tap *Keep*. When you share several images at once, each is
   read only when its own review opens, ten at most per share.
 - **Pictures you choose, and a folder you link.** *From your photos* opens
-  Android's own picker, and only what you choose is handed to Nogging. If
-  you link your Screenshots folder, Nogging looks at which pictures in it
+  Android's own picker, and only what you choose is handed to Saekhi. If
+  you link your Screenshots folder, Saekhi looks at which pictures in it
   are new - by name and date, and only while the app is open - and reads one
   only when you review it. Nothing is moved or deleted, and *Stop* hands the
   folder back.
@@ -47,23 +47,23 @@ each of them off, and delete what they sent.
   answers from your notes* and tap *Word this with your AI*, only the few
   passages that answer cites are sent to the AI provider whose key you saved.
 - **Scanning a page.** *Scan a page* opens Google Play services' document
-  scanner, which takes the photo; Nogging reads the scanned pages on your
+  scanner, which takes the photo; Saekhi reads the scanned pages on your
   phone and keeps only the words you keep.
-- **Study mode.** If you allow it, Nogging can turn on its own Do Not
+- **Study mode.** If you allow it, Saekhi can turn on its own Do Not
   Disturb mode for a study block you planned, only when you tap Start, until
   the block ends or you end it. It uses Android's Do Not Disturb access, which
   you grant and can take back in Android's settings; nothing leaves the phone.
-- **Words you select.** *Keep in Nogging* in another app's selection menu
+- **Words you select.** *Keep in Saekhi* in another app's selection menu
   hands over only the words you selected, when you choose it; nothing is
   changed in that app.
-- **The clipboard.** Read only while Nogging is open, only if you allowed it,
+- **The clipboard.** Read only while Saekhi is open, only if you allowed it,
   and nothing is saved unless you tap *Keep*.
 - **Sleep** and **steps** from Health Connect, **today's screen time**, and
   **which apps** it went to (the top few, by name and minutes), each only if
   you turned it on. They are read on your phone to plan your day and are not
   kept, sent or shared.
 - **Dates in your notes.** Found on your phone. *Add to calendar* opens your own
-  calendar app; Nogging does not read your calendar.
+  calendar app; Saekhi does not read your calendar.
 
 ## What can leave your phone, and only if you turn it on
 

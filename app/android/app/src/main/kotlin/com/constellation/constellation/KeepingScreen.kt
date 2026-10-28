@@ -9,7 +9,7 @@ import android.os.Bundle
 import java.io.File
 
 /**
- * Asks Android for one look at the screen, and hands what it saw to Nogging
+ * Asks Android for one look at the screen, and hands what it saw to Saekhi
  * (ADR-0112).
  *
  * **It draws nothing.** Its theme is transparent, so while it is on top the
@@ -76,7 +76,7 @@ class KeepingScreen : Activity() {
         }
     }
 
-    /** Opens Nogging on the frame, as a shared screenshot opens it (ADR-0083). */
+    /** Opens Saekhi on the frame, as a shared screenshot opens it (ADR-0083). */
     private fun open(file: File?) {
         ScreenKeeper.done = null
         if (file != null) {

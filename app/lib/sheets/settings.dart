@@ -403,7 +403,7 @@ class SettingsGroupBody extends StatelessWidget {
                 chevron: false,
                 title: 'Keep from any app',
                 subtitle:
-                    'Select words anywhere, then choose Keep in Nogging '
+                    'Select words anywhere, then choose Keep in Saekhi '
                     'from the menu',
                 subtitleLines: 2,
               ),
@@ -416,7 +416,7 @@ class SettingsGroupBody extends StatelessWidget {
                 chevron: false,
                 title: 'Images, up to ten at a time',
                 subtitle:
-                    'Share them to Nogging, or tap capture and choose From '
+                    'Share them to Saekhi, or tap capture and choose From '
                     'your photos. Each is reviewed; only words are kept',
                 subtitleLines: 2,
               ),
@@ -648,7 +648,7 @@ class _QuickTileState extends State<_QuickTile> {
   }
 }
 
-/// Nogging as the phone's assistant (ADR-0114), offered once and said plainly.
+/// Saekhi as the phone's assistant (ADR-0114), offered once and said plainly.
 ///
 /// **What it replaces is said before the tap**: a long press of the power
 /// button opens whatever assistant the reader chose, usually Gemini, and only
@@ -703,7 +703,7 @@ class _PhoneAssistantState extends State<_PhoneAssistant>
       padding: const EdgeInsets.only(top: 14),
       child: held
           ? Text(
-              'Nogging is your assistant. Hold the power button over any app '
+              'Saekhi is your assistant. Hold the power button over any app '
               'and it reads what is on screen for you to keep. Change it back '
               'in Settings, Default apps.',
               style: Typo.caption.copyWith(color: p.inkFaint),
@@ -713,7 +713,7 @@ class _PhoneAssistantState extends State<_PhoneAssistant>
                 AppRow(
                   flat: true,
                   chevron: false,
-                  title: 'Make Nogging your assistant',
+                  title: 'Make Saekhi your assistant',
                   subtitle:
                       'Hold the power button over any app · it reads what is '
                       'on screen, instead of Gemini',
@@ -2010,7 +2010,7 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
             const _Refused(
               said:
                   'Your phone is not allowing this yet. Turn on Usage access '
-                  'for Nogging in Android settings.',
+                  'for Saekhi in Android settings.',
             ),
             Ledger(
               children: <Widget>[
@@ -2030,14 +2030,14 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
           if (widget.watching && !_granted && _sideloaded) ...<Widget>[
             const _Refused(
               said:
-                  'Android is blocking this because Nogging was installed '
+                  'Android is blocking this because Saekhi was installed '
                   'outside a store. Three steps let it through.',
             ),
             Ledger(
               children: <Widget>[
                 AppRow(
                   flat: true,
-                  title: '1  Open Nogging’s app info',
+                  title: '1  Open Saekhi’s app info',
                   subtitle: 'The system’s page for this app',
                   onTap: () =>
                       unawaited(CoreHost.maybeActOn(context)?.screen.appInfo()),

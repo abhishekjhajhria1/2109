@@ -38,7 +38,7 @@ is waiting.
 | `src/lib/when.js` | When "tonight" and the rest are. Pure, and `now` is an argument, so the awkward hours are testable. |
 | `icons/` | Generated. Run `node tools/make-logo.cjs` from the repo root; do not hand-edit. |
 | `fonts/` | The phone's three faces (Fraunces, IBM Plex Sans, IBM Plex Mono), copied from `app/fonts/` so the popup is set in the app's type. Extension pages only - see `fonts/README.md`, including the OFL text still owed. |
-| `../tools/make-logo.cjs` | Draws the Nogging mark for this extension *and* both app launchers, so the three cannot drift. `chrome.notifications` needs an icon or the companion is mute. |
+| `../tools/make-logo.cjs` | Draws the Saekhi mark for this extension *and* both app launchers, so the three cannot drift. `chrome.notifications` needs an icon or the companion is mute. |
 | `vendor/brain/` | Built WASM. Regenerate it; do not edit it. Built from `crates/wasm`, an adapter over `crates/wire`. |
 | `test/smoke.cjs` | Proves the WASM bridge works from JavaScript. |
 | `test/wiring.cjs` | Compares the manifest against the code. Needs no build. |

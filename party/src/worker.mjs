@@ -63,7 +63,7 @@ function mailer(env) {
         method: "POST",
         headers: { "api-key": env.MAIL_KEY ?? "", "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify({
-          sender: { email: from, name: "Nogging" },
+          sender: { email: from, name: "Saekhi" },
           to: [{ email: to }],
           subject,
           textContent: text,

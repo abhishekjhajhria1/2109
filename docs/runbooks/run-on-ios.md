@@ -201,10 +201,10 @@ an app to ask for a control to be added — the reader adds it from Control
 Centre's own edit screen — which is why `Opening.tileOfferable` answers `false`
 and the app draws no offer.
 
-## 6. Keep in Nogging — the share extension (sources written; the target is yours to make)
+## 6. Keep in Saekhi — the share extension (sources written; the target is yours to make)
 
-**How a screenshot reaches Nogging on an iPhone** (ADR-0083): screenshot, Share,
-*Keep in Nogging*. A small sheet opens over the app the reader is in; Keep writes
+**How a screenshot reaches Saekhi on an iPhone** (ADR-0083): screenshot, Share,
+*Keep in Saekhi*. A small sheet opens over the app the reader is in; Keep writes
 the image to the App Group's `Inbox/` and closes; the app picks it up the next
 time it comes to the front (`Shot.deliverInbox`) and deletes it once read.
 
@@ -238,8 +238,8 @@ widget, the target is not in `project.pbxproj`, for the same reason.
 > worked.
 
 **To check it on a device:** take a screenshot, tap the thumbnail, Share, and
-*Keep in Nogging* should be in the apps row (scroll it, and use *Edit Actions* to
-move it forward). Keep, then open Nogging: the review sheet should open with the
+*Keep in Saekhi* should be in the apps row (scroll it, and use *Edit Actions* to
+move it forward). Keep, then open Saekhi: the review sheet should open with the
 text read. Then check the inbox is empty again — Xcode's Devices window can
 download the App Group container.
 

@@ -17,9 +17,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Nogging as the phone's assistant (ADR-0114).
+ * Saekhi as the phone's assistant (ADR-0114).
  *
- * When the reader has chosen Nogging in Android's *Digital assistant app*
+ * When the reader has chosen Saekhi in Android's *Digital assistant app*
  * setting, a long press of the power button - or a swipe from a corner - opens
  * an [Assist] session over whatever app they are in, and Android hands it that
  * screen: its text with where each line sits, and a screenshot, each only if

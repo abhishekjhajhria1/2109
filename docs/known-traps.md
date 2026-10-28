@@ -2555,18 +2555,18 @@ drag that actually moved it (`_pulling`).
 or failed for reasons unrelated to the flick. `feel_test.dart`'s `_stroke`
 stamps each move.
 
-### Nogging names a speech recognizer it never uses itself
+### Saekhi names a speech recognizer it never uses itself
 **Looks like:** `Hearing.kt` is dead weight - a `RecognitionService` that only
-forwards to some other recognizer, which Nogging's own dictation never calls
+forwards to some other recognizer, which Saekhi's own dictation never calls
 (`Speech.kt` asks for the on-device recognizer directly).
 **Actually:** Android will not list an assistant whose
 `voice-interaction-service` names no `recognitionService`, and when the
-reader makes Nogging the assistant Android may make that the phone's default
+reader makes Saekhi the assistant Android may make that the phone's default
 recognizer. A stub that refused would break voice input in every app that asks
 the default.
-**If you change it:** removing it takes Nogging out of the Digital assistant
+**If you change it:** removing it takes Saekhi out of the Digital assistant
 list with no error anywhere; making it refuse breaks other apps' voice input
-for every reader who chose Nogging.
+for every reader who chose Saekhi.
 **See:** ADR-0114 §5.
 
 ### The assistant opens the app with `startActivity`, not `startAssistantActivity`

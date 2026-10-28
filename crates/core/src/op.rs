@@ -700,7 +700,7 @@ pub enum OpKind {
         /// Whether it may be read.
         allowed: bool,
     },
-    /// The reader allowed, or withdrew, Study mode (ADR-0128): Nogging may
+    /// The reader allowed, or withdrew, Study mode (ADR-0128): Saekhi may
     /// make the phone quiet for a study block the reader planned, **when they
     /// tap Start** - never unplanned, never on its own - until the block ends
     /// or they end it from the notification it always shows.

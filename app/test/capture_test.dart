@@ -259,12 +259,12 @@ void main() {
 
       await _pump(tester, _Settings(view: _view(due: 0)));
       // ADR-0114: what it replaces is said before the tap.
-      expect(find.text('Make Nogging your assistant'), findsOneWidget);
+      expect(find.text('Make Saekhi your assistant'), findsOneWidget);
       expect(find.textContaining('instead of Gemini'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('Make Nogging your assistant'));
+      await tester.ensureVisible(find.text('Make Saekhi your assistant'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Make Nogging your assistant'));
+      await tester.tap(find.text('Make Saekhi your assistant'));
       await tester.pumpAndSettle();
       expect(asked, contains('chooseAssistant'));
 
@@ -273,8 +273,8 @@ void main() {
       held = true;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(find.text('Make Nogging your assistant'), findsNothing);
-      expect(find.textContaining('Nogging is your assistant.'), findsOneWidget);
+      expect(find.text('Make Saekhi your assistant'), findsNothing);
+      expect(find.textContaining('Saekhi is your assistant.'), findsOneWidget);
     });
 
     testWidgets('and absent where the platform cannot say', (
@@ -283,7 +283,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(tiles, (MethodCall call) async => null);
       await _pump(tester, _Settings(view: _view(due: 0)));
-      expect(find.text('Make Nogging your assistant'), findsNothing);
+      expect(find.text('Make Saekhi your assistant'), findsNothing);
       expect(find.textContaining('your assistant'), findsNothing);
     });
   });
