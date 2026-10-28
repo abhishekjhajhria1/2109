@@ -9,7 +9,7 @@ bundles from (ADR-0082) and must stay a plain file server.
 |---|---|
 | `index.html` | The home page, told as a story: the problem, help that was only for the few, what we're building (two jobs, six goals, Live and Coming), a day, promises, the founder |
 | `guide.html` | Getting started: everything the beta does, and where to find it |
-| `investors/index.html` | The pitch, at **investors.saekhi.com** (and `saekhi.com/investors/`): four answers, the product, why it wins, the moat, the plan, the team, the round. Kept out of search (`noindex`) |
+| `investors/index.html` | The pitch, at **investors.saekhi.com** (and `saekhi.com/investors/`): a note from the founder - one night in placement week, the gap between AI and a student's day, what Saekhi does, who uses it, why now, the team, and the $500k budget line by line. Kept out of search (`noindex`) |
 | `privacy.html` | The privacy policy, from `docs/store/privacy-policy.md` |
 | `contact.html` | One address, `hello@saekhi.com`, for the beta, investors and ideas |
 | `404.html` | Served for any path that is not a file |
@@ -82,8 +82,9 @@ page tells.
 
 **Still to fill in** (each is visible on the page in square brackets):
 
-- `investors/index.html`: the daily-user target the round aims for, and a yes
-  from each advisor named there before the page is sent to anyone;
+- `investors/index.html`: the number of campuses and the daily-user target the
+  round aims for, and a yes from each advisor named there before the page is
+  sent to anyone;
 - `privacy.html`: the minimum age.
 
 The header and the footer are repeated in the five main pages; change them
