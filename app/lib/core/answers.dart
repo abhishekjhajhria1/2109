@@ -3371,9 +3371,14 @@ class WardView {
     required this.paused,
   });
 
+  /// The assistant's name until the reader brings one of their own: the
+  /// app's name, and the core's default (ADR-0144). There is no other name on
+  /// offer - the choice is this or the reader's own.
+  static const String given = 'Saekhi';
+
   /// Before the first answer, and in every test that does not set one.
   static const WardView none = WardView(
-    name: 'Saekhi',
+    name: given,
     setting: null,
     hello: '',
     date: '',
@@ -3387,7 +3392,7 @@ class WardView {
     final Map<String, dynamic> m = _obj(json);
     final Object? setting = m['setting'];
     return WardView(
-      name: _maybe(m, 'name') ?? 'Saekhi',
+      name: _maybe(m, 'name') ?? given,
       setting: setting is Map<String, dynamic>
           ? WardSetting(
               speaks: setting['speaks'] == true,
@@ -3409,8 +3414,11 @@ class WardView {
     );
   }
 
-  /// What the reader calls it.
+  /// What the reader calls it: [given], or a name of their own.
   final String name;
+
+  /// Whether the reader brought a name of their own.
+  bool get named => name != given;
 
   /// Null until the reader first set Ward up: then it never speaks first.
   final WardSetting? setting;

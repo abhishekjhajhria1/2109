@@ -95,6 +95,38 @@ void main() {
     expect(find.text('The morning brief'), findsNothing);
   });
 
+  testWidgets(
+    'the name is Saekhi or one of your own, and no other is offered',
+    (WidgetTester tester) async {
+      await _pump(tester, WardSettings(view: _view(_never)));
+      expect(find.text('Saekhi'), findsOneWidget);
+      expect(find.text('A name of your own'), findsOneWidget);
+      // Saekhi is chosen, so there is nothing to type into yet.
+      expect(find.byType(EditableText), findsNothing);
+
+      await tester.tap(find.text('A name of your own'));
+      await tester.pump();
+      final EditableText field = tester.widget(find.byType(EditableText));
+      expect(field.controller.text, isEmpty);
+      expect(find.text('Type a name'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a name of your own opens already written in', (
+    WidgetTester tester,
+  ) async {
+    final String named = _never.replaceFirst(
+      '"name":"Saekhi"',
+      '"name":"Mira"',
+    );
+    expect(WardView.parse(named).named, isTrue);
+    expect(WardView.parse(_never).named, isFalse);
+    await _pump(tester, WardSettings(view: _view(named)));
+    final EditableText field = tester.widget(find.byType(EditableText));
+    expect(field.controller.text, 'Mira');
+    expect(find.textContaining('Mira can brief you'), findsOneWidget);
+  });
+
   testWidgets('set up, it shows its hours and what stopped', (
     WidgetTester tester,
   ) async {

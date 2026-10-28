@@ -396,13 +396,17 @@ and leaves out what does not fit; this fits nothing and leaves nothing out, and
 what happens to each row is the reader's to say. In code it is `ToDo`, because
 the type name had to be short - the product never says "to-do".
 
-## Ward, the butler
+## The assistant (Ward, in code)
 
 **Ward**
-The butler (ADR-0138): the name the app speaks first under, until the reader
-renames it. Not a model and not a second companion - the **voice** of the day
-plan (ADR-0103) and the Companion, which still decide everything. Never speaks
-first until a `ButlerSet` op says when.
+The code name of the assistant (ADR-0138), and only the code name: a reader
+never sees it. A reader meets the assistant as **Saekhi**, the app's own name
+(ADR-0144), or as a name of their own - those are the only two choices, and no
+other name is ever offered (the owner, 28 Oct 2026). Not a model and not a
+second companion - the **voice** of the day plan (ADR-0103) and the Companion,
+which still decide everything. Never speaks first until a `ButlerSet` op says
+when. "Butler" survives in code (`ButlerSet`, `butler::Morning`) because ops
+are forever; in words a reader reads, it is "your assistant".
 
 **Brief** (the morning brief)
 Ward's morning message: the day's sentence and up to four lines, each with its

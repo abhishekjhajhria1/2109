@@ -92,7 +92,7 @@ void showSettings(BuildContext context, {SettingsGroup? at}) {
 /// The groups, in order. **Their names are the rows and the rooms' titles**,
 /// so a door that points at a group and the page it lands on cannot disagree.
 enum SettingsGroup {
-  butler('Your butler'),
+  butler('Your assistant'),
   path('Your path'),
   rhythm('Your rhythm'),
   signals('Signals and privacy'),
@@ -161,7 +161,7 @@ extension on String {
 /// never reaches anything the reader kept - the Desk's search does that.
 const List<(String, SettingsGroup, String)> settingsIndex =
     <(String, SettingsGroup, String)>[
-      ('Name', SettingsGroup.butler, 'butler ward rename call'),
+      ('Name', SettingsGroup.butler, 'assistant saekhi rename call own'),
       ('Morning brief', SettingsGroup.butler, 'notification wake morning'),
       ('Evening look-back', SettingsGroup.butler, 'night evening mood'),
       ('Speaks first', SettingsGroup.butler, 'quiet nudges notifications'),

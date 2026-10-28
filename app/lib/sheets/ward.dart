@@ -3,6 +3,9 @@
 ///
 /// The one sentence: **when may Ward speak to you?**
 ///
+/// The name is a choice of two: *Saekhi*, the app's own name, or a name the
+/// reader brings. No other name is ever offered (the owner, 28 Oct 2026).
+///
 /// Every control writes the whole setting at once (`ButlerSet`), the moment it
 /// is touched - no *Save* at the bottom, out of reach. Until the reader sets it
 /// up here, Ward never speaks first. Turning a time on is the moment of value,
@@ -63,8 +66,12 @@ class WardSettings extends StatefulWidget {
 
 class _WardSettingsState extends State<WardSettings> {
   late final TextEditingController _name = TextEditingController(
-    text: widget.view.ward.name,
+    text: widget.view.ward.named ? widget.view.ward.name : '',
   );
+
+  /// Whether the field for a name of the reader's own is open. Choosing it
+  /// writes nothing; the name is kept once it is typed.
+  late bool _own = widget.view.ward.named;
 
   /// Held so a name typed and never submitted is still kept when the room
   /// closes: nothing typed is lost (`mobile-ux`).
@@ -116,6 +123,15 @@ class _WardSettingsState extends State<WardSettings> {
     if (speaksNow && (m != null || e != null)) unawaited(host.nudges.ask());
   }
 
+  /// Saekhi, or a name of the reader's own. Going back to Saekhi writes the
+  /// empty name, which the core reads as none chosen (ADR-0144).
+  void _choose(bool own) {
+    setState(() => _own = own);
+    if (own) return;
+    _name.clear();
+    if (widget.view.ward.named) _write(_host, name: '');
+  }
+
   /// Turns the week on or off (ADR-0131): the latest of the two ops decides.
   void _week(bool on) {
     final CoreHostState? host = _host;
@@ -142,19 +158,29 @@ class _WardSettingsState extends State<WardSettings> {
         Text(
           set == null
               ? '${ward.name} can brief you each morning and look back with you '
-                    'each evening. It says nothing until you choose when.'
-              : '${ward.name} plans your day from what you told the app, and '
-                    'says why. It only ever speaks at the times below.',
+                    'each evening, and says nothing until you choose when.'
+              : '${ward.name} plans your day from what you told the app, says '
+                    'why, and only ever speaks at the times below.',
           style: Typo.body.copyWith(color: p.inkSoft),
         ),
         const SizedBox(height: 18),
-        _Label('What you call it'),
-        Writing(
-          controller: _name,
-          hint: 'Saekhi',
-          capitalization: TextCapitalization.words,
-          onSubmitted: (String typed) => _write(_host, name: typed),
+        _Label('Name'),
+        Segmented<bool>(
+          options: const <bool>[false, true],
+          selected: _own,
+          label: (bool own) => own ? 'A name of your own' : WardView.given,
+          onChanged: _choose,
         ),
+        if (_own) ...<Widget>[
+          const SizedBox(height: 10),
+          Writing(
+            controller: _name,
+            hint: 'Type a name',
+            capitalization: TextCapitalization.words,
+            autofocus: !ward.named,
+            onSubmitted: (String typed) => _write(_host, name: typed),
+          ),
+        ],
         const SizedBox(height: 18),
         if (set == null)
           Ledger(
