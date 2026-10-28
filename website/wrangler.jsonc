@@ -1,0 +1,16 @@
+// The introduction website, as a Cloudflare Worker serving static assets -
+// the same way the content host is published from the repository root
+// (`wrangler.jsonc`, ADR-0082), so both live in files rather than a dashboard.
+//
+//   cd website && npx wrangler deploy
+//
+// No script: every path is a file or the 404 page.
+{
+  "name": "saekhi",
+  "compatibility_date": "2026-09-22",
+  "assets": {
+    "directory": ".",
+    // A missing page shows website/404.html with a real 404 status.
+    "not_found_handling": "404-page"
+  }
+}

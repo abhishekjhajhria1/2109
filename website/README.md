@@ -1,0 +1,73 @@
+# The introduction website
+
+Saekhi's public face: what the app is, for students and for investors. Static
+HTML and CSS with a few lines of script, no build step and no framework. It is
+separate from `site/`, which is the content host the app downloads syllabus
+bundles from (ADR-0082) and must stay a plain file server.
+
+| Page | For |
+|---|---|
+| `index.html` | The home page: the motto, real screens, how it works, promises, what is live |
+| `guide.html` | Getting started: everything the beta does, and where to find it |
+| `investors.html` | The brief: thesis, moat, where it stands, how to reach us |
+| `privacy.html` | The privacy policy, from `docs/store/privacy-policy.md` |
+| `contact.html` | One address, `hello@saekhi.com`, for the beta, investors and ideas |
+| `404.html` | Served for any path that is not a file |
+
+## Look at it
+
+```bash
+cd website
+python3 -m http.server 8000      # then open http://localhost:8000
+```
+
+Opening `index.html` straight from disk works too, except that a browser may
+refuse the fonts from a `file://` page.
+
+## Publish it
+
+```bash
+cd website
+npx wrangler deploy               # a Worker called `saekhi`, assets only
+```
+
+Then, in Cloudflare, give the Worker the domain once it is bought
+(`saekhi.com`), and turn on **Email Routing** for `hello@saekhi.com`,
+forwarding to the owner's inbox. **Until both are done, the address on every
+page bounces** and the share image's `https://saekhi.com/assets/og.png` does
+not resolve. `.assetsignore` keeps this README and the config off the site.
+
+## Where everything comes from
+
+Nothing here is drawn by hand, so nothing here is out of date for long:
+
+- **The S**, in every page, `favicon.png`, `apple-touch-icon.png`,
+  `assets/mark.svg` and `assets/og.png`, is drawn by `tools/make-logo.cjs`
+  (ADR-0144). A page marks the paths it wants with `data-mark="ink"` or
+  `data-mark="nib"` and the generator rewrites their `d`; run
+  `node tools/make-logo.cjs` after changing the mark.
+- **The screens** in `assets/shots/` are the app itself, photographed by its own
+  camera (`app/test/shots/shots.dart`) at a Pixel's size, light and dark, and
+  saved as WebP. To refresh them: run the camera with `--update-goldens`, copy
+  the `*-pixel-{light,dark}-100.png` you need, resize to 540 px wide, and **put
+  the goldens back** (`git checkout -- app/test/shots`), because goldens
+  rendered on Linux are not committed.
+- **The fonts** in `assets/fonts/` are the app's own `app/fonts/` (Fraunces and
+  IBM Plex, both under the SIL Open Font License 1.1), converted to WOFF2
+  unchanged. They are served from here rather than from a font service, so a
+  visit tells nobody else anything.
+- **The colours** are the app's calm look (`app/lib/design/tokens.dart`).
+
+## The rule for words
+
+Everything on the site must be true today. A feature that is built is marked
+**Live**; one that is decided but not built is **Coming**; a number has a
+source in the page's footnotes. When a feature ships, move its tag; when
+something stops being true, change the page in the same commit.
+
+**Still to fill in** (each is visible on the page in square brackets):
+
+- `investors.html`: traction, team, and what is being raised;
+- `privacy.html`: the minimum age, and the founder's name or company.
+
+The header and the footer are repeated in all six pages; change them together.

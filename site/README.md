@@ -1,5 +1,8 @@
 # Launch site
 
+> **The public introduction website is now `website/`** (28 Oct 2026). This
+> page stays as the content host's index; the app never reads it.
+
 A single self-contained `index.html` — no build step, no framework, no
 dependencies. It mirrors the app's design system: Fraunces for display, IBM Plex
 for text and numerals, graphite neutrals, and the five learning temperatures used

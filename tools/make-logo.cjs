@@ -83,22 +83,27 @@ function chunk(type, payload) {
 }
 
 /**
- * Packs a pixel function into a PNG.
+ * Packs a pixel function into a square PNG.
  *
  * `at(x, y)` answers `[r, g, b, a]` with a in 0..1. When `alpha` is false the
  * alpha is composited onto `PAPER` and dropped from the file entirely, which is
  * what iOS requires.
  */
 function png(size, alpha, at) {
+  return encode(size, size, alpha, at);
+}
+
+/** The same, any width by any height: the website's share image is 1200x630. */
+function encode(width, height, alpha, at) {
   const channels = alpha ? 4 : 3;
   // One byte of filter (0 = none) per scanline, then the pixels left to right.
-  const raw = Buffer.alloc(size * (1 + size * channels));
+  const raw = Buffer.alloc(height * (1 + width * channels));
 
-  for (let y = 0; y < size; y++) {
-    const row = y * (1 + size * channels);
+  for (let y = 0; y < height; y++) {
+    const row = y * (1 + width * channels);
     raw[row] = 0;
 
-    for (let x = 0; x < size; x++) {
+    for (let x = 0; x < width; x++) {
       const [r, g, b, a] = at(x, y);
       const to = row + 1 + x * channels;
 
@@ -117,8 +122,8 @@ function png(size, alpha, at) {
   }
 
   const header = Buffer.alloc(13);
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
   header[8] = 8; // bit depth
   header[9] = alpha ? 6 : 2; // colour type: RGBA, or RGB with no alpha at all
   // 10, 11, 12 are compression, filter and interlace - all zero, all the only
@@ -184,16 +189,84 @@ const deg = (d) => (d * Math.PI) / 180;
  * **Optical sizing:** below 24 px the thin ends are drawn much heavier, or at
  * 16 px they fall under a pixel and the S breaks into two commas.
  */
+const R = 0.17;
+const OPEN = 45;
+const THIN = 0.018;
+const FULL = 0.068;
+
+/** Each bowl as `[cx, cy, from, to]`: the spine first, the terminal second. */
+const BOWLS = [
+  [0, -R, deg(90), deg(360 - OPEN)],
+  [0, R, deg(270), deg(180 - OPEN + 360)],
+];
+
 function mark(px, py, tiny = false) {
-  const R = 0.17;
-  const OPEN = 45;
-  const thin = tiny ? 0.045 : 0.018;
-  const full = tiny ? 0.08 : 0.068;
+  const thin = tiny ? 0.045 : THIN;
+  const full = tiny ? 0.08 : FULL;
   const s = Math.min(
-    bowl(px, py, 0, -R, R, deg(90), deg(360 - OPEN), thin, full),
-    bowl(px, py, 0, R, R, deg(270), deg(180 - OPEN + 360), thin, full)
+    ...BOWLS.map(([cx, cy, from, to]) => bowl(px, py, cx, cy, R, from, to, thin, full))
   );
   return [[s, true]];
+}
+
+// ---- the same S as a vector, for the website ----
+//
+// The website draws the mark crisp at any size and writes it on, a nib moving
+// along the letter. Both come from the numbers above, so the S on a page and
+// the S on a launcher cannot drift. A `viewBox` of -50..50 is the unit box
+// times a hundred.
+
+const fmt = (v) => (Math.round(v * 10000) / 100).toString();
+
+/** One bowl's outline: out along the outer edge, round the terminal, back along the inner, round the spine. */
+function bowlOutline(cx, cy, from, to) {
+  const TAU = Math.PI * 2;
+  const span = (((to - from) % TAU) + TAU) % TAU;
+  const width = (f) => THIN + (FULL - THIN) * Math.pow(Math.cos((Math.PI / 2) * f), 1.3);
+  const STEPS = 72;
+  const at = (f, side) => {
+    const a = from + span * f;
+    const r = R + side * width(f);
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  };
+  const outer = [];
+  const inner = [];
+  for (let i = 0; i <= STEPS; i++) {
+    outer.push(at(i / STEPS, 1));
+    inner.push(at(i / STEPS, -1));
+  }
+  const point = ([x, y]) => `${fmt(x)} ${fmt(y)}`;
+  // Travelling clockwise, a cap bulging forward turns clockwise too: sweep 1.
+  const cap = (w, to) => `A${fmt(w)} ${fmt(w)} 0 0 1 ${point(to)}`;
+  return (
+    `M${point(outer[0])}` +
+    outer.slice(1).map((p) => `L${point(p)}`).join("") +
+    cap(width(1), inner[STEPS]) +
+    inner.slice(0, STEPS).reverse().map((p) => `L${point(p)}`).join("") +
+    cap(width(0), outer[0]) +
+    "Z"
+  );
+}
+
+/** The filled letter. */
+function inkPath() {
+  return BOWLS.map(([cx, cy, from, to]) => bowlOutline(cx, cy, from, to)).join("");
+}
+
+/**
+ * The line a nib travels to write it: from the top terminal, anticlockwise
+ * round the top bowl to the spine, then clockwise round the bottom bowl to its
+ * terminal. A page strokes this through a mask to write the letter on.
+ */
+function nibPath() {
+  const point = (cx, cy, a) => `${fmt(cx + R * Math.cos(a))} ${fmt(cy + R * Math.sin(a))}`;
+  const [top, bottom] = BOWLS;
+  const r = fmt(R);
+  return (
+    `M${point(top[0], top[1], top[3])}` +
+    `A${r} ${r} 0 1 0 ${point(top[0], top[1], top[2])}` +
+    `A${r} ${r} 0 1 1 ${point(bottom[0], bottom[1], bottom[3])}`
+  );
 }
 
 /**
@@ -328,10 +401,65 @@ function writeAll() {
   write("site/favicon.png", draw(32, { alpha: true, inset: 0.02 }));
   write("site/apple-touch-icon.png", draw(180, { alpha: false, inset: 0.06 }));
 
+  writeWebsite();
+
   console.log("\ndone. Saekhi, a calligraphic S.");
+}
+
+/**
+ * The introduction website (`website/`): its icons, a share image, the mark as
+ * an SVG file, and the S drawn inline in every page. A page marks the paths it
+ * wants with `data-mark="ink"` (the letter) or `data-mark="nib"` (the line it is
+ * written along), and this rewrites their `d`, so no page carries a copy of the
+ * letter that could go stale.
+ */
+function writeWebsite() {
+  console.log("website - icons, a share image, the mark as a vector, and the S in every page");
+  write("website/favicon.png", draw(32, { alpha: true, inset: 0.02 }));
+  write("website/apple-touch-icon.png", draw(180, { alpha: false, inset: 0.06 }));
+
+  const ink = inkPath();
+  const hex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+  write(
+    "website/assets/mark.svg",
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">` +
+        `<path fill="${hex(INK)}" d="${ink}"/></svg>\n`
+    )
+  );
+
+  // The share image: the S alone on warm paper, as a link preview shows it.
+  const W = 1200;
+  const H = 630;
+  const unit = H * 0.62;
+  const feather = 0.75 / unit;
+  write(
+    "website/assets/og.png",
+    encode(W, H, false, (x, y) => {
+      const px = (x + 0.5 - W / 2) / unit;
+      const py = (y + 0.5 - H / 2) / unit;
+      let ink = 0;
+      for (const [distance] of mark(px, py)) ink = clamp(0.5 - distance / feather, 0, 1);
+      return [...INK, ink];
+    })
+  );
+
+  const dir = path.join(ROOT, "website");
+  const nib = nibPath();
+  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith(".html"))) {
+    const file = path.join(dir, name);
+    const before = fs.readFileSync(file, "utf8");
+    const after = before
+      .replace(/(<path data-mark="ink"[^>]*?\sd=")[^"]*(")/g, `$1${ink}$2`)
+      .replace(/(<path data-mark="nib"[^>]*?\sd=")[^"]*(")/g, `$1${nib}$2`);
+    if (after !== before) {
+      fs.writeFileSync(file, after);
+      console.log(`  website/${name}  (the S redrawn)`);
+    }
+  }
 }
 
 // Run, it writes every surface; required, it only lends the drawing - which is
 // how a candidate mark is looked at before it replaces this one.
 if (require.main === module) writeAll();
-module.exports = { draw, png, mark };
+module.exports = { draw, png, mark, inkPath, nibPath };

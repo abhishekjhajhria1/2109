@@ -31,7 +31,8 @@ decision on record, with what was built instead).
 | A short alphanumeric name and a logo | 30 Aug | **Built, then replaced** | *11x*, the seal - until 5 Oct (next row) |
 | **A new name and logo** - Japanese, Sanskrit, Bagri or Marwari roots, numbers allowed, unclaimed, with a short free domain | 4 Oct | **Built, then replaced** (next row) | **Nogging**, at `nogg.ing` (the owner's root and pick, 5 Oct; free at the registry, **not yet bought**), and a black-and-white kabuto whose crest plates are the 11 and whose chin cords are the x (ADR-0105). Chosen from candidates drawn by the real icon generator; Zoro's own look refused as Toei's and Shueisha's |
 | **A name for the whole-life assistant, and a minimal, elegant logo that matches where the app is going** | 28 Oct | **Built, not run on a device** | **Saekhi**, the owner's nickname, said "SAY-khee" (ADR-0144); `saekhi.com` and `saekhi.in` free, not yet bought. The mark is a calligraphic S in ink on warm paper, chosen from four minimal marks after an S with a friend and four faces in graduation caps were turned down. The butler is called Saekhi too |
-| A launch / introduction website, minimal | 6 Sep | **Built** | `site/index.html` |
+| A launch / introduction website, minimal | 6 Sep | **Built, then replaced** (next row) | `site/index.html`, still the content host's index |
+| **An introduction website that looks super cool and minimal and makes people believe what we claim, with contact details, more pages and a guide** | 28 Oct | **Built, not deployed** | `website/` (README there): home, guide, investors, privacy, contact, 404, built from the app's real screens, fonts and mark; every feature tagged Live or Coming and every number sourced. `hello@saekhi.com` works once the domain is bought and Email Routing is on |
 
 ### Platforms
 
