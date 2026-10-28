@@ -108,8 +108,23 @@ jobs:
       # on the first phone.
       #
       # A debug APK is enough: it runs `compileDebugKotlin` and the manifest
-      # merger, needs no signing, and needs no NDK because the two `libbrain.so`
-      # are committed. It does not need an emulator and nothing is executed.
+      # merger and needs no signing. The two `libbrain.so` are committed, so
+      # nothing is compiled for them, but Gradle still wants the NDK Flutter
+      # names (`flutter.ndkVersion`) to strip them. It does not need an
+      # emulator and nothing is executed.
+      #
+      # **The NDK first, with retries.** Left to Gradle, its download came back
+      # as a broken zip twice on 28 Oct 2026 ("Archive is not a ZIP archive")
+      # and failed the job before a line of Kotlin was compiled. 28.2.13676358
+      # is Flutter 3.44.6's; if Flutter moves, Gradle fetches the new one itself
+      # and this step is merely wasted.
+      - name: The NDK, with retries
+        run: |
+          for attempt in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" > /dev/null && exit 0
+            echo "NDK install attempt $attempt failed"; sleep $((attempt * 15))
+          done
+          exit 1
       - name: Android builds
         run: flutter build apk --debug
 
