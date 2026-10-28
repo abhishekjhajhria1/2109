@@ -24,7 +24,7 @@ The page has two readers at once:
 - **The story:** Saekhi is the founder's own nickname. The app carries a person's name because it is meant to feel like a person: someone who knows your day and wants you to grow. `[STORY - the founder decides whether the site says whose nickname it is; if not, leave this out.]` Never invent a meaning or an origin for the name.
 - **One line:** A friend for your day, and a tutor for your life.
 - **The assistant is called Saekhi too:** "Ask Saekhi", "Saekhi reminded me". One name for the app and its voice.
-- **Logo:** an S with a small round friend beside it, ink on warm paper. Use the app's own icon files (`site/favicon.png`, `site/apple-touch-icon.png`, `extension/icons/128.png`) or leave an SVG slot for it; use it for the favicon and the Open Graph image.
+- **Logo:** a calligraphic S - one stroke, thin at its ends and full through its bowls - in ink on warm paper (ADR-0144). Use the app's own icon files (`site/favicon.png`, `site/apple-touch-icon.png`, `extension/icons/128.png`) or leave an SVG slot for it; use it for the favicon and the Open Graph image.
 
 ## 2. What Saekhi is (the source of truth for all copy)
 
