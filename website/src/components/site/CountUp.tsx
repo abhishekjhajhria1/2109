@@ -30,7 +30,7 @@ export function CountUp({ to, prefix = "", suffix = "", decimals = 0 }: { to: nu
   return (
     <span ref={el} className="tabular-nums">
       {prefix}
-      {value.toFixed(decimals)}
+      {value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
       {suffix}
     </span>
   );

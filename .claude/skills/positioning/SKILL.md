@@ -107,3 +107,15 @@ things in as they arrive and keeping the plan current on its own.
 | About 33 cents of cloud AI per active student a month | Our estimate; state the assumption (20 requests a day, ~3,000 tokens in and 500 out, Claude Haiku 5.5 list price) |
 | Test counts | Measure on the day; never copy an old number |
 | Everything on the phone, offline, no analytics, no ads | The architecture; true today |
+| 64% of everyday memory slips are forgetting to do something; young adults have the most | Niedźwieńska et al., PLOS ONE 2020 (week-long diary study, 152 adults) |
+| 80-95% of college students procrastinate | Estimates cited in Steel, Psychological Bulletin 2007 - say "by the estimates a major review cites" |
+| About 1 in 4 college students in India had moderate to severe anxiety | Cherian et al. (NIMHANS), Indian Journal of Psychological Medicine 2024: 8,542 students, 30 universities, nine states, data from 2019. Never quote its suicide figures on a product page |
+| Nearly 1,200 app switches a day at work, about 4 hours a week lost reorienting | Murty et al., Harvard Business Review 2022 (137 workers, three Fortune 500 companies) - about young professionals, not students |
+| Deciding when and where makes doing it far more likely (d = .65, medium to large) | Gollwitzer & Sheeran 2006 meta-analysis: 94 tests, 8,000+ people |
+| Managing time goes with better grades and, more strongly, with life satisfaction | Aeon et al., PLOS ONE 2021 meta-analysis: 158 studies, 53,000+ people. Associations, not proof of cause |
+
+**How to use the need numbers:** they say the struggle is normal ("It isn't
+you. It's the load."), not that Saekhi treats it. Never imply Saekhi
+helps anxiety or any condition; the two "what helps" findings are the only
+ones tied to what Saekhi does (a time for everything kept; the managing
+done for you).

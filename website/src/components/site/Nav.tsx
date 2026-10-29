@@ -43,16 +43,15 @@ export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; la
     return () => window.removeEventListener("scroll", on);
   }, []);
 
-  // Which section is in the middle of the screen.
+  // Which section is in the middle of the screen. Every section is watched,
+  // so the pill leaves when you are in one the nav does not name.
   useEffect(() => {
-    const targets = links
-      .filter((l) => l.href.startsWith("#"))
-      .map((l) => document.querySelector(l.href))
-      .filter((el): el is Element => !!el);
+    if (!links.some((l) => l.href.startsWith("#"))) return;
+    const targets = Array.from(document.querySelectorAll("main section[id], main > section"));
     if (!targets.length) return;
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(`#${e.target.id}`);
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.id ? `#${e.target.id}` : null);
       },
       { rootMargin: "-45% 0px -50% 0px" },
     );

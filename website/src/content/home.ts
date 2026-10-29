@@ -23,6 +23,66 @@ export const SOURCES = [
     href: "https://www.deloitte.com/ge/en/issues/work/world-mental-health-day.html",
     site: "deloitte.com",
   },
+  {
+    id: "s4",
+    text: "Niedźwieńska, A. et al. (2020). Everyday memory failures across adulthood. PLOS ONE 15(9): e0239581. A week-long diary study: 64% of everyday memory failures were forgetting to do something.",
+    href: "https://doi.org/10.1371/journal.pone.0239581",
+    site: "doi.org",
+  },
+  {
+    id: "s5",
+    text: "Steel, P. (2007). The nature of procrastination: a meta-analytic and theoretical review. Psychological Bulletin 133(1), 65-94, citing estimates that 80-95% of college students procrastinate.",
+    href: "https://doi.org/10.1037/0033-2909.133.1.65",
+    site: "doi.org",
+  },
+  {
+    id: "s6",
+    text: "Cherian, A. V. et al. (2024). Mental health, suicidality, health, and social indicators among college students across nine states in India. Indian Journal of Psychological Medicine. 8,542 students at 30 universities.",
+    href: "https://doi.org/10.1177/02537176241244775",
+    site: "doi.org",
+  },
+  {
+    id: "s7",
+    text: "Murty, R. N., Dadlani, S. & Das, R. B. (2022). How much time and energy do we waste toggling between applications? Harvard Business Review.",
+    href: "https://hbr.org/2022/08/how-much-time-and-energy-do-we-waste-toggling-between-applications",
+    site: "hbr.org",
+  },
+  {
+    id: "s8",
+    text: "Gollwitzer, P. M. & Sheeran, P. (2006). Implementation intentions and goal achievement: a meta-analysis of effects and processes. Advances in Experimental Social Psychology 38, 69-119. 94 tests, more than 8,000 people.",
+    href: "https://doi.org/10.1016/S0065-2601(06)38002-1",
+    site: "doi.org",
+  },
+  {
+    id: "s9",
+    text: "Aeon, B., Faber, A. & Panaccio, A. (2021). Does time management work? A meta-analysis. PLOS ONE 16(1): e0245066. 158 studies, more than 53,000 people.",
+    href: "https://doi.org/10.1371/journal.pone.0245066",
+    site: "doi.org",
+  },
+];
+
+/** Why students need this: what the research says they are up against. */
+export const LOAD: { value: number | string; suffix?: string; prefix?: string; label: string; ref: number }[] = [
+  { value: 64, suffix: "%", label: "of everyday memory slips are forgetting to do something, and young adults forget the most.", ref: 4 },
+  { value: "80\u201395%", label: "of college students procrastinate, by the estimates a major review cites.", ref: 5 },
+  { value: "1 in 4", label: "college students in India had moderate to severe anxiety, in a survey of 8,542 students at 30 universities.", ref: 6 },
+  { value: 1200, prefix: "", suffix: "", label: "app switches a day at work: about four hours a week lost getting back on track. The first job adds to the pile.", ref: 7 },
+];
+
+/** And what helps - each one a thing Saekhi does. */
+export const HELPS = [
+  {
+    title: "Decide when and where.",
+    body: "Across 94 studies, people who decided exactly when and where they would do something were far more likely to get it done.",
+    ref: 8,
+    saekhi: "Saekhi gives everything you keep a time.",
+  },
+  {
+    title: "Keep your time in hand.",
+    body: "Across 158 studies and 53,000 people, managing time went with better grades and, even more, with feeling good about life.",
+    ref: 9,
+    saekhi: "Saekhi does the managing on the weeks you can't.",
+  },
 ];
 
 export const STEPS: { n: string; title: string; what: string; screen: "catch" | "plan" | "keep" | "grow"; feats: Feat[] }[] = [
@@ -161,6 +221,10 @@ export const FAQ = [
   {
     q: "Who is Saekhi for?",
     a: "College students first. Then young professionals, the same students after they graduate, because the mess doesn't stop at the campus gate.",
+  },
+  {
+    q: "Why not a calendar or a to-do app?",
+    a: "Use them too. But they only hold what you type in, and they don't move when your day does. Saekhi takes things in as they arrive from any app, finds their dates and times, and keeps today's plan in front of you. Re-planning the whole day when one thing moves is what I'm building next.",
   },
   { q: "Which phones?", a: "Android 13 or newer, on a 64-bit phone. iPhone is coming later." },
   { q: "How do you say Saekhi?", a: "SAY-khee: the founder's nickname." },

@@ -100,12 +100,6 @@ export function Problem() {
           </Reveal>
         </div>
 
-        <Reveal className="mx-auto mt-24 max-w-4xl text-center">
-          <p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
-            Planners wait to be filled in. Chatbots wait to be asked.{" "}
-            <span className="text-gradient">Nobody does the organizing for you.</span>
-          </p>
-        </Reveal>
       </div>
     </section>
   );

@@ -9,6 +9,7 @@ import { SOURCES } from "@/content/home";
 // brought to life after the hero, so the first screen answers a tap sooner.
 // The prerendered HTML already holds all of it.
 const Problem = lazy(() => import("@/components/home/Problem").then((m) => ({ default: m.Problem })));
+const Need = lazy(() => import("@/components/home/Need").then((m) => ({ default: m.Need })));
 const HowItWorks = lazy(() => import("@/components/home/HowItWorks").then((m) => ({ default: m.HowItWorks })));
 const Day = lazy(() => import("@/components/home/Day").then((m) => ({ default: m.Day })));
 const Promises = lazy(() => import("@/components/home/Promises").then((m) => ({ default: m.Promises })));
@@ -35,6 +36,9 @@ export default function Home() {
         <WaysIn />
         <Suspense>
           <Problem />
+        </Suspense>
+        <Suspense>
+          <Need />
         </Suspense>
         <Suspense>
           <HowItWorks />

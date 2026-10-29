@@ -95,12 +95,13 @@ The owner's brief for the home page, 28 Oct 2026: *"make the website show what I
 1. **Hero: the headline, shown.** The kicker "Android beta - for college students", the headline, one sentence with what Saekhi does, two buttons (**Join the Android beta**, **See how it works**), the pronunciation, a trust strip (15 students every day, free in the beta, works offline, nothing kept without your tap). Beside it, **chaos becomes a plan**: six things arrive from six places (WhatsApp, Gmail, a screenshot, a notice photo, your voice, the portal), each is *Kept* with one tap, flies into the phone and lands in today's plan, sorted by time. Every step of that is Live.
 2. **Hand it anything.** The ways in, moving past.
 3. **Sound familiar?** The problem in its three parts, as three cards with sources, then the gap: "Planners wait to be filled in. Chatbots wait to be asked. Nobody does the organizing for you."
+3½. **It isn't you. It's the load.** (owner, 29 Oct 2026: *"Add more bits about how important or how much students need this app"*.) Four sourced numbers on what students are up against (64% of memory slips are forgetting to do something; 80-95% procrastinate; about 1 in 4 Indian college students with moderate to severe anxiety; 1,200 app switches a day at work), then "What helps": deciding when and where (94 studies) and managing time (158 studies), each tied to what Saekhi does; a scene of the student under a wobbling stack; and the gap line, moved here from section 3.
 4. **Catch it. Plan it. Keep up.** Four steps scroll past one phone that stays in view; each step carries Live and Coming items.
 5. **One messy day, with Saekhi.** A timeline whose line fills as you scroll: the morning brief, a shortlist screenshot kept, a reminder answered, the interview moving (re-planning, Coming), Study mode, the evening look-back.
 6. **Five promises.** A bento grid; the first, "Nothing is kept without your tap", shows the Keep sheet.
 7. **Hi, I'm Abhishek.** The owner's note, word for word, signed.
 8. **What works today, and what's next.** Live against Coming, and the 15.
-9. **Questions.** The seven, in an accordion that opens without JavaScript.
+9. **Questions.** Eight, in an accordion that opens without JavaScript, including "Why not a calendar or a to-do app?".
 10. **Close.** "Less on your mind. More in it." and the beta.
 11. **Footer.** Guide, Privacy, Contact, `hello@saekhi.com`, the sources, "Made in India".
 

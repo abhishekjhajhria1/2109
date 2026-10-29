@@ -228,6 +228,16 @@
   100% { opacity: 0; transform: translateY(-16px); }
 }
 @keyframes swing { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+@keyframes wobble {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-6deg); }
+  45% { transform: rotate(5deg); }
+  70% { transform: rotate(-3deg); }
+  85% { transform: rotate(2deg); }
+}
+@keyframes slide-off {
+  to { transform: translate(78px, 236px) rotate(64deg); }
+}
 
 /* ---- Feel: the details that make it move like a made thing ---- */
 
