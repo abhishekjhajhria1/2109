@@ -46,7 +46,7 @@ export function Promises() {
                   big && "flex flex-col md:col-span-2 lg:col-span-1 lg:row-span-2 lg:p-9",
                 )}
               >
-                {big && <div aria-hidden="true" className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/25 blur-3xl" />}
+                {big && <div aria-hidden="true" className="absolute -right-24 -top-24 h-72 w-72 bg-[radial-gradient(closest-side,hsl(var(--primary)/0.22),transparent)]" />}
                 <span
                   className={cn(
                     "grid place-items-center rounded-2xl border bg-surface-2 text-primary-bright",

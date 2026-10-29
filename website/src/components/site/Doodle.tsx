@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /*
@@ -8,7 +7,7 @@ import { cn } from "@/lib/utils";
  * a doodle with details, 29 Oct 2026).
  *
  * Two moods. Stressed: hands on the head, eyes darting, a sweat drop, scribbles
- * over the hair, and lines that boil like a hand-drawn cartoon. Calm: hands on
+ * over the hair. Calm: hands on
  * the desk, eyes shut and smiling, a tick by the head. Everything moves by
  * transform and opacity only, so it stays smooth on a cheap phone.
  */
@@ -34,32 +33,20 @@ function Hand({ x, y }: { x: number; y: number }) {
 export function Doodle({
   mood,
   look = 0,
-  boil = false,
   className,
 }: {
   mood: Mood;
   /** Where the head turns while distracted: -1 left, 0 ahead, 1 right. */
   look?: -1 | 0 | 1;
-  /** The hand-drawn wobble, only while stressed and only when motion is welcome. */
-  boil?: boolean;
   className?: string;
 }) {
-  const id = useId().replace(/:/g, "");
   const stressed = mood === "stressed";
   const on = (when: boolean) => cn(T, when ? "opacity-100" : "opacity-0");
 
   return (
     <svg viewBox="0 0 300 340" className={cn("text-foreground", className)} aria-hidden="true">
-      <defs>
-        <filter id={`boil${id}`} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="1" seed="1">
-            <animate attributeName="seed" values="1;3;5;7" dur="0.48s" repeatCount="indefinite" calcMode="discrete" />
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" scale="3" />
-        </filter>
-      </defs>
 
-      <g filter={boil && stressed ? `url(#boil${id})` : undefined}>
+      <g>
         {/* The floor, the backpack and the desk. */}
         <path d="M0 336 H300" {...INK} strokeWidth={2} opacity={0.35} />
         <path d="M20 318 L18 336 M280 318 L282 336" {...INK} />

@@ -1,5 +1,6 @@
 import { createElement, type ComponentType } from "react";
-import { renderToString } from "react-dom/server";
+import { renderToPipeableStream } from "react-dom/server";
+import { Writable } from "node:stream";
 import Home from "@/pages/Home";
 import Investors from "@/pages/Investors";
 import Guide from "@/pages/Guide";
@@ -17,6 +18,28 @@ export const PAGES: Record<string, ComponentType> = {
   "404.html": NotFound,
 };
 
-export function render(file: string): string {
-  return renderToString(createElement(PAGES[file]));
+/**
+ * The whole page as HTML, waiting for every lazily loaded section, so the
+ * prerendered file is complete; the browser then hydrates it a section at a
+ * time (React's selective hydration) instead of in one long task.
+ */
+export function render(file: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let html = "";
+    const sink = new Writable({
+      write(chunk, _enc, done) {
+        html += chunk.toString();
+        done();
+      },
+      final(done) {
+        resolve(html);
+        done();
+      },
+    });
+    const stream = renderToPipeableStream(createElement(PAGES[file]), {
+      onAllReady: () => stream.pipe(sink),
+      onShellError: reject,
+      onError: reject,
+    });
+  });
 }

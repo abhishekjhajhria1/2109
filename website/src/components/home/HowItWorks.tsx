@@ -85,7 +85,7 @@ export function HowItWorks() {
 
           <div aria-hidden="true" className="hidden lg:block">
             <div className="sticky top-24">
-              <div className="absolute inset-0 -z-10 scale-125 bg-aurora blur-2xl" />
+              <div className="absolute inset-0 -z-10 scale-125 bg-aurora" />
               <Phone>
                 {STEPS.map((s, i) => {
                   const Screen = SCREENS[s.screen];

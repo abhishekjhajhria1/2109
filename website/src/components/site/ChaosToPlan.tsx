@@ -102,10 +102,6 @@ export function ChaosToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
   const [running, setRunning] = useState(false);
   const [look, setLook] = useState<-1 | 0 | 1>(0);
   const [flights, setFlights] = useState<Record<string, Flight>>({});
-  // The hand-drawn wobble redraws a filter eight times a second: worth it on
-  // a laptop, not on a cheap phone, which gets every other move.
-  const [wide, setWide] = useState(false);
-  useEffect(() => setWide(window.matchMedia("(min-width: 1024px)").matches), []);
   const screen = useRef<HTMLDivElement>(null);
   const cards = useRef<Record<string, HTMLDivElement | null>>({});
   const timers = useRef<number[]>([]);
@@ -191,7 +187,7 @@ export function ChaosToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
 
   return (
     <div ref={stage} className="relative mx-auto h-[620px] w-full max-w-[400px] sm:max-w-[520px] lg:h-[640px] lg:max-w-[560px]">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora blur-2xl" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora" />
 
       <Phone ref={screen} className="absolute right-0 top-4 w-[214px] sm:w-[240px] lg:w-[262px]">
         <StatusBar />
@@ -244,7 +240,6 @@ export function ChaosToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
       <Doodle
         mood={done ? "calm" : "stressed"}
         look={look}
-        boil={running && !reduce && wide}
         className="absolute bottom-6 left-0 z-10 w-[178px] sm:w-[250px] lg:w-[290px]"
       />
 
@@ -265,7 +260,7 @@ export function ChaosToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
                 transition={{ duration: flight ? 0.55 : 0.4, ease: [0.65, 0, 0.35, 1] }}
               >
                 <div
-                  className="relative animate-drift"
+                  className={cn("relative", !flight && "animate-drift")}
                   style={{
                     ["--t" as string]: `${4 + (i % 3)}s`,
                     ["--dx" as string]: i % 2 ? "-6px" : "6px",

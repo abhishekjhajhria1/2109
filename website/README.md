@@ -40,8 +40,15 @@ previews, slow phones) and React takes over the same markup.
   the desk) and `Scenes` (the student's other scenes: 1 a.m., everywhere,
   juggling, the walk, asleep), `Screens`, `Reveal`, `CountUp`.
 - `src/components/home/` - the home page's sections; `src/pages/` - the pages.
-- `src/entries/` - one client entry per page; `src/entry-server.tsx` and
-  `scripts/prerender.mjs` - the prerender.
+- `src/entries/` - one client entry per page. `boot.ts` is what every page
+  runs: hydration (section by section on the home page), the rise-in on
+  scroll, pausing loops off-screen, Lenis for the mouse wheel, and the light
+  under the mouse on cards. `src/entry-server.tsx` and `scripts/prerender.mjs`
+  - the prerender, which waits for every lazy section so each page is
+  complete HTML.
+- **How it is kept smooth** is in `docs/store/website-prompt.md` (Feel): what
+  was measured, what cost frames, and the rule that an effect is only kept if
+  it costs nothing to redraw while scrolling.
 - `public/` - files served as they are: icons, the share image, `mark.svg`, the
   app's screenshots, `robots.txt`, `sitemap.xml`.
 

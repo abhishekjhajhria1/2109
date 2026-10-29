@@ -15,7 +15,7 @@ export function Page({ eyebrow, title, lede, children }: { eyebrow: string; titl
     <>
       <Nav links={SITE_LINKS} cta={{ href: "/#join", label: "Join the beta" }} />
       <main id="main">
-        <section className="grain relative overflow-hidden pb-12 pt-32 md:pb-16 md:pt-40">
+        <section className="relative overflow-hidden pb-12 pt-32 md:pb-16 md:pt-40">
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora opacity-70" />
           <div className="container">
             <p className="eyebrow">{eyebrow}</p>

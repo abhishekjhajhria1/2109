@@ -67,7 +67,7 @@ function Opening() {
     { value: <CountUp to={33} suffix="¢" />, text: <>our estimate of the AI cost for one active student, for a month<Ref n={7} /></> },
   ];
   return (
-    <section className="grain relative overflow-hidden pb-16 pt-32 md:pt-40">
+    <section className="relative overflow-hidden pb-16 pt-32 md:pt-40">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora" />
       <div className="container">
         <p className="eyebrow">A note for investors &middot; Pre-seed &middot; October 2026</p>
@@ -206,7 +206,7 @@ function Gap() {
               <span className="absolute bottom-3 right-3 text-right text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
                 Keeps up on its own &rarr;
               </span>
-              <div aria-hidden="true" className="absolute right-[6%] top-[4%] h-32 w-32 rounded-full bg-primary/30 blur-2xl" />
+              <div aria-hidden="true" className="absolute right-[6%] top-[4%] h-32 w-32 bg-[radial-gradient(closest-side,hsl(var(--primary)/0.25),transparent)]" />
               <ul>
                 {MAP.map((m) => (
                   <li
@@ -437,7 +437,7 @@ function Team() {
         <SectionHead eyebrow="Team" title={<span id="team-title">Built by someone who lived it.</span>} />
         <div className="mt-14 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
           <Reveal className="card relative overflow-hidden p-7 md:p-10">
-            <div aria-hidden="true" className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
+            <div aria-hidden="true" className="absolute -right-24 -top-24 h-72 w-72 bg-[radial-gradient(closest-side,hsl(var(--primary)/0.18),transparent)]" />
             <div className="relative flex items-center gap-4">
               <span className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-primary-bright via-primary to-chaos-coral p-[2px]">
                 <span className="grid h-full w-full place-items-center rounded-full bg-surface font-display text-xl font-bold">AJ</span>
@@ -555,7 +555,7 @@ function Round() {
         </Reveal>
 
         <Reveal className="card relative mt-4 overflow-hidden p-7 md:p-10">
-          <div aria-hidden="true" className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-chaos-coral/15 blur-3xl" />
+          <div aria-hidden="true" className="absolute -bottom-24 -right-24 h-72 w-72 bg-[radial-gradient(closest-side,hsl(var(--coral)/0.14),transparent)]" />
           <h3 className="relative text-2xl font-bold md:text-3xl">What it gets us</h3>
           <ul className="relative mt-6 grid gap-3 md:grid-cols-2">
             {[
@@ -585,7 +585,7 @@ function Close() {
   return (
     <section className="section pt-0">
       <div className="container">
-        <Reveal className="grain relative overflow-hidden rounded-[2rem] bg-cta px-6 py-16 text-center text-white shadow-glow md:px-16 md:py-24">
+        <Reveal className="relative overflow-hidden rounded-[2rem] bg-cta px-6 py-16 text-center text-white shadow-glow md:px-16 md:py-24">
           <h2 className="relative mx-auto max-w-3xl text-4xl font-extrabold leading-[1.02] md:text-6xl">
             If this is a problem you'd want to help solve, I'd love to talk.
           </h2>

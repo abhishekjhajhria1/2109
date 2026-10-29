@@ -22,7 +22,7 @@ for (const file of Object.keys(PAGES)) {
   const path = `${root}dist/${file}`;
   const html = readFileSync(path, "utf8");
   if (!html.includes("<!--app-->")) throw new Error(`${file}: no <!--app--> to fill`);
-  writeFileSync(path, html.replace("</title>", `</title>\n${preload}`).replace("<!--app-->", render(file)));
+  writeFileSync(path, html.replace("</title>", `</title>\n${preload}`).replace("<!--app-->", await render(file)));
   console.log(`prerendered ${file}`);
 }
 rmSync(`${root}dist-ssr`, { recursive: true, force: true });

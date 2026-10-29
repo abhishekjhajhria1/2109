@@ -16,11 +16,11 @@ export function Hero() {
   const [planned, setPlanned] = useState(false);
   const onDone = useCallback((done: boolean) => setPlanned(done), []);
   return (
-    <section className="grain relative overflow-hidden pb-10 pt-28 md:pt-36">
+    <section data-loop="" className="relative overflow-hidden pb-10 pt-28 md:pt-36">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora" />
       <div className="container grid items-center gap-x-6 gap-y-12 lg:grid-cols-[1.05fr_1fr]">
         <div className="relative z-20 max-w-[640px] lg:col-start-1 lg:row-start-1 lg:self-end">
-          <Pill className="text-foreground">
+          <Pill className="enter text-foreground">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-live" />
@@ -29,12 +29,26 @@ export function Hero() {
           </Pill>
 
           <h1 className="mt-6 text-[2.75rem] font-extrabold leading-[1.02] sm:text-6xl lg:text-[5rem]">
-            The personal assistant that turns{" "}
-            <span className="accent-word bg-gradient-to-r from-chaos-coral to-chaos-amber bg-clip-text pr-1 text-transparent">
-              chaos
+            {["The", "personal", "assistant", "that", "turns"].map((w, i) => (
+              <span key={w}>
+                <span className="enter enter-word" style={{ ["--i" as string]: i + 1 }}>
+                  {w}
+                </span>{" "}
+              </span>
+            ))}
+            <span className="enter enter-word" style={{ ["--i" as string]: 6 }}>
+              <span className="accent-word bg-gradient-to-r from-chaos-coral to-chaos-amber bg-clip-text pr-1 text-transparent">
+                chaos
+              </span>
             </span>{" "}
-            into a&nbsp;
-            <span className="relative inline-block text-primary">
+            <span className="enter enter-word" style={{ ["--i" as string]: 7 }}>
+              into
+            </span>{" "}
+            <span className="whitespace-nowrap">
+              <span className="enter enter-word" style={{ ["--i" as string]: 8 }}>
+                a
+              </span>{" "}
+            <span className="enter enter-word relative text-primary" style={{ ["--i" as string]: 9 }}>
               plan.
               {/* Ink drawn under the word once the plan on the phone is made. */}
               <svg
@@ -54,13 +68,14 @@ export function Hero() {
                 />
               </svg>
             </span>
+            </span>
           </h1>
 
-          <p className="lede mt-6 max-w-[34rem]">
+          <p className="enter lede mt-6 max-w-[34rem]" style={{ ["--i" as string]: 11 }}>
             Saekhi catches what comes at you from everywhere, plans your day around it, and keeps up when things change.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="enter mt-8 flex flex-wrap items-center gap-3" style={{ ["--i" as string]: 12 }}>
             <Button href="#join" size="lg" arrow className="max-sm:w-full">
               Join the Android beta
             </Button>
@@ -68,19 +83,19 @@ export function Hero() {
               See how it works
             </Button>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">
+          <p className="enter mt-4 text-sm text-muted-foreground" style={{ ["--i" as string]: 13 }}>
             Saekhi is said <b className="font-semibold text-foreground">SAY-khee</b>.
           </p>
 
         </div>
 
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div className="enter lg:col-start-2 lg:row-span-2 lg:row-start-1" style={{ ["--i" as string]: 4 }}>
           <ChaosToPlan onDone={onDone} />
         </div>
 
         <ul className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm text-muted-foreground sm:flex sm:flex-wrap lg:col-start-1 lg:row-start-2 lg:self-start">
-          {TRUST.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-center gap-2">
+          {TRUST.map(({ icon: Icon, text }, i) => (
+            <li key={text} className="enter flex items-center gap-2" style={{ ["--i" as string]: 14 + i }}>
               <Icon className="h-4 w-4 shrink-0 text-primary-bright" aria-hidden="true" />
               {text}
             </li>
@@ -107,7 +122,7 @@ const WAYS = [
 /** The ways in, moving past - each one Live today. */
 export function WaysIn() {
   return (
-    <section aria-label="Ways to hand Saekhi something" className="border-y bg-surface/40 py-6">
+    <section data-loop="" aria-label="Ways to hand Saekhi something" className="border-y bg-surface/40 py-6">
       <div className="container flex items-center gap-6">
         <p className="hidden shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground md:block">
           Hand it anything

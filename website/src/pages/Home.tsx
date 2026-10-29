@@ -1,16 +1,21 @@
+import { lazy, Suspense } from "react";
 import { LazyMotion } from "framer-motion";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
 import { Hero, WaysIn } from "@/components/site/Hero";
-import { Problem } from "@/components/home/Problem";
-import { HowItWorks } from "@/components/home/HowItWorks";
-import { Day } from "@/components/home/Day";
-import { Promises } from "@/components/home/Promises";
-import { Founder } from "@/components/home/Founder";
-import { Ledger } from "@/components/home/Ledger";
-import { Faq } from "@/components/home/Faq";
-import { Join } from "@/components/home/Join";
 import { SOURCES } from "@/content/home";
+
+// Everything below the first screen arrives as its own small file and is
+// brought to life after the hero, so the first screen answers a tap sooner.
+// The prerendered HTML already holds all of it.
+const Problem = lazy(() => import("@/components/home/Problem").then((m) => ({ default: m.Problem })));
+const HowItWorks = lazy(() => import("@/components/home/HowItWorks").then((m) => ({ default: m.HowItWorks })));
+const Day = lazy(() => import("@/components/home/Day").then((m) => ({ default: m.Day })));
+const Promises = lazy(() => import("@/components/home/Promises").then((m) => ({ default: m.Promises })));
+const Founder = lazy(() => import("@/components/home/Founder").then((m) => ({ default: m.Founder })));
+const Ledger = lazy(() => import("@/components/home/Ledger").then((m) => ({ default: m.Ledger })));
+const Faq = lazy(() => import("@/components/home/Faq").then((m) => ({ default: m.Faq })));
+const Join = lazy(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
 
 export const HOME_LINKS = [
   { href: "#how", label: "How it works" },
@@ -28,14 +33,30 @@ export default function Home() {
       <main id="main">
         <Hero />
         <WaysIn />
-        <Problem />
-        <HowItWorks />
-        <Day />
-        <Promises />
-        <Founder />
-        <Ledger />
-        <Faq />
-        <Join />
+        <Suspense>
+          <Problem />
+        </Suspense>
+        <Suspense>
+          <HowItWorks />
+        </Suspense>
+        <Suspense>
+          <Day />
+        </Suspense>
+        <Suspense>
+          <Promises />
+        </Suspense>
+        <Suspense>
+          <Founder />
+        </Suspense>
+        <Suspense>
+          <Ledger />
+        </Suspense>
+        <Suspense>
+          <Faq />
+        </Suspense>
+        <Suspense>
+          <Join />
+        </Suspense>
       </main>
       <Footer sources={SOURCES} />
     </LazyMotion>

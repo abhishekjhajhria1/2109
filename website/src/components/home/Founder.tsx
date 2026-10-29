@@ -7,8 +7,8 @@ export function Founder() {
     <section id="why" className="section" aria-labelledby="why-title">
       <div className="container">
         <Reveal className="card relative overflow-hidden p-7 md:p-14">
-          <div aria-hidden="true" className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-primary/20 blur-3xl" />
-          <div aria-hidden="true" className="absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-chaos-coral/10 blur-3xl" />
+          <div aria-hidden="true" className="absolute -left-32 -top-32 h-96 w-96 bg-[radial-gradient(closest-side,hsl(var(--primary)/0.18),transparent)]" />
+          <div aria-hidden="true" className="absolute -bottom-40 -right-24 h-96 w-96 bg-[radial-gradient(closest-side,hsl(var(--coral)/0.12),transparent)]" />
 
           <div className="relative grid gap-10 lg:grid-cols-[280px_1fr] lg:gap-16">
             <div>

@@ -122,7 +122,31 @@ The owner's brief for the home page, 28 Oct 2026: *"make the website show what I
   - **Close:** asleep at the desk, phone face down, Zs rising.
 - **The rules for motion:** every animation acts out one true thing; each plays when it comes into view and can be played again; nothing runs off-screen; only transform and opacity move; the line wobble runs on wide screens only; **reduced motion shows every scene as a still drawing**, and without scripts every page is complete.
 - **Still refused:** robot, brain or sparkle icons; emoji; stock photos; rangoli borders, diyas, temple clip-art; glass on content.
-- **Fast and accessible.** Prerendered HTML; about 100 KB of compressed JavaScript on the home page, the motion engine loaded after first paint. Lighthouse (mobile, 29 Oct 2026): home performance 86-93 across runs, investor note 96; accessibility, best practices and SEO 100 (the investor note's SEO is low on purpose: `noindex`). WCAG AA contrast, one H1 per page, alt text, keyboard focus rings, and "Coming" said in words.
+- **Feel** (the owner, 29 Oct 2026: *"extremely smooth and fluid ... like a quality product with tons of hours invested"*). Measured, not guessed: frame times while scrolling the whole page on a CPU slowed 2x and 4x, effects switched off one at a time to find what costs.
+  - **What cost frames, and what replaced it:**
+    - blurred glow layers became plain radial gradients;
+    - the frosted nav became a solid one;
+    - the film grain and the line-wobble filter on the student are gone;
+    - shadows are smaller.
+  - **Motion is spent only where it's seen:**
+    - loops pause off-screen;
+    - every scene plays once and stops on a frame that tells its story;
+    - scraps stop drifting once they have flown.
+  - **The details:**
+    - a mouse wheel glides (Lenis; touch keeps the phone's own scrolling);
+    - pages crossfade into each other, with the nav held still (cross-document view transitions), and a page starts loading the moment a finger or click lands on its link (speculation rules, conservative);
+    - the nav steps aside while you read and returns when you scroll up, with a progress hairline and a pill under the section you are in;
+    - the hero arrives in order, the headline word by word;
+    - buttons lean a few pixels towards the mouse and spring back, and sink when pressed;
+    - a soft light follows the mouse across a card;
+    - questions open and close smoothly where the browser can;
+    - everything below the first screen hydrates section by section after the hero (React selective hydration), so the first screen answers a tap sooner.
+  - **Result (29 Oct 2026):**
+    - laptop with the CPU slowed 2x: slow frames while scrolling fell from about 60% to about 20%;
+    - Lighthouse mobile, home page: performance 93-94; accessibility, best practices and SEO 100.
+    - The phone figure in this headless, software-drawn browser swings by ten points between identical runs, so it is not claimed. **Check on a real phone after each deploy.**
+
+- **Fast and accessible.** Prerendered HTML; about 100 KB of compressed JavaScript on the home page, the motion engine loaded after first paint. Lighthouse (mobile, 29 Oct 2026, after the work on feel): home performance 93-94, investor note 96; accessibility, best practices and SEO 100 (the investor note's SEO is low on purpose: `noindex`). WCAG AA contrast, one H1 per page, alt text, keyboard focus rings, and "Coming" said in words.
 
 ## 6. Copy rules
 

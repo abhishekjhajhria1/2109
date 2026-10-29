@@ -149,7 +149,7 @@ function Frame({ children, className, label }: { children: ReactNode; className?
 /** 1 a.m., still waiting: the clock races, the eyes droop, the phone says nothing new. */
 export function NightScene({ className }: { className?: string }) {
   const s = useScene<HTMLDivElement>();
-  const on = s.run > 0 && s.visible;
+  const on = s.run > 0;
   return (
     <div ref={s.ref} className={cn("relative", className)}>
       <Frame label="A student awake at 1 a.m., eyes drooping, watching a clock race and a phone with no update.">
@@ -161,10 +161,13 @@ export function NightScene({ className }: { className?: string }) {
         {[0, 90, 180, 270].map((a) => (
           <path key={a} d="M58 30 v6" {...INK} strokeWidth={2.4} transform={`rotate(${a} 58 64)`} />
         ))}
-        <g style={{ transformOrigin: "58px 64px" }} className={cn(on && "animate-[spin_1.1s_linear_infinite]")}>
+        {/* One hour passes, once: the minute hand goes round, the hour hand moves from one to two. */}
+        <g style={{ transformOrigin: "58px 64px" }} className={cn(on && "animate-[spin_4s_cubic-bezier(0.45,0,0.2,1)_1]")}>
           <path d="M58 64 V38" {...INK} strokeWidth={2.6} />
         </g>
-        <g style={{ transformOrigin: "58px 64px", transform: "rotate(30deg)" }} className={cn(on && "animate-[spin_13s_linear_infinite]")}>
+        <g
+          style={{ transformOrigin: "58px 64px", transform: `rotate(${on ? 60 : 30}deg)`, transition: "transform 4s cubic-bezier(0.45,0,0.2,1)" }}
+        >
           <path d="M58 64 V48" {...INK} strokeWidth={3.4} />
         </g>
         <circle cx={58} cy={64} r={3} fill="currentColor" />
@@ -174,7 +177,7 @@ export function NightScene({ className }: { className?: string }) {
         {/* The phone, glowing, nothing new */}
         <g transform="translate(118 150) rotate(-8)">
           <rect x={0} y={0} width={34} height={52} rx={6} {...INK} strokeWidth={2.6} style={{ fill: "hsl(var(--primary) / 0.15)" }} />
-          <g className={cn(on && "animate-[blink_1.4s_steps(1)_infinite]")}>
+          <g className={cn(on && "animate-[blink_1.4s_steps(1)_3]")}>
             <circle cx={11} cy={22} r={2} fill="currentColor" />
             <circle cx={17} cy={22} r={2} fill="currentColor" />
             <circle cx={23} cy={22} r={2} fill="currentColor" />
@@ -213,7 +216,7 @@ const ORBIT = [
 /** Everything everywhere: the head turns after each thing as it goes round, until the eyes spin. */
 export function EverywhereScene({ className }: { className?: string }) {
   const s = useScene<HTMLDivElement>();
-  const on = s.run > 0 && s.visible;
+  const on = s.run > 0;
   const [t, setT] = useState(0);
   useEffect(() => {
     if (!on) return;
@@ -363,7 +366,7 @@ export function JuggleScene({ className }: { className?: string }) {
 /** The end of the day: head down on folded arms, phone face down, Zs rising. */
 export function SleepScene({ className }: { className?: string }) {
   const s = useScene<HTMLDivElement>(0.3);
-  const on = s.visible && s.moving;
+  const on = s.run > 0;
   return (
     <div ref={s.ref} className={cn("relative", className)}>
       <svg
@@ -386,7 +389,7 @@ export function SleepScene({ className }: { className?: string }) {
             key={i}
             x={168 + i * 16}
             y={56 - i * 16}
-            className={cn("fill-current font-display font-semibold", on && "animate-[float-z_2.4s_ease-in-out_infinite]")}
+            className={cn("fill-current font-display font-semibold", on && "animate-[float-z_2.4s_ease-in-out_3_both]")}
             style={{ fontSize: 14 + i * 5, animationDelay: `${i * 0.5}s` }}
           >
             {z}
