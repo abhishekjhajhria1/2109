@@ -68,9 +68,12 @@ only a run of `worker.js` counts toward the free 100,000 a day, and
 `wrangler.jsonc` runs it for pages alone (`/assets/` and the icons skip it),
 so that is about 100,000 page loads a day, not 5,000.
 
-1. **The domain on Cloudflare.** Add `saekhi.com` to the Cloudflare account
-   (free plan) and set the two name servers it gives at the registrar.
-   Custom domains and Email Routing both need Cloudflare to run the DNS.
+1. **The domain on Cloudflare.** `saekhi.com` is registered at GoDaddy (the
+   owner, 28 Oct 2026). Add it to the Cloudflare account (free plan) and, in
+   GoDaddy, replace its name servers with the two Cloudflare gives. Custom
+   domains and Email Routing both need Cloudflare to run the DNS. The domain
+   itself can move to Cloudflare Registrar once the 60 days after
+   registration have passed, if renewing there is cheaper.
 2. **Deploy.** Either by hand -
 
    ```bash
@@ -79,10 +82,13 @@ so that is about 100,000 page loads a day, not 5,000.
    npx wrangler deploy               # builds first, then publishes dist/ as the Worker `saekhi`
    ```
 
-   \- or, better, in the dashboard: *Workers & Pages*, the Worker `saekhi`,
-   *Settings, Build*, connect this repository with **root directory
-   `website`**, so every push to the main branch deploys and every other
-   branch gets a preview address.
+   \- or, better, in the dashboard: *Workers & Pages*, *Create*, import this
+   repository, name the Worker **`saekhi`** (the `name` in `wrangler.jsonc`)
+   and set the **root directory to `website`**. Leave the build command
+   empty: the deploy command, `npx wrangler deploy`, builds first. The
+   chosen branch deploys on every push; other branches can get preview
+   addresses. Until the website reaches `master`, that branch is the one it
+   lives on.
 3. **Domains.** On the Worker, *Settings, Domains & Routes*, add three custom
    domains: `saekhi.com`, `www.saekhi.com` (which `worker.js` moves to
    `saekhi.com`) and `investors.saekhi.com`.
