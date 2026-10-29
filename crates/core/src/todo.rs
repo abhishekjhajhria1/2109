@@ -578,6 +578,7 @@ mod tests {
             concept: None,
             source: None,
             done: false,
+            done_at: None,
             made: Timestamp::from_millis(made),
         }
     }

@@ -1,6 +1,7 @@
 package com.constellation.constellation
 
 import android.app.StatusBarManager
+import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -8,6 +9,7 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -16,6 +18,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /**
  * The edge of the perception boundary (ADR-0027).
@@ -32,7 +35,7 @@ import org.json.JSONObject
  *    action rule 4 in `AGENTS.md` requires — nothing is read from the screen,
  *    nothing runs in the background, and no permission is held. The system
  *    asked, and the person chose us. Since ADR-0083 this is the **only** way a
- *    screenshot arrives, and [publishKeep] puts *Keep in Nogging* in the share
+ *    screenshot arrives, and [publishKeep] puts *Keep in Saekhi* in the share
  *    sheet's first row, the way a messaging app puts a chat there.
  * 2. **Recognise text on the device.** ML Kit's Latin recogniser is bundled
  *    with the app and runs offline, so a screenshot never leaves the phone to
@@ -47,6 +50,16 @@ class MainActivity : FlutterActivity() {
     companion object {
         /** Anything unique; the framework only compares it back to us. */
         private const val SLEEP_PERMISSION = 4803
+
+        /** The backup picker's answer (Settings > Your data > Restore a backup). */
+        private const val CHOOSE_BACKUP = 4811
+        private const val PICK_PHOTOS = 4812
+        private const val LINK_FOLDER = 4813
+        private const val PICK_PDF = 4814
+        private const val SCAN_PAGES = 4815
+
+        /** The steps permission's answer (ADR-0141). */
+        private const val STEPS_PERMISSION = 4812
 
         /**
          * The four ways something outside the app can ask it to capture
@@ -66,6 +79,20 @@ class MainActivity : FlutterActivity() {
         const val MAP = "com.constellation.constellation.MAP"
 
         /**
+         * The screen, kept from the tile (ADR-0112): [KeepingScreen] opens the
+         * app on the frame [ScreenKeeper] wrote, at [KEPT_PATH], and it then
+         * takes the path a shared screenshot takes (ADR-0083).
+         */
+        const val KEEP_SCREEN = "com.constellation.constellation.KEEP_SCREEN"
+        const val KEPT_PATH = "path"
+
+        /**
+         * A long press read the screen (ADR-0114): the lines are waiting in
+         * [Assist.take], in memory, never in the intent.
+         */
+        const val ASSIST_SCREEN = "com.constellation.constellation.ASSIST_SCREEN"
+
+        /**
          * The one share target (ADR-0083), and the category that joins the
          * dynamic shortcut to the `<share-target>` in `res/xml/shortcuts.xml`.
          * The two strings must match character for character, or the system
@@ -73,6 +100,13 @@ class MainActivity : FlutterActivity() {
          */
         const val KEEP_SHORTCUT = "keep"
         const val KEEP_CATEGORY = "com.constellation.constellation.category.KEEP"
+
+        /**
+         * The most images one share brings (ADR-0142). Each is reviewed on its
+         * own, so a share of forty would be forty sheets; the rest are said
+         * to be left out, never dropped silently.
+         */
+        const val MOST_SHARED = 10
 
         /**
          * The wire word for an intent: a party code opened from its link
@@ -125,8 +159,32 @@ class MainActivity : FlutterActivity() {
      */
     private val sleepContract = sleepPermissionContract()
 
-    /** The image the app was opened with, if it was opened by a share. */
-    private var shared: Uri? = null
+    /** The answer owed to Dart for a backup the reader is choosing, if any. */
+    private var restoring: MethodChannel.Result? = null
+
+    /** The answer owed to Dart for photos the reader is choosing (ADR-0126). */
+    private var picking: MethodChannel.Result? = null
+
+    /** The answer owed to Dart for a folder the reader is linking (ADR-0126). */
+    private var linking: MethodChannel.Result? = null
+
+    /** The answer owed to Dart for a PDF the reader is choosing (ADR-0127). */
+    private var choosingPdf: MethodChannel.Result? = null
+
+    /** The answer owed to Dart for a scan the reader is making (ADR-0126). */
+    private var scanning: MethodChannel.Result? = null
+
+    /** A PDF the app was opened with, if a share opened it (ADR-0127). */
+    private var sharedPdf: Uri? = null
+
+    /**
+     * The images the app was opened with, if a share opened it: one, or up
+     * to [MOST_SHARED] of a share of many (ADR-0142).
+     */
+    private var shared: Images? = null
+
+    /** The screen's lines, if a long press opened the app (ADR-0114). */
+    private var scanned: String? = null
 
     /**
      * The words or link the app was opened with (ADR-0102), with the subject
@@ -142,14 +200,39 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        shared = imageFrom(intent)
+        shared = imagesFrom(intent)
+        sharedPdf = pdfFrom(intent)
+        scanned = scanFrom(intent)
         sharedText = textFrom(intent)
         opened = openingOf(intent)
+        nudgeOpened(intent)
         publishKeep()
     }
 
     /**
-     * Puts *Keep in Nogging* in the share sheet's first row (ADR-0083).
+     * Keeps that the app was opened from one of Ward's nudges (ADR-0138), so
+     * the core can count it. An evening one also asks Dart to open the
+     * look-back, and the week's the week: what each notification promised.
+     */
+    private fun nudgeOpened(intent: Intent?) {
+        val kind = intent?.getStringExtra(Nudges.OPENED_KIND) ?: return
+        val at = intent.getLongExtra(Nudges.OPENED_AT, 0L)
+        Nudges.opened(this, kind, at)
+        intent.removeExtra(Nudges.OPENED_KIND)
+        // The week's opens the week (ADR-0131).
+        val opening = when (kind) {
+            "evening" -> "look_back"
+            "week" -> "week"
+            else -> null
+        }
+        if (opening != null) {
+            opened = opening
+            openings?.invokeMethod("opened", opening)
+        }
+    }
+
+    /**
+     * Puts *Keep in Saekhi* in the share sheet's first row (ADR-0083).
      *
      * **One target, not one per path.** A capture is not filed by path — the
      * core matches it against every concept — so a target named after a path
@@ -189,6 +272,7 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        nudgeOpened(intent)
 
         // An opening carries no payload — only an intention — so it is reported
         // and not held. The app is already on screen; there is nothing to wait
@@ -203,29 +287,98 @@ class MainActivity : FlutterActivity() {
             channel?.invokeMethod("sharedText", text)
             return
         }
-        val uri = imageFrom(intent) ?: return
-        shared = uri
-        channel?.invokeMethod("shared", uri.toString())
+        scanFrom(intent)?.let { lines ->
+            scanned = lines
+            channel?.invokeMethod("sharedScan", lines)
+            return
+        }
+        pdfFrom(intent)?.let { pdf ->
+            sharedPdf = pdf
+            channel?.invokeMethod("sharedPdf", pdf.toString())
+            return
+        }
+        val images = imagesFrom(intent) ?: return
+        shared = images
+        channel?.invokeMethod("shared", images.wire())
+    }
+
+    /** A PDF shared from another app (ADR-0127). Opened only when reviewed. */
+    private fun pdfFrom(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_SEND || intent.type != "application/pdf") return null
+        reportKeep(intent)
+        @Suppress("DEPRECATION")
+        return intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+    }
+
+    /** Images from one share, and how many past [MOST_SHARED] were left out. */
+    private class Images(val uris: List<Uri>, val left: Int) {
+        fun wire(): Map<String, Any> =
+            mapOf("uris" to uris.map(Uri::toString), "left" to left)
     }
 
     /**
+     * One image, or the first [MOST_SHARED] of a share of many (ADR-0142).
+     * Nothing is opened here: each is read only when its own review shows.
+     */
+    private fun imagesFrom(intent: Intent?): Images? {
+        if (intent?.action == Intent.ACTION_SEND_MULTIPLE) {
+            if (intent.type?.startsWith("image/") != true) return null
+            @Suppress("DEPRECATION")
+            val all = intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+                ?.filterNotNull()
+                .orEmpty()
+            if (all.isEmpty()) return null
+            reportKeep(intent)
+            return Images(all.take(MOST_SHARED), (all.size - MOST_SHARED).coerceAtLeast(0))
+        }
+        return imageFrom(intent)?.let { Images(listOf(it), 0) }
+    }
+
+    /**
+     * Tells the system a share came in, which is what ranks *Keep in Saekhi*
+     * in the share sheet's first row (Direct Share). Through the target says
+     * so; any other share pushes the shortcut again, which also counts.
+     */
+    private fun reportKeep(intent: Intent) {
+        try {
+            if (intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) == KEEP_SHORTCUT) {
+                getSystemService(ShortcutManager::class.java)?.reportShortcutUsed(KEEP_SHORTCUT)
+            } else {
+                publishKeep()
+            }
+        } catch (_: Throwable) {
+            // Ranking is a courtesy; the share itself is what matters.
+        }
+    }
+
+    /**
+     * The screen a long press read (ADR-0114), as the lines OCR would have
+     * produced. Taken from the session in this process, never from the
+     * intent: another app sending this action gets nothing read.
+     */
+    private fun scanFrom(intent: Intent?): String? =
+        if (intent?.action == ASSIST_SCREEN) Assist.take() else null
+
+    /**
      * A link or words shared from another app (ADR-0102). The share is the
-     * explicit action: the reader chose Nogging in the system's sheet. What the
+     * explicit action: the reader chose Saekhi in the system's sheet. What the
      * text *is* - a link, a video, a note - is the core's call, not this one.
      */
     private fun textFrom(intent: Intent?): Map<String, String>? {
+        // The selection menu (ADR-0121): the selected words, into the same
+        // review as a share. Nothing is set as a result, so the app the
+        // reader was in keeps its text exactly as it was.
+        if (intent?.action == Intent.ACTION_PROCESS_TEXT) {
+            val selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+            if (selected.isNullOrBlank()) return null
+            return mapOf("text" to selected, "subject" to "")
+        }
         if (intent == null || intent.action != Intent.ACTION_SEND) return null
         if (intent.type?.startsWith("text/") != true) return null
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         if (text.isNullOrBlank()) return null
         val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: ""
-        if (intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) == KEEP_SHORTCUT) {
-            try {
-                getSystemService(ShortcutManager::class.java)?.reportShortcutUsed(KEEP_SHORTCUT)
-            } catch (_: Throwable) {
-                // Ranking is a courtesy.
-            }
-        }
+        reportKeep(intent)
         return mapOf("text" to text, "subject" to subject)
     }
 
@@ -246,16 +399,20 @@ class MainActivity : FlutterActivity() {
      * cannot add a tile by itself, which is exactly right for something that
      * would otherwise be an app putting a button on somebody's phone.
      */
-    private fun offerTile(result: MethodChannel.Result) {
+    private fun offerTile(result: MethodChannel.Result, which: String?) {
         val bar = getSystemService(StatusBarManager::class.java)
         if (bar == null) {
             result.success(false)
             return
         }
+        // Two tiles (ADR-0076, ADR-0112): *Capture* opens the app, *Keep the
+        // screen* keeps what is behind it. Offered one at a time, each by the
+        // platform's own dialog.
+        val keep = which == "keep"
         bar.requestAddTileService(
-            ComponentName(this, Capturing::class.java),
-            getString(R.string.tile_capture),
-            Icon.createWithResource(this, R.drawable.ic_listening),
+            ComponentName(this, if (keep) Keeping::class.java else Capturing::class.java),
+            getString(if (keep) R.string.tile_keep else R.string.tile_capture),
+            Icon.createWithResource(this, if (keep) R.drawable.ic_keep else R.drawable.ic_listening),
             { it.run() },
             { answer ->
                 // **Back on the platform thread.** A `MethodChannel.Result`
@@ -271,19 +428,47 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    private fun imageFrom(intent: Intent?): Uri? {
-        if (intent == null) return null
-        if (intent.action != Intent.ACTION_SEND) return null
-        if (intent.type?.startsWith("image/") != true) return null
-        // A share that came through *Keep in Nogging* says so, and telling the
-        // system is what moves the target up the first row for next time.
-        if (intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) == KEEP_SHORTCUT) {
+    /** Whether the reader made Saekhi the phone's assistant. */
+    private fun assistantHeld(): Boolean = try {
+        val roles = getSystemService(RoleManager::class.java)
+        roles != null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
+            roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+    } catch (_: Throwable) {
+        false
+    }
+
+    /**
+     * Android's *Digital assistant app* setting. The assistant role cannot be
+     * asked for in a dialog the way a tile can, so this opens the page where
+     * the reader chooses it, and the app asks [assistantHeld] when it comes
+     * back to the front.
+     */
+    private fun chooseAssistant(): Boolean {
+        for (action in listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) {
             try {
-                getSystemService(ShortcutManager::class.java)?.reportShortcutUsed(KEEP_SHORTCUT)
-            } catch (_: Throwable) {
-                // Ranking is a courtesy; the share itself is what matters.
+                startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: Exception) {
+                // The next door.
             }
         }
+        return false
+    }
+
+    private fun imageFrom(intent: Intent?): Uri? {
+        if (intent == null) return null
+        // A frame from the tile. **Only one this app wrote**: the activity is
+        // exported, so any app can send this action, and a path it named
+        // could otherwise be any file this app can see - its own log included.
+        if (intent.action == KEEP_SCREEN) {
+            val path = intent.getStringExtra(KEPT_PATH) ?: return null
+            val file = File(path)
+            return if (ScreenKeeper.holds(this, file) && file.isFile) Uri.fromFile(file) else null
+        }
+        if (intent.action != Intent.ACTION_SEND) return null
+        if (intent.type?.startsWith("image/") != true) return null
+        // Telling the system is what moves the target up the first row.
+        reportKeep(intent)
         @Suppress("DEPRECATION")
         return intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
     }
@@ -301,7 +486,7 @@ class MainActivity : FlutterActivity() {
                 // What the app was opened with. Null is the ordinary case — the
                 // app was launched from its icon.
                 "pending" -> {
-                    result.success(shared?.toString())
+                    result.success(shared?.wire())
                     shared = null
                 }
 
@@ -310,6 +495,91 @@ class MainActivity : FlutterActivity() {
                 "pendingText" -> {
                     result.success(sharedText)
                     sharedText = null
+                }
+
+                // The screen a long press read (ADR-0114), already lines.
+                // A PDF the app was opened with (ADR-0127). Asking clears it.
+                "pendingPdf" -> {
+                    result.success(sharedPdf?.toString())
+                    sharedPdf = null
+                }
+
+                "readPdf" -> {
+                    val uri = call.arguments as? String
+                    if (uri == null) {
+                        result.error("no-uri", "readPdf needs a uri", null)
+                    } else {
+                        Files(this).read(Uri.parse(uri), result)
+                    }
+                }
+
+                // **Scan a page** (ADR-0126 §7): Google's scanner, its own
+                // screen and its own camera; one PDF comes back, for the PDF
+                // review. Null when the reader backed out or there is no
+                // scanner on this phone.
+                "scan" -> {
+                    scanning?.success(null)
+                    scanning = result
+                    val options = com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.Builder()
+                        .setGalleryImportAllowed(false)
+                        .setPageLimit(Files.OCR_PAGES)
+                        .setResultFormats(
+                            com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.RESULT_FORMAT_PDF,
+                        )
+                        .setScannerMode(
+                            com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.SCANNER_MODE_FULL,
+                        )
+                        .build()
+                    com.google.mlkit.vision.documentscanner.GmsDocumentScanning.getClient(options)
+                        .getStartScanIntent(this)
+                        .addOnSuccessListener { sender ->
+                            try {
+                                startIntentSenderForResult(sender, SCAN_PAGES, null, 0, 0, 0)
+                            } catch (_: Exception) {
+                                scanning?.success(null)
+                                scanning = null
+                            }
+                        }
+                        .addOnFailureListener {
+                            scanning?.error("no-scanner", "this phone has no document scanner", null)
+                            scanning = null
+                        }
+                }
+
+                // A PDF the reader chooses in Android's own file picker.
+                "pickPdf" -> {
+                    choosingPdf?.success(null)
+                    choosingPdf = result
+                    val pick = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/pdf")
+                    try {
+                        startActivityForResult(pick, PICK_PDF)
+                    } catch (_: Exception) {
+                        choosingPdf = null
+                        result.success(null)
+                    }
+                }
+
+                "pendingScan" -> {
+                    result.success(scanned)
+                    scanned = null
+                }
+
+                // The system photo picker (ADR-0126): no permission, the
+                // reader chooses, and only what they chose is handed over -
+                // the same shape as a share of many.
+                "pick" -> {
+                    picking?.success(null)
+                    picking = result
+                    val pick = Intent(android.provider.MediaStore.ACTION_PICK_IMAGES)
+                        .putExtra(android.provider.MediaStore.EXTRA_PICK_IMAGES_MAX, MOST_SHARED)
+                    try {
+                        startActivityForResult(pick, PICK_PHOTOS)
+                    } catch (_: Exception) {
+                        picking = null
+                        result.success(null)
+                    }
                 }
 
                 "read" -> {
@@ -352,6 +622,12 @@ class MainActivity : FlutterActivity() {
                 SLEEP_PERMISSION,
             )
         }
+        sleep.askSteps = {
+            startActivityForResult(
+                sleepContract.createIntent(this, setOf(Rest.READ_STEPS)),
+                STEPS_PERMISSION,
+            )
+        }
         this.rest = sleep
         nights.setMethodCallHandler(guarded("rest") { call, result -> sleep.handle(call, result) })
 
@@ -376,7 +652,14 @@ class MainActivity : FlutterActivity() {
 
                 "tileOfferable" -> result.success(tileOfferable())
 
-                "offerTile" -> offerTile(result)
+                // ADR-0114: whether Saekhi is the phone's assistant, and
+                // Android's own setting for choosing one. The role is the
+                // reader's to give; the app can only open the door.
+                "assistantHeld" -> result.success(assistantHeld())
+
+                "chooseAssistant" -> result.success(chooseAssistant())
+
+                "offerTile" -> offerTile(result, call.arguments as? String)
 
                 else -> result.notImplemented()
             }
@@ -436,6 +719,100 @@ class MainActivity : FlutterActivity() {
         val screenTime = ScreenTime(this)
         screen.setMethodCallHandler(guarded("screen") { call, result -> screenTime.handle(call, result) })
 
+        // Taps made outside the app (ADR-0123): Done and Later on a
+        // reminder, a tick on the widget. Read, recorded, then cleared.
+        val inbox = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/inbox",
+        )
+        inbox.setMethodCallHandler(guarded("inbox") { call, result -> Inbox.handle(this, call, result) })
+
+        // A backup chosen with the system's own file picker. The file is
+        // read once and handed to Dart, which merges it into the log; nothing
+        // else on the phone is read, and no storage permission is needed.
+        val backups = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/backup",
+        )
+        backups.setMethodCallHandler(guarded("backup") { call, result ->
+            when (call.method) {
+                "choose" -> {
+                    restoring?.success(null)
+                    restoring = result
+                    val pick = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        .setType("*/*")
+                    try {
+                        startActivityForResult(pick, CHOOSE_BACKUP)
+                    } catch (_: Exception) {
+                        restoring = null
+                        result.success(null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        })
+
+        // Study mode (ADR-0128): started only by the reader's tap, which is
+        // the only thing that calls `start`.
+        MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/focus")
+            .setMethodCallHandler(guarded("focus") { call, result ->
+                when (call.method) {
+                    "state" -> result.success(Focus.state(this))
+                    "access" -> {
+                        try {
+                            startActivity(Focus.accessScreen())
+                        } catch (_: Exception) {
+                            // No such screen on this build; the row says why.
+                        }
+                        result.success(null)
+                    }
+                    "start" -> {
+                        val until = (call.arguments as? Number)?.toLong() ?: 0L
+                        result.success(Focus.start(this, until))
+                    }
+                    "end" -> {
+                        Focus.end(this)
+                        result.success(null)
+                    }
+                    "remove" -> {
+                        Focus.remove(this)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            })
+
+        // The one folder the reader linked (ADR-0126). Asked only by Dart, so
+        // only while the app is open; whether to list at all is the core's.
+        val folder = Folder(this)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/folder")
+            .setMethodCallHandler(guarded("folder") { call, result ->
+                when (call.method) {
+                    "state" -> result.success(folder.state())
+                    "link" -> {
+                        linking?.success(null)
+                        linking = result
+                        try {
+                            startActivityForResult(Folder.linking(), LINK_FOLDER)
+                        } catch (_: Exception) {
+                            linking = null
+                            result.success(null)
+                        }
+                    }
+                    "fresh" -> result.success(folder.fresh(System.currentTimeMillis()))
+                    "seen" -> {
+                        folder.seen(System.currentTimeMillis())
+                        result.success(null)
+                    }
+                    "stop" -> {
+                        folder.stop()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            })
+
         // The day's nudges, as alarms (ADR-0103). The core chose when; this
         // only sets them.
         val nudging = MethodChannel(
@@ -445,6 +822,16 @@ class MainActivity : FlutterActivity() {
         val nudges = Nudges(this)
         nudges.ask = { askToNotify(this) }
         nudging.setMethodCallHandler(guarded("nudges") { call, result -> nudges.handle(call, result) })
+
+        // A date found in a note, handed to the reader's calendar, and its
+        // place to their map (ADR-0111). No permission: the calendar app
+        // writes the event, at the reader's tap, and nothing is read.
+        val dates = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/calendar",
+        )
+        val appointments = Appointments(this)
+        dates.setMethodCallHandler(guarded("calendar") { call, result -> appointments.handle(call, result) })
     }
 
     /** The reply to the microphone dialog, which only [Speech] asks for. */
@@ -465,6 +852,65 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == SLEEP_PERMISSION) {
             rest?.onAnswer(sleepContract.parseResult(resultCode, data))
+        }
+        if (requestCode == STEPS_PERMISSION) {
+            rest?.onStepsAnswer(sleepContract.parseResult(resultCode, data))
+        }
+        if (requestCode == SCAN_PAGES) {
+            val answer = scanning ?: return
+            scanning = null
+            val pdf = if (resultCode == RESULT_OK) {
+                com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+                    .fromActivityResultIntent(data)?.pdf?.uri
+            } else {
+                null
+            }
+            answer.success(pdf?.toString())
+        }
+        if (requestCode == PICK_PDF) {
+            val answer = choosingPdf ?: return
+            choosingPdf = null
+            answer.success(if (resultCode == RESULT_OK) data?.data?.toString() else null)
+        }
+        if (requestCode == LINK_FOLDER) {
+            val answer = linking ?: return
+            linking = null
+            val tree = data?.data
+            if (resultCode != RESULT_OK || tree == null || !Folder(this).linked(tree)) {
+                answer.success(null)
+                return
+            }
+            answer.success(Folder(this).state())
+        }
+        if (requestCode == PICK_PHOTOS) {
+            val answer = picking ?: return
+            picking = null
+            if (resultCode != RESULT_OK || data == null) {
+                answer.success(null)
+                return
+            }
+            val clip = data.clipData
+            val uris = if (clip != null) {
+                (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+            } else {
+                listOfNotNull(data.data)
+            }
+            answer.success(if (uris.isEmpty()) null else Images(uris, 0).wire())
+        }
+        if (requestCode == CHOOSE_BACKUP) {
+            val answer = restoring ?: return
+            restoring = null
+            val uri = data?.data
+            if (resultCode != RESULT_OK || uri == null) {
+                answer.success(null)
+                return
+            }
+            val text = try {
+                contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            } catch (_: Exception) {
+                null
+            }
+            answer.success(text)
         }
     }
 
@@ -499,9 +945,13 @@ class MainActivity : FlutterActivity() {
         val image = try {
             InputImage.fromFilePath(this, uri)
         } catch (e: Exception) {
+            forget(uri)
             result.error("unreadable", "that image could not be opened", e.message)
             return
         }
+        // A frame from the tile is read once and not kept (ADR-0112): the
+        // pixels are in `image` now, and only the words the reader keeps last.
+        forget(uri)
 
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             .process(image)
@@ -525,5 +975,12 @@ class MainActivity : FlutterActivity() {
             .addOnFailureListener { e ->
                 result.error("ocr-failed", "text could not be read", e.message)
             }
+    }
+
+    /** Deletes a frame the tile took, once it has been read. Anything else is left. */
+    private fun forget(uri: Uri) {
+        if (uri.scheme != "file") return
+        val file = File(uri.path ?: return)
+        if (ScreenKeeper.holds(this, file)) file.delete()
     }
 }

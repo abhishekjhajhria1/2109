@@ -22,7 +22,7 @@
 //! percentage, or speak in quiet hours (ADR-0103 section 5).
 
 use crate::ids::{ConceptId, TaskId};
-use crate::op::Tone;
+use crate::op::{NudgeKind, Tone};
 use crate::projection::companion::{weekday_of, Routine};
 use crate::projection::tasks::Task;
 use crate::rest::{Night, SHORT_NIGHT};
@@ -58,6 +58,10 @@ pub const WORK_BEFORE_BREAK: u32 = 50;
 
 /// How long the break is.
 pub const BREAK_MINUTES: u32 = 10;
+
+/// After an evening the reader said felt low, the next day keeps this share
+/// of itself, in percent (ADR-0138).
+pub const AFTER_LOW_EVENING: u32 = 80;
 
 /// Screen time today past this puts a rest away from the screen first.
 pub const LONG_SCREEN_DAY: u32 = 4 * 60;
@@ -120,9 +124,25 @@ pub struct Block {
     pub chosen: bool,
 }
 
+impl Block {
+    /// Whether this is a block of study - a review or something to learn -
+    /// which is what Study mode is for (ADR-0128). Rest, tasks and breaks are
+    /// not.
+    pub fn studies(&self) -> bool {
+        matches!(self.kind, BlockKind::Review | BlockKind::Learn)
+    }
+
+    /// When it ends.
+    pub fn ends(&self) -> Timestamp {
+        Timestamp::from_millis(self.starts.as_millis() + i64::from(self.minutes) * MINUTE)
+    }
+}
+
 /// An instant the reader asked to hear from the app today.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Nudge {
+    /// What it is for, which is what the learning limit counts (ADR-0138).
+    pub kind: NudgeKind,
     /// When.
     pub at: Timestamp,
     /// The notification's first line.
@@ -131,6 +151,34 @@ pub struct Nudge {
     pub said: String,
     /// The task, when it is about one.
     pub task: Option<TaskId>,
+    /// Whether it should ring at exactly [`Nudge::at`] (ADR-0122): only a time
+    /// the reader gave a task. Everything the app chose may arrive within its
+    /// window.
+    pub exact: bool,
+    /// When *Later* on the notification moves it to (ADR-0124), for a task
+    /// nudge; `None` for every other kind, which carries no actions.
+    pub later: Option<Timestamp>,
+}
+
+/// How far *Later* moves a reminder, in minutes (ADR-0124).
+pub const LATER_MINUTES: i64 = 60;
+
+/// When *Later* moves a reminder that rang at `at`: an hour on, or - when
+/// that would be in quiet hours - an hour after they end the next morning.
+pub fn later_than(at: Timestamp, utc_offset_minutes: i16) -> Timestamp {
+    let offset = i64::from(utc_offset_minutes) * MINUTE;
+    let then = at.as_millis() + LATER_MINUTES * MINUTE;
+    let day = (at.as_millis() + offset).div_euclid(DAY_MS);
+    let midnight = day * DAY_MS - offset;
+    let quiet = midnight + QUIET_FROM * MINUTE;
+    let wakes = midnight + QUIET_UNTIL * MINUTE;
+    if then < wakes {
+        return Timestamp::from_millis(wakes + LATER_MINUTES * MINUTE);
+    }
+    if then >= quiet {
+        return Timestamp::from_millis(wakes + DAY_MS + LATER_MINUTES * MINUTE);
+    }
+    Timestamp::from_millis(then)
 }
 
 /// The day, planned.
@@ -146,6 +194,9 @@ pub struct Plan {
     pub minutes: u32,
     /// Whether it is quiet hours now, and nothing more is planned tonight.
     pub quiet: bool,
+    /// Whether the reader allowed Study mode (ADR-0128), so a study block may
+    /// offer it. Set by `Session` from the log; the plan itself never starts it.
+    pub focus: bool,
 }
 
 /// Everything the plan is built from that the log knows.
@@ -168,17 +219,43 @@ pub struct Known<'a> {
     pub days_to_exam: Option<i64>,
     /// How the reader asked to be spoken to.
     pub tone: Tone,
+    /// Whether the reader said yesterday evening felt low (ADR-0138).
+    pub low_evening: bool,
 }
 
 /// What the phone knows that the log never holds (ADR-0073).
-#[derive(Clone, Copy, Default, Debug)]
+#[derive(Clone, Default, Debug)]
 pub struct Signals {
     /// How long the reader slept last night, in minutes, when known.
     pub slept: Option<u32>,
     /// Their screen time so far today, in minutes, when they allowed it to be
     /// read.
     pub screen: Option<u32>,
+    /// Which apps it went to, the top few, when they allowed that too
+    /// (ADR-0141).
+    pub apps: Vec<AppUse>,
+    /// Their steps so far today, when they allowed them to be read.
+    pub steps: Option<u32>,
 }
+
+/// One app's share of today's screen time (ADR-0141). Read, never kept.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct AppUse {
+    /// What the phone calls it: `Instagram`.
+    pub name: String,
+    /// Minutes in it today.
+    pub minutes: u32,
+}
+
+/// Before this local minute, steps say nothing: most of a day's walking has
+/// not happened yet (ADR-0141).
+pub const STEPS_BY: i64 = 15 * 60;
+
+/// Fewer steps than this by [`STEPS_BY`] opens the day with a walk.
+pub const STEPS_LOW: u32 = 2_000;
+
+/// An app that took this share of the screen, or more, is named, in percent.
+pub const APP_NAMED_SHARE: u32 = 33;
 
 /// Last night, from the nights the health store reported: **the longest sleep
 /// that ended today**, on the reader's clock, and not after `now`.
@@ -230,11 +307,29 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     if short {
         capacity = capacity * AFTER_SHORT_NIGHT / 100;
     }
+    // Not stacked on a short night: the lighter of the two reasons is enough,
+    // and a day cut twice is a day not worth planning.
+    let low = known.low_evening && !short;
+    if low {
+        capacity = capacity * AFTER_LOW_EVENING / 100;
+    }
     let exam_close = known.days_to_exam.filter(|days| (0..=EXAM_CLOSE_DAYS).contains(days));
     if exam_close.is_some() {
         capacity = capacity * EXAM_CLOSE / 100;
     }
     let long_screen = signals.screen.filter(|minutes| *minutes > LONG_SCREEN_DAY);
+    // The app that took a third of it or more, named in the rest's reason.
+    let top_app = long_screen.and_then(|screen| {
+        signals
+            .apps
+            .iter()
+            .max_by(|a, b| a.minutes.cmp(&b.minutes).then_with(|| b.name.cmp(&a.name)))
+            .filter(|app| app.minutes * 100 >= screen * APP_NAMED_SHARE)
+    });
+    // A walk, when the afternoon has come and the steps have not (ADR-0141).
+    let few_steps = signals.steps.filter(|steps| {
+        *steps < STEPS_LOW && (now_ms + offset).rem_euclid(DAY_MS) / MINUTE >= STEPS_BY
+    });
 
     let starts = mark(now_ms).max(wakes);
     let mut day = Day { blocks: Vec::new(), quiet_from, worked: 0, last_end: None };
@@ -325,8 +420,13 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         .filter(|at| *at > starts)
         .unwrap_or(starts);
 
-    // ---- a rest from the screen, before the first thing ----
-    if let Some(screen) = long_screen {
+    // ---- a rest from the screen, or a walk, before the first thing ----
+    let rest = match (long_screen, few_steps) {
+        (Some(screen), _) => Some(("Away from the screen", rest_why(screen, top_app, tone))),
+        (None, Some(steps)) => Some(("A walk", walk_why(steps, tone))),
+        (None, None) => None,
+    };
+    if let Some((title, why)) = rest {
         let first = if !owed.is_empty() {
             Some(starts)
         } else if studies {
@@ -345,8 +445,8 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                     kind: BlockKind::Rest,
                     starts: Timestamp::EPOCH,
                     minutes: REST_MINUTES,
-                    title: "Away from the screen".to_owned(),
-                    why: rest_why(screen, tone),
+                    title: title.to_owned(),
+                    why,
                     task: None,
                     concept: None,
                     chosen: false,
@@ -447,27 +547,34 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 && matches!(block.kind, BlockKind::Rest | BlockKind::Review | BlockKind::Learn)
         }) {
             nudges.push(Nudge {
+                kind: NudgeKind::Study,
                 at: first.starts,
                 title: first.title.clone(),
                 said: first.why.clone(),
                 task: None,
+                exact: false,
+                later: None,
             });
         }
     }
     for block in blocks.iter().filter(|block| block.chosen && block.starts.as_millis() > now_ms)
     {
         nudges.push(Nudge {
+            kind: NudgeKind::Task,
             at: block.starts,
             title: block.title.clone(),
             said: block.why.clone(),
             task: block.task.clone(),
+            // A time the reader gave is the one they meant (ADR-0122).
+            exact: block.task.is_some(),
+            later: block.task.as_ref().map(|_| later_than(block.starts, utc_offset_minutes)),
         });
     }
     nudges.sort_by_key(|nudge| nudge.at);
 
-    let said = day_said(&blocks, short, long_screen, exam_close, day_off, capacity, tone);
+    let said = day_said(&blocks, short, low, long_screen, exam_close, day_off, capacity, tone);
 
-    Plan { blocks, said, nudges, minutes: capacity, quiet: false }
+    Plan { blocks, said, nudges, minutes: capacity, quiet: false, focus: false }
 }
 
 /// The timeline as it is built.
@@ -594,14 +701,39 @@ fn review_why(known: &Known<'_>, minutes: u32, tone: Tone) -> String {
     }
 }
 
-fn rest_why(screen: u32, tone: Tone) -> String {
+fn rest_why(screen: u32, top: Option<&AppUse>, tone: Tone) -> String {
     let time = spoken(screen);
+    if let Some(app) = top {
+        let part = spoken(app.minutes).to_lowercase();
+        return match tone {
+            Tone::Plain => format!(
+                "{time} on screens today, {part} of it in {}. Ten minutes away from them first.",
+                app.name
+            ),
+            Tone::Warm => format!(
+                "{time} on screens already, {part} in {} - ten minutes away first.",
+                app.name
+            ),
+            Tone::Roast => {
+                format!("{time} of screen, {part} in {}. Go and look at something far away.", app.name)
+            }
+        };
+    }
     match tone {
         Tone::Plain => format!("{time} on screens today. Ten minutes away from them first."),
         Tone::Warm => {
             format!("{time} on screens already today - ten minutes away from them first.")
         }
         Tone::Roast => format!("{time} of screen today. Go and look at something far away."),
+    }
+}
+
+fn walk_why(steps: u32, tone: Tone) -> String {
+    let steps = if steps == 1 { "1 step".to_owned() } else { format!("{steps} steps") };
+    match tone {
+        Tone::Plain => format!("{steps} so far today. Ten minutes on your feet first."),
+        Tone::Warm => format!("{steps} so far today - a short walk first, then the rest."),
+        Tone::Roast => format!("{steps} today. Your chair has done more work than you."),
     }
 }
 
@@ -618,9 +750,11 @@ fn late(tone: Tone) -> String {
 /// One sentence for the day. **The reason the day changed leads**, when it
 /// changed: a reader handed a lighter plan should be told why, or they will
 /// think the app has lost track.
+#[allow(clippy::too_many_arguments)]
 fn day_said(
     blocks: &[Block],
     short: bool,
+    low: bool,
     long_screen: Option<u32>,
     exam_close: Option<i64>,
     day_off: bool,
@@ -654,6 +788,18 @@ fn day_said(
                 format!("You slept badly, so today is lighter - {capacity} minutes, and that is enough.")
             }
             Tone::Roast => format!("Short night. Lighter day: {capacity} minutes, no heroics."),
+        }
+    } else if low {
+        match tone {
+            Tone::Plain => {
+                format!("Yesterday felt low, so a lighter day: {capacity} minutes of study.")
+            }
+            Tone::Warm => {
+                format!(
+                    "Yesterday was hard, so today is lighter - {capacity} minutes is plenty."
+                )
+            }
+            Tone::Roast => format!("Rough yesterday. Lighter today: {capacity} minutes."),
         }
     } else if let Some(screen) = long_screen {
         let time = spoken(screen);
@@ -738,6 +884,7 @@ mod tests {
             concept: None,
             source: None,
             done: false,
+            done_at: None,
             made: Timestamp::from_millis(0),
         }
     }
@@ -752,6 +899,7 @@ mod tests {
             next: Some((ConceptId::new("gmat/ratio"), "Ratios".to_owned())),
             days_to_exam: None,
             tone: Tone::Plain,
+            low_evening: false,
         }
     }
 
@@ -820,7 +968,7 @@ mod tests {
             plan(&known(Some(&routine), &[]), Signals::default(), now(WEDNESDAY, 10, 0), IST);
         let tired = plan(
             &known(Some(&routine), &[]),
-            Signals { slept: Some(5 * 60), screen: None },
+            Signals { slept: Some(5 * 60), screen: None, ..Signals::default() },
             now(WEDNESDAY, 10, 0),
             IST,
         );
@@ -834,7 +982,7 @@ mod tests {
         // 22:40 is quiet after a short night and not after a full one.
         let late = plan(
             &known(None, &[]),
-            Signals { slept: Some(5 * 60), screen: None },
+            Signals { slept: Some(5 * 60), screen: None, ..Signals::default() },
             now(WEDNESDAY, 22, 40),
             IST,
         );
@@ -947,7 +1095,7 @@ mod tests {
         let routine = evenings();
         let plan = plan(
             &known(Some(&routine), &[]),
-            Signals { slept: None, screen: Some(4 * 60 + 20) },
+            Signals { slept: None, screen: Some(4 * 60 + 20), ..Signals::default() },
             now(WEDNESDAY, 10, 0),
             IST,
         );
@@ -974,7 +1122,7 @@ mod tests {
     fn plan_with_screen(screen: u32) -> Plan {
         plan(
             &known(None, &[]),
-            Signals { slept: None, screen: Some(screen) },
+            Signals { slept: None, screen: Some(screen), ..Signals::default() },
             now(WEDNESDAY, 10, 0),
             IST,
         )
@@ -1027,10 +1175,96 @@ mod tests {
         let open: Vec<&Task> = tasks.iter().collect();
         let routine = evenings();
         let k = known(Some(&routine), &open);
-        let signals = Signals { slept: Some(400), screen: Some(300) };
+        let signals = Signals { slept: Some(400), screen: Some(300), ..Signals::default() };
         assert_eq!(
-            plan(&k, signals, now(WEDNESDAY, 10, 0), IST),
+            plan(&k, signals.clone(), now(WEDNESDAY, 10, 0), IST),
             plan(&k, signals, now(WEDNESDAY, 10, 0), IST)
         );
+    }
+
+    #[test]
+    fn later_is_an_hour_on_and_never_in_quiet_hours() {
+        let at = |minute: i64| Timestamp::from_millis(WEDNESDAY * DAY_MS + minute * MINUTE);
+        assert_eq!(later_than(at(18 * 60), 0), at(19 * 60));
+        assert_eq!(
+            later_than(at(22 * 60 + 30), 0),
+            at(24 * 60 + 8 * 60),
+            "next morning at eight"
+        );
+        assert_eq!(later_than(at(5 * 60), 0), at(8 * 60), "after quiet hours end");
+    }
+
+    #[test]
+    fn only_a_time_the_reader_gave_rings_exactly() {
+        let routine = evenings();
+        let essay = Task {
+            planned: Some(Timestamp::from_millis(WEDNESDAY * DAY_MS + 21 * 60 * MINUTE)),
+            ..task("essay", None, None, Some(30))
+        };
+        let tasks = [&essay];
+        let plan = plan(
+            &known(Some(&routine), &tasks),
+            Signals::default(),
+            Now::at(Timestamp::from_millis(WEDNESDAY * DAY_MS + 9 * 60 * MINUTE)),
+            0,
+        );
+        let study = plan.nudges.iter().find(|n| n.kind == NudgeKind::Study).expect("study");
+        let chosen = plan.nudges.iter().find(|n| n.kind == NudgeKind::Task).expect("task");
+        assert!(!study.exact && study.later.is_none(), "the app's own time may drift");
+        assert!(chosen.exact && chosen.later.is_some());
+    }
+
+    #[test]
+    fn a_long_screen_day_names_the_app_that_took_a_third_of_it() {
+        let routine = evenings();
+        let k = known(Some(&routine), &[]);
+        let apps = |minutes: u32| {
+            vec![
+                AppUse { name: "Instagram".to_owned(), minutes },
+                AppUse { name: "Maps".to_owned(), minutes: 20 },
+            ]
+        };
+        let with = |minutes: u32| {
+            plan(
+                &k,
+                Signals { screen: Some(5 * 60), apps: apps(minutes), ..Signals::default() },
+                now(WEDNESDAY, 10, 0),
+                IST,
+            )
+        };
+        let rest = |plan: &Plan| {
+            plan.blocks.iter().find(|b| b.kind == BlockKind::Rest).map(|b| b.why.clone())
+        };
+        let named = rest(&with(2 * 60)).expect("a rest");
+        assert!(named.contains("2 hours of it in Instagram"), "{named}");
+        let unnamed = rest(&with(40)).expect("a rest");
+        assert!(!unnamed.contains("Instagram"), "a small share is not singled out: {unnamed}");
+    }
+
+    #[test]
+    fn few_steps_by_the_afternoon_open_the_day_with_a_walk_and_not_before() {
+        let routine = evenings();
+        let k = known(Some(&routine), &[]);
+        let at = |hour: i64| {
+            plan(
+                &k,
+                Signals { steps: Some(800), ..Signals::default() },
+                now(WEDNESDAY, hour, 0),
+                IST,
+            )
+        };
+        let walk = |plan: &Plan| plan.blocks.iter().any(|b| b.title == "A walk");
+        assert!(!walk(&at(10)), "the morning has not had its chance");
+        let afternoon = at(16);
+        assert!(walk(&afternoon));
+        let why = &afternoon.blocks.iter().find(|b| b.title == "A walk").expect("walk").why;
+        assert!(why.starts_with("800 steps"), "{why}");
+        let busy = plan(
+            &k,
+            Signals { steps: Some(9_000), ..Signals::default() },
+            now(WEDNESDAY, 16, 0),
+            IST,
+        );
+        assert!(!walk(&busy));
     }
 }

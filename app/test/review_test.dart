@@ -26,6 +26,8 @@ import 'package:constellation/core/answers.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/review.dart';
+import 'package:constellation/shell/navbar.dart';
+import 'package:constellation/shell/shell.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -249,6 +251,49 @@ void main() {
     expect(find.text('03/$total'), findsOneWidget);
   });
 
+  testWidgets('a card made from a note says so on its answer side, and opens it', (
+    WidgetTester tester,
+  ) async {
+    // ADR-0117 §6. Built from the literal shape `due_cards` sends.
+    final Map<String, dynamic> row = Map<String, dynamic>.of(
+      (weekIn['dueCards'] as List<dynamic>).first as Map<String, dynamic>,
+    )..['from_note'] = <String, dynamic>{'note': 'n-1', 'title': 'Ratios'};
+    final List<DueCard> mine = DueCard.parseAll(jsonEncode(<Object>[row]));
+    expect(mine.single.fromNote?.note, 'n-1');
+
+    final List<WidgetBuilder> pushed = <WidgetBuilder>[];
+    await _open(
+      tester,
+      scale: 1.0,
+      queue: mine,
+      titles: titles,
+      pushed: pushed,
+    );
+    // **Not before the reveal**: a note's title can be the answer.
+    expect(find.text('From your note Ratios'), findsNothing);
+
+    await tester.tap(find.text('Show answer'));
+    await tester.pumpAndSettle();
+    expect(find.text('From your note Ratios'), findsOneWidget);
+
+    await tester.tap(find.text('From your note Ratios'));
+    await tester.pump();
+    expect(pushed, hasLength(1), reason: 'the note, as a sheet over Review');
+    // Still the same card, still turned over.
+    expect(find.text('Show answer'), findsNothing);
+  });
+
+  testWidgets('a card nobody made from a note says nothing about notes', (
+    WidgetTester tester,
+  ) async {
+    expect(queue.first.fromNote, isNull);
+    await _open(tester, scale: 1.0, queue: queue, titles: titles);
+    await tester.tap(find.text('Show answer'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('note of yours'), findsNothing);
+    expect(find.textContaining('From your note'), findsNothing);
+  });
+
   testWidgets('a session with nothing due says so and unmounts clean', (
     WidgetTester tester,
   ) async {
@@ -275,6 +320,7 @@ Future<void> _open(
   required List<DueCard> queue,
   required Map<String, String> titles,
   int? run,
+  List<WidgetBuilder>? pushed,
 }) async {
   await tester.binding.setSurfaceSize(narrowest);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -291,13 +337,20 @@ Future<void> _open(
         textDirection: TextDirection.ltr,
         child: Chrome(
           palette: Palette.light,
-          child: KeyedSubtree(
-            key: UniqueKey(),
-            child: Review(
-              previewCards: queue,
-              previewTitles: titles,
-              previewNodes: const [],
-              run: run,
+          child: ShellScope(
+            go: (Dest _) {},
+            pushSheet: (WidgetBuilder b) => pushed?.add(b),
+            dismissTop: () => false,
+            claimBack: (bool Function() _) {},
+            releaseBack: (bool Function() _) {},
+            child: KeyedSubtree(
+              key: UniqueKey(),
+              child: Review(
+                previewCards: queue,
+                previewTitles: titles,
+                previewNodes: const [],
+                run: run,
+              ),
             ),
           ),
         ),

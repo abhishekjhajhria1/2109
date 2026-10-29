@@ -52,6 +52,9 @@ pub struct Item {
     /// One per item: setting it again moves it, and clearing puts it back to
     /// `None`. The log is ordered, so the last op wins with nothing to merge.
     pub remind_at: Option<Timestamp>,
+    /// Its readable words, when a device read the page (ADR-0115). `None` for
+    /// a page nobody read - a bookmark, a video, a page that would not load.
+    pub page: Option<String>,
 }
 
 impl Item {
@@ -71,7 +74,17 @@ impl Item {
         if let Some(seconds) = self.seconds {
             return Some(seconds.div_ceil(60).max(1));
         }
-        (self.words > 0).then(|| self.words.div_ceil(WORDS_PER_MINUTE).max(1))
+        // A link shared to the phone is saved with no length (ADR-0102), and
+        // gains one when its words are read (ADR-0115).
+        let words = if self.words > 0 { self.words } else { self.page_words() };
+        (words > 0).then(|| words.div_ceil(WORDS_PER_MINUTE).max(1))
+    }
+
+    /// How many words of the page were read and kept. Zero when none were.
+    pub fn page_words(&self) -> u32 {
+        self.page.as_deref().map_or(0, |page| {
+            u32::try_from(page.split_whitespace().count()).unwrap_or(u32::MAX)
+        })
     }
 
     /// How far this item has been worked, as a temperature.
@@ -170,8 +183,18 @@ impl Projection for Library {
                         seconds: *seconds,
                         highlights: BTreeSet::new(),
                         remind_at: None,
+                        page: None,
                     },
                 );
+            }
+
+            // The last reading of a page is what it says. A reading of a
+            // capture not yet here is dropped, as a triage of one is: the
+            // capture's own op always comes first on the device that read it.
+            OpKind::CaptureRead { capture, text } => {
+                if let Some(item) = self.items.get_mut(capture) {
+                    item.page = (!text.trim().is_empty()).then(|| text.clone());
+                }
             }
 
             OpKind::CaptureTriaged { capture, state } => {
@@ -296,7 +319,20 @@ impl Library {
         self.in_state(state).iter().filter_map(|item| item.minutes()).sum()
     }
 
-    /// One item.
+    /// What was saved in `[from, until)`, oldest first (ADR-0131).
+    pub fn saved_between(&self, from: Timestamp, until: Timestamp) -> Vec<&Item> {
+        let mut items: Vec<&Item> = self
+            .items
+            .values()
+            .filter(|item| item.saved_at >= from && item.saved_at < until)
+            .collect();
+        items.sort_by(|a, b| {
+            a.saved_at.cmp(&b.saved_at).then_with(|| a.capture.cmp(&b.capture))
+        });
+        items
+    }
+
+    /// One item, by id.
     pub fn item(&self, capture: &CaptureId) -> Option<&Item> {
         self.items.get(capture)
     }

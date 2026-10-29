@@ -12,7 +12,7 @@
 
   // Who is in whose party, and the sealed boxes. Cloudflare D1, free tier:
   // five million reads and a hundred thousand writes a day, which is a very
-  // large number of readers opening Nogging.
+  // large number of readers opening Saekhi.
   "d1_databases": [
     {
       "binding": "DB",

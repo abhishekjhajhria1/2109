@@ -16,7 +16,7 @@ use super::{at, encode, encode_op, id_of, nights_from};
 use brain_core::day::{BlockKind, Plan};
 use brain_core::ids::{ConceptId, NoteId, TaskId};
 use brain_core::keywords::{self, Hit, LONGEST_WORD, MOST_WORDS};
-use brain_core::op::{OpKind, TaskSource};
+use brain_core::op::{NudgeKind, OpKind, TaskSource};
 use brain_core::projection::tasks::LONGEST_TITLE;
 use brain_core::projection::Task;
 use brain_core::session::Session;
@@ -170,6 +170,11 @@ pub fn day(
     encode(&day_dto(&plan))
 }
 
+/// A planned day, encoded as [`day`] answers it.
+pub(crate) fn encode_day(plan: &Plan) -> Result<String, String> {
+    encode(&day_dto(plan))
+}
+
 /// The words to listen for, as the reader wrote them.
 pub fn keywords(session: &Session) -> Result<String, String> {
     encode(&session.shape().keywords())
@@ -239,6 +244,7 @@ fn task_dto(session: &Session, task: &Task) -> TaskDto {
 
 fn day_dto(plan: &Plan) -> DayDto {
     DayDto {
+        focus: plan.focus,
         said: plan.said.clone(),
         quiet: plan.quiet,
         minutes: plan.minutes,
@@ -260,16 +266,27 @@ fn day_dto(plan: &Plan) -> DayDto {
                 task: block.task.as_ref().map(|task| task.as_str().to_owned()),
                 concept: block.concept.as_ref().map(id_of),
                 chosen: block.chosen,
+                focus: plan.focus && block.studies(),
+                ends_ms: block.ends().as_millis(),
             })
             .collect(),
         nudges: plan
             .nudges
             .iter()
             .map(|nudge| NudgeDto {
+                kind: super::butler::kind_name(nudge.kind),
                 at_ms: nudge.at.as_millis(),
                 title: nudge.title.clone(),
                 said: nudge.said.clone(),
                 task: nudge.task.as_ref().map(|task| task.as_str().to_owned()),
+                exact: nudge.exact,
+                later_ms: nudge.later.map(|at| at.as_millis()),
+                // The study nudge offers Study mode until the end of the
+                // block it opens, when the reader allowed it (ADR-0128).
+                focus_until_ms: (plan.focus && nudge.kind == NudgeKind::Study)
+                    .then(|| plan.blocks.iter().find(|b| b.starts == nudge.at && b.studies()))
+                    .flatten()
+                    .map(|block| block.ends().as_millis()),
             })
             .collect(),
     }
@@ -312,6 +329,8 @@ struct TaskDto {
 /// The day.
 #[derive(Serialize)]
 struct DayDto {
+    /// Whether the reader allowed Study mode (ADR-0128).
+    focus: bool,
     /// One sentence for it, or null.
     said: Option<String>,
     /// Quiet hours now: nothing more tonight.
@@ -337,15 +356,29 @@ struct BlockDto {
     concept: Option<String>,
     /// The reader chose this time.
     chosen: bool,
+    /// Whether Study mode may be offered for it (ADR-0128): the reader
+    /// allowed it, and it is a block of study.
+    focus: bool,
+    ends_ms: i64,
 }
 
 /// One nudge.
 #[derive(Serialize)]
 struct NudgeDto {
+    /// `morning`, `evening`, `study`, `fading`, `task` (ADR-0138) or `week`
+    /// (ADR-0131): what the phone reports back once it has fired, for the
+    /// limit.
+    kind: &'static str,
     at_ms: i64,
     title: String,
     said: String,
     task: Option<String>,
+    /// Ring at exactly `at_ms` (ADR-0122): a time the reader gave a task.
+    exact: bool,
+    /// Where *Later* moves it (ADR-0124), or null when it has no actions.
+    later_ms: Option<i64>,
+    /// Until when *Start Study mode* on it would quiet the phone, or null.
+    focus_until_ms: Option<i64>,
 }
 
 /// One line holding the reader's words.

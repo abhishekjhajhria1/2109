@@ -34,7 +34,7 @@ import '../shell/shell.dart';
 import 'ask.dart';
 import 'card.dart';
 import 'note.dart';
-import 'remind.dart';
+import 'page.dart';
 
 /// Opens [conceptId] — in the trail it was tapped from, if there is one.
 ///
@@ -636,10 +636,14 @@ class _ConceptSheetState extends State<ConceptSheet> {
                   flat: true,
                   title: saved.name,
                   subtitle: _savedLine(saved),
-                  onTap: () => showRemind(
+                  // The page itself, as every other door to a kept page
+                  // opens it (ADR-0115) - not the reminder picker, which
+                  // was a dead end for somebody who wanted to read it.
+                  onTap: () => showKeptPage(
                     context,
                     capture: saved.capture,
-                    title: saved.name,
+                    title: saved.title,
+                    url: saved.url.isEmpty ? null : saved.url,
                   ),
                 ),
               for (final WrittenSource note in _sources.notes)
@@ -875,8 +879,8 @@ class _TryItState extends State<_TryIt> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  'YOURS',
-                  style: Typo.section.copyWith(color: p.inkFaint),
+                  'Yours',
+                  style: Typo.section.copyWith(color: p.inkSoft),
                   semanticsLabel: 'Your own question',
                 ),
               ),

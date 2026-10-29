@@ -28,6 +28,7 @@ import 'glance.dart';
 import 'launches.dart';
 import 'lending.dart';
 import 'link.dart';
+import 'inbox.dart';
 import 'nudges.dart';
 import 'party.dart';
 import 'rest.dart';
@@ -227,6 +228,7 @@ class CoreView {
     this.territory = Territory.empty,
     this.diagnoses = const <Diagnosis>[],
     this.notes = const <NoteRow>[],
+    this.noteShelf = NoteShelf.none,
     this.wanted = const <String>[],
     this.usage = UsageView.none,
     this.catching = CatchingView.none,
@@ -242,6 +244,11 @@ class CoreView {
     this.scene = SceneView.empty,
     this.party = PartyView.none,
     this.day = DayView.none,
+    this.ward = WardView.none,
+    this.signals = const <String, bool>{},
+    this.resurfaced,
+    this.week = WeekView.none,
+    this.lendToAsk = false,
     this.tasks = TasksView.none,
     this.keywords = const <String>[],
     this.watching = false,
@@ -250,6 +257,22 @@ class CoreView {
   /// The rest of today, planned by the core (ADR-0103). Defaulted to nothing
   /// planned, so a screen can be tested or photographed without a core.
   final DayView day;
+
+  /// Ward, the butler (ADR-0138).
+  final WardView ward;
+
+  /// Which signals the reader allowed, by name (`apps`, `steps`; ADR-0141).
+  final Map<String, bool> signals;
+
+  /// One of the reader's own things, back when it matters (ADR-0130).
+  final Resurfaced? resurfaced;
+
+  /// The week, looked back on (ADR-0131).
+  final WeekView week;
+
+  /// Whether the reader's own AI may word answers from cited passages
+  /// (ADR-0143).
+  final bool lendToAsk;
 
   /// What the reader means to do (ADR-0103).
   final TasksView tasks;
@@ -382,6 +405,11 @@ class CoreView {
   /// log behind it. Empty is the honest day-one answer.
   final List<NoteRow> notes;
 
+  /// Today's notes, as the core chose them: pinned first, then the newest,
+  /// four of them, three lines each (ADR-0110). `total` says how many the grid
+  /// holds. Empty is a reader who has written nothing, and the band is absent.
+  final NoteShelf noteShelf;
+
   /// Titles that are linked to and have not been written.
   ///
   /// Obsidian's unresolved links, and here also a writing prompt: a name
@@ -462,14 +490,6 @@ class CoreView {
   /// Falls back to the id rather than to a name assembled from it: an id on
   /// screen is obviously a missing title, and "Factors multiples" is not.
   String nameOf(String conceptId) => titles[conceptId] ?? conceptId;
-
-  /// Which peers belong in the navbar right now.
-  ///
-  /// **Map is not in the list until it arrives** (rung 4, ten concepts lit). A
-  /// feature nobody has reached yet is still on screen — there is no
-  /// greyed tab, because a greyed tab is a list of what you cannot have, which
-  /// is a paywall with no price.
-  bool get mapArrived => hasArrived(ladder, 'map');
 }
 
 /// Opens the core, holds it, and hands its answers down the tree.
@@ -591,11 +611,27 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   String _nights = '[]';
   int? _screenMinutes;
 
+  /// Which apps today went to, and today's steps - read only with their
+  /// grants in the log (ADR-0141), handed to the core, never kept.
+  List<Map<String, Object?>> _apps = const <Map<String, Object?>>[];
+  int? _steps;
+
+  /// Everything the phone read today, as the core takes it.
+  String get _phone => jsonEncode(<String, Object?>{
+    'nights': jsonDecode(_nights),
+    'screen': _screenMinutes,
+    'apps': _apps,
+    'steps': _steps,
+  });
+
   /// Today's screen time, asked only with both consents (ADR-0103 §4).
   final ScreenTime screen = ScreenTime();
 
   /// The day's nudges, handed to the phone to set.
   final Nudges nudges = Nudges();
+
+  /// Taps made outside the app, waiting to be recorded (ADR-0123).
+  final Inbox inbox = Inbox();
 
   @override
   void initState() {
@@ -635,7 +671,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // switch still drawn as on would be this app lying about what it can see.
     if (state == AppLifecycleState.resumed) unawaited(catching.look());
 
-    // **Whenever Nogging opens** is when a box goes out and the day is marked
+    // **Whenever Saekhi opens** is when a box goes out and the day is marked
     // (ADR-0096): coming back to the app is opening it.
     if (state == AppLifecycleState.resumed && !_safe) unawaited(_syncParty());
 
@@ -643,6 +679,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // and today's screen time are asked again whenever the app comes back -
     // which is also when a Usage access switch flipped in settings arrives.
     if (state == AppLifecycleState.resumed) unawaited(sense());
+
+    // What Ward sent while the app was away, and whether it was opened -
+    // written back so the limit can learn (ADR-0138).
+    if (state == AppLifecycleState.resumed && !_safe) unawaited(_heard());
 
     final LinkListener? link = _link;
     if (link == null) return;
@@ -897,6 +937,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       _reread();
       if (!_safe) unawaited(listener.start());
       unawaited(sense());
+      if (!_safe) unawaited(_heard());
 
       // Ten seconds up and this launch was not the crash the counter guards
       // against. A timer rather than the first frame alone, because the
@@ -1146,6 +1187,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       toDo: ToDoView.parse(brain.toDo(now)),
       diagnoses: Diagnosis.parseAll(brain.diagnose(now)),
       notes: NoteRow.parseAll(brain.notes()),
+      noteShelf: NoteShelf.parse(brain.noteShelf(limit: 4, lines: 3)),
       wanted: parseWanted(brain.wantedNotes()),
       usage: UsageView.parse(brain.usage()),
       catching: CatchingView.parse(brain.catching()),
@@ -1157,7 +1199,16 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       yours: yours,
       scene: SceneView.parse(brain.scene(now)),
       party: PartyView.parse(brain.party()),
-      day: DayView.parse(brain.day(now, _nights, _screenMinutes)),
+      day: DayView.parse(brain.dayWith(now, _phone)),
+      ward: WardView.parse(brain.wardWith(now, _phone)),
+      resurfaced: Resurfaced.parse(brain.resurface(now)),
+      week: WeekView.parse(brain.week(now)),
+      lendToAsk: Asked.parse(brain.ask('', now)).lend,
+      signals: <String, bool>{
+        for (final MapEntry<String, Object?> e
+            in (jsonDecode(brain.signals()) as Map<String, Object?>).entries)
+          e.key: e.value == true,
+      },
       tasks: TasksView.parse(brain.tasks()),
       keywords: parseKeywords(brain.keywords()),
       watching: brain.mayWatch,
@@ -1215,11 +1266,49 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (brain == null || _safe) return;
     final String nights = Rest.encode(await Rest.read());
     final int? minutes = brain.mayWatch ? await screen.today() : null;
+    // Each only with its own grant in the log (ADR-0141): the core ignores
+    // them otherwise anyway, and asking the phone would still be reading.
+    final Map<String, Object?> allowed =
+        jsonDecode(brain.signals()) as Map<String, Object?>;
+    final List<Map<String, Object?>> apps = allowed['apps'] == true
+        ? await screen.apps()
+        : const <Map<String, Object?>>[];
+    final int? steps = allowed['steps'] == true ? await Rest.steps() : null;
     if (!mounted) return;
-    if (nights == _nights && minutes == _screenMinutes) return;
+    final bool sameApps = jsonEncode(apps) == jsonEncode(_apps);
+    if (nights == _nights &&
+        minutes == _screenMinutes &&
+        sameApps &&
+        steps == _steps) {
+      return;
+    }
     _nights = nights;
     _screenMinutes = minutes;
+    _apps = apps;
+    _steps = steps;
     _reread();
+  }
+
+  /// Writes `NudgeHeard` for each nudge the phone says has fired and been
+  /// answered or let go (ADR-0138). The phone hands each over once.
+  Future<void> _heard() async {
+    // Done and Later answered on a notification, first: the plan the nudges
+    // are set from should already know (ADR-0123).
+    final List<String> taps = await inbox.read();
+    if (mounted && taps.isNotEmpty) {
+      int read = 0;
+      act((Brain brain) {
+        read = record(brain, taps, _view?.tasks.open ?? const <TaskRow>[]);
+      });
+      await inbox.clear(read);
+    }
+    final List<HeardNudge> heard = await nudges.heard();
+    if (!mounted || heard.isEmpty) return;
+    act((Brain brain) {
+      for (final HeardNudge h in heard) {
+        brain.nudgeHeard(kind: h.kind, sent: h.sent, opened: h.opened);
+      }
+    });
   }
 
   /// Starts or stops each watcher to match what the log says is allowed.

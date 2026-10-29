@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /investors/
+
+Sitemap: https://saekhi.com/sitemap.xml

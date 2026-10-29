@@ -164,7 +164,7 @@ class _BrowserSheetState extends State<BrowserSheet> {
     ),
     const SizedBox(height: 8),
     Text(
-      'In the browser, open Nogging, then Tune this, then Your phone, and '
+      'In the browser, open Saekhi, then Tune this, then Your phone, and '
       'type this code. This phone is at ${state.host ?? ''}.',
       style: Typo.caption.copyWith(color: p.inkSoft),
     ),

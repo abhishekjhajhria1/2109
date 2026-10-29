@@ -1,7 +1,7 @@
 import UIKit
 import UniformTypeIdentifiers
 
-/// *Keep in Nogging*, in the share sheet (ADR-0083).
+/// *Keep in Saekhi*, in the share sheet (ADR-0083).
 ///
 /// The way a messaging app takes a picture: a small sheet over the app the
 /// reader was already in, one image, **Keep** or **Cancel**, and back to what
@@ -19,7 +19,7 @@ import UniformTypeIdentifiers
 /// it comes to the front (`Shot.deliverInbox`), reads it through the path every
 /// shared screenshot takes, and deletes it once read.
 ///
-/// ## Why the words say "when you next open Nogging"
+/// ## Why the words say "when you next open Saekhi"
 ///
 /// Because that is when it happens, and an extension that said *Kept* while the
 /// capture did not yet exist would be the first sentence in this product that
@@ -72,14 +72,14 @@ final class KeepViewController: UIViewController {
     title.font = UIFont(descriptor: serif, size: 0)
     title.adjustsFontForContentSizeCategory = true
     title.textColor = ink
-    title.text = "Keep in Nogging"
+    title.text = "Keep in Saekhi"
 
     let line = UILabel()
     line.font = .preferredFont(forTextStyle: .subheadline)
     line.adjustsFontForContentSizeCategory = true
     line.textColor = ink.withAlphaComponent(0.62)
     line.numberOfLines = 0
-    line.text = "It will be read on this phone when you next open Nogging. Nothing is sent anywhere."
+    line.text = "It will be read on this phone when you next open Saekhi. Nothing is sent anywhere."
 
     preview.contentMode = .scaleAspectFit
     preview.layer.cornerRadius = 12

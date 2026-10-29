@@ -111,7 +111,7 @@ async function main() {
 
   async function signIn(p, email) {
     await call(null, "POST", "/v1/sign-in", { email });
-    const code = /(\d{6}) is your Nogging code/.exec(sent[sent.length - 1].subject)[1];
+    const code = /(\d{6}) is your Saekhi code/.exec(sent[sent.length - 1].subject)[1];
     const r = await call(null, "POST", "/v1/sign-in/verify", { email, code });
     p.token = r.json.token;
     p.id = r.json.reader;
@@ -168,7 +168,7 @@ async function main() {
     check("the QR's link opens the host's page for it", pairCode.link === `${ORIGIN}/j/${pairCode.code}`);
     const page = await host.fetch(new Request(`${ORIGIN}/j/${pairCode.code}`));
     const html = await page.text();
-    check("the page shows the code and opens Nogging", page.status === 200 && html.includes(pairCode.shown) && html.includes("scheme=elevenx"));
+    check("the page shows the code and opens Saekhi", page.status === 200 && html.includes(pairCode.shown) && html.includes("scheme=elevenx"));
     const typo = pairCode.code.slice(0, 3) + (pairCode.code[3] === "7" ? "8" : "7") + pairCode.code.slice(4);
     const wrong = await call(bilal, "GET", `/v1/invites/${typo}`);
     check("a mistyped code is caught as a typo", wrong.status === 400 && /typo/.test(wrong.json.error));

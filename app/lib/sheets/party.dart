@@ -279,7 +279,7 @@ class _PartySheetState extends State<PartySheet> {
         const SizedBox(height: 22),
         if (party != null && !party.configured)
           Text(
-            'This build of Nogging has no party server yet.',
+            'This build of Saekhi has no party server yet.',
             style: Typo.body.copyWith(color: p.ink),
           )
         else
@@ -560,7 +560,7 @@ class _PartySheetState extends State<PartySheet> {
       ),
       const SizedBox(height: 10),
       Text(
-        'Show this to $who. Their phone camera opens Nogging on it, or they can '
+        'Show this to $who. Their phone camera opens Saekhi on it, or they can '
         'type the code under Study with someone. It works $lasts.',
         style: Typo.body.copyWith(color: p.inkSoft),
         textAlign: TextAlign.center,

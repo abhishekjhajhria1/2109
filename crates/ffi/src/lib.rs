@@ -528,6 +528,44 @@ pub unsafe extern "C" fn brain_card_created_op(
     })
 }
 
+/// Builds a `CardCreated` op for a card made from one of the reader's notes,
+/// naming that note as where it came from (ADR-0117 §6). See
+/// `brain_wire::card_from_note_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_card_from_note_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    card_id: *const c_char,
+    concept: *const c_char,
+    note_id: *const c_char,
+    prompt: *const c_char,
+    answer: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let card_id = borrow(card_id).map(str::to_owned);
+    let concept = borrow(concept).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let prompt = borrow(prompt).map(str::to_owned);
+    let answer = borrow(answer).map(str::to_owned);
+
+    answering(handle, "card_from_note_op", move |brain| {
+        brain_wire::card_from_note_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &card_id.ok_or("card_id was null or not valid UTF-8")?,
+            &concept.ok_or("concept was null or not valid UTF-8")?,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &prompt.ok_or("prompt was null or not valid UTF-8")?,
+            &answer.ok_or("answer was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// The whole disclosure policy, and where the reader stands on it.
 ///
 /// # Safety
@@ -1553,6 +1591,398 @@ pub unsafe extern "C" fn brain_note_titled_op(
     })
 }
 
+/// The notes on one shelf, each with a glimpse, and the shelf's labels
+/// (ADR-0110).
+///
+/// One answer for Today's band and for the grid: `archived` picks the shelf,
+/// `label` narrows it to one `#tag` (empty or null for all), `limit` is how
+/// many notes (zero for all) and `lines` how much of each note's glimpse.
+///
+/// # Safety
+/// `handle` must be live; `label` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_shelf(
+    handle: *mut Brain,
+    archived: bool,
+    label: *const c_char,
+    limit: u32,
+    lines: u32,
+) -> *mut c_char {
+    let label = borrow(label).map(str::to_owned).unwrap_or_default();
+    answering(handle, "note_shelf", move |brain| {
+        brain_wire::note_shelf(&brain.session, archived, &label, limit, lines)
+    })
+}
+
+/// Builds a `NotePinned` op: a note kept at the top, or let go of (ADR-0110).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_pinned_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    pinned: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    answering(handle, "note_pinned_op", move |_| {
+        brain_wire::note_pinned_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            pinned,
+        )
+    })
+}
+
+/// Builds a `NoteArchived` op: a note put away, or brought back (ADR-0110).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_archived_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    archived: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    answering(handle, "note_archived_op", move |_| {
+        brain_wire::note_archived_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            archived,
+        )
+    })
+}
+
+/// Ticks or unticks one box in a note, as the ops that do it (ADR-0110).
+///
+/// The box's own block, rewritten in the one character inside the box, so the
+/// block keeps its id (I-7). A JSON array of ops to append, empty when the box
+/// was already in that state; an error for a block that is not a box.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_check_ops(
+    handle: *mut Brain,
+    op_id_prefix: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    block_id: *const c_char,
+    done: bool,
+) -> *mut c_char {
+    let op_id_prefix = borrow(op_id_prefix).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    answering(handle, "note_check_ops", move |brain| {
+        brain_wire::note_check_ops(
+            &brain.session,
+            &op_id_prefix.ok_or("op_id_prefix was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+            done,
+        )
+    })
+}
+
+/// Dates still ahead in the reader's notes, soonest first (ADR-0111). See
+/// `brain_wire::found_dates::found_dates`. `note_id` null or empty is every note on
+/// the shelf; a note's id is that note alone. `limit` zero is all of them.
+///
+/// # Safety
+/// `handle` must be live; `note_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_found_dates(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    note_id: *const c_char,
+    limit: u32,
+) -> *mut c_char {
+    let note_id = borrow(note_id).map(str::to_owned).unwrap_or_default();
+    answering(handle, "found_dates", move |brain| {
+        brain_wire::found_dates::found_dates(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &note_id,
+            limit,
+        )
+    })
+}
+
+/// Builds a `DateHidden` op: a found date the reader said not to offer, or
+/// took that back (ADR-0111).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_date_hidden_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    note_id: *const c_char,
+    block_id: *const c_char,
+    said: *const c_char,
+    hidden: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    let said = borrow(said).map(str::to_owned);
+    answering(handle, "date_hidden_op", move |_| {
+        brain_wire::found_dates::date_hidden_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+            &said.ok_or("said was null or not valid UTF-8")?,
+            hidden,
+        )
+    })
+}
+
+/// Builds the `TaskSet` that reminds the reader of a found date, at
+/// `remind_ms` (ADR-0111). See `brain_wire::found_dates::date_task_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_date_task_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    task_id: *const c_char,
+    note_id: *const c_char,
+    block_id: *const c_char,
+    said: *const c_char,
+    remind_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task_id = borrow(task_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    let said = borrow(said).map(str::to_owned);
+    answering(handle, "date_task_op", move |brain| {
+        brain_wire::found_dates::date_task_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &task_id.ok_or("task_id was null or not valid UTF-8")?,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+            &said.ok_or("said was null or not valid UTF-8")?,
+            remind_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
+/// Builds a `CaptureRead` op from a saved page's HTML (ADR-0115): the core
+/// reads the page and the op keeps its words. Answers `{op, words, title}`, or
+/// null and an error for a page with no words. See
+/// `brain_wire::finding::capture_read_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_capture_read_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    capture_id: *const c_char,
+    html: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let capture_id = borrow(capture_id).map(str::to_owned);
+    let html = borrow(html).map(str::to_owned);
+    answering(handle, "capture_read_op", move |_| {
+        brain_wire::finding::capture_read_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &capture_id.ok_or("capture_id was null or not valid UTF-8")?,
+            &html.ok_or("html was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Searches everything kept - notes, saved pages and their words, marked
+/// passages - each switched by its flag, all three when none is (ADR-0115).
+/// See `brain_wire::finding::search`.
+///
+/// # Safety
+/// `handle` must be live; `query` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_search(
+    handle: *mut Brain,
+    query: *const c_char,
+    captures: bool,
+    notes: bool,
+    highlights: bool,
+    limit: u32,
+    now_ms: f64,
+) -> *mut c_char {
+    let query = borrow(query).map(str::to_owned).unwrap_or_default();
+    answering(handle, "search", move |brain| {
+        brain_wire::finding::search(
+            &brain.session,
+            &query,
+            captures,
+            notes,
+            highlights,
+            limit,
+            now_ms,
+        )
+    })
+}
+
+/// What else is about the same thing as one note or saved page, with why.
+/// `kind` is `note` or `capture`. See `brain_wire::finding::related`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_related(
+    handle: *mut Brain,
+    kind: *const c_char,
+    id: *const c_char,
+    limit: u32,
+) -> *mut c_char {
+    let kind = borrow(kind).map(str::to_owned);
+    let id = borrow(id).map(str::to_owned);
+    answering(handle, "related", move |brain| {
+        brain_wire::finding::related(
+            &brain.session,
+            &kind.ok_or("kind was null or not valid UTF-8")?,
+            &id.ok_or("id was null or not valid UTF-8")?,
+            limit,
+        )
+    })
+}
+
+/// Reads typed or spoken words as an intention - what the reader said they
+/// would do, and when (ADR-0116). Answers the JSON `null` for words that say
+/// when and not what. See `brain_wire::intentions::intention_read`.
+///
+/// # Safety
+/// `handle` must be live; `text` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_intention_read(
+    handle: *mut Brain,
+    text: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "intention_read", move |_| {
+        brain_wire::intentions::intention_read(
+            &text.ok_or("text was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
+/// Builds the `TaskSet` that typed or spoken words ask for (ADR-0116). See
+/// `brain_wire::intentions::intention_task_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_intention_task_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    task_id: *const c_char,
+    text: *const c_char,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task_id = borrow(task_id).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "intention_task_op", move |_| {
+        brain_wire::intentions::intention_task_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &task_id.ok_or("task_id was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+            utc_offset_minutes,
+        )
+    })
+}
+
+/// The intentions in the reader's notes (ADR-0116). `note_id` null or empty is
+/// what the task list offers; a note's id is every one in it. `limit` zero is
+/// all. See `brain_wire::intentions::note_intentions`.
+///
+/// # Safety
+/// `handle` must be live; `note_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_intentions(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    note_id: *const c_char,
+    limit: u32,
+) -> *mut c_char {
+    let note_id = borrow(note_id).map(str::to_owned).unwrap_or_default();
+    answering(handle, "note_intentions", move |brain| {
+        brain_wire::intentions::note_intentions(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &note_id,
+            limit,
+        )
+    })
+}
+
+/// Builds the `TaskSet` for one intention found in a note, named by its note,
+/// block and line (ADR-0116). See
+/// `brain_wire::intentions::note_intention_task_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_note_intention_task_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    task_id: *const c_char,
+    note_id: *const c_char,
+    block_id: *const c_char,
+    line: *const c_char,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task_id = borrow(task_id).map(str::to_owned);
+    let note_id = borrow(note_id).map(str::to_owned);
+    let block_id = borrow(block_id).map(str::to_owned);
+    let line = borrow(line).map(str::to_owned);
+    answering(handle, "note_intention_task_op", move |brain| {
+        brain_wire::intentions::note_intention_task_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &task_id.ok_or("task_id was null or not valid UTF-8")?,
+            &note_id.ok_or("note_id was null or not valid UTF-8")?,
+            &block_id.ok_or("block_id was null or not valid UTF-8")?,
+            &line.ok_or("line was null or not valid UTF-8")?,
+            utc_offset_minutes,
+        )
+    })
+}
+
 /// Builds a `BlockUpserted` op - a block written or rewritten.
 ///
 /// `parent` may be null for a block at the top level.
@@ -2213,6 +2643,27 @@ pub unsafe extern "C" fn brain_catching_allowed_op(
     })
 }
 
+/// Builds `FocusAllowed` (ADR-0128). See `brain_wire::focus_allowed_op`.
+///
+/// # Safety
+/// `handle` must be live; `op_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_focus_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    granted: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    answering(handle, "focus_allowed_op", move |_| {
+        brain_wire::focus_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            granted,
+        )
+    })
+}
+
 /// Which connectors are open. See `brain_wire::connectors`.
 ///
 /// # Safety
@@ -2754,6 +3205,319 @@ pub unsafe extern "C" fn brain_day(
     })
 }
 
+/// Builds `SignalAllowed` for `apps` or `steps` (ADR-0141).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_signal_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    signal: *const c_char,
+    allowed: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let signal = borrow(signal).map(str::to_owned);
+    answering(handle, "signal_allowed_op", move |_| {
+        brain_wire::signals::signal_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &signal.ok_or("signal was null or not valid UTF-8")?,
+            allowed,
+        )
+    })
+}
+
+/// Which signals the reader allowed: `{apps, steps}` (ADR-0141).
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_signals(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "signals", |brain| brain_wire::signals::signals(&brain.session))
+}
+
+/// The day, from everything the phone read today as one JSON object
+/// (ADR-0141). See `brain_wire::signals::day_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_day_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "day_with", move |brain| {
+        brain_wire::signals::day_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Ward, from everything the phone read today (ADR-0141). See
+/// `brain_wire::butler::ward_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ward_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "ward_with", move |brain| {
+        brain_wire::butler::ward_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// One of the reader's own things, back when it matters (ADR-0130), or
+/// `null`. See `brain_wire::sources::resurface`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_resurface(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "resurface", move |brain| {
+        brain_wire::sources::resurface(&brain.session, now_ms)
+    })
+}
+
+/// A question answered from the reader's own things (ADR-0129). See
+/// `brain_wire::finding::ask`.
+///
+/// # Safety
+/// `handle` must be live, and `question` NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ask(
+    handle: *mut Brain,
+    question: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let question = borrow(question).map(str::to_owned);
+    answering(handle, "ask", move |brain| {
+        brain_wire::finding::ask(
+            &brain.session,
+            &question.ok_or("question was null or not valid UTF-8")?,
+            now_ms,
+        )
+    })
+}
+
+/// A PDF's words, as a note to keep (ADR-0127). See
+/// `brain_wire::document_note`.
+///
+/// # Safety
+/// `handle` must be live, and `text` NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_document_note(
+    handle: *mut Brain,
+    text: *const c_char,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "document_note", move |_| {
+        brain_wire::document_note(&text.ok_or("text was null or not valid UTF-8")?)
+    })
+}
+
+/// A bookmark export, read (ADR-0127). See `brain_wire::bookmark_import`.
+///
+/// # Safety
+/// `handle` must be live, and the three strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_bookmark_import(
+    handle: *mut Brain,
+    text: *const c_char,
+    op_id_prefix: *const c_char,
+    capture_id_prefix: *const c_char,
+    at_ms: f64,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    let ops = borrow(op_id_prefix).map(str::to_owned);
+    let captures = borrow(capture_id_prefix).map(str::to_owned);
+    answering(handle, "bookmark_import", move |brain| {
+        brain_wire::bookmark_import(
+            &brain.session,
+            &text.ok_or("text was null or not valid UTF-8")?,
+            &ops.ok_or("op_id_prefix was null or not valid UTF-8")?,
+            &captures.ok_or("capture_id_prefix was null or not valid UTF-8")?,
+            at_ms,
+        )
+    })
+}
+
+/// The week, looked back on (ADR-0131). See `brain_wire::butler::week`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_week(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "week", move |brain| {
+        brain_wire::butler::week(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
+/// What is coming, dates and timed tasks in one order. See
+/// `brain_wire::found_dates::coming_up`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_coming_up(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    limit: u32,
+) -> *mut c_char {
+    answering(handle, "coming_up", move |brain| {
+        brain_wire::found_dates::coming_up(&brain.session, now_ms, utc_offset_minutes, limit)
+    })
+}
+
+/// Concepts whose name is being typed, best first (ADR-0140). See
+/// `brain_wire::find_concepts`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_find_concepts(
+    handle: *mut Brain,
+    now_ms: f64,
+    query: *const c_char,
+    limit: u32,
+) -> *mut c_char {
+    let query = borrow(query).map(str::to_owned);
+    answering(handle, "find_concepts", move |brain| {
+        brain_wire::find_concepts(
+            &brain.session,
+            now_ms,
+            &query.ok_or("query was null or not valid UTF-8")?,
+            limit,
+        )
+    })
+}
+
+/// Everything about Ward, the butler, for this moment (ADR-0138). See
+/// `brain_wire::butler::ward`. `nights_json` and `screen_minutes` as for
+/// `brain_day`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ward(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    nights_json: *const c_char,
+    screen_minutes: i32,
+) -> *mut c_char {
+    let nights = borrow(nights_json).map(str::to_owned);
+    answering(handle, "ward", move |brain| {
+        brain_wire::butler::ward(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &nights.ok_or("nights_json was null or not valid UTF-8")?,
+            screen_minutes,
+        )
+    })
+}
+
+/// Builds `ButlerSet`, Ward's whole setting (ADR-0138). A minute of `-1` is
+/// off. See `brain_wire::butler::butler_set_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_butler_set_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    name: *const c_char,
+    speaks: bool,
+    morning: i32,
+    evening: i32,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let name = borrow(name).map(str::to_owned);
+    answering(handle, "butler_set_op", move |_| {
+        brain_wire::butler::butler_set_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &name.ok_or("name was null or not valid UTF-8")?,
+            speaks,
+            morning,
+            evening,
+        )
+    })
+}
+
+/// Builds `MoodNoted` from `low`, `okay` or `good` (ADR-0138).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_mood_noted_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    mood: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let mood = borrow(mood).map(str::to_owned);
+    answering(handle, "mood_noted_op", move |_| {
+        brain_wire::butler::mood_noted_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &mood.ok_or("mood was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds `NudgeHeard`: a nudge fired at `sent_ms`, and whether it opened the
+/// app (ADR-0138).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_nudge_heard_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    kind: *const c_char,
+    sent_ms: f64,
+    opened: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let kind = borrow(kind).map(str::to_owned);
+    answering(handle, "nudge_heard_op", move |_| {
+        brain_wire::butler::nudge_heard_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &kind.ok_or("kind was null or not valid UTF-8")?,
+            sent_ms,
+            opened,
+        )
+    })
+}
+
 /// The words to listen for. See `brain_wire::tasks::keywords`.
 ///
 /// # Safety
@@ -2841,6 +3605,51 @@ pub unsafe extern "C" fn brain_ai_explain(
             &concept.ok_or("concept was null or not valid UTF-8")?,
             &endpoint.ok_or("endpoint_json was null or not valid UTF-8")?,
             now_ms,
+        )
+    })
+}
+
+/// A call that words an answer from cited passages (ADR-0143). See
+/// `brain_wire::ai::ask`.
+///
+/// # Safety
+/// `handle` must be live, and every string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ai_ask(
+    handle: *mut Brain,
+    question: *const c_char,
+    endpoint_json: *const c_char,
+    now_ms: f64,
+) -> *mut c_char {
+    let question = borrow(question).map(str::to_owned);
+    let endpoint = borrow(endpoint_json).map(str::to_owned);
+    answering(handle, "ai_ask", move |brain| {
+        brain_wire::ai::ask(
+            &brain.session,
+            &question.ok_or("question was null or not valid UTF-8")?,
+            &endpoint.ok_or("endpoint_json was null or not valid UTF-8")?,
+            now_ms,
+        )
+    })
+}
+
+/// Builds `AskingAllowed` (ADR-0143). See `brain_wire::asking_allowed_op`.
+///
+/// # Safety
+/// `handle` must be live; `op_id` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_asking_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    granted: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    answering(handle, "asking_allowed_op", move |_| {
+        brain_wire::asking_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            granted,
         )
     })
 }
@@ -3147,6 +3956,75 @@ mod tests {
             assert!(brain_map_edges(std::ptr::null_mut()).is_null());
             assert!(brain_notes(std::ptr::null_mut()).is_null());
             assert!(brain_wanted_notes(std::ptr::null_mut()).is_null());
+            assert!(
+                brain_note_shelf(std::ptr::null_mut(), false, std::ptr::null(), 4, 3).is_null()
+            );
+            assert!(brain_note_check_ops(
+                std::ptr::null_mut(),
+                c("op").as_ptr(),
+                0.0,
+                c("n").as_ptr(),
+                c("b").as_ptr(),
+                true,
+            )
+            .is_null());
+            assert!(
+                brain_found_dates(std::ptr::null_mut(), 0.0, 0, std::ptr::null(), 0).is_null()
+            );
+            assert!(brain_date_task_op(
+                std::ptr::null_mut(),
+                c("op").as_ptr(),
+                0.0,
+                c("t").as_ptr(),
+                c("n").as_ptr(),
+                c("b").as_ptr(),
+                c("s").as_ptr(),
+                0.0,
+                0,
+            )
+            .is_null());
+            assert!(brain_search(
+                std::ptr::null_mut(),
+                c("x").as_ptr(),
+                true,
+                true,
+                true,
+                5,
+                0.0
+            )
+            .is_null());
+            assert!(brain_related(
+                std::ptr::null_mut(),
+                c("note").as_ptr(),
+                c("n").as_ptr(),
+                3
+            )
+            .is_null());
+            assert!(
+                brain_intention_read(std::ptr::null_mut(), c("x").as_ptr(), 0.0, 0).is_null()
+            );
+            assert!(brain_intention_task_op(
+                std::ptr::null_mut(),
+                c("op").as_ptr(),
+                0.0,
+                c("t").as_ptr(),
+                c("call Mum at 6").as_ptr(),
+                0,
+            )
+            .is_null());
+            assert!(brain_note_intentions(std::ptr::null_mut(), 0.0, 0, std::ptr::null(), 0)
+                .is_null());
+            assert!(brain_note_intention_task_op(
+                std::ptr::null_mut(),
+                c("op").as_ptr(),
+                0.0,
+                c("t").as_ptr(),
+                c("n").as_ptr(),
+                c("b").as_ptr(),
+                c("l").as_ptr(),
+                0,
+            )
+            .is_null());
             assert!(brain_diagnose(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_due_cards(std::ptr::null_mut(), 0.0).is_null());
             assert!(brain_check_in(std::ptr::null_mut(), 0.0, 30, 0).is_null());
@@ -3546,6 +4424,224 @@ mod tests {
                 )),
             );
 
+            // ADR-0110. A note pinned on the phone that leads the grid there
+            // and not in the browser, or a box that ticks into different text
+            // through the two boundaries, is two second brains rather than one.
+            let note_ops = [
+                brain_wire::note_created_op("op-nn", now, "note-k").expect("n"),
+                brain_wire::block_upserted_op(
+                    "op-nb",
+                    now,
+                    "note-k",
+                    "box-1",
+                    None,
+                    0,
+                    "- [ ] pack #trip",
+                )
+                .expect("b"),
+            ];
+            for op in &note_ops {
+                wasm.append(op).expect("appends");
+                take(brain_append(ffi, c(op).as_ptr())).expect("appends");
+            }
+            same(
+                "a pin",
+                brain_wasm::note_pinned_op("op-np", now, "note-k", true).expect("p"),
+                take(brain_note_pinned_op(
+                    ffi,
+                    c("op-np").as_ptr(),
+                    now,
+                    c("note-k").as_ptr(),
+                    true,
+                )),
+            );
+            same(
+                "an archive",
+                brain_wasm::note_archived_op("op-na", now, "note-k", false).expect("a"),
+                take(brain_note_archived_op(
+                    ffi,
+                    c("op-na").as_ptr(),
+                    now,
+                    c("note-k").as_ptr(),
+                    false,
+                )),
+            );
+            let pin = brain_wasm::note_pinned_op("op-np", now, "note-k", true).expect("p");
+            wasm.append(&pin).expect("appends");
+            take(brain_append(ffi, c(&pin).as_ptr())).expect("appends");
+            same(
+                "the notes' shelf, so Today and the grid lead with the same note",
+                wasm.note_shelf(false, "trip", 4, 3).expect("shelf"),
+                take(brain_note_shelf(ffi, false, c("trip").as_ptr(), 4, 3)),
+            );
+            same(
+                "a tick, so a box ticks into the same line through either door",
+                wasm.note_check_ops("op-nx", now, "note-k", "box-1", true).expect("x"),
+                take(brain_note_check_ops(
+                    ffi,
+                    c("op-nx").as_ptr(),
+                    now,
+                    c("note-k").as_ptr(),
+                    c("box-1").as_ptr(),
+                    true,
+                )),
+            );
+
+            // ADR-0111. A date the phone finds in a note and the browser does
+            // not is two surfaces disagreeing about the reader's own words.
+            let dated = brain_wire::block_upserted_op(
+                "op-nd",
+                now,
+                "note-k",
+                "dated-1",
+                None,
+                9,
+                "Talk tomorrow 6 pm at Hall B",
+            )
+            .expect("d");
+            wasm.append(&dated).expect("appends");
+            take(brain_append(ffi, c(&dated).as_ptr())).expect("appends");
+            // ADR-0115. A page read on the phone and searched in the browser
+            // must be the same words found the same way.
+            let page = "<article><p>Prevalence and the base rate decide a screening test.</p></article>";
+            same(
+                "a page's words",
+                brain_wasm::capture_read_op("op-pr", now, "cap-1", page).expect("p"),
+                take(brain_capture_read_op(
+                    ffi,
+                    c("op-pr").as_ptr(),
+                    now,
+                    c("cap-1").as_ptr(),
+                    c(page).as_ptr(),
+                )),
+            );
+            same(
+                "a search across everything kept",
+                wasm.search("base rate", false, false, false, 10, now).expect("s"),
+                take(brain_search(ffi, c("base rate").as_ptr(), false, false, false, 10, now)),
+            );
+            same(
+                "what is related to a note",
+                wasm.related("note", "note-k", 3).expect("r"),
+                take(brain_related(ffi, c("note").as_ptr(), c("note-k").as_ptr(), 3)),
+            );
+            // ADR-0116. What the reader said they would do must be the same
+            // task on the phone and in the browser, timed the same.
+            let said = "remind me to call Mum tomorrow at 6 pm";
+            same(
+                "an intention read",
+                brain_wasm::intention_read(said, now, 330).expect("i"),
+                take(brain_intention_read(ffi, c(said).as_ptr(), now, 330)),
+            );
+            same(
+                "the task an intention asks for",
+                brain_wasm::intention_task_op("op-it", now, "t-it", said, 330).expect("t"),
+                take(brain_intention_task_op(
+                    ffi,
+                    c("op-it").as_ptr(),
+                    now,
+                    c("t-it").as_ptr(),
+                    c(said).as_ptr(),
+                    330,
+                )),
+            );
+            let todo = brain_wire::block_upserted_op(
+                "op-ni",
+                now,
+                "note-k",
+                "todo-1",
+                None,
+                10,
+                "Remember to email Prof. Rao by Friday",
+            )
+            .expect("n");
+            wasm.append(&todo).expect("appends");
+            take(brain_append(ffi, c(&todo).as_ptr())).expect("appends");
+            let offered = wasm.note_intentions(now, 330, "", 0).expect("o");
+            assert!(offered.contains("Email Prof. Rao"), "an intention was found: {offered}");
+            same(
+                "the intentions in the notes",
+                offered,
+                take(brain_note_intentions(ffi, now, 330, std::ptr::null(), 0)),
+            );
+            same(
+                "the task for one in a note",
+                wasm.note_intention_task_op(
+                    "op-nt",
+                    now,
+                    "t-nt",
+                    "note-k",
+                    "todo-1",
+                    "Remember to email Prof. Rao by Friday",
+                    330,
+                )
+                .expect("nt"),
+                take(brain_note_intention_task_op(
+                    ffi,
+                    c("op-nt").as_ptr(),
+                    now,
+                    c("t-nt").as_ptr(),
+                    c("note-k").as_ptr(),
+                    c("todo-1").as_ptr(),
+                    c("Remember to email Prof. Rao by Friday").as_ptr(),
+                    330,
+                )),
+            );
+
+            let coming = wasm.found_dates(now, 330, "", 0).expect("m");
+            assert!(coming.contains("\"place\":\"Hall B\""), "a date was found: {coming}");
+            same(
+                "the dates coming up, so both doors offer the same talk",
+                coming,
+                take(brain_found_dates(ffi, now, 330, std::ptr::null(), 0)),
+            );
+            same(
+                "a hidden date",
+                brain_wasm::date_hidden_op(
+                    "op-nh",
+                    now,
+                    "note-k",
+                    "dated-1",
+                    "tomorrow 6 pm",
+                    true,
+                )
+                .expect("h"),
+                take(brain_date_hidden_op(
+                    ffi,
+                    c("op-nh").as_ptr(),
+                    now,
+                    c("note-k").as_ptr(),
+                    c("dated-1").as_ptr(),
+                    c("tomorrow 6 pm").as_ptr(),
+                    true,
+                )),
+            );
+            same(
+                "a reminder of a date",
+                wasm.date_task_op(
+                    "op-nt",
+                    now,
+                    "task-d",
+                    "note-k",
+                    "dated-1",
+                    "tomorrow 6 pm",
+                    now + 3_600_000.0,
+                    330,
+                )
+                .expect("t"),
+                take(brain_date_task_op(
+                    ffi,
+                    c("op-nt").as_ptr(),
+                    now,
+                    c("task-d").as_ptr(),
+                    c("note-k").as_ptr(),
+                    c("dated-1").as_ptr(),
+                    c("tomorrow 6 pm").as_ptr(),
+                    now + 3_600_000.0,
+                    330,
+                )),
+            );
+
             // ADR-0089. A connector read as open on one surface and closed on
             // the other would lend from one and not the other, and what leaves
             // has to be the same bytes whichever boundary built it.
@@ -3615,6 +4711,55 @@ mod tests {
                 wasm.append(op).expect("appends");
                 take(brain_append(ffi, c(op).as_ptr())).expect("appends");
             }
+            // ADR-0117 §6. A card that says which note it came from on the
+            // phone and not in the browser is a Review that says *From your
+            // note* through one door only.
+            let note_ops = [
+                brain_wire::note_created_op("op-vn", now, "note-v").expect("n"),
+                brain_wire::note_titled_op("op-vt", now, "note-v", "Venn").expect("t"),
+                brain_wire::block_upserted_op(
+                    "op-vb",
+                    now,
+                    "note-v",
+                    "blk-v",
+                    None,
+                    0,
+                    "Three circles.",
+                )
+                .expect("b"),
+            ];
+            for op in &note_ops {
+                wasm.append(op).expect("appends");
+                take(brain_append(ffi, c(op).as_ptr())).expect("appends");
+            }
+            let from_note = wasm
+                .card_from_note_op(
+                    "op-kn",
+                    now,
+                    "mine-2",
+                    "yours/topics/venn-k1",
+                    "note-v",
+                    "How many regions do three circles make?",
+                    "Eight.",
+                )
+                .expect("kn");
+            assert!(from_note.contains("\"source\":\"blk-v\""), "no source: {from_note}");
+            same(
+                "a card made from a note",
+                from_note.clone(),
+                take(brain_card_from_note_op(
+                    ffi,
+                    c("op-kn").as_ptr(),
+                    now,
+                    c("mine-2").as_ptr(),
+                    c("yours/topics/venn-k1").as_ptr(),
+                    c("note-v").as_ptr(),
+                    c("How many regions do three circles make?").as_ptr(),
+                    c("Eight.").as_ptr(),
+                )),
+            );
+            wasm.append(&from_note).expect("appends");
+            take(brain_append(ffi, c(&from_note).as_ptr())).expect("appends");
             let filed = wasm
                 .capture_touched_ops("op-f", now, "cap-1", "Bayes, and then Bayes again")
                 .expect("f");
@@ -3896,6 +5041,16 @@ mod tests {
                 take(brain_watching_allowed_op(ffi, c("op-watch").as_ptr(), now, true)),
             );
             same(
+                "asking allowed, so the reader's own AI may word an answer",
+                brain_wasm::asking_allowed_op("op-ask", now, true).expect("a"),
+                take(brain_asking_allowed_op(ffi, c("op-ask").as_ptr(), now, true)),
+            );
+            same(
+                "Study mode allowed, so a study block may offer it",
+                brain_wasm::focus_allowed_op("op-focus", now, true).expect("f"),
+                take(brain_focus_allowed_op(ffi, c("op-focus").as_ptr(), now, true)),
+            );
+            same(
                 "a task done",
                 brain_wasm::task_done_op("op-done", now, "task-2", true).expect("d"),
                 take(brain_task_done_op(
@@ -3941,6 +5096,127 @@ mod tests {
             same(
                 "the day, so the phone and the browser would plan one reader two days",
                 planned,
+                take(brain_day(ffi, now, 330, c(nights).as_ptr(), -1)),
+            );
+            let apps_on =
+                brain_wasm::signal_allowed_op("op-sig", now, "steps", true).expect("s");
+            same(
+                "a signal allowed",
+                apps_on.clone(),
+                take(brain_signal_allowed_op(
+                    ffi,
+                    c("op-sig").as_ptr(),
+                    now,
+                    c("steps").as_ptr(),
+                    true,
+                )),
+            );
+            wasm.append(&apps_on).expect("appends");
+            take(brain_append(ffi, c(&apps_on).as_ptr())).expect("appends");
+            same("the signals allowed", wasm.signals().expect("s"), take(brain_signals(ffi)));
+            let phone = r#"{"nights":[],"screen":300,"apps":[{"name":"Instagram","minutes":120}],"steps":800}"#;
+            same(
+                "the day from the whole phone",
+                wasm.day_with(now, 330, phone).expect("d"),
+                take(brain_day_with(ffi, now, 330, c(phone).as_ptr())),
+            );
+            same(
+                "Ward from the whole phone",
+                wasm.ward_with(now, 330, phone).expect("w"),
+                take(brain_ward_with(ffi, now, 330, c(phone).as_ptr())),
+            );
+            same(
+                "one of yours, back when it matters",
+                wasm.resurface(now).expect("r"),
+                take(brain_resurface(ffi, now)),
+            );
+            same(
+                "a question, answered from what was kept",
+                wasm.ask("what is the trick for ratios?", now).expect("a"),
+                take(brain_ask(ffi, c("what is the trick for ratios?").as_ptr(), now)),
+            );
+            same(
+                "a PDF's words, as a note",
+                brain_wasm::document_note("Two lines of a\npage.\u{c}Next").expect("d"),
+                take(brain_document_note(ffi, c("Two lines of a\npage.\u{c}Next").as_ptr())),
+            );
+            let export = "title,url,time_added\nRatios,https://example.com/r,1\nx,nope,2\n";
+            same(
+                "a bookmark export, read",
+                wasm.bookmark_import(export, "imp", "cap", now).expect("b"),
+                take(brain_bookmark_import(
+                    ffi,
+                    c(export).as_ptr(),
+                    c("imp").as_ptr(),
+                    c("cap").as_ptr(),
+                    now,
+                )),
+            );
+            same(
+                "the week, looked back on",
+                wasm.week(now, 330).expect("w"),
+                take(brain_week(ffi, now, 330)),
+            );
+            same(
+                "what is coming, dates and tasks in one order",
+                wasm.coming_up(now, 330, 0).expect("c"),
+                take(brain_coming_up(ffi, now, 330, 0)),
+            );
+            same(
+                "a concept search, so the Atlas finds one topic on both",
+                wasm.find_concepts(now, "rat", 5).expect("f"),
+                take(brain_find_concepts(ffi, now, c("rat").as_ptr(), 5)),
+            );
+            // Ward (ADR-0138): its three ops built alike on both sides, then
+            // the whole answer once they are in the log.
+            let set =
+                brain_wasm::butler_set_op("op-ward", now, "Ward", true, 450, 1260).expect("w");
+            same(
+                "Ward set up",
+                set.clone(),
+                take(brain_butler_set_op(
+                    ffi,
+                    c("op-ward").as_ptr(),
+                    now,
+                    c("Ward").as_ptr(),
+                    true,
+                    450,
+                    1260,
+                )),
+            );
+            let mood = brain_wasm::mood_noted_op("op-mood", now, "low").expect("m");
+            same(
+                "a mood",
+                mood.clone(),
+                take(brain_mood_noted_op(ffi, c("op-mood").as_ptr(), now, c("low").as_ptr())),
+            );
+            let heard =
+                brain_wasm::nudge_heard_op("op-heard", now, "study", now - 3_600_000.0, true)
+                    .expect("h");
+            same(
+                "a nudge heard",
+                heard.clone(),
+                take(brain_nudge_heard_op(
+                    ffi,
+                    c("op-heard").as_ptr(),
+                    now,
+                    c("study").as_ptr(),
+                    now - 3_600_000.0,
+                    true,
+                )),
+            );
+            for op in [&set, &mood, &heard] {
+                wasm.append(op).expect("appends");
+                take(brain_append(ffi, c(op).as_ptr())).expect("appends");
+            }
+            same(
+                "Ward, so the phone and the browser greet one reader alike",
+                wasm.ward(now, 330, nights, -1).expect("w"),
+                take(brain_ward(ffi, now, 330, c(nights).as_ptr(), -1)),
+            );
+            same(
+                "the day with Ward's nudges in it",
+                wasm.day(now, 330, nights, -1).expect("d"),
                 take(brain_day(ffi, now, 330, c(nights).as_ptr(), -1)),
             );
             same(

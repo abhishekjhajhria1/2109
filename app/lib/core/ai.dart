@@ -388,6 +388,22 @@ class Assistant {
     fresh: fresh,
   );
 
+  /// An answer to [question], worded by the reader's own AI from only the
+  /// passages the core cited for it (ADR-0143).
+  Future<AiAnswer> answerFrom(
+    Brain brain,
+    String question, {
+    required void Function(String purpose, int tokensIn, int tokensOut) spent,
+    bool fresh = false,
+  }) => _ask(
+    brain,
+    subject: question.trim().toLowerCase(),
+    building: (AiSetup setup) =>
+        brain.aiAsk(question, setup.endpoint, DateTime.now()),
+    spent: spent,
+    fresh: fresh,
+  );
+
   /// A sentence or two about something saved, for when it comes up as a task.
   Future<AiAnswer> noteOn(
     Brain brain,
@@ -446,9 +462,8 @@ class Assistant {
     final AiAnswer answer = await _post(
       request,
       key,
-      (int status, String body) => AiAnswer.parse(
-        brain.aiAnswer(purpose, setup.dialect, status, body),
-      ),
+      (int status, String body) =>
+          AiAnswer.parse(brain.aiAnswer(purpose, setup.dialect, status, body)),
     );
 
     spent(purpose, answer.tokensIn, answer.tokensOut);

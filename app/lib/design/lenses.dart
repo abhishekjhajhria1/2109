@@ -109,6 +109,56 @@ class MapCamera {
   );
 }
 
+/// One lit place's mark, **its shape carrying its temperature** as well as
+/// its colour (I-35), so the map can be read in light mode, by a reader who
+/// cannot tell the hues apart, and in grey: seen is a dot in a ring, encoded a
+/// solid dot, cooling a solid dot struck through, mastered a solid dot in a
+/// ring of its own. Unlit, drawn by the caller, is the hollow ring alone.
+void paintMark(
+  Canvas canvas,
+  Offset at,
+  double r,
+  Temperature temperature,
+  Color colour,
+  Color ground,
+  Paint fill,
+  Paint stroke,
+) {
+  final double width = stroke.strokeWidth;
+  switch (temperature) {
+    case Temperature.seen:
+      stroke
+        ..color = colour
+        ..strokeWidth = math.max(1.1, r * 0.22);
+      canvas.drawCircle(at, r * 0.9, stroke);
+      fill.color = colour;
+      canvas.drawCircle(at, r * 0.42, fill);
+    case Temperature.cooling:
+      fill.color = colour;
+      canvas.drawCircle(at, r, fill);
+      stroke
+        ..color = ground
+        ..strokeWidth = math.max(1.2, r * 0.32);
+      canvas.drawLine(
+        at + Offset(-r * 0.62, r * 0.62),
+        at + Offset(r * 0.62, -r * 0.62),
+        stroke,
+      );
+    case Temperature.mastered:
+      fill.color = colour;
+      canvas.drawCircle(at, r, fill);
+      stroke
+        ..color = colour
+        ..strokeWidth = 1.1;
+      canvas.drawCircle(at, r + 2.8, stroke);
+    case Temperature.encoded:
+    case Temperature.unlit:
+      fill.color = colour;
+      canvas.drawCircle(at, r, fill);
+  }
+  stroke.strokeWidth = width;
+}
+
 /// How a place stands in relation to what is selected.
 ///
 /// Not a temperature and never drawn as one: this is about the *graph*, and it
@@ -651,8 +701,16 @@ class TerrainPainter extends CustomPainter {
           ..maskFilter = null;
         canvas.drawCircle(at, r + 2.2, _fill);
 
-        _fill.color = colour.withValues(alpha: colour.a * alpha);
-        canvas.drawCircle(at, r, _fill);
+        paintMark(
+          canvas,
+          at,
+          r,
+          Temperature.values[data.heat[i]],
+          colour.withValues(alpha: colour.a * alpha),
+          p.ground.withValues(alpha: alpha),
+          _fill,
+          _road,
+        );
       }
 
       // **Something of the reader's own is here** (ADR-0090): a saved page, a
@@ -1134,10 +1192,17 @@ class StarPainter extends CustomPainter {
             ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur / 2);
           canvas.drawCircle(Offset(sx, sy), r * 1.25, _fill);
         }
-        _fill
-          ..color = shaded.withValues(alpha: dim)
-          ..maskFilter = null;
-        canvas.drawCircle(Offset(sx, sy), r, _fill);
+        _fill.maskFilter = null;
+        paintMark(
+          canvas,
+          Offset(sx, sy),
+          r,
+          Temperature.values[data.heat[i]],
+          shaded.withValues(alpha: dim),
+          p.ground.withValues(alpha: dim),
+          _fill,
+          _stroke,
+        );
       }
 
       if (tie == Tie.self) {

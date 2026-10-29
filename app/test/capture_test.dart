@@ -22,7 +22,7 @@ import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/today.dart';
-import 'package:constellation/screens/you.dart';
+import 'package:constellation/sheets/settings.dart';
 import 'package:constellation/sheets/capture.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
@@ -50,7 +50,10 @@ void main() {
       expect(_key, findsOneWidget);
       // And nothing has been invented for them to do.
       expect(find.text('Begin review'), findsNothing);
-      expect(find.text('Nothing is due, and nothing is slipping.'), findsOneWidget);
+      expect(
+        find.text('Nothing is due, and nothing is slipping.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('capture is reachable on a day with a queue', (
@@ -110,6 +113,17 @@ void main() {
       expect(room, lessThan(writing));
     });
 
+    testWidgets('photos are a way in, and say only words are kept', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, const _SheetUnder(held: true));
+      expect(find.text('From your photos'), findsOneWidget);
+      expect(
+        find.text('Choose up to ten · only their words are kept'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('the recorder says a download is coming before it is tapped', (
       WidgetTester tester,
     ) async {
@@ -117,10 +131,7 @@ void main() {
 
       // "One tap to start" followed by a 60 MB download is a surprise that
       // costs a reader's trust once and permanently.
-      expect(
-        find.textContaining('needs a one-off download'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('needs a one-off download'), findsOneWidget);
     });
 
     testWidgets('and says nothing about it until it knows', (
@@ -161,7 +172,7 @@ void main() {
                 call.method == 'tileOfferable' ? false : null,
           );
 
-      await _pump(tester, You(view: _view(due: 0)));
+      await _pump(tester, _Settings(view: _view(due: 0)));
 
       // A row that cannot work is a list of what you cannot have.
       expect(find.text('Capture from anywhere'), findsNothing);
@@ -177,9 +188,11 @@ void main() {
             };
           });
 
-      await _pump(tester, You(view: _view(due: 0)));
+      await _pump(tester, _Settings(view: _view(due: 0)));
       expect(find.text('Capture from anywhere'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Capture from anywhere'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Capture from anywhere'));
       await tester.pumpAndSettle();
 
@@ -187,6 +200,91 @@ void main() {
       // keeps asking for something already done reads as broken.
       expect(find.text('Capture from anywhere'), findsNothing);
       expect(find.text('Capture is in your Quick Settings.'), findsOneWidget);
+    });
+
+    testWidgets('and the second tile keeps the screen, asked for by name', (
+      WidgetTester tester,
+    ) async {
+      final List<Object?> offered = <Object?>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(tiles, (MethodCall call) async {
+            if (call.method == 'offerTile') offered.add(call.arguments);
+            return switch (call.method) {
+              'tileOfferable' => true,
+              'offerTile' => true,
+              _ => null,
+            };
+          });
+
+      await _pump(tester, _Settings(view: _view(due: 0)));
+      expect(find.text('Keep the screen'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Keep the screen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep the screen'));
+      await tester.pumpAndSettle();
+      // ADR-0112: the platform is asked for *this* tile, not the other one.
+      expect(offered, <Object?>['keep']);
+      expect(find.text('Keep the screen'), findsNothing);
+      expect(
+        find.text('Keep the screen is in your Quick Settings.'),
+        findsOneWidget,
+      );
+      expect(find.text('Capture from anywhere'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Capture from anywhere'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Capture from anywhere'));
+      await tester.pumpAndSettle();
+      expect(offered, <Object?>['keep', 'capture']);
+      expect(
+        find.text('Capture and Keep the screen are in your Quick Settings.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the assistant is offered, said plainly, and asked again on '
+        'the way back', (WidgetTester tester) async {
+      bool held = false;
+      final List<String> asked = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(tiles, (MethodCall call) async {
+            asked.add(call.method);
+            return switch (call.method) {
+              'assistantHeld' => held,
+              'chooseAssistant' => true,
+              _ => null,
+            };
+          });
+
+      await _pump(tester, _Settings(view: _view(due: 0)));
+      // ADR-0114: what it replaces is said before the tap.
+      expect(find.text('Make Saekhi your assistant'), findsOneWidget);
+      expect(find.textContaining('instead of Gemini'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Make Saekhi your assistant'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Make Saekhi your assistant'));
+      await tester.pumpAndSettle();
+      expect(asked, contains('chooseAssistant'));
+
+      // The role is given in Android's settings; the answer arrives as the
+      // app coming back to the front.
+      held = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Make Saekhi your assistant'), findsNothing);
+      expect(find.textContaining('Saekhi is your assistant.'), findsOneWidget);
+    });
+
+    testWidgets('and absent where the platform cannot say', (
+      WidgetTester tester,
+    ) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(tiles, (MethodCall call) async => null);
+      await _pump(tester, _Settings(view: _view(due: 0)));
+      expect(find.text('Make Saekhi your assistant'), findsNothing);
+      expect(find.textContaining('your assistant'), findsNothing);
     });
   });
 
@@ -230,7 +328,7 @@ void main() {
     testWidgets('a new reader never wakes Health Connect', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, You(view: _view(due: 0)));
+      await _pump(tester, _Settings(view: _view(due: 0)));
 
       // Three platform calls, sixty days of sleep sessions and a core call, on
       // every cold start, to be told `null` — that is what a reader who cannot
@@ -241,7 +339,7 @@ void main() {
     testWidgets('a log long enough to matter is looked at', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, You(view: _view(due: 0, ops: Rest.leastOps)));
+      await _pump(tester, _Settings(view: _view(due: 0, ops: Rest.leastOps)));
 
       // Asked, and asked in order: what is there, then whether it will answer.
       expect(asked, contains('available'));
@@ -305,7 +403,9 @@ class _SheetUnder extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
-    child: CaptureSheet(ears: _StubEars(held: held, until: until)),
+    child: CaptureSheet(
+      ears: _StubEars(held: held, until: until),
+    ),
   );
 }
 
@@ -353,4 +453,22 @@ Future<void> _pumpUnsettled(WidgetTester tester, Widget child) async {
     ),
   );
   await tester.pump();
+}
+
+/// The two Settings rooms these tests are about - the ways in and the
+/// signals - in one scroll view.
+class _Settings extends StatelessWidget {
+  const _Settings({required this.view});
+
+  final CoreView view;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Column(
+      children: <Widget>[
+        SettingsGroupBody(group: SettingsGroup.ways, view: view),
+        SettingsGroupBody(group: SettingsGroup.signals, view: view),
+      ],
+    ),
+  );
 }

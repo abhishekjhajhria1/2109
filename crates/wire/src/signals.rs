@@ -1,0 +1,104 @@
+//! Signals the reader turns on one by one (ADR-0141): the consent op, which
+//! are allowed, and the phone's answer about today handed in whole.
+//!
+//! Everything a phone reads arrives as one JSON object, `{nights, screen,
+//! apps, steps}`, and goes into a query as an argument. Nothing in it is ever
+//! written to the log.
+
+use super::{at, encode, encode_op, nights_from};
+use brain_core::day::AppUse;
+use brain_core::op::{OpKind, Signal};
+use brain_core::session::{Phone, Session};
+use serde::{Deserialize, Serialize};
+
+/// Builds `SignalAllowed` for `apps` or `steps`, refusing any other word.
+pub fn signal_allowed_op(
+    op_id: &str,
+    at_ms: f64,
+    signal: &str,
+    allowed: bool,
+) -> Result<String, String> {
+    encode_op(op_id, at_ms, OpKind::SignalAllowed { signal: signal_from(signal)?, allowed })
+}
+
+/// Which signals the reader allowed: `{apps, steps}`. `apps` is only true
+/// with the screen's total allowed too, because it is that total broken down.
+pub fn signals(session: &Session) -> Result<String, String> {
+    let shape = session.shape();
+    encode(&SignalsDto {
+        apps: session.companion().may_watch() && shape.may_read(Signal::Apps),
+        steps: shape.may_read(Signal::Steps),
+    })
+}
+
+/// The phone's answer about today, read once. Unknown fields are ignored and
+/// missing ones are none, so an older phone still plans a day.
+pub fn phone_from(json: &str) -> Result<Phone, String> {
+    let raw: PhoneIn = serde_json::from_str(json)
+        .map_err(|e| format!("this is not what a phone sends: {e}"))?;
+    let nights = nights_from(&raw.nights.unwrap_or_else(|| "[]".into()).to_string())?;
+    Ok(Phone {
+        nights,
+        screen: raw.screen,
+        apps: raw
+            .apps
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|a| !a.name.trim().is_empty())
+            .take(MOST_APPS)
+            .map(|a| AppUse {
+                name: a.name.trim().chars().take(40).collect(),
+                minutes: a.minutes,
+            })
+            .collect(),
+        steps: raw.steps,
+    })
+}
+
+/// The day, from everything the phone handed in. See `tasks::day`.
+pub fn day_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+) -> Result<String, String> {
+    let phone = phone_from(phone_json)?;
+    let plan = session.day_with(at(now_ms), utc_offset_minutes, &phone);
+    super::tasks::encode_day(&plan)
+}
+
+/// At most this many apps are taken from a phone: the top few are the whole
+/// of what the core uses.
+const MOST_APPS: usize = 5;
+
+fn signal_from(word: &str) -> Result<Signal, String> {
+    match word {
+        "apps" => Ok(Signal::Apps),
+        "steps" => Ok(Signal::Steps),
+        other => Err(format!("not a signal: {other:?} (apps or steps)")),
+    }
+}
+
+#[derive(Deserialize)]
+struct PhoneIn {
+    #[serde(default)]
+    nights: Option<serde_json::Value>,
+    #[serde(default)]
+    screen: Option<u32>,
+    #[serde(default)]
+    apps: Option<Vec<AppIn>>,
+    #[serde(default)]
+    steps: Option<u32>,
+}
+
+#[derive(Deserialize)]
+struct AppIn {
+    name: String,
+    minutes: u32,
+}
+
+#[derive(Serialize)]
+struct SignalsDto {
+    apps: bool,
+    steps: bool,
+}

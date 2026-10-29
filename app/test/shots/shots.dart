@@ -26,6 +26,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
+import 'package:constellation/screens/desk.dart';
 import 'package:constellation/core/ai.dart' show Secrets;
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/party.dart';
@@ -45,7 +46,6 @@ import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/concept.dart';
 import 'package:constellation/sheets/connect.dart';
 import 'package:constellation/sheets/note.dart';
-import 'package:constellation/sheets/notes.dart';
 import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
 import 'package:constellation/sheets/roadmaps.dart';
@@ -450,7 +450,7 @@ void main() {
         child: SettingsHost(child: Atlas(view: view)),
         drive: (WidgetTester t) async {
           // The switch names both lenses now (ADR-0058); tap the one behind.
-          await t.tap(find.textContaining('STARS'));
+          await t.tap(find.textContaining('Stars'));
           await t.pump(const Duration(milliseconds: 120));
         },
       );
@@ -473,7 +473,7 @@ void main() {
               await t.tapAt(Offset(x, y));
               await t.pump(const Duration(milliseconds: 500));
               if (find.text('STANDS ON').evaluate().isNotEmpty ||
-                  find.text('OPENS UP').evaluate().isNotEmpty) {
+                  find.text('Opens up').evaluate().isNotEmpty) {
                 return;
               }
             }
@@ -549,7 +549,7 @@ void main() {
                 padding: EdgeInsets.only(top: phone.top + 20),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: NotesSheet(view: view),
+                  child: Desk(view: view),
                 ),
               ),
             ),

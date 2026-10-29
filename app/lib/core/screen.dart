@@ -49,6 +49,44 @@ class ScreenTime {
     }
   }
 
+  /// Which apps today's screen time went to, the top few, as `{name,
+  /// minutes}`. **The caller checks the core first** ([Brain.signals]).
+  Future<List<Map<String, Object?>>> apps() async {
+    try {
+      final List<Object?> rows =
+          await _channel.invokeMethod<List<Object?>>('apps') ?? <Object?>[];
+      return <Map<String, Object?>>[
+        for (final Object? row in rows)
+          if (row is Map)
+            <String, Object?>{
+              'name': row['name'] as String? ?? '',
+              'minutes': (row['minutes'] as num?)?.toInt() ?? 0,
+            },
+      ];
+    } on Object {
+      return const <Map<String, Object?>>[];
+    }
+  }
+
+  /// Whether this copy was installed from outside a store - then Android
+  /// blocks Usage access until restricted settings are allowed for it.
+  Future<bool> sideloaded() async {
+    try {
+      return await _channel.invokeMethod<bool>('sideloaded') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Opens this app's info page, where *Allow restricted settings* is.
+  Future<void> appInfo() async {
+    try {
+      await _channel.invokeMethod<void>('appInfo');
+    } on Object {
+      // No page to open: the steps are still said.
+    }
+  }
+
   /// Minutes the screen has been on and in use since local midnight, or null
   /// when Usage access is off or the phone could not say.
   ///

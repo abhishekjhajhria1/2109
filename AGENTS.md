@@ -4,6 +4,19 @@ You are a developer or an AI agent about to work on this repository.
 **Read this file completely before touching anything.** It takes four minutes
 and it will save you a day.
 
+## Start with the memory, not the whole doc set
+
+```bash
+node tools/memory.cjs brief
+```
+
+About eighty lines: where the work stands, what the owner decided and is not
+built yet, the questions waiting on them, and which plan steps are done. Then
+`node tools/memory.cjs find <words>` / `show <id>` for the one thing your task
+touches. **When you build, decide, ask or are told something, change
+`docs/memory/graph.json` in the same commit** - see `docs/memory/README.md`.
+It points at the documents below; it does not replace them.
+
 ## What this project is
 
 A second brain + learning roadmap for people preparing for GMAT / GRE / CAT
@@ -79,7 +92,7 @@ stale for a week in September 2026 while every check here was green.
 
 ## The skills, and which one you want
 
-`.claude/skills/` holds eleven. They are the accumulated *how*, and they name the
+`.claude/skills/` holds fourteen. They are the accumulated *how*, and they name the
 traps this repo has actually fallen into. Load the relevant one before you start,
 not after something breaks.
 
@@ -108,10 +121,19 @@ and the `constellation` AVD already exists, and
 | Touch scheduling, calibration, or anything "smarter" | `learner-model` |
 | Record something new in the log | `new-op` |
 | Say a change is done | `ship-check` |
+| Discuss a problem, a plan or a decision with the owner | `founder-advisor` |
+| Describe Saekhi to anyone outside the team (site, store, onboarding, email) | `positioning` |
+| Write anything an investor reads, or plan the raise | `investor-pitch` |
 
 `taste` and `ship-check` are the two most often skipped and the two most often
 needed: one decides whether the work should exist, the other whether it is
 actually finished.
+
+The last three were **written on 28 Oct 2026** from research the owner asked
+for, after the investor note read like a list of red flags: how the owner wants
+to be advised ("act like my advisor", not a sage), what Saekhi is and is not,
+and what a pre-seed investor reads for. They are about words, not code, and
+they are kept as current as the code is.
 
 ## Rules that are not negotiable
 
@@ -126,7 +148,8 @@ actually finished.
 4. **Nothing is captured without an explicit user action.** See `DECISIONS.md`.
    This is a trust commitment, not a preference. Consent to use any signal is
    itself an op — `WatchingAllowed`, `ObservingAllowed`, `CatchingAllowed`,
-   `ConnectorAllowed`, `DriftingAllowed` — so
+   `ConnectorAllowed`, `DriftingAllowed`, `SignalAllowed`, `FocusAllowed`,
+   `AskingAllowed` — so
    that it defaults to off, can be withdrawn, and is auditable a year later. A
    manifest permission means the API *can* be called; only the op means the user
    agreed it *should* be. Never read a signal without checking the core's
@@ -147,6 +170,23 @@ actually finished.
    Android**: a screenshot arrives only by share, as a message does, and
    `Noticing.kt` no longer exists. What the paragraph above says about reading
    before a tap still governs the clipboard, the one source still caught.
+
+   **Since ADR-0112 (18 Oct 2026) the screen can also be kept from the *Keep
+   the screen* tile**, after Android's own prompt, every time. That is asked
+   for, not caught - the tile and *Start* are two explicit taps, as a share
+   is - so it takes the share's path: read to show the review, written only on
+   *Keep*, the image deleted once read. It is not a way back to watching.
+   **Since ADR-0114 the same holds for a long press of the power button**,
+   once the reader has made Saekhi the phone's assistant: the press is the
+   asking, the screen's text goes to the same review, and nothing is read
+   without a press.
+
+   **Since ADR-0126 the reader can link one folder** - their Screenshots
+   folder - through Android's own folder picker, after `CatchingAllowed {
+   folder }`. The app lists which pictures are new only while it is open and
+   in front, and only with the core's yes; nothing in a picture is read
+   until the reader reviews it, and nothing is written until *Keep*. It is
+   not a way back to watching: no service, no observer, no media permission.
 5. **A schema change requires an ADR.** No exceptions. See below.
 
 ## When you make a decision

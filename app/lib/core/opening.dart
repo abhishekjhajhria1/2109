@@ -49,7 +49,15 @@ enum Opening {
 
   /// Somebody's party code - the link in a QR another phone showed, opened by
   /// this phone's camera (ADR-0096). The wire word is `join:` and the code.
-  join;
+  join,
+
+  /// The evening look-back - what Ward's evening notification opens
+  /// (ADR-0138).
+  lookBack,
+
+  /// The week, looked back on - what the week's notification opens
+  /// (ADR-0131).
+  week;
 
   /// From the wire word, or null for anything unrecognised. A newer launcher
   /// shortcut arriving at an older build lands here rather than crashing.
@@ -59,6 +67,8 @@ enum Opening {
     'write' => Opening.write,
     'capture' => Opening.capture,
     'map' => Opening.map,
+    'look_back' => Opening.lookBack,
+    'week' => Opening.week,
     final String w when w.startsWith('join:') && w.length > 5 => Opening.join,
     _ => null,
   };
@@ -113,11 +123,44 @@ Future<bool> canOfferTile() async {
   }
 }
 
-/// Asks the system to offer the tile. The dialog is the platform's, and the
-/// answer is the reader's — this returns what they said.
-Future<bool> offerTile() async {
+/// Whether the reader made Saekhi the phone's assistant (ADR-0114), or null
+/// where the platform cannot say - iOS, a test, an older build.
+Future<bool?> assistantHeld() async {
   try {
-    return await _channel.invokeMethod<bool>('offerTile') ?? false;
+    return await _channel.invokeMethod<bool>('assistantHeld');
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
+/// Opens Android's own *Digital assistant app* setting. The role is the
+/// reader's to give there; the app cannot take it or ask for it in a dialog.
+Future<bool> chooseAssistant() async {
+  try {
+    return await _channel.invokeMethod<bool>('chooseAssistant') ?? false;
+  } on MissingPluginException {
+    return false;
+  } on PlatformException {
+    return false;
+  }
+}
+
+/// The two Quick Settings tiles.
+enum TileKind {
+  /// The three ways in, offered (ADR-0076).
+  capture,
+
+  /// What is on screen, kept from over any app (ADR-0112).
+  keep,
+}
+
+/// Asks the system to offer [tile]. The dialog is the platform's, and the
+/// answer is the reader's — this returns what they said.
+Future<bool> offerTile([TileKind tile = TileKind.capture]) async {
+  try {
+    return await _channel.invokeMethod<bool>('offerTile', tile.name) ?? false;
   } on MissingPluginException {
     return false;
   } on PlatformException {

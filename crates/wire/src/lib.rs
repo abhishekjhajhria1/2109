@@ -71,8 +71,9 @@ use brain_core::op::{
     NoticeKind, Op, OpKind, PendingOp, Place, ShareGrain, SuggestionKind, TextAnchor, Tone,
     TouchDepth, TouchSource, TriageState, Weekday,
 };
+use brain_core::projection::notes::Look;
 use brain_core::projection::{
-    Archetype, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
+    Archetype, DueCard, Lit, Rapport, Suggestion, Temperature, Trigger, LADDER,
 };
 use brain_core::rest::Night;
 use brain_core::roadmap::Priority;
@@ -916,8 +917,13 @@ pub fn append(session: &mut Session, pending_json: &str) -> Result<String, Strin
 }
 
 pub mod ai;
+pub mod butler;
+pub mod finding;
+pub mod found_dates;
+pub mod intentions;
 pub mod link;
 pub mod party;
+pub mod signals;
 pub mod sources;
 pub mod tasks;
 
@@ -1255,6 +1261,40 @@ pub fn map_nodes(session: &Session, now_ms: f64) -> Result<String, String> {
     encode(&nodes)
 }
 
+/// Concepts whose name a reader is typing into the Atlas's search, best first
+/// (ADR-0140): `[{id, title, state}]`, `state` as [`map_nodes`] names a
+/// temperature. `limit` zero is ten.
+pub fn find_concepts(
+    session: &Session,
+    now_ms: f64,
+    query: &str,
+    limit: u32,
+) -> Result<String, String> {
+    let now = at(now_ms);
+    let knowledge = session.knowledge();
+    let lexicon = session.lexicon();
+    let limit = if limit == 0 { 10 } else { limit as usize };
+    encode(
+        &lexicon
+            .find(query, limit)
+            .into_iter()
+            .map(|concept| FoundConceptDto {
+                id: id_of(concept),
+                title: lexicon.title(concept),
+                state: temperature_name(knowledge.temperature(concept, now)),
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// One concept a search found.
+#[derive(Serialize)]
+struct FoundConceptDto {
+    id: String,
+    title: String,
+    state: &'static str,
+}
+
 /// Every curated edge, for drawing the map.
 ///
 /// The other half of [`map_nodes`], and it exists for the same reason that one
@@ -1324,6 +1364,8 @@ pub fn notes(session: &Session) -> Result<String, String> {
                 .into_iter()
                 .map(|id| id.as_str().to_owned())
                 .collect(),
+            pinned: page.pinned,
+            archived: page.archived,
         })
         .collect();
 
@@ -1360,6 +1402,15 @@ pub fn note_page(session: &Session, note_id: &str) -> Result<String, String> {
             .collect(),
         links: page.links(),
         tags: page.tags(),
+        pinned: page.pinned,
+        archived: page.archived,
+        // The note's boxes with the block each one is, so a sheet can draw a
+        // box to tick without reading the markdown itself (ADR-0110).
+        boxes: page
+            .checklist()
+            .into_iter()
+            .map(|(block, done, text)| BoxDto { block: block.as_str().to_owned(), done, text })
+            .collect(),
         backlinks: notes
             .backlinks(&note)
             .into_iter()
@@ -1385,6 +1436,74 @@ pub fn note_page(session: &Session, note_id: &str) -> Result<String, String> {
 /// reached for is a note they already believe should exist.
 pub fn wanted_notes(session: &Session) -> Result<String, String> {
     encode(&session.notes().wanted())
+}
+
+/// The notes on one shelf, each with a glimpse, and the shelf's labels
+/// (ADR-0110).
+///
+/// **One answer for Today's band and for the grid**, so the two can never
+/// disagree about which note leads: Today asks for four notes of three lines,
+/// the grid for all of them. `archived` picks the reader's shelf or the ones
+/// they put away; `label` narrows it to one `#tag`, empty for every note;
+/// `limit` is how many notes, zero for all; `lines` is how much of each note's
+/// glimpse to show, between one and twelve.
+///
+/// `total` is how many notes the shelf holds before the limit, so Today can
+/// say how many the grid has; `archived` is how many are put away, so the
+/// grid offers its *Archive* shelf only when there is one.
+pub fn note_shelf(
+    session: &Session,
+    archived: bool,
+    label: &str,
+    limit: u32,
+    lines: u32,
+) -> Result<String, String> {
+    let notes = session.notes();
+    let label = label.trim().trim_start_matches('#');
+    let shelf = notes.shelf(archived, (!label.is_empty()).then_some(label));
+    let total = shelf.len();
+    let take = if limit == 0 { total } else { limit as usize };
+    let lines = lines.clamp(1, 12) as usize;
+
+    encode(&ShelfDto {
+        notes: shelf
+            .into_iter()
+            .take(take)
+            .map(|page| {
+                let (glimpse, more) = page.glimpse(lines, 80);
+                let (done, boxes) = page.boxes();
+                ShelfNoteDto {
+                    note: page.note.as_str().to_owned(),
+                    title: page.title.clone(),
+                    glimpse: glimpse
+                        .into_iter()
+                        .map(|line| GlimpseDto {
+                            look: match line.look {
+                                Look::Heading => "heading",
+                                Look::Box { .. } => "box",
+                                Look::Line => "line",
+                            },
+                            done: matches!(line.look, Look::Box { done: true }),
+                            text: line.text,
+                        })
+                        .collect(),
+                    more,
+                    pinned: page.pinned,
+                    labels: page.tags(),
+                    boxes,
+                    boxes_done: done,
+                    edited_ms: page.edited.as_millis(),
+                }
+            })
+            .collect(),
+        total,
+        labels: notes
+            .labels(archived)
+            .into_iter()
+            .map(|(label, notes)| LabelDto { label, notes })
+            .collect(),
+        archived: notes.shelf(true, None).len(),
+    })
 }
 
 /// Why the repeatedly-failed cards are being failed.
@@ -1432,27 +1551,37 @@ pub fn due_cards(session: &Session, now_ms: f64) -> Result<String, String> {
     let cards: Vec<DueCardDto> = session
         .due_cards(at(now_ms))
         .into_iter()
-        .map(|card| DueCardDto {
-            card: card.card.as_str().to_owned(),
-            concept: id_of(&card.concept),
-            prompt: card.prompt,
-            answer: card.answer,
-            recall: card.recall,
-            lapses: card.lapses,
-            is_new: card.is_new,
-            schedule: card
-                .schedule
-                .iter()
-                .map(|step| ScheduledDto {
-                    grade: step.grade as u8,
-                    interval_days: step.interval,
-                    stability: step.memory.stability,
-                })
-                .collect(),
-        })
+        .map(|card| due_card_dto(session, card))
         .collect();
 
     encode(&cards)
+}
+
+/// One card as both queues send it, so `due_cards` and `worth_doing` cannot
+/// disagree about what a card says.
+fn due_card_dto(session: &Session, card: DueCard) -> DueCardDto {
+    DueCardDto {
+        from_note: session.card_note(&card.card).map(|page| FromNoteDto {
+            note: page.note.as_str().to_owned(),
+            title: page.title.clone(),
+        }),
+        card: card.card.as_str().to_owned(),
+        concept: id_of(&card.concept),
+        prompt: card.prompt,
+        answer: card.answer,
+        recall: card.recall,
+        lapses: card.lapses,
+        is_new: card.is_new,
+        schedule: card
+            .schedule
+            .iter()
+            .map(|step| ScheduledDto {
+                grade: step.grade as u8,
+                interval_days: step.interval,
+                stability: step.memory.stability,
+            })
+            .collect(),
+    }
 }
 
 /// The roadmap: what to learn, in the order the graph says to learn it.
@@ -2443,6 +2572,70 @@ pub fn keep_shared(
     Ok(answer.to_string())
 }
 
+/// A PDF's words, as a note to keep (ADR-0127): `{note, words, cut}`. `note`
+/// is the paragraphs quoted - these were the document's words, not the
+/// reader's, as a kept screenshot's are - for `note_save_ops`; empty when the
+/// PDF held no text. `cut` says the document held more than was kept.
+pub fn document_note(text: &str) -> Result<String, String> {
+    let doc = brain_core::page::document(text);
+    let note: String =
+        doc.paragraphs.iter().map(|p| format!("> {p}")).collect::<Vec<_>>().join("\n\n");
+    encode(&serde_json::json!({ "note": note, "words": doc.words, "cut": doc.cut }))
+}
+
+/// A bookmark export, read (ADR-0127): `{format, ops, new, already,
+/// unreadable, left}`. `ops` are the `CaptureSaved` for every link not kept
+/// before, ready to append in order; nothing is appended or fetched here, and
+/// each page's words are read only when the reader opens it.
+///
+/// Ids are minted at the edge: `op_id_prefix` and `capture_id_prefix` each
+/// gain `-00000`, `-00001`, ... so ops written in one millisecond still fold
+/// in file order (ADR-0067).
+pub fn bookmark_import(
+    session: &Session,
+    text: &str,
+    op_id_prefix: &str,
+    capture_id_prefix: &str,
+    at_ms: f64,
+) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let export = brain_core::bookmarks::read(text);
+    let mut ops: Vec<serde_json::Value> = Vec::new();
+    let mut already = 0usize;
+    for bookmark in &export.links {
+        if session.library().with_url(&bookmark.url).is_some() {
+            already += 1;
+            continue;
+        }
+        let n = ops.len();
+        let hash: String = Sha256::digest(bookmark.url.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let op = capture_saved_op(
+            &format!("{op_id_prefix}-{n:05}"),
+            at_ms,
+            &format!("{capture_id_prefix}-{n:05}"),
+            &bookmark.url,
+            &bookmark.title,
+            if bookmark.video { "video" } else { "bookmark" },
+            &hash,
+            0,
+            None,
+        )?;
+        ops.push(serde_json::from_str(&op).map_err(|e| format!("could not read op: {e}"))?);
+    }
+    let answer = serde_json::json!({
+        "format": export.format,
+        "new": ops.len(),
+        "already": already,
+        "unreadable": export.unreadable,
+        "left": export.left,
+        "ops": ops,
+    });
+    Ok(answer.to_string())
+}
+
 /// Builds a `CardReviewed` op.
 ///
 /// The single most important op in the system, and the one a surface is most
@@ -2594,6 +2787,73 @@ pub fn note_titled_op(
         at_ms,
         OpKind::NoteTitled { note: NoteId::new(note_id), title: title.to_owned() },
     )
+}
+
+/// Builds a `NotePinned` op: a note kept at the top of the shelf, or let go of
+/// (ADR-0110).
+pub fn note_pinned_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    pinned: bool,
+) -> Result<String, String> {
+    encode_op(op_id, at_ms, OpKind::NotePinned { note: NoteId::new(note_id), pinned })
+}
+
+/// Builds a `NoteArchived` op: a note put away, or brought back (ADR-0110).
+pub fn note_archived_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    archived: bool,
+) -> Result<String, String> {
+    encode_op(op_id, at_ms, OpKind::NoteArchived { note: NoteId::new(note_id), archived })
+}
+
+/// Ticks or unticks one box in a note, as the ops that do it (ADR-0110).
+///
+/// **The box's own block, rewritten in place**: the same id, parent and order,
+/// and a source that differs in the one character inside the box
+/// ([`markdown::check`]), so a card or highlight anchored to that line
+/// survives (I-7). A box already in the state asked for writes nothing - an
+/// empty array, as an unchanged save is. A block that is not a box is refused
+/// rather than edited, because ticking a paragraph is not a thing to do
+/// quietly.
+///
+/// Returns a JSON array of ops, as [`note_save_ops`] does, so a surface
+/// appends both the same way.
+pub fn note_check_ops(
+    session: &Session,
+    op_id_prefix: &str,
+    at_ms: f64,
+    note_id: &str,
+    block_id: &str,
+    done: bool,
+) -> Result<String, String> {
+    let note = NoteId::new(note_id);
+    let block = BlockId::new(block_id);
+    let notes = session.notes();
+    let page = notes.page(&note).ok_or_else(|| format!("no note {note_id}"))?;
+    let held = page.block(&block).ok_or_else(|| format!("{block_id} is not in {note_id}"))?;
+    let text =
+        markdown::check(&held.text, done).ok_or_else(|| format!("{block_id} is not a box"))?;
+
+    let ops: Vec<PendingOp> = if text == held.text {
+        Vec::new()
+    } else {
+        vec![PendingOp::new(
+            OpId::new(format!("{op_id_prefix}-0")),
+            Timestamp::from_millis(at_ms as i64),
+            OpKind::BlockUpserted {
+                note,
+                block,
+                parent: held.parent.clone(),
+                order: held.order,
+                text,
+            },
+        )]
+    };
+    serde_json::to_string(&ops).map_err(|e| format!("could not encode ops: {e}"))
 }
 
 /// Builds a `BlockUpserted` op - a block written or rewritten.
@@ -2820,6 +3080,50 @@ pub fn card_created_op(
     prompt: &str,
     answer: &str,
 ) -> Result<String, String> {
+    // `source` is for a card cut from something the reader wrote, and
+    // `card_from_note_op` fills it in. A fabricated block id here would point
+    // at nothing.
+    card_op(op_id, at_ms, card_id, concept, None, prompt, answer)
+}
+
+/// Builds a `CardCreated` op for a card the reader made from one of their
+/// notes (ADR-0117 §6).
+///
+/// The source is **the note's first block, chosen here** and not by the
+/// surface, so Review can say *From your note Ratios* and open it. A block
+/// rather than the note because that is what `CardCreated` has always
+/// carried; the core reads the note back through it even after the line is
+/// rewritten away. A note with no words yet has no block to name, and the
+/// card is made with no source rather than refused - the reader's question is
+/// still theirs.
+#[allow(clippy::too_many_arguments)]
+pub fn card_from_note_op(
+    session: &Session,
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    concept: &str,
+    note_id: &str,
+    prompt: &str,
+    answer: &str,
+) -> Result<String, String> {
+    let source = session
+        .notes()
+        .page(&NoteId::new(note_id))
+        .and_then(|page| page.in_order().into_iter().next())
+        .map(|held| held.block);
+    card_op(op_id, at_ms, card_id, concept, source, prompt, answer)
+}
+
+fn card_op(
+    op_id: &str,
+    at_ms: f64,
+    card_id: &str,
+    concept: &str,
+    source: Option<BlockId>,
+    prompt: &str,
+    answer: &str,
+) -> Result<String, String> {
     if prompt.trim().is_empty() {
         return Err("a card needs a question; an empty prompt can never be answered".to_owned());
     }
@@ -2833,10 +3137,7 @@ pub fn card_created_op(
         OpKind::CardCreated {
             card: CardId::new(card_id),
             concept: ConceptId::new(concept),
-            // `source` is for a card cut from something the reader wrote, and
-            // is left for the note editor to fill in when there is one. A
-            // fabricated block id here would point at nothing.
-            source: None,
+            source,
             prompt: prompt.to_owned(),
             answer: answer.to_owned(),
         },
@@ -3181,13 +3482,25 @@ pub fn catching_allowed_op(
     let source = match source {
         "screenshot" => Catch::Screenshot,
         "clipboard" => Catch::Clipboard,
+        "folder" => Catch::Folder,
         other => {
             return Err(format!(
-                "unknown catch source {other}; expected screenshot or clipboard"
+                "unknown catch source {other}; expected screenshot, clipboard or folder"
             ))
         }
     };
     build(op_id, at_ms, OpKind::CatchingAllowed { source, granted })
+}
+
+/// Builds `AskingAllowed` (ADR-0143): whether the reader's own AI may word an
+/// answer from the passages a question cites.
+pub fn asking_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    build(op_id, at_ms, OpKind::AskingAllowed { granted })
+}
+
+/// Builds `FocusAllowed` (ADR-0128): whether Study mode may be offered.
+pub fn focus_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    build(op_id, at_ms, OpKind::FocusAllowed { granted })
 }
 
 /// Builds the op that allows, or withdraws, an AI app the reader connected
@@ -3240,6 +3553,7 @@ pub fn today_composed_op(op_id: &str, at_ms: f64, bands: &str) -> Result<String,
             "fading" => Band::Fading,
             "asked" => Band::Asked,
             "waiting" => Band::Waiting,
+            "notes" => Band::Notes,
             "next" => Band::Next,
             "curiosity" => Band::Curiosity,
             "day" => Band::Day,
@@ -3332,6 +3646,8 @@ pub fn catching(session: &Session) -> Result<String, String> {
         clipboard: shape.may_catch(Catch::Clipboard),
         screenshot_answered: shape.answered_about(Catch::Screenshot),
         clipboard_answered: shape.answered_about(Catch::Clipboard),
+        folder: shape.may_catch(Catch::Folder),
+        folder_answered: shape.answered_about(Catch::Folder),
     })
 }
 
@@ -3342,6 +3658,9 @@ struct CatchingDto {
     clipboard: bool,
     screenshot_answered: bool,
     clipboard_answered: bool,
+    /// The linked folder (ADR-0126).
+    folder: bool,
+    folder_answered: bool,
 }
 
 /// Which connectors are open: `{studied, notes}`. ADR-0089.
@@ -3652,6 +3971,7 @@ fn name_of(band: Band) -> &'static str {
         Band::Fading => "fading",
         Band::Asked => "asked",
         Band::Waiting => "waiting",
+        Band::Notes => "notes",
         Band::Next => "next",
         Band::Curiosity => "curiosity",
         Band::Day => "day",
@@ -3757,6 +4077,7 @@ fn feature_from(name: &str) -> Result<Feature, String> {
         "subject_filters" => Ok(Feature::SubjectFilters),
         "free_recall" => Ok(Feature::FreeRecall),
         "overlap_view" => Ok(Feature::OverlapView),
+        "weekly_review" => Ok(Feature::WeeklyReview),
         other => Err(format!("unknown feature {other:?}")),
     }
 }
@@ -3969,6 +4290,8 @@ struct NoteDto {
     blocks: usize,
     links: Vec<String>,
     backlinks: Vec<String>,
+    pinned: bool,
+    archived: bool,
 }
 
 /// One note, opened.
@@ -3981,7 +4304,59 @@ struct PageDto {
     blocks: Vec<BlockDto>,
     links: Vec<String>,
     tags: Vec<String>,
+    pinned: bool,
+    archived: bool,
+    boxes: Vec<BoxDto>,
     backlinks: Vec<NoteRefDto>,
+}
+
+/// One box in an opened note: the block a tick rewrites (ADR-0110).
+#[derive(Serialize)]
+struct BoxDto {
+    block: String,
+    done: bool,
+    text: String,
+}
+
+/// What [`note_shelf`] answers.
+#[derive(Serialize)]
+struct ShelfDto {
+    notes: Vec<ShelfNoteDto>,
+    total: usize,
+    labels: Vec<LabelDto>,
+    archived: usize,
+}
+
+/// One note on a shelf, on Today or in the grid. **Not a card**: a card is
+/// asked in review (`docs/glossary.md`).
+#[derive(Serialize)]
+struct ShelfNoteDto {
+    note: String,
+    title: Option<String>,
+    glimpse: Vec<GlimpseDto>,
+    more: bool,
+    pinned: bool,
+    labels: Vec<String>,
+    /// How many boxes the note holds, and how many are ticked. Two counts and
+    /// never a percentage: a list is not graded.
+    boxes: usize,
+    boxes_done: usize,
+    edited_ms: i64,
+}
+
+/// One line of a glimpse: `heading`, `box` or `line`, and whether a box is ticked.
+#[derive(Serialize)]
+struct GlimpseDto {
+    look: &'static str,
+    done: bool,
+    text: String,
+}
+
+/// One label on a shelf, and how many of its notes carry it.
+#[derive(Serialize)]
+struct LabelDto {
+    label: String,
+    notes: usize,
 }
 
 /// One block of a note.
@@ -4032,8 +4407,18 @@ struct DueCardDto {
     /// because there is nothing to predict from rather than because the
     /// answer is about to be lost.
     is_new: bool,
+    /// The note it was made from, or `null` (ADR-0117 §6).
+    from_note: Option<FromNoteDto>,
     /// Four entries, worst grade first. Ordered by the core, not by the caller.
     schedule: Vec<ScheduledDto>,
+}
+
+/// The note a card was made from: enough to say its name and open it.
+#[derive(Serialize)]
+struct FromNoteDto {
+    note: String,
+    /// `null` for a note never named; the surface says *a note of yours*.
+    title: Option<String>,
 }
 
 /// What one grade would schedule.
@@ -4552,24 +4937,7 @@ pub fn worth_doing(session: &Session, now_ms: f64) -> Result<String, String> {
     let cards: Vec<DueCardDto> = session
         .worth_doing(at(now_ms))
         .into_iter()
-        .map(|card| DueCardDto {
-            card: card.card.as_str().to_owned(),
-            concept: id_of(&card.concept),
-            prompt: card.prompt,
-            answer: card.answer,
-            recall: card.recall,
-            lapses: card.lapses,
-            is_new: card.is_new,
-            schedule: card
-                .schedule
-                .iter()
-                .map(|step| ScheduledDto {
-                    grade: step.grade as u8,
-                    interval_days: step.interval,
-                    stability: step.memory.stability,
-                })
-                .collect(),
-        })
+        .map(|card| due_card_dto(session, card))
         .collect();
 
     encode(&cards)
@@ -4624,7 +4992,7 @@ fn weight_name(weight: brain_core::syllabus::Weight) -> &'static str {
     }
 }
 
-fn temperature_name(temperature: Temperature) -> &'static str {
+pub(crate) fn temperature_name(temperature: Temperature) -> &'static str {
     match temperature {
         Temperature::Unlit => "unlit",
         Temperature::Seen => "seen",
@@ -4697,5 +5065,6 @@ fn feature_name(feature: &Feature) -> &'static str {
         Feature::SubjectFilters => "subject_filters",
         Feature::FreeRecall => "free_recall",
         Feature::OverlapView => "overlap_view",
+        Feature::WeeklyReview => "weekly_review",
     }
 }

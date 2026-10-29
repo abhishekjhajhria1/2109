@@ -219,7 +219,7 @@ class _Track extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    name.toUpperCase(),
+                    name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Typo.instrument.copyWith(color: p.inkSoft),
@@ -859,10 +859,10 @@ class _BandLabel extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.only(bottom: 10 * drawScale(context)),
         child: Text(
-          '${title.toUpperCase()} · $count',
+          '$title · $count',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Typo.section.copyWith(color: p.inkFaint),
+          style: Typo.section.copyWith(color: p.inkSoft),
         ),
       ),
     );
@@ -911,7 +911,7 @@ class _StopLabel extends StatelessWidget {
                 // In the instrument voice, like every other label on a
                 // readout (ADR-0054). Drawn in capitals, announced as words.
                 Text(
-                  subtitle.toUpperCase(),
+                  subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Typo.instrument.copyWith(color: p.inkFaint),

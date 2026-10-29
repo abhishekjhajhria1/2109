@@ -52,6 +52,13 @@ pub struct Held {
     pub text: String,
     /// How deep it sits, computed from the parent chain when the page is read.
     pub depth: u16,
+    /// When its words last changed (ADR-0111).
+    ///
+    /// Not when the block was last upserted: moving a block, or ticking its
+    /// box, rewrites it without writing anything new in it, and *tomorrow* in
+    /// a line written on Monday must still mean Tuesday after it is ticked on
+    /// Wednesday. [`crate::dates`] reads relative dates against this.
+    pub written: Timestamp,
 }
 
 /// A note and everything in it.
@@ -68,6 +75,11 @@ pub struct Page {
     pub created: Timestamp,
     /// When a block in it last changed.
     pub edited: Timestamp,
+    /// Whether the reader keeps it at the top of the shelf (ADR-0110).
+    pub pinned: bool,
+    /// Whether the reader put it away (ADR-0110). **About the shelf only**:
+    /// an archived note is still searched, linked and studied from (I-81).
+    pub archived: bool,
     /// Blocks by id. Order is the tree, not this map.
     blocks: BTreeMap<BlockId, Held>,
 }
@@ -213,6 +225,118 @@ impl Page {
         }
         seen.into_iter().collect()
     }
+
+    /// The first few lines of the note, as a card draws them (ADR-0110).
+    ///
+    /// **A box stays a box**, so a list pinned to Today reads as a list and
+    /// not as a run of brackets; a heading says it is one; everything else is
+    /// its plain words, each line cut on a word at `characters`. Blank lines
+    /// and dividers are skipped - a card is too small to spend a line on
+    /// nothing. The second half is whether there is more than was shown, so a
+    /// surface can say so rather than letting the card look like the note.
+    pub fn glimpse(&self, lines: usize, characters: usize) -> (Vec<Glimpse>, bool) {
+        let mut out: Vec<Glimpse> = Vec::new();
+        let mut more = false;
+        for held in self.in_order() {
+            let Some(line) = markdown::parse(&held.text).into_iter().next() else {
+                continue;
+            };
+            let look = match line.kind {
+                markdown::Kind::Heading(_) => Look::Heading,
+                markdown::Kind::Task(done) => Look::Box { done },
+                markdown::Kind::Divider => continue,
+                _ => Look::Line,
+            };
+            let words = markdown::shown(&line.text);
+            if words.is_empty() {
+                continue;
+            }
+            if out.len() == lines {
+                more = true;
+                break;
+            }
+            out.push(Glimpse { look, text: cut(&words, characters) });
+        }
+        (out, more)
+    }
+
+    /// The note's boxes, in reading order: which block, whether it is ticked,
+    /// and its plain words (ADR-0110).
+    ///
+    /// What a note sheet draws as boxes to tick. The block is what a tick
+    /// rewrites, through [`crate::markdown::check`], so the box a reader taps
+    /// is the line that changes and nothing else does.
+    pub fn checklist(&self) -> Vec<(BlockId, bool, String)> {
+        let mut out = Vec::new();
+        for held in self.in_order() {
+            if let Some(line) = markdown::parse(&held.text).into_iter().next() {
+                if let markdown::Kind::Task(done) = line.kind {
+                    out.push((held.block.clone(), done, markdown::shown(&line.text)));
+                }
+            }
+        }
+        out
+    }
+
+    /// How many of the note's boxes are ticked, and how many there are.
+    ///
+    /// **Two counts, never a percentage** - "3 of 7" is a list half done; "43%"
+    /// is a score, and a shopping list is not graded.
+    pub fn boxes(&self) -> (usize, usize) {
+        let mut done = 0;
+        let mut total = 0;
+        for held in self.blocks.values() {
+            if let Some(line) = markdown::parse(&held.text).into_iter().next() {
+                if let markdown::Kind::Task(ticked) = line.kind {
+                    total += 1;
+                    done += usize::from(ticked);
+                }
+            }
+        }
+        (done, total)
+    }
+
+    /// Whether there is nothing on it at all: no name and no words.
+    ///
+    /// A note started and left before a word was typed. It is in the log, as
+    /// everything is, and it has nothing a card could show.
+    pub fn is_blank(&self) -> bool {
+        self.title.as_ref().map_or(true, |title| title.trim().is_empty()) && self.words() == 0
+    }
+}
+
+/// How a line of a note looks on a card (ADR-0110).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Look {
+    /// A heading in the note.
+    Heading,
+    /// A box, ticked or not.
+    Box {
+        /// Whether it is ticked.
+        done: bool,
+    },
+    /// Anything else: a paragraph, a bullet, a quote, a line of code.
+    Line,
+}
+
+/// One line of a note as a card shows it: [`Page::glimpse`].
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Glimpse {
+    /// How it looks.
+    pub look: Look,
+    /// Its plain words, cut on a word.
+    pub text: String,
+}
+
+/// Cuts plain words to at most `characters`, on a word, with an ellipsis.
+fn cut(plain: &str, characters: usize) -> String {
+    let plain = plain.trim();
+    if plain.chars().count() <= characters {
+        return plain.to_owned();
+    }
+    let head: String = plain.chars().take(characters).collect();
+    let head = head.rsplit_once(' ').map_or(head.as_str(), |(head, _)| head);
+    format!("{}…", head.trim_end())
 }
 
 /// Pre-order: a block, then everything beneath it, then its next sibling.
@@ -244,6 +368,16 @@ pub struct Notes {
     /// built by the upserts that came before it. Without it a removal would
     /// have to search every note.
     homes: BTreeMap<BlockId, NoteId>,
+    /// Which note a block was written in, **kept after the block is removed**.
+    ///
+    /// A card cut from a note names a block as its source (`CardCreated`), and
+    /// the card outlives the line it came from: rewriting a note must not cut
+    /// the card loose from it. Block ids are minted once and never reused, so
+    /// this never has to forget anything.
+    origins: BTreeMap<BlockId, NoteId>,
+    /// Dates found in a note that the reader said not to offer (ADR-0111):
+    /// the note, the block and the words that said it.
+    hidden: BTreeSet<(NoteId, BlockId, String)>,
 }
 
 impl Projection for Notes {
@@ -255,6 +389,8 @@ impl Projection for Notes {
                     title: None,
                     created: op.at,
                     edited: op.at,
+                    pinned: false,
+                    archived: false,
                     blocks: BTreeMap::new(),
                 });
             }
@@ -271,6 +407,16 @@ impl Projection for Notes {
 
             OpKind::BlockUpserted { note, block, parent, order, text } => {
                 let page = self.page_or_start(note, op.at);
+                // The same words, perhaps with the box ticked the other way, are
+                // not new words: when they were written stays.
+                let unticked = |text: &str| {
+                    markdown::check(text, false).unwrap_or_else(|| text.to_owned())
+                };
+                let written = page
+                    .blocks
+                    .get(block)
+                    .filter(|held| unticked(&held.text) == unticked(text))
+                    .map_or(op.at, |held| held.written);
                 page.blocks.insert(
                     block.clone(),
                     Held {
@@ -282,10 +428,12 @@ impl Projection for Notes {
                         // whole tree is in view. Stored as zero so the field is
                         // never half-true.
                         depth: 0,
+                        written,
                     },
                 );
                 page.edited = op.at;
                 self.homes.insert(block.clone(), note.clone());
+                self.origins.entry(block.clone()).or_insert_with(|| note.clone());
             }
 
             OpKind::BlockRemoved { block } => {
@@ -306,6 +454,32 @@ impl Projection for Notes {
                 }
             }
 
+            // **Neither moves `edited`.** Pinning a note or putting it away is
+            // the reader arranging the shelf, not writing, and a note that
+            // jumped to the top of "newest" because it was pinned would be
+            // lying about when it was last touched. A note these name before
+            // its creating op has arrived is started, for the reason a title
+            // is: losing a pin because a pull stopped one op early is not a
+            // way to be strict.
+            OpKind::NotePinned { note, pinned } => {
+                self.page_or_start(note, op.at).pinned = *pinned;
+            }
+
+            OpKind::NoteArchived { note, archived } => {
+                self.page_or_start(note, op.at).archived = *archived;
+            }
+
+            // Not a page's state: a hidden date belongs to words that may not
+            // have arrived yet, and to a note that may be archived and back.
+            OpKind::DateHidden { note, block, said, hidden } => {
+                let key = (note.clone(), block.clone(), said.clone());
+                if *hidden {
+                    self.hidden.insert(key);
+                } else {
+                    self.hidden.remove(&key);
+                }
+            }
+
             // Every other op belongs to another projection.
             _ => {}
         }
@@ -320,13 +494,30 @@ impl Notes {
             title: None,
             created: at,
             edited: at,
+            pinned: false,
+            archived: false,
             blocks: BTreeMap::new(),
         })
+    }
+
+    /// Whether the reader said a date found in `note` is not to be offered
+    /// (ADR-0111).
+    pub fn is_hidden(&self, note: &NoteId, block: &BlockId, said: &str) -> bool {
+        self.hidden.contains(&(note.clone(), block.clone(), said.to_owned()))
     }
 
     /// One note.
     pub fn page(&self, note: &NoteId) -> Option<&Page> {
         self.pages.get(note)
+    }
+
+    /// The note a block was written in, even after the block was removed.
+    ///
+    /// What a card made from a note points back through (ADR-0117 §6): the
+    /// line it was cut from may be long gone, and the note is still where it
+    /// came from.
+    pub fn note_of(&self, block: &BlockId) -> Option<&Page> {
+        self.origins.get(block).and_then(|note| self.pages.get(note))
     }
 
     /// Every note, most recently edited first.
@@ -339,6 +530,62 @@ impl Notes {
             right.edited.cmp(&left.edited).then_with(|| left.note.cmp(&right.note))
         });
         out
+    }
+
+    /// The notes on one shelf, in the order a grid draws them (ADR-0110).
+    ///
+    /// `archived` picks the shelf: the reader's notes, or the ones they put
+    /// away. On the reader's own shelf **pinned notes come first**, then the
+    /// rest, each most recently edited first; on the archive a pin means
+    /// nothing until the note comes back, so it is newest first only. A
+    /// `label` narrows either shelf to the notes carrying that `#tag`,
+    /// ignoring case. Blank notes - started and never written, with no name -
+    /// are on no shelf: there is nothing on them to show.
+    pub fn shelf(&self, archived: bool, label: Option<&str>) -> Vec<&Page> {
+        let wanted = label.map(str::to_lowercase);
+        let mut out: Vec<&Page> = self
+            .pages
+            .values()
+            .filter(|page| page.archived == archived && !page.is_blank())
+            .filter(|page| {
+                wanted.as_ref().map_or(true, |wanted| {
+                    page.tags().iter().any(|tag| tag.to_lowercase() == *wanted)
+                })
+            })
+            .collect();
+        out.sort_by(|left, right| {
+            let pins = if archived {
+                std::cmp::Ordering::Equal
+            } else {
+                right.pinned.cmp(&left.pinned)
+            };
+            pins.then_with(|| right.edited.cmp(&left.edited))
+                .then_with(|| left.note.cmp(&right.note))
+        });
+        out
+    }
+
+    /// Every label on one shelf, and how many of its notes carry it.
+    ///
+    /// A label is a `#tag` (ADR-0110: labels, not colours). Alphabetical, so
+    /// the row of labels stays where the reader last saw it however the counts
+    /// move; the spelling is the one the first note in id order used, so
+    /// `#Exam` and `#exam` are one label and always show the same way.
+    pub fn labels(&self, archived: bool) -> Vec<(String, usize)> {
+        let mut found: BTreeMap<String, (String, usize)> = BTreeMap::new();
+        for page in self.pages.values() {
+            if page.archived != archived || page.is_blank() {
+                continue;
+            }
+            let mut on_page: BTreeSet<String> = BTreeSet::new();
+            for tag in page.tags() {
+                let key = tag.to_lowercase();
+                if on_page.insert(key.clone()) {
+                    found.entry(key).or_insert_with(|| (tag.clone(), 0)).1 += 1;
+                }
+            }
+        }
+        found.into_values().collect()
     }
 
     /// How many notes there are.
@@ -498,6 +745,14 @@ mod tests {
 
         fn removed(self, day: i64, id: &str) -> Self {
             self.push(day, OpKind::BlockRemoved { block: BlockId::new(id) })
+        }
+
+        fn pinned(self, day: i64, note: &str, pinned: bool) -> Self {
+            self.push(day, OpKind::NotePinned { note: NoteId::new(note), pinned })
+        }
+
+        fn archived(self, day: i64, note: &str, archived: bool) -> Self {
+            self.push(day, OpKind::NoteArchived { note: NoteId::new(note), archived })
         }
 
         fn build(&self) -> Notes {
@@ -704,6 +959,217 @@ mod tests {
         }
         assert_eq!(once.tags(), twice.tags());
         assert_eq!(once.wanted(), twice.wanted());
+    }
+
+    #[test]
+    fn a_block_still_names_its_note_after_it_is_removed() {
+        // ADR-0117 §6: a card cut from a line outlives the line.
+        let notes = nested().removed(1, "b2").build();
+
+        assert!(notes.page(&NoteId::new("n1")).is_some_and(|page| page
+            .in_order()
+            .iter()
+            .all(|held| held.block.as_str() != "b2")));
+        assert_eq!(
+            notes.note_of(&BlockId::new("b2")).map(|page| page.note.as_str()),
+            Some("n1")
+        );
+        assert!(notes.note_of(&BlockId::new("never-written")).is_none());
+    }
+
+    #[test]
+    fn a_rebuild_keeps_every_pin_and_every_archive() {
+        // I-2 for ADR-0110's two ops: the shelf a rebuild draws is the shelf
+        // the log describes, in the same order, twice.
+        let builder = nested()
+            .note(1, "n2")
+            .block(1, "n2", "c1", None, 0, "#exam - [ ] past papers")
+            .pinned(2, "n2", true)
+            .archived(3, "n1", true);
+
+        let once = builder.build();
+        let twice = builder.build();
+
+        for archived in [false, true] {
+            let left: Vec<&NoteId> =
+                once.shelf(archived, None).iter().map(|p| &p.note).collect();
+            let right: Vec<&NoteId> =
+                twice.shelf(archived, None).iter().map(|p| &p.note).collect();
+            assert_eq!(left, right);
+            assert_eq!(once.labels(archived), twice.labels(archived));
+        }
+    }
+
+    // ---- ADR-0110: kept like Keep ----
+
+    /// Three written notes, a day apart: `old`, `mid`, `new`.
+    fn three() -> Builder {
+        Builder::new()
+            .note(0, "old")
+            .block(0, "old", "o1", None, 0, "First thing written #exam")
+            .note(1, "mid")
+            .block(1, "mid", "m1", None, 0, "Middle #Exam #trip")
+            .note(2, "new")
+            .block(2, "new", "w1", None, 0, "Newest")
+    }
+
+    fn ids(pages: &[&Page]) -> Vec<String> {
+        pages.iter().map(|page| page.note.as_str().to_owned()).collect()
+    }
+
+    #[test]
+    fn a_pinned_note_leads_the_shelf_and_the_rest_are_newest_first() {
+        let notes = three().pinned(3, "old", true).build();
+        assert_eq!(ids(&notes.shelf(false, None)), vec!["old", "new", "mid"]);
+    }
+
+    #[test]
+    fn pinning_a_note_does_not_make_it_newer() {
+        // Pinning is arranging, not writing: `edited` is when a word changed.
+        let before = three().build();
+        let after = three().pinned(9, "old", true).pinned(10, "old", false).build();
+        let edited = |notes: &Notes| notes.page(&NoteId::new("old")).map(|page| page.edited);
+        assert_eq!(edited(&before), edited(&after));
+        assert_eq!(ids(&after.shelf(false, None)), vec!["new", "mid", "old"]);
+    }
+
+    #[test]
+    fn the_last_pin_for_a_note_is_its_state() {
+        let notes = three().pinned(3, "mid", true).pinned(4, "mid", false).build();
+        assert!(!notes.page(&NoteId::new("mid")).is_some_and(|page| page.pinned));
+        assert_eq!(ids(&notes.shelf(false, None)), vec!["new", "mid", "old"]);
+    }
+
+    #[test]
+    fn an_archived_note_leaves_the_shelf_for_the_archive_and_comes_back() {
+        let put_away = three().archived(3, "mid", true).build();
+        assert_eq!(ids(&put_away.shelf(false, None)), vec!["new", "old"]);
+        assert_eq!(ids(&put_away.shelf(true, None)), vec!["mid"]);
+
+        let back = three().archived(3, "mid", true).archived(4, "mid", false).build();
+        assert_eq!(ids(&back.shelf(false, None)), vec!["new", "mid", "old"]);
+        assert!(back.shelf(true, None).is_empty());
+    }
+
+    #[test]
+    fn a_pin_waits_on_the_archive_and_returns_with_the_note() {
+        // A pinned note put away is not pinned at the top of anything; brought
+        // back, it is pinned again, because nobody unpinned it.
+        let notes = three().pinned(3, "old", true).archived(4, "old", true).build();
+        assert_eq!(ids(&notes.shelf(false, None)), vec!["new", "mid"]);
+
+        let back = three()
+            .pinned(3, "old", true)
+            .archived(4, "old", true)
+            .archived(5, "old", false)
+            .build();
+        assert_eq!(ids(&back.shelf(false, None)), vec!["old", "new", "mid"]);
+    }
+
+    #[test]
+    fn archiving_a_note_changes_its_shelf_and_nothing_it_holds() {
+        // I-81. What the note says, links to and is linked from is the same
+        // archived as not: putting a note away is not forgetting it.
+        let base = nested().note(1, "n2").block(1, "n2", "c1", None, 0, "See [[Ratios]] #exam");
+        let kept = base.build();
+        let away = nested()
+            .note(1, "n2")
+            .block(1, "n2", "c1", None, 0, "See [[Ratios]] #exam")
+            .archived(2, "n1", true)
+            .archived(2, "n2", true)
+            .build();
+
+        for note in ["n1", "n2"] {
+            let id = NoteId::new(note);
+            let (Some(left), Some(right)) = (kept.page(&id), away.page(&id)) else {
+                panic!("{note} is missing");
+            };
+            assert_eq!(left.in_order(), right.in_order());
+            assert_eq!(left.source(), right.source());
+            assert_eq!(left.links(), right.links());
+            assert_eq!(left.tags(), right.tags());
+            assert_eq!(left.edited, right.edited);
+            assert_eq!(kept.backlinks(&id), away.backlinks(&id));
+        }
+        assert_eq!(kept.wanted(), away.wanted());
+        assert_eq!(kept.tags(), away.tags());
+    }
+
+    #[test]
+    fn a_pin_for_a_note_not_yet_arrived_is_not_lost() {
+        let notes = Builder::new()
+            .pinned(0, "early", true)
+            .note(1, "early")
+            .block(1, "early", "e1", None, 0, "Arrived after its pin")
+            .build();
+        assert!(notes.page(&NoteId::new("early")).is_some_and(|page| page.pinned));
+    }
+
+    #[test]
+    fn a_note_with_no_name_and_no_words_is_on_no_shelf() {
+        let notes = three().note(5, "blank").titled(6, "named", "Packing").build();
+        assert_eq!(ids(&notes.shelf(false, None)), vec!["named", "new", "mid", "old"]);
+    }
+
+    #[test]
+    fn a_label_narrows_a_shelf_whatever_its_case() {
+        let notes = three().build();
+        assert_eq!(ids(&notes.shelf(false, Some("exam"))), vec!["mid", "old"]);
+        assert_eq!(ids(&notes.shelf(false, Some("TRIP"))), vec!["mid"]);
+        assert!(notes.shelf(false, Some("nothing")).is_empty());
+    }
+
+    #[test]
+    fn labels_are_counted_per_note_case_folded_and_alphabetical() {
+        let notes = three().build();
+        // `#exam` and `#Exam` are one label, spelt as the first note in id
+        // order had it - `mid`, which wrote `#Exam`.
+        assert_eq!(notes.labels(false), vec![("Exam".to_owned(), 2), ("trip".to_owned(), 1)]);
+        let away = three().archived(3, "mid", true).build();
+        assert_eq!(away.labels(false), vec![("exam".to_owned(), 1)]);
+        assert_eq!(away.labels(true), vec![("Exam".to_owned(), 1), ("trip".to_owned(), 1)]);
+    }
+
+    #[test]
+    fn a_glimpse_keeps_boxes_as_boxes_and_says_when_there_is_more() {
+        let notes = Builder::new()
+            .note(0, "list")
+            .block(0, "list", "h", None, 0, "# Packing")
+            .block(0, "list", "a", Some("h"), 0, "- [x] passport")
+            .block(0, "list", "b", Some("h"), 1, "- [ ] charger")
+            .block(0, "list", "d", Some("h"), 2, "---")
+            .block(0, "list", "c", Some("h"), 3, "Leave by **six**")
+            .build();
+        let Some(page) = notes.page(&NoteId::new("list")) else { panic!("no note") };
+
+        let (all, more) = page.glimpse(10, 80);
+        assert!(!more);
+        assert_eq!(
+            all,
+            vec![
+                Glimpse { look: Look::Heading, text: "Packing".into() },
+                Glimpse { look: Look::Box { done: true }, text: "passport".into() },
+                Glimpse { look: Look::Box { done: false }, text: "charger".into() },
+                // The divider is skipped; the emphasis is taken off.
+                Glimpse { look: Look::Line, text: "Leave by six".into() },
+            ]
+        );
+
+        let (two, more) = page.glimpse(2, 80);
+        assert_eq!(two.len(), 2);
+        assert!(more);
+        assert_eq!(page.boxes(), (1, 2));
+    }
+
+    #[test]
+    fn a_long_line_in_a_glimpse_is_cut_on_a_word() {
+        let notes = Builder::new()
+            .note(0, "long")
+            .block(0, "long", "a", None, 0, "one two three four five six")
+            .build();
+        let Some(page) = notes.page(&NoteId::new("long")) else { panic!("no note") };
+        let (lines, _) = page.glimpse(1, 12);
+        assert_eq!(lines[0].text, "one two…");
     }
 
     #[test]

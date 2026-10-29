@@ -107,6 +107,22 @@ String daySaid(DateTime at, DateTime now) {
   return whenSaid(at);
 }
 
+/// A day alone, from where the reader is standing: `today`, `tomorrow`, the
+/// weekday within the coming week, or the date - for a deadline said without
+/// a time, whose last minute is not worth naming (ADR-0116).
+String dayNamed(DateTime at, DateTime now) {
+  final DateTime today = DateTime(now.year, now.month, now.day);
+  final int days = DateTime(
+    at.year,
+    at.month,
+    at.day,
+  ).difference(today).inDays;
+  if (days == 0) return 'today';
+  if (days == 1) return 'tomorrow';
+  if (days > 1 && days < 7) return _days[at.weekday - 1];
+  return '${at.day} ${_months[at.month - 1]}';
+}
+
 /// When a line or a task should come back (ADR-0104): in an hour, then the
 /// three times a reminder can always be set for.
 ///
@@ -147,4 +163,63 @@ List<WhenChoice> dueChoices(DateTime now) {
       says: 'by Sunday night',
     ),
   ];
+}
+
+const List<String> _shortDays = <String>[
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+];
+
+const List<String> _months = <String>[
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// A date found in a note (ADR-0111), from where the reader is standing:
+/// `Today · 6 pm`, `Tomorrow`, `Fri 23 Oct · 6 pm`, `Sat 24 – Mon 26 Oct`, and
+/// the year only when it is not this one.
+///
+/// The core sent the instant; how a day is written is this reader's, so it is
+/// said here and nowhere else.
+String dateSaid(
+  DateTime start, {
+  required bool allDay,
+  required DateTime now,
+  int days = 1,
+}) {
+  final DateTime today = DateTime(now.year, now.month, now.day);
+  final DateTime first = DateTime(start.year, start.month, start.day);
+  String day(DateTime on, {bool month = true}) {
+    final int away = on.difference(today).inDays;
+    if (days == 1 && away == 0) return 'Today';
+    if (days == 1 && away == 1) return 'Tomorrow';
+    final String year = on.year == now.year ? '' : ' ${on.year}';
+    final String named = '${_shortDays[on.weekday - 1]} ${on.day}';
+    return month ? '$named ${_months[on.month - 1]}$year' : named;
+  }
+
+  if (days > 1) {
+    final DateTime last = DateTime(
+      first.year,
+      first.month,
+      first.day + days - 1,
+    );
+    return '${day(first, month: first.month != last.month)} – ${day(last)}';
+  }
+  return allDay ? day(first) : '${day(first)} · ${_clock(start)}';
 }

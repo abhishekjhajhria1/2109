@@ -1,0 +1,193 @@
+//! What the reader said they would do, read into a task (ADR-0116).
+//!
+//! The reading is `brain_core::intentions`; this asks it once and shapes the
+//! answer. A surface sends the words or names the line, and gets back the task
+//! already decided: its title, when it is due and when the phone should ring.
+//! It formats instants in the reader's own way and decides nothing.
+
+use super::tasks::task_set_op;
+use super::{at, encode};
+use brain_core::ids::{BlockId, NoteId};
+use brain_core::intentions::{self, Intention, Standing};
+use brain_core::session::Session;
+use brain_core::time::{Now, Timestamp};
+use serde::Serialize;
+
+/// None, the C way: a negative instant (see `tasks.rs`).
+const NONE_MS: f64 = -1.0;
+
+/// Reads typed or spoken words as an intention, against `now_ms`.
+///
+/// Answers the JSON `null` when nothing is left once the marker and the time
+/// are taken out - *remind me tomorrow* says when, and not what.
+pub fn intention_read(
+    text: &str,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let now = at(now_ms);
+    let read = intentions::read(text, now.instant(), utc_offset_minutes);
+    encode(&read.map(|intention| IntentionDto::of(&intention, now)))
+}
+
+/// Builds the `TaskSet` that typed or spoken words ask for: the core's title,
+/// due and planned time. An error for words that are not an intention.
+pub fn intention_task_op(
+    op_id: &str,
+    at_ms: f64,
+    task_id: &str,
+    text: &str,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let now = at(at_ms);
+    let intention = intentions::read(text, now.instant(), utc_offset_minutes)
+        .ok_or_else(|| format!("\u{201c}{}\u{201d} says when, and not what", text.trim()))?;
+    task_set_op(
+        op_id,
+        at_ms,
+        task_id,
+        &intention.title,
+        millis(intention.due()),
+        millis(intention.planned(now)),
+        0,
+        "",
+        "",
+        "",
+    )
+}
+
+/// The intentions in the reader's notes (ADR-0116).
+///
+/// `note_id` empty is the task list's *In your notes*: what is offered, from
+/// notes on the shelf, written lately, newest first. A note's id is every one
+/// in that note, each saying whether it is on the list. `limit` zero is all;
+/// `total` is how many there are either way.
+pub fn note_intentions(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    note_id: &str,
+    limit: u32,
+) -> Result<String, String> {
+    let now = at(now_ms);
+    let note = NoteId::new(note_id.trim());
+    let only = (!note_id.trim().is_empty()).then_some(&note);
+    let found =
+        intentions::in_notes(session.notes(), session.tasks(), now, utc_offset_minutes, only);
+    let total = found.len();
+    let take = if limit == 0 { total } else { limit as usize };
+    encode(&NoteIntentionsDto {
+        intentions: found
+            .into_iter()
+            .take(take)
+            .map(|(page, found, standing)| NoteIntentionDto {
+                note: page.note.as_str().to_owned(),
+                note_title: page.title.clone(),
+                block: found.block.as_str().to_owned(),
+                line: found.line.clone(),
+                boxed: found.boxed,
+                task: match standing {
+                    Standing::Offered => None,
+                    Standing::OnList(task) => Some(task.as_str().to_owned()),
+                },
+                read: IntentionDto::of(&found.intention, now),
+            })
+            .collect(),
+        total,
+    })
+}
+
+/// Builds the `TaskSet` for one intention found in a note: the core finds the
+/// line again from the note's words, so the surface sends only which one. Its
+/// source is the note and the line, so the task still says what it was about
+/// after the note is edited (ADR-0104).
+#[allow(clippy::too_many_arguments)]
+pub fn note_intention_task_op(
+    session: &Session,
+    op_id: &str,
+    at_ms: f64,
+    task_id: &str,
+    note_id: &str,
+    block_id: &str,
+    line: &str,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let now = at(at_ms);
+    let note = NoteId::new(note_id);
+    let page =
+        session.notes().page(&note).ok_or_else(|| format!("there is no note {note_id}"))?;
+    let block = BlockId::new(block_id);
+    let found = intentions::in_page(page, utc_offset_minutes)
+        .into_iter()
+        .find(|found| found.block == block && found.line == line)
+        .ok_or_else(|| format!("the note no longer says \u{201c}{line}\u{201d}"))?;
+    task_set_op(
+        op_id,
+        at_ms,
+        task_id,
+        &found.intention.title,
+        millis(found.intention.due()),
+        millis(found.intention.planned(now)),
+        0,
+        "",
+        note_id,
+        &found.line,
+    )
+}
+
+fn millis(instant: Option<Timestamp>) -> f64 {
+    instant.map_or(NONE_MS, |at| at.as_millis() as f64)
+}
+
+#[derive(Serialize)]
+struct IntentionDto {
+    /// What it is: the task's title.
+    title: String,
+    /// The words that said when, as written.
+    said: Option<String>,
+    /// When it is due, if it is.
+    due_ms: Option<i64>,
+    /// When the phone will ring, if that is still ahead.
+    planned_ms: Option<i64>,
+    /// Whether no time was said, only a day.
+    all_day: bool,
+    deadline: bool,
+    /// Whether it opened with *remind me*, *remember to* and the like.
+    marked: bool,
+}
+
+impl IntentionDto {
+    fn of(intention: &Intention, now: Now) -> Self {
+        Self {
+            title: intention.title.clone(),
+            said: intention.said.clone(),
+            due_ms: intention.due().map(Timestamp::as_millis),
+            planned_ms: intention.planned(now).map(Timestamp::as_millis),
+            all_day: intention.day.is_some() && intention.minutes.is_none(),
+            deadline: intention.deadline,
+            marked: intention.marked,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct NoteIntentionsDto {
+    intentions: Vec<NoteIntentionDto>,
+    total: usize,
+}
+
+#[derive(Serialize)]
+struct NoteIntentionDto {
+    note: String,
+    note_title: Option<String>,
+    block: String,
+    /// The line: with `note` and `block`, what making it a task names.
+    line: String,
+    /// Whether it is an open box.
+    boxed: bool,
+    /// The task made from it, when it is on the list.
+    task: Option<String>,
+    /// The intention it says.
+    #[serde(flatten)]
+    read: IntentionDto,
+}

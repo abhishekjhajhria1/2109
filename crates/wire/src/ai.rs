@@ -436,6 +436,51 @@ pub fn capture_note(
     })
 }
 
+/// Tokens for a few sentences of answer.
+const ASK_TOKENS: u32 = 400;
+
+/// The job for wording an answer from cited passages (ADR-0143).
+const ASK_JOB: &str = "Answer the learner's question below in at most three sentences, using \
+only the passages given as material - they are from the learner's own notes and saved pages. \
+If the passages do not answer it, say so in one sentence and do not guess. Add nothing from \
+outside them.";
+
+/// A call that words an answer to `question` from the passages the core
+/// cited for it (ADR-0143), and nothing else the reader kept.
+///
+/// **Only with the reader's grant** (`AskingAllowed`), and only the cited
+/// passages: each goes in as untrusted material, fenced, labelled as the
+/// reader's note or a saved page. With nothing cited there is nothing to word,
+/// and no call is built.
+pub fn ask(
+    session: &Session,
+    question: &str,
+    endpoint_json: &str,
+    now_ms: f64,
+) -> Result<String, String> {
+    if !session.shape().may_lend_to_ask() {
+        return Err("asking your AI is off; turn it on in Settings > Your own AI".to_owned());
+    }
+    let endpoint = endpoint(endpoint_json)?;
+    let cited = session.ask(question, at(now_ms));
+    if cited.is_empty() {
+        return Err("nothing you kept says that, so there is nothing to word".to_owned());
+    }
+    let job = format!("{ASK_JOB}\n\nQuestion: {}", question.trim());
+    let mut ask = Ask::new(AiPurpose::Ask, session.brief(None, at(now_ms)), job);
+    for c in &cited {
+        let origin = match c.owner {
+            brain_core::session::Owner::Note(_) => Origin::Note,
+            brain_core::session::Owner::Capture(_) => Origin::SavedPage,
+        };
+        ask = ask.reading(Untrusted::new(origin, format!("{}\n{}", c.title, c.passage)));
+    }
+    encode(&CallDto {
+        purpose: AiPurpose::Ask,
+        request: request(&endpoint, &ask, session, ASK_TOKENS),
+    })
+}
+
 /// The most drafted cards one call may bring back (ADR-0090).
 ///
 /// Four is a sitting's worth about one idea. More is a deck somebody did not
@@ -648,7 +693,7 @@ pub fn answer(
 
     let proposed = match purpose {
         AiPurpose::ExplainDeeper => Proposed::Explanation { said: said.clone() },
-        AiPurpose::Summarise => Proposed::Words { said: said.clone() },
+        AiPurpose::Summarise | AiPurpose::Ask => Proposed::Words { said: said.clone() },
         other => {
             return Err(format!("{} is not a call this build makes", purpose_name(other)));
         }

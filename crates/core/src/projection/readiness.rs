@@ -148,6 +148,11 @@ pub struct Readiness {
     offered: BTreeSet<Feature>,
     dismissed: BTreeSet<Feature>,
     enabled: BTreeSet<Feature>,
+    /// The latest word on each feature: `true` for `FeatureEnabled`, `false`
+    /// for `FeatureDismissed`. Only a switch reads it (ADR-0131); the ladder's
+    /// features keep the sets above, where a dismissal after an enabling never
+    /// turned anything off.
+    latest: BTreeMap<Feature, bool>,
 }
 
 impl Projection for Readiness {
@@ -227,9 +232,11 @@ impl Projection for Readiness {
             }
             OpKind::FeatureDismissed { feature } => {
                 self.dismissed.insert(*feature);
+                self.latest.insert(*feature, false);
             }
             OpKind::FeatureEnabled { feature } => {
                 self.enabled.insert(*feature);
+                self.latest.insert(*feature, true);
             }
 
             _ => {}
@@ -263,6 +270,13 @@ impl Readiness {
     /// Whether a feature is currently on.
     pub fn is_enabled(&self, feature: Feature) -> bool {
         self.enabled.contains(&feature)
+    }
+
+    /// Whether a switched feature is on: the latest of `FeatureEnabled` and
+    /// `FeatureDismissed` for it, off when neither was ever written
+    /// (ADR-0131).
+    pub fn is_on(&self, feature: Feature) -> bool {
+        self.latest.get(&feature).copied().unwrap_or(false)
     }
 
     /// Whether a condition currently holds.

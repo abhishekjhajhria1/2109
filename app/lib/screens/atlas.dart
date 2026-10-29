@@ -65,7 +65,6 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
-import '../sheets/library.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest;
@@ -90,10 +89,14 @@ enum Lens {
 
 /// The third destination.
 class Atlas extends StatefulWidget {
-  const Atlas({super.key, required this.view});
+  const Atlas({super.key, required this.view, this.onList});
 
   /// Everything the core currently says.
   final CoreView view;
+
+  /// Back to the list the Atlas opens on (ADR-0140). Null where the map stands
+  /// alone, and then no link is drawn.
+  final VoidCallback? onList;
 
   @override
   State<Atlas> createState() => _AtlasState();
@@ -856,13 +859,21 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
                 });
               }
               if (t.isEmpty) return const SizedBox.expand();
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onScaleStart: _onScaleStart,
-                onScaleUpdate: _onScaleUpdate,
-                onScaleEnd: _onScaleEnd,
-                onTapUp: _onTapUp,
-                child: RepaintBoundary(child: _canvasFor(context)),
+              // **The canvas says what it is** (ADR-0140): a picture TalkBack
+              // cannot walk, so it names itself and points at the list, which
+              // reads every concept in order.
+              return Semantics(
+                label:
+                    'Map of ${t.places.length} concepts. Choose List to hear '
+                    'them one by one.',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onScaleStart: _onScaleStart,
+                  onScaleUpdate: _onScaleUpdate,
+                  onScaleEnd: _onScaleEnd,
+                  onTapUp: _onTapUp,
+                  child: RepaintBoundary(child: _canvasFor(context)),
+                ),
               );
             },
           ),
@@ -895,7 +906,8 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
                 'Atlas',
                 style: Typo.hero(context).copyWith(color: p.ink),
               ),
-              lenses: _LensSwitch(
+              lenses: _Lenses(
+                onList: widget.onList,
                 current: _lens,
                 onTap: () => setState(() {
                   _lens = _lens.other;
@@ -1256,11 +1268,13 @@ bool headerStacks(BuildContext context, double width) {
 
   final double title = wide('Atlas', Typo.hero(context));
   final double lenses =
-      wide(
-        Lens.values.map((Lens l) => l.label.toUpperCase()).join('  ·  '),
-        Typo.section,
-      ) +
-      8; // the switch's own horizontal padding
+      wide(Lens.values.map((Lens l) => l.label).join('  ·  '), Typo.section) +
+      8 + // the switch's own horizontal padding
+      // *List* beside it (ADR-0140), measured whether or not it is drawn: a
+      // title that stacks on the list's map and not on a bare one would jump.
+      wide('List', weighted(Typo.section, 600)) +
+      8 +
+      14;
   const double gap = 16;
   return title + gap + lenses > width - 2 * M.margin;
 }
@@ -1302,6 +1316,50 @@ class _TitleStrip extends StatelessWidget {
   }
 }
 
+/// *List*, when there is a list to go back to, then the lens switch.
+class _Lenses extends StatelessWidget {
+  const _Lenses({required this.current, required this.onTap, this.onList});
+
+  final Lens current;
+  final VoidCallback onTap;
+  final VoidCallback? onList;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final VoidCallback? list = onList;
+    final Widget lenses = _LensSwitch(current: current, onTap: onTap);
+    if (list == null) return lenses;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Semantics(
+          button: true,
+          label: 'Show the list',
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: list,
+            child: Container(
+              constraints: BoxConstraints(
+                minHeight: M.touch * drawScale(context),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
+              child: Text(
+                'List',
+                style: weighted(Typo.section, 600).copyWith(color: p.accent),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
+        lenses,
+      ],
+    );
+  }
+}
+
 class _LensSwitch extends StatelessWidget {
   const _LensSwitch({required this.current, required this.onTap});
 
@@ -1335,7 +1393,7 @@ class _LensSwitch extends StatelessWidget {
                       style: TextStyle(color: p.inkFaint),
                     ),
                   TextSpan(
-                    text: lens.label.toUpperCase(),
+                    text: lens.label,
                     style: TextStyle(
                       color: lens == current ? p.ink : p.inkFaint,
                     ),
@@ -1352,11 +1410,12 @@ class _LensSwitch extends StatelessWidget {
   }
 }
 
-/// The resting state of the bottom strip: the two other collections.
+/// The resting state of the bottom strip: the door to what no syllabus
+/// claims.
 ///
-/// The atlas is a bound set of maps *and* a bound set of what you saved, and
-/// they belong to one destination because they are one object graph seen twice.
-/// The map is the thing on screen; these are the two doors out of it.
+/// **What the reader saved is not here any more** (ADR-0117): it lives on You,
+/// in the Desk, and a concept's sheet still lists what was kept about it. The
+/// map is the thing on screen; this is the one door out of it.
 ///
 /// ## Why these are lettering and not a panel
 ///
@@ -1374,8 +1433,8 @@ class _LensSwitch extends StatelessWidget {
 /// behind them.
 ///
 /// **On a map, chrome is lettering.** That is what the lens switch in the
-/// header already is — type on the map, no container, no shadow — and these
-/// two doors are the same kind of thing: not about a place, so not a callout.
+/// header already is — type on the map, no container, no shadow — and this
+/// door is the same kind of thing: not about a place, so not a callout.
 /// The map goes back to being the thing on the screen.
 class _Ways extends StatelessWidget {
   const _Ways({super.key, required this.view});
@@ -1384,28 +1443,10 @@ class _Ways extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int saved =
-        view.library.inboxCount +
-        view.library.laterCount +
-        view.library.archivedCount;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        // **Absent until something is saved.** "Nothing saved yet" was a row
-        // floating over the reader's own map to announce a hole - the map is
-        // the thing on this screen, and a door to an empty room is not worth
-        // the ground it covers. Saving happens in the browser, and the library
-        // sheet says so the first time there is a reason to open it.
-        if (saved > 0)
-          _MapWord(
-            word: 'Saved',
-            // The count is the subject here, so it is in the word rather than
-            // underneath it. A door with a number on it is a different door.
-            count: saved,
-            onTap: () => showLibrary(context),
-          ),
         _MapWord(
           word: 'Curious',
           // Shorter than it was. Marginalia on a map is read at a glance and
@@ -1429,16 +1470,10 @@ class _Ways extends StatelessWidget {
 /// has to borrow from a button: a word set at fourteen points has a tappable
 /// area of fourteen points, and nobody can hit that.
 class _MapWord extends StatefulWidget {
-  const _MapWord({
-    required this.word,
-    required this.onTap,
-    this.note,
-    this.count,
-  });
+  const _MapWord({required this.word, required this.onTap, this.note});
 
   final String word;
   final String? note;
-  final int? count;
   final VoidCallback onTap;
 
   @override
@@ -1481,17 +1516,8 @@ class _MapWordState extends State<_MapWord> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text.rich(
-                    TextSpan(
-                      children: <InlineSpan>[
-                        TextSpan(text: widget.word.toUpperCase()),
-                        if (widget.count != null)
-                          TextSpan(
-                            text: '  ${widget.count}',
-                            style: TextStyle(color: p.inkFaint),
-                          ),
-                      ],
-                    ),
+                  Text(
+                    widget.word,
                     maxLines: 1,
                     style: Typo.section.copyWith(color: p.ink),
                   ),
@@ -1616,7 +1642,7 @@ class _Callout extends StatelessWidget {
                 SizedBox(width: 8 * k),
                 Expanded(
                   child: Text(
-                    t.word.toUpperCase(),
+                    t.word,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Typo.caption.copyWith(
@@ -1728,10 +1754,7 @@ class _List extends StatelessWidget {
       children: <Widget>[
         Padding(
           padding: EdgeInsets.fromLTRB(RowRule.padH, 12 * k, RowRule.padH, 2),
-          child: Text(
-            heading.toUpperCase(),
-            style: Typo.section.copyWith(color: p.inkFaint),
-          ),
+          child: Text(heading, style: Typo.section.copyWith(color: p.inkSoft)),
         ),
         for (int i = 0; i < shown; i++)
           _Neighbour(

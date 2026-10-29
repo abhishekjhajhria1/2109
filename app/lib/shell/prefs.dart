@@ -384,11 +384,12 @@ class _Segment extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: M.touch),
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           // The rule sits on the row's hairline, a step heavier, so the chosen
-          // word reads as underlined and the rest as resting on one line.
+          // word reads as underlined and the rest as resting on one line. The
+          // underline is the action blue (ADR-0118): the chosen option.
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: selected ? p.ink : const Color(0x00000000),
+                color: selected ? p.accent : const Color(0x00000000),
                 width: 2,
               ),
             ),

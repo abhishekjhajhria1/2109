@@ -457,6 +457,22 @@ pub fn tags(text: &str) -> Vec<String> {
 /// Deliberately lossy and deliberately not a renderer: it produces text to
 /// count, never text to show. Nothing draws this.
 pub fn plain(text: &str) -> String {
+    strip(text, false)
+}
+
+/// Markdown with its punctuation taken off, **for a card to show** (ADR-0110).
+///
+/// [`plain`], except that a `#tag` keeps its hash: a card is read, not
+/// counted, and `adapter #trip` with the hash gone reads as "adapter trip" -
+/// a different sentence. The hash is kept only where [`tags`] would find a
+/// tag, so `C#` and a heading's marker still go.
+pub fn shown(text: &str) -> String {
+    strip(text, true)
+}
+
+/// The one implementation behind [`plain`] and [`shown`], so the two can never
+/// disagree about anything but the hash.
+fn strip(text: &str, keep_tags: bool) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     // Set the moment a `]` is dropped, so a `(` immediately after it is
@@ -494,6 +510,14 @@ pub fn plain(text: &str) -> String {
             // `[[target|shown]]` keeps both halves as words: somebody
             // searching for either should find the note.
             '|' => out.push(' '),
+            // A tag's hash, kept for a card: at the start of a word, before a
+            // letter - exactly where [`tags`] would find one.
+            '#' if keep_tags
+                && chars.peek().is_some_and(|next| next.is_alphabetic())
+                && !out.chars().next_back().is_some_and(char::is_alphanumeric) =>
+            {
+                out.push('#');
+            }
             '*' | '_' | '`' | '~' | '>' | '#' => {}
             '\\' => {
                 // An escape keeps whatever it was protecting.
@@ -506,6 +530,37 @@ pub fn plain(text: &str) -> String {
     }
 
     out.trim().to_owned()
+}
+
+/// A box's source, ticked or unticked (ADR-0110).
+///
+/// **The only edit a tick makes is the one character inside the box**: the
+/// indent, the marker the reader chose (`-`, `*` or `+`), the words and any
+/// line after the first are returned exactly as they were, so the block keeps
+/// its id and everything anchored to it (I-7). `None` when the source is not a
+/// box, because ticking a paragraph is not a thing to do quietly.
+///
+/// ```
+/// use brain_core::markdown::check;
+///
+/// assert_eq!(check("  * [ ] buy milk", true).as_deref(), Some("  * [x] buy milk"));
+/// assert_eq!(check("- [X] done", false).as_deref(), Some("- [ ] done"));
+/// assert_eq!(check("just words", true), None);
+/// ```
+pub fn check(source: &str, done: bool) -> Option<String> {
+    let rest = source.trim_start_matches([' ', '\t']);
+    let indent = &source[..source.len() - rest.len()];
+    for marker in ["- ", "* ", "+ "] {
+        let Some(after) = rest.strip_prefix(marker) else { continue };
+        for open in ["[ ] ", "[x] ", "[X] "] {
+            if let Some(words) = after.strip_prefix(open) {
+                let mark = if done { "[x] " } else { "[ ] " };
+                return Some(format!("{indent}{marker}{mark}{words}"));
+            }
+        }
+        return None;
+    }
+    None
 }
 
 /// Puts stored blocks back together into the document they came from.
@@ -547,6 +602,62 @@ fn adjacent(before: &Kind, after: &Kind) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_card_keeps_a_tags_hash_and_nothing_else_changes() {
+        assert_eq!(shown("adapter #trip"), "adapter #trip");
+        assert_eq!(shown("**revise** #ratios today"), "revise #ratios today");
+        // Not a tag, so not kept: a hash inside a word, or before a digit.
+        assert_eq!(shown("C# and #1"), "C and 1");
+        // Everything that is not a tag's hash is exactly what `plain` says.
+        for text in ["# Heading", "[[Bayes|the rule]]", "`code` ~struck~", "> quoted"] {
+            assert_eq!(shown(text), plain(text), "{text}");
+        }
+        assert_eq!(plain("adapter #trip"), "adapter trip", "counting is unchanged");
+    }
+
+    // ---- ADR-0110: a box ticks in its own line ----
+
+    #[test]
+    fn a_box_ticks_in_its_own_line_and_nothing_else_moves() {
+        // The indent, the marker the reader chose, the words and any line
+        // after the first are byte-for-byte what they were.
+        assert_eq!(check("- [ ] revise ratios", true).as_deref(), Some("- [x] revise ratios"));
+        assert_eq!(
+            check("    + [x] nested **one**", false).as_deref(),
+            Some("    + [ ] nested **one**")
+        );
+        assert_eq!(check("\t* [X] tabbed", false).as_deref(), Some("\t* [ ] tabbed"));
+        assert_eq!(check("- [ ] two\nlines", true).as_deref(), Some("- [x] two\nlines"));
+        // Ticking a ticked box is the same box.
+        assert_eq!(check("- [x] done", true).as_deref(), Some("- [x] done"));
+    }
+
+    #[test]
+    fn what_is_not_a_box_is_never_ticked() {
+        for source in [
+            "revise ratios",
+            "- revise ratios",
+            "1. [ ] numbered",
+            "[ ] no marker",
+            "- [] squashed",
+            "# [ ] heading",
+        ] {
+            assert_eq!(check(source, true), None, "{source}");
+        }
+    }
+
+    #[test]
+    fn a_ticked_line_still_parses_as_the_same_box() {
+        // What `check` writes, `parse` reads back as a box in the new state:
+        // the editor and the card cannot disagree about it.
+        let Some(ticked) = check("  - [ ] charger", true) else { panic!("not a box") };
+        let line = parse(&ticked).into_iter().next();
+        assert_eq!(
+            line.map(|line| (line.kind, line.text)),
+            Some((Kind::Task(true), "charger".to_owned()))
+        );
+    }
+
     use super::*;
 
     #[test]

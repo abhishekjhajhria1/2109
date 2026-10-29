@@ -1,6 +1,6 @@
 # ADR-0105: The product is called Nogging, and its mark is a kabuto
 
-- **Status:** Accepted — **built 5 Oct 2026**: every name a reader sees, on
+- **Status:** **Superseded by ADR-0144** (28 Oct 2026: the product is Saekhi, its mark a calligraphic S). Was: Accepted — **built 5 Oct 2026**: every name a reader sees, on
   Android, iOS, the extension, the party host, the connector host and the
   site; the mark drawn by `tools/make-logo.cjs` onto all four icon surfaces.
   **The domain `nogg.ing` was free at the registry on 4 and 5 Oct and is not

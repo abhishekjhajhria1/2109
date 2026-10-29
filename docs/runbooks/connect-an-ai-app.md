@@ -1,4 +1,4 @@
-# Connect Nogging to an AI app
+# Connect Saekhi to an AI app
 
 **When:** once, to stand the connector host up. After that it is a switch on the
 reader's own phone.
@@ -66,7 +66,7 @@ The same address works, unchanged, in:
 
 ```bash
 curl -sS https://11x-connect.jhajhria2112.workers.dev/
-# Nogging connector host. ...
+# Saekhi connector host. ...
 
 curl -sS -X POST https://11x-connect.jhajhria2112.workers.dev/mcp/studied/<the 64 hex from the address> \
   -H 'content-type: application/json' \
@@ -74,7 +74,7 @@ curl -sS -X POST https://11x-connect.jhajhria2112.workers.dev/mcp/studied/<the 6
 ```
 
 The second answers with the reader's standing, **as of** the last time they
-opened Nogging - or says plainly that nothing is shared at that address.
+opened Saekhi - or says plainly that nothing is shared at that address.
 
 ## If it goes wrong
 
@@ -82,9 +82,9 @@ opened Nogging - or says plainly that nothing is shared at that address.
   build's `BRAIN_CONNECT_URL` is wrong, the host is not deployed, or the phone
   is offline.
 - **The app says nothing is shared at this address.** The connector was turned
-  off, or the phone has not opened Nogging since it was turned on. Opening it
+  off, or the phone has not opened Saekhi since it was turned on. Opening it
   publishes a copy.
-- **The answer is old.** It is a copy, refreshed each time Nogging opens. The first
+- **The answer is old.** It is a copy, refreshed each time Saekhi opens. The first
   line says how old.
 - **A reader wants their data gone.** Turning the connector off deletes the
   copy and the address stops working. Nothing else about them is on the host.

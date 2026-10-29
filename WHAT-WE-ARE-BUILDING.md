@@ -122,8 +122,8 @@ test, and each has cost something to hold.
   Anything that reads a caught item before the tap breaks the rule outright.
 
   **Superseded on Android, 23 Sep 2026 (ADR-0083):** the screenshot watcher
-  is gone. A screenshot reaches Nogging only because the reader shared it, as a
-  message is shared - *Keep in Nogging* sits in the share sheet's first row -
+  is gone. A screenshot reaches Saekhi only because the reader shared it, as a
+  message is shared - *Keep in Saekhi* sits in the share sheet's first row -
   because Play grants the all-photos permission to photo-core apps only. The
   only whole-phone reach left is the clipboard, read when the reader opens the
   app. The iOS half is an extension whose target is not made yet.
@@ -398,7 +398,9 @@ is why "fast graph sync" is not a hard problem for us.
 | `core/migrate` | Version chain bringing stored ops forward. |
 | `core/sync` | Delta protocol, client cursor, conflict policy. |
 | `core/archive` | Export and import. Plain JSON, readable without our code. |
-| `core/search` | FTS + vector search. **Not built.** |
+| `core/search` | The inverted index over notes, captures (titles and, since ADR-0115, their words) and highlights, with typo tolerance and the words that set one text apart from the rest (ADR-0063, ADR-0115). No vector search. |
+| `core/page` | A saved page's HTML read into its words: the article, never the navigation (ADR-0115). |
+| `core/intentions` | What the reader said they would do, read into a task's title and times; which lines of a note say so (ADR-0116). |
 | `core/markdown` | Parse markdown into a *tree* of blocks. **Not built** — flat paragraphs already work. |
 
 ### Boundaries that matter
@@ -1799,11 +1801,11 @@ the design, not the directory.**
 | App | ~33,700 lines of Dart, plus 2,300 of Kotlin and 1,800 of Swift across eight platform channels |
 | Extension | ~6,200 lines of its own, no bundler |
 | Content | 1,005 concepts, 1,454 edges, 2,557 cards across 16 bundles and 72 roadmaps (28 Sep 2026: UPSC, MBBS pre-clinical, engineering, careers - ADR-0097); 545 concepts carry an example and a hook, 230 a diagram |
-| Ops | **schema v14** (4 Oct 2026: `TaskSet`, `TaskDone`, `TaskDropped`, `KeywordsSet`, ADR-0103/0104; v13 was `DriftingAllowed`, ADR-0099) |
-| Boundary | **120 exported `brain_*` C functions** (counted in both built `.so` on 26 Sep 2026, not the source) |
-| ADRs | 90 files (0001-0097, seven deleted on 2 Sep) |
+| Ops | **schema v17** (18 Oct 2026: `CaptureRead`, a kept page's words, ADR-0115; v16 was `DateHidden`, ADR-0111; v15 was `NotePinned`, `NoteArchived` and `Band::Notes`, ADR-0110; v14 was `TaskSet`, `TaskDone`, `TaskDropped`, `KeywordsSet`, ADR-0103/0104) - 50 op kinds |
+| Boundary | **152 exported `brain_*` C functions** (counted in both built `.so` on 18 Oct 2026, not the source; 148 earlier that day, 145 on 17 Oct, 120 on 26 Sep) |
+| ADRs | 110 files (0001-0117, seven deleted on 2 Sep and pointed at ADR-0100) |
 | Skills | 11 |
-| Tests | **Re-measured 5 Oct 2026, after the rename to Nogging (ADR-0105): 1047 Rust, 351 Flutter, 216 goldens, every extension harness, 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh; the release APK built, installed and opened on the emulator, its adaptive icon checked in the launcher.** 4 Oct 2026: 1047 Rust, 343 Flutter, 216 goldens, every extension harness (todo 29), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 29 Sep 2026: 1010 Rust across 40 binaries, 330 Flutter, 204 goldens, 18 extension harnesses (browser 16, pairing 9, ai 36, scene 114, drift 21), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 26 Sep 2026, evening: 985 Rust across 38 binaries, 311 Flutter, 172 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** Earlier that day: 959 Rust, 283 Flutter, 150 goldens. Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
+| Tests | **20 Oct 2026, later, with M14 (Review says *From your note*): 1141 Rust, clippy and fmt clean; `flutter analyze` clean, 399 Flutter passed and the same 3 failed; all three compiled cores rebuilt and fresh (wasm without `wasm-opt`); the extension's `vendor`, `wiring`, `ai`, `smoke` and `worker` harnesses pass. Not run: the camera, the other extension harnesses, the app on a device.** **Earlier on 20 Oct 2026, with ADR-0117 (You holds the Desk, Settings behind a gear): 1138 Rust, clippy and fmt clean; `flutter analyze` clean, 397 Flutter passed and the same 3 failed; all three compiled cores fresh (wasm without `wasm-opt`); the debug APK builds. Not run: the camera (no Settings frames yet), the extension harnesses, the app on a device.** **18 Oct 2026, with ADR-0116's intentions: 1137 Rust across 45 binaries (then two lint fixes, after which `brain-core`, `brain-wire` and `brain-ffi` re-ran: 1008 passed), clippy and fmt clean; 392 Flutter passed and the same 3 failed; 15 extension harnesses, 32 connector-host and 44 party-host checks; all three compiled cores fresh (wasm without `wasm-opt`); the debug APK built and carries 152 exports. Not run: the camera, `browser.cjs`, `pairing.cjs`, the app on a device.** **Earlier that day, with ADR-0115's kept pages, search and related: 1120 Rust across 44 binaries, clippy and fmt clean; 385 Flutter passed and the same 3 failed; 15 extension harnesses, 32 connector-host and 44 party-host checks; all three compiled cores fresh (the wasm built without `wasm-opt`, whose download this machine was refused); the debug APK built and carries 148 exports. Not run: the camera, `browser.cjs` and `pairing.cjs` (no Chrome), the app on a device.** **Earlier that day, with ADR-0112's screen tile: 369 Flutter passed and the same 3 failed; the Kotlin compiled by `flutter build apk --debug` and linted; no Rust changed (1104 stands).** **Re-measured 17 Oct 2026, with ADR-0111's found dates: 1104 Rust across 43 binaries, 368 Flutter passed and the same 3 failed, the same harnesses and hosts, every compiled core fresh.** **With ADR-0110's notes, earlier the same day: 1075 Rust across 42 binaries, clippy silent, all three compiled cores fresh; `flutter analyze` clean, 357 Flutter passed and 3 failed - `the world is not much larger than the sunflower drew it`, `districts that share links are drawn near each other` and `the generated site answers the real client`, which fail on master too; 15 extension harnesses, 32 connector-host and 44 party-host checks. Not run: the camera (goldens are rendered on Windows), `browser.cjs` (that machine's Chromium refused to load an extension) and the app on a device.** **5 Oct 2026, after the rename to Nogging (ADR-0105): 1047 Rust, 351 Flutter, 216 goldens, every extension harness, 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh; the release APK built, installed and opened on the emulator, its adaptive icon checked in the launcher.** 4 Oct 2026: 1047 Rust, 343 Flutter, 216 goldens, every extension harness (todo 29), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 29 Sep 2026: 1010 Rust across 40 binaries, 330 Flutter, 204 goldens, 18 extension harnesses (browser 16, pairing 9, ai 36, scene 114, drift 21), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** 26 Sep 2026, evening: 985 Rust across 38 binaries, 311 Flutter, 172 goldens, 16 extension harnesses (browser 16, pairing 9, ai 36), 32 connector-host and 44 party-host checks, 0 failed, all three compiled cores fresh.** Earlier that day: 959 Rust, 283 Flutter, 150 goldens. Before that: **889 Rust across 34 binaries, 205 Flutter, 122 goldens, 16 extension harnesses (two more files there are a cost measurement and a preview builder, which assert nothing), 0 failed** — measured 22 Sep 2026, every compiled core checked fresh first. The golden count is stated here now because it was the one number nobody was reading: see the camera row below |
 
 ### What was deleted on 2 Sep 2026
 
@@ -1867,6 +1869,13 @@ surface exists again.
   JSON boundary is lossless for `f64`.
 
 ### Written, and never run
+
+- **Ward, the butler (ADR-0138, 25 Oct 2026)** and **Settings as a room, You
+  as a greeting (ADR-0139)**: core, wire, both boundaries, the Android nudge
+  plumbing (kind, fired, opened) and the screens are written and tested
+  (1166 Rust, 414 Flutter), and **the Atlas list (ADR-0140)**. **Never run on a
+  device**: no brief or look-back
+  has been seen arriving as a notification, and no edge swipe has left a room.
 
 - ~~**iOS has never been compiled.**~~ **It was, on 13 Sep 2026** — macOS 26.6,
   Xcode 26.6, Flutter 3.47.4, running on the Simulator with no signing. The
@@ -1959,6 +1968,31 @@ surface exists again.
   arm64 links and is packaged and has never executed.
 - `launchUrl` has never opened anything — every capture on the emulator points
   at `example.test`.
+- **Keeping the screen from the tile (ADR-0112) has never kept a screen.**
+  `Keeping.kt`, `KeepingScreen.kt` and `ScreenKeeper.kt` compile (`flutter
+  build apk --debug`, 18 Oct 2026) and lint finds nothing of theirs but style;
+  no emulator was available to the session that wrote them. Unproved: that the
+  frame is taken after Android's prompt has gone rather than while it fades
+  (`SETTLE_MS`, 450 ms, a guess), that a phone which pads its image rows writes
+  a straight picture, and that the transparent activity is allowed to open the
+  app on every Android from 13 to 16.
+- ***Add to calendar* (ADR-0111) has never opened a calendar app**: compiled
+  the same day, and never tapped.
+- **Saekhi as the phone's assistant (ADR-0114) has never answered a press.**
+  `Assisting.kt` and `Hearing.kt` compile and lint; unproved: that Android
+  lists Saekhi under *Digital assistant app*, the order and timing of
+  `onHandleAssist` and `onHandleScreenshot` (the session waits 1.5 s at most),
+  that the screen's coordinates come out in reading order, and that voice
+  typing in other apps still works with `Hearing` as the default recognizer.
+- **A kept link's page (ADR-0115) has never been fetched on a phone.** The
+  fetch is tested against a socket on the test machine and the reading
+  against fixed HTML; unproved: what real pages give a client with no
+  cookies (consent walls, script-drawn pages - both stay bookmarks), and
+  *Open the page* has never opened a browser.
+- **A reminder made from words (ADR-0116) has never rung.** The task it makes
+  is in the day plan's nudges in a wire test, and the alarms are ADR-0103's;
+  unproved on a phone: that *Say it instead*'s recogniser hands over *remind me
+  to...* in a form the reader recognises, and that the alarm fires.
 
 ### Known-broken or known-missing
 
@@ -2036,9 +2070,10 @@ Do not settle these by assuming an answer.
   crowd-sourced? Leaning: AI-generated from official syllabi, human-reviewed.
 - **Who writes the flashcards** — user, AI, or AI-drafts-user-edits?
 - **The name.** Working name: Constellation. *(Settled 21 Sep 2026 as **11x**,
-  and again 5 Oct 2026: the product is **Nogging**, at `nogg.ing`, its mark a
-  kabuto with 11x hidden in it (ADR-0105); the code keeps `constellation` as
-  its identifier.)*
+  again 5 Oct 2026 as **Nogging**, at `nogg.ing`, its mark a kabuto with 11x
+  hidden in it (ADR-0105), and again 28 Oct 2026: the product is **Saekhi**,
+  the owner's nickname, said "SAY-khee", its mark a calligraphic S (ADR-0144);
+  the code keeps `constellation` as its identifier.)*
 - **Three proposals written 23 Sep 2026, awaiting the owner:** the first
   session walks the prerequisite graph and a recalled concept vouches for what
   it stands on (ADR-0085); every word in one catalogue in the core with the

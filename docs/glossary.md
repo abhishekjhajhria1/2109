@@ -26,6 +26,20 @@ archived), estimated time, and reminders. One Capture, one Item. "Item" is the
 A user-marked range inside a Capture. Has an anchor (so it survives re-rendering),
 an optional colour with meaning, and an optional attached note.
 
+**A page's words** *(a capture, ADR-0115)*
+The readable text of a saved page, read by the core out of its HTML - the
+article, never the navigation - and kept in the log by `CaptureRead`, 60,000
+characters at most. What search reaches inside a page and what gives a shared
+link its reading time. Still the world's words, not the reader's: a Capture's
+text is never a Note, and the connector's *Notes* grant does not carry it.
+
+**Related** *(ADR-0115)*
+What else the reader has about the same thing as one note or one page: found
+by the words that set it apart from everything else kept, a concept both name,
+or a label both carry - always with the core's reason (*"Both mention ..."*).
+Computed, never stored. **Not a Link**: a link is written by the reader in
+`[[brackets]]`; related is found, and is wrong sometimes.
+
 ## Content the user writes
 
 **Note**
@@ -37,6 +51,70 @@ An individually addressable unit inside a Note or Capture — a paragraph, a lis
 item, a heading. Has a **stable ID** that survives edits to surrounding blocks.
 Blocks are what Cards and Highlights anchor to. **Not** a synonym for "paragraph"
 in the display sense.
+
+**Pinned** *(a note, ADR-0110)*
+A note the reader keeps first: at the top of the Desk's notes and of Today's
+Notes band, when the reader has turned that band on. `NotePinned { pinned }`, and the last one for a note is its state.
+**Pinning never makes a note newer** - `edited` is when a word changed, and
+arranging the shelf is not writing.
+
+**Desk** *(ADR-0117)*
+The lower half of You: what the reader kept, in three ideas - *Coming up*
+(found dates and the way to the task list), *Notes* (the shelf) and *Saved*
+(kept pages by their queue) - under the one search. **Not a destination**:
+the bar is still Today, Path, Atlas, You, and a door that names a section
+(`openDesk`) opens You there. **Not a sheet** either: the notes and library
+sheets it replaced are gone, so there is one way to each thing.
+
+**Settings** *(ADR-0117)*
+The full-height sheet behind You's gear: everything the reader can switch,
+in nine groups (their path, their rhythm, look and voice, ways in, how it
+learns, their own AI, people, their data). **Holds nothing the reader
+kept** - it is never a second way to a note or a page.
+
+**Archived** *(a note, ADR-0110)*, and **the archive**
+A note the reader put away: off Today and the grid's own shelf, on the archive
+instead. **About the shelf and nothing else** - it is still searched, linked
+and backlinked, and its cards are still asked and its concepts still lit
+(I-81). Not deleted: nothing in this log is, and the archive is the only
+delete a note has. Brought back, it is pinned again if it was.
+
+**Shelf** *(ADR-0110)*
+Which notes the grid draws: the reader's own, pinned first and then newest
+work, or the archive - optionally narrowed to one Label. A query
+(`note_shelf`), never stored. Today's band is the first four of the reader's
+own shelf.
+
+**Glimpse** *(ADR-0110)*
+The first few lines of a note as the shelf draws them: a heading, a Box, or
+plain words cut on a word. The core chooses them. **A note on a shelf is never
+called a Card** - a Card is asked in review, and the two words colliding once
+already produced two `CardDto`s in one file.
+
+**Label** *(ADR-0110)*
+A `#tag`, seen as a filter on the shelf. Case-folded, so `#Exam` and `#exam`
+are one label. **Not a colour and not a folder**: typed in the note, so filing
+happens while writing and never before it; and a colour here means a
+Temperature.
+
+**Box** *(in a note, ADR-0110)*
+A `- [ ]` line in a note, drawn as a box. **Ticked by rewriting that one line**
+- the same block, the one character inside the brackets - so a card or a
+highlight anchored to it survives (I-7). Not a Task: a box is ticked inside a
+note; a task is something to do, on the list. **Two words share this
+spelling**: the party's Box, below, is a sealed share, and the two never meet
+in one file - in code this one is `Look::Box`, `BoxDto` and `NoteBox`.
+
+**Found date** *(ADR-0111)*
+A date - perhaps a time, perhaps a place - that the core read out of the words
+of a note (`dates::find`): *Fri 23 Oct, 6 pm, British Council*. **Derived,
+never stored**, so it is right again the moment the note is edited; relative
+words are read against when their line was written. Offered while it is ahead,
+and only through a tap does it become anything - a calendar entry the
+reader's own calendar app writes, or a reminder that is an ordinary Task.
+`DateHidden` is the one op about one: the reader saying *not this one*.
+**Never called a Mention**: the Lexicon's `Mention` is a concept named in a
+text, and that one says *what* where this one says *when*.
 
 ## Knowledge
 
@@ -161,7 +239,7 @@ by the log, and the only colour a fact carries is a temperature.
 The hour the scene is painted in: the sun's height from the reader's own clock
 and the date, at 30°N for everybody (`scene::light_at`), named as a **phase** -
 `night`, `dawn`, `golden`, `day`, `dusk`. **Never the reader's location**,
-which Nogging does not know. Not "weather" and not "mood".
+which Saekhi does not know. Not "weather" and not "mood".
 
 **Dusk** (the theme)
 The third palette, between Light and Dark (ADR-0098): a graphite ground lifted
@@ -239,6 +317,15 @@ superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
 card is asked, a capture is read, a task is done. Done is never counted
 anywhere (I-80). See ADR-0103.
 
+**Intention** *(ADR-0116)*
+Words that say the reader means to do something: what they type on the task
+list, what they say to *Say it instead*, or a note's line that opens with
+*remind me*, *remember to*, *need to* and the like - or an open box that says a
+date. The core reads one into a task's title, when it is **due** and when it is
+**planned** (when the phone rings). **Found, never stored**, like a found date;
+it becomes a Task only at a tap. Not an *ask*: asking is the reader's AI
+(ADR-0070).
+
 **Day** (the day plan)
 The rest of today as the core plans it on request — `day::plan`, a Query, never
 stored. Built from the routine, open tasks, the queue, what is slipping, the
@@ -309,9 +396,52 @@ and leaves out what does not fit; this fits nothing and leaves nothing out, and
 what happens to each row is the reader's to say. In code it is `ToDo`, because
 the type name had to be short - the product never says "to-do".
 
+## The assistant (Ward, in code)
+
+**Ward**
+The code name of the assistant (ADR-0138), and only the code name: a reader
+never sees it. A reader meets the assistant as **Saekhi**, the app's own name
+(ADR-0144), or as a name of their own - those are the only two choices, and no
+other name is ever offered (the owner, 28 Oct 2026). Not a model and not a
+second companion - the **voice** of the day plan (ADR-0103) and the Companion,
+which still decide everything. Never speaks first until a `ButlerSet` op says
+when. "Butler" survives in code (`ButlerSet`, `butler::Morning`) because ops
+are forever; in words a reader reads, it is "your assistant".
+
+**Brief** (the morning brief)
+Ward's morning message: the day's sentence and up to four lines, each with its
+reason, built from the day plan. A brief with nothing in it is not sent. Not
+the same thing as `Brief` in `crates/core/src/brief.rs`, which is what the
+core tells an AI model about a learner (ADR-0030) - the word is overloaded, and
+in code the morning one is `butler::Morning`.
+
+**Look-back**
+Ward's evening message and the sheet it opens: what was done today **by
+name**, what moves to tomorrow, and the mood asked once. Never a tally.
+
+**Mood**
+The reader's one tap in the evening: `low`, `okay` or `good` (`MoodNoted`).
+Their own answer, never inferred. Read for one thing only: after a low evening
+the next day keeps 80% of itself, and says so.
+
+**Nudge kind**
+What a nudge is for: `morning`, `evening`, `study`, `fading` or `task`.
+**Helpful** nudges are `study` and `fading`, and they are the ones the limit
+caps; a `task` nudge is a time the reader chose and is never cut.
+
+**Heard** (`NudgeHeard`)
+A nudge that has fired, and whether the reader opened the app from it. The one
+op Ward writes without a tap, because it is about the app's own output, not
+about the person; it is what the limit counts.
+
+**Room**
+The fourth kind of place (ADR-0139), beside a destination, a mode and a sheet:
+a full screen inside a destination, entered from a row, left by the back
+arrow, system back or an edge swipe. Settings and its groups are rooms.
+
 ## The party
 
-**Box**
+**Box** *(the party)*
 What a reader shares (`brain_shared`), sealed on their phone for exactly one
 partner and dropped on the party host, which cannot open it (ADR-0096). Not a
 "message" and not "sync": nothing but the shape travels, and never the log.

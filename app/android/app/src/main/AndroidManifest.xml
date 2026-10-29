@@ -10,6 +10,10 @@
          unless the build sets BRAIN_SERVER (see lib/core/updates.dart), and it
          never sends anything. Cleartext stays blocked by the platform default,
          so the server must be HTTPS - TLS terminates in front of it. -->
+    <!-- Study mode's quiet phone (ADR-0128): an app-owned Do Not Disturb
+         rule, granted by the reader in Android's own screen, used only when
+         they tap Start on a block they planned. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <!-- The microphone, for a thought spoken rather than typed.
@@ -42,6 +46,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
 
+    <!-- Keep the screen (ADR-0112): Android projects the display only from a
+         foreground service of this type, and only after the reader said Start
+         in Android's own prompt, every time. One frame, then it stops. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+
     <!-- So the recording notice can actually be seen (ADR-0075).
 
          From Android 13 a foreground service still runs without this - its
@@ -52,9 +61,17 @@
          Asked for **at the moment the first recording starts**, alongside the
          microphone and never at launch, and a refusal is a worse recording
          rather than no recording: the sheet says the notice will not appear and
-         the phone's own microphone indicator still does. This app posts
-         nothing else, ever - there are no reminders and no re-engagement. -->
+         the phone's own microphone indicator still does. Beside that it posts
+         the day's nudges (ADR-0103) and Ward's brief and look-back (ADR-0138),
+         each only at times the reader chose - never re-engagement. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <!-- A reminder rings at the minute the reader gave it (ADR-0122).
+         SCHEDULE_EXACT_ALARM, which the reader grants or refuses in Alarms &
+         reminders, and never USE_EXACT_ALARM, which Play keeps for clocks and
+         calendars. Used only for a task the reader timed; everything the app
+         chose keeps a ten-minute window. Refused, the window is used. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 
     <!-- Sleep, and only sleep (ADR-0073).
 
@@ -67,6 +84,10 @@
          Asked for at the moment the reader turns the feature on, and revocable
          in Health Connect itself, after which this app simply sees no nights. -->
     <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+
+    <!-- Steps, only once the reader turns *Steps* on (ADR-0141): today's
+         total, read, handed to the core and dropped, never stored. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
 
     <!-- Today's screen time, as one total (ADR-0103 section 4). A special
          permission the reader grants in the system's own Usage access screen -
@@ -90,7 +111,7 @@
          taken anywhere on the phone. Google Play grants the all-photos
          permission only to apps whose core function is photos, and the owner
          chose the messaging-app way: a screenshot arrives because the reader
-         shared it, through the `SEND` filter below and *Keep in Nogging* in the
+         shared it, through the `SEND` filter below and *Keep in Saekhi* in the
          share sheet's first row. An update that stops declaring a runtime
          permission also takes it away, so readers who granted it are released
          from it by installing this. -->
@@ -111,11 +132,17 @@
          the shell cannot close its top sheet and back closes the app instead —
          correct on iOS, hostile on Android, and identical code on both. This is
          exactly how the previous build shipped broken. -->
+    <!-- Backup (ADR-0113): the log and the settings travel to a new phone, in
+         cloud backup only when Android can encrypt it end to end; secrets,
+         pairing keys, this phone's own state and refetchable content stay.
+         The rules and the reason for each are in `backup_rules.xml`. -->
     <application
         android:enableOnBackInvokedCallback="true"
-        android:label="Nogging"
+        android:label="Saekhi"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/backup_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -157,9 +184,23 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="image/*"/>
             </intent-filter>
+            <!-- A PDF (ADR-0127): its words read on the phone when reviewed,
+                 kept as a note only on Keep. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/pdf"/>
+            </intent-filter>
+            <!-- Several images in one share (ADR-0142): each reviewed on its
+                 own, the first ten of them, read only when its review shows. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
             <!-- A link or words shared from a browser, a video app or a chat
                  (ADR-0102). The same explicit action as a screenshot: the
-                 reader chose Nogging in the system's sheet. -->
+                 reader chose Saekhi in the system's sheet. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -190,6 +231,22 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- *Keep in Saekhi* in every app's text-selection menu (ADR-0121):
+             the reader selects and taps, which is the asking rule 4 needs.
+             The words go to the same review a shared text does, and nothing
+             is handed back - the selection is never replaced. -->
+        <activity-alias
+            android:name="KeepSelection"
+            android:exported="true"
+            android:label="@string/share_keep_short"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity-alias>
+
         <!-- Capture from the top of the screen (ADR-0076).
 
              A Quick Settings tile is one swipe from anywhere on the phone,
@@ -210,6 +267,74 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>
             </intent-filter>
         </service>
+
+        <!-- Keep the screen, the second tile (ADR-0112). It does not open the
+             app - what it keeps is the screen behind it - and a tap starts
+             nothing but Android's own prompt. -->
+        <service
+            android:name=".Keeping"
+            android:exported="true"
+            android:icon="@drawable/ic_keep"
+            android:label="@string/tile_keep"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <!-- Asks for the screen and draws nothing, so the frame is the other
+             app's. Its own task, kept out of Recents, and not exported: only
+             the tile opens it. -->
+        <activity
+            android:name=".KeepingScreen"
+            android:exported="false"
+            android:theme="@style/KeepingTheme"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleInstance"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|smallestScreenSize" />
+
+        <!-- Saekhi as the phone's assistant (ADR-0114), once the reader
+             chooses it in Android's Digital assistant app setting: a long
+             press of the power button reads the screen they are on, once, for
+             the screenshot's own review. Only the system may bind these. -->
+        <service
+            android:name=".Assisting"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/assistant" />
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".AssistingSessions"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <!-- The recognizer an assistant must name. It passes every request to
+             the phone's own recognizer and hears nothing itself, so voice input
+             elsewhere keeps working (ADR-0114 §5). Exported with no permission
+             of its own, as every recognizer is: any app reaches it through
+             `SpeechRecognizer`, and Android refuses a caller without the
+             microphone permission before it gets here. -->
+        <service
+            android:name=".Hearing"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+        </service>
+
+        <!-- The one frame. Not exported, and of the one type that may project
+             the display. -->
+        <service
+            android:name=".ScreenKeeper"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- The claim on the microphone, and the notice that makes it visible.
              Not exported: nothing outside this app may start it, and there is
@@ -278,6 +403,31 @@
             android:name=".NudgeReceiver"
             android:exported="false"/>
 
+        <!-- Done and Later on a reminder (ADR-0124): the tap is written to
+             the app's inbox for the core to record on the next open. -->
+        <receiver
+            android:name=".NudgeAction"
+            android:exported="false"/>
+
+        <!-- Study mode (ADR-0128): its end, from the alarm or from *End*, and
+             its start from the study nudge's *Start Study mode*. -->
+        <receiver
+            android:name=".FocusEnd"
+            android:exported="false"/>
+        <receiver
+            android:name=".FocusStart"
+            android:exported="false"/>
+
+        <!-- The exact-alarm grant changed (ADR-0122): the last list is set
+             again. Sent by the system only. -->
+        <receiver
+            android:name=".ExactAlarmsChanged"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
+            </intent-filter>
+        </receiver>
+
         <!-- A reboot clears every alarm: this sets the day's nudges again from
              the list the app last handed over. Exported because the system
              sends it; it reads nothing and sets only what the app had set. -->
@@ -316,5 +466,16 @@
         <!-- Health Connect itself. Without this the SDK reports "absent" on a
              phone that has it installed, and the screen offers nothing. -->
         <package android:name="com.google.android.apps.healthdata"/>
+        <!-- A found date handed to the calendar app, and its place to a map
+             (ADR-0111). Neither needs a permission; these only let the app
+             see that something would answer. -->
+        <intent>
+            <action android:name="android.intent.action.INSERT"/>
+            <data android:mimeType="vnd.android.cursor.dir/event"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="geo"/>
+        </intent>
     </queries>
 </manifest>

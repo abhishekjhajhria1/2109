@@ -1,0 +1,95 @@
+/// The week, looked back on (ADR-0131).
+///
+/// The one sentence: **what did this week hold?**
+///
+/// What the week's notification opens, and what Today and the Desk offer on
+/// the review day. It names what was kept, done, still open and practised -
+/// a few of each, then *and others* - and **never a number**: no count, no
+/// total, nothing measured against last week. Every word above the rows is
+/// the core's.
+library;
+
+import 'package:flutter/widgets.dart';
+
+import '../core/answers.dart';
+import '../core/view.dart';
+import '../design/instrument.dart';
+import '../design/kit.dart';
+import '../design/skin.dart';
+import '../design/tokens.dart';
+import '../design/type.dart';
+import '../shell/sheet.dart';
+import 'look_back.dart' show LookBackSheet;
+import 'tasks.dart' show showTask;
+
+/// Opens the week.
+void showWeek(BuildContext context) {
+  showSheet(context, (BuildContext c) => const WeekSheet());
+}
+
+class WeekSheet extends StatelessWidget {
+  const WeekSheet({super.key, this.view});
+
+  /// What to draw. Null in the app, which reads the core's current answer.
+  final WeekView? view;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final WeekView week = view ?? CoreHost.of(context).week;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        const Heading('Your week'),
+        Text(week.said, style: Typo.body.copyWith(color: p.ink, height: 1.5)),
+        ..._part('Kept', week.kept, more: week.keptMore),
+        ..._part('Done', week.done, more: week.doneMore),
+        if (week.open.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 20),
+          const SectionLabel('Still open'),
+          Ledger(
+            children: <Widget>[
+              for (final MoveRow row in week.open)
+                AppRow(
+                  flat: true,
+                  title: row.title,
+                  onTap: () => showTask(context, row.task),
+                ),
+              if (week.openMore)
+                const AppRow(flat: true, chevron: false, title: 'And others'),
+            ],
+          ),
+        ],
+        if (week.practised.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 20),
+          const SectionLabel('Practised'),
+          Text(
+            LookBackSheet.named(week.practised, more: week.practisedMore),
+            style: Typo.body.copyWith(color: p.inkSoft, height: 1.5),
+          ),
+        ],
+      ],
+    );
+  }
+
+  static List<Widget> _part(
+    String label,
+    List<String> titles, {
+    required bool more,
+  }) => <Widget>[
+    if (titles.isNotEmpty) ...<Widget>[
+      const SizedBox(height: 20),
+      SectionLabel(label),
+      Ledger(
+        children: <Widget>[
+          for (final String title in titles)
+            AppRow(flat: true, chevron: false, title: title),
+          if (more)
+            const AppRow(flat: true, chevron: false, title: 'And others'),
+        ],
+      ),
+    ],
+  ];
+}

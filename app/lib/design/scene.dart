@@ -18,7 +18,7 @@
 /// - **The stage** - the sky, the far ranges, the lake, the hills, the grass.
 ///   It claims nothing about the reader. Its colour is **the hour on their own
 ///   clock**, which is a fact, computed by the core at a latitude it chose for
-///   everybody: Nogging never asks where anyone is.
+///   everybody: Saekhi never asks where anyone is.
 /// - **The facts** - the mountains, the trees, the mist, the lanterns, the
 ///   clouds, the moon. Every one is something the log proves. **The only
 ///   colour a fact carries is a temperature** (ADR-0053): a tree's crown is

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saekhi as the phone's assistant (ADR-0114). `supportsAssist` is what puts
+     it in Android's Digital assistant app list and gives a press the screen;
+     the recognizer is required by Android and passes everything through
+     (`Hearing.kt`). Never from the lock screen: the screen behind a lock is
+     nobody's to read. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="com.constellation.constellation.AssistingSessions"
+    android:recognitionService="com.constellation.constellation.Hearing"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="false"
+    android:supportsLocalInteraction="false" />

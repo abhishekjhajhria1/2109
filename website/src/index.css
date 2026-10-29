@@ -1,0 +1,354 @@
+/* The design system. Every colour, gradient, shadow and motion value the site
+   uses is a token here; components name tokens and never a raw value.
+   The app's own theme (app/lib/design/tokens.dart): warm paper, ink and one
+   blue by day, the app's warm charcoal when the phone is dark. Style words:
+   paper and ink, warm, alive, honest (the owner, 29 Oct 2026). */
+
+@import "@fontsource-variable/fraunces/wght.css";
+@import "@fontsource-variable/fraunces/wght-italic.css";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* The app's own theme (app/lib/design/tokens.dart): paper, ink, one blue. */
+  :root {
+    --background: 40 33% 97%;      /* ground #FAF8F4 */
+    --foreground: 213 13% 14%;     /* ink #1F2328 */
+    --surface: 0 0% 100%;          /* surface #FFFFFF */
+    --surface-2: 37 24% 92%;       /* surfaceSunk #EFEBE4 */
+    --border: 38 18% 85%;          /* ruleSoft-ish #E3DED5 */
+    --muted-foreground: 215 8% 32%;/* inkSoft #4A5059 */
+    --primary: 228 59% 49%;        /* accent #3451C7 */
+    --primary-bright: 228 59% 49%;
+    --primary-foreground: 0 0% 100%;
+    --paper: 40 33% 97%;
+    --ink: 213 13% 14%;
+    --ink-soft: 213 8% 42%;
+    --ink-line: 40 14% 88%;
+    --live: 151 89% 17%;           /* mastered #05542E */
+    --coming: 44 100% 27%;         /* encoded #896600 */
+    --coral: 24 75% 38%;           /* the app's "seen", a shade deeper for small type */
+    --amber: 44 100% 24%;
+    --mint: 151 60% 30%;
+    --rose: 327 43% 45%;           /* cooling #A24174 */
+    --sky: 205 70% 40%;
+    --violet: 255 45% 50%;
+    --gradient-aurora:
+      radial-gradient(55% 50% at 72% 42%, hsl(228 80% 70% / 0.22), transparent 70%),
+      radial-gradient(40% 40% at 92% 80%, hsl(24 90% 70% / 0.18), transparent 70%);
+    --gradient-cta: linear-gradient(135deg, hsl(228 55% 24%) 0%, hsl(228 59% 42%) 60%, hsl(228 59% 52%) 100%);
+    --gradient-text: linear-gradient(100deg, hsl(213 13% 14%) 20%, hsl(228 59% 49%) 100%);
+    --shadow-glow: 0 10px 30px -10px hsl(228 59% 49% / 0.55);
+    --shadow-card: 0 1px 2px rgb(31 35 40 / 0.05), 0 10px 24px -14px rgb(31 35 40 / 0.16);
+    --shadow-phone: 0 28px 48px -24px rgb(31 35 40 / 0.38), 0 0 0 1px rgb(31 35 40 / 0.06);
+    /* The doodled student: a Saekhi-blue hoodie, paper skin, ink lines. */
+    --hoodie: 228 62% 92%;
+    --scrap: 46 90% 88%;
+    --chat: 120 38% 93%;
+    --hair: 213 13% 14%;
+    /* What the doodles are filled with: paper by day, the app's charcoal by
+       night, so the ink lines - light at night - always show. */
+    --skin: 40 33% 97%;
+    --radius: 1rem;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 40 6% 10%;   /* #1A1917 */
+      --foreground: 37 18% 92%;  /* #EEEBE5 */
+      --surface: 40 9% 13%;      /* #25231F */
+      --surface-2: 40 7% 16%;
+      --border: 38 7% 24%;
+      --muted-foreground: 38 9% 72%;
+      --primary: 228 59% 49%;
+      --primary-bright: 227 100% 84%; /* #AFC0FF */
+      --live: 141 69% 78%;
+      --coming: 41 66% 61%;
+      --coral: 22 52% 52%;
+      --amber: 41 66% 61%;
+      --mint: 141 50% 65%;
+      --rose: 331 44% 68%;
+      --sky: 205 70% 70%;
+      --violet: 255 60% 78%;
+      --gradient-aurora:
+        radial-gradient(55% 50% at 72% 42%, hsl(228 70% 60% / 0.18), transparent 70%),
+        radial-gradient(40% 40% at 92% 80%, hsl(24 80% 55% / 0.12), transparent 70%);
+      --gradient-text: linear-gradient(100deg, hsl(37 18% 92%) 20%, hsl(227 100% 84%) 100%);
+      --shadow-card: 0 10px 24px -14px rgb(0 0 0 / 0.6);
+      --hoodie: 228 28% 26%;
+      --scrap: 44 30% 24%;
+      --chat: 150 18% 18%;
+      --hair: 30 10% 30%;
+      --skin: 40 9% 17%;
+    }
+    html { color-scheme: dark; }
+  }
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.6);
+    color: hsl(var(--primary-foreground));
+  }
+  h1, h2, h3 {
+    @apply font-display text-balance;
+    letter-spacing: -0.02em;
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary-bright));
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  a,
+  button,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  /* A section's small label above its headline. */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary-bright;
+  }
+  .section {
+    @apply relative py-20 md:py-32;
+  }
+  .h-section {
+    @apply font-display text-[2.25rem] font-bold leading-[1.02] md:text-6xl;
+  }
+  .lede {
+    @apply text-lg leading-relaxed text-muted-foreground md:text-xl;
+  }
+  /* The emotional word in a headline: the app's serif, in italic. */
+  .accent-word {
+    @apply font-serif font-normal italic;
+    letter-spacing: -0.02em;
+  }
+  .text-gradient {
+    @apply bg-text-fade bg-clip-text text-transparent;
+  }
+  .card {
+    @apply relative rounded-2xl border bg-surface shadow-card;
+  }
+  .hairline {
+    background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
+    height: 1px;
+  }
+  /* Notes and sources: small numbered links. */
+  .ref {
+    @apply ml-0.5 align-super text-[0.65em] font-semibold text-primary-bright underline decoration-primary-bright/40 underline-offset-2;
+  }
+  .prose-page h2 {
+    @apply mb-3 mt-12 text-2xl font-bold md:text-3xl;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  .prose-page p, .prose-page li {
+    @apply leading-relaxed text-muted-foreground;
+  }
+  .prose-page p + p { @apply mt-4; }
+  .prose-page ul { @apply mt-3 list-disc space-y-2 pl-5; }
+  .prose-page a { @apply text-primary-bright underline decoration-primary-bright/40 underline-offset-4 hover:decoration-primary-bright; }
+  .prose-page b, .prose-page strong { @apply font-semibold text-foreground; }
+  .prose-page ol { @apply mt-3 list-decimal space-y-2 pl-5; }
+  .prose-page em { @apply text-foreground/90; }
+  .prose-page h2 { @apply scroll-mt-24; }
+  /* A control's name, as it is written in the app. */
+  .prose-page .kbd {
+    @apply whitespace-nowrap rounded-md border bg-surface-2 px-1.5 py-0.5 font-app text-[0.85em] text-foreground;
+  }
+}
+
+/* Things rise in as they scroll into view - only when scripts run, so a page
+   read without JavaScript (a crawler, a reader app) shows everything. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+  transition-delay: var(--delay, 0ms);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+/* The S, written by a pen when the page opens. */
+.pen-nib {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.js .pen-nib {
+  animation: pen-write 1.5s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both;
+}
+@keyframes pen-write {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* A line that draws itself, like ink from a pen (the underline under "plan"). */
+.ink-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.js .ink-draw {
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.js .ink-draw.drawn {
+  stroke-dashoffset: 0;
+}
+
+/* The scenes' moves (Scenes.tsx): a racing clock, a phone that blinks, Zs
+   rising, a walking stride. Only transform and opacity, so they stay smooth. */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+@keyframes float-z {
+  0% { opacity: 0; transform: translateY(6px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+@keyframes swing { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+@keyframes wobble {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-6deg); }
+  45% { transform: rotate(5deg); }
+  70% { transform: rotate(-3deg); }
+  85% { transform: rotate(2deg); }
+}
+@keyframes slide-off {
+  to { transform: translate(78px, 236px) rotate(64deg); }
+}
+
+/* ---- Feel: the details that make it move like a made thing ---- */
+
+/* Going from page to page crossfades, with the nav staying where it is. The
+   next page is usually ready already (speculation rules in each page). */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+  animation-timing-function: var(--ease-out);
+}
+header[data-nav] {
+  view-transition-name: site-nav;
+}
+
+/* The mouse wheel glides (Lenis, boot.ts); the browser's own smoothing would
+   fight it. */
+html.lenis {
+  scroll-behavior: auto;
+}
+
+/* A question opens and closes smoothly where the browser can size to "auto";
+   everywhere else it simply opens. */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size 0.42s var(--ease-out), content-visibility 0.42s allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+}
+
+/* A soft light under the pointer, on screens with a mouse (boot.ts). */
+@media (hover: hover) and (pointer: fine) {
+  .card {
+    isolation: isolate;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-out);
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), hsl(var(--primary) / 0.07), transparent 65%);
+  }
+  .card.lit::before {
+    opacity: 1;
+  }
+}
+
+/* The hero arrives in order: label, headline word by word, then the rest. */
+@keyframes rise-in {
+  /* Not quite 0: a headline at 0 does not count as drawn, and the page would
+     report its main content later than the reader sees it. */
+  from {
+    opacity: 0.001;
+    transform: translate3d(0, 0.45em, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.js .enter {
+  animation: rise-in 0.9s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 55ms + 60ms);
+}
+.enter-word {
+  display: inline-block;
+}
+
+/* Loops pause while their section is off-screen (boot.ts). */
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+
+/* A scribble that won't sit still. */
+@keyframes jitter {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(1.5px, -1.5px); }
+}
+
+/* Bars that grow from the left once their card is seen. */
+.js [data-reveal] .grow-x {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.2s var(--ease-out) var(--d, 0ms);
+}
+.js [data-reveal].in .grow-x {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  .js [data-reveal] .grow-x { transform: none; }
+  html { scroll-behavior: auto; }
+  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

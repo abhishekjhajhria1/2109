@@ -51,16 +51,21 @@ import 'fonts.dart';
 /// with once they have followed the paths they chose. That is `content/` at
 /// the repo root, which is also exactly what the site publishes, so this
 /// still cannot drift away from what a phone gets.
-/// The eight bundles the layout's numbers were measured on (ADR-0091).
+/// The bundles the layout's numbers were measured on (ADR-0091).
 ///
 /// The syllabus has grown past them (UPSC, careers, 27 Sep 2026), and a
 /// total - crossings, road length, area - grows with it, so a bound written
 /// against the whole of `content/` would fail the day a bundle landed and say
 /// nothing about the layout. The bounds that are about the *algorithm* read
-/// these eight; the ones that are about what a reader sees, per place and per
+/// these; the ones that are about what a reader sees, per place and per
 /// road, read everything.
+///
+/// `curious.json` left the set on 25 Oct 2026: the Polymath shelf (5 Oct)
+/// grew it from 33 concepts to 175 and linked them into nearly every other
+/// district - the same hub shape as the careers, and it took the road length
+/// from about 20,000 to 97,000 with the packing unchanged. Without it the
+/// seven measure 15,400.
 const Set<String> _measured = <String>{
-  'curious.json',
   'gmat-quant.json',
   'hard-won.json',
   'hardware.json',
@@ -325,12 +330,14 @@ void main() {
     // this one drew the world three times the size. Chains curl, rings are
     // equal-area, and the pack stays compact; about 1.15x.
     // Per place, so it holds however large the syllabus grows: about 10,600
-    // world units of ground each, measured at 460 and again at 762.
+    // world units of ground each, measured at 460 and again at 762, and
+    // 12,400 at 2,045 (25 Oct 2026, the Polymath shelf's hubs spreading the
+    // pack a little). 1.4x still refuses the 3x the first version drew.
     final Territory t = _territory();
     final Chart chart = Cartography.chart(t);
     expect(
       chart.bounds.width * chart.bounds.height / t.places.length,
-      lessThan(1612 * 2630 * 1.3 / 460),
+      lessThan(1612 * 2630 * 1.4 / 460),
     );
   });
 
@@ -413,8 +420,8 @@ void main() {
     expect(find.text('Atlas'), findsOneWidget);
     // The switch names both lenses, the one in front in ink (ADR-0058), and
     // says in words which one is showing.
-    expect(find.textContaining('TERRAIN'), findsOneWidget);
-    expect(find.textContaining('STARS'), findsOneWidget);
+    expect(find.textContaining('Terrain'), findsOneWidget);
+    expect(find.textContaining('Stars'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Showing terrain. Switch to stars'),
       findsOneWidget,
@@ -426,7 +433,7 @@ void main() {
     // there was a tray at the bottom of the screen above a navbar that is also
     // a tray. On a map, chrome is type, which is what the lens switch above
     // already is.
-    expect(find.text('CURIOUS'), findsOneWidget);
+    expect(find.text('Curious'), findsOneWidget);
     expect(find.text('What no syllabus claims'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Curious. What no syllabus claims'),
@@ -441,6 +448,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(tester.takeException(), isNull);
     expect(find.byType(Atlas), findsOneWidget);
+  });
+
+  testWidgets('the map names itself, for a reader who cannot see it', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _mount(Palette.light, Atlas(view: _view(_territory()))),
+    );
+    await tester.pump();
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Map of \d+ concepts\. Choose List')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no name is drawn across a star the reader knows', (
@@ -552,7 +576,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Everything about this'), findsNothing);
-    expect(find.text('CURIOUS'), findsOneWidget, reason: 'the map is back');
+    expect(find.text('Curious'), findsOneWidget, reason: 'the map is back');
   });
 
   testWidgets('a star opens a callout, and the callout is a way in', (
@@ -597,13 +621,13 @@ void main() {
     // A star with no neighbours at all is a legitimate concept and a useless
     // one to test against, so hunt on until one with a way out is found.
     Finder headings = find.text('STANDS ON');
-    if (headings.evaluate().isEmpty) headings = find.text('OPENS UP');
+    if (headings.evaluate().isEmpty) headings = find.text('Opens up');
     for (double y = 140; headings.evaluate().isEmpty && y < 640; y += 14) {
       for (double x = 30; headings.evaluate().isEmpty && x < 390; x += 14) {
         await tester.tapAt(Offset(x, y));
         await tester.pump(const Duration(milliseconds: 600));
         headings = find.text('STANDS ON');
-        if (headings.evaluate().isEmpty) headings = find.text('OPENS UP');
+        if (headings.evaluate().isEmpty) headings = find.text('Opens up');
       }
     }
     expect(headings, findsOneWidget, reason: 'no concept with a neighbour');
@@ -734,7 +758,7 @@ void main() {
       _mount(Palette.dark, Atlas(view: _view(_territory()))),
     );
     await tester.pump();
-    await tester.tap(find.textContaining('STARS'));
+    await tester.tap(find.textContaining('Stars'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
 

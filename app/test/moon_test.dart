@@ -97,7 +97,7 @@ void main() {
       final String heard = tester
           .getSemantics(find.bySemanticsLabel(RegExp('The moon is')))
           .label;
-      final int date = heard.indexOf('THU 10 SEP, WHITE DEW');
+      final int date = heard.indexOf('Thu 10 Sep, White Dew');
       final int census = heard.indexOf('41 unlit');
       final int moon = heard.indexOf('The moon is');
       expect(date, isNonNegative, reason: heard);
@@ -153,8 +153,8 @@ void main() {
       WidgetTester tester,
     ) async {
       await _pump(tester, _view(season: 'White Dew'));
-      expect(find.text('THU 10 SEP · WHITE DEW'), findsOneWidget);
-      expect(find.text('GMAT FOCUS'), findsOneWidget);
+      expect(find.text('Thu 10 Sep · White Dew'), findsOneWidget);
+      expect(find.text('GMAT Focus'), findsOneWidget);
     });
 
     testWidgets('a season with no room leaves whole, and the path stays', (
@@ -162,9 +162,9 @@ void main() {
     ) async {
       // The longest term there is, at the size that bites.
       await _pump(tester, _view(season: 'Awakening of Insects'), scale: 2.0);
-      expect(find.text('THU 10 SEP'), findsOneWidget);
-      expect(find.textContaining('AWAKENING'), findsNothing);
-      expect(find.text('GMAT FOCUS'), findsOneWidget);
+      expect(find.text('Thu 10 Sep'), findsOneWidget);
+      expect(find.textContaining('Awakening'), findsNothing);
+      expect(find.text('GMAT Focus'), findsOneWidget);
     });
 
     testWidgets('whichever it draws, the season is never cut short', (
@@ -178,10 +178,10 @@ void main() {
           scale: scale,
         );
         final Iterable<Text> dated = tester
-            .widgetList<Text>(find.textContaining('10 SEP'))
-            .where((Text t) => (t.data ?? '').contains('AWAKENING'));
+            .widgetList<Text>(find.textContaining('10 Sep'))
+            .where((Text t) => (t.data ?? '').contains('Awakening'));
         for (final Text t in dated) {
-          expect(t.data, 'THU 10 SEP · AWAKENING OF INSECTS');
+          expect(t.data, 'Thu 10 Sep · Awakening of Insects');
           // Drawn whole: the painted line is no wider than the room it has.
           final RenderBox box = tester.renderObject(find.byWidget(t));
           expect(box.size.width, lessThanOrEqualTo(narrowest.width));

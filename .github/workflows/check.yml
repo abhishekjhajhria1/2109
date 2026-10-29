@@ -108,8 +108,23 @@ jobs:
       # on the first phone.
       #
       # A debug APK is enough: it runs `compileDebugKotlin` and the manifest
-      # merger, needs no signing, and needs no NDK because the two `libbrain.so`
-      # are committed. It does not need an emulator and nothing is executed.
+      # merger and needs no signing. The two `libbrain.so` are committed, so
+      # nothing is compiled for them, but Gradle still wants the NDK Flutter
+      # names (`flutter.ndkVersion`) to strip them. It does not need an
+      # emulator and nothing is executed.
+      #
+      # **The NDK first, with retries.** Left to Gradle, its download came back
+      # as a broken zip twice on 28 Oct 2026 ("Archive is not a ZIP archive")
+      # and failed the job before a line of Kotlin was compiled. 28.2.13676358
+      # is Flutter 3.44.6's; if Flutter moves, Gradle fetches the new one itself
+      # and this step is merely wasted.
+      - name: The NDK, with retries
+        run: |
+          for attempt in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" > /dev/null && exit 0
+            echo "NDK install attempt $attempt failed"; sleep $((attempt * 15))
+          done
+          exit 1
       - name: Android builds
         run: flutter build apk --debug
 
@@ -118,13 +133,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # 22, not 20: browser.cjs and pairing.cjs speak CDP over the global
+      # `WebSocket`, which Node only has from 22.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      # Neither needs a build: the manifest against the code, and the palette
-      # held to the app's own tokens.
-      - name: Wiring
-        run: node extension/test/wiring.cjs
+          node-version: 22
+      # No build needed: the palette held to the app's own tokens. (Wiring
+      # resolves `../vendor/brain/brain.js`, so it runs after the web bundle
+      # is built, below.)
       - name: Palette
         run: node extension/test/palette.cjs
       # Runs content.js under `vm` against a hand-rolled DOM. No build either:
@@ -151,9 +167,6 @@ jobs:
       # and the empty case that says nothing is fading.
       - name: What is fading
         run: node extension/test/fading.cjs
-      # The reader's own key, and every answer bought with it.
-      - name: Bring your own AI
-        run: node extension/test/ai.cjs
       # Anchoring a highlight back onto a page that has moved under it.
       - name: Highlighting
         run: node extension/test/highlight.cjs
@@ -184,6 +197,10 @@ jobs:
         run: |
           wasm-pack build --target nodejs \
             --out-dir ../../target/wasm-nodetest --out-name brain --release
+      # The reader's own key, and every answer bought with it. It requires the
+      # nodejs bundle built just above, so it cannot run before it.
+      - name: Bring your own AI
+        run: node extension/test/ai.cjs
       - name: Smoke
         run: node extension/test/smoke.cjs
       - name: Worker
@@ -206,6 +223,10 @@ jobs:
         run: |
           wasm-pack build --target web \
             --out-dir ../../extension/vendor/brain --out-name brain --release
+      # Every import in `background.js` resolved, one of which is the web
+      # bundle just built - so it cannot run before this point.
+      - name: Wiring
+        run: node extension/test/wiring.cjs
       - name: In a real browser
         run: node extension/test/browser.cjs
       # **The browser and the phone, over a real socket.** `worker.cjs` runs the
@@ -225,3 +246,31 @@ jobs:
       # against the core it was just built from.
       - name: Vendor bundle
         run: node extension/test/vendor.cjs
+
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      # Typecheck, the Vite build, and the prerender that fills every page with
+      # its HTML - the same command `wrangler deploy` runs before publishing.
+      - name: Build
+        run: npm run build
+      # Which host serves what (worker.js): the investor note only on
+      # investors.saekhi.com, never as a page of saekhi.com.
+      - name: Routing
+        run: npm run test:worker
+      # saekhi.com is only an introduction (the owner, 29 Oct 2026): no page
+      # of it links to the investor note.
+      - name: No investor links on saekhi.com
+        run: |
+          ! grep -l 'href="[^"]*investors' dist/index.html dist/guide.html dist/privacy.html dist/contact.html dist/404.html

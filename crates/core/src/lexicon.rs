@@ -350,6 +350,41 @@ impl Lexicon {
         found
     }
 
+    /// Concepts whose name or alias a reader is typing (ADR-0140): every word
+    /// of `query` must begin a word of the name, so `cond prob` finds
+    /// *Conditional probability*. Best first - a name that begins with the
+    /// whole query, then shorter names, then by title - and at most `limit`.
+    ///
+    /// Not [`Lexicon::scan`], which finds whole names inside prose: this is a
+    /// search box, and a search box is asked half a word at a time.
+    pub fn find(&self, query: &str, limit: usize) -> Vec<&ConceptId> {
+        let query = normalise(query);
+        let words: Vec<&str> = query.split(' ').filter(|w| !w.is_empty()).collect();
+        if words.is_empty() || limit == 0 {
+            return Vec::new();
+        }
+        let mut best: BTreeMap<&ConceptId, (u8, usize)> = BTreeMap::new();
+        for (phrase, concepts) in &self.phrases {
+            let names: Vec<&str> = phrase.split(' ').collect();
+            if !words.iter().all(|w| names.iter().any(|n| n.starts_with(w))) {
+                continue;
+            }
+            let rank = (u8::from(!phrase.starts_with(query.as_str())), phrase.len());
+            for concept in concepts {
+                best.entry(concept)
+                    .and_modify(|held| *held = (*held).min(rank))
+                    .or_insert(rank);
+            }
+        }
+        let mut found: Vec<(&ConceptId, (u8, usize))> = best.into_iter().collect();
+        found.sort_by(|a, b| {
+            a.1.cmp(&b.1)
+                .then_with(|| self.title(a.0).cmp(&self.title(b.0)))
+                .then_with(|| a.0.cmp(b.0))
+        });
+        found.into_iter().take(limit).map(|(concept, _)| concept).collect()
+    }
+
     /// The distinct concepts named in a stretch of text, in first-mention
     /// order.
     pub fn concepts_in(&self, text: &str) -> Vec<ConceptId> {
@@ -847,6 +882,26 @@ mod tests {
         let lex = quant();
         let text = "prime factorisation, integers, and Bayes' theorem";
         assert_eq!(lex.scan(text), lex.scan(text));
+    }
+    #[test]
+    fn a_search_box_finds_a_name_half_a_word_at_a_time() {
+        let mut lexicon = Lexicon::new();
+        lexicon.insert(ConceptId::new("q/prob/conditional"), "Conditional probability");
+        lexicon.insert(ConceptId::new("q/prob/basic"), "Probability");
+        lexicon.insert(ConceptId::new("q/ratio"), "Ratios");
+        let found = |q: &str| -> Vec<String> {
+            lexicon.find(q, 10).into_iter().map(|c| c.as_str().to_owned()).collect()
+        };
+        assert_eq!(found("cond prob"), vec!["q/prob/conditional"]);
+        assert_eq!(
+            found("prob"),
+            vec!["q/prob/basic", "q/prob/conditional"],
+            "begins-with first"
+        );
+        assert_eq!(found("rat"), vec!["q/ratio"]);
+        assert!(found("   ").is_empty());
+        assert!(found("zebra").is_empty());
+        assert_eq!(lexicon.find("prob", 1).len(), 1);
     }
 }
 

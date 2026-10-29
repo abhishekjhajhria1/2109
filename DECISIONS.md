@@ -812,7 +812,13 @@ the audit found that the tests cannot.*
       willing to be spoken to (`RoutineSet`) instead of what to say. One
       repeating alarm, registered synchronously at the top level, asking the
       core what is due. Every MV3 constraint above held exactly as written.
-- [x] Name. **Nogging**, at `nogg.ing`, chosen by the owner on 5 Oct 2026, and
+- [x] Name. **Saekhi** (said "SAY-khee", the owner's nickname), chosen by the
+      owner on 28 Oct 2026, and its mark a calligraphic S, ink on warm paper
+      (ADR-0144); the butler is called Saekhi too until the reader renames it.
+      `saekhi.com` and `saekhi.in` were free and are not yet bought. Say Saekhi
+      in anything a reader sees; the code keeps `constellation`, `11x` and, for
+      the butler, `Ward`.
+- [x] Name, before. **Nogging**, at `nogg.ing`, chosen by the owner on 5 Oct 2026, and
       its mark a kabuto with 11x hidden in it (ADR-0105). Before it, **11x**
       (21 Sep 2026, `c0999f9`). The code, the Dart package and the Android
       application id still say `constellation`, deliberately: renaming an
@@ -833,6 +839,140 @@ the audit found that the tests cannot.*
       each behind its own consent op; the refusals overruled by ADR-0109).
       The names stand, content first, published wave by wave, and
       `richer-map` reached `master` with the first wave.
+- [x] **Notes kept like Keep - ADR-0110, accepted and built 17 Oct 2026.** The
+      owner asked for Google Keep's and OnePlus Plus Mind's features and chose,
+      the same day: all three parts in order, notes **on Today**, **labels not
+      colours**, and a **Quick Settings tile** for keeping the screen. Part 1
+      is built: `NotePinned` and `NoteArchived` (schema 14 → 15),
+      `Band::Notes`, the shelf (`note_shelf`) with labels from `#tags`, a box
+      ticked by rewriting its own line. It supersedes ADR-0054 §6's *writing
+      left Today*. Parts 2 and 3 are ADR-0111 and ADR-0112, below.
+- [x] **Dates found in what you keep - ADR-0111, accepted and built 17 Oct
+      2026.** Part 2 of the owner's three. The core reads dates, times and
+      places out of a note's words (`dates.rs`: English, day first, a
+      four-digit year for a numeric date), relative words against when the line
+      was written; nothing found is stored, and `DateHidden` (schema 15 → 16)
+      is the one op. *Add to calendar* is Android's insert intent, which needs
+      no permission - so it did **not** need ADR-0108's `CalendarAllowed`,
+      which is for reading the calendar and is still not built. A reminder is
+      a task. Shown as *Coming up* in the notes sheet and *Dates in this note*;
+      nothing on Today. Open: iOS's calendar editor (EventKitUI), and dates in
+      a link's page, whose words are not in the log.
+- [x] **Keep the screen from a Quick Settings tile - ADR-0112, accepted and
+      built 18 Oct 2026.** Part 3 of the owner's three. A second tile; a tap
+      starts nothing but Android's own MediaProjection prompt; one frame, and
+      the projection stops; the frame takes a shared screenshot's pipeline
+      (ADR-0083), so it is read to show the review and written only on
+      *Keep*. Rule 4 holds because it is asked for twice, as a share is - it
+      is not a *caught* thing (ADR-0080 §1). No op. Open: **it has never run
+      on a device**; iOS (a broadcast extension, its own decision); and a
+      capture with no prompt, which would be ADR-0109's `ScreenAllowed`.
+- [x] **What leaves the phone through Android's backup - ADR-0113, 18 Oct
+      2026.** The owner chose: the log travels. Settings with it; the
+      Keystore keyring, pairing key, this phone's own state and the content
+      cache stay. Cloud backup only when Android can encrypt it end to end.
+- [ ] **The second brain as a butler - the plan of 18 Oct 2026, each step its
+      own ADR before code.** The owner asked for more second-brain features,
+      improving every one already here and dropping none, that pass Play and
+      *do tasks*; they chose all four groups, and for the four powers Play
+      would refuse (ADR-0109's screen reader, notification reader, photo
+      watcher, background listening), *"like it happens in a OnePlus Plus
+      Mind ... an assistant, a second brain, a butler"*. So each is delivered
+      the way Play allows: **Nogging as the phone's assistant** (the Assist
+      API's screen text on a long press, not an accessibility service - Play
+      prohibits accessibility-driven autonomous actions since Jan 2026), the
+      tile, share and the photo picker in place of watching the library, the
+      recorder started by the gesture, and an opt-in notification catch with
+      Play's prominent disclosure. In order: store readiness (done, 18 Oct);
+      the assistant; a link's words, related things and one search; actions
+      found in notes and *remind me to...* tasks; Study mode, notification
+      actions, imports, the widget, alarms; ask your second brain (with an
+      in-app report, which Play's AI policy requires), resurfacing, a Sunday
+      review; the notification catch. **Built so far:** store readiness
+      (ADR-0113), the assistant (ADR-0114), a link's words, related things and
+      one search (ADR-0115), and what the reader said they would do becoming
+      a task (ADR-0116) - all compiled, none run on a device. **Open for the owner:** the application
+      id before the first upload (`ship-it.md`, stage 2½), and the contact
+      address the drafts in `docs/store/` leave blank.
+- [ ] **The butler: a whole-life assistant (decided by the owner 20 Oct 2026;
+      new plan being written).** After installing the release APK the owner
+      asked for the app to work *"like more of an assistant like alfred or
+      Jarvis"*, and answered three rounds of questions. Decided: a whole-life
+      assistant that makes people smarter from day one; every signal in scope,
+      each off until the reader turns it on (per-app screen time, which
+      supersedes ADR-0103 §4 once its ADR is accepted; Health Connect sleep,
+      movement and heart; a one-tap mood; calendar and focus); a morning brief
+      plus nudges whenever they help, with a limit that learns; connectors to
+      Google, YouTube, Spotify, Notion, Todoist, Obsidian and the fitness apps;
+      on-device AI by default (a downloaded model, like Pixel Screenshots) with
+      an optional hosted tier paid for later; a named butler the reader can
+      rename and give a voice; **optional Google sign-in** (asked to confirm
+      "required", the owner chose optional: the app works without an account,
+      signing in adds sync, connectors and the hosted tier - needs its own
+      ADR); a calm, soft look; a redo of the
+      top of You, Settings as its own screen, and a readable Atlas; Android
+      first; all tracks in parallel. **Every answer, with the owner's words,
+      is in the memory graph**: `node tools/memory.cjs list decision decided`
+      and `list question open`.
+- [ ] **The Desk, the look, and the next 34 steps (planned 18-19 Oct 2026;
+      started 20 Oct on the owner's "Continue with development").** **Built
+      20 Oct: ADR-0117** - You holds the Desk, Settings behind a gear, Today's
+      rows open You, the notes and library sheets and the Atlas's *Saved* word
+      gone, the Notes band off Today's default (M02, and the core of M10-M13;
+      the rest of those steps is listed in the ADR). **Then M14**: a card made
+      from a note says *From your note …* on Review's answer side and opens
+      the note. Not run on a device. The owner asked for the second brain to have its own tab
+      ("it can't be set in Today"), a minimal theme with liquid glass, and the
+      phone's own features used openly. The plan, its three scored designs and
+      a store-policy review are in `docs/plans/2026-10-19-the-plan.md` (one
+      file, rewritten on 19 Oct with every change below and every fix the
+      store review asked for; the page `2026-10-19-the-desk-plan.html` is
+      generated from it).
+      **Decided by the owner, 19 Oct:**
+      - ~~the second brain becomes a fifth destination, **Desk**: Today · Path ·
+        Atlas · Desk · You~~ - **changed by the owner later on 19 Oct**:
+        *"move desk into you and the current you section will become ... a
+        tab / button "setting" ... on top right corner in you section with a
+        gear logo"*. The bar stays at four (Today · Path · Atlas · You). You
+        becomes a short sky, *"cool minimal more detailed"*, with the held count, then the
+        Desk (Coming up, Notes, Saved; one search and the capture key in the
+        foot). Every switch on today's You, with *Share your map*, the study
+        group and the roadmaps, moves into a full-height **Settings** sheet
+        behind a gear at the top right. To be recorded as ADR-0117; the
+        detail, the changed steps and the tests are in the plan, Part 2;
+      - asked the same day whether the app can see *"a part of gallery ...
+        screenshot folder"*: **yes on Android, planned in M22** - the reader
+        links one folder through the system folder picker (no photo
+        permission), new screenshots are offered only while the app is open,
+        and nothing is read until Keep. A new consent value, `Catch::Folder`,
+        schema 18; ADR-0126 supersedes one sentence of ADR-0083. Not on iOS,
+        which has no folder grant for Photos;
+      - asked the same day for *"all the features"* of Google's Pixel Screenshots
+        app: planned as M33 (facts and quick actions read from a kept
+        screenshot by core rules, notes and `#tag` labels as collections, a
+        suggested label from the concept it matches, reminders, the page link
+        from the assistant press) and M34 (titles, summaries, descriptions and
+        Ask from the phone's own Gemini Nano through ML Kit GenAI, offered as
+        suggestions and kept only on a tap; absent on phones without it). The
+        one feature left out is reading every screenshot without a tap;
+      - glass **"everywhere we can have it"**, which goes further than ADR-0053
+        and ADR-0054 allow; the ADR that supersedes them must quote this and
+        keep the accessibility fallbacks (Reduce Transparency, battery saver,
+        high contrast turn glass solid);
+      - the opt-in notification catch is built last, off by default, the reader
+        choosing the apps, behind Play's prominent disclosure.
+      **Still open for the owner:** a possible new app name, then the domain
+      and the application id derived from it; personal or organisation Play
+      account; the AI-report host Play requires; whether the party and
+      connector hosts are live at launch; the privacy-policy blanks (name,
+      contact, deletion days, minimum age); keeping or dropping Health Connect
+      sleep in the first build. Policy problems the review found in what is
+      already built (undeclared ML Kit telemetry, the Hugging Face model host,
+      the iOS encryption answer, report/block for the party, consent before
+      sending to the reader's own AI provider) are fixed before any upload; each is now a work item in the step that fixes it, and the
+      review's order fixes are applied (M05 before M04, schema steps 18-22
+      reserved by number, Play production no longer waiting on iOS or on
+      Google's AppFunctions access, which is now its own step, M32).
 - [ ] **Three proposals from the 23 Sep 2026 review, written as ADRs and not
       yet accepted.** Each needs the owner's yes before code:
       - **The first session walks the graph** (ADR-0085): day one's review picks

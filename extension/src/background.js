@@ -322,7 +322,7 @@ async function considerSpeaking() {
   await chrome.notifications.create(`companion-${Date.now()}`, {
     type: "basic",
     iconUrl: chrome.runtime.getURL("icons/128.png"),
-    title: "Nogging",
+    title: "Saekhi",
     message: line,
     silent: true,
     requireInteraction: false,
@@ -612,7 +612,7 @@ async function lookForDrift() {
   await chrome.notifications.create(`drift-${now}`, {
     type: "basic",
     iconUrl: chrome.runtime.getURL("icons/128.png"),
-    title: "Nogging",
+    title: "Saekhi",
     message: notice.said,
     silent: true,
     requireInteraction: false,
@@ -670,7 +670,9 @@ function randomHex(bytes) {
 
 /** What this browser is called on the phone's screen. A name, never a fingerprint. */
 function browserName() {
-  const brands = navigator.userAgentData?.brands ?? [];
+  // `globalThis`, because a worker always has a navigator and the test
+  // harness on an older Node has none: a missing one is no brand, not a crash.
+  const brands = globalThis.navigator?.userAgentData?.brands ?? [];
   const brand = brands.find((entry) => !/not.a.brand/i.test(entry.brand))?.brand;
   return brand ? `${brand} on this computer` : "A browser";
 }

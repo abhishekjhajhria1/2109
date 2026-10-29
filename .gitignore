@@ -66,3 +66,9 @@ site/content/
 
 # Wrangler's local cache, made by a deploy or a dry run of connect/ (ADR-0089).
 .wrangler/
+
+# The website's dependencies and build output: `npm ci && npm run build` in
+# website/ makes both, and `wrangler deploy` builds before it publishes.
+website/node_modules/
+website/dist/
+website/dist-ssr/

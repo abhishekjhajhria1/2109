@@ -6,8 +6,22 @@
 > app and the content.
 >
 > `crates/core`, `wire`, `link`, `store`, `wasm`, `ffi` and `server` are **built
-> and tested** — **1047 Rust tests, green on 4 Oct 2026** (1010 on 29 Sep),
-> with clippy silent at `-D warnings` and every compiled core fresh. The
+> and tested** — **1166 Rust tests, green on 25 Oct 2026**
+> (1141 on 20 Oct, 1120 on 18 Oct, 1104 on 17 Oct, 1047 on 4 Oct), with clippy silent at `-D warnings` and
+> every compiled core fresh. ADR-0110's notes (pinned, archived, labelled,
+> ticked, a band on Today), ADR-0111's found dates (*Coming up*, *Add to
+> calendar*, reminders), ADR-0115's kept pages, one search and related
+> things, ADR-0116's intentions, ADR-0117's Desk on You with Settings behind a
+> gear, and Review's *From your note* line (ADR-0117 §6) pass `flutter analyze`
+> and 399 Flutter tests (20 Oct; 397 earlier that day, 392 on 18 Oct, with
+> ADR-0112's *Keep the screen* tile and ADR-0114's assistant). **25 Oct 2026:**
+> Ward, the butler (ADR-0138, schema 18 - the morning brief, the evening
+> look-back, a one-tap mood, nudges whose limit learns), You as a greeting and
+> Settings as a room with a search (ADR-0139), the Atlas opening on a list
+> (ADR-0140): 414 Flutter tests, all passing,
+> the three master failures fixed. The camera was not run
+> and **none of it has been on a device** - *Add to calendar* has never opened
+> a real calendar app, and the tile has never kept a screen. The
 > extension's eighteen harnesses pass, and `browser.cjs` drives it in **a real
 > Chrome** (16 checks). The Flutter app is in `app/`: `flutter analyze` is clean,
 > **351 tests pass and all 216 goldens match** (5 Oct 2026, after the rename to Nogging, ADR-0105). ADR-0103/0104's tasks, day plan, screen time and words were driven on the emulator on 4 Oct 2026. ADR-0097's lesson page (29 Sep) is in the camera and **has not been on a device**: the emulator would not start that day (`WHPX ... hr=80070005`, see the Android runbook). The 26 Sep changes - the moon,
@@ -19,7 +33,7 @@
 > The diagram below may still describe the deleted state; it is corrected here
 > only as far as this sweep actually measured.
 >
-> `crates/ffi` exports **120** C functions (counted in both built `libbrain.so`),
+> `crates/ffi` exports **145** C functions (counted in both built `libbrain.so`, 17 Oct 2026),
 > every one declared in `include/brain.h` and held to it by
 > `crates/ffi/tests/header.rs`. **Its consumer is the Flutter app.** Note the
 > removed iOS export-retention test at the top of that file before building any
@@ -141,6 +155,7 @@ is why "fast graph sync" is not a hard problem for us.
 | `connect/` | The connector host: an MCP server AI apps read, and the drop box the phone publishes into. A Cloudflare Worker running the extension's WASM core; decides nothing. | **Built, not deployed** — ADR-0089, `docs/runbooks/connect-an-ai-app.md` |
 | `extension/` | MV3 capture UI. No logic. Files every page it saves against the syllabus (ADR-0090). | **Done** — driven in a real Chrome by `extension/test/browser.cjs` |
 | `app/` | Deleted 2 Sep 2026 and rebuilt from nothing over 2-3 Sep. Seven screens, the design system, the shell and the Dart side of the FFI boundary. Driven on an Android device against the real core. | **Done** — the old one is in the zip |
+| `website/` | The introduction site, saekhi.com, and the investor note at investors.saekhi.com, never linked from it. Vite and React, prerendered to plain HTML; a Cloudflare Worker routes by host and decides nothing about a reader. Not `site/`, which is the content host the app fetches from (ADR-0082). | **Built, not deployed** — `website/README.md` |
 | `content/` | The syllabus. Content, not user data. | **460 concepts, 701 edges, 920 cards across 8 bundles** — GMAT quant is the seed every phone carries; the rest arrive per path from the content host (ADR-0082) |
 | `server/` | Accounts, content, op relay, blobs, entitlement. | **Running** — no TLS, no rate limit, no billing |
 

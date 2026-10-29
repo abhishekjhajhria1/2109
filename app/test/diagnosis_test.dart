@@ -105,7 +105,7 @@ void main() {
     );
     // And the count it displaced is still said exactly once, on the capsule
     // that acts on it, rather than being dropped along with the headline.
-    expect(find.textContaining('10 CARDS'), findsOneWidget);
+    expect(find.textContaining('10 cards ·'), findsOneWidget);
   });
 
   testWidgets('with nothing to diagnose, the voice returns to the core', (
@@ -122,7 +122,7 @@ void main() {
 
     expect(serif.map((Text t) => t.data).toList(), <String>['10 cards due.']);
     // The capsule does not repeat what the headline just said.
-    expect(find.textContaining('10 CARDS'), findsNothing);
+    expect(find.textContaining('10 cards ·'), findsNothing);
   });
 
   testWidgets('a reader who is not struggling is told nothing', (

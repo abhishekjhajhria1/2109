@@ -8,6 +8,14 @@
 /// things done is a record, and a number made from it is a score (ADR-0103
 /// section 5). The day plan on Today is where these are given a time; this is
 /// where they are kept.
+///
+/// ## What the reader said, read (ADR-0116)
+///
+/// The line reads its own words as they are typed: *call Mum tomorrow at 6* is
+/// added as *Call Mum*, reminding at six tomorrow, and the row says so before
+/// the tap - a chip the reader picks wins. Under it, *In your notes*: lines
+/// written lately that say what the reader means to do and are not on the list
+/// yet, each one tap from it.
 library;
 
 import 'dart:async';
@@ -41,7 +49,7 @@ void showTask(BuildContext context, String task) {
 }
 
 class TasksSheet extends StatefulWidget {
-  const TasksSheet({super.key, this.view, this.now});
+  const TasksSheet({super.key, this.view, this.now, this.read, this.found});
 
   /// The answers to draw from. Null reads the host's; a sheet with no host —
   /// the camera, a test — draws an empty list rather than failing.
@@ -51,6 +59,13 @@ class TasksSheet extends StatefulWidget {
   /// the camera fixes it, or "today at 7 pm" makes a golden that fails every
   /// morning.
   final DateTime? now;
+
+  /// What the core reads in typed words, for a test with no live core. Null
+  /// in the app, which asks the core.
+  final IntentionRead? Function(String text)? read;
+
+  /// What the notes say to do, likewise.
+  final NoteIntentions Function()? found;
 
   @override
   State<TasksSheet> createState() => _TasksSheetState();
@@ -67,6 +82,85 @@ class _TasksSheetState extends State<TasksSheet> {
 
   static const String _anyTime = 'Any time';
 
+  /// What the core read in the line as typed, or null (ADR-0116).
+  IntentionRead? _read;
+
+  /// Whether every line found in the notes is shown, not the first few.
+  bool _allFound = false;
+
+  /// How many found lines are shown before *more*.
+  static const int _fewFound = 3;
+
+  /// Whether reminders may ring at their exact minute (ADR-0122). Null until
+  /// the phone has said; asked only here, where a reader gives tasks times.
+  bool? _exact;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_exact == null) unawaited(_lookExact());
+  }
+
+  Future<void> _lookExact() async {
+    final bool? allowed = await CoreHost.maybeActOn(
+      context,
+    )?.nudges.exactAllowed();
+    if (!mounted || allowed == null) return;
+    setState(() => _exact = allowed);
+  }
+
+  IntentionRead? _readOf(String text) {
+    if (text.trim().isEmpty) return null;
+    final IntentionRead? Function(String)? given = widget.read;
+    if (given != null) return given(text);
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return null;
+    return IntentionRead.parse(brain.intentionRead(text));
+  }
+
+  /// [_found]'s last answer, and the core's view it was asked under. The
+  /// sheet rebuilds on every keystroke; the notes change only with the log.
+  NoteIntentions? _foundCache;
+  Object? _foundFor;
+
+  NoteIntentions _found() {
+    final NoteIntentions Function()? given = widget.found;
+    if (given != null) return given();
+    final CoreView? view = CoreHost.maybeOf(context);
+    final NoteIntentions? cached = _foundCache;
+    if (cached != null && identical(view, _foundFor)) return cached;
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return NoteIntentions.none;
+    _foundFor = view;
+    return _foundCache = NoteIntentions.parse(brain.noteIntentions());
+  }
+
+  /// One line of a note onto the list, and undone from the toast.
+  void _take(NoteIntention found) {
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (core == null) return;
+    String? made;
+    core.act(
+      (Brain brain) => made = brain.addNoteIntention(
+        noteId: found.note,
+        blockId: found.block,
+        line: found.line,
+        at: DateTime.now(),
+      ),
+    );
+    final String? task = made;
+    if (task == null) return;
+    Feel.captured();
+    // **Asked now, at the moment of value**, and never at launch.
+    unawaited(core.nudges.ask());
+    setState(() {});
+    ShellScope.maybeOf(context)?.say?.call(
+      'On your list',
+      action: 'Undo',
+      onAction: () => core.act((Brain b) => b.dropTask(task, DateTime.now())),
+    );
+  }
+
   @override
   void dispose() {
     _title.dispose();
@@ -82,8 +176,18 @@ class _TasksSheetState extends State<TasksSheet> {
     final DateTime? due = _due == _anyTime
         ? null
         : dueChoices(now).firstWhere((WhenChoice c) => c.label == _due).when;
+    final IntentionRead? read = _read;
     try {
-      core.act((Brain brain) => brain.setTask(title: title, due: due, at: now));
+      if (due == null && read != null && read.timed) {
+        // The core titles and times it from the words (ADR-0116).
+        core.act((Brain brain) => brain.addIntention(title, now));
+        unawaited(core.nudges.ask());
+      } else {
+        core.act(
+          (Brain brain) =>
+              brain.setTask(title: read?.title ?? title, due: due, at: now),
+        );
+      }
     } on BrainError catch (refused) {
       setState(() => _refused = refused.message);
       return;
@@ -94,6 +198,7 @@ class _TasksSheetState extends State<TasksSheet> {
     _title.clear();
     setState(() {
       _refused = null;
+      _read = null;
       _due = _anyTime;
     });
   }
@@ -104,6 +209,11 @@ class _TasksSheetState extends State<TasksSheet> {
     final TasksView tasks =
         (widget.view ?? CoreHost.maybeOf(context))?.tasks ?? TasksView.none;
     final DateTime now = widget.now ?? DateTime.now();
+    final IntentionRead? read = _read;
+    final NoteIntentions found = _found();
+    final List<NoteIntention> shownFound = _allFound
+        ? found.intentions
+        : found.intentions.take(_fewFound).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -115,13 +225,36 @@ class _TasksSheetState extends State<TasksSheet> {
           'date are planned into your day.',
           style: Typo.body.copyWith(color: p.inkSoft),
         ),
+        // **Asked where it matters, once a time has been given** (ADR-0122):
+        // without the grant a reminder may ring up to ten minutes late.
+        if (_exact == false &&
+            tasks.open.any((TaskRow t) => t.planned != null)) ...<Widget>[
+          const SizedBox(height: 10),
+          Ledger(
+            children: <Widget>[
+              AppRow(
+                flat: true,
+                title: 'Ring reminders on time',
+                subtitle:
+                    'Without this, Android may ring one up to ten '
+                    'minutes late',
+                subtitleLines: 2,
+                onTap: () async {
+                  await CoreHost.maybeActOn(context)?.nudges.askExact();
+                  if (mounted) setState(() => _exact = null);
+                },
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         Writing(
           controller: _title,
           hint: 'What needs doing',
-          onChanged: (String _) {
-            if (_refused != null) setState(() => _refused = null);
-          },
+          onChanged: (String text) => setState(() {
+            _refused = null;
+            _read = _readOf(text);
+          }),
         ),
         const SizedBox(height: 12),
         Segmented<String>(
@@ -144,12 +277,43 @@ class _TasksSheetState extends State<TasksSheet> {
         AppRow(
           flat: true,
           chevron: false,
-          title: 'Add it',
-          subtitle: _due == _anyTime
-              ? 'No date yet'
-              : 'Due ${dueChoices(now).firstWhere((WhenChoice c) => c.label == _due).says}',
+          title: read != null && read.title != _title.text.trim()
+              ? 'Add \u201c${read.title}\u201d'
+              : 'Add it',
+          subtitle: _due != _anyTime
+              ? 'Due ${dueChoices(now).firstWhere((WhenChoice c) => c.label == _due).says}'
+              : read != null && read.timed
+              ? '${intentionSaid(read, now)} · from what you typed'
+              : 'No date yet',
           onTap: _add,
         ),
+        if (found.intentions.isNotEmpty) ...<Widget>[
+          const SizedBox(height: M.blockGap),
+          SectionLabel('In your notes · ${found.total}'),
+          Ledger(
+            children: <Widget>[
+              for (final NoteIntention f in shownFound)
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: f.read.title,
+                  subtitle: <String>[
+                    if (f.read.timed) intentionSaid(f.read, now),
+                    'From ${f.noteTitle ?? 'a note'}',
+                  ].join(' · '),
+                  trailing: Text('Add', style: Typo.sub.copyWith(color: p.ink)),
+                  onTap: () => _take(f),
+                ),
+              if (found.intentions.length > shownFound.length)
+                AppRow(
+                  flat: true,
+                  title: '${found.intentions.length - shownFound.length} more',
+                  subtitle: 'Every line in your notes that says to do it',
+                  onTap: () => setState(() => _allFound = true),
+                ),
+            ],
+          ),
+        ],
         if (tasks.open.isNotEmpty) ...<Widget>[
           const SizedBox(height: M.blockGap),
           const SectionLabel('Still to do'),
@@ -183,6 +347,17 @@ class _TasksSheetState extends State<TasksSheet> {
       ],
     );
   }
+}
+
+/// When what the core read will remind and be due, in one line (ADR-0116).
+String intentionSaid(IntentionRead read, DateTime now) {
+  final DateTime? planned = read.planned;
+  final DateTime? due = read.due;
+  return <String>[
+    if (planned != null) 'Reminds you ${daySaid(planned, now)}',
+    if (due != null)
+      read.allDay ? 'Due ${dayNamed(due, now)}' : 'Due ${daySaid(due, now)}',
+  ].join(' · ');
 }
 
 /// A task's dates and where it came from, in one line.

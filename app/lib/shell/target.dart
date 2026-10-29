@@ -53,3 +53,30 @@ class MapTarget extends InheritedNotifier<ValueNotifier<String?>> {
     of(context)?.value = conceptId;
   }
 }
+
+/// The Desk's sections a door can open You at (ADR-0117).
+enum DeskPart { comingUp, notes, saved }
+
+/// Carries a pending Desk section down the tree (ADR-0117).
+///
+/// The same shape as [MapTarget] for the same reason: You is built lazily and
+/// then kept, so a door on Today that wants You opened at *Saved* may be
+/// talking to a You that already exists. Set by `openDesk`, consumed once by
+/// the Desk.
+class DeskTarget extends InheritedNotifier<ValueNotifier<DeskPart?>> {
+  const DeskTarget({
+    super.key,
+    required ValueNotifier<DeskPart?> target,
+    required super.child,
+  }) : super(notifier: target);
+
+  /// The channel in scope, or null where there is none. Nullable, and every
+  /// caller handles it, so a screen photographed on its own still builds.
+  static ValueNotifier<DeskPart?>? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DeskTarget>()?.notifier;
+
+  /// Asks the Desk to open at [part]. Does nothing where there is no channel.
+  static void aim(BuildContext context, DeskPart part) {
+    of(context)?.value = part;
+  }
+}

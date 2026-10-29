@@ -363,6 +363,8 @@ class CatchingView {
     required this.clipboard,
     required this.screenshotAnswered,
     required this.clipboardAnswered,
+    this.folder = false,
+    this.folderAnswered = false,
   });
 
   /// A reader nobody has asked. Both off, neither answered — which is what a
@@ -384,6 +386,8 @@ class CatchingView {
       clipboard: m['clipboard'] == true,
       screenshotAnswered: m['screenshot_answered'] == true,
       clipboardAnswered: m['clipboard_answered'] == true,
+      folder: m['folder'] == true,
+      folderAnswered: m['folder_answered'] == true,
     );
   }
 
@@ -399,13 +403,25 @@ class CatchingView {
   /// Whether the reader has ever answered about the clipboard.
   final bool clipboardAnswered;
 
+  /// Whether new pictures in the linked folder may be listed (ADR-0126).
+  final bool folder;
+
+  /// Whether the reader has ever answered about the folder.
+  final bool folderAnswered;
+
   /// Whether this source is on.
-  bool granted(String source) =>
-      source == 'screenshot' ? screenshot : clipboard;
+  bool granted(String source) => switch (source) {
+    'screenshot' => screenshot,
+    'folder' => folder,
+    _ => clipboard,
+  };
 
   /// Whether the reader has answered about this source.
-  bool answered(String source) =>
-      source == 'screenshot' ? screenshotAnswered : clipboardAnswered;
+  bool answered(String source) => switch (source) {
+    'screenshot' => screenshotAnswered,
+    'folder' => folderAnswered,
+    _ => clipboardAnswered,
+  };
 
   /// Whether anything at all is being caught. The one line You needs.
   bool get any => screenshot || clipboard;
@@ -476,6 +492,7 @@ class CompositionView {
       'day',
       'asked',
       'waiting',
+      'notes',
       'next',
       'curiosity',
     ],
@@ -591,6 +608,179 @@ class MapNode {
   final double recall;
 }
 
+/// A question answered from what the reader kept (ADR-0129): the reader's
+/// own passages, each with where it came from. **No model wrote any of it.**
+class Asked {
+  const Asked({
+    required this.asking,
+    required this.said,
+    required this.cited,
+    this.lend = false,
+  });
+
+  static const Asked none = Asked(asking: false, said: '', cited: <CitedRow>[]);
+
+  factory Asked.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return Asked(
+      asking: m['asking'] == true,
+      lend: m['lend'] == true,
+      said: _str(m, 'said'),
+      cited: <CitedRow>[
+        for (final Object? row in (m['cited'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            CitedRow(
+              kind: _str(row, 'kind'),
+              id: _str(row, 'id'),
+              title: _str(row, 'title'),
+              passage: _str(row, 'passage'),
+              url: row['url'] as String?,
+            ),
+      ],
+    );
+  }
+
+  /// Whether the core read the query as a question.
+  final bool asking;
+
+  /// Whether the reader's own AI may word the answer from what is cited
+  /// (ADR-0143). A consent: a missing key reads as no.
+  final bool lend;
+
+  /// The line that leads the answer, or says nothing kept says it.
+  final String said;
+  final List<CitedRow> cited;
+}
+
+/// One thing an answer cites.
+class CitedRow {
+  const CitedRow({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.passage,
+    this.url,
+  });
+
+  /// `note` or `capture`.
+  final String kind;
+  final String id;
+  final String title;
+  final String passage;
+  final String? url;
+}
+
+/// One of the reader's own things, back when it matters (ADR-0130).
+class Resurfaced {
+  const Resurfaced({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.concept,
+    required this.why,
+  });
+
+  /// Null when the core has nothing to bring back, which is most days.
+  static Resurfaced? parse(String json) {
+    final Object? m = jsonDecode(json);
+    if (m is! Map<String, dynamic>) return null;
+    return Resurfaced(
+      kind: _str(m, 'kind'),
+      id: _str(m, 'id'),
+      title: _str(m, 'title'),
+      concept: _str(m, 'concept'),
+      why: _str(m, 'why'),
+    );
+  }
+
+  /// `saved` or `note`.
+  final String kind;
+  final String id;
+  final String title;
+  final String concept;
+
+  /// Why now, in the core's words.
+  final String why;
+}
+
+/// One thing coming up: a found date or a timed task, in the core's order.
+class ComingItem {
+  const ComingItem({
+    required this.kind,
+    required this.title,
+    required this.start,
+    this.note,
+    this.block,
+    this.said,
+    this.task,
+  });
+
+  /// `date` or `task`.
+  final String kind;
+  final String title;
+  final DateTime start;
+  final String? note;
+  final String? block;
+  final String? said;
+  final String? task;
+}
+
+/// What is coming, soonest first: dates and tasks in one order.
+class ComingUp {
+  const ComingUp({required this.items, required this.total});
+
+  static const ComingUp none = ComingUp(items: <ComingItem>[], total: 0);
+
+  factory ComingUp.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return ComingUp(
+      items: <ComingItem>[
+        for (final Object? row in (m['items'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            ComingItem(
+              kind: _str(row, 'kind'),
+              title: _str(row, 'title'),
+              start:
+                  _instant(row['start_ms']) ??
+                  DateTime.fromMillisecondsSinceEpoch(0),
+              note: row['note'] as String?,
+              block: row['block'] as String?,
+              said: row['said'] as String?,
+              task: row['task'] as String?,
+            ),
+      ],
+      total: _int(m, 'total'),
+    );
+  }
+
+  final List<ComingItem> items;
+  final int total;
+
+  bool get isEmpty => items.isEmpty;
+}
+
+/// A concept the Atlas's search found (ADR-0140).
+class FoundConcept {
+  const FoundConcept({
+    required this.id,
+    required this.title,
+    required this.heat,
+  });
+
+  static List<FoundConcept> parseAll(String json) => <FoundConcept>[
+    for (final Map<String, dynamic> m in _rows(json))
+      FoundConcept(
+        id: _str(m, 'id'),
+        title: _str(m, 'title'),
+        heat: Heat.parse(m['state'] as String?),
+      ),
+  ];
+
+  final String id;
+  final String title;
+  final Heat heat;
+}
+
 /// Why one card keeps being failed. From `brain_diagnose`.
 ///
 /// **The most valuable thing this product can say**, and the reason it models a
@@ -693,6 +883,7 @@ class DueCard {
     required this.lapses,
     required this.isNew,
     required this.schedule,
+    this.fromNote,
   });
 
   static List<DueCard> parseAll(String json) => [
@@ -705,6 +896,7 @@ class DueCard {
         recall: _real(m, 'recall'),
         lapses: _int(m, 'lapses'),
         isNew: (m['is_new'] as bool?) ?? false,
+        fromNote: FromNote.parse(m['from_note']),
         schedule: [
           for (final Object? s in (m['schedule'] as List?) ?? const [])
             if (s is Map<String, dynamic>)
@@ -740,6 +932,33 @@ class DueCard {
 
   /// What each grade would do to the schedule.
   final List<GradeOutcome> schedule;
+
+  /// The note it was made from, or null (ADR-0117 §6).
+  final FromNote? fromNote;
+}
+
+/// The note a card was made from: enough to name it and open it.
+class FromNote {
+  const FromNote({required this.note, this.title});
+
+  /// Null for anything but an object with a note id - the core sends `null`
+  /// for a card nobody made from a note.
+  static FromNote? parse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final String note = _str(json, 'note');
+    if (note.isEmpty) return null;
+    final String? title = json['title'] as String?;
+    return FromNote(
+      note: note,
+      title: title == null || title.trim().isEmpty ? null : title,
+    );
+  }
+
+  /// The note's id, what the editor opens.
+  final String note;
+
+  /// What the reader called it, or null for a note never named.
+  final String? title;
 }
 
 /// What one grade would do — the interval, not the temperature (ADR-0010).
@@ -1161,10 +1380,6 @@ Map<String, String> parseTitles(String json) {
       if (e.value is String) e.key: e.value as String,
   };
 }
-
-/// Whether a named feature has arrived.
-bool hasArrived(List<LadderRung> ladder, String feature) =>
-    ladder.any((LadderRung r) => r.feature == feature && r.arrived);
 
 /// When the reader said they mean to work.
 ///
@@ -1977,6 +2192,282 @@ class NoteRef {
   String get name => title ?? opening ?? id;
 }
 
+/// One box in an opened note (ADR-0110).
+class NoteBox {
+  const NoteBox({required this.block, required this.done, required this.text});
+
+  /// The block a tick rewrites, in the one character inside the box.
+  final String block;
+
+  /// Whether it is ticked.
+  final bool done;
+
+  /// Its words, plain.
+  final String text;
+}
+
+/// How a line of a glimpse looks: the core's three words for it.
+enum GlimpseLook { heading, box, line }
+
+/// One line of a note as its glimpse shows it (ADR-0110).
+class Glimpse {
+  const Glimpse({required this.look, required this.done, required this.text});
+
+  final GlimpseLook look;
+
+  /// Whether a box is ticked. False for anything that is not a box.
+  final bool done;
+
+  /// Its plain words, already cut on a word by the core.
+  final String text;
+}
+
+/// One note on a shelf, on Today or in the grid (ADR-0110). **Not a card**:
+/// a card is asked in review (`docs/glossary.md`).
+class ShelfNote {
+  const ShelfNote({
+    required this.id,
+    required this.title,
+    required this.glimpse,
+    required this.more,
+    required this.pinned,
+    required this.labels,
+    required this.boxes,
+    required this.boxesDone,
+  });
+
+  final String id;
+
+  /// What the reader named it, or null. An untitled note is drawn by its glimpse.
+  final String? title;
+
+  /// The first few lines, boxes kept as boxes.
+  final List<Glimpse> glimpse;
+
+  /// Whether the note holds more than [glimpse] shows.
+  final bool more;
+
+  final bool pinned;
+
+  /// Its `#tags` - its labels, in this app's words.
+  final List<String> labels;
+
+  /// How many boxes it holds, and how many are ticked. **Two counts, never a
+  /// percentage**: a list is not graded.
+  final int boxes;
+  final int boxesDone;
+}
+
+/// One label on a shelf, and how many of its notes carry it.
+class NoteLabel {
+  const NoteLabel({required this.label, required this.notes});
+
+  final String label;
+  final int notes;
+}
+
+/// What `note_shelf` answers: one shelf of notes (ADR-0110).
+class NoteShelf {
+  const NoteShelf({
+    required this.notes,
+    required this.total,
+    required this.labels,
+    required this.archived,
+  });
+
+  static const NoteShelf none = NoteShelf(
+    notes: <ShelfNote>[],
+    total: 0,
+    labels: <NoteLabel>[],
+    archived: 0,
+  );
+
+  /// The notes asked for, in the core's order: pinned first, then newest work.
+  final List<ShelfNote> notes;
+
+  /// How many notes the shelf holds before the limit.
+  final int total;
+
+  /// The shelf's labels, alphabetical, each with its count.
+  final List<NoteLabel> labels;
+
+  /// How many notes are put away, so the grid offers its archive only when
+  /// there is one.
+  final int archived;
+
+  static NoteShelf parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    return NoteShelf(
+      notes: ((decoded['notes'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => ShelfNote(
+              id: _str(m, 'note'),
+              title: _maybe(m, 'title'),
+              glimpse: ((m['glimpse'] as List?) ?? const <Object?>[])
+                  .whereType<Map<String, dynamic>>()
+                  .map(
+                    (Map<String, dynamic> g) => Glimpse(
+                      look: switch (_str(g, 'look')) {
+                        'heading' => GlimpseLook.heading,
+                        'box' => GlimpseLook.box,
+                        _ => GlimpseLook.line,
+                      },
+                      done: (g['done'] as bool?) ?? false,
+                      text: _str(g, 'text'),
+                    ),
+                  )
+                  .toList(growable: false),
+              more: (m['more'] as bool?) ?? false,
+              pinned: (m['pinned'] as bool?) ?? false,
+              labels: _strings(m, 'labels'),
+              boxes: _int(m, 'boxes'),
+              boxesDone: _int(m, 'boxes_done'),
+            ),
+          )
+          .toList(growable: false),
+      total: _int(decoded, 'total'),
+      labels: ((decoded['labels'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) =>
+                NoteLabel(label: _str(m, 'label'), notes: _int(m, 'notes')),
+          )
+          .toList(growable: false),
+      archived: _int(decoded, 'archived'),
+    );
+  }
+}
+
+/// A time a found date could be a reminder at, worded by the core.
+class DateReminder {
+  const DateReminder({required this.label, required this.at});
+
+  /// `An hour before`, `That morning`.
+  final String label;
+  final DateTime at;
+}
+
+/// A date the core found in a note (ADR-0111): when, perhaps where, what it
+/// is, and everything a calendar entry and a reminder need.
+///
+/// **Read from the note's words every time, never stored.** The only thing a
+/// reader can write about one is that it is not to be offered, and that is
+/// known by [note], [block] and [said] together.
+class FoundDate {
+  const FoundDate({
+    required this.note,
+    required this.noteTitle,
+    required this.block,
+    required this.said,
+    required this.title,
+    required this.line,
+    required this.start,
+    required this.begins,
+    required this.ends,
+    required this.days,
+    required this.allDay,
+    required this.deadline,
+    required this.place,
+    required this.about,
+    required this.remind,
+    required this.reminded,
+  });
+
+  final String note;
+  final String? noteTitle;
+  final String block;
+
+  /// The words that said it, exactly as written: `Fri 23 Oct, 6 pm`.
+  final String said;
+
+  /// What it is: `GMAT info session`.
+  final String title;
+
+  /// The whole line it was found in.
+  final String line;
+
+  /// When it begins: the time said, or the start of its first day.
+  final DateTime start;
+
+  /// Where a calendar entry for it begins and ends.
+  final DateTime begins;
+  final DateTime ends;
+
+  /// How many days it spans.
+  final int days;
+
+  /// Whether only a day was said.
+  final bool allDay;
+
+  /// Whether it is a deadline rather than a thing that happens.
+  final bool deadline;
+
+  final String? place;
+
+  /// The calendar entry's description, worded by the core.
+  final String about;
+
+  /// When it could be a reminder, latest first; only times still ahead.
+  final List<DateReminder> remind;
+
+  /// When an open reminder made from it is planned, if one is.
+  final DateTime? reminded;
+}
+
+/// The dates still ahead in the reader's notes, soonest first.
+class FoundDates {
+  const FoundDates({required this.dates, required this.total});
+
+  static const FoundDates none = FoundDates(dates: <FoundDate>[], total: 0);
+
+  final List<FoundDate> dates;
+
+  /// How many there are before the limit.
+  final int total;
+
+  static FoundDates parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final DateTime epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    return FoundDates(
+      dates: ((decoded['dates'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => FoundDate(
+              note: _str(m, 'note'),
+              noteTitle: _maybe(m, 'note_title'),
+              block: _str(m, 'block'),
+              said: _str(m, 'said'),
+              title: _str(m, 'title'),
+              line: _str(m, 'line'),
+              start: _instant(m['start_ms']) ?? epoch,
+              begins: _instant(m['begins_ms']) ?? epoch,
+              ends: _instant(m['end_ms']) ?? epoch,
+              days: math.max(1, _int(m, 'days')),
+              allDay: m['all_day'] == true,
+              deadline: m['deadline'] == true,
+              place: _maybe(m, 'place'),
+              about: _str(m, 'about'),
+              remind: ((m['remind'] as List?) ?? const <Object?>[])
+                  .whereType<Map<String, dynamic>>()
+                  .map(
+                    (Map<String, dynamic> r) => DateReminder(
+                      label: _str(r, 'label'),
+                      at: _instant(r['at_ms']) ?? epoch,
+                    ),
+                  )
+                  .toList(growable: false),
+              reminded: _instant(m['reminded_ms']),
+            ),
+          )
+          .toList(growable: false),
+      total: _int(decoded, 'total'),
+    );
+  }
+}
+
 /// One note, opened.
 class NotePage {
   const NotePage({
@@ -1988,6 +2479,9 @@ class NotePage {
     required this.links,
     required this.tags,
     required this.backlinks,
+    this.pinned = false,
+    this.archived = false,
+    this.boxes = const <NoteBox>[],
   });
 
   /// The note's id.
@@ -1995,6 +2489,16 @@ class NotePage {
 
   /// What the reader named it, or null.
   final String? title;
+
+  /// Whether it is kept at the top of the shelf (ADR-0110).
+  final bool pinned;
+
+  /// Whether it was put away (ADR-0110). Its cards stay due either way.
+  final bool archived;
+
+  /// Its boxes, in reading order, each with the block a tick rewrites. **The
+  /// core found them**: this screen never reads the markdown for a `[ ]`.
+  final List<NoteBox> boxes;
 
   /// **The whole note as markdown — what an editor loads and saves.**
   ///
@@ -2047,6 +2551,18 @@ class NotePage {
           .toList(growable: false),
       links: _strings(decoded, 'links'),
       tags: _strings(decoded, 'tags'),
+      pinned: (decoded['pinned'] as bool?) ?? false,
+      archived: (decoded['archived'] as bool?) ?? false,
+      boxes: ((decoded['boxes'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => NoteBox(
+              block: _str(m, 'block'),
+              done: (m['done'] as bool?) ?? false,
+              text: _str(m, 'text'),
+            ),
+          )
+          .toList(growable: false),
       backlinks: ((decoded['backlinks'] as List?) ?? const <Object?>[])
           .whereType<Map<String, dynamic>>()
           .map(
@@ -2686,6 +3202,7 @@ class DayView {
     required this.minutes,
     required this.blocks,
     required this.nudges,
+    this.focus = false,
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -2703,6 +3220,7 @@ class DayView {
     return DayView(
       said: _maybe(m, 'said'),
       quiet: m['quiet'] == true,
+      focus: m['focus'] == true,
       minutes: _int(m, 'minutes'),
       blocks: <DayBlock>[
         for (final Object? row in (m['blocks'] as List?) ?? const <Object?>[])
@@ -2720,6 +3238,10 @@ class DayView {
 
   /// Quiet hours now: nothing more is planned tonight.
   final bool quiet;
+
+  /// Whether the reader allowed Study mode (ADR-0128). A consent: a missing
+  /// key reads as no.
+  final bool focus;
 
   /// The minutes of study the day was sized for.
   final int minutes;
@@ -2745,19 +3267,29 @@ class DayBlock {
     required this.chosen,
     this.task,
     this.concept,
+    this.focus = false,
+    this.ends,
   });
 
   factory DayBlock.from(Map<String, dynamic> m) => DayBlock(
     kind: _str(m, 'kind'),
-    starts:
-        _instant(m['starts_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    starts: _instant(m['starts_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     minutes: _int(m, 'minutes'),
     title: _str(m, 'title'),
     why: _str(m, 'why'),
     chosen: m['chosen'] == true,
     task: m['task'] as String?,
     concept: m['concept'] as String?,
+    focus: m['focus'] == true,
+    ends: _instant(m['ends_ms']),
   );
+
+  /// Whether Study mode may be offered for it (ADR-0128): allowed, and a
+  /// block of study. The core's answer.
+  final bool focus;
+
+  /// When it ends, or null from an older core.
+  final DateTime? ends;
 
   /// `rest`, `task`, `review`, `learn` or `break`.
   final String kind;
@@ -2787,33 +3319,316 @@ class DayBlock {
 /// An instant worth a notification, with its two lines.
 class Nudge {
   const Nudge({
+    this.kind = 'task',
     required this.at,
     required this.title,
     required this.said,
     this.task,
+    this.exact = false,
+    this.later,
   });
 
   factory Nudge.from(Map<String, dynamic> m) => Nudge(
+    kind: _maybe(m, 'kind') ?? 'task',
     at: _instant(m['at_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     title: _str(m, 'title'),
     said: _str(m, 'said'),
     task: m['task'] as String?,
+    exact: m['exact'] == true,
+    later: _instant(m['later_ms']),
   );
 
+  /// Whether it rings at exactly [at] (ADR-0122): a time the reader gave.
+  final bool exact;
+
+  /// Where *Later* on the notification moves it (ADR-0124), or null.
+  final DateTime? later;
+
+  /// `morning`, `evening`, `study`, `fading` or `task` (ADR-0138): what the
+  /// phone reports back once it has fired, so the core can count it.
+  final String kind;
   final DateTime at;
   final String title;
   final String said;
   final String? task;
 }
 
+/// Ward, the butler, as the core answers it (ADR-0138).
+///
+/// Every sentence here is the core's; a screen draws them and decides
+/// nothing - not the greeting, not which line comes first, not whether the
+/// mood is asked.
+class WardView {
+  const WardView({
+    required this.name,
+    required this.setting,
+    this.part = '',
+    required this.hello,
+    required this.date,
+    required this.you,
+    required this.morning,
+    required this.lookBack,
+    required this.paused,
+  });
+
+  /// The assistant's name until the reader brings one of their own: the
+  /// app's name, and the core's default (ADR-0144). There is no other name on
+  /// offer - the choice is this or the reader's own.
+  static const String given = 'Saekhi';
+
+  /// Before the first answer, and in every test that does not set one.
+  static const WardView none = WardView(
+    name: given,
+    setting: null,
+    hello: '',
+    date: '',
+    you: '',
+    morning: BriefView.none,
+    lookBack: LookBackView.none,
+    paused: <String>[],
+  );
+
+  factory WardView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    final Object? setting = m['setting'];
+    return WardView(
+      name: _maybe(m, 'name') ?? given,
+      setting: setting is Map<String, dynamic>
+          ? WardSetting(
+              speaks: setting['speaks'] == true,
+              morning: (setting['morning'] as num?)?.toInt(),
+              evening: (setting['evening'] as num?)?.toInt(),
+            )
+          : null,
+      part: _str(m, 'part'),
+      hello: _str(m, 'hello'),
+      date: _str(m, 'date'),
+      you: _str(m, 'you'),
+      morning: m['morning'] is Map<String, dynamic>
+          ? BriefView.from(m['morning'] as Map<String, dynamic>)
+          : BriefView.none,
+      lookBack: m['look_back'] is Map<String, dynamic>
+          ? LookBackView.from(m['look_back'] as Map<String, dynamic>)
+          : LookBackView.none,
+      paused: _strings(m, 'paused'),
+    );
+  }
+
+  /// What the reader calls it: [given], or a name of their own.
+  final String name;
+
+  /// Whether the reader brought a name of their own.
+  bool get named => name != given;
+
+  /// Null until the reader first set Ward up: then it never speaks first.
+  final WardSetting? setting;
+
+  /// `morning`, `afternoon` or `evening`, on the reader's clock - the core's
+  /// answer, so no screen reads a clock to decide it is evening.
+  final String part;
+
+  /// `Good evening`.
+  final String hello;
+
+  /// `Saturday 25 October`.
+  final String date;
+
+  /// You's one line under the greeting.
+  final String you;
+
+  /// The brief for the day as planned now.
+  final BriefView morning;
+
+  /// Today, looked back on.
+  final LookBackView lookBack;
+
+  /// Kinds paused because the reader stopped opening them.
+  final List<String> paused;
+}
+
+/// The reader's setting for Ward.
+class WardSetting {
+  const WardSetting({required this.speaks, this.morning, this.evening});
+
+  /// Whether it may speak first.
+  final bool speaks;
+
+  /// Local minutes past midnight of the brief, or null for off.
+  final int? morning;
+
+  /// Likewise, the look-back.
+  final int? evening;
+}
+
+/// One line of a brief, and why it is there.
+class BriefLine {
+  const BriefLine({required this.said, required this.why});
+
+  final String said;
+  final String why;
+}
+
+/// The morning brief.
+class BriefView {
+  const BriefView({required this.said, required this.lines});
+
+  static const BriefView none = BriefView(said: null, lines: <BriefLine>[]);
+
+  factory BriefView.from(Map<String, dynamic> m) => BriefView(
+    said: _maybe(m, 'said'),
+    lines: <BriefLine>[
+      for (final Object? row in (m['lines'] as List?) ?? const <Object?>[])
+        if (row is Map<String, dynamic>)
+          BriefLine(said: _str(row, 'said'), why: _str(row, 'why')),
+    ],
+  );
+
+  /// The day's sentence, or null.
+  final String? said;
+
+  /// Up to four lines, each with its reason.
+  final List<BriefLine> lines;
+
+  bool get isEmpty => said == null && lines.isEmpty;
+}
+
+/// Something meant for today that moves to tomorrow.
+class MoveRow {
+  const MoveRow({required this.task, required this.title});
+
+  final String task;
+  final String title;
+}
+
+/// The evening look-back. **Names, never a tally** (ADR-0138).
+class LookBackView {
+  const LookBackView({
+    required this.said,
+    required this.done,
+    required this.reviewed,
+    required this.reviewedMore,
+    required this.moves,
+    required this.askMood,
+  });
+
+  static const LookBackView none = LookBackView(
+    said: '',
+    done: <String>[],
+    reviewed: <String>[],
+    reviewedMore: false,
+    moves: <MoveRow>[],
+    askMood: false,
+  );
+
+  factory LookBackView.from(Map<String, dynamic> m) => LookBackView(
+    said: _str(m, 'said'),
+    done: _strings(m, 'done'),
+    reviewed: _strings(m, 'reviewed'),
+    reviewedMore: m['reviewed_more'] == true,
+    moves: <MoveRow>[
+      for (final Object? row in (m['moves'] as List?) ?? const <Object?>[])
+        if (row is Map<String, dynamic>)
+          MoveRow(task: _str(row, 'task'), title: _str(row, 'title')),
+    ],
+    askMood: m['ask_mood'] == true,
+  );
+
+  final String said;
+  final List<String> done;
+  final List<String> reviewed;
+  final bool reviewedMore;
+  final List<MoveRow> moves;
+  final bool askMood;
+}
+
+/// The week, looked back on (ADR-0131). **Names, never a number**: each list
+/// is a few titles, and a `More` flag stands for the rest.
+class WeekView {
+  const WeekView({
+    required this.on,
+    this.offer = false,
+    required this.day,
+    required this.today,
+    required this.said,
+    required this.kept,
+    required this.keptMore,
+    required this.done,
+    required this.doneMore,
+    required this.open,
+    required this.openMore,
+    required this.practised,
+    required this.practisedMore,
+  });
+
+  static const WeekView none = WeekView(
+    on: false,
+    day: 'Sunday',
+    today: false,
+    said: '',
+    kept: <String>[],
+    keptMore: false,
+    done: <String>[],
+    doneMore: false,
+    open: <MoveRow>[],
+    openMore: false,
+    practised: <String>[],
+    practisedMore: false,
+  );
+
+  factory WeekView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return WeekView(
+      on: m['on'] == true,
+      offer: m['offer'] == true,
+      day: _str(m, 'day'),
+      today: m['today'] == true,
+      said: _str(m, 'said'),
+      kept: _strings(m, 'kept'),
+      keptMore: m['kept_more'] == true,
+      done: _strings(m, 'done'),
+      doneMore: m['done_more'] == true,
+      open: <MoveRow>[
+        for (final Object? row in (m['open'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            MoveRow(task: _str(row, 'task'), title: _str(row, 'title')),
+      ],
+      openMore: m['open_more'] == true,
+      practised: _strings(m, 'practised'),
+      practisedMore: m['practised_more'] == true,
+    );
+  }
+
+  /// Whether the reader turned it on.
+  final bool on;
+
+  /// Whether to offer it, once, after two weeks of use (the core's answer).
+  final bool offer;
+
+  /// The weekday it falls on: `Sunday`.
+  final String day;
+
+  /// Whether today is that day.
+  final bool today;
+
+  /// Whether it is offered now: on, and the day.
+  bool get due => on && today;
+
+  final String said;
+  final List<String> kept;
+  final bool keptMore;
+  final List<String> done;
+  final bool doneMore;
+  final List<MoveRow> open;
+  final bool openMore;
+  final List<String> practised;
+  final bool practisedMore;
+}
+
 /// Every task: what is open, and the few most recently done.
 class TasksView {
   const TasksView({required this.open, required this.done});
 
-  static const TasksView none = TasksView(
-    open: <TaskRow>[],
-    done: <TaskRow>[],
-  );
+  static const TasksView none = TasksView(open: <TaskRow>[], done: <TaskRow>[]);
 
   factory TasksView.parse(String json) {
     final Map<String, dynamic> m = _obj(json);
@@ -2942,3 +3757,269 @@ List<String> parseKeywords(String json) => <String>[
   for (final Object? word in (jsonDecode(json) as List?) ?? const <Object?>[])
     if (word is String) word,
 ];
+
+/// What a search found (ADR-0115): notes, saved pages and marked passages,
+/// in the core's order.
+class Found {
+  const Found({required this.query, required this.hits});
+
+  static const Found none = Found(query: '', hits: <FoundHit>[]);
+
+  /// What was searched for, as the core read it.
+  final String query;
+
+  final List<FoundHit> hits;
+
+  static Found parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    return Found(
+      query: _str(decoded, 'query'),
+      hits: ((decoded['hits'] as List?) ?? const <Object?>[])
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (Map<String, dynamic> m) => FoundHit(
+              kind: FoundKind.parse(m['kind'] as String?),
+              capture: _maybe(m, 'capture'),
+              url: _maybe(m, 'url'),
+              note: _maybe(m, 'note'),
+              title: _str(m, 'title'),
+              excerpt: _str(m, 'excerpt'),
+              inPage: m['in_page'] == true,
+              guessed: m['guessed'] == true,
+              concepts: ((m['concepts'] as List?) ?? const <Object?>[])
+                  .whereType<Map<String, dynamic>>()
+                  .map(
+                    (Map<String, dynamic> c) => (
+                      title: _str(c, 'title'),
+                      heat: Heat.parse(c['temperature'] as String?),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+}
+
+/// What a hit is, and so what a tap on it opens.
+enum FoundKind {
+  note,
+  capture,
+  highlight;
+
+  /// Unknown kinds read as a page: a new kind in the core should draw as
+  /// something kept, not take the sheet down.
+  static FoundKind parse(String? wire) => switch (wire) {
+    'note' => FoundKind.note,
+    'highlight' => FoundKind.highlight,
+    _ => FoundKind.capture,
+  };
+}
+
+/// One thing a search found.
+class FoundHit {
+  const FoundHit({
+    required this.kind,
+    required this.capture,
+    required this.url,
+    required this.note,
+    required this.title,
+    required this.excerpt,
+    required this.inPage,
+    required this.guessed,
+    required this.concepts,
+  });
+
+  final FoundKind kind;
+
+  /// The saved page it is, or the page a marked passage is in.
+  final String? capture;
+
+  /// That page's address.
+  final String? url;
+
+  /// The note it is, or is in.
+  final String? note;
+
+  final String title;
+
+  /// The passage that matched; empty for a match on a title.
+  final String excerpt;
+
+  /// Whether a saved page matched on its words rather than its title.
+  final bool inPage;
+
+  /// Whether every word matched was a guess at what was typed.
+  final bool guessed;
+
+  /// The concepts it is filed against, with how well each is known.
+  final List<({String title, Heat heat})> concepts;
+}
+
+/// One thing about the same as another, and why (ADR-0115).
+class RelatedRow {
+  const RelatedRow({
+    required this.isNote,
+    required this.id,
+    required this.url,
+    required this.title,
+    required this.why,
+  });
+
+  /// A note, or else a saved page.
+  final bool isNote;
+
+  final String id;
+
+  /// A saved page's address; null for a note.
+  final String? url;
+
+  final String title;
+
+  /// The core's sentence: what the two have in common.
+  final String why;
+
+  static List<RelatedRow> parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return const <RelatedRow>[];
+    return ((decoded['related'] as List?) ?? const <Object?>[])
+        .whereType<Map<String, dynamic>>()
+        .map(
+          (Map<String, dynamic> m) => RelatedRow(
+            isNote: m['kind'] == 'note',
+            id: _str(m, 'id'),
+            url: _maybe(m, 'url'),
+            title: _str(m, 'title'),
+            why: _str(m, 'why'),
+          ),
+        )
+        .where((RelatedRow row) => row.id.isNotEmpty)
+        .toList(growable: false);
+  }
+}
+
+/// What the reader means to do, and when, as the core read it (ADR-0116).
+class IntentionRead {
+  const IntentionRead({
+    required this.title,
+    required this.said,
+    required this.due,
+    required this.planned,
+    required this.allDay,
+    required this.deadline,
+    required this.marked,
+  });
+
+  /// The task's title: the words with the marker and the time taken out.
+  final String title;
+
+  /// The words that said when, as written.
+  final String? said;
+
+  /// When it is due, if it is.
+  final DateTime? due;
+
+  /// When the phone will ring, if that is still ahead.
+  final DateTime? planned;
+
+  /// Whether only a day was said, no time.
+  final bool allDay;
+
+  /// Whether it is a deadline (*by*, *before*, *due*).
+  final bool deadline;
+
+  /// Whether it opened with *remind me*, *remember to* and the like.
+  final bool marked;
+
+  /// Whether it says when at all.
+  bool get timed => due != null || planned != null;
+
+  static IntentionRead? from(Map<String, dynamic> m) {
+    final String title = _str(m, 'title');
+    if (title.isEmpty) return null;
+    return IntentionRead(
+      title: title,
+      said: _maybe(m, 'said'),
+      due: _instant(m['due_ms']),
+      planned: _instant(m['planned_ms']),
+      allDay: m['all_day'] == true,
+      deadline: m['deadline'] == true,
+      marked: m['marked'] == true,
+    );
+  }
+
+  /// The core's answer, or null for words that say when and not what.
+  static IntentionRead? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    return decoded is Map<String, dynamic> ? from(decoded) : null;
+  }
+}
+
+/// A line of a note that says what the reader will do (ADR-0116).
+class NoteIntention {
+  const NoteIntention({
+    required this.note,
+    required this.noteTitle,
+    required this.block,
+    required this.line,
+    required this.boxed,
+    required this.task,
+    required this.read,
+  });
+
+  final String note;
+  final String? noteTitle;
+  final String block;
+
+  /// The line: with [note] and [block], what making it a task names.
+  final String line;
+
+  /// Whether it is an open box.
+  final bool boxed;
+
+  /// The task made from it, when it is on the list.
+  final String? task;
+
+  final IntentionRead read;
+}
+
+/// The intentions in the reader's notes, in the core's order.
+class NoteIntentions {
+  const NoteIntentions({required this.intentions, required this.total});
+
+  static const NoteIntentions none = NoteIntentions(
+    intentions: <NoteIntention>[],
+    total: 0,
+  );
+
+  final List<NoteIntention> intentions;
+
+  /// How many there are before the limit.
+  final int total;
+
+  static NoteIntentions parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final List<NoteIntention> rows = <NoteIntention>[];
+    for (final Map<String, dynamic> m
+        in ((decoded['intentions'] as List?) ?? const <Object?>[])
+            .whereType<Map<String, dynamic>>()) {
+      final IntentionRead? read = IntentionRead.from(m);
+      if (read == null) continue;
+      rows.add(
+        NoteIntention(
+          note: _str(m, 'note'),
+          noteTitle: _maybe(m, 'note_title'),
+          block: _str(m, 'block'),
+          line: _str(m, 'line'),
+          boxed: m['boxed'] == true,
+          task: _maybe(m, 'task'),
+          read: read,
+        ),
+      );
+    }
+    return NoteIntentions(intentions: rows, total: _int(decoded, 'total'));
+  }
+}

@@ -37,6 +37,9 @@ enum Asking {
 
   /// A sentence or two about something saved, for when it comes up as a task.
   capture,
+
+  /// An answer to a question, worded from the passages it cited (ADR-0143).
+  question,
 }
 
 /// A block that offers a question, and then holds the answer.
@@ -67,8 +70,16 @@ class _AiSaidState extends State<AiSaid> {
   bool _asking = false;
   bool _looked = false;
 
-  String get _purpose =>
-      widget.about == Asking.concept ? 'explain_deeper' : 'summarise';
+  String get _purpose => switch (widget.about) {
+    Asking.concept => 'explain_deeper',
+    Asking.capture => 'summarise',
+    Asking.question => 'ask',
+  };
+
+  /// The cache's subject: a question is remembered by its words.
+  String get _subject => widget.about == Asking.question
+      ? widget.subject.trim().toLowerCase()
+      : widget.subject;
 
   @override
   void didChangeDependencies() {
@@ -79,7 +90,7 @@ class _AiSaidState extends State<AiSaid> {
     _looked = true;
     _said = CoreHost.maybeActOn(
       context,
-    )?.assistant?.remembered(_purpose, widget.subject);
+    )?.assistant?.remembered(_purpose, _subject);
   }
 
   @override
@@ -94,12 +105,14 @@ class _AiSaidState extends State<AiSaid> {
         children: <Widget>[
           Text(said, style: Typo.body.copyWith(color: p.ink, height: 1.55)),
           const SizedBox(height: 6),
-          Text(
-            widget.about == Asking.concept
-                ? 'Your AI, using the syllabus and what you already hold'
-                : 'Your AI, from its title — it has not read the page',
-            style: Typo.caption.copyWith(color: p.inkFaint),
-          ),
+          Text(switch (widget.about) {
+            Asking.concept =>
+              'Your AI, using the syllabus and what you already hold',
+            Asking.capture =>
+              'Your AI, from its title — it has not read the page',
+            Asking.question =>
+              'Your AI, from only the passages above — check them',
+          }, style: Typo.caption.copyWith(color: p.inkFaint)),
         ],
       );
     }
@@ -173,6 +186,11 @@ class _AiSaidState extends State<AiSaid> {
           spent: spent,
         ),
         Asking.capture => await assistant.noteOn(
+          brain,
+          widget.subject,
+          spent: spent,
+        ),
+        Asking.question => await assistant.answerFrom(
           brain,
           widget.subject,
           spent: spent,

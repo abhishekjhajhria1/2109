@@ -1,6 +1,6 @@
 # ADR-0098: Dusk, the theme between light and dark
 
-- **Status:** Accepted — **built 29 Sep 2026**: `Palette.dusk`, *Dusk* in the
+- **Status:** Accepted — **built 29 Sep 2026**: `Palette.dusk`, *Dusk* in the Amended by [ADR-0118](0118-the-calm-look.md) (21 Oct 2026): Dusk warmed, and a tinted ground is no longer foreclosed.
   theme picker, a picker that stacks when its words do not fit, a contrast test
   over all three themes, and four camera frames. Not on a device (the emulator
   would not start that day)

@@ -34,12 +34,37 @@ use crate::op::{Band, Catch, Connector, Feature, Op, OpKind};
 use crate::projection::{Projection, Readiness};
 use std::collections::BTreeMap;
 
-/// Today's bands, in the order the screen has always drawn them.
+/// Every band, in the order the screen draws them and the composer lists
+/// them.
+///
+/// **The composer iterates this, never [`DEFAULT_BANDS`]**, so taking a band
+/// out of the default never takes it out of the reader's reach: a band that
+/// is not drawn by default is still one switch away in *What Today shows*.
+pub const BAND_ORDER: &[Band] = &[
+    Band::Noticed,
+    Band::Missing,
+    Band::Fading,
+    Band::Day,
+    Band::Asked,
+    Band::Waiting,
+    // What the reader wrote, after what they saved (ADR-0110).
+    Band::Notes,
+    Band::Next,
+    Band::Curiosity,
+];
+
+/// Today's bands for a reader who never composed it.
 ///
 /// **This is the argument the design book makes**, and a reader who never
-/// opens the composer sees exactly this forever. Changing the order here
-/// changes what every such reader sees, so it is a design decision rather than
-/// a list to tidy.
+/// opens the composer sees exactly this forever. Changing it changes what
+/// every such reader sees, so it is a design decision rather than a list to
+/// tidy.
+///
+/// **The Notes band is not here** (ADR-0117, 20 Oct 2026). The reader's notes
+/// live on You, in the Desk; Today keeps one object, and a reader who wants
+/// their pinned notes on it turns the band on. It was here from 17 Oct
+/// (ADR-0110), and a reader who composed Today in that time keeps exactly
+/// what they chose.
 pub const DEFAULT_BANDS: &[Band] = &[
     Band::Noticed,
     Band::Missing,
@@ -65,6 +90,16 @@ pub struct Shape {
     /// The last answer given for each connector. Absent means never asked, for
     /// the same reason as [`Shape::catching`].
     connectors: BTreeMap<Connector, bool>,
+
+    /// The last answer for each signal (ADR-0141). Absent is not allowed.
+    signals: BTreeMap<crate::op::Signal, bool>,
+
+    /// The last answer about Study mode (ADR-0128). Absent is not allowed.
+    focus: Option<bool>,
+
+    /// The last answer about lending cited passages to the reader's own AI
+    /// (ADR-0143). Absent is not allowed.
+    asking: Option<bool>,
 
     /// The reader's own composition, if they have ever set one.
     ///
@@ -131,6 +166,11 @@ impl Projection for Shape {
             // device's older build: a place the core would not have built is
             // dropped rather than trusted, and a grant left with no place in
             // it is no grant at all.
+            OpKind::SignalAllowed { signal, allowed } => {
+                self.signals.insert(*signal, *allowed);
+            }
+            OpKind::FocusAllowed { granted } => self.focus = Some(*granted),
+            OpKind::AskingAllowed { granted } => self.asking = Some(*granted),
             OpKind::DriftingAllowed { granted, places, minutes } => {
                 let mut kept: Vec<String> = Vec::new();
                 for place in places.iter().filter_map(|p| drift::place(p)) {
@@ -181,6 +221,28 @@ impl Shape {
     /// `connect.rs`, which asks this first.
     pub fn may_connect(&self, connector: Connector) -> bool {
         self.connectors.get(&connector).copied().unwrap_or(false)
+    }
+
+    /// Whether the reader allowed this signal to be read (ADR-0141). Never
+    /// assumed: absent is no.
+    pub fn may_read(&self, signal: crate::op::Signal) -> bool {
+        self.signals.get(&signal).copied().unwrap_or(false)
+    }
+
+    /// Whether Study mode may be offered (ADR-0128). Never assumed.
+    pub fn may_focus(&self) -> bool {
+        self.focus.unwrap_or(false)
+    }
+
+    /// Whether the reader's own AI may word an answer from the passages a
+    /// question cites (ADR-0143). Never assumed.
+    pub fn may_lend_to_ask(&self) -> bool {
+        self.asking.unwrap_or(false)
+    }
+
+    /// Whether the reader ever answered about Study mode.
+    pub fn answered_focus(&self) -> bool {
+        self.focus.is_some()
     }
 
     /// The words the reader wants found (ADR-0104).
@@ -248,11 +310,13 @@ impl Shape {
     /// What the composer draws: every band that has arrived, and whether it is
     /// currently wanted.
     ///
-    /// In [`DEFAULT_BANDS`] order rather than the reader's, because a list that
-    /// reorders itself as you switch things off is a list you cannot use.
+    /// In [`BAND_ORDER`] rather than the reader's order, because a list that
+    /// reorders itself as you switch things off is a list you cannot use, and
+    /// over every band rather than the default ones, so a band left out of the
+    /// default is never left out of reach.
     pub fn composable(&self, readiness: &Readiness) -> Vec<(Band, bool)> {
         let wanted = self.bands();
-        DEFAULT_BANDS
+        BAND_ORDER
             .iter()
             .copied()
             .filter(|band| arrived(*band, readiness))
@@ -282,10 +346,14 @@ pub fn needs(band: Band) -> Option<Feature> {
     match band {
         Band::Missing => Some(Feature::PrerequisiteDiagnosis),
         Band::Fading => Some(Feature::DecayView),
+        // A note is written from the first day, so its band has nothing to
+        // wait for. Whether there is a note to draw is the band's own
+        // business, answered by `note_shelf`: an empty shelf draws nothing.
         Band::Noticed
         | Band::Day
         | Band::Asked
         | Band::Waiting
+        | Band::Notes
         | Band::Next
         | Band::Curiosity => None,
     }
@@ -457,6 +525,47 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_grant_is_its_own_consent_and_an_old_screenshot_grant_is_not_one() {
+        let old = Ops::default()
+            .push(0, OpKind::CatchingAllowed { source: Catch::Screenshot, granted: true })
+            .shape();
+        assert!(!old.may_catch(Catch::Folder), "ADR-0126: the watcher's grant is not this one");
+        assert!(!old.answered_about(Catch::Folder));
+
+        let linked = Ops::default()
+            .push(0, OpKind::CatchingAllowed { source: Catch::Folder, granted: true })
+            .shape();
+        assert!(linked.may_catch(Catch::Folder));
+        assert!(!linked.may_catch(Catch::Screenshot));
+        assert!(!linked.may_catch(Catch::Clipboard));
+    }
+
+    #[test]
+    fn withdrawing_the_folder_stops_may_catch() {
+        let stopped = Ops::default()
+            .push(0, OpKind::CatchingAllowed { source: Catch::Folder, granted: true })
+            .push(1, OpKind::CatchingAllowed { source: Catch::Folder, granted: false })
+            .shape();
+        assert!(!stopped.may_catch(Catch::Folder));
+        assert!(stopped.answered_about(Catch::Folder));
+    }
+
+    #[test]
+    fn study_mode_is_off_until_allowed_and_withdrawable() {
+        let quiet = Ops::default().shape();
+        assert!(!quiet.may_focus());
+        assert!(!quiet.answered_focus());
+        let allowed = Ops::default().push(0, OpKind::FocusAllowed { granted: true }).shape();
+        assert!(allowed.may_focus());
+        let withdrawn = Ops::default()
+            .push(0, OpKind::FocusAllowed { granted: true })
+            .push(1, OpKind::FocusAllowed { granted: false })
+            .shape();
+        assert!(!withdrawn.may_focus());
+        assert!(withdrawn.answered_focus());
+    }
+
+    #[test]
     fn no_connector_is_open_until_the_reader_opens_it() {
         let quiet = Ops::default().shape();
         assert!(!quiet.may_connect(Connector::Studied));
@@ -494,6 +603,46 @@ mod tests {
         let quiet = Ops::default().shape();
         assert_eq!(quiet.bands(), DEFAULT_BANDS);
         assert!(quiet.is_default());
+    }
+
+    #[test]
+    fn notes_are_not_on_the_default_today_but_are_one_switch_away() {
+        // ADR-0117: the notes live on You; a reader who never composed Today
+        // does not see the band, and the composer still offers it, switched
+        // off, after what was saved.
+        let ops = Ops::default();
+        let shape = ops.shape();
+        assert!(!shape.drawable(&ops.readiness()).contains(&Band::Notes));
+        let listed = shape.composable(&ops.readiness());
+        let at = |band: Band| listed.iter().position(|(b, _)| *b == band);
+        assert!(listed.contains(&(Band::Notes, false)));
+        assert_eq!(at(Band::Notes), at(Band::Waiting).map(|waiting| waiting + 1));
+        assert_eq!(needs(Band::Notes), None);
+    }
+
+    #[test]
+    fn a_today_composed_with_notes_keeps_them() {
+        // A choice made stays made (ADR-0081): taking the band out of the
+        // default does not take it off a Today the reader composed with it.
+        let ops = Ops::default().push(
+            0,
+            OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Notes, Band::Next] },
+        );
+        assert_eq!(
+            ops.shape().drawable(&ops.readiness()),
+            vec![Band::Waiting, Band::Notes, Band::Next]
+        );
+    }
+
+    #[test]
+    fn a_today_the_reader_composed_does_not_gain_notes_but_is_offered_them() {
+        // A choice made stays made (ADR-0081): the band joins the composer's
+        // list, switched off, and the drawn screen is the one they chose.
+        let ops = Ops::default()
+            .push(0, OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Next] });
+        let shape = ops.shape();
+        assert_eq!(shape.drawable(&ops.readiness()), vec![Band::Waiting, Band::Next]);
+        assert!(shape.composable(&ops.readiness()).contains(&(Band::Notes, false)));
     }
 
     #[test]
@@ -604,7 +753,7 @@ mod tests {
         let listed: Vec<Band> =
             ops.shape().composable(&ops.readiness()).iter().map(|(b, _)| *b).collect();
         let expected: Vec<Band> =
-            DEFAULT_BANDS.iter().copied().filter(|b| needs(*b).is_none()).collect();
+            BAND_ORDER.iter().copied().filter(|b| needs(*b).is_none()).collect();
 
         assert_eq!(
             listed, expected,

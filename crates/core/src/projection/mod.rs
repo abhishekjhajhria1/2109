@@ -37,6 +37,7 @@ pub trait Projection: Default {
     }
 }
 
+pub mod butler;
 pub mod calibrate;
 pub mod companion;
 pub mod knowledge;
@@ -91,6 +92,8 @@ pub struct Projections {
     pub yours: yours::Yours,
     /// What the reader means to do (ADR-0103).
     pub tasks: tasks::Tasks,
+    /// Ward, the butler: its setting, the moods noted, what it sent (ADR-0138).
+    pub butler: butler::Butler,
 }
 
 impl Projection for Projections {
@@ -111,9 +114,11 @@ impl Projection for Projections {
         self.shape.apply(op);
         self.yours.apply(op);
         self.tasks.apply(op);
+        self.butler.apply(op);
     }
 }
 
+pub use butler::Butler;
 pub use calibrate::Calibration;
 pub use companion::{
     Archetype, Beat, Companion, Cue, Facts, Notice, Rapport, Routine, Suggestion, REPERTOIRE,
@@ -124,7 +129,7 @@ pub use meter::{Meter, Spend};
 pub use notes::{Held, Notes, Page};
 pub use party::{Partner, Party};
 pub use readiness::{Readiness, Rung, Trigger, LADDER};
-pub use shape::{Drifting, Shape, DEFAULT_BANDS};
+pub use shape::{Drifting, Shape, BAND_ORDER, DEFAULT_BANDS};
 pub use tasks::{Task, Tasks};
 pub use usage::Usage;
 pub use yours::{Declared, Yours};

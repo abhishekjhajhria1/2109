@@ -318,13 +318,13 @@ class CensusLegend extends StatelessWidget {
                 Pip(heatToken(h), size: 6 * drawScale(context)),
                 const SizedBox(width: 6),
                 Text(
-                  '${padded(census[h]!)} ${heatToken(h).word.toUpperCase()}',
+                  '${padded(census[h]!)} ${heatToken(h).word.toLowerCase()}',
                   style: style,
                 ),
               ],
             ),
           if (per > 1)
-            Text('ONE TICK = $per', style: style.copyWith(color: p.inkFaint)),
+            Text('One tick = $per', style: style.copyWith(color: p.inkFaint)),
           ...after,
         ],
       ),
@@ -360,7 +360,7 @@ class FadeLine extends StatelessWidget {
     final int then = curve.last.holding;
     final int faded = now - then;
     final int days = daysLeft.round();
-    final TextStyle label = Typo.section.copyWith(color: p.inkFaint);
+    final TextStyle label = Typo.section.copyWith(color: p.inkSoft);
 
     return Semantics(
       label:
@@ -372,7 +372,7 @@ class FadeLine extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Expanded(child: Text('IF YOU STOPPED TODAY', style: label)),
+              Expanded(child: Text('If you stopped today', style: label)),
               Text('$days DAYS OUT', style: label),
             ],
           ),
@@ -719,12 +719,13 @@ class _NeighbourPainter extends CustomPainter {
 // The capsule, and the ledger
 // ---------------------------------------------------------------------------
 
-/// **The one filled object on a screen**: the thing to do next, in ink, at
-/// thumb height.
+/// **The one filled object on a screen**: the thing to do next, in the action
+/// blue, at thumb height.
 ///
-/// Solid ink rather than glass or a tint, because it is content-layer and it is
-/// the single thing on the screen that asks to be pressed. Nothing else is
-/// filled, so nothing competes with it (ADR-0054).
+/// Solid rather than glass, because it is content-layer and it is the single
+/// thing on the screen that asks to be pressed. Nothing else is filled, so
+/// nothing competes with it (ADR-0054). In [Palette.accent] since ADR-0118:
+/// the one colour that means "you can act on this".
 class Capsule extends StatefulWidget {
   const Capsule({
     super.key,
@@ -765,7 +766,10 @@ class _CapsuleState extends State<Capsule> {
     final Palette p = Skin.of(context);
     final double k = drawScale(context);
     final String? detail = widget.detail;
-    final TextStyle label = weighted(Typo.row, 600).copyWith(color: p.ground);
+    final TextStyle label = weighted(
+      Typo.row,
+      600,
+    ).copyWith(color: p.onAccent);
 
     return Semantics(
       button: true,
@@ -788,7 +792,7 @@ class _CapsuleState extends State<Capsule> {
               vertical: 12,
             ),
             decoration: BoxDecoration(
-              color: p.ink,
+              color: p.accent,
               borderRadius: BorderRadius.circular(R.chip),
             ),
             child: switch (detail) {
@@ -820,7 +824,7 @@ class _CapsuleState extends State<Capsule> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Typo.instrument.copyWith(
-                      color: p.ground.withValues(alpha: 0.72),
+                      color: p.onAccent.withValues(alpha: 0.85),
                     ),
                   ),
                 ],
@@ -845,7 +849,7 @@ class _CapsuleState extends State<Capsule> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Typo.instrument.copyWith(
-                          color: p.ground.withValues(alpha: 0.72),
+                          color: p.onAccent.withValues(alpha: 0.85),
                         ),
                       ),
                     ),
@@ -983,14 +987,14 @@ class SectionLabel extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: Text(
-                text.toUpperCase(),
-                style: Typo.section.copyWith(color: p.inkFaint),
+                text,
+                style: Typo.section.copyWith(color: p.inkSoft),
               ),
             ),
             if (t != null)
               Text(
-                t.toUpperCase(),
-                style: Typo.section.copyWith(color: p.inkFaint),
+                t,
+                style: Typo.section.copyWith(color: p.inkSoft),
               ),
           ],
         ),

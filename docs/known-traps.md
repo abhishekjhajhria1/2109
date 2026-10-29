@@ -2554,3 +2554,144 @@ drag that actually moved it (`_pulling`).
 - both read as velocity 0, so a test of "a short hard flick dismisses" passed
 or failed for reasons unrelated to the flick. `feel_test.dart`'s `_stroke`
 stamps each move.
+
+### Saekhi names a speech recognizer it never uses itself
+**Looks like:** `Hearing.kt` is dead weight - a `RecognitionService` that only
+forwards to some other recognizer, which Saekhi's own dictation never calls
+(`Speech.kt` asks for the on-device recognizer directly).
+**Actually:** Android will not list an assistant whose
+`voice-interaction-service` names no `recognitionService`, and when the
+reader makes Saekhi the assistant Android may make that the phone's default
+recognizer. A stub that refused would break voice input in every app that asks
+the default.
+**If you change it:** removing it takes Saekhi out of the Digital assistant
+list with no error anywhere; making it refuse breaks other apps' voice input
+for every reader who chose Saekhi.
+**See:** ADR-0114 §5.
+
+### The assistant opens the app with `startActivity`, not `startAssistantActivity`
+**Looks like:** `Assist.open` ignores the API a `VoiceInteractionSession` has
+for exactly this.
+**Actually:** `startAssistantActivity` always makes a new task, and a second
+`MainActivity` is a second Flutter engine and a second core appending to the
+same `ops.jsonl`. A bound `VoiceInteractionService` is one of the services
+Android lets start an activity from the background, so the plain call reaches
+the existing task, as the tiles do.
+**If you change it:** two cores, one log.
+**See:** ADR-0114; `Assisting.kt`.
+
+### A screen the assistant read is never put in an intent
+**Looks like:** `Assist.handed` is a static string where an intent extra would
+do.
+**Actually:** `MainActivity` is exported, so any app can send it
+`ASSIST_SCREEN`. The lines are left in memory by the session, in the same
+process, and taken once; an intent from anywhere else finds nothing to read.
+It also keeps a long page clear of Binder's size limit.
+**If you change it:** another app can open the review sheet on words it chose.
+**See:** ADR-0114 §4.
+
+### A kept page's text is in the log, not beside it
+**Looks like:** `CaptureRead` puts tens of kilobytes into an append-only log
+whose ops were hundreds of bytes, where ADR-0006 assumed a blob store keyed by
+`content_hash`.
+**Actually:** no blob store was ever built on any surface, and one would be
+state the log cannot rebuild (rule 2), that the backup does not carry
+(ADR-0113) and that the export would have to learn. The log holding it is what
+lets search, a reading time and related things be folds.
+**If you change it:** a page's words stop being found after a reinstall, and a
+rebuilt index disagrees with the one it replaced.
+**See:** ADR-0115.
+
+### The phone fetches a kept page with no cookie, on purpose
+**Looks like:** `fetchPage` should send the browser's session so a page
+behind a login reads.
+**Actually:** the app has no browser's cookies to send, and must not acquire
+them; the page is fetched as a stranger would fetch it, so a login wall comes
+back as a login page with nothing to keep, and the link stays a bookmark.
+**If you change it:** the phone holds credentials for other people's sites.
+**See:** ADR-0115 §4; `app/lib/core/reading.dart`.
+
+### A new file in `crates/*/examples/` marks every compiled core stale
+**Looks like:** `core-freshness.cjs` calls both `libbrain.so` stale after an
+example was added, though nothing that ships changed.
+**Actually:** the fingerprint skips `tests/` and `benches/` and still counts
+`examples/`, which reach no `cdylib` either. Rebuilding changes no byte;
+`cargo build` finds nothing to do and the re-stamp is honest.
+**If you change it:** teaching the tool to skip `examples/` is the right fix
+and was left for its own change; until then, rebuild and stamp.
+**See:** `tools/core-freshness.cjs` (`coreSources`); found 18 Oct 2026 adding
+`crates/wire/examples/finding_again.rs`.
+
+### *at 6* is six in the evening, and only in an intention
+**Looks like:** `intentions::bare_hour` guesses, and the date reader refuses a
+bare hour, so the two disagree.
+**Actually:** in a note, *10:30* may be a ratio and *at 6* a page number, so
+the date reader needs am, pm or a 24-hour clock (ADR-0111). An intention is the
+reader telling the app when, and a reminder is set for the hour they mean: 1
+to 7 is the afternoon, 8 to 11 the morning, 12 noon. Nobody sets a reminder for
+three in the morning by saying *at 3*.
+**If you change it:** *remind me to call Mum at 6* stops ringing, or rings at
+dawn.
+**See:** ADR-0116 §2.
+
+### A task taken off the list stops its line being offered
+**Looks like:** `Tasks` keeps something about a task after `TaskDropped`
+removed it.
+**Actually:** the note lines of dropped tasks are kept in `let_go`, so an
+intention the reader made into a task and then dropped is not offered back to
+them. It is folded from the log, so a rebuild keeps it, and editing the line's
+words offers it again. It is the dismissal an intention has, with no op of its
+own.
+**If you change it:** the task list offers back every line the reader already
+said no to.
+**See:** ADR-0116 §6; `crates/core/src/projection/tasks.rs`.
+
+### The composer lists `BAND_ORDER`, not `DEFAULT_BANDS`
+**Looks like:** two band lists in `shape.rs` that differ by one entry, one of
+them redundant.
+**Actually:** `DEFAULT_BANDS` is what a reader who never composed Today sees;
+`BAND_ORDER` is every band, and it is what *What Today shows* offers. Since
+ADR-0117 the Notes band is in the second and not the first: off by default,
+one switch away. Iterating `DEFAULT_BANDS` in `composable` would hide the band
+from the composer, and nobody could turn it on again.
+**If you change it:** a band taken out of the default silently disappears from
+the reader's reach.
+**See:** ADR-0117 §5; `crates/core/src/projection/shape.rs`.
+
+### `dart format lib` reformats files nobody touched
+**Looks like:** formatting the tree after an edit is harmless.
+**Actually:** the repository is not formatted with the Dart SDK this machine
+has, so `dart format lib` (or `test`) rewrites a few lines in some twenty
+files that the change never touched (found 20 Oct 2026). Format only the files
+you changed, by name.
+**If you change it:** a one-screen change arrives as a forty-file diff, and a
+reviewer cannot see what it does.
+
+### `.cargo/config.toml` names Windows linkers, and `| tail` hides the failure
+**Looks like:** `cargo build -p brain-ffi --profile mobile --target
+aarch64-linux-android` builds the phone's library on any machine with an NDK.
+**Actually:** the committed config names the NDK under `C:/Users/...` with
+`.cmd` linkers, so on Linux the build fails with *linker not found*. Override
+it for the shell instead of editing the file:
+`CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER` and
+`CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER` pointing at
+`toolchains/llvm/prebuilt/linux-x86_64/bin/<target>24-clang`. Worse, piping the
+build through `| tail` hands the next command `tail`'s exit status: on 20 Oct
+2026 a failed build went on to copy **last week's** `libbrain.so` into
+`jniLibs/` and `core-freshness --record` stamped it fresh. Check the export
+you added is in the file (`nm -D libbrain.so | grep brain_...`) before
+stamping.
+**If you change it:** the freshness check, the one thing that looks at the
+library, says green over a library missing the new export.
+**See:** `docs/runbooks/run-on-android.md`; `tools/core-freshness.cjs`.
+
+### The app will not open after a schema bump, and every check is green
+**Looks like:** a fresh APK installs and then shows the failure screen, or
+nothing, on every launch. `cargo test`, `flutter test`, `core-freshness` and
+CI are all green.
+**Actually:** the core's `SCHEMA_VERSION` moved (22 to 23 on 25 Oct 2026, for
+`AskingAllowed`) and `expectedSchema` in `app/lib/core/brain.dart` did not, so
+`Brain.open` refused its own core. The Dart tests never open a real core, so
+none of them could see it.
+**Caught by:** `app/test/schema_test.dart` since then, which reads the Rust
+constant and compares. Step 8 of the `new-op` skill is still the rule.

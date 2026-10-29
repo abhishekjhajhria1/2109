@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 14;
+const int expectedSchema = 23;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -228,6 +228,31 @@ typedef _CardOpD =
       Pointer<Utf8>,
     );
 
+/// `(handle, op_id, at_ms, card, concept, note, prompt, answer)` — a card made
+/// from a note (ADR-0117 §6).
+typedef _NoteCardOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _NoteCardOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+
 /// `(handle, a, b)` — a query that takes two strings and no clock.
 typedef _TwoTextC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
@@ -326,6 +351,25 @@ typedef _KeepSharedD =
       Pointer<Utf8>,
       Pointer<Utf8>,
       Pointer<Utf8>,
+    );
+
+/// `(handle, text, op_prefix, capture_prefix, at_ms)` — a bookmark export
+/// (ADR-0127).
+typedef _ImportC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
+    );
+typedef _ImportD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
     );
 
 /// `(handle, op_id, at_ms, a, b)` — an op builder that names two things: a
@@ -485,18 +529,258 @@ typedef _TaskDoneD =
       bool,
     );
 
+/// `brain_note_shelf`: which shelf, a label, how many notes and how much of
+/// each glimpse (ADR-0110).
+typedef _NoteShelfC =
+    Pointer<Utf8> Function(Pointer<Void>, Bool, Pointer<Utf8>, Uint32, Uint32);
+typedef _NoteShelfD =
+    Pointer<Utf8> Function(Pointer<Void>, bool, Pointer<Utf8>, int, int);
+
+/// `brain_found_dates`: now, the reader's offset, a note or none, and how many
+/// (ADR-0111).
+typedef _FoundDatesC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>, Uint32);
+typedef _FoundDatesD =
+    Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>, int);
+
+/// `brain_date_hidden_op`: an op id, an instant, the note, the block, the
+/// words that said it, and whether it is hidden.
+typedef _DateHiddenC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Bool,
+    );
+typedef _DateHiddenD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      bool,
+    );
+
+/// `brain_date_task_op`: an op id, an instant, a task id, the date's note,
+/// block and words, when to be reminded, and the reader's offset.
+typedef _FoundDateTaskC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+    );
+typedef _FoundDateTaskD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
+      int,
+    );
+
+/// `brain_note_check_ops`: a prefix, an instant, a note, one of its blocks and
+/// whether its box is ticked (ADR-0110).
+typedef _NoteCheckC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Bool,
+    );
+typedef _NoteCheckD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      bool,
+    );
+
 /// `brain_day`: a clock, an offset, the nights and today's screen time - the
 /// last two read and never kept (ADR-0103).
 typedef _DayC =
-    Pointer<Utf8> Function(
-      Pointer<Void>,
-      Double,
-      Int16,
-      Pointer<Utf8>,
-      Int32,
-    );
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>, Int32);
 typedef _DayD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>, int);
+
+/// `brain_day_with` / `brain_ward_with`: a clock, an offset, the phone's
+/// reading of today as one JSON object (ADR-0141).
+typedef _WithC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>);
+typedef _WithD =
+    Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>);
+
+/// `brain_signal_allowed_op`: an op id, an instant, the signal, allowed.
+typedef _SignalC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Bool,
+    );
+typedef _SignalD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      bool,
+    );
+
+/// `brain_coming_up`: a clock, an offset, how many.
+typedef _ComingUpC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Uint32);
+typedef _ComingUpD = Pointer<Utf8> Function(Pointer<Void>, double, int, int);
+
+/// `brain_find_concepts`: a clock, what is typed, how many (ADR-0140).
+typedef _FindConceptsC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Pointer<Utf8>, Uint32);
+typedef _FindConceptsD =
+    Pointer<Utf8> Function(Pointer<Void>, double, Pointer<Utf8>, int);
+
+/// `brain_butler_set_op`: an op id, an instant, the name, whether it speaks
+/// first, and the morning and evening minutes (`-1` off) (ADR-0138).
+typedef _ButlerSetC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Bool,
+      Int32,
+      Int32,
+    );
+typedef _ButlerSetD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      bool,
+      int,
+      int,
+    );
+
+/// `brain_mood_noted_op`: an op id, an instant, and `low`, `okay` or `good`.
+typedef _MoodC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Pointer<Utf8>);
+typedef _MoodD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, Pointer<Utf8>);
+
+/// `brain_nudge_heard_op`: an op id, an instant, the kind, when it fired, and
+/// whether it was opened.
+typedef _HeardC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Double,
+      Bool,
+    );
+typedef _HeardD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      double,
+      bool,
+    );
+
+/// `brain_search`: the words, which kinds to look in - none set is all three -
+/// how many, and now (ADR-0115).
+typedef _SearchC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Bool,
+      Bool,
+      Bool,
+      Uint32,
+      Double,
+    );
+typedef _SearchD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      bool,
+      bool,
+      bool,
+      int,
+      double,
+    );
+
+/// `brain_intention_task_op`: an op id, a clock, a task id, the words and the
+/// reader's offset (ADR-0116).
+typedef _IntentionTaskC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Int16,
+    );
+typedef _IntentionTaskD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+    );
+
+/// `brain_note_intention_task_op`: as above, naming a note, a block and a line
+/// instead of words (ADR-0116).
+typedef _NoteIntentionTaskC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Int16,
+    );
+typedef _NoteIntentionTaskD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+    );
+
+/// `brain_related`: `note` or `capture`, its id, and how many (ADR-0115).
+typedef _RelatedC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>, Uint32);
+typedef _RelatedD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>, int);
 
 /// Something the core refused to do, with the reason it gave.
 ///
@@ -652,6 +936,11 @@ class Brain {
       _twoTextAt('brain_ai_explain', concept, endpointJson, now);
 
   /// A call for a sentence or two about something saved.
+  /// A call that words an answer from the passages [question] cites
+  /// (ADR-0143). Refused without the reader's grant.
+  String aiAsk(String question, String endpointJson, DateTime now) =>
+      _twoTextAt('brain_ai_ask', question, endpointJson, now);
+
   String aiCaptureNote(String capture, String endpointJson, DateTime now) =>
       _twoTextAt('brain_ai_capture_note', capture, endpointJson, now);
 
@@ -1011,6 +1300,34 @@ class Brain {
   /// somebody reached for is a note they already believe should exist.
   String wantedNotes() => _plain('brain_wanted_notes');
 
+  /// The notes on one shelf, each with a glimpse, and its labels (ADR-0110).
+  ///
+  /// **One answer for Today and for the grid**, so the two can never disagree
+  /// about which note leads. [limit] zero is every note; [label] empty is
+  /// every note.
+  String noteShelf({
+    bool archived = false,
+    String label = '',
+    int limit = 0,
+    int lines = 6,
+  }) {
+    final Pointer<Utf8> cLabel = label.toNativeUtf8();
+    try {
+      return _take(
+        'brain_note_shelf',
+        _lib.lookupFunction<_NoteShelfC, _NoteShelfD>('brain_note_shelf')(
+          _handle,
+          archived,
+          cLabel,
+          limit,
+          lines,
+        ),
+      );
+    } finally {
+      calloc.free(cLabel);
+    }
+  }
+
   /// Records that the reader has just read about something.
   ///
   /// **How reading lights a star.** The shallowest depth (`Seen`), by way of a
@@ -1241,7 +1558,8 @@ class Brain {
   String usage() => _plain('brain_usage');
 
   /// What this app may notice elsewhere on the phone (ADR-0080), as JSON:
-  /// `{screenshot, clipboard, screenshot_answered, clipboard_answered}`.
+  /// `{screenshot, clipboard, screenshot_answered, clipboard_answered, folder,
+  /// folder_answered}`.
   ///
   /// The two `_answered` fields are what tells a screen that has never asked
   /// from one the reader turned off, which are different screens.
@@ -1456,6 +1774,199 @@ class Brain {
     }
   }
 
+  /// Concepts whose name is being typed into the Atlas, best first, each
+  /// with its temperature: `[{id, title, state}]` (ADR-0140).
+  String findConcepts(String query, {int limit = 10, DateTime? now}) {
+    final Pointer<Utf8> typed = query.toNativeUtf8();
+    try {
+      return _take(
+        'brain_find_concepts',
+        _lib.lookupFunction<_FindConceptsC, _FindConceptsD>(
+          'brain_find_concepts',
+        )(
+          _handle,
+          (now ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+          typed,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(typed);
+    }
+  }
+
+  /// One of the reader's own things, back when it matters (ADR-0130), or
+  /// the literal `null`.
+  String resurface(DateTime now) => _at('brain_resurface', now);
+
+  /// The week, looked back on (ADR-0131).
+  String week(DateTime now) => _atLocal('brain_week', now);
+
+  // ---- Signals, one by one (ADR-0141) ----
+
+  /// Which signals the reader allowed: `{apps, steps}`.
+  String signals() => _plain('brain_signals');
+
+  /// Records that the reader allowed, or withdrew, [signal] (`apps` or
+  /// `steps`).
+  void allowSignal(String signal, bool allowed, {DateTime? at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> which = signal.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_signal_allowed_op',
+          _lib.lookupFunction<_SignalC, _SignalD>('brain_signal_allowed_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            which,
+            allowed,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(which);
+    }
+  }
+
+  /// The day, from everything the phone read today ([phoneJson] is
+  /// `{nights, screen, apps, steps}`; read and never kept).
+  String dayWith(DateTime now, String phoneJson) =>
+      _with('brain_day_with', now, phoneJson);
+
+  /// Ward, likewise.
+  String wardWith(DateTime now, String phoneJson) =>
+      _with('brain_ward_with', now, phoneJson);
+
+  String _with(String name, DateTime now, String phoneJson) {
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    try {
+      return _take(
+        name,
+        _lib.lookupFunction<_WithC, _WithD>(name)(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+        ),
+      );
+    } finally {
+      calloc.free(phone);
+    }
+  }
+
+  // ---- Ward, the butler (ADR-0138) ----
+
+  /// Everything about Ward for this moment: its name and setting, the
+  /// greeting, You's line, the morning brief and the evening look-back.
+  /// [nightsJson] and [screenMinutes] as [day] takes them.
+  String ward(DateTime now, String nightsJson, int? screenMinutes) {
+    final Pointer<Utf8> nights = nightsJson.toNativeUtf8();
+    try {
+      return _take(
+        'brain_ward',
+        _lib.lookupFunction<_DayC, _DayD>('brain_ward')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          nights,
+          screenMinutes ?? -1,
+        ),
+      );
+    } finally {
+      calloc.free(nights);
+    }
+  }
+
+  /// Sets Ward up, whole: its [name], whether it [speaks] first, and the
+  /// local minutes of the morning brief and the evening look-back, null for
+  /// off. Setting it again is also how a paused kind is resumed.
+  void setButler({
+    required String name,
+    required bool speaks,
+    int? morning,
+    int? evening,
+    DateTime? at,
+  }) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> called = name.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_butler_set_op',
+          _lib.lookupFunction<_ButlerSetC, _ButlerSetD>('brain_butler_set_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            called,
+            speaks,
+            morning ?? -1,
+            evening ?? -1,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(called);
+    }
+  }
+
+  /// Records the reader's one tap on how the day felt: `low`, `okay` or
+  /// `good`.
+  void noteMood(String mood, {DateTime? at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> said = mood.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_mood_noted_op',
+          _lib.lookupFunction<_MoodC, _MoodD>('brain_mood_noted_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            said,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(said);
+    }
+  }
+
+  /// Records that a nudge of [kind] fired at [sent], and whether the reader
+  /// [opened] the app from it. Written once per firing, from what the phone
+  /// kept of it; the core treats a second report as the same fact.
+  void nudgeHeard({
+    required String kind,
+    required DateTime sent,
+    required bool opened,
+    DateTime? at,
+  }) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> said = kind.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_nudge_heard_op',
+          _lib.lookupFunction<_HeardC, _HeardD>('brain_nudge_heard_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            said,
+            sent.millisecondsSinceEpoch.toDouble(),
+            opened,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(said);
+    }
+  }
+
   /// Writes a task, whole — a new one, or an edit superseding the last.
   ///
   /// [task] is null for a new one, and an id is minted here. An empty [title]
@@ -1594,6 +2105,47 @@ class Brain {
   /// (ADR-0015). False until they said yes. A system permission is not this.
   bool get mayWatch =>
       _lib.lookupFunction<_AskC, _AskD>('brain_may_watch')(_handle);
+
+  /// Records the reader allowing, or withdrawing, their own AI wording an
+  /// answer from the passages a question cites (ADR-0143).
+  void allowAsking(bool granted, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_asking_allowed_op',
+          _lib.lookupFunction<_GrantC, _GrantD>('brain_asking_allowed_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            granted,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+    }
+  }
+
+  /// Records the reader allowing, or withdrawing, Study mode (ADR-0128).
+  void allowFocus(bool granted, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_focus_allowed_op',
+          _lib.lookupFunction<_GrantC, _GrantD>('brain_focus_allowed_op')(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            granted,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+    }
+  }
 
   /// Records the reader allowing, or withdrawing, that.
   void allowWatching(bool granted, DateTime at) {
@@ -1796,6 +2348,199 @@ class Brain {
     required DateTime at,
   }) => append(_twoTextOp('brain_note_titled_op', noteId, title, at));
 
+  /// Keeps a note at the top of the shelf, or lets go of it (ADR-0110).
+  void pinNote(String noteId, bool pinned, DateTime at) =>
+      _noteFlag('brain_note_pinned_op', noteId, pinned, at);
+
+  /// Puts a note away, or brings it back (ADR-0110). About the shelf only:
+  /// its cards stay due and its concepts stay lit (I-81).
+  void archiveNote(String noteId, bool archived, DateTime at) =>
+      _noteFlag('brain_note_archived_op', noteId, archived, at);
+
+  void _noteFlag(String name, String noteId, bool value, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    try {
+      append(
+        _take(
+          name,
+          _lib.lookupFunction<_TaskDoneC, _TaskDoneD>(name)(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            note,
+            value,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(note);
+    }
+  }
+
+  /// The dates still ahead in the reader's notes, soonest first (ADR-0111):
+  /// every note on the shelf, or [note] alone. [limit] zero is all of them.
+  ///
+  /// **Read from the notes' words every time.** Nothing is written to find
+  /// them, and nothing about one is stored but the reader hiding it.
+  String foundDates({String note = '', int limit = 0, DateTime? now}) {
+    final DateTime at = now ?? DateTime.now();
+    final Pointer<Utf8> cNote = note.toNativeUtf8();
+    try {
+      return _take(
+        'brain_found_dates',
+        _lib.lookupFunction<_FoundDatesC, _FoundDatesD>('brain_found_dates')(
+          _handle,
+          at.millisecondsSinceEpoch.toDouble(),
+          at.timeZoneOffset.inMinutes,
+          cNote,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(cNote);
+    }
+  }
+
+  /// What is coming, soonest first: found dates and timed tasks in one
+  /// order, as `{items, total}`. [limit] zero is all.
+  String comingUp({int limit = 0, DateTime? now}) {
+    final DateTime at = now ?? DateTime.now();
+    return _take(
+      'brain_coming_up',
+      _lib.lookupFunction<_ComingUpC, _ComingUpD>('brain_coming_up')(
+        _handle,
+        at.millisecondsSinceEpoch.toDouble(),
+        at.timeZoneOffset.inMinutes,
+        limit,
+      ),
+    );
+  }
+
+  /// Hides a found date - the reader saying it is not one to offer - or
+  /// offers it again. A date is known by its note, its block and the words
+  /// that said it.
+  void hideFoundDate({
+    required String noteId,
+    required String blockId,
+    required String said,
+    required bool hidden,
+    required DateTime at,
+  }) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    final Pointer<Utf8> block = blockId.toNativeUtf8();
+    final Pointer<Utf8> words = said.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_date_hidden_op',
+          _lib.lookupFunction<_DateHiddenC, _DateHiddenD>(
+            'brain_date_hidden_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            note,
+            block,
+            words,
+            hidden,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(note);
+      calloc.free(block);
+      calloc.free(words);
+    }
+  }
+
+  /// A reminder of a found date at [remind]: a task the core titles, makes
+  /// due when the date begins, and files under the note and the line. Returns
+  /// the task's id.
+  String remindOfFoundDate({
+    required String noteId,
+    required String blockId,
+    required String said,
+    required DateTime remind,
+    required DateTime at,
+  }) {
+    final String id = 'task-${mintOpId()}';
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> task = id.toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    final Pointer<Utf8> block = blockId.toNativeUtf8();
+    final Pointer<Utf8> words = said.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_date_task_op',
+          _lib.lookupFunction<_FoundDateTaskC, _FoundDateTaskD>(
+            'brain_date_task_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            task,
+            note,
+            block,
+            words,
+            remind.millisecondsSinceEpoch.toDouble(),
+            at.timeZoneOffset.inMinutes,
+          ),
+        ),
+      );
+      return id;
+    } finally {
+      calloc.free(opId);
+      calloc.free(task);
+      calloc.free(note);
+      calloc.free(block);
+      calloc.free(words);
+    }
+  }
+
+  /// Ticks or unticks one box in a note, and answers how many ops that took.
+  ///
+  /// **The core rewrites the box's own line**, in the one character inside the
+  /// box, so the block keeps its id (I-7). A box already in that state writes
+  /// nothing and answers zero, as an unchanged save does.
+  int checkNote({
+    required String noteId,
+    required String blockId,
+    required bool done,
+    required DateTime at,
+  }) {
+    final Pointer<Utf8> prefix = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    final Pointer<Utf8> block = blockId.toNativeUtf8();
+    final String built;
+    try {
+      built = _take(
+        'brain_note_check_ops',
+        _lib.lookupFunction<_NoteCheckC, _NoteCheckD>('brain_note_check_ops')(
+          _handle,
+          prefix,
+          at.millisecondsSinceEpoch.toDouble(),
+          note,
+          block,
+          done,
+        ),
+      );
+    } finally {
+      calloc.free(prefix);
+      calloc.free(note);
+      calloc.free(block);
+    }
+    final List<Map<String, dynamic>> ops = committedOps(built);
+    for (final Map<String, dynamic> op in ops) {
+      append(jsonEncode(op));
+    }
+    return ops.length;
+  }
+
   /// Saves a whole note, and answers how many ops that took.
   ///
   /// **The surface never decides what a block is.** It hands over the text the
@@ -1858,11 +2603,16 @@ class Brain {
   ///
   /// `mine-` and a time-sortable suffix, so the queue asks a reader's own cards
   /// oldest first by nothing more than their ids.
+  ///
+  /// With [note], the card remembers the note it was made from, and Review
+  /// says so (ADR-0117 §6). Which line of the note it points at is the core's
+  /// choice, not this method's.
   String createCard({
     required String concept,
     required String prompt,
     required String answer,
     required DateTime at,
+    String? note,
   }) {
     final String card = 'mine-${mintOpId()}';
     final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
@@ -1870,20 +2620,39 @@ class Brain {
     final Pointer<Utf8> about = concept.toNativeUtf8();
     final Pointer<Utf8> q = prompt.toNativeUtf8();
     final Pointer<Utf8> a = answer.toNativeUtf8();
+    final Pointer<Utf8> from = (note ?? '').toNativeUtf8();
     try {
       append(
-        _take(
-          'brain_card_created_op',
-          _lib.lookupFunction<_CardOpC, _CardOpD>('brain_card_created_op')(
-            _handle,
-            opId,
-            at.millisecondsSinceEpoch.toDouble(),
-            id,
-            about,
-            q,
-            a,
-          ),
-        ),
+        note == null
+            ? _take(
+                'brain_card_created_op',
+                _lib.lookupFunction<_CardOpC, _CardOpD>(
+                  'brain_card_created_op',
+                )(
+                  _handle,
+                  opId,
+                  at.millisecondsSinceEpoch.toDouble(),
+                  id,
+                  about,
+                  q,
+                  a,
+                ),
+              )
+            : _take(
+                'brain_card_from_note_op',
+                _lib.lookupFunction<_NoteCardOpC, _NoteCardOpD>(
+                  'brain_card_from_note_op',
+                )(
+                  _handle,
+                  opId,
+                  at.millisecondsSinceEpoch.toDouble(),
+                  id,
+                  about,
+                  from,
+                  q,
+                  a,
+                ),
+              ),
       );
     } finally {
       calloc.free(opId);
@@ -1891,6 +2660,7 @@ class Brain {
       calloc.free(about);
       calloc.free(q);
       calloc.free(a);
+      calloc.free(from);
     }
     return card;
   }
@@ -1958,6 +2728,246 @@ class Brain {
       append(jsonEncode(op));
     }
     return ops.length;
+  }
+
+  /// A PDF's words as a note to keep (ADR-0127): `{note, words, cut}`, the
+  /// paragraphs quoted and cut at the core's limit.
+  String documentNote(String text) => _withText('brain_document_note', text);
+
+  /// Brings in a Pocket, Raindrop or Instapaper export, or a browser's
+  /// bookmarks file (ADR-0127), and answers what the core found:
+  /// `{format, new, already, unreadable, left}`. Every link not kept before
+  /// is appended as a bookmark; **nothing is fetched** - each page is read
+  /// when it is opened.
+  Map<String, dynamic> importBookmarks(String text, DateTime at) {
+    final String id = mintOpId();
+    final Pointer<Utf8> body = text.toNativeUtf8();
+    final Pointer<Utf8> ops = 'imp-$id'.toNativeUtf8();
+    final Pointer<Utf8> captures = 'cap-$id'.toNativeUtf8();
+    final String json;
+    try {
+      json = _take(
+        'brain_bookmark_import',
+        _lib.lookupFunction<_ImportC, _ImportD>('brain_bookmark_import')(
+          _handle,
+          body,
+          ops,
+          captures,
+          at.millisecondsSinceEpoch.toDouble(),
+        ),
+      );
+    } finally {
+      calloc.free(body);
+      calloc.free(ops);
+      calloc.free(captures);
+    }
+    final Object? answer = jsonDecode(json);
+    if (answer is! Map<String, dynamic>) return const <String, dynamic>{};
+    for (final Object? op in (answer['ops'] as List?) ?? const <Object?>[]) {
+      if (op is Map<String, dynamic>) append(jsonEncode(op));
+    }
+    return answer..remove('ops');
+  }
+
+  /// Keeps the words of a saved page, read by the core from its [html]
+  /// (ADR-0115), and answers how many words were kept.
+  ///
+  /// **Zero is a page with nothing to read** - a login wall, a page drawn by
+  /// script - and writes nothing: the capture stays the bookmark it was.
+  int readPage({
+    required String capture,
+    required String html,
+    required DateTime at,
+  }) {
+    final String built;
+    try {
+      built = _twoTextOp('brain_capture_read_op', capture, html, at);
+    } on BrainPoisoned {
+      rethrow;
+    } on BrainError {
+      return 0;
+    }
+    final Object? read = jsonDecode(built);
+    if (read is! Map<String, dynamic> || read['op'] is! Map) return 0;
+    append(jsonEncode(read['op']));
+    return (read['words'] as num?)?.toInt() ?? 0;
+  }
+
+  /// One search across everything kept (ADR-0115): notes, saved pages - their
+  /// titles and their words - and marked passages, best first. Ask for some
+  /// kinds by setting their flags; none set is all three.
+  /// A question answered from the reader's own notes and saved pages, with
+  /// no model (ADR-0129): `{asking, said, cited}`.
+  String ask(String question, DateTime now) =>
+      _textAt('brain_ask', question, now);
+
+  String search(
+    String query, {
+    bool captures = false,
+    bool notes = false,
+    bool highlights = false,
+    int limit = 0,
+    DateTime? now,
+  }) {
+    final DateTime at = now ?? DateTime.now();
+    final Pointer<Utf8> words = query.toNativeUtf8();
+    try {
+      return _take(
+        'brain_search',
+        _lib.lookupFunction<_SearchC, _SearchD>('brain_search')(
+          _handle,
+          words,
+          captures,
+          notes,
+          highlights,
+          limit,
+          at.millisecondsSinceEpoch.toDouble(),
+        ),
+      );
+    } finally {
+      calloc.free(words);
+    }
+  }
+
+  /// What else the reader has about the same thing as one note or one saved
+  /// page, most related first, each with the core's reason (ADR-0115).
+  String related({required bool note, required String id, int limit = 0}) {
+    final Pointer<Utf8> kind = (note ? 'note' : 'capture').toNativeUtf8();
+    final Pointer<Utf8> of = id.toNativeUtf8();
+    try {
+      return _take(
+        'brain_related',
+        _lib.lookupFunction<_RelatedC, _RelatedD>('brain_related')(
+          _handle,
+          kind,
+          of,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(kind);
+      calloc.free(of);
+    }
+  }
+
+  /// Reads typed or spoken words as what the reader means to do, and when
+  /// (ADR-0116): the JSON `null` for words that say when and not what.
+  String intentionRead(String text, {DateTime? now}) {
+    final DateTime at = now ?? DateTime.now();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_intention_read',
+        _lib.lookupFunction<_TextAtLocalC, _TextAtLocalD>(
+          'brain_intention_read',
+        )(
+          _handle,
+          words,
+          at.millisecondsSinceEpoch.toDouble(),
+          at.timeZoneOffset.inMinutes,
+        ),
+      );
+    } finally {
+      calloc.free(words);
+    }
+  }
+
+  /// Puts what [text] says the reader will do on the list, titled and timed
+  /// by the core (ADR-0116), and answers the task's id. A refusal - words that
+  /// say when and not what - is a [BrainError].
+  String addIntention(String text, DateTime at) {
+    final String id = 'task-${mintOpId()}';
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> task = id.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_intention_task_op',
+          _lib.lookupFunction<_IntentionTaskC, _IntentionTaskD>(
+            'brain_intention_task_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            task,
+            words,
+            at.timeZoneOffset.inMinutes,
+          ),
+        ),
+      );
+      return id;
+    } finally {
+      calloc.free(opId);
+      calloc.free(task);
+      calloc.free(words);
+    }
+  }
+
+  /// What the reader's notes say they will do (ADR-0116): [note] empty is what
+  /// the task list offers, a note's id every one in that note. [limit] zero
+  /// is all of them.
+  String noteIntentions({String note = '', int limit = 0, DateTime? now}) {
+    final DateTime at = now ?? DateTime.now();
+    final Pointer<Utf8> cNote = note.toNativeUtf8();
+    try {
+      return _take(
+        'brain_note_intentions',
+        _lib.lookupFunction<_FoundDatesC, _FoundDatesD>(
+          'brain_note_intentions',
+        )(
+          _handle,
+          at.millisecondsSinceEpoch.toDouble(),
+          at.timeZoneOffset.inMinutes,
+          cNote,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(cNote);
+    }
+  }
+
+  /// Puts one line of a note on the list, as the core reads it (ADR-0116),
+  /// and answers the task's id. The task's source is the note and the line.
+  String addNoteIntention({
+    required String noteId,
+    required String blockId,
+    required String line,
+    required DateTime at,
+  }) {
+    final String id = 'task-${mintOpId()}';
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> task = id.toNativeUtf8();
+    final Pointer<Utf8> note = noteId.toNativeUtf8();
+    final Pointer<Utf8> block = blockId.toNativeUtf8();
+    final Pointer<Utf8> words = line.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_note_intention_task_op',
+          _lib.lookupFunction<_NoteIntentionTaskC, _NoteIntentionTaskD>(
+            'brain_note_intention_task_op',
+          )(
+            _handle,
+            opId,
+            at.millisecondsSinceEpoch.toDouble(),
+            task,
+            note,
+            block,
+            words,
+            at.timeZoneOffset.inMinutes,
+          ),
+        ),
+      );
+      return id;
+    } finally {
+      calloc.free(opId);
+      calloc.free(task);
+      calloc.free(note);
+      calloc.free(block);
+      calloc.free(words);
+    }
   }
 
   /// Everything the reader kept or wrote that speaks of [concept].

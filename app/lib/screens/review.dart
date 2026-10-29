@@ -35,6 +35,7 @@ import '../design/skin.dart';
 import '../design/sky.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
+import '../sheets/note.dart' show showNote;
 import '../shell/shell.dart';
 
 /// The four grades, in the order a hand meets them and the order the model
@@ -657,7 +658,7 @@ class _Card extends StatelessWidget {
                   Text(concept, style: Typo.caption.copyWith(color: p.inkSoft)),
                   if (standsOn.isNotEmpty)
                     Text(
-                      '· STANDS ON ${standsOn.length}',
+                      '· stands on ${standsOn.length}',
                       style: Typo.instrument.copyWith(color: p.inkFaint),
                     ),
                 ],
@@ -691,12 +692,77 @@ class _Card extends StatelessWidget {
                     Container(height: M.hair, color: p.rule),
                     const SizedBox(height: 20),
                     Text(card.answer, style: Typo.body.copyWith(color: p.ink)),
+                    if (card.fromNote case final FromNote from) ...[
+                      const SizedBox(height: 14),
+                      _FromNote(from: from),
+                    ],
                   ],
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// *From your note Ratios*, under the answer of a card the reader made from a
+/// note (ADR-0117 §6).
+///
+/// **The second brain feeding learning, made visible from the learning side**:
+/// the card was the reader's own words once, and the line says where they
+/// are. It opens the note as a sheet over Review, so closing it lands on the
+/// same card, still turned over. Only on the answer side, because before the
+/// reveal the note's title can be the answer.
+class _FromNote extends StatelessWidget {
+  const _FromNote({required this.from});
+
+  final FromNote from;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final String? title = from.title;
+    final String said = title == null
+        ? 'From a note of yours'
+        : 'From your note $title';
+    return Semantics(
+      button: true,
+      label: '$said. Opens the note.',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: () => showNote(context, from.note),
+        builder: (BuildContext context, bool down, Duration follow) =>
+            Pressed(
+              down: down,
+              follow: follow,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(
+                    TextSpan(
+                      children: <InlineSpan>[
+                        TextSpan(
+                          text: title == null
+                              ? 'From a note of yours'
+                              : 'From your note ',
+                        ),
+                        if (title != null)
+                          TextSpan(
+                            text: title,
+                            style: TextStyle(color: p.ink),
+                          ),
+                      ],
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Typo.caption.copyWith(color: p.inkSoft),
+                  ),
+                ),
+              ),
+            ),
       ),
     );
   }
@@ -1074,7 +1140,7 @@ class _RunBreak extends StatelessWidget {
               children: [
                 Capsule(
                   label: 'Keep going',
-                  detail: 'ANOTHER $next',
+                  detail: 'Another $next',
                   onTap: onMore,
                 ),
                 GestureDetector(

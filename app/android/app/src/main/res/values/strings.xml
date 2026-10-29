@@ -20,17 +20,19 @@
 
     <!-- The share target in the share sheet's first row (ADR-0083). It sits
          under a round icon among people's names, so it names the act rather
-         than the app - "Nogging" alone would read as a contact. -->
-    <string name="share_keep_short">Keep in Nogging</string>
-    <string name="share_keep_long">Keep this in Nogging</string>
+         than the app - "Saekhi" alone would read as a contact. -->
+    <string name="share_keep_short">Keep in Saekhi</string>
+    <string name="share_keep_long">Keep this in Saekhi</string>
 
     <!-- What the Quick Settings tile is called, where a reader picks it out of
          a list of every tile their phone has. -->
     <string name="tile_capture">Capture</string>
+    <!-- The second tile (ADR-0112), which keeps what is on screen. -->
+    <string name="tile_keep">Keep the screen</string>
 
     <!-- The name this app is known by outside itself: the widget picker, the
          permission sheets, and the widget when its copy has gone stale. -->
-    <string name="app_name">Nogging</string>
+    <string name="app_name">Saekhi</string>
 
     <!-- The three keys on the widget. Shorter than the shortcut labels because
          they sit side by side in a row roughly a phone wide; the full sentence
@@ -48,7 +50,7 @@
          words, and the spoken description says what is drawn without a
          number in it. -->
     <string name="glance_sky_description">Your landscape: a tree for everything on your paths, grown as you learn it.</string>
-    <string name="glance_sky_empty">Open Nogging to paint your landscape here.</string>
+    <string name="glance_sky_empty">Open Saekhi to paint your landscape here.</string>
     <string name="glance_sky_described">Your landscape. Grown trees are what you have learned, seeds what is still ahead, and the moon how much you could recall.</string>
 
     <!-- The Say widget: one key. -->
@@ -60,4 +62,13 @@
          reader sees in system settings. -->
     <string name="nudge_channel">Your day</string>
     <string name="nudge_channel_description">When something you planned, or your routine, starts. Never between 11 pm and 7 am.</string>
+    <!-- The two answers on a reminder (ADR-0124). -->
+    <string name="nudge_done">Done</string>
+    <string name="nudge_later">Later</string>
+    <string name="focus_rule">Saekhi Study mode</string>
+    <string name="focus_on">Study mode</string>
+    <string name="focus_off">Study mode ended</string>
+    <string name="focus_until">Quiet until the block ends</string>
+    <string name="focus_end">End</string>
+    <string name="focus_start">Start Study mode</string>
 </resources>

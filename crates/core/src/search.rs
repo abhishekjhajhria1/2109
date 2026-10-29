@@ -59,6 +59,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub enum Where {
     /// A saved page, matched on its title.
     Capture(CaptureId),
+    /// A saved page, matched on its words (ADR-0115). Its own document rather
+    /// than folded into the title's, so a title match still ranks above a
+    /// word on page forty, and the excerpt is the passage that matched.
+    Page(CaptureId),
     /// A note, matched on its title.
     Note(NoteId),
     /// One block inside a note.
@@ -71,7 +75,7 @@ impl Where {
     /// Which of the three kinds of thing this is, for filtering.
     pub fn sort(&self) -> Sort {
         match self {
-            Where::Capture(_) => Sort::Capture,
+            Where::Capture(_) | Where::Page(_) => Sort::Capture,
             Where::Note(_) | Where::Block(_, _) => Sort::Note,
             Where::Highlight(_, _) => Sort::Highlight,
         }
@@ -296,6 +300,10 @@ impl Projection for Index {
                 // characters nobody searches for, and indexing it makes every
                 // document on one host a match for that host's name.
                 self.write(Where::Capture(capture.clone()), title, TITLE_WEIGHT);
+            }
+
+            OpKind::CaptureRead { capture, text } => {
+                self.write(Where::Page(capture.clone()), text, 1);
             }
 
             OpKind::NoteTitled { note, title } => {
@@ -639,6 +647,44 @@ fn edits(left: &str, right: &str, cap: usize) -> usize {
     }
 
     prev[b.len()]
+}
+
+/// Small words that say nothing about what a text is about, left out when a
+/// text is asked what it is about (`Index::distinctive`).
+const SAID_OF_EVERYTHING: [&str; 40] = [
+    "the", "and", "for", "that", "this", "with", "are", "was", "but", "not", "you", "your",
+    "have", "has", "had", "from", "they", "their", "there", "what", "when", "which", "will",
+    "would", "can", "could", "into", "than", "then", "them", "these", "those", "its", "our",
+    "all", "any", "about", "also", "been", "were",
+];
+
+impl Index {
+    /// The words of `text` that most set it apart from everything indexed:
+    /// how often each occurs in it, times how rare it is in the index. Small
+    /// words and words of two letters are never distinctive.
+    ///
+    /// What [`crate::session::Session::related`] asks the index with: a note's
+    /// own most distinctive words, as a query, find what else is about the same
+    /// thing.
+    pub fn distinctive(&self, text: &str, count: usize) -> Vec<String> {
+        let mut counts: BTreeMap<String, u32> = BTreeMap::new();
+        for word in normalise(text).split(' ') {
+            if word.chars().count() > 2 && !SAID_OF_EVERYTHING.contains(&word) {
+                *counts.entry(word.to_owned()).or_insert(0) += 1;
+            }
+        }
+        let docs = self.lengths.len().max(1) as f64;
+        let mut scored: Vec<(f64, String)> = counts
+            .into_iter()
+            .map(|(word, count)| {
+                let holding = self.postings.get(&word).map_or(0, BTreeMap::len) as f64;
+                let rarity = ((docs - holding + 0.5) / (holding + 0.5) + 1.0).ln();
+                (f64::from(count) * rarity, word)
+            })
+            .collect();
+        scored.sort_by(|(a, x), (b, y)| b.total_cmp(a).then_with(|| x.cmp(y)));
+        scored.into_iter().take(count).map(|(_, word)| word).collect()
+    }
 }
 
 /// A short passage of `text` around the first word that matched, for a result

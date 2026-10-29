@@ -63,7 +63,7 @@ map was already there finds the row saying they turned it on themselves.
 | **Sky** widget | The reader's own sky, lit where they have learned, rings where they have not; tap it and the Atlas opens. No number on it, ever |
 | **Say it** widget | One key, straight into speaking - the home screen and, on iOS, the Lock Screen |
 | Lock Screen widget *(iOS)* | The same sentence, one line |
-| Share a screenshot into it | **Keep in Nogging** sits in the share sheet's first row on Android, the way a chat does (ADR-0083); on iOS it is the *Keep in Nogging* extension, once its target exists (`runbooks/run-on-ios.md` §6). Reads the text on the device and matches it against the syllabus |
+| Share a screenshot into it | **Keep in Saekhi** sits in the share sheet's first row on Android, the way a chat does (ADR-0083); on iOS it is the *Keep in Saekhi* extension, once its target exists (`runbooks/run-on-ios.md` §6). Reads the text on the device and matches it against the syllabus |
 | The capture key | Thumb height, on every screen, in the app itself |
 
 ### Across devices
@@ -112,7 +112,7 @@ Plain about the difference: these are unbuilt, not withheld.
   else waits on the relay-and-identity decision (ADR-0077).
 - **Guardians and groups.** The payload is built and has nowhere to go.
 - **iOS on a real iPhone.** The app has compiled and run in the Simulator since
-  13 Sep 2026; the widget and the *Keep in Nogging* extension are sources waiting to
+  13 Sep 2026; the widget and the *Keep in Saekhi* extension are sources waiting to
   become targets, and nothing has been signed for a device - see
   `runbooks/run-on-ios.md`.
 - **Languages.** English only. Japanese needs a real segmenter before concept

@@ -261,6 +261,78 @@ pub const STEPS: &[Step] = &[
                  do (ADR-0103); and KeywordsSet, the words they want found in \
                  what they record (ADR-0104)",
     },
+    Step {
+        from: 14,
+        to: 15,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "NotePinned and NoteArchived, a note kept at the top or put \
+                 away; and the Notes band on Today (ADR-0110)",
+    },
+    Step {
+        from: 15,
+        to: 16,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "DateHidden, a date found in a note that the reader said \
+                 not to offer (ADR-0111)",
+    },
+    Step {
+        from: 16,
+        to: 17,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "CaptureRead, the readable words of a saved page (ADR-0115)",
+    },
+    Step {
+        from: 17,
+        to: 18,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "ButlerSet, MoodNoted and NudgeHeard: Ward, the butler - its \
+                 name and hours, the evening's one-tap mood, and the nudges it \
+                 sent and whether they were opened (ADR-0138)",
+    },
+    Step {
+        from: 18,
+        to: 19,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "SignalAllowed, one consent per signal the phone may hand the \
+                 core - which apps, and steps (ADR-0141)",
+    },
+    Step {
+        from: 19,
+        to: 20,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Feature::WeeklyReview and NudgeKind::Week: the week, looked back \
+                 on once, off until the reader turns it on (ADR-0131)",
+    },
+    Step {
+        from: 20,
+        to: 21,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Catch::Folder: new pictures in the one folder the reader \
+                 linked, listed only while the app is open (ADR-0126)",
+    },
+    Step {
+        from: 21,
+        to: 22,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "FocusAllowed: Study mode, a quiet phone for a block the reader \
+                 planned, started only by their tap (ADR-0128)",
+    },
+    Step {
+        from: 22,
+        to: 23,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "AskingAllowed and AiPurpose::Ask: the reader's own AI may word \
+                 an answer from the passages it cites, on their tap (ADR-0143)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

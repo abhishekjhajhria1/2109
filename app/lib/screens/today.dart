@@ -34,6 +34,7 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/brain.dart';
 import '../core/view.dart';
 import '../core/when.dart';
 import '../design/instrument.dart';
@@ -47,12 +48,20 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/capture.dart';
 import '../sheets/concept.dart';
-import '../sheets/library.dart';
+import '../sheets/focus.dart';
+import '../sheets/look_back.dart';
+import '../sheets/week.dart';
+import '../sheets/note.dart' show showNote;
+import '../sheets/page.dart' show showKeptPage;
+import '../sheets/settings.dart' show SettingsGroup, showSettings;
+import '../sheets/ward.dart' show kindSaid;
+import '../sheets/shelf_note.dart';
 import '../sheets/remind.dart';
 import '../sheets/tasks.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
+import 'desk.dart' show openDesk;
 
 /// The first destination.
 class Today extends StatelessWidget {
@@ -139,6 +148,16 @@ class Today extends StatelessWidget {
                       // in Fraunces thirty points apart is a screen with two
                       // headlines, and the reader picks the wrong one.
                       _Lead(view: view, today: today),
+                      // **Ward, when it has something to offer** (ADR-0138):
+                      // an introduction until the reader sets it up, the
+                      // look-back in the evening, and a word when a kind of
+                      // nudge stopped. Part of the spine, absent most of the
+                      // day.
+                      _Ward(
+                        ward: view.ward,
+                        back: view.resurfaced,
+                        week: view.week,
+                      ),
 
                       // ---- the bands, in the reader's own order ----
                       //
@@ -230,6 +249,12 @@ class Today extends StatelessWidget {
         return _Asked(view: view);
       case 'waiting':
         return _Waiting(today: today);
+      // **What the reader wrote**, after what they saved (ADR-0110): pinned
+      // first, then the newest, four at most, and one door to the rest.
+      // Absent until there is a note - the capture key is how the first one
+      // is written.
+      case 'notes':
+        return _Notes(shelf: view.noteShelf);
       case 'next':
         if (next.isEmpty && today.pacing == null) {
           return const SizedBox.shrink();
@@ -305,7 +330,7 @@ class Today extends StatelessWidget {
     if (run != null && run < cards) {
       return Capsule(
         label: _verb,
-        detail: sayCount ? '$run OF $cards CARDS' : 'A RUN OF $run',
+        detail: sayCount ? '$run of $cards cards' : 'A run of $run',
         spoken: 'Begin review. A run of $run of $cards $card.',
         onTap: onReview,
       );
@@ -313,9 +338,7 @@ class Today extends StatelessWidget {
 
     return Capsule(
       label: _verb,
-      detail: sayCount
-          ? '$cards ${card.toUpperCase()} · $minutes MIN'
-          : 'ABOUT $minutes MIN',
+      detail: sayCount ? '$cards $card · $minutes min' : 'About $minutes min',
       spoken: sayCount
           ? 'Begin review. $cards $card, about $minutes minutes.'
           : 'Begin review. About $minutes minutes.',
@@ -535,28 +558,28 @@ class _Hero extends StatelessWidget {
   static const double _moonDrop = 8;
 
   static const List<String> _days = <String>[
-    'MON',
-    'TUE',
-    'WED',
-    'THU',
-    'FRI',
-    'SAT',
-    'SUN',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
   ];
 
   static const List<String> _months = <String>[
-    'JAN',
-    'FEB',
-    'MAR',
-    'APR',
-    'MAY',
-    'JUN',
-    'JUL',
-    'AUG',
-    'SEP',
-    'OCT',
-    'NOV',
-    'DEC',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   @override
@@ -569,7 +592,7 @@ class _Hero extends StatelessWidget {
       shadows: const <Shadow>[Shadow(color: Color(0x66050A1C), blurRadius: 6)],
     );
     final List<String> following = view.today.exams
-        .map((String exam) => view.examName(exam).toUpperCase())
+        .map((String exam) => view.examName(exam))
         .toList(growable: false);
     final String path = following.length > 2
         // What this sky is being measured against. Past two it is a count,
@@ -786,7 +809,7 @@ class _Hero extends StatelessWidget {
     required double room,
   }) {
     if (season == null) return date;
-    final String both = '$date · ${season.toUpperCase()}';
+    final String both = '$date · $season';
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     double widthOf(String text) {
       final TextPainter painter = TextPainter(
@@ -888,7 +911,7 @@ class _Safe extends StatelessWidget {
         children: [
           AppRow(
             flat: true,
-            title: 'Nogging closed unexpectedly twice',
+            title: 'Saekhi closed unexpectedly twice',
             subtitle:
                 'Things that run in the background are off for now. Turn them back on',
             subtitleLines: 2,
@@ -1002,9 +1025,9 @@ class _Fade extends StatelessWidget {
 /// What is waiting that is not a card: the inbox, or the plain statement that
 /// nothing is.
 ///
-/// **The library is a row on Today when the inbox has contents, and lives in
-/// You when it does not.** An inbox tab with a zero on it is a chore you were
-/// given rather than a place you wanted to go.
+/// **The library is a row on Today when the inbox has contents**, and that row
+/// opens You at *Saved*, where it always lives (ADR-0117). An inbox tab with a
+/// zero on it is a chore you were given rather than a place you wanted to go.
 class _Waiting extends StatelessWidget {
   const _Waiting({required this.today});
 
@@ -1021,7 +1044,7 @@ class _Waiting extends StatelessWidget {
               flat: true,
               title: '${today.inboxCount} to read',
               subtitle: 'about ${today.inboxMinutes} minutes',
-              onTap: () => showLibrary(context),
+              onTap: () => openDesk(context, DeskPart.saved),
             ),
           ],
         ),
@@ -1038,6 +1061,47 @@ class _Waiting extends StatelessWidget {
         'Nothing is due, and nothing is slipping.',
         style: Typo.body.copyWith(color: Skin.of(context).inkSoft),
       ),
+    );
+  }
+}
+
+/// What the reader wrote, pinned first (ADR-0110).
+///
+/// **Not on the default Today since ADR-0117**: the notes live on You, and a
+/// reader who wants their pinned notes here turns the band on in *What Today
+/// shows*. Its *All notes* opens You at *Notes* - one place, not a second
+/// copy of it.
+class _Notes extends StatelessWidget {
+  const _Notes({required this.shelf});
+
+  final NoteShelf shelf;
+
+  @override
+  Widget build(BuildContext context) {
+    if (shelf.notes.isEmpty) return const SizedBox.shrink();
+    final int total = shelf.total;
+    final int more = total - shelf.notes.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: M.sectionGap),
+        const SectionLabel('Notes'),
+        NoteGrid(notes: shelf.notes),
+        const SizedBox(height: 10),
+        Ledger(
+          children: <Widget>[
+            AppRow(
+              flat: true,
+              title: 'All notes',
+              subtitle: more > 0
+                  ? '$more more · pinned, labelled and put away'
+                  : '$total ${total == 1 ? 'note' : 'notes'} · pinned, '
+                        'labelled and put away',
+              onTap: () => openDesk(context, DeskPart.notes),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -1131,7 +1195,7 @@ class _Day extends StatelessWidget {
             ),
           Ledger(
             children: <Widget>[
-              for (final DayBlock block in day.blocks)
+              for (final DayBlock block in day.blocks) ...<Widget>[
                 AppRow(
                   flat: true,
                   title: block.title,
@@ -1141,6 +1205,11 @@ class _Day extends StatelessWidget {
                   subtitleLines: 2,
                   onTap: _open(context, block),
                 ),
+                // Study mode under the study block on now or next (ADR-0128),
+                // once the reader allowed it. Their tap starts it.
+                if (identical(block, _focusable(day)))
+                  FocusStartRow(block: block),
+              ],
               AppRow(
                 flat: true,
                 title: 'Things to do',
@@ -1152,6 +1221,16 @@ class _Day extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// The study block on now or next that may offer Study mode, if any.
+  static DayBlock? _focusable(DayView day) {
+    final DateTime now = DateTime.now();
+    for (final DayBlock block in day.blocks) {
+      final DateTime? ends = block.ends;
+      if (block.focus && ends != null && ends.isAfter(now)) return block;
+    }
+    return null;
   }
 
   /// What a block opens: its task, its concept, or the review. A rest and a
@@ -1592,5 +1671,134 @@ class _MissingRow extends StatelessWidget {
         go();
       },
     );
+  }
+}
+
+/// Ward on Today (ADR-0138): only what it has to offer now.
+///
+/// **Absent beats empty.** Set up, in the morning and the afternoon, with
+/// nothing paused, this draws nothing - the day below is the brief.
+class _Ward extends StatelessWidget {
+  const _Ward({required this.ward, this.back, this.week = WeekView.none});
+
+  final WardView ward;
+
+  /// The week, offered all of its review day (ADR-0131).
+  final WeekView week;
+
+  /// One of the reader's own things, back when it matters (ADR-0130).
+  final Resurfaced? back;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool meet = ward.setting == null && ward.hello.isNotEmpty;
+    final bool evening = ward.part == 'evening' && ward.setting != null;
+    final Resurfaced? back = this.back;
+    final bool weekly = week.due;
+    final bool offerWeek = week.offer;
+    if (!meet &&
+        !evening &&
+        !weekly &&
+        !offerWeek &&
+        ward.paused.isEmpty &&
+        back == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: M.blockGap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SectionLabel(ward.name),
+          Ledger(
+            children: <Widget>[
+              if (back != null)
+                AppRow(
+                  flat: true,
+                  title: back.title,
+                  subtitle: 'Back to this · ${back.why}',
+                  subtitleLines: 2,
+                  onTap: () => openResurfaced(context, back),
+                ),
+              if (meet)
+                AppRow(
+                  flat: true,
+                  title: 'A brief each morning, a look back each evening',
+                  subtitle: '${ward.name} says nothing until you choose when',
+                  subtitleLines: 2,
+                  onTap: () => showSettings(context, at: SettingsGroup.butler),
+                ),
+              // **Offered once**, after two weeks of use (ADR-0131): either
+              // answer is remembered and the row does not come back.
+              if (offerWeek) ...<Widget>[
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'A quiet look back at your week',
+                  subtitle:
+                      'Each ${week.day}: what you kept, did and practised, by '
+                      'name. Tap to turn it on',
+                  subtitleLines: 2,
+                  onTap: () => _answerWeek(context, true),
+                ),
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'Not now',
+                  subtitle: 'It stays in Settings if you want it later',
+                  onTap: () => _answerWeek(context, false),
+                ),
+              ],
+              if (weekly)
+                AppRow(
+                  flat: true,
+                  title: 'Look back at your week',
+                  subtitle: week.said,
+                  subtitleLines: 2,
+                  onTap: () => showWeek(context),
+                ),
+              if (evening)
+                AppRow(
+                  flat: true,
+                  title: 'Look back at today',
+                  subtitle: ward.lookBack.said,
+                  subtitleLines: 2,
+                  onTap: () => showLookBack(context),
+                ),
+              for (final String kind in ward.paused)
+                AppRow(
+                  flat: true,
+                  title: '${kindSaid[kind] ?? kind} stopped',
+                  subtitle:
+                      'The last five went unopened. Start it again in '
+                      'Settings',
+                  subtitleLines: 2,
+                  onTap: () => showSettings(context, at: SettingsGroup.butler),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The reader's answer to the week's one offer (ADR-0131).
+void _answerWeek(BuildContext context, bool on) {
+  final DateTime now = DateTime.now();
+  CoreHost.actOn(context).act(
+    (Brain brain) => on
+        ? brain.enableFeature('weekly_review', now)
+        : brain.dismissFeature('weekly_review', now),
+  );
+  if (on) ShellScope.of(context).say?.call('Your week is on.');
+}
+
+/// Opens what the core brought back: the note, or the kept page.
+void openResurfaced(BuildContext context, Resurfaced back) {
+  if (back.kind == 'note') {
+    showNote(context, back.id);
+  } else {
+    showKeptPage(context, capture: back.id, title: back.title);
   }
 }

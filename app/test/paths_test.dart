@@ -116,12 +116,12 @@ void main() {
   ) async {
     await _pump(tester, PathScreen(view: _view()));
 
-    // Each name twice: once as its path's track, once as the tag on the step
-    // that only that path wants.
-    expect(find.text('GMAT FOCUS'), findsNWidgets(2));
-    expect(find.text('GRE QUANT'), findsNWidgets(2));
+    // Each name three times: its chip, its path's track, and the tag on the
+    // step only that path wants - one case since ADR-0118, so all three match.
+    expect(find.text('GMAT Focus'), findsNWidgets(3));
+    expect(find.text('GRE Quant'), findsNWidgets(3));
     // The step both paths want says so, after what it opens.
-    expect(find.text('OPENS 8 · BOTH'), findsOneWidget);
+    expect(find.text('Opens 8 · Both'), findsOneWidget);
     expect(find.text('Gamma'), findsOneWidget);
   });
 
@@ -130,13 +130,16 @@ void main() {
   ) async {
     await _pump(tester, PathScreen(view: _view()));
 
-    await tester.tap(find.text('GRE Quant'));
+    // The chip, in the row of chips: the track and the tag say the same name.
+    await tester.tap(
+      find.descendant(of: find.byType(Wrap), matching: find.text('GRE Quant')),
+    );
     await tester.pump();
 
     expect(find.text('Alpha'), findsOneWidget);
     expect(find.text('Beta'), findsOneWidget);
     expect(find.text('Gamma'), findsNothing, reason: 'GMAT only');
-    expect(find.text('READY NOW · 2'), findsOneWidget);
+    expect(find.text('Ready now · 2'), findsOneWidget);
 
     await tester.tap(find.text('Both'));
     await tester.pump();
@@ -166,14 +169,14 @@ void main() {
       Today(view: _view(sitting: 14), onOpenMap: () {}, onReview: () {}),
     );
     // The headline already said forty, so the capsule says only the run.
-    expect(find.text('A RUN OF 14'), findsOneWidget);
+    expect(find.text('A run of 14'), findsOneWidget);
 
     await _pump(
       tester,
       Today(view: _view(), onOpenMap: () {}, onReview: () {}),
     );
     expect(
-      find.text('A RUN OF 14'),
+      find.text('A run of 14'),
       findsNothing,
       reason: 'no run without one',
     );

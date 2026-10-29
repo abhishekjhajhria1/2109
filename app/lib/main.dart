@@ -43,18 +43,21 @@ import 'design/skin.dart';
 import 'design/tokens.dart';
 import 'design/type.dart';
 import 'screens/arrival.dart';
-import 'screens/atlas.dart';
+import 'screens/atlas_list.dart';
 import 'screens/path.dart';
 import 'screens/review.dart';
 import 'screens/today.dart';
 import 'sheets/capture.dart';
 import 'sheets/caught.dart';
+import 'sheets/document.dart';
 import 'sheets/kept.dart' show keepShared;
 import 'sheets/listen.dart';
+import 'sheets/look_back.dart';
 import 'sheets/notes.dart' show writeNote;
 import 'sheets/party.dart' show showParty;
 import 'sheets/shot.dart';
 import 'sheets/speak.dart';
+import 'sheets/week.dart';
 import 'screens/you.dart';
 import 'shell/navbar.dart';
 import 'shell/prefs.dart';
@@ -171,6 +174,10 @@ class _ThemedState extends State<_Themed> {
   /// silently never delivers.
   final ValueNotifier<String?> _mapTarget = ValueNotifier<String?>(null);
 
+  /// Where You's Desk should open next, set by a door on another screen
+  /// (ADR-0117) and consumed by the Desk.
+  final ValueNotifier<DeskPart?> _deskTarget = ValueNotifier<DeskPart?>(null);
+
   /// Whether the reader is still on the first screen, choosing.
   ///
   /// **Following is several taps now** (ADR-0055), each writing its op at once,
@@ -184,6 +191,7 @@ class _ThemedState extends State<_Themed> {
   @override
   void dispose() {
     _mapTarget.dispose();
+    _deskTarget.dispose();
     super.dispose();
   }
 
@@ -215,35 +223,38 @@ class _ThemedState extends State<_Themed> {
       palette: palette,
       child: MapTarget(
         target: _mapTarget,
-        child: CoreHost(
-          loading: ColoredBox(color: palette.ground),
-          failed: (BuildContext context, String reason) => _Failed(reason),
-          child: (BuildContext context, CoreView view) => _SkyGlance(
-            view: view,
-            child: Shell(
-              destinations: barFor(
-                chosen: view.today.hasChosenExam,
-                arriving: _arriving,
-              ),
-              onGo: (Dest dest) => _visit(context, switch (dest) {
-                Dest.today => 'today',
-                Dest.path => 'path',
-                Dest.atlas => 'map',
-                Dest.you => 'you',
-              }),
-              build: (BuildContext context, Dest dest) => _Shared(
-                child: _Opened(
-                  child: _Copied(
-                    child: _screen(
-                      context,
-                      dest,
-                      view,
-                      arriving: _arriving,
-                      arrive: (bool still) {
-                        if (still != _arriving) {
-                          setState(() => _arriving = still);
-                        }
-                      },
+        child: DeskTarget(
+          target: _deskTarget,
+          child: CoreHost(
+            loading: ColoredBox(color: palette.ground),
+            failed: (BuildContext context, String reason) => _Failed(reason),
+            child: (BuildContext context, CoreView view) => _SkyGlance(
+              view: view,
+              child: Shell(
+                destinations: barFor(
+                  chosen: view.today.hasChosenExam,
+                  arriving: _arriving,
+                ),
+                onGo: (Dest dest) => _visit(context, switch (dest) {
+                  Dest.today => 'today',
+                  Dest.path => 'path',
+                  Dest.atlas => 'map',
+                  Dest.you => 'you',
+                }),
+                build: (BuildContext context, Dest dest) => _Shared(
+                  child: _Opened(
+                    child: _Copied(
+                      child: _screen(
+                        context,
+                        dest,
+                        view,
+                        arriving: _arriving,
+                        arrive: (bool still) {
+                          if (still != _arriving) {
+                            setState(() => _arriving = still);
+                          }
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -345,7 +356,12 @@ class _SharedState extends State<_Shared> {
   @override
   void initState() {
     super.initState();
-    edge.onSharedShot(_open, onText: _openText);
+    edge.onSharedShot(
+      _open,
+      onText: _openText,
+      onScan: _openScan,
+      onPdf: _openPdf,
+    );
   }
 
   @override
@@ -357,10 +373,31 @@ class _SharedState extends State<_Shared> {
   }
 
   Future<void> _pending() async {
-    final String? uri = await edge.pendingShot();
-    if (uri != null && mounted) _open(uri);
+    final edge.SharedShots? shots = await edge.pendingShots();
+    if (shots != null && mounted) _open(shots);
     final edge.SharedText? text = await edge.pendingText();
     if (text != null && mounted) _openText(text);
+    final String? scan = await edge.pendingScan();
+    if (scan != null && mounted) _openScan(scan);
+    final String? pdf = await edge.pendingPdf();
+    if (pdf != null && mounted) _openPdf(pdf);
+  }
+
+  /// A PDF from another app (ADR-0127): its words reviewed before any is kept.
+  void _openPdf(String uri) {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showDocument(context, uri);
+    });
+  }
+
+  /// A screen a long press read (ADR-0114): already lines, so the same review
+  /// as a screenshot without the reading.
+  void _openScan(String scan) {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showScreen(context, scan);
+    });
   }
 
   /// A link or words from another app (ADR-0102), after the frame for the
@@ -372,12 +409,12 @@ class _SharedState extends State<_Shared> {
     });
   }
 
-  void _open(String uri) {
+  void _open(edge.SharedShots shots) {
     if (!mounted) return;
     // After the frame: a share can land while the tree is still building, and
     // pushing a sheet during a build is a setState-during-build error.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showShot(context, uri);
+      if (mounted) showShots(context, shots.uris, left: shots.left);
     });
   }
 
@@ -454,6 +491,10 @@ class _OpenedState extends State<_Opened> {
           // the code is put in front of the reader, and nothing joins until
           // they say yes.
           showParty(context, code: opened.code);
+        case Opening.lookBack:
+          showLookBack(context);
+        case Opening.week:
+          showWeek(context);
       }
     });
   }
@@ -732,7 +773,7 @@ Widget _screen(
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
   ),
   Dest.path => PathScreen(view: view),
-  Dest.atlas => Atlas(view: view),
+  Dest.atlas => AtlasHome(view: view),
   Dest.you => You(
     view: view,
     // The portrait is the reader's own sky, and the place to explore it is one

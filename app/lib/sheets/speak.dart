@@ -26,6 +26,7 @@
 /// The audio is never kept. The transcript is the capture.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart' show TextCapitalization;
@@ -35,6 +36,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/speech.dart';
 import '../core/view.dart';
+import '../design/feel.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -46,6 +48,7 @@ import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'concept.dart';
 import 'note.dart';
+import 'tasks.dart';
 
 /// Opens the microphone.
 void showSpeak(BuildContext context) {
@@ -159,6 +162,39 @@ class _SpeakSheetState extends State<SpeakSheet> {
     if (id != null) showNote(context, id);
   }
 
+  /// What was said, read as something to do - but only when it opened with
+  /// *remind me*, *remember to* and the like (ADR-0116). A thought that does
+  /// not ask to be a reminder is kept as the note it is.
+  IntentionRead? _asked(String text) {
+    if (text.trim().isEmpty) return null;
+    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+    if (brain == null) return null;
+    final IntentionRead? read = IntentionRead.parse(brain.intentionRead(text));
+    return read != null && read.marked ? read : null;
+  }
+
+  /// Puts what was said on the list, titled and timed by the core, and says
+  /// when it will remind.
+  void _remind(IntentionRead read) {
+    final String text = _fixed.text.trim();
+    if (text.isEmpty) return;
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+    final DateTime now = DateTime.now();
+    try {
+      host.act((Brain brain) => brain.addIntention(text, now));
+    } on BrainError {
+      return;
+    }
+    Feel.captured();
+    unawaited(host.nudges.ask());
+    final ShellScope shell = ShellScope.of(context);
+    shell.dismissTop();
+    shell.say?.call(
+      read.timed ? intentionSaid(read, now) : 'On your list: ${read.title}',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
@@ -214,6 +250,27 @@ class _SpeakSheetState extends State<SpeakSheet> {
             capitalization: TextCapitalization.sentences,
           ),
           const SizedBox(height: 14),
+          // Read again as it is corrected: the row says what the tap will do.
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _fixed,
+            builder: (BuildContext context, TextEditingValue value, _) {
+              final IntentionRead? asked = _asked(value.text);
+              if (asked == null) return const SizedBox.shrink();
+              return Ledger(
+                children: <Widget>[
+                  AppRow(
+                    flat: true,
+                    title: 'Make it a reminder',
+                    subtitle: asked.timed
+                        ? '${asked.title} · ${intentionSaid(asked, DateTime.now())}'
+                        : '${asked.title} · no time said',
+                    onTap: () => _remind(asked),
+                    chevron: false,
+                  ),
+                ],
+              );
+            },
+          ),
           Ledger(
             children: <Widget>[
               AppRow(

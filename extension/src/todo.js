@@ -69,7 +69,7 @@ function answers(item, li) {
           await chrome.action.openPopup();
         } catch {
           li.querySelector(".fading-note").textContent =
-            "Open Nogging from the toolbar to start.";
+            "Open Saekhi from the toolbar to start.";
         }
       }),
     );
@@ -158,7 +158,7 @@ async function alreadyAsked(li, item) {
 async function explain(li, item, pressed) {
   const setup = await ask("aiSetup");
   if (!setup?.setup) {
-    aiLine(li, "This needs a key of your own. Open Nogging from the toolbar to add one.", false);
+    aiLine(li, "This needs a key of your own. Open Saekhi from the toolbar to add one.", false);
     return;
   }
 

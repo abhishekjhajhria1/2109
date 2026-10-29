@@ -199,6 +199,91 @@ char *brain_note_created_op(BrainHandle *handle, const char *op_id, double at_ms
 char *brain_note_titled_op(BrainHandle *handle, const char *op_id, double at_ms,
                            const char *note_id, const char *title);
 
+/* The notes on one shelf, each with a glimpse, and the shelf's labels
+ * (ADR-0110): one answer for Today's band and for the grid. `archived` picks
+ * the shelf; `label` narrows it to one #tag, NULL or empty for all; `limit` is
+ * how many notes, zero for all; `lines` is how much of each glimpse. */
+char *brain_note_shelf(BrainHandle *handle, bool archived, const char *label,
+                       uint32_t limit, uint32_t lines);
+
+/* A note kept at the top of the shelf, or let go of (ADR-0110). */
+char *brain_note_pinned_op(BrainHandle *handle, const char *op_id, double at_ms,
+                           const char *note_id, bool pinned);
+
+/* A note put away, or brought back. About the shelf only: its cards stay due
+ * and its concepts stay lit (I-81). */
+char *brain_note_archived_op(BrainHandle *handle, const char *op_id, double at_ms,
+                             const char *note_id, bool archived);
+
+/* Ticks or unticks one box in a note: the box's own block, rewritten in the one
+ * character inside the box so it keeps its id (I-7). A JSON array of ops to
+ * append, empty when the box was already in that state. */
+char *brain_note_check_ops(BrainHandle *handle, const char *op_id_prefix, double at_ms,
+                           const char *note_id, const char *block_id, bool done);
+
+/* A CaptureRead op from a saved page's HTML (ADR-0115): the core reads the page,
+ * the op keeps its words. Answers {op, words, title}; an error for a page with
+ * no words, which stays a bookmark. */
+char *brain_capture_read_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *capture_id, const char *html);
+
+/* Searches notes, saved pages (titles and words) and marked passages, each
+ * switched by its flag, all three when none is set. `limit` zero is fifty. */
+char *brain_search(BrainHandle *handle, const char *query, bool captures, bool notes,
+                   bool highlights, uint32_t limit, double now_ms);
+
+/* What else is about the same thing as one note or saved page, most related
+ * first, each with why. `kind` is "note" or "capture"; `limit` zero is five. */
+char *brain_related(BrainHandle *handle, const char *kind, const char *id, uint32_t limit);
+
+/* Reads typed or spoken words as an intention - what the reader said they
+ * would do, and when (ADR-0116). Answers {title, said, due_ms, planned_ms,
+ * all_day, deadline, marked}, or the JSON null for words that say when and
+ * not what. */
+char *brain_intention_read(BrainHandle *handle, const char *text, double now_ms,
+                           int16_t utc_offset_minutes);
+
+/* The TaskSet that typed or spoken words ask for: the core's title, due and
+ * planned time. An error for words that are not an intention. */
+char *brain_intention_task_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *task_id, const char *text,
+                              int16_t utc_offset_minutes);
+
+/* The intentions in the reader's notes. `note_id` NULL or empty is what the
+ * task list offers - not on the list, written lately, newest first; a note's
+ * id is every one in it, each with the task made from it. `limit` zero is
+ * all. */
+char *brain_note_intentions(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                            const char *note_id, uint32_t limit);
+
+/* The TaskSet for one intention found in a note, named by note, block and
+ * line; its source is that line. */
+char *brain_note_intention_task_op(BrainHandle *handle, const char *op_id, double at_ms,
+                                   const char *task_id, const char *note_id,
+                                   const char *block_id, const char *line,
+                                   int16_t utc_offset_minutes);
+
+/* Dates still ahead in the reader's notes, soonest first, each with what a
+ * calendar entry and a reminder need (ADR-0111). `note_id` NULL or empty is
+ * every note on the shelf; a note's id is that note alone, archived or not.
+ * `limit` is how many, zero for all. */
+char *brain_found_dates(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                     const char *note_id, uint32_t limit);
+
+/* A found date the reader said not to offer, or took that back. Known by the
+ * note, the block and the words that said it. */
+char *brain_date_hidden_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *note_id, const char *block_id,
+                              const char *said, bool hidden);
+
+/* The task that reminds the reader of a found date at `remind_ms`: the core
+ * finds the date again in the note's words, titles the task with it, makes it
+ * due when the date begins, and carries the note and the line as its source. */
+char *brain_date_task_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *task_id, const char *note_id,
+                            const char *block_id, const char *said, double remind_ms,
+                            int16_t utc_offset_minutes);
+
 /* A block written or rewritten. Upsert, so a surface never has to know whether
  * the block exists yet. `parent` may be NULL for a top-level block. The block
  * id is minted at the edge and is stable across edits to its neighbours (I-7),
@@ -412,8 +497,8 @@ bool brain_may_observe(BrainHandle *handle);
 char *brain_usage(BrainHandle *handle);
 
 /* What this app may notice elsewhere on the phone (ADR-0080), as JSON:
- * {screenshot, clipboard, screenshot_answered, clipboard_answered}. The two
- * "answered" fields are what tells a screen that says nothing apart from one
+ * {screenshot, clipboard, screenshot_answered, clipboard_answered, folder,
+ * folder_answered} (folder: ADR-0126). The "answered" fields are what tells a screen that says nothing apart from one
  * that was turned off. */
 char *brain_catching(BrainHandle *handle);
 
@@ -423,6 +508,9 @@ char *brain_catching(BrainHandle *handle);
  * until the reader taps Keep. */
 char *brain_catching_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                                 const char *source, bool granted);
+
+/* Builds FocusAllowed (ADR-0128): whether Study mode may be offered. */
+char *brain_focus_allowed_op(BrainHandle *handle, const char *op_id, double at_ms, bool granted);
 
 /* Which connectors are open (ADR-0089), as JSON: {studied, notes}. */
 char *brain_connectors(BrainHandle *handle);
@@ -566,6 +654,16 @@ char *brain_review_observed(BrainHandle *handle, const char *op_id, double at_ms
 char *brain_card_created_op(BrainHandle *handle, const char *op_id, double at_ms,
                             const char *card_id, const char *concept,
                             const char *prompt, const char *answer);
+
+/* The same op for a card made from one of the reader's notes, naming the
+ * note's first block as its source so Review can say which note it came from
+ * (ADR-0117). A note with no words yet gives a card with no source.
+ *
+ * NULL if the prompt or the answer is blank. */
+char *brain_card_from_note_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *card_id, const char *concept,
+                              const char *note_id, const char *prompt,
+                              const char *answer);
 
 /* The whole disclosure policy, as a JSON array in ladder order:
  * [{"feature", "position", "needs", "count", "met", "enabled", "handled"}].
@@ -882,11 +980,85 @@ char *brain_tasks(BrainHandle *handle);
 
 /* The rest of today, planned by the core: {said, quiet, minutes, blocks:
  * [{kind, starts_ms, minutes, title, why, task, concept, chosen}], nudges:
- * [{at_ms, title, said, task}]}. `nights_json` as brain_rested takes it and
- * `screen_minutes` (negative: none) are read and never kept; the core ignores
- * screen time unless the reader allowed watching. */
+ * [{kind, at_ms, title, said, task, exact, later_ms}]} - kind one of morning,
+ * evening, study, fading, task (ADR-0138); exact for a time the reader gave a
+ * task (ADR-0122); later_ms where Later moves it (ADR-0124). `nights_json`
+ * as brain_rested takes it and `screen_minutes` (negative: none) are read and
+ * never kept; the core ignores screen time unless the reader allowed
+ * watching. */
 char *brain_day(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                 const char *nights_json, int32_t screen_minutes);
+
+/* Builds SignalAllowed for "apps" or "steps" (ADR-0141). */
+char *brain_signal_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *signal, bool allowed);
+
+/* Which signals the reader allowed: {apps, steps}. */
+char *brain_signals(BrainHandle *handle);
+
+/* The day, and Ward, from everything the phone read today: `phone_json` is
+ * {nights, screen, apps: [{name, minutes}], steps}, read and never kept; what
+ * the reader did not allow is ignored (ADR-0141). Answers as brain_day and
+ * brain_ward. */
+char *brain_day_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                     const char *phone_json);
+char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                      const char *phone_json);
+
+/* One of the reader's own things about today's next concept or a fading
+ * one: {kind: saved|note, id, title, concept, why}, or null (ADR-0130). */
+char *brain_resurface(BrainHandle *handle, double now_ms);
+
+/* A question answered from the reader's own notes and saved pages, no
+ * model (ADR-0129): {asking, said, cited: [{kind: note|capture, id, title,
+ * passage, url}]}. */
+char *brain_ask(BrainHandle *handle, const char *question, double now_ms);
+
+/* A PDF's words as a note to keep (ADR-0127): {note, words, cut}. `note` is
+ * the paragraphs quoted, cut at 60,000 characters, and `cut` says so. */
+char *brain_document_note(BrainHandle *handle, const char *text);
+
+/* A Pocket, Raindrop or Instapaper export, or a browser's bookmarks file,
+ * read (ADR-0127): {format, ops, new, already, unreadable, left}. `ops` are
+ * CaptureSaved for links not kept before, to append in order; nothing is
+ * appended or fetched. Ids are the prefixes plus -00000, -00001, ... */
+char *brain_bookmark_import(BrainHandle *handle, const char *text, const char *op_id_prefix,
+                            const char *capture_id_prefix, double at_ms);
+
+/* The week, looked back on (ADR-0131): {on, day, today, said, kept,
+ * kept_more, done, done_more, open: [{task, title}], open_more, practised,
+ * practised_more}. Names only, no number. */
+char *brain_week(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
+
+/* What is coming, soonest first: {items: [{kind: date|task, note, block,
+ * said, task, title, start_ms}], total}. `limit` zero is all. */
+char *brain_coming_up(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                      uint32_t limit);
+
+/* Concepts whose name is being typed, best first: [{id, title, state}].
+ * `limit` zero is ten (ADR-0140). */
+char *brain_find_concepts(BrainHandle *handle, double now_ms, const char *query,
+                          uint32_t limit);
+
+/* Ward, the butler (ADR-0138): {name, setting: {speaks, morning, evening} |
+ * null, part, hello, date, you, morning: {said, lines: [{said, why}], body},
+ * look_back: {said, done, reviewed, reviewed_more, moves: [{task, title}],
+ * ask_mood}, paused, helpful}. Arguments as for brain_day. */
+char *brain_ward(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                 const char *nights_json, int32_t screen_minutes);
+
+/* Builds ButlerSet, Ward's whole setting; a minute of -1 is off. */
+char *brain_butler_set_op(BrainHandle *handle, const char *op_id, double at_ms,
+                          const char *name, bool speaks, int32_t morning,
+                          int32_t evening);
+
+/* Builds MoodNoted from "low", "okay" or "good". */
+char *brain_mood_noted_op(BrainHandle *handle, const char *op_id, double at_ms,
+                          const char *mood);
+
+/* Builds NudgeHeard: a nudge of `kind` fired at `sent_ms`, opened or not. */
+char *brain_nudge_heard_op(BrainHandle *handle, const char *op_id, double at_ms,
+                           const char *kind, double sent_ms, bool opened);
 
 /* The words to listen for, as a JSON array. */
 char *brain_keywords(BrainHandle *handle);
@@ -926,6 +1098,16 @@ char *brain_ai_explain(BrainHandle *handle, const char *concept, const char *end
 /* The same, for a note of a sentence or two on a saved capture. */
 char *brain_ai_capture_note(BrainHandle *handle, const char *capture,
                             const char *endpoint_json, double now_ms);
+
+/* A call that words an answer from the passages a question cites, with the
+ * reader's own key attached by the caller (ADR-0143). Refused without
+ * AskingAllowed, and when nothing kept says it. */
+char *brain_ai_ask(BrainHandle *handle, const char *question, const char *endpoint_json,
+                   double now_ms);
+
+/* Builds AskingAllowed (ADR-0143). */
+char *brain_asking_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              bool granted);
 
 /* Reads a provider's answer. `purpose` is the call's own; `dialect` is
  * "anthropic" or "openai". Returns {purpose, said, tokens_in, tokens_out}, or

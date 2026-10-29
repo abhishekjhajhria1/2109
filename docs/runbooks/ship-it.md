@@ -13,17 +13,21 @@ two weeks for the Play Store, most of it waiting.
 
 ## Stage 0 — What already exists, so you do not rebuild it
 
+**Re-checked 18 Oct 2026** (the table below said 722 tests and 72 roadmaps
+until then):
+
 | | Status |
 |---|---|
-| The core, all three boundaries | Built, 722 tests |
-| The Android app | Built, runs on a device against the real core |
-| **The server** | **Built** — `crates/server`, 2,877 lines, 53 tests: accounts (Argon2id, opaque session tokens), sync (`GET`/`POST /v1/ops`), content delivery with ETag, blobs, tiers |
-| The content | 1,005 concepts, 2,557 cards, 72 roadmaps across 16 bundles (29 Sep 2026) |
-| A client that talks to the server | **Nothing. Zero HTTP requests have ever been made** |
-| A host for the server | Nothing |
-| TLS, rate limiting, password reset | Nothing — the startup banner says so |
-| A signing key | Nothing. Release builds are signed with the **debug** key |
-| LICENSE, privacy policy | Nothing |
+| The core, all three boundaries | Built, 1,104 Rust tests |
+| The Android app | Built; the release build compiles and passes R8 and release lint (18 Oct 2026) |
+| Play's platform floor | **Met**: target SDK 36, both `libbrain.so` 16 KB-aligned (`0x4000`), no exact-alarm permission (`setWindow`) |
+| Backup | **Decided** (ADR-0113): the log travels, secrets do not - `res/xml/backup_rules.xml` |
+| **The server** | **Built** — `crates/server`: accounts (Argon2id, opaque session tokens), sync (`GET`/`POST /v1/ops`), content delivery with ETag, blobs, tiers |
+| The content | 2,045 concepts, 4,665 cards, 83 roadmaps across 27 bundles, served per path by the `11x` Worker |
+| A client that talks to the server | The content fetch, the party host (ADR-0096) and the connector host (ADR-0089). **Not** sync |
+| TLS, rate limiting, password reset | Nothing on `crates/server` — the startup banner says so |
+| A signing key | **Gradle is ready for one** (stage 2); until it exists, release builds are signed with the **debug** key |
+| LICENSE, privacy policy | No LICENSE. A privacy policy **draft** in `docs/store/privacy-policy.md`, for the owner to read and publish |
 
 **The server is not the missing piece.** A client call and a host are.
 
@@ -69,17 +73,40 @@ the old one.
 2. **Back it up in two places that are not this machine**, along with the
    passwords. A password manager and an encrypted archive somewhere else.
 
-3. **Point Gradle at it without committing it.** `app/android/key.properties`
-   holds the passwords and `build.gradle.kts` reads them, replacing the
-   `signingConfig` TODO in the `release` block. `.gitignore` covers
-   `*.jks`, `*.keystore` and `key.properties` — check that it still does before
-   your first commit after creating the key, because a keystore in a repository
-   is a keystore anybody who clones it can publish with.
+3. **Point Gradle at it without committing it.** Since 18 Oct 2026
+   `build.gradle.kts` reads `app/android/key.properties` when it exists, and
+   signs release builds with it; without it they are signed with the debug
+   key as before. The file holds four lines:
+
+   ```properties
+   storeFile=../../../constellation-upload.jks   # relative to app/android
+   storePassword=...
+   keyAlias=upload
+   keyPassword=...
+   ```
+
+   `.gitignore` covers `*.jks`, `*.keystore` and `key.properties` — check that
+   it still does before your first commit after creating the key, because a
+   keystore in a repository is a keystore anybody who clones it can publish
+   with. Check the result with `apksigner verify --print-certs` on the built
+   APK: `CN=Android Debug` means the key was not found.
 
 4. **Turn on Play App Signing** when you first upload. Google keeps the
    distribution key; yours becomes an upload key that can be reset if lost. It
    is the single biggest reduction in "one lost file ends the project" risk, and
    it is only offered at first upload.
+
+---
+
+## Stage 2½ — One name that cannot change
+
+**The application id is permanent on Play.** It is still the template's
+`com.constellation.constellation` (`build.gradle.kts`, under a TODO), from
+before the product had a name. Once one build is uploaded, that id is the app
+forever; a different id is a different app with no users. Decide it - keep it,
+or something like `com.saekhi.app` once `saekhi.com` is bought (ADR-0144) -
+**before the first upload**, and
+change `applicationId` and `namespace` together.
 
 ---
 
@@ -90,19 +117,66 @@ Only a person can do 1, 2 and 5.
 1. **Developer account** — one-off fee, and identity verification that can take
    days. Start it before you need it.
 2. **A privacy policy at a public URL.** Required, and the listing is rejected
-   without it. This app makes it easier than most: nothing leaves the device
-   yet. Say what the share target does with a screenshot (reads it on-device,
-   writes nothing until you save), and that there is no analytics and no
-   account.
-3. **Data safety form.** Answer it from the code, not from memory. Today the
-   honest answer is that no data is collected or shared. **That answer stops
-   being true the day sync ships**, and the form must be updated in the same
-   release.
+   without it. **A draft is in `docs/store/privacy-policy.md`**, written from
+   the code on 18 Oct 2026 - read it, change what is not true of your build,
+   and publish it on the site. The account deletion page Play also asks for is
+   drafted beside it (`docs/store/delete-account.md`).
+3. **Data safety form.** Answer it from the code, not from memory. **"No data
+   is collected" stopped being true** with the party host and the connectors;
+   the answers as of 18 Oct 2026 are in *The Play forms, from the code*,
+   below, and the form must change in the same release as anything that sends
+   something new.
 4. **Upload an app bundle**, not an APK: `flutter build appbundle --release`.
    The store splits it per device, so nobody downloads three architectures.
 5. **Closed testing first.** Play requires a period of closed testing with real
    testers before a personal developer account can go to production. Recruit
    them before you are ready, not after — this is the step that adds weeks.
+
+---
+
+### The Play forms, from the code (18 Oct 2026)
+
+**Data safety.** Play counts data as *collected* when the app sends it off the
+phone. Everything below is optional - nothing leaves without the reader
+turning the feature on - and encrypted in transit.
+
+| What | Leaves for | When | Form |
+|---|---|---|---|
+| Who studies with whom, a party code, sealed boxes the host cannot open | The party host (ADR-0096) | Only after the reader joins a party | *User IDs*; *Other user-generated content* (end-to-end encrypted). Deletable in the app: *Delete your account* |
+| What the reader studied, and separately their notes, as a copy the host cannot read | The connector host (ADR-0089), read by the AI app the reader chose | Only with `ConnectorAllowed`, per connector | *Other user-generated content*; *App activity* |
+| The text the reader asks about | The AI provider the reader chose, with **their own key** | Only on a tap that asks | *Other user-generated content*, sent to a third party at the user's request |
+| Nothing else | - | - | - |
+
+**Read on the phone and never sent** - no Data safety row, but each is said in
+the app before it is used: the microphone (transcribed on the phone), a shared
+screenshot and a kept screen (read by ML Kit on the phone, the image deleted),
+the clipboard (only while the app is open), sleep from Health Connect, today's
+screen-time total, and found dates. *Add to calendar* reads nothing.
+
+**Foreground service declarations** (Play Console → App content → Foreground
+service permissions), each with a short video:
+
+- `microphone` (`Listening`): recording a room the reader started with *Start
+  recording*; it stops when they stop it, and the notification says so.
+- `mediaProjection` (`ScreenKeeper`, ADR-0112): one frame of the screen, after
+  Android's own prompt, then it stops; the image is read on the phone and
+  deleted.
+
+**Health Connect** (Play Console → Health apps declaration): `READ_SLEEP` only,
+to plan the day around the night the reader had (ADR-0073); read when the day
+is planned, never stored.
+
+**Generative AI** (Play's AI-generated content policy): an app that shows AI
+text must let the reader report it **without leaving the app**. **Nothing does
+this yet** - it is designed into the *Ask your second brain* work and is a
+blocker before the first upload.
+
+**Account deletion**: in the app, the party sheet's *Delete your account*;
+on the web, the page drafted in `docs/store/delete-account.md`, which must be
+published at a URL given to Play.
+
+**Closed testing**: a new personal developer account needs a closed test with
+at least 12 testers for 14 days before production. Recruit them first.
 
 ---
 

@@ -17,7 +17,7 @@ other, and how what each lets the others see gets from one phone to another.
   sealed on their phone once per partner.
 - **Letting go**: `DELETE /v1/people/<id>`, `/v1/circles/<id>/me`, `/v1/me`.
 - **The page a QR opens**, `GET /j/<code>`: the code, and a button that opens
-  Nogging on it.
+  Saekhi on it.
 
 ## What it never holds
 

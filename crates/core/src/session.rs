@@ -31,7 +31,7 @@ use crate::deck::{CardDeck, DeckCard};
 use crate::drift;
 use crate::fsrs::{Budget, Effort, FitAll, Fitted, Params};
 use crate::graph::ConceptGraph;
-use crate::ids::{CardId, ConceptId, ExamId, Seq};
+use crate::ids::{CaptureId, CardId, ConceptId, ExamId, NoteId, Seq};
 use crate::ingest::{Shot, Sort};
 use crate::lexicon::{Lexicon, Why};
 use crate::log::{Appended, LogError, MemoryLog, OpLog};
@@ -48,7 +48,7 @@ use crate::search::{Match, Ranked, Scope, Where};
 use crate::shared::Shared;
 use crate::syllabus::{SyllabusSet, Weight};
 use crate::time::Now;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The most concepts one save is filed against (ADR-0090).
 ///
@@ -132,6 +132,57 @@ pub struct Imported {
     pub added: Vec<Op>,
     /// Ops the log already held, and left untouched.
     pub already_had: usize,
+}
+
+/// Everything the phone may hand the core about today, as arguments: read,
+/// used, dropped (ADR-0073, ADR-0103, ADR-0141). Never an op.
+#[derive(Clone, Default, Debug)]
+pub struct Phone {
+    /// The nights the health store reported.
+    pub nights: Vec<crate::rest::Night>,
+    /// Today's screen time in minutes.
+    pub screen: Option<u32>,
+    /// The apps it went to, the top few.
+    pub apps: Vec<crate::day::AppUse>,
+    /// Today's steps.
+    pub steps: Option<u32>,
+}
+
+/// How many of the concepts closest to gone are looked through for one of
+/// the reader's own things to bring back (ADR-0130).
+const RESURFACE_FADING: usize = 3;
+
+/// What kind of thing is brought back.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ResurfacedKind {
+    /// A save (a page, a video, a screenshot kept).
+    Saved,
+    /// A note the reader wrote.
+    Note,
+}
+
+/// One of the reader's own things, back when it matters (ADR-0130).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Resurfaced {
+    /// A save or a note.
+    pub kind: ResurfacedKind,
+    /// Its id: a capture's or a note's.
+    pub id: String,
+    /// What it is called.
+    pub title: String,
+    /// The concept it is about.
+    pub concept: ConceptId,
+    /// Why now, in the core's words.
+    pub why: String,
+}
+
+/// One thing coming up, as [`Session::coming_up`] orders them.
+#[derive(Debug)]
+pub enum Coming<'a> {
+    /// A date found in a note.
+    Date(&'a crate::projection::notes::Page, crate::dates::FoundDate),
+    /// A task the reader gave a time or a deadline.
+    Task(&'a crate::projection::tasks::Task),
 }
 
 /// Everything one user's state, in one place.
@@ -1030,6 +1081,16 @@ impl Session {
         }
     }
 
+    /// The note a card was made from, when it was made from one (ADR-0117 §6).
+    ///
+    /// Read through the block the card names as its source, and through that
+    /// block's note **even after the line was rewritten away**: Review says
+    /// *From your note Ratios* for as long as the note exists.
+    pub fn card_note(&self, card: &CardId) -> Option<&Page> {
+        let block = self.knowledge().card(card)?.source.as_ref()?;
+        self.notes().note_of(block)
+    }
+
     /// The review queue, ready to be asked.
     ///
     /// [`Agenda::due`] answers *how many*; this answers *which, and what do
@@ -1752,10 +1813,58 @@ impl Session {
         nights: &[crate::rest::Night],
         screen_minutes: Option<u32>,
     ) -> crate::day::Plan {
+        let phone =
+            Phone { nights: nights.to_vec(), screen: screen_minutes, ..Phone::default() };
+        self.day_with(now, utc_offset_minutes, &phone)
+    }
+
+    /// The day, from everything the phone may hand the core (ADR-0141):
+    /// what the reader did not allow is ignored here, whatever was sent.
+    pub fn day_with(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::day::Plan {
+        let mut plan = self.planned_with(now, utc_offset_minutes, phone);
+        plan.nudges = self.ward_nudges(&plan, now, utc_offset_minutes);
+        plan
+    }
+
+    /// The day as ADR-0103 plans it, before Ward adds what it says and the
+    /// limit takes away what the reader stopped answering.
+    fn planned(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        nights: &[crate::rest::Night],
+        screen_minutes: Option<u32>,
+    ) -> crate::day::Plan {
+        let phone =
+            Phone { nights: nights.to_vec(), screen: screen_minutes, ..Phone::default() };
+        self.planned_with(now, utc_offset_minutes, &phone)
+    }
+
+    fn planned_with(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::day::Plan {
         let companion = self.companion();
         let agenda = self.agenda(now);
         let open = self.tasks().open();
         let lexicon = self.lexicon();
+        let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+        // Yesterday evening, and the small hours after it: a mood tapped at
+        // half past midnight is still about the day before.
+        let low_evening = self
+            .butler()
+            .mood_between(
+                crate::butler::local_instant(today - 1, 0, utc_offset_minutes),
+                crate::butler::local_instant(today, 5 * 60, utc_offset_minutes),
+            )
+            .is_some_and(|mood| mood == crate::op::Mood::Low);
         let known = crate::day::Known {
             routine: companion.routine(),
             tasks: &open,
@@ -1770,12 +1879,447 @@ impl Session {
                 .exam_date()
                 .map(|target| now.instant().days_until(target).floor() as i64),
             tone: companion.tone(),
+            low_evening,
         };
+        let shape = self.shape();
+        let watching = companion.may_watch();
         let signals = crate::day::Signals {
-            slept: crate::day::last_night(nights, now, utc_offset_minutes),
-            screen: screen_minutes.filter(|_| companion.may_watch()),
+            slept: crate::day::last_night(&phone.nights, now, utc_offset_minutes),
+            screen: phone.screen.filter(|_| watching),
+            // Which apps is the total broken down: both grants, or nothing.
+            apps: if watching && shape.may_read(crate::op::Signal::Apps) {
+                phone.apps.clone()
+            } else {
+                Vec::new()
+            },
+            steps: phone.steps.filter(|_| shape.may_read(crate::op::Signal::Steps)),
         };
-        crate::day::plan(&known, signals, now, utc_offset_minutes)
+        let mut plan = crate::day::plan(&known, signals, now, utc_offset_minutes);
+        // Whether a study block may offer Study mode is the log's answer
+        // (ADR-0128); starting it is always the reader's tap.
+        plan.focus = shape.may_focus();
+        plan
+    }
+
+    /// Ward, the butler (ADR-0138): its setting, the moods noted, what it sent.
+    pub fn butler(&self) -> &crate::projection::Butler {
+        &self.projections.butler
+    }
+
+    /// The greeting for this moment, on the reader's clock.
+    pub fn greeting(&self, now: Now, utc_offset_minutes: i16) -> crate::butler::Greeting {
+        crate::butler::greeting(now, utc_offset_minutes)
+    }
+
+    /// The soonest dated thing in the reader's notes, within a week.
+    pub fn soon(&self, now: Now, utc_offset_minutes: i16) -> Option<crate::butler::Soon> {
+        let horizon = now.instant().as_millis() + crate::butler::SOON_DAYS * 86_400_000;
+        crate::dates::coming(self.notes(), now, utc_offset_minutes, None)
+            .into_iter()
+            .find(|(_, found)| found.start().as_millis() <= horizon)
+            .map(|(page, found)| crate::butler::Soon {
+                title: found.title.clone(),
+                said: found.said.clone(),
+                note: page.title.clone(),
+            })
+    }
+
+    /// You's one line (ADR-0139): the soonest dated thing, then what waits to
+    /// be read and done.
+    pub fn you_brief(&self, now: Now, utc_offset_minutes: i16) -> String {
+        crate::butler::you_brief(
+            self.soon(now, utc_offset_minutes).as_ref(),
+            self.library().inbox().len(),
+            self.tasks().open().len(),
+        )
+    }
+
+    /// The morning brief, from everything the phone may hand the core.
+    pub fn morning_with(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::butler::Morning {
+        let plan = self.planned_with(now, utc_offset_minutes, phone);
+        crate::butler::morning(
+            &plan,
+            self.soon(now, utc_offset_minutes).as_ref(),
+            self.greeting(now, utc_offset_minutes),
+        )
+    }
+
+    /// The morning brief for the day planned now.
+    pub fn morning(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        nights: &[crate::rest::Night],
+        screen_minutes: Option<u32>,
+    ) -> crate::butler::Morning {
+        let plan = self.planned(now, utc_offset_minutes, nights, screen_minutes);
+        crate::butler::morning(
+            &plan,
+            self.soon(now, utc_offset_minutes).as_ref(),
+            self.greeting(now, utc_offset_minutes),
+        )
+    }
+
+    /// The evening look-back for today.
+    pub fn look_back(&self, now: Now, utc_offset_minutes: i16) -> crate::butler::LookBack {
+        let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+        let midnight = crate::butler::local_instant(today, 0, utc_offset_minutes);
+        let tomorrow = crate::butler::local_instant(today + 1, 0, utc_offset_minutes);
+        let lexicon = self.lexicon();
+        let mut reviewed: Vec<String> = Vec::new();
+        for card in self.butler().reviewed_between(midnight, tomorrow) {
+            if let Some(state) = self.knowledge().card(card) {
+                let name = lexicon.title(&state.concept);
+                if !reviewed.contains(&name) {
+                    reviewed.push(name);
+                }
+            }
+        }
+        let tasks = self.tasks();
+        let done: Vec<String> = tasks
+            .done()
+            .into_iter()
+            .filter(|task| task.done_at.is_some_and(|at| at >= midnight && at < tomorrow))
+            .map(|task| task.title.clone())
+            .collect();
+        let moves: Vec<(crate::ids::TaskId, String)> = tasks
+            .open()
+            .into_iter()
+            .filter(|task| {
+                task.due.is_some_and(|due| due < tomorrow)
+                    || task.planned.is_some_and(|at| at < tomorrow)
+            })
+            .map(|task| (task.task.clone(), task.title.clone()))
+            .collect();
+        crate::butler::look_back(crate::butler::Evening {
+            done,
+            reviewed,
+            moves,
+            mood_noted: self.butler().mood_between(midnight, tomorrow).is_some(),
+            tone: self.companion().tone(),
+            greeting: self.greeting(now, utc_offset_minutes),
+        })
+    }
+
+    /// Whether the reader turned the week's look back on (ADR-0131).
+    pub fn week_is_on(&self) -> bool {
+        self.readiness().is_on(crate::op::Feature::WeeklyReview)
+    }
+
+    /// Whether to offer the week, once (ADR-0131, the owner's 25 Oct answer):
+    /// after [`crate::butler::WEEK_OFFER_DAYS`] days of use, and never again
+    /// once it was turned on, or turned down.
+    pub fn week_offered(&self) -> bool {
+        let readiness = self.readiness();
+        !readiness.already_handled(crate::op::Feature::WeeklyReview)
+            && readiness.active_days() >= crate::butler::WEEK_OFFER_DAYS
+    }
+
+    /// The weekday the week is looked back on, Monday as 0 (ADR-0131).
+    pub fn review_weekday(&self) -> usize {
+        crate::butler::review_weekday(
+            self.companion().routine().map_or(&[][..], |routine| &routine.days[..]),
+        )
+    }
+
+    /// Whether a local day is the review day, with the week turned on.
+    fn reviews_on(&self, day: i64) -> bool {
+        self.week_is_on() && crate::butler::weekday_of(day) == self.review_weekday()
+    }
+
+    /// The week, looked back on: the seven local days ending today
+    /// (ADR-0131). Asked for on any day; the review day is when it is offered.
+    pub fn week(&self, now: Now, utc_offset_minutes: i16) -> crate::butler::Week {
+        let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+        let from = crate::butler::local_instant(today - 6, 0, utc_offset_minutes);
+        let until = crate::butler::local_instant(today + 1, 0, utc_offset_minutes);
+        let once = |names: &mut Vec<String>, name: String| {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        };
+
+        let mut kept: Vec<(crate::time::Timestamp, String)> = self
+            .library()
+            .saved_between(from, until)
+            .into_iter()
+            .map(|item| (item.saved_at, item.title.clone()))
+            .collect();
+        for page in self.notes().pages() {
+            if page.created >= from && page.created < until {
+                let title = page.title.clone().unwrap_or_else(|| "A note".to_owned());
+                kept.push((page.created, title));
+            }
+        }
+        kept.sort();
+        let mut kept_names: Vec<String> = Vec::new();
+        for (_, title) in kept {
+            once(&mut kept_names, title);
+        }
+
+        let tasks = self.tasks();
+        let mut done: Vec<_> = tasks
+            .done()
+            .into_iter()
+            .filter_map(|task| {
+                task.done_at.filter(|at| *at >= from && *at < until).map(|at| (at, task))
+            })
+            .collect();
+        done.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.task.cmp(&b.1.task)));
+        let open: Vec<(crate::ids::TaskId, String)> = tasks
+            .open()
+            .into_iter()
+            .filter(|task| {
+                task.due.is_some_and(|due| due < until)
+                    || task.planned.is_some_and(|at| at < until)
+            })
+            .map(|task| (task.task.clone(), task.title.clone()))
+            .collect();
+
+        let lexicon = self.lexicon();
+        let mut practised: Vec<String> = Vec::new();
+        for card in self.butler().reviewed_between(from, until) {
+            if let Some(state) = self.knowledge().card(card) {
+                once(&mut practised, lexicon.title(&state.concept));
+            }
+        }
+
+        crate::butler::week(crate::butler::WeekHeld {
+            kept: kept_names,
+            done: done.into_iter().map(|(_, task)| task.title.clone()).collect(),
+            open,
+            practised,
+            tone: self.companion().tone(),
+        })
+    }
+
+    /// What is coming, soonest first: the dates found in the reader's notes
+    /// and the tasks they gave a time, in one order (plan step M10, the
+    /// Desk's *Coming up*). A task made from a found date is the same
+    /// appointment, so it is not shown twice: the date stands for both.
+    pub fn coming_up(&self, now: Now, utc_offset_minutes: i16) -> Vec<Coming<'_>> {
+        let dates = crate::dates::coming(self.notes(), now, utc_offset_minutes, None);
+        let from_dates: Vec<(crate::ids::NoteId, String)> =
+            dates.iter().map(|(page, found)| (page.note.clone(), found.line.clone())).collect();
+        let mut out: Vec<(i64, u8, String, Coming<'_>)> = Vec::new();
+        for (page, found) in dates {
+            let at = found.start().as_millis();
+            let key = format!("{}#{}", page.note.as_str(), found.block.as_str());
+            out.push((at, 0, key, Coming::Date(page, found)));
+        }
+        for task in self.tasks().open() {
+            let Some(at) = task.planned.or(task.due) else { continue };
+            let made_from_a_date = task.source.as_ref().is_some_and(|source| match source {
+                crate::op::TaskSource::Note { note, line } => {
+                    from_dates.iter().any(|(n, l)| n == note && l == line)
+                }
+            });
+            if made_from_a_date {
+                continue;
+            }
+            out.push((at.as_millis(), 1, task.task.as_str().to_owned(), Coming::Task(task)));
+        }
+        out.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then_with(|| a.2.cmp(&b.2)));
+        out.into_iter().map(|(_, _, _, coming)| coming).collect()
+    }
+
+    /// One of the reader's own things, back when it matters (ADR-0130): a
+    /// save or a note about today's next concept, or about one that is
+    /// fading, with the reason. At most one, never something put away, and
+    /// nothing is kept - it is found again each time, as dates are.
+    pub fn resurface(&self, now: Now) -> Option<Resurfaced> {
+        let agenda = self.agenda(now);
+        let lexicon = self.lexicon();
+        let mut asked: Vec<(ConceptId, bool)> = Vec::new();
+        if let Some(next) = agenda.next_to_learn.first() {
+            asked.push((next.clone(), false));
+        }
+        for (concept, _) in self.forgetting(now).into_iter().take(RESURFACE_FADING) {
+            if !asked.iter().any(|(c, _)| *c == concept) {
+                asked.push((concept, true));
+            }
+        }
+        for (concept, fading) in asked {
+            let sources = self.sources_of(&concept);
+            let name = lexicon.title(&concept);
+            let why = if fading {
+                format!("About {name}, which is fading")
+            } else {
+                format!("About {name}, next on your path")
+            };
+            let saved = sources
+                .saved
+                .iter()
+                .filter(|item| item.state != crate::op::TriageState::Archived)
+                .max_by(|a, b| {
+                    a.saved_at.cmp(&b.saved_at).then_with(|| b.capture.cmp(&a.capture))
+                });
+            if let Some(item) = saved {
+                return Some(Resurfaced {
+                    kind: ResurfacedKind::Saved,
+                    id: item.capture.as_str().to_owned(),
+                    title: item.title.clone(),
+                    concept: concept.clone(),
+                    why,
+                });
+            }
+            let note = sources.notes.iter().find(|source| {
+                self.notes().page(&source.note).is_some_and(|page| !page.archived)
+            });
+            if let Some(note) = note {
+                return Some(Resurfaced {
+                    kind: ResurfacedKind::Note,
+                    id: note.note.as_str().to_owned(),
+                    title: note
+                        .title
+                        .clone()
+                        .or_else(|| note.opening.clone())
+                        .unwrap_or_else(|| "A note of yours".to_owned()),
+                    concept: concept.clone(),
+                    why,
+                });
+            }
+        }
+        None
+    }
+
+    /// Which nudges the reader's answers allow (ADR-0138 section 4).
+    pub fn allowance(&self) -> crate::butler::Allowance {
+        crate::butler::allowance(self.butler())
+    }
+
+    /// Everything Android is to set: the plan's own nudges, then what Ward
+    /// says when the reader set it up to speak, all through the limit.
+    fn ward_nudges(
+        &self,
+        plan: &crate::day::Plan,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) -> Vec<crate::day::Nudge> {
+        use crate::day::Nudge;
+        use crate::op::NudgeKind;
+        let mut nudges = plan.nudges.clone();
+        if let Some(setting) = self.butler().setting() {
+            if !setting.speaks {
+                // Quiet means quiet, except for the times the reader chose:
+                // those were asked for one by one.
+                nudges.retain(|nudge| nudge.kind == NudgeKind::Task);
+            } else {
+                let tone = self.companion().tone();
+                let name = setting.name.clone();
+                let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+                let after = |at: crate::time::Timestamp| at > now.instant();
+                if let Some(minute) = setting.morning {
+                    // Never in quiet hours (ADR-0103 section 5): a brief set
+                    // before seven arrives at seven.
+                    let minute = i64::from(minute).max(crate::day::QUIET_UNTIL);
+                    for day in [today, today + 1] {
+                        let at = crate::butler::local_instant(day, minute, utc_offset_minutes);
+                        if !after(at) {
+                            continue;
+                        }
+                        let brief = self.morning(Now::at(at), utc_offset_minutes, &[], None);
+                        if brief.is_empty() {
+                            continue;
+                        }
+                        nudges.push(Nudge {
+                            kind: NudgeKind::Morning,
+                            at,
+                            title: name.clone(),
+                            said: brief.body(),
+                            task: None,
+                            exact: false,
+                            later: None,
+                        });
+                    }
+                }
+                if let Some(minute) = setting.evening.map(i64::from) {
+                    let at = crate::butler::local_instant(today, minute, utc_offset_minutes);
+                    if after(at) && minute < crate::day::QUIET_FROM {
+                        nudges.push(Nudge {
+                            kind: NudgeKind::Evening,
+                            at,
+                            title: name.clone(),
+                            said: crate::butler::evening_body(tone),
+                            task: None,
+                            exact: false,
+                            later: None,
+                        });
+                    }
+                }
+                let midnight = crate::butler::local_instant(today, 0, utc_offset_minutes);
+                let reviewed_today =
+                    !self.butler().reviewed_between(midnight, now.instant()).is_empty();
+                let lexicon = self.lexicon();
+                if let (false, Some((concept, _))) =
+                    (reviewed_today, self.forgetting(now).first())
+                {
+                    if let Some(at) = crate::butler::fading_at(plan, now, utc_offset_minutes) {
+                        nudges.push(Nudge {
+                            kind: NudgeKind::Fading,
+                            at,
+                            title: lexicon.title(concept),
+                            said: crate::butler::fading_body(tone),
+                            task: None,
+                            exact: false,
+                            later: None,
+                        });
+                    }
+                }
+            }
+        }
+        self.week_nudges(&mut nudges, now, utc_offset_minutes);
+        crate::butler::limit(nudges, &self.allowance(), utc_offset_minutes)
+    }
+
+    /// The week's nudge on the review day, today or tomorrow, standing in for
+    /// that day's evening and helpful nudges (ADR-0131 section 4). Nothing
+    /// when Ward was told to stay quiet.
+    fn week_nudges(
+        &self,
+        nudges: &mut Vec<crate::day::Nudge>,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) {
+        use crate::op::NudgeKind;
+        let setting = self.butler().setting();
+        if setting.is_some_and(|s| !s.speaks) {
+            return;
+        }
+        let minute = crate::butler::week_minute(
+            setting.and_then(|s| s.evening),
+            self.companion().routine().filter(|r| !r.days.is_empty()).map(|r| r.hour),
+        );
+        let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+        for day in [today, today + 1] {
+            if !self.reviews_on(day) {
+                continue;
+            }
+            nudges.retain(|nudge| {
+                !(matches!(
+                    nudge.kind,
+                    NudgeKind::Evening | NudgeKind::Study | NudgeKind::Fading
+                ) && crate::butler::local_day(nudge.at, utc_offset_minutes) == day)
+            });
+            let at = crate::butler::local_instant(day, minute, utc_offset_minutes);
+            if at <= now.instant() {
+                continue;
+            }
+            nudges.push(crate::day::Nudge {
+                kind: NudgeKind::Week,
+                at,
+                title: self.butler().name().to_owned(),
+                said: crate::butler::week_body(self.companion().tone()),
+                task: None,
+                exact: false,
+                later: None,
+            });
+        }
     }
 
     /// The lines of `text` that hold the reader's words (ADR-0104) - a
@@ -2442,6 +2986,164 @@ impl Session {
         found
     }
 
+    /// A question answered from the reader's own notes and saved pages
+    /// (ADR-0129): at most [`crate::ask::MOST_CITED`] of them, each with the
+    /// passage that holds the answer, best first. **No model**: the index
+    /// finds, and an answer is the reader's own words with where they came
+    /// from. Empty when nothing kept says it - never filled in.
+    pub fn ask(&self, question: &str, now: Now) -> Vec<Cited> {
+        let terms = crate::ask::terms(question);
+        if terms.is_empty() {
+            return Vec::new();
+        }
+        let mut cited: Vec<Cited> = Vec::new();
+        for found in self.search(&terms.join(" "), Scope::everything(), 40, now) {
+            if found.how == Match::Near {
+                continue;
+            }
+            let owner = match &found.at {
+                Where::Capture(capture)
+                | Where::Page(capture)
+                | Where::Highlight(capture, _) => Owner::Capture(capture.clone()),
+                Where::Note(note) | Where::Block(note, _) => Owner::Note(note.clone()),
+            };
+            if cited.iter().any(|c| c.owner == owner) {
+                continue;
+            }
+            let passage = if found.excerpt.trim().is_empty() {
+                self.owner_text(&owner)
+                    .split_whitespace()
+                    .take(40)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            } else {
+                found.excerpt.clone()
+            };
+            cited.push(Cited { title: self.owner_title(&owner), owner, passage });
+            if cited.len() == crate::ask::MOST_CITED {
+                break;
+            }
+        }
+        cited
+    }
+
+    /// What else the reader has that is about the same thing as `of`: their
+    /// notes and their saved pages, each with why, most related first.
+    ///
+    /// **Asked of the index, not of a model** (ADR-0115's search, and
+    /// `search.rs`'s reasons): the subject's own most distinctive words are
+    /// the query, so a note about base rates finds the page that explained
+    /// them - and the reason said is the strongest one the core can prove: a
+    /// concept both name, else a `#tag` both carry, else the words both use.
+    /// Nothing is stored; it is asked again whenever it is drawn.
+    pub fn related(&self, of: &Owner, limit: usize) -> Vec<Related> {
+        let subject = self.owner_text(of);
+        if subject.trim().is_empty() || limit == 0 {
+            return Vec::new();
+        }
+        let index = &self.projections.index;
+        let words = index.distinctive(&subject, RELATED_WORDS);
+        if words.is_empty() {
+            return Vec::new();
+        }
+
+        // Every hit, gathered by what holds it: a note's blocks are the note,
+        // a page's words and its highlights are the page.
+        let mut held: BTreeMap<Owner, (f64, BTreeSet<String>)> = BTreeMap::new();
+        for hit in index.look(&words.join(" "), Scope::everything(), RELATED_HITS) {
+            let owner = match hit.at {
+                Where::Capture(capture)
+                | Where::Page(capture)
+                | Where::Highlight(capture, _) => Owner::Capture(capture),
+                Where::Note(note) | Where::Block(note, _) => Owner::Note(note),
+            };
+            if &owner == of {
+                continue;
+            }
+            let entry = held.entry(owner).or_insert_with(|| (0.0, BTreeSet::new()));
+            entry.0 += hit.score;
+            entry.1.extend(hit.matched);
+        }
+        let mut ranked: Vec<(Owner, f64, BTreeSet<String>)> =
+            held.into_iter().map(|(owner, (score, matched))| (owner, score, matched)).collect();
+        ranked.sort_by(|(a, x, _), (b, y, _)| y.total_cmp(x).then_with(|| a.cmp(b)));
+
+        let lexicon = self.lexicon();
+        let named: BTreeSet<ConceptId> = lexicon.concepts_in(&subject).into_iter().collect();
+        let tagged: BTreeSet<String> = self.owner_tags(of);
+        ranked
+            .into_iter()
+            .filter(|(owner, _, _)| !self.owner_text(owner).trim().is_empty())
+            .take(limit)
+            .map(|(owner, score, matched)| {
+                let text = self.owner_text(&owner);
+                let both: Vec<String> = lexicon
+                    .concepts_in(&text)
+                    .into_iter()
+                    .filter(|concept| named.contains(concept))
+                    .map(|concept| lexicon.title(&concept))
+                    .take(2)
+                    .collect();
+                let tags: Vec<String> =
+                    self.owner_tags(&owner).intersection(&tagged).take(2).cloned().collect();
+                let why = if !both.is_empty() {
+                    format!("Both about {}", both.join(" and "))
+                } else if !tags.is_empty() {
+                    let tags: Vec<String> = tags.iter().map(|tag| format!("#{tag}")).collect();
+                    format!("Both tagged {}", tags.join(" and "))
+                } else {
+                    let words: Vec<&str> = matched.iter().map(String::as_str).take(3).collect();
+                    format!("Both mention {}", words.join(", "))
+                };
+                Related { title: self.owner_title(&owner), owner, why, score }
+            })
+            .collect()
+    }
+
+    /// Everything a note or a saved page says, plain.
+    fn owner_text(&self, owner: &Owner) -> String {
+        match owner {
+            Owner::Note(note) => {
+                self.projections.notes.page(note).map_or_else(String::new, |page| {
+                    format!("{} {}", page.title.clone().unwrap_or_default(), page.plain())
+                })
+            }
+            Owner::Capture(capture) => {
+                self.library().item(capture).map_or_else(String::new, |item| {
+                    format!("{} {}", item.title, item.page.clone().unwrap_or_default())
+                })
+            }
+        }
+    }
+
+    /// What to call it: its title, or a note's opening words.
+    fn owner_title(&self, owner: &Owner) -> String {
+        match owner {
+            Owner::Note(note) => self
+                .projections
+                .notes
+                .page(note)
+                .and_then(|page| page.title.clone().or_else(|| page.opening(48)))
+                .unwrap_or_default(),
+            Owner::Capture(capture) => {
+                self.library().item(capture).map(|item| item.title.clone()).unwrap_or_default()
+            }
+        }
+    }
+
+    /// A note's `#tags`, folded; a saved page has none.
+    fn owner_tags(&self, owner: &Owner) -> BTreeSet<String> {
+        match owner {
+            Owner::Note(note) => self
+                .projections
+                .notes
+                .page(note)
+                .map(|page| page.tags().into_iter().map(|tag| tag.to_lowercase()).collect())
+                .unwrap_or_default(),
+            Owner::Capture(_) => BTreeSet::new(),
+        }
+    }
+
     /// Puts a title, an excerpt and the reader's own temperatures on a hit.
     fn dress(&self, hit: Ranked, now: Now) -> Found {
         let library = self.library();
@@ -2451,6 +3153,10 @@ impl Session {
             Where::Capture(capture) => (
                 library.item(capture).map(|item| item.title.clone()).unwrap_or_default(),
                 String::new(),
+            ),
+            Where::Page(capture) => (
+                library.item(capture).map(|item| item.title.clone()).unwrap_or_default(),
+                library.item(capture).and_then(|item| item.page.clone()).unwrap_or_default(),
             ),
             Where::Note(note) => (
                 notes.page(note).and_then(|page| page.title.clone()).unwrap_or_default(),
@@ -2477,8 +3183,8 @@ impl Session {
             ),
         };
 
-        // A capture's body is never stored (ADR-0006), so its only text is its
-        // title - which the excerpt would then repeat underneath itself.
+        // A title match has no excerpt - it would repeat the title underneath
+        // itself. A match in a page's words (ADR-0115) is shown where it is.
         let excerpt = if text.is_empty() {
             String::new()
         } else {
@@ -2506,6 +3212,44 @@ impl Session {
 /// it, short enough that a row stays a row.
 const EXCERPT: usize = 128;
 
+/// Something the reader has: one of their notes, or one of their saved pages.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Owner {
+    /// A note.
+    Note(NoteId),
+    /// A saved page.
+    Capture(CaptureId),
+}
+
+/// One thing an answer cites (ADR-0129).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Cited {
+    /// The note or saved page it came from - always one that exists.
+    pub owner: Owner,
+    /// What it is called.
+    pub title: String,
+    /// The passage that holds the answer, in the reader's own words.
+    pub passage: String,
+}
+
+/// One answer to [`Session::related`].
+#[derive(Clone, PartialEq, Debug)]
+pub struct Related {
+    /// Which note or page.
+    pub owner: Owner,
+    /// What to call it.
+    pub title: String,
+    /// Why it is related, in a sentence the log proves.
+    pub why: String,
+    /// How strongly, for ordering.
+    pub score: f64,
+}
+
+/// How many of a subject's own words are asked with, and how many hits are
+/// gathered before they are grouped by what holds them.
+const RELATED_WORDS: usize = 12;
+const RELATED_HITS: usize = 80;
+
 /// One search result, with everything a row needs on it.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Found {
@@ -2517,8 +3261,8 @@ pub struct Found {
     pub how: Match,
     /// What to call it.
     pub title: String,
-    /// A passage around the matched word. Empty for a capture, which has a
-    /// title and no stored body.
+    /// A passage around the matched word. Empty for a match on a title, which
+    /// the row already shows.
     pub excerpt: String,
     /// The concepts this text names, and how warm each is for this reader.
     ///

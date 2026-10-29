@@ -55,6 +55,7 @@ const Map<String, (String, String)> _said = <String, (String, String)>{
   'day': ('Your day', 'The rest of today, planned around how you live it'),
   'asked': ('Asked for later', 'Things you said to bring back'),
   'waiting': ('Waiting to be read', 'What you saved and have not opened'),
+  'notes': ('Your notes', 'Pinned first, then what you wrote last'),
   'next': ('What is next', 'The concepts your path opens onto'),
   'curiosity': ('How things work', 'The half nobody assigned'),
 };

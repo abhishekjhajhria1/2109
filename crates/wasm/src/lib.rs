@@ -354,6 +354,108 @@ impl Brain {
         )
     }
 
+    /// Which signals the reader allowed (ADR-0141).
+    #[wasm_bindgen(js_name = signals)]
+    pub fn signals(&self) -> Result<String, String> {
+        brain_wire::signals::signals(&self.session)
+    }
+
+    /// The day from everything the phone read (ADR-0141).
+    #[wasm_bindgen(js_name = dayWith)]
+    pub fn day_with(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        phone_json: &str,
+    ) -> Result<String, String> {
+        brain_wire::signals::day_with(&self.session, now_ms, utc_offset_minutes, phone_json)
+    }
+
+    /// Ward from everything the phone read (ADR-0141).
+    #[wasm_bindgen(js_name = wardWith)]
+    pub fn ward_with(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        phone_json: &str,
+    ) -> Result<String, String> {
+        brain_wire::butler::ward_with(&self.session, now_ms, utc_offset_minutes, phone_json)
+    }
+
+    /// One of the reader's own things, back when it matters (ADR-0130).
+    #[wasm_bindgen(js_name = resurface)]
+    pub fn resurface(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::sources::resurface(&self.session, now_ms)
+    }
+
+    /// A question answered from the reader's own things (ADR-0129). See
+    /// `brain_wire::finding::ask`.
+    #[wasm_bindgen(js_name = ask)]
+    pub fn ask(&self, question: &str, now_ms: f64) -> Result<String, String> {
+        brain_wire::finding::ask(&self.session, question, now_ms)
+    }
+
+    /// A bookmark export, read (ADR-0127). See `brain_wire::bookmark_import`.
+    #[wasm_bindgen(js_name = bookmarkImport)]
+    pub fn bookmark_import(
+        &self,
+        text: &str,
+        op_id_prefix: &str,
+        capture_id_prefix: &str,
+        at_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::bookmark_import(&self.session, text, op_id_prefix, capture_id_prefix, at_ms)
+    }
+
+    /// The week, looked back on (ADR-0131). See `brain_wire::butler::week`.
+    #[wasm_bindgen(js_name = week)]
+    pub fn week(&self, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
+        brain_wire::butler::week(&self.session, now_ms, utc_offset_minutes)
+    }
+
+    /// What is coming, dates and timed tasks in one order. See
+    /// `brain_wire::found_dates::coming_up`.
+    #[wasm_bindgen(js_name = comingUp)]
+    pub fn coming_up(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::found_dates::coming_up(&self.session, now_ms, utc_offset_minutes, limit)
+    }
+
+    /// Concepts whose name is being typed (ADR-0140). See
+    /// `brain_wire::find_concepts`.
+    #[wasm_bindgen(js_name = findConcepts)]
+    pub fn find_concepts(
+        &self,
+        now_ms: f64,
+        query: &str,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::find_concepts(&self.session, now_ms, query, limit)
+    }
+
+    /// Everything about Ward, the butler (ADR-0138). See
+    /// `brain_wire::butler::ward`.
+    #[wasm_bindgen(js_name = ward)]
+    pub fn ward(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        nights_json: &str,
+        screen_minutes: i32,
+    ) -> Result<String, String> {
+        brain_wire::butler::ward(
+            &self.session,
+            now_ms,
+            utc_offset_minutes,
+            nights_json,
+            screen_minutes,
+        )
+    }
+
     /// The words to listen for (ADR-0104).
     #[wasm_bindgen(js_name = keywords)]
     pub fn keywords(&self) -> Result<String, String> {
@@ -372,6 +474,154 @@ impl Brain {
         brain_wire::tasks::keywords_in_notes(&self.session)
     }
 
+    /// The notes on one shelf, each with a glimpse, and its labels
+    /// (ADR-0110). See `brain_wire::note_shelf`.
+    #[wasm_bindgen(js_name = noteShelf)]
+    pub fn note_shelf(
+        &self,
+        archived: bool,
+        label: &str,
+        limit: u32,
+        lines: u32,
+    ) -> Result<String, String> {
+        brain_wire::note_shelf(&self.session, archived, label, limit, lines)
+    }
+
+    /// The ops that tick or untick one box (ADR-0110). See
+    /// `brain_wire::note_check_ops`.
+    #[wasm_bindgen(js_name = noteCheckOps)]
+    pub fn note_check_ops(
+        &self,
+        op_id_prefix: &str,
+        at_ms: f64,
+        note_id: &str,
+        block_id: &str,
+        done: bool,
+    ) -> Result<String, String> {
+        brain_wire::note_check_ops(&self.session, op_id_prefix, at_ms, note_id, block_id, done)
+    }
+
+    /// Searches everything kept (ADR-0115). See `brain_wire::finding::search`.
+    #[wasm_bindgen(js_name = search)]
+    pub fn search(
+        &self,
+        query: &str,
+        captures: bool,
+        notes: bool,
+        highlights: bool,
+        limit: u32,
+        now_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::finding::search(
+            &self.session,
+            query,
+            captures,
+            notes,
+            highlights,
+            limit,
+            now_ms,
+        )
+    }
+
+    /// What else is about the same thing (ADR-0115). See
+    /// `brain_wire::finding::related`.
+    #[wasm_bindgen(js_name = related)]
+    pub fn related(&self, kind: &str, id: &str, limit: u32) -> Result<String, String> {
+        brain_wire::finding::related(&self.session, kind, id, limit)
+    }
+
+    /// The intentions in the reader's notes (ADR-0116). See
+    /// `brain_wire::intentions::note_intentions`.
+    #[wasm_bindgen(js_name = noteIntentions)]
+    pub fn note_intentions(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        note_id: &str,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::intentions::note_intentions(
+            &self.session,
+            now_ms,
+            utc_offset_minutes,
+            note_id,
+            limit,
+        )
+    }
+
+    /// The task for one intention found in a note (ADR-0116). See
+    /// `brain_wire::intentions::note_intention_task_op`.
+    #[wasm_bindgen(js_name = noteIntentionTaskOp)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn note_intention_task_op(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        task_id: &str,
+        note_id: &str,
+        block_id: &str,
+        line: &str,
+        utc_offset_minutes: i16,
+    ) -> Result<String, String> {
+        brain_wire::intentions::note_intention_task_op(
+            &self.session,
+            op_id,
+            at_ms,
+            task_id,
+            note_id,
+            block_id,
+            line,
+            utc_offset_minutes,
+        )
+    }
+
+    /// Dates still ahead in the reader's notes (ADR-0111). See
+    /// `brain_wire::found_dates::found_dates`.
+    #[wasm_bindgen(js_name = foundDates)]
+    pub fn found_dates(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        note_id: &str,
+        limit: u32,
+    ) -> Result<String, String> {
+        brain_wire::found_dates::found_dates(
+            &self.session,
+            now_ms,
+            utc_offset_minutes,
+            note_id,
+            limit,
+        )
+    }
+
+    /// The task that reminds the reader of a found date (ADR-0111). See
+    /// `brain_wire::found_dates::date_task_op`.
+    #[wasm_bindgen(js_name = dateTaskOp)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn date_task_op(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        task_id: &str,
+        note_id: &str,
+        block_id: &str,
+        said: &str,
+        remind_ms: f64,
+        utc_offset_minutes: i16,
+    ) -> Result<String, String> {
+        brain_wire::found_dates::date_task_op(
+            &self.session,
+            op_id,
+            at_ms,
+            task_id,
+            note_id,
+            block_id,
+            said,
+            remind_ms,
+            utc_offset_minutes,
+        )
+    }
+
     /// A call that explains a concept. See `brain_wire::ai::explain`. The key
     /// is attached by the caller and never crosses this boundary.
     #[wasm_bindgen(js_name = aiExplain)]
@@ -382,6 +632,18 @@ impl Brain {
         now_ms: f64,
     ) -> Result<String, String> {
         brain_wire::ai::explain(&self.session, concept, endpoint_json, now_ms)
+    }
+
+    /// A call that words an answer from cited passages (ADR-0143). See
+    /// `brain_wire::ai::ask`.
+    #[wasm_bindgen(js_name = aiAsk)]
+    pub fn ai_ask(
+        &self,
+        question: &str,
+        endpoint_json: &str,
+        now_ms: f64,
+    ) -> Result<String, String> {
+        brain_wire::ai::ask(&self.session, question, endpoint_json, now_ms)
     }
 
     /// A call for a note on a capture. See `brain_wire::ai::capture_note`.
@@ -437,6 +699,32 @@ impl Brain {
         text: &str,
     ) -> Result<String, String> {
         brain_wire::sources::capture_touched_ops(&self.session, op_id, at_ms, capture, text)
+    }
+
+    /// A card made from one of the reader's notes (ADR-0117 §6). See
+    /// `brain_wire::card_from_note_op`.
+    #[wasm_bindgen(js_name = cardFromNoteOp)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn card_from_note_op(
+        &self,
+        op_id: &str,
+        at_ms: f64,
+        card_id: &str,
+        concept: &str,
+        note_id: &str,
+        prompt: &str,
+        answer: &str,
+    ) -> Result<String, String> {
+        brain_wire::card_from_note_op(
+            &self.session,
+            op_id,
+            at_ms,
+            card_id,
+            concept,
+            note_id,
+            prompt,
+            answer,
+        )
     }
 
     /// What the reader kept and wrote about one concept. See
@@ -789,6 +1077,13 @@ pub fn reminder_cleared_op(
 // Free functions: none of these needs a log. Hex and base64 cross as strings,
 // so this boundary never passes bytes.
 
+/// A PDF's words, as a note to keep (ADR-0127). See
+/// `brain_wire::document_note`.
+#[wasm_bindgen(js_name = documentNote)]
+pub fn document_note(text: &str) -> Result<String, String> {
+    brain_wire::document_note(text)
+}
+
 /// This device's public key. See `brain_wire::link::public_key`.
 #[wasm_bindgen(js_name = linkPublic)]
 pub fn link_public(secret_hex: &str) -> Result<String, String> {
@@ -1090,6 +1385,18 @@ pub fn watching_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<Str
     brain_wire::watching_allowed_op(op_id, at_ms, granted)
 }
 
+/// Builds the op of the same name. See `brain_wire::asking_allowed_op`.
+#[wasm_bindgen(js_name = askingAllowedOp)]
+pub fn asking_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    brain_wire::asking_allowed_op(op_id, at_ms, granted)
+}
+
+/// Builds the op of the same name. See `brain_wire::focus_allowed_op`.
+#[wasm_bindgen(js_name = focusAllowedOp)]
+pub fn focus_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
+    brain_wire::focus_allowed_op(op_id, at_ms, granted)
+}
+
 /// Builds the op of the same name. See `brain_wire::observing_allowed_op`.
 #[wasm_bindgen(js_name = observingAllowedOp)]
 pub fn observing_allowed_op(op_id: &str, at_ms: f64, granted: bool) -> Result<String, String> {
@@ -1173,6 +1480,119 @@ pub fn task_dropped_op(op_id: &str, at_ms: f64, task: &str) -> Result<String, St
 #[wasm_bindgen(js_name = keywordsSetOp)]
 pub fn keywords_set_op(op_id: &str, at_ms: f64, words_json: &str) -> Result<String, String> {
     brain_wire::tasks::keywords_set_op(op_id, at_ms, words_json)
+}
+
+/// Builds the op of the same name. See `brain_wire::note_pinned_op`.
+#[wasm_bindgen(js_name = notePinnedOp)]
+pub fn note_pinned_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    pinned: bool,
+) -> Result<String, String> {
+    brain_wire::note_pinned_op(op_id, at_ms, note_id, pinned)
+}
+
+/// Builds the op of the same name. See `brain_wire::note_archived_op`.
+#[wasm_bindgen(js_name = noteArchivedOp)]
+pub fn note_archived_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    archived: bool,
+) -> Result<String, String> {
+    brain_wire::note_archived_op(op_id, at_ms, note_id, archived)
+}
+
+/// Builds the op of the same name from a page's HTML. See
+/// `brain_wire::finding::capture_read_op`.
+#[wasm_bindgen(js_name = captureReadOp)]
+pub fn capture_read_op(
+    op_id: &str,
+    at_ms: f64,
+    capture_id: &str,
+    html: &str,
+) -> Result<String, String> {
+    brain_wire::finding::capture_read_op(op_id, at_ms, capture_id, html)
+}
+
+/// Reads typed or spoken words as an intention (ADR-0116). See
+/// `brain_wire::intentions::intention_read`.
+#[wasm_bindgen(js_name = intentionRead)]
+pub fn intention_read(
+    text: &str,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    brain_wire::intentions::intention_read(text, now_ms, utc_offset_minutes)
+}
+
+/// The task typed or spoken words ask for (ADR-0116). See
+/// `brain_wire::intentions::intention_task_op`.
+#[wasm_bindgen(js_name = intentionTaskOp)]
+pub fn intention_task_op(
+    op_id: &str,
+    at_ms: f64,
+    task_id: &str,
+    text: &str,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    brain_wire::intentions::intention_task_op(op_id, at_ms, task_id, text, utc_offset_minutes)
+}
+
+/// Builds the op of the same name. See `brain_wire::found_dates::date_hidden_op`.
+#[wasm_bindgen(js_name = dateHiddenOp)]
+pub fn date_hidden_op(
+    op_id: &str,
+    at_ms: f64,
+    note_id: &str,
+    block_id: &str,
+    said: &str,
+    hidden: bool,
+) -> Result<String, String> {
+    brain_wire::found_dates::date_hidden_op(op_id, at_ms, note_id, block_id, said, hidden)
+}
+
+/// Builds the op of the same name. See `brain_wire::signals::signal_allowed_op`.
+#[wasm_bindgen(js_name = signalAllowedOp)]
+pub fn signal_allowed_op(
+    op_id: &str,
+    at_ms: f64,
+    signal: &str,
+    allowed: bool,
+) -> Result<String, String> {
+    brain_wire::signals::signal_allowed_op(op_id, at_ms, signal, allowed)
+}
+
+/// Builds the op of the same name. See `brain_wire::butler::butler_set_op`.
+#[wasm_bindgen(js_name = butlerSetOp)]
+pub fn butler_set_op(
+    op_id: &str,
+    at_ms: f64,
+    name: &str,
+    speaks: bool,
+    morning: i32,
+    evening: i32,
+) -> Result<String, String> {
+    brain_wire::butler::butler_set_op(op_id, at_ms, name, speaks, morning, evening)
+}
+
+/// Builds the op of the same name. See `brain_wire::butler::mood_noted_op`.
+#[wasm_bindgen(js_name = moodNotedOp)]
+pub fn mood_noted_op(op_id: &str, at_ms: f64, mood: &str) -> Result<String, String> {
+    brain_wire::butler::mood_noted_op(op_id, at_ms, mood)
+}
+
+/// Builds the op of the same name. See `brain_wire::butler::nudge_heard_op`.
+#[wasm_bindgen(js_name = nudgeHeardOp)]
+pub fn nudge_heard_op(
+    op_id: &str,
+    at_ms: f64,
+    kind: &str,
+    sent_ms: f64,
+    opened: bool,
+) -> Result<String, String> {
+    brain_wire::butler::nudge_heard_op(op_id, at_ms, kind, sent_ms, opened)
 }
 
 /// Builds the op of the same name. See `brain_wire::today_composed_op`.

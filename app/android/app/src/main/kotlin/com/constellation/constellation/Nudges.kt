@@ -46,6 +46,14 @@ import org.json.JSONObject
  * A reboot clears every alarm. The last list handed over is kept beside the
  * count - the instants and the two lines, nothing about the plan behind them -
  * and [NudgesAfterBoot] sets the ones still ahead again when the phone starts.
+ *
+ * ## Heard, for the limit (ADR-0138)
+ *
+ * Each nudge carries its kind. When one fires, its kind and instant are kept
+ * here; when the reader opens the app from it, that is kept beside it. The
+ * Dart side drains both on the next open and writes `NudgeHeard`, which is
+ * what lets the core send more of a kind the reader answers and stop one they
+ * never do. Nothing about the reader is read to do it.
  */
 class Nudges(private val context: Context) {
 
@@ -54,10 +62,49 @@ class Nudges(private val context: Context) {
         const val TITLE = "title"
         const val SAID = "said"
         const val WHICH = "which"
+        const val KIND = "kind"
+        const val AT = "at"
+        const val TASK = "task"
+        const val LATER = "later"
+        const val FOCUS = "focus_until"
+        const val ACTION = "action"
+
+        /** On the activity's intent: which nudge opened it. */
+        const val OPENED_KIND = "nudge_kind"
+        const val OPENED_AT = "nudge_at"
 
         private const val PREFS = "nudges"
         private const val COUNT = "count"
         private const val LIST = "list"
+        private const val FIRED = "fired"
+
+        /** Kept fired nudges, at most: well over a day's worth. */
+        private const val MOST_FIRED = 40
+
+        /** A nudge not opened within this long counts as not opened. */
+        private const val ANSWER_WITHIN = 2L * 60L * 60_000L
+
+        /** Keeps that a nudge fired. Called by [NudgeReceiver]. */
+        fun fired(context: Context, kind: String, at: Long) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val list = runCatching { JSONArray(prefs.getString(FIRED, "[]")) }
+                .getOrDefault(JSONArray())
+            list.put(JSONObject().put("kind", kind).put("sent_ms", at).put("opened", false))
+            while (list.length() > MOST_FIRED) list.remove(0)
+            prefs.edit().putString(FIRED, list.toString()).apply()
+        }
+
+        /** Keeps that the reader opened the app from the nudge fired at [at]. */
+        fun opened(context: Context, kind: String, at: Long) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val list = runCatching { JSONArray(prefs.getString(FIRED, "[]")) }
+                .getOrDefault(JSONArray())
+            for (i in 0 until list.length()) {
+                val o = list.optJSONObject(i) ?: continue
+                if (o.optString("kind") == kind && o.optLong("sent_ms") == at) o.put("opened", true)
+            }
+            prefs.edit().putString(FIRED, list.toString()).apply()
+        }
 
         /** Request codes 7100 onwards. Anything unique to this app will do. */
         private const val CODES = 7100
@@ -98,6 +145,27 @@ class Nudges(private val context: Context) {
 
             "allowed" -> result.success(allowed())
 
+            // ADR-0122: whether a reminder may ring at its exact minute, and
+            // the system's own switch for it. Asked only where the reader
+            // just gave a task a time.
+            "exactAllowed" -> result.success(exactAllowed(context))
+            "askExact" -> {
+                try {
+                    context.startActivity(
+                        Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                            .setData(android.net.Uri.parse("package:${context.packageName}"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                } catch (_: Exception) {
+                    // A phone with no such screen keeps the window.
+                }
+                result.success(null)
+            }
+
+            // What has been heard and can be told: opened, or left long
+            // enough that it will not be. Handed over once, then forgotten.
+            "heard" -> result.success(drainHeard())
+
             "ask" -> {
                 if (allowed()) {
                     result.success(true)
@@ -109,6 +177,27 @@ class Nudges(private val context: Context) {
 
             else -> result.notImplemented()
         }
+    }
+
+    private fun drainHeard(): List<Map<String, Any?>> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val list = runCatching { JSONArray(prefs.getString(FIRED, "[]")) }
+            .getOrDefault(JSONArray())
+        val now = System.currentTimeMillis()
+        val told = mutableListOf<Map<String, Any?>>()
+        val kept = JSONArray()
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            val sent = o.optLong("sent_ms")
+            val opened = o.optBoolean("opened")
+            if (opened || now - sent > ANSWER_WITHIN) {
+                told.add(mapOf("kind" to o.optString("kind"), "sent_ms" to sent, "opened" to opened))
+            } else {
+                kept.put(o)
+            }
+        }
+        prefs.edit().putString(FIRED, kept.toString()).apply()
+        return told
     }
 
     private fun allowed(): Boolean =
@@ -124,7 +213,12 @@ class Nudges(private val context: Context) {
                 JSONObject()
                     .put("at_ms", at)
                     .put("title", title)
-                    .put("said", nudge["said"] as? String ?: ""),
+                    .put("said", nudge["said"] as? String ?: "")
+                    .put("kind", nudge["kind"] as? String ?: "task")
+                    .put("exact", nudge["exact"] == true)
+                    .put("task", nudge["task"] as? String ?: "")
+                    .put("later_ms", (nudge["later_ms"] as? Number)?.toLong() ?: 0L)
+                    .put("focus_until_ms", (nudge["focus_until_ms"] as? Number)?.toLong() ?: 0L),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -143,6 +237,11 @@ class Nudges(private val context: Context) {
                 "at_ms" to o.optLong("at_ms"),
                 "title" to o.optString("title"),
                 "said" to o.optString("said"),
+                "kind" to o.optString("kind", "task"),
+                "exact" to o.optBoolean("exact"),
+                "task" to o.optString("task").ifEmpty { null },
+                "later_ms" to o.optLong("later_ms").takeIf { it > 0 },
+                "focus_until_ms" to o.optLong("focus_until_ms").takeIf { it > 0 },
             )
         }
         schedule(nudges)
@@ -153,7 +252,7 @@ class Nudges(private val context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         for (i in 0 until prefs.getInt(COUNT, 0)) {
-            alarms.cancel(pending(i, null, null))
+            alarms.cancel(pending(i, null, null, null, 0L, null, 0L))
         }
 
         val now = System.currentTimeMillis()
@@ -164,16 +263,43 @@ class Nudges(private val context: Context) {
             if (at <= now) continue
             val title = nudge["title"] as? String ?: continue
             val said = nudge["said"] as? String ?: ""
-            alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW, pending(set, title, said))
+            val kind = nudge["kind"] as? String ?: "task"
+            val task = nudge["task"] as? String
+            val later = (nudge["later_ms"] as? Number)?.toLong() ?: 0L
+            val focus = (nudge["focus_until_ms"] as? Number)?.toLong() ?: 0L
+            val intent = pending(set, title, said, kind, at, task, later, focus)
+            // **Exactly, only for a time the reader gave a task**, and only
+            // with the reader's grant (ADR-0122). Everything else keeps the
+            // window, so the app's own suggestions never wake a phone to the
+            // second.
+            if (nudge["exact"] == true && exactAllowed(context)) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+            } else {
+                alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW, intent)
+            }
             set += 1
         }
         prefs.edit().putInt(COUNT, set).apply()
     }
 
-    private fun pending(which: Int, title: String?, said: String?): PendingIntent {
+    private fun pending(
+        which: Int,
+        title: String?,
+        said: String?,
+        kind: String?,
+        at: Long,
+        task: String?,
+        later: Long,
+        focus: Long = 0L,
+    ): PendingIntent {
         val intent = Intent(context, NudgeReceiver::class.java)
             .putExtra(WHICH, which)
-        if (title != null) intent.putExtra(TITLE, title).putExtra(SAID, said)
+        if (title != null) {
+            intent.putExtra(TITLE, title).putExtra(SAID, said)
+                .putExtra(KIND, kind).putExtra(AT, at)
+                .putExtra(TASK, task).putExtra(LATER, later)
+                .putExtra(FOCUS, focus)
+        }
         return PendingIntent.getBroadcast(
             context,
             CODES + which,
@@ -199,26 +325,138 @@ class NudgeReceiver : BroadcastReceiver() {
             return
         }
         Nudges.channel(context)
+        val which = intent.getIntExtra(Nudges.WHICH, 0)
+        val kind = intent.getStringExtra(Nudges.KIND) ?: "task"
+        val at = intent.getLongExtra(Nudges.AT, System.currentTimeMillis())
+        Nudges.fired(context, kind, at)
 
+        // One request code per nudge, and the extras updated, so tapping
+        // this morning's brief says it was the brief and not the last one set.
         val open = PendingIntent.getActivity(
             context,
-            0,
+            9100 + which,
             Intent(context, MainActivity::class.java)
-                .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
+                .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(Nudges.OPENED_KIND, kind)
+                .putExtra(Nudges.OPENED_AT, at),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = Notification.Builder(context, Nudges.CHANNEL)
+        val builder = Notification.Builder(context, Nudges.CHANNEL)
             .setSmallIcon(R.drawable.ic_day)
             .setContentTitle(title)
             .setContentText(said)
             .setStyle(Notification.BigTextStyle().bigText(said))
             .setContentIntent(open)
             .setAutoCancel(true)
-            .build()
+        // **Two answers on a reminder, and only on a reminder** (ADR-0124):
+        // Done and Later, Later's time the core's. The day's other nudges
+        // stay one tap - the app's suggestions do not get buttons.
+        val task = intent.getStringExtra(Nudges.TASK)
+        val later = intent.getLongExtra(Nudges.LATER, 0L)
+        if (kind == "task" && task != null && later > 0L) {
+            fun answer(action: String, code: Int) = PendingIntent.getBroadcast(
+                context,
+                code + which,
+                Intent(context, NudgeAction::class.java)
+                    .putExtra(Nudges.ACTION, action)
+                    .putExtra(Nudges.TASK, task)
+                    .putExtra(Nudges.LATER, later)
+                    .putExtra(Nudges.WHICH, which)
+                    .putExtra(Nudges.TITLE, title)
+                    .putExtra(Nudges.SAID, said),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(
+                Notification.Action.Builder(null, context.getString(R.string.nudge_done), answer("done", 9300)).build(),
+            )
+            builder.addAction(
+                Notification.Action.Builder(null, context.getString(R.string.nudge_later), answer("later", 9400)).build(),
+            )
+        }
+        // **Study mode, offered on the study nudge** (ADR-0128): the core put
+        // the block's end here only when the reader allowed it; the tap is
+        // the start, and without Android's access there is no button.
+        val focus = intent.getLongExtra(Nudges.FOCUS, 0L)
+        if (kind == "study" && focus > System.currentTimeMillis() && Focus.access(context)) {
+            val start = PendingIntent.getBroadcast(
+                context,
+                9500 + which,
+                Intent(context, FocusStart::class.java)
+                    .putExtra(FocusStart.UNTIL, focus)
+                    .putExtra(FocusStart.WHICH, which),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(
+                Notification.Action.Builder(null, context.getString(R.string.focus_start), start).build(),
+            )
+        }
+        val notification = builder.build()
         context.getSystemService(NotificationManager::class.java)
-            ?.notify(8100 + intent.getIntExtra(Nudges.WHICH, 0), notification)
+            ?.notify(8100 + which, notification)
     }
 }
+
+/**
+ * *Done* or *Later* on a reminder (ADR-0124), answered without opening the
+ * app: the tap goes to the [Inbox] for the core to record on the next open,
+ * the notification goes, and *Later* rings again at the core's time.
+ */
+class NudgeAction : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val task = intent.getStringExtra(Nudges.TASK) ?: return
+        val action = intent.getStringExtra(Nudges.ACTION) ?: return
+        val which = intent.getIntExtra(Nudges.WHICH, 0)
+        val later = intent.getLongExtra(Nudges.LATER, 0L)
+        val now = System.currentTimeMillis()
+        Inbox.add(
+            context,
+            JSONObject()
+                .put("kind", if (action == "done") "task_done" else "task_later")
+                .put("task", task)
+                .put("at_ms", now)
+                .put("later_ms", later)
+                .toString(),
+        )
+        context.getSystemService(NotificationManager::class.java)?.cancel(8100 + which)
+        if (action == "later" && later > now) {
+            val again = Intent(context, NudgeReceiver::class.java)
+                .putExtra(Nudges.WHICH, 50 + which)
+                .putExtra(Nudges.TITLE, intent.getStringExtra(Nudges.TITLE))
+                .putExtra(Nudges.SAID, intent.getStringExtra(Nudges.SAID))
+                .putExtra(Nudges.KIND, "task")
+                .putExtra(Nudges.AT, later)
+                .putExtra(Nudges.TASK, task)
+                .putExtra(Nudges.LATER, 0L)
+            val pending = PendingIntent.getBroadcast(
+                context,
+                7300 + which,
+                again,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+            if (exactAllowed(context)) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, later, pending)
+            } else {
+                alarms.setWindow(AlarmManager.RTC_WAKEUP, later, 10L * 60_000L, pending)
+            }
+        }
+    }
+}
+
+/**
+ * The exact-alarm grant changed (ADR-0122): set the last list again, so a
+ * reminder moves to its exact minute the moment the reader allows it.
+ */
+class ExactAlarmsChanged : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) return
+        Nudges(context).restore()
+    }
+}
+
+/** Whether this app may ring a reminder at its exact minute (ADR-0122). */
+fun exactAllowed(context: Context): Boolean =
+    context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
 
 /**
  * Sets the day's nudges again after the phone starts - a reboot clears every

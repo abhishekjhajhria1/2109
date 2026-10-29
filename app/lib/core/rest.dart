@@ -127,6 +127,9 @@ class Rest extends ChangeNotifier {
   /// Whether it will answer about sleep.
   bool allowed = false;
 
+  /// Whether it will answer about steps (ADR-0141).
+  bool stepsAllowed = false;
+
   /// Asks what is there. Safe to call on a phone with nothing.
   Future<void> look() async {
     try {
@@ -139,9 +142,13 @@ class Rest extends ChangeNotifier {
       allowed =
           store == HealthStore.available &&
           (await _channel.invokeMethod<bool>('granted') ?? false);
+      stepsAllowed =
+          store == HealthStore.available &&
+          (await _channel.invokeMethod<bool>('stepsGranted') ?? false);
     } on Object {
       store = HealthStore.absent;
       allowed = false;
+      stepsAllowed = false;
     }
     notifyListeners();
   }
@@ -152,6 +159,51 @@ class Rest extends ChangeNotifier {
       await _channel.invokeMethod<void>('ask');
     } on PlatformException {
       // A phone with no screen to ask from. Nothing to say about it.
+    }
+  }
+
+  /// Opens Health Connect's steps permission. The answer arrives through
+  /// the channel.
+  Future<void> askSteps() async {
+    try {
+      await _channel.invokeMethod<void>('askSteps');
+    } on PlatformException {
+      // No screen to ask from.
+    }
+  }
+
+  /// Whether Health Connect will answer about steps, asked without taking
+  /// the channel's answers away from a [Rest] a screen is holding.
+  static Future<bool> stepsGranted([
+    MethodChannel channel = const MethodChannel('constellation/rest'),
+  ]) async {
+    try {
+      return await channel.invokeMethod<bool>('stepsGranted') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Asks for steps, likewise.
+  static Future<void> askForSteps([
+    MethodChannel channel = const MethodChannel('constellation/rest'),
+  ]) async {
+    try {
+      await channel.invokeMethod<void>('askSteps');
+    } on Object {
+      // No screen to ask from.
+    }
+  }
+
+  /// Today's steps, or null without the grant. Read, handed to the core,
+  /// dropped (ADR-0141).
+  static Future<int?> steps([
+    MethodChannel channel = const MethodChannel('constellation/rest'),
+  ]) async {
+    try {
+      return (await channel.invokeMethod<num>('steps'))?.toInt();
+    } on Object {
+      return null;
     }
   }
 
@@ -188,6 +240,10 @@ class Rest extends ChangeNotifier {
   Future<void> _fromPlatform(MethodCall call) async {
     if (call.method == 'granted') {
       allowed = call.arguments == true;
+      notifyListeners();
+    }
+    if (call.method == 'stepsGranted') {
+      stepsAllowed = call.arguments == true;
       notifyListeners();
     }
   }

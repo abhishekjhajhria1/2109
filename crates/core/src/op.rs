@@ -166,6 +166,20 @@ pub enum OpKind {
         /// What to stop asking about.
         capture: CaptureId,
     },
+    /// The readable words of a saved page, read on the device that kept it
+    /// (ADR-0115).
+    ///
+    /// **The only place a page's words are kept.** Until 18 Oct 2026 nothing
+    /// kept them anywhere, so search, length and filing saw a saved page only
+    /// by its title. The text is what `page::read` found in the page's HTML,
+    /// at most `page::LONGEST` characters, cut at a paragraph. The last one
+    /// for a capture is its text: reading a page again replaces what it said.
+    CaptureRead {
+        /// The capture it is the words of.
+        capture: CaptureId,
+        /// The words, in paragraphs separated by blank lines.
+        text: String,
+    },
     /// A range inside a capture was marked.
     HighlightAdded {
         /// The new highlight.
@@ -218,6 +232,50 @@ pub enum OpKind {
     BlockRemoved {
         /// The block being superseded.
         block: BlockId,
+    },
+    /// A note was pinned to the top of the shelf, or let go of (ADR-0110).
+    ///
+    /// **The state, not the gesture**: the last one for a note is whether it
+    /// is pinned, as [`OpKind::TaskDone`] is whether a task is done, so two
+    /// devices disagreeing is the later op with nothing to merge. Pinning is
+    /// not writing, so it never moves when a note was last edited.
+    NotePinned {
+        /// The note.
+        note: NoteId,
+        /// Pinned, or let go of.
+        pinned: bool,
+    },
+    /// A note was put away, or brought back (ADR-0110).
+    ///
+    /// **About the shelf and nothing else.** An archived note leaves Today and
+    /// the grid's main shelf; it is still searched and linked, and its cards
+    /// stay due - putting a note away is not forgetting what it taught (I-81).
+    /// Nothing is erased: in an append-only log this is the only delete a note
+    /// has, and it says so rather than pretending to be one.
+    NoteArchived {
+        /// The note.
+        note: NoteId,
+        /// Put away, or brought back.
+        archived: bool,
+    },
+    /// The reader said a date found in a note is not one to offer, or took
+    /// that back (ADR-0111).
+    ///
+    /// **The only thing about a found date that is stored.** The date itself
+    /// is read from the note's words every time (`dates::find`) and is
+    /// never an op: it would be wrong the moment the note was edited. What
+    /// cannot be read from the words is the reader saying *not this one*.
+    /// Known by the note, the block and the words that said it, so editing
+    /// `6 pm` to `7 pm` offers it again - a different appointment.
+    DateHidden {
+        /// The note it was found in.
+        note: NoteId,
+        /// The block it was found in.
+        block: BlockId,
+        /// The words that said it, exactly as found.
+        said: String,
+        /// Hidden, or offered again.
+        hidden: bool,
     },
 
     // ---- Knowledge: the graph ----
@@ -629,6 +687,39 @@ pub enum OpKind {
         minutes: u32,
     },
 
+    // ---- Signals, one by one (ADR-0141) ----
+    /// The reader allowed, or withdrew, the reading of one signal.
+    ///
+    /// One op for every signal past the first two (`WatchingAllowed` for the
+    /// screen's total, sleep through the phone's own grant): each is off until
+    /// this says yes, can be taken back, and is auditable a year later (rule
+    /// 4). What is read is an argument to a query and never an op.
+    SignalAllowed {
+        /// Which signal.
+        signal: Signal,
+        /// Whether it may be read.
+        allowed: bool,
+    },
+    /// The reader allowed, or withdrew, Study mode (ADR-0128): Saekhi may
+    /// make the phone quiet for a study block the reader planned, **when they
+    /// tap Start** - never unplanned, never on its own - until the block ends
+    /// or they end it from the notification it always shows.
+    ///
+    /// Android's Do Not Disturb access is the phone's half; this is the
+    /// reader's, so it defaults to no, can be taken back, and is in the log.
+    FocusAllowed {
+        /// Whether Study mode may be offered.
+        granted: bool,
+    },
+    /// The reader allowed, or withdrew, their own AI wording an answer to a
+    /// question asked of what they kept (ADR-0143): only the passages the
+    /// answer cites are sent, to the provider whose key they saved, and only
+    /// when they tap. Defaults to no; the retrieval answer needs no grant.
+    AskingAllowed {
+        /// Whether cited passages may be lent to the reader's own AI.
+        granted: bool,
+    },
+
     // ---- The shape of Today (ADR-0081) ----
     /// The reader said which bands they want on Today, in which order.
     ///
@@ -644,6 +735,51 @@ pub enum OpKind {
     TodayComposed {
         /// The bands wanted, in draw order.
         bands: Vec<Band>,
+    },
+
+    // ---- Ward, the butler (ADR-0138) ----
+    /// How the butler is to be: its name, whether it speaks first, and when.
+    ///
+    /// **The whole setting, superseding the last**, as [`OpKind::RoutineSet`]
+    /// is. Until the first one, the butler never speaks first - a reader who
+    /// never said when hears nothing (ADR-0103 section 5).
+    ButlerSet {
+        /// What the reader calls it. `Ward` until they rename it.
+        name: String,
+        /// Whether it may speak first at all. False keeps the brief on Today
+        /// and sends nothing.
+        speaks: bool,
+        /// The morning brief, in local minutes past midnight; `None` is off.
+        ///
+        /// Local for the reason [`OpKind::RoutineSet::hour`] is: "half past
+        /// seven" is a fact about a life, not an instant.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        morning: Option<u16>,
+        /// The evening look-back, likewise.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        evening: Option<u16>,
+    },
+    /// The reader said how the day felt, with one tap.
+    ///
+    /// Their own answer, never inferred. Read for one thing only - the next
+    /// day's size (ADR-0138 section 3) - and never drawn as a chart, an
+    /// average or a streak.
+    MoodNoted {
+        /// The answer.
+        mood: Mood,
+    },
+    /// A nudge the butler sent has been and gone, and whether the reader came.
+    ///
+    /// **About the app, not the person** (ADR-0138 section 5): nothing is read
+    /// from the phone to write it, it carries no content, and it exists only
+    /// for nudges the reader turned on. It is what the learning limit counts.
+    NudgeHeard {
+        /// Which kind of nudge.
+        kind: NudgeKind,
+        /// When it fired.
+        sent: Timestamp,
+        /// Whether the reader opened the app from it.
+        opened: bool,
     },
 
     // ---- Metering ----
@@ -711,6 +847,7 @@ impl OpKind {
             // not which page they want back on Thursday.
             OpKind::CaptureSaved { .. }
             | OpKind::CaptureTriaged { .. }
+            | OpKind::CaptureRead { .. }
             | OpKind::ReminderSet { .. }
             | OpKind::ReminderCleared { .. } => Category::Capture,
 
@@ -718,10 +855,16 @@ impl OpKind {
                 Category::Annotation
             }
 
+            // Pinning and archiving are the reader arranging what they wrote,
+            // which is still authoring: nothing here is about what they know.
             OpKind::NoteCreated { .. }
             | OpKind::NoteTitled { .. }
             | OpKind::BlockUpserted { .. }
-            | OpKind::BlockRemoved { .. } => Category::Authoring,
+            | OpKind::BlockRemoved { .. }
+            | OpKind::NotePinned { .. }
+            | OpKind::NoteArchived { .. }
+            // What the reader says their own words mean (ADR-0111).
+            | OpKind::DateHidden { .. } => Category::Authoring,
 
             OpKind::ConceptTouched { .. }
             | OpKind::EdgeAsserted { .. }
@@ -752,6 +895,10 @@ impl OpKind {
             // And so is this: where the reader says they drift, and that the
             // browser may tell them.
             | OpKind::DriftingAllowed { .. }
+            // A consent, beside the others (ADR-0141).
+            | OpKind::SignalAllowed { .. }
+            | OpKind::FocusAllowed { .. }
+            | OpKind::AskingAllowed { .. }
             // What the reader means to do, and the words they want found:
             // both are the reader saying how their time and their attention
             // should be treated.
@@ -759,13 +906,19 @@ impl OpKind {
             | OpKind::TaskDone { .. }
             | OpKind::TaskDropped { .. }
             | OpKind::KeywordsSet { .. }
-            | OpKind::TodayComposed { .. } => Category::Intent,
+            | OpKind::TodayComposed { .. }
+            // How the reader wants the butler to be, and their answer to it:
+            // both statements about how they want to be treated.
+            | OpKind::ButlerSet { .. }
+            | OpKind::MoodNoted { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
             | OpKind::FeatureEnabled { .. }
             | OpKind::NoticeShown { .. }
-            | OpKind::SuggestionFollowed { .. } => Category::Disclosure,
+            | OpKind::SuggestionFollowed { .. }
+            // What the app said and whether it was heard, as `NoticeShown`.
+            | OpKind::NudgeHeard { .. } => Category::Disclosure,
 
             OpKind::PartnerPinned { .. }
             | OpKind::PartnerReleased { .. }
@@ -807,6 +960,7 @@ impl OpKind {
             // with what acts on one. Adding and removing the same highlight in
             // one millisecond is not something a person does.
             OpKind::CaptureTriaged { .. }
+            | OpKind::CaptureRead { .. }
             | OpKind::ReminderSet { .. }
             | OpKind::ReminderCleared { .. }
             | OpKind::HighlightAdded { .. }
@@ -814,6 +968,9 @@ impl OpKind {
             | OpKind::NoteTitled { .. }
             | OpKind::BlockUpserted { .. }
             | OpKind::BlockRemoved { .. }
+            | OpKind::NotePinned { .. }
+            | OpKind::NoteArchived { .. }
+            | OpKind::DateHidden { .. }
             | OpKind::ConceptTouched { .. }
             | OpKind::EdgeAsserted { .. }
             | OpKind::EdgeRetracted { .. }
@@ -830,10 +987,16 @@ impl OpKind {
             | OpKind::CatchingAllowed { .. }
             | OpKind::ConnectorAllowed { .. }
             | OpKind::DriftingAllowed { .. }
+            | OpKind::SignalAllowed { .. }
+            | OpKind::FocusAllowed { .. }
+            | OpKind::AskingAllowed { .. }
             | OpKind::TaskDone { .. }
             | OpKind::TaskDropped { .. }
             | OpKind::KeywordsSet { .. }
             | OpKind::TodayComposed { .. }
+            | OpKind::ButlerSet { .. }
+            | OpKind::MoodNoted { .. }
+            | OpKind::NudgeHeard { .. }
             | OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
             | OpKind::FeatureEnabled { .. }
@@ -1058,11 +1221,15 @@ pub enum Feature {
     FreeRecall,
     /// What a second exam shares with the first.
     OverlapView,
+    /// A quiet look back at the week, once a week (ADR-0131). Not on the
+    /// ladder: a switch the reader turns on, and the latest of
+    /// `FeatureEnabled` / `FeatureDismissed` for it decides.
+    WeeklyReview,
 }
 
 /// Something the reader makes elsewhere on their phone. ADR-0080.
 ///
-/// Two, and there will not casually be a third. Each one is a separate
+/// Three since ADR-0126, and there will not casually be a fourth. Each one is a separate
 /// intrusion with a separate system permission and a separate grant, and the
 /// bar for adding one is an ADR that says what it sees and what it cannot.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
@@ -1083,6 +1250,15 @@ pub enum Catch {
     /// dialog. So the grant is real and the reach is the moment the reader
     /// opens us - which is still whatever they copied anywhere.
     Clipboard,
+    /// New pictures in the one folder the reader linked - their Screenshots
+    /// folder, picked in Android's own folder picker (ADR-0126).
+    ///
+    /// **Listed only while the app is open and in front**, by name and date;
+    /// nothing in it is read, hashed or written until the reader taps Keep on
+    /// one. The op never names the folder. Not [`Catch::Screenshot`]: that
+    /// grant governed a watcher that no longer exists (ADR-0083), and is never
+    /// read as this one.
+    Folder,
 }
 
 /// A part of what is here that an AI app the reader connected may read.
@@ -1131,6 +1307,10 @@ pub enum Band {
     Asked,
     /// The inbox, and how long it would take.
     Waiting,
+    /// What the reader wrote: pinned notes, then the newest, a few at most
+    /// (ADR-0110). After the inbox because what was saved and what was
+    /// written are the two halves of one second brain, read in that order.
+    Notes,
     /// What to learn next, and why this order.
     Next,
     /// The way into the half nobody assigned.
@@ -1215,6 +1395,50 @@ pub enum Tone {
     Warm,
     /// Blunt, and allowed to be funny about it. Opt-in, obviously.
     Roast,
+}
+
+/// A signal from the phone that the reader may let the core read (ADR-0141).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Signal {
+    /// Which apps today's screen time went to: the top few, by name and
+    /// minutes. Needs `WatchingAllowed` too.
+    Apps,
+    /// Today's steps, from Health Connect.
+    Steps,
+}
+
+/// How the day felt, in the reader's one tap (ADR-0138).
+///
+/// Three words, not a scale: a survey asks for five faces, a person answers
+/// in one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mood {
+    /// A low day.
+    Low,
+    /// An ordinary one.
+    Okay,
+    /// A good one.
+    Good,
+}
+
+/// What a nudge from the butler was for (ADR-0138).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NudgeKind {
+    /// The morning brief.
+    Morning,
+    /// The evening look-back.
+    Evening,
+    /// The start of the routine's study.
+    Study,
+    /// Something closest to gone, on a day nothing was reviewed.
+    Fading,
+    /// A time the reader chose. Never limited.
+    Task,
+    /// The week's look back, on the review day (ADR-0131).
+    Week,
 }
 
 /// One thing the companion can notice.
@@ -1313,6 +1537,8 @@ pub enum AiPurpose {
     /// sentence for it. This one makes that sentence sound like someone. If it
     /// never runs, the app still speaks - see ADR-0015.
     Companion,
+    /// Wording an answer from the passages a question cited (ADR-0143).
+    Ask,
 }
 
 /// How much of a reader's graph the party may see.
