@@ -1,15 +1,25 @@
-// The website's only code: investors.saekhi.com is the investors page.
+// The website's only code. Two hosts, one set of files:
 //
-// The page lives at investors/index.html, so it is also saekhi.com/investors/.
-// On the investors host, its root serves that page, its stylesheet, fonts and
-// pictures are the site's own (the page refers to them as ../assets/, which
-// is /assets/ at that root), and any other path goes to saekhi.com.
+// - investors.saekhi.com is the note for investors. Its root serves
+//   investors/index.html; the built scripts, fonts and pictures under /assets/
+//   are shared with the main site; any other path goes to saekhi.com.
+// - saekhi.com is only an introduction to Saekhi (the owner, 29 Oct 2026), so
+//   the note is not one of its pages: /investors/ there moves to the
+//   investors host. Any other host (a workers.dev preview) serves the note at
+//   /investors/ so it can be checked before it goes live.
 const SHARED = ["/assets/", "/investors/", "/favicon.png", "/apple-touch-icon.png"];
+const MAIN = ["saekhi.com", "www.saekhi.com"];
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!url.hostname.startsWith("investors.")) return env.ASSETS.fetch(request);
+
+    if (!url.hostname.startsWith("investors.")) {
+      if (MAIN.includes(url.hostname) && (url.pathname === "/investors" || url.pathname.startsWith("/investors/"))) {
+        return Response.redirect("https://investors.saekhi.com/", 301);
+      }
+      return env.ASSETS.fetch(request);
+    }
 
     if (url.pathname === "/" || url.pathname === "/index.html") {
       url.pathname = "/investors/";

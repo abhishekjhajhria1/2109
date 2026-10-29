@@ -13,9 +13,9 @@ Build a one-page website for **Saekhi**, a personal assistant on the phone for
 students and young professionals, at `[DOMAIN]` (likely `saekhi.com` or
 `saekhi.in`).
 
-The page has two readers at once:
-- students and young professionals deciding whether to join the beta;
-- early-stage investors deciding whether to take a meeting.
+The page has one reader: a student or young professional deciding whether to
+join the beta. Investors read a separate note at investors.saekhi.com, which
+the owner sends and which no page of saekhi.com links to (29 Oct 2026).
 
 **Everything on the page must be true.** Where a number or fact is unknown, show a clearly marked placeholder like `[TRACTION - to fill]`. Never invent users, quotes, logos or press.
 
@@ -27,7 +27,7 @@ The page has two readers at once:
 - **The headline:** The personal assistant that turns chaos into a plan. (The same on the home page and the investor note. "Less on your mind" closes the home page.) The `positioning` skill holds the one sentence and the words; this file follows it.
 - **What Saekhi is, said once:** "a personal assistant". Use those words once, near the top (and in the page title and store listing); everywhere else it is just "Saekhi". The name comes first and the category explains it.
 - **The assistant is called Saekhi too:** "Ask Saekhi", "Saekhi reminded me". One name for the app and its voice. In the app a reader can keep Saekhi or bring a name of their own, and that is the whole choice: never suggest or show any other name.
-- **Logo:** a calligraphic S - one stroke, thin at its ends and full through its bowls - in ink on warm paper (ADR-0144). Use the app's own icon files (`website/favicon.png`, `website/apple-touch-icon.png`, `website/assets/mark.svg`); use it for the favicon and the Open Graph image.
+- **Logo:** a calligraphic S - one stroke, thin at its ends and full through its bowls - in ink on warm paper (ADR-0144). Use the app's own icon files (`website/public/favicon.png`, `website/public/apple-touch-icon.png`, `website/public/assets/mark.svg`); use it for the favicon and the Open Graph image.
 
 ## 2. The story the page tells
 
@@ -90,35 +90,31 @@ the whole vision, but **never give a date** for anything that is coming.
 
 ## 4. Sections, in this order
 
-The owner's brief for the home page, 28 Oct 2026: *"make the website show what I am what I'm building why and how it will help and genuinely ease users life"*.
+The owner's brief for the home page, 28 Oct 2026: *"make the website show what I am what I'm building why and how it will help and genuinely ease users life"*. On 29 Oct 2026: *"don't add investors tab in website that will stay on investors.saekhi.com and the website stay as an introductory website for our project"*, so **no page of saekhi.com links to the investor note**.
 
-1. **Hero: what Saekhi is.** The logo, the kicker "For college students - Android beta", the headline, one sentence with "personal assistant" in it, two buttons (**Join the Android beta**, **Why I'm building it**), the pronunciation, and the real *Things to do* screen with a line caught from a lecture.
-2. **Who I am, and why.** "Hi, I'm Abhishek." A short first-person letter: a recent graduate whose college was juggling, now with a 9-to-7 job on top; the problem in its three parts with sources (placement week at IIT Bombay, Cowan, Deloitte); why planners and chat apps don't fix it; and what Saekhi is for. Signed. No invented personal anecdotes: only what the owner has said.
-3. **What Saekhi does.** "Catch it. Plan it. Keep up." Four steps (catches, plans, keeps up, then helps you grow), each with Live and Coming items and the real screen beside it.
-4. **How it helps.** "One messy day, with Saekhi." A timeline of a real-feeling day: the morning brief, a shortlist screenshot kept and turned into a reminder, a reminder that rings, the interview moving (re-planning, Coming), Study mode, the evening look-back.
-5. **Hand it anything.** The eight ways in.
-6. **Five promises.**
-7. **What works today, and what's next.** The honest ledger, with the 15 daily students.
-8. **FAQ.** Can Saekhi do things for me? Is it a chatbot? Is it free? Does it read my messages? Who is it for? Which phones? How do you say Saekhi?
-9. **For investors.** 43.3 million students; a link to the note.
-10. **Close.** "Less on your mind, starting today." and the beta button.
-11. **Footer.** Privacy policy, contact `hello@saekhi.com`, "Made in India".
+1. **Hero: the headline, shown.** The kicker "Android beta - for college students", the headline, one sentence with what Saekhi does, two buttons (**Join the Android beta**, **See how it works**), the pronunciation, a trust strip (15 students every day, free in the beta, works offline, nothing kept without your tap). Beside it, **chaos becomes a plan**: six things arrive from six places (WhatsApp, Gmail, a screenshot, a notice photo, your voice, the portal), each is *Kept* with one tap, flies into the phone and lands in today's plan, sorted by time. Every step of that is Live.
+2. **Hand it anything.** The ways in, moving past.
+3. **Sound familiar?** The problem in its three parts, as three cards with sources, then the gap: "Planners wait to be filled in. Chatbots wait to be asked. Nobody does the organizing for you."
+4. **Catch it. Plan it. Keep up.** Four steps scroll past one phone that stays in view; each step carries Live and Coming items.
+5. **One messy day, with Saekhi.** A timeline whose line fills as you scroll: the morning brief, a shortlist screenshot kept, a reminder answered, the interview moving (re-planning, Coming), Study mode, the evening look-back.
+6. **Five promises.** A bento grid; the first, "Nothing is kept without your tap", shows the Keep sheet.
+7. **Hi, I'm Abhishek.** The owner's note, word for word, signed.
+8. **What works today, and what's next.** Live against Coming, and the 15.
+9. **Questions.** The seven, in an accordion that opens without JavaScript.
+10. **Close.** "Less on your mind. More in it." and the beta.
+11. **Footer.** Guide, Privacy, Contact, `hello@saekhi.com`, the sources, "Made in India".
 
 ## 5. Design
 
-- **Calm, warm, editorial.** It must not look like an AI startup or a festival poster:
-  - no neon, no glowing orbs, no purple gradients;
-  - no robot, brain or sparkle icons;
-  - no stacks of glass cards;
-  - no rangoli borders, diyas or temple clip-art.
-- **Palette:**
-  - Light: a warm paper background (around `#FAF8F4`), near-black ink text (around `#1F2328`), quiet greys, and **one** blue only for actions (around `#3451C7`). These are the app's own colours.
-  - Dark mode: a warm charcoal background (around `#1A1917`) with the same single accent.
-- **Type:** a serif for headlines (Fraunces) and a clean sans for body (IBM Plex Sans), the app's own faces. Generous line height, lines no wider than about 68 characters.
-- **Motion:** gentle fade and rise on scroll, and none at all when the visitor has asked for reduced motion.
-- **Mobile first:** most visitors arrive on Android phones.
-  - Fast: under 100 KB of JavaScript, Lighthouse 95+.
-  - Accessible: WCAG AA contrast, real headings, alt text, works with a keyboard; "Coming" is said in words to a screen reader, not only drawn as a ring.
+**How it is built, and why.** On 29 Oct 2026 the owner asked for the site to be built *"the way or method that lovable follow"* and to be *"something cool"*, after the calm, editorial version read as a document rather than a product. So the site follows Lovable's method: plan first, then a design system of tokens, then one section at a time, each checked in a browser; and Lovable's stack: Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons, Framer Motion. **The website's look is now deliberately louder than the app's**; the app keeps its own quiet rules (`taste`, `glass-and-depth`), which are for the app, not for this page.
+
+- **Style words:** cinematic, midnight, precise, alive, honest. References: Linear (dark, precise), Raycast and Arc (the product's own UI is the hero), Notion Calendar (a calm plan).
+- **Colour, all tokens in `website/src/index.css`.** Dark only: midnight ink `#080A12`, warm white text `#F7F4EE`. Saekhi blue `#3451C7` for buttons, lifted to `#7B95FF` for text and glow on dark. **Colour tells the story:** what arrives wears loud colours (coral, amber, green, pink, sky, violet); everything that becomes the plan turns blue and white. The glow is a blue aurora with a coral counter-light, never generic purple.
+- **Type.** Inter Tight for headlines, bold and tight; the emotional word in Fraunces italic (the app's serif); Inter for body; IBM Plex Sans inside the drawn phone, so it looks like the app. All self-hosted.
+- **The phone.** The hero's phone and two of the step screens are drawn in code in the app's light theme (paper, ink, Saekhi blue), so they can move; the rest are real screenshots.
+- **Motion.** Things rise in as they are seen; numbers count up; the hero plays once when it comes into view, with a replay; the day's line fills as you scroll. **Reduced motion shows every finished state at once.**
+- **Still refused:** robot, brain or sparkle icons; emoji; stock photos; rangoli borders, diyas, temple clip-art; glass stacked on glass. Blur only on the nav, to keep cheap Android phones smooth.
+- **Fast and accessible.** Prerendered HTML, so every page is complete before any script runs. JavaScript about 95 KB compressed on the home page, the motion engine loaded after first paint. Lighthouse (mobile) on 29 Oct 2026: home performance 88-90, investor note 95, guide 99; accessibility, best practices and SEO 100 (the investor note's SEO is low on purpose: it is `noindex`). WCAG AA contrast, one H1 per page, alt text, keyboard focus rings, and "Coming" said in words.
 
 ## 6. Copy rules
 
@@ -132,7 +128,17 @@ The owner's brief for the home page, 28 Oct 2026: *"make the website show what I
 
 ## 7. Deliverable
 
-- A static site with very little JavaScript, deployable to Cloudflare (`website/` is one, served as a Worker's static assets).
-- The beta sign-up goes to `hello@saekhi.com` until there is a form endpoint. Under any form: "We use your email only to send your beta invite."
-- Page title: "Saekhi - less on your mind, more in it". Write a meta description too.
-- An Open Graph image (the logo on paper) and a favicon.
+- `website/`: a Vite project, prerendered at build, published as a Cloudflare Worker's static assets with `worker.js` deciding by host (`website/README.md`).
+- The beta sign-up is an email to `hello@saekhi.com` until there is a form endpoint. Under it: "We use your email only to send your beta invite."
+- Each page has its own title, description, Open Graph and Twitter tags and a canonical link; the home page carries JSON-LD (Organization and SoftwareApplication); `sitemap.xml` and `robots.txt` leave the investor note out.
+
+## 8. Mistakes not to repeat
+
+Each of these happened on this site before 29 Oct 2026:
+
+- **An essay instead of a page.** Eleven sections and 2,500 words. Students skim and investors give a page two minutes: one idea per section, the long words folded away.
+- **A headline with no picture.** The page said "turns chaos into a plan" and showed nothing of the kind. The hero now *is* the headline.
+- **Too quiet.** The app's calm rules applied to a landing page made it read like a document.
+- **Overclaiming.** "Learns what usually slips", "screenshot read into reminders" marked Coming when it was Live, an IIT placement timeline invented for a picture. Every time shown is from the source; every feature is Live or Coming as the code has it.
+- **Guessing pronouns.** Never "he" or "she" for the founder; the name, or the first person.
+- **Investor material on the introduction.** saekhi.com is for students; the investor note is sent, never linked.

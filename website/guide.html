@@ -1,173 +1,27 @@
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Saekhi guide</title>
-<meta name="description" content="How to get started with Saekhi: install the beta, choose what you follow, keep anything, review, notes, reminders, Study mode and privacy.">
-<meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a1917" media="(prefers-color-scheme: dark)">
-<meta property="og:title" content="The Saekhi guide">
-<meta property="og:description" content="How to get started with Saekhi: install the beta, choose what you follow, keep anything, review, notes, reminders, Study mode and privacy.">
+<meta name="description" content="Getting started with Saekhi: keeping things, today's plan, reminders, Study mode, review and your data.">
+<link rel="canonical" href="https://saekhi.com/guide.html">
+<meta name="theme-color" content="#080a12">
+<meta property="og:site_name" content="Saekhi">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://saekhi.com/guide.html">
+<meta property="og:title" content="The Saekhi guide">
+<meta property="og:description" content="Getting started with Saekhi.">
 <meta property="og:image" content="https://saekhi.com/assets/og.png">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="assets/fonts/Fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css">
-<script src="assets/site.js" defer></script>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to the page</a>
-
-<header class="bar">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="Saekhi, home">
-      <svg class="mark" viewBox="-50 -50 100 100" aria-hidden="true"><path data-mark="ink" d="M0 6.8L-1.3 6.76L-2.59 6.65L-3.87 6.47L-5.15 6.21L-6.4 5.88L-7.63 5.48L-8.84 5.02L-10.02 4.48L-11.16 3.88L-12.27 3.22L-13.33 2.49L-14.35 1.71L-15.33 0.87L-16.25 -0.02L-17.12 -0.96L-17.93 -1.95L-18.69 -2.98L-19.38 -4.05L-20.01 -5.15L-20.58 -6.29L-21.08 -7.45L-21.51 -8.64L-21.87 -9.84L-22.17 -11.06L-22.39 -12.29L-22.54 -13.53L-22.62 -14.77L-22.64 -16.01L-22.58 -17.25L-22.45 -18.47L-22.26 -19.68L-22 -20.88L-21.67 -22.05L-21.28 -23.2L-20.83 -24.32L-20.31 -25.41L-19.74 -26.47L-19.12 -27.49L-18.44 -28.46L-17.71 -29.4L-16.93 -30.29L-16.11 -31.12L-15.24 -31.91L-14.34 -32.65L-13.4 -33.33L-12.44 -33.96L-11.44 -34.53L-10.42 -35.04L-9.37 -35.49L-8.31 -35.88L-7.23 -36.22L-6.14 -36.49L-5.05 -36.7L-3.95 -36.85L-2.85 -36.93L-1.75 -36.96L-0.65 -36.93L0.43 -36.84L1.51 -36.7L2.57 -36.49L3.61 -36.24L4.63 -35.93L5.63 -35.56L6.61 -35.15L7.55 -34.69L8.47 -34.18L9.36 -33.63L10.21 -33.03L11.03 -32.4L11.82 -31.73L12.57 -31.02L13.29 -30.29A1.8 1.8 0 0 1 10.75 -27.75L10.12 -28.29L9.46 -28.79L8.77 -29.24L8.05 -29.64L7.32 -30L6.57 -30.31L5.8 -30.58L5.02 -30.8L4.24 -30.97L3.45 -31.1L2.66 -31.18L1.87 -31.21L1.09 -31.2L0.31 -31.15L-0.46 -31.05L-1.22 -30.91L-1.96 -30.72L-2.69 -30.5L-3.39 -30.24L-4.08 -29.94L-4.74 -29.61L-5.38 -29.24L-6 -28.84L-6.58 -28.41L-7.14 -27.95L-7.67 -27.46L-8.17 -26.95L-8.63 -26.42L-9.06 -25.86L-9.46 -25.29L-9.82 -24.71L-10.15 -24.1L-10.44 -23.49L-10.69 -22.87L-10.91 -22.24L-11.1 -21.6L-11.25 -20.96L-11.36 -20.31L-11.44 -19.67L-11.49 -19.03L-11.5 -18.39L-11.47 -17.75L-11.42 -17.12L-11.33 -16.51L-11.21 -15.9L-11.06 -15.3L-10.88 -14.71L-10.68 -14.14L-10.44 -13.58L-10.18 -13.04L-9.89 -12.52L-9.58 -12.01L-9.24 -11.53L-8.89 -11.06L-8.51 -10.62L-8.11 -10.19L-7.69 -9.79L-7.26 -9.42L-6.81 -9.06L-6.34 -8.73L-5.86 -8.43L-5.37 -8.15L-4.87 -7.89L-4.35 -7.67L-3.83 -7.46L-3.3 -7.29L-2.76 -7.14L-2.21 -7.02L-1.66 -6.92L-1.11 -6.85L-0.56 -6.81L0 -6.8A6.8 6.8 0 0 1 0 6.8ZM0 -6.8L1.3 -6.76L2.59 -6.65L3.87 -6.47L5.15 -6.21L6.4 -5.88L7.63 -5.48L8.84 -5.02L10.02 -4.48L11.16 -3.88L12.27 -3.22L13.33 -2.49L14.35 -1.71L15.33 -0.87L16.25 0.02L17.12 0.96L17.93 1.95L18.69 2.98L19.38 4.05L20.01 5.15L20.58 6.29L21.08 7.45L21.51 8.64L21.87 9.84L22.17 11.06L22.39 12.29L22.54 13.53L22.62 14.77L22.64 16.01L22.58 17.25L22.45 18.47L22.26 19.68L22 20.88L21.67 22.05L21.28 23.2L20.83 24.32L20.31 25.41L19.74 26.47L19.12 27.49L18.44 28.46L17.71 29.4L16.93 30.29L16.11 31.12L15.24 31.91L14.34 32.65L13.4 33.33L12.44 33.96L11.44 34.53L10.42 35.04L9.37 35.49L8.31 35.88L7.23 36.22L6.14 36.49L5.05 36.7L3.95 36.85L2.85 36.93L1.75 36.96L0.65 36.93L-0.43 36.84L-1.51 36.7L-2.57 36.49L-3.61 36.24L-4.63 35.93L-5.63 35.56L-6.61 35.15L-7.55 34.69L-8.47 34.18L-9.36 33.63L-10.21 33.03L-11.03 32.4L-11.82 31.73L-12.57 31.02L-13.29 30.29A1.8 1.8 0 0 1 -10.75 27.75L-10.12 28.29L-9.46 28.79L-8.77 29.24L-8.05 29.64L-7.32 30L-6.57 30.31L-5.8 30.58L-5.02 30.8L-4.24 30.97L-3.45 31.1L-2.66 31.18L-1.87 31.21L-1.09 31.2L-0.31 31.15L0.46 31.05L1.22 30.91L1.96 30.72L2.69 30.5L3.39 30.24L4.08 29.94L4.74 29.61L5.38 29.24L6 28.84L6.58 28.41L7.14 27.95L7.67 27.46L8.17 26.95L8.63 26.42L9.06 25.86L9.46 25.29L9.82 24.71L10.15 24.1L10.44 23.49L10.69 22.87L10.91 22.24L11.1 21.6L11.25 20.96L11.36 20.31L11.44 19.67L11.49 19.03L11.5 18.39L11.47 17.75L11.42 17.12L11.33 16.51L11.21 15.9L11.06 15.3L10.88 14.71L10.68 14.14L10.44 13.58L10.18 13.04L9.89 12.52L9.58 12.01L9.24 11.53L8.89 11.06L8.51 10.62L8.11 10.19L7.69 9.79L7.26 9.42L6.81 9.06L6.34 8.73L5.86 8.43L5.37 8.15L4.87 7.89L4.35 7.67L3.83 7.46L3.3 7.29L2.76 7.14L2.21 7.02L1.66 6.92L1.11 6.85L0.56 6.81L0 6.8A6.8 6.8 0 0 1 0 -6.8Z"/></svg>
-      <span>Saekhi</span>
-    </a>
-    <nav class="nav" aria-label="Main">
-      <a href="./#building">What we're building</a>
-      <a href="guide.html" aria-current="page">Guide</a>
-      <a href="investors/">Investors</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-    <a class="btn small" href="contact.html#beta">Join the beta</a>
-    <details class="menu">
-      <summary>Menu</summary>
-      <nav aria-label="Main">
-        <a href="./#building">What we're building</a>
-      <a href="guide.html" aria-current="page">Guide</a>
-      <a href="investors/">Investors</a>
-      <a href="contact.html">Contact</a>
-        <a href="contact.html#beta">Join the beta</a>
-      </nav>
-    </details>
-  </div>
-</header>
-
-<main id="main">
-<section class="page">
-  <div class="wrap">
-    <div class="head">
-      <p class="kicker">Guide</p>
-      <h1>Getting started with Saekhi.</h1>
-      <p class="lede">Everything the beta does today, and where to find it. Each section is a minute's read.</p>
-      
-    </div>
-    <div class="with-toc">
-      <nav class="toc" aria-label="On this page">
-      <a href="#get">Get the app</a>
-      <a href="#first">Your first minute</a>
-      <a href="#today">Today</a>
-      <a href="#review">Review</a>
-      <a href="#keep">Keep anything</a>
-      <a href="#desk">Notes and your Desk</a>
-      <a href="#tasks">Things to do and reminders</a>
-      <a href="#ask">Ask what you kept</a>
-      <a href="#study">Study mode</a>
-      <a href="#butler">Saekhi, speaking first</a>
-      <a href="#signals">Signals, each off until you say</a>
-      <a href="#data">Your data</a>
-      <a href="#browser">The browser extension</a>
-      </nav>
-      <div class="prose">
-<h2 id="get">Get the app</h2>
-
-<p>Saekhi is in a private Android beta, and runs on <strong>Android 13 or newer, on a 64-bit phone</strong>; iPhone comes later.</p>
-<ol>
-<li>Write to <a href="mailto:hello@saekhi.com?subject=Saekhi%20beta">hello@saekhi.com</a> with what you are studying, and you will get a link to the app.</li>
-<li>Open the link on your phone. Android asks once whether your browser may install apps; allow it for this install.</li>
-<li>Open Saekhi. There is no account to make: everything starts on your phone.</li>
-</ol>
-<h2 id="first">Your first minute</h2>
-
-<p>Saekhi asks one thing first: <strong>what are you following?</strong> Pick one path or several: an exam such as GMAT, GRE, CAT or UPSC, a career, a subject, or plain curiosity. Anything two paths share, you learn once.</p>
-<p>That is all the setup there is. Today fills in from what you chose, and everything else can wait until it is useful.</p>
-<p>Later, Saekhi may ask to learn from how you study: when you hesitate, where you stop, which parts of the app you use. It stays on your phone, nothing is sent, and you can say <span class="kbd">Not now</span>.</p>
-<h2 id="today">Today</h2>
-
-<p>Today answers one question: <strong>what should I do right now?</strong> It shows the one thing to learn next and why, the cards that are due, and what you said you would do.</p>
-<p><span class="kbd">Begin review</span> starts a short run, usually about ten cards in five minutes. The line at the top says why today looks the way it does, in words from your own record: <em>You keep missing Factors and multiples. It stands on something you have not learned yet.</em></p>
-<p>The microphone beside it takes whatever you say, writes it down on your phone, and keeps it only if you tap Keep.</p>
-<h2 id="review">Review</h2>
-
-<p>A card shows a question. Think of the answer, then tap <span class="kbd">Show answer</span> and grade yourself honestly: <span class="kbd">Again</span>, <span class="kbd">Hard</span>, <span class="kbd">Good</span> or <span class="kbd">Easy</span>. Each grade shows when the card will come back.</p>
-<p>The schedule is FSRS, an open model that brings a card back just before you would forget it. Being honest with the grades is what makes it work.</p>
-<h2 id="keep">Keep anything</h2>
-
-<p>Nothing is kept until you tap Keep. Ways in:</p>
-<ul>
-<li><strong>Share</strong> from any app and choose <span class="kbd">Keep in Saekhi</span>.</li>
-<li><strong>Select words</strong> in any app, then <span class="kbd">Keep in Saekhi</span> in the menu.</li>
-<li><strong>The screen</strong>: add the <span class="kbd">Keep the screen</span> tile from Settings, Ways in. Or make Saekhi your phone's assistant (Settings, Ways in, <span class="kbd">Phone assistant</span>) and hold the power button on any screen.</li>
-<li><strong>Photos, scans and PDFs</strong>: the capture key offers <span class="kbd">From your photos</span>, <span class="kbd">Scan a page</span> and <span class="kbd">A PDF</span>. A PDF is read on your phone, and only the words you keep are saved.</li>
-<li><strong>Your Screenshots folder</strong>: link it in Settings, Ways in, and new screenshots wait for you to look at them. Nothing is read until you do.</li>
-<li><strong>Bookmarks</strong>: bring a Pocket, Raindrop or Instapaper export, or your browser's bookmarks file, from Settings, Your data.</li>
-</ul>
-<h2 id="desk">Notes and your Desk</h2>
-
-<p>The <span class="kbd">You</span> tab holds your Desk: what is coming up, your notes and what you saved.</p>
-<ul>
-<li><span class="kbd">Write a note</span>. Put a name in [[double brackets]] to link to another note, #tag it, and start a line with a dash to make a list.</li>
-<li>Pin a note to keep it on top, archive it to put it away, and tick boxes in a checklist.</li>
-<li>Dates found in a note can go straight to your calendar, or become a reminder.</li>
-</ul>
-<h2 id="tasks">Things to do and reminders</h2>
-
-<p><span class="kbd">Things to do</span> holds anything you mean to do, with a date or without. The ones with a date are planned into your day.</p>
-<p>A reminder rings at its time. Answer it from the notification itself with <span class="kbd">Done</span> or <span class="kbd">Later</span>, without opening the app.</p>
-<h2 id="ask">Ask what you kept</h2>
-
-<p>Type a question on your Desk, such as <em>what did I note about base rates?</em> Saekhi answers from your own notes and saved pages, on your phone, and shows where each part of the answer came from.</p>
-<p>If you have your own AI key, you can let it word the answer: Settings, Your own AI, <span class="kbd">Word answers from your notes</span>. Only the few passages the answer cites are sent, to the provider whose key you saved.</p>
-<h2 id="study">Study mode</h2>
-
-<p>Study mode makes your phone quiet for a block you planned. Turn it on in Settings, Your rhythm, <span class="kbd">Study mode</span>, and give Android's Do Not Disturb access when it asks.</p>
-<p>It starts only when you tap <span class="kbd">Start</span> on a study block, lets alarms and your starred contacts through, and ends on its own when the block ends. A notification lets you end it at any moment.</p>
-<h2 id="butler">Saekhi, speaking first</h2>
-
-<p>Settings, Saekhi, is where Saekhi learns when to speak to you: a <strong>morning brief</strong> at the time you choose, an <strong>evening look-back</strong> that shows what got done and what moves to tomorrow, with one tap for how the day felt. Under <span class="kbd">Name</span>, keep Saekhi or choose <span class="kbd">A name of your own</span>; the app then uses that name everywhere, and Saekhi is one tap away again.</p>
-<p>Until you set this up, Saekhi never speaks first. Nudges start rare and only grow if you act on them; a kind you keep ignoring stops.</p>
-<p>After two weeks, Saekhi offers <span class="kbd">Your week</span>: one quiet look back, once a week.</p>
-<h2 id="signals">Signals, each off until you say</h2>
-
-<p>Settings, Signals and privacy, holds every signal Saekhi could use to plan your day better. Each one starts off.</p>
-<ul>
-<li><strong>Sleep</strong> and <strong>Steps</strong>, from Health Connect: short nights make the day lighter.</li>
-<li><strong>Screen time</strong> and <strong>Which apps</strong>, from Android's usage access.</li>
-<li><strong>What you copy</strong>: the clipboard, read only while the app is open.</li>
-</ul>
-<p>If you installed Saekhi from a link rather than a store, Android may block usage access at first; the app shows the three steps to allow it.</p>
-<h2 id="data">Your data</h2>
-
-<p>Everything you keep lives on your phone, in Saekhi's own storage. Settings, Your data, lets you <span class="kbd">Save a backup</span> to a file and bring one back on another phone; bringing the same backup back twice adds nothing twice.</p>
-<p>Nothing is sent anywhere unless you turn on something that says so, such as studying with a friend. The <a href="privacy.html">privacy page</a> lists every case.</p>
-<h2 id="browser">The browser extension</h2>
-
-<p>Saekhi has a companion for Chrome on your laptop: save a page, a passage or a video, highlight as you read, and review in the browser too.</p>
-<p>To bring what you save on your laptop to your phone, open Settings, Connectors, <span class="kbd">Your browser</span>, and pair the two while they share a Wi-Fi network.</p>
-      </div>
-    </div>
-  </div>
-</section>
-</main>
-
-<footer class="foot">
-  <div class="wrap">
-    <a class="brand" href="./"><svg class="mark" viewBox="-50 -50 100 100" aria-hidden="true" width="22" height="22"><path data-mark="ink" d="M0 6.8L-1.3 6.76L-2.59 6.65L-3.87 6.47L-5.15 6.21L-6.4 5.88L-7.63 5.48L-8.84 5.02L-10.02 4.48L-11.16 3.88L-12.27 3.22L-13.33 2.49L-14.35 1.71L-15.33 0.87L-16.25 -0.02L-17.12 -0.96L-17.93 -1.95L-18.69 -2.98L-19.38 -4.05L-20.01 -5.15L-20.58 -6.29L-21.08 -7.45L-21.51 -8.64L-21.87 -9.84L-22.17 -11.06L-22.39 -12.29L-22.54 -13.53L-22.62 -14.77L-22.64 -16.01L-22.58 -17.25L-22.45 -18.47L-22.26 -19.68L-22 -20.88L-21.67 -22.05L-21.28 -23.2L-20.83 -24.32L-20.31 -25.41L-19.74 -26.47L-19.12 -27.49L-18.44 -28.46L-17.71 -29.4L-16.93 -30.29L-16.11 -31.12L-15.24 -31.91L-14.34 -32.65L-13.4 -33.33L-12.44 -33.96L-11.44 -34.53L-10.42 -35.04L-9.37 -35.49L-8.31 -35.88L-7.23 -36.22L-6.14 -36.49L-5.05 -36.7L-3.95 -36.85L-2.85 -36.93L-1.75 -36.96L-0.65 -36.93L0.43 -36.84L1.51 -36.7L2.57 -36.49L3.61 -36.24L4.63 -35.93L5.63 -35.56L6.61 -35.15L7.55 -34.69L8.47 -34.18L9.36 -33.63L10.21 -33.03L11.03 -32.4L11.82 -31.73L12.57 -31.02L13.29 -30.29A1.8 1.8 0 0 1 10.75 -27.75L10.12 -28.29L9.46 -28.79L8.77 -29.24L8.05 -29.64L7.32 -30L6.57 -30.31L5.8 -30.58L5.02 -30.8L4.24 -30.97L3.45 -31.1L2.66 -31.18L1.87 -31.21L1.09 -31.2L0.31 -31.15L-0.46 -31.05L-1.22 -30.91L-1.96 -30.72L-2.69 -30.5L-3.39 -30.24L-4.08 -29.94L-4.74 -29.61L-5.38 -29.24L-6 -28.84L-6.58 -28.41L-7.14 -27.95L-7.67 -27.46L-8.17 -26.95L-8.63 -26.42L-9.06 -25.86L-9.46 -25.29L-9.82 -24.71L-10.15 -24.1L-10.44 -23.49L-10.69 -22.87L-10.91 -22.24L-11.1 -21.6L-11.25 -20.96L-11.36 -20.31L-11.44 -19.67L-11.49 -19.03L-11.5 -18.39L-11.47 -17.75L-11.42 -17.12L-11.33 -16.51L-11.21 -15.9L-11.06 -15.3L-10.88 -14.71L-10.68 -14.14L-10.44 -13.58L-10.18 -13.04L-9.89 -12.52L-9.58 -12.01L-9.24 -11.53L-8.89 -11.06L-8.51 -10.62L-8.11 -10.19L-7.69 -9.79L-7.26 -9.42L-6.81 -9.06L-6.34 -8.73L-5.86 -8.43L-5.37 -8.15L-4.87 -7.89L-4.35 -7.67L-3.83 -7.46L-3.3 -7.29L-2.76 -7.14L-2.21 -7.02L-1.66 -6.92L-1.11 -6.85L-0.56 -6.81L0 -6.8A6.8 6.8 0 0 1 0 6.8ZM0 -6.8L1.3 -6.76L2.59 -6.65L3.87 -6.47L5.15 -6.21L6.4 -5.88L7.63 -5.48L8.84 -5.02L10.02 -4.48L11.16 -3.88L12.27 -3.22L13.33 -2.49L14.35 -1.71L15.33 -0.87L16.25 0.02L17.12 0.96L17.93 1.95L18.69 2.98L19.38 4.05L20.01 5.15L20.58 6.29L21.08 7.45L21.51 8.64L21.87 9.84L22.17 11.06L22.39 12.29L22.54 13.53L22.62 14.77L22.64 16.01L22.58 17.25L22.45 18.47L22.26 19.68L22 20.88L21.67 22.05L21.28 23.2L20.83 24.32L20.31 25.41L19.74 26.47L19.12 27.49L18.44 28.46L17.71 29.4L16.93 30.29L16.11 31.12L15.24 31.91L14.34 32.65L13.4 33.33L12.44 33.96L11.44 34.53L10.42 35.04L9.37 35.49L8.31 35.88L7.23 36.22L6.14 36.49L5.05 36.7L3.95 36.85L2.85 36.93L1.75 36.96L0.65 36.93L-0.43 36.84L-1.51 36.7L-2.57 36.49L-3.61 36.24L-4.63 35.93L-5.63 35.56L-6.61 35.15L-7.55 34.69L-8.47 34.18L-9.36 33.63L-10.21 33.03L-11.03 32.4L-11.82 31.73L-12.57 31.02L-13.29 30.29A1.8 1.8 0 0 1 -10.75 27.75L-10.12 28.29L-9.46 28.79L-8.77 29.24L-8.05 29.64L-7.32 30L-6.57 30.31L-5.8 30.58L-5.02 30.8L-4.24 30.97L-3.45 31.1L-2.66 31.18L-1.87 31.21L-1.09 31.2L-0.31 31.15L0.46 31.05L1.22 30.91L1.96 30.72L2.69 30.5L3.39 30.24L4.08 29.94L4.74 29.61L5.38 29.24L6 28.84L6.58 28.41L7.14 27.95L7.67 27.46L8.17 26.95L8.63 26.42L9.06 25.86L9.46 25.29L9.82 24.71L10.15 24.1L10.44 23.49L10.69 22.87L10.91 22.24L11.1 21.6L11.25 20.96L11.36 20.31L11.44 19.67L11.49 19.03L11.5 18.39L11.47 17.75L11.42 17.12L11.33 16.51L11.21 15.9L11.06 15.3L10.88 14.71L10.68 14.14L10.44 13.58L10.18 13.04L9.89 12.52L9.58 12.01L9.24 11.53L8.89 11.06L8.51 10.62L8.11 10.19L7.69 9.79L7.26 9.42L6.81 9.06L6.34 8.73L5.86 8.43L5.37 8.15L4.87 7.89L4.35 7.67L3.83 7.46L3.3 7.29L2.76 7.14L2.21 7.02L1.66 6.92L1.11 6.85L0.56 6.81L0 6.8A6.8 6.8 0 0 1 0 -6.8Z"/></svg><span>Saekhi</span></a>
-    <nav aria-label="Footer">
-      <a href="guide.html">Guide</a>
-      <a href="investors/">Investors</a>
-      <a href="privacy.html">Privacy</a>
-      <a href="contact.html">Contact</a>
-    </nav>
-    <div class="fine">
-      <span>&copy; <span data-year>2026</span> Saekhi</span>
-      <span>Made in India</span>
-      <a href="mailto:hello@saekhi.com">hello@saekhi.com</a>
-    </div>
-  </div>
-</footer>
+<div id="root"><!--app--></div>
+<script type="module" src="/src/entries/guide.tsx"></script>
 </body>
 </html>

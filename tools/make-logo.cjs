@@ -408,20 +408,20 @@ function writeAll() {
 
 /**
  * The introduction website (`website/`): its icons, a share image, the mark as
- * an SVG file, and the S drawn inline in every page. A page marks the paths it
- * wants with `data-mark="ink"` (the letter) or `data-mark="nib"` (the line it is
- * written along), and this rewrites their `d`, so no page carries a copy of the
- * letter that could go stale.
+ * an SVG file, and the S the pages draw inline. Since 29 Oct 2026 the site is
+ * built with Vite and React, and every page draws the letter from one module,
+ * `website/src/components/site/mark.ts`, which this writes - so no page
+ * carries a copy of the letter that could go stale.
  */
 function writeWebsite() {
-  console.log("website - icons, a share image, the mark as a vector, and the S in every page");
-  write("website/favicon.png", draw(32, { alpha: true, inset: 0.02 }));
-  write("website/apple-touch-icon.png", draw(180, { alpha: false, inset: 0.06 }));
+  console.log("website - icons, a share image, the mark as a vector, and the S the pages draw");
+  write("website/public/favicon.png", draw(32, { alpha: true, inset: 0.02 }));
+  write("website/public/apple-touch-icon.png", draw(180, { alpha: false, inset: 0.06 }));
 
   const ink = inkPath();
   const hex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
   write(
-    "website/assets/mark.svg",
+    "website/public/assets/mark.svg",
     Buffer.from(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">` +
         `<path fill="${hex(INK)}" d="${ink}"/></svg>\n`
@@ -434,7 +434,7 @@ function writeWebsite() {
   const unit = H * 0.62;
   const feather = 0.75 / unit;
   write(
-    "website/assets/og.png",
+    "website/public/assets/og.png",
     encode(W, H, false, (x, y) => {
       const px = (x + 0.5 - W / 2) / unit;
       const py = (y + 0.5 - H / 2) / unit;
@@ -444,25 +444,18 @@ function writeWebsite() {
     })
   );
 
-  // Every page, and the investors page in its own folder (investors.saekhi.com).
-  const pages = ["", "investors"].flatMap((sub) =>
-    fs
-      .readdirSync(path.join(ROOT, "website", sub))
-      .filter((f) => f.endsWith(".html"))
-      .map((f) => path.join(sub, f))
+  // The letter and its pen line, for every page of the site to draw.
+  write(
+    "website/src/components/site/mark.ts",
+    Buffer.from(
+      "// Written by tools/make-logo.cjs - the calligraphic S (ADR-0144). Do not edit by hand:\n" +
+        "// change the mark there and run it, and every surface, this one included, is redrawn.\n\n" +
+        "/** The letter, in a -50..50 box. */\n" +
+        `export const INK = "${ink}";\n\n` +
+        "/** The line the letter is written along, for the pen animation. */\n" +
+        `export const NIB = "${nibPath()}";\n`
+    )
   );
-  const nib = nibPath();
-  for (const name of pages) {
-    const file = path.join(ROOT, "website", name);
-    const before = fs.readFileSync(file, "utf8");
-    const after = before
-      .replace(/(<path data-mark="ink"[^>]*?\sd=")[^"]*(")/g, `$1${ink}$2`)
-      .replace(/(<path data-mark="nib"[^>]*?\sd=")[^"]*(")/g, `$1${nib}$2`);
-    if (after !== before) {
-      fs.writeFileSync(file, after);
-      console.log(`  website/${name}  (the S redrawn)`);
-    }
-  }
 }
 
 // Run, it writes every surface; required, it only lends the drawing - which is

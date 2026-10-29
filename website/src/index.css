@@ -1,0 +1,190 @@
+/* The design system. Every colour, gradient, shadow and motion value the site
+   uses is a token here; components name tokens and never a raw value.
+   Style words: cinematic, midnight, precise, alive, honest. */
+
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/inter-tight/wght.css";
+@import "@fontsource-variable/fraunces/wght.css";
+@import "@fontsource-variable/fraunces/wght-italic.css";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Midnight, and the warm white of the app's paper. */
+    --background: 230 38% 5%;
+    --foreground: 40 38% 95%;
+    --surface: 230 30% 8%;
+    --surface-2: 230 26% 11%;
+    --border: 230 22% 17%;
+    --muted-foreground: 228 14% 68%;
+
+    /* Saekhi blue: the app's own for buttons, a lifted one for text and glow. */
+    --primary: 228 59% 49%;
+    --primary-bright: 228 100% 76%;
+    --primary-foreground: 0 0% 100%;
+
+    /* The app's light theme, for the screen inside the phone. */
+    --paper: 40 33% 97%;
+    --ink: 213 13% 14%;
+    --ink-soft: 213 8% 42%;
+    --ink-line: 40 14% 88%;
+
+    /* What works today, and what's coming. */
+    --live: 152 62% 54%;
+    --coming: 38 95% 62%;
+
+    /* Chaos wears loud colours. Everything that becomes the plan turns blue. */
+    --coral: 8 90% 66%;
+    --amber: 38 95% 60%;
+    --mint: 152 62% 52%;
+    --rose: 335 85% 72%;
+    --sky: 199 92% 64%;
+    --violet: 255 80% 74%;
+
+    --gradient-aurora:
+      radial-gradient(60% 50% at 70% 40%, hsl(228 90% 55% / 0.28), transparent 70%),
+      radial-gradient(40% 40% at 90% 75%, hsl(8 90% 60% / 0.16), transparent 70%),
+      radial-gradient(50% 40% at 10% 0%, hsl(228 80% 60% / 0.12), transparent 70%);
+    --gradient-cta: linear-gradient(135deg, hsl(228 60% 22%) 0%, hsl(228 59% 42%) 55%, hsl(8 80% 56%) 130%);
+    --gradient-text: linear-gradient(100deg, hsl(var(--foreground)) 30%, hsl(var(--primary-bright)) 100%);
+
+    --shadow-glow: 0 0 0 1px hsl(228 100% 76% / 0.35), 0 10px 40px -10px hsl(228 90% 55% / 0.75);
+    --shadow-card: inset 0 1px 0 0 hsl(0 0% 100% / 0.05), 0 24px 60px -24px rgb(0 0 0 / 0.7);
+    --shadow-phone: 0 0 0 1px hsl(0 0% 100% / 0.08), 0 40px 120px -30px hsl(228 90% 50% / 0.55), 0 30px 60px -30px rgb(0 0 0 / 0.9);
+
+    --radius: 1rem;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.6);
+    color: hsl(var(--primary-foreground));
+  }
+  h1, h2, h3 {
+    @apply font-display text-balance;
+    letter-spacing: -0.035em;
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary-bright));
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  /* A section's small label above its headline. */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary-bright;
+  }
+  .section {
+    @apply relative py-20 md:py-32;
+  }
+  .h-section {
+    @apply font-display text-[2.25rem] font-bold leading-[1.02] md:text-6xl;
+  }
+  .lede {
+    @apply text-lg leading-relaxed text-muted-foreground md:text-xl;
+  }
+  /* The emotional word in a headline: the app's serif, in italic. */
+  .accent-word {
+    @apply font-serif font-normal italic;
+    letter-spacing: -0.02em;
+  }
+  .text-gradient {
+    @apply bg-text-fade bg-clip-text text-transparent;
+  }
+  .card {
+    @apply rounded-2xl border bg-surface shadow-card;
+  }
+  .hairline {
+    background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
+    height: 1px;
+  }
+  /* A whisper of film grain over the midnight, so large dark areas are not flat. */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* Notes and sources: small numbered links. */
+  .ref {
+    @apply ml-0.5 align-super text-[0.65em] font-semibold text-primary-bright underline decoration-primary-bright/40 underline-offset-2;
+  }
+  .prose-page h2 {
+    @apply mb-3 mt-12 text-2xl font-bold md:text-3xl;
+  }
+  .prose-page p, .prose-page li {
+    @apply leading-relaxed text-muted-foreground;
+  }
+  .prose-page p + p { @apply mt-4; }
+  .prose-page ul { @apply mt-3 list-disc space-y-2 pl-5; }
+  .prose-page a { @apply text-primary-bright underline decoration-primary-bright/40 underline-offset-4 hover:decoration-primary-bright; }
+  .prose-page b, .prose-page strong { @apply font-semibold text-foreground; }
+  .prose-page ol { @apply mt-3 list-decimal space-y-2 pl-5; }
+  .prose-page em { @apply text-foreground/90; }
+  .prose-page h2 { @apply scroll-mt-24; }
+  /* A control's name, as it is written in the app. */
+  .prose-page .kbd {
+    @apply whitespace-nowrap rounded-md border bg-surface-2 px-1.5 py-0.5 font-app text-[0.85em] text-foreground;
+  }
+}
+
+/* Things rise in as they scroll into view - only when scripts run, so a page
+   read without JavaScript (a crawler, a reader app) shows everything. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+  transition-delay: var(--delay, 0ms);
+}
+.js [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Bars that grow from the left once their card is seen. */
+.js [data-reveal] .grow-x {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.2s var(--ease-out) var(--d, 0ms);
+}
+.js [data-reveal].in .grow-x {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] .grow-x { transform: none; }
+  html { scroll-behavior: auto; }
+  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

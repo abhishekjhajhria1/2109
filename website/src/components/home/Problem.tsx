@@ -1,0 +1,104 @@
+import { Camera, Globe, Image, Mail, MessageCircle, School } from "lucide-react";
+import { Reveal } from "@/components/site/Reveal";
+import { Ref, SectionHead } from "@/components/site/Section";
+
+const SOURCES = [
+  { icon: MessageCircle, text: "Class WhatsApp groups", tone: "text-chaos-mint", r: "-6deg" },
+  { icon: Mail, text: "Placement cell emails", tone: "text-chaos-coral", r: "4deg" },
+  { icon: Globe, text: "The college portal", tone: "text-chaos-violet", r: "-2deg" },
+  { icon: Camera, text: "A photo of a notice", tone: "text-chaos-amber", r: "5deg" },
+  { icon: Image, text: "Forwarded screenshots", tone: "text-chaos-sky", r: "-4deg" },
+  { icon: School, text: "What the professor said", tone: "text-chaos-rose", r: "3deg" },
+];
+
+/** The problem, in the owner's three parts, always in this order. */
+export function Problem() {
+  return (
+    <section className="section" aria-labelledby="problem-title">
+      <div className="container">
+        <SectionHead
+          eyebrow="Sound familiar?"
+          title={<span id="problem-title">Your week doesn't wait for you to get organised.</span>}
+        />
+
+        <div className="mt-14 grid gap-4 lg:grid-cols-3">
+          <Reveal className="card relative overflow-hidden p-7 md:p-9 lg:col-span-2">
+            <div className="flex h-full flex-col gap-8">
+              <div>
+                <h3 className="text-2xl font-bold md:text-3xl">Plans change under you.</h3>
+                <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">
+                  In placement week at IIT Bombay, the evening interview slot officially ends at 1 a.m. One student was still
+                  waiting for an update at 2, with a report time of 8.
+                  <Ref n={1} />
+                </p>
+              </div>
+              <ol aria-hidden="true" className="mt-auto grid gap-2 font-app text-sm md:grid-cols-3">
+                {[
+                  ["Evening slot ends", "1:00 am", "text-foreground"],
+                  ["Still waiting for an update", "2:00 am", "text-chaos-coral"],
+                  ["Report time", "8:00 am", "text-chaos-amber"],
+                ].map(([what, when, tone]) => (
+                  <li key={what} className="flex items-center justify-between gap-4 rounded-xl border bg-surface-2 px-4 py-3 md:flex-col md:items-start md:gap-1">
+                    <span className="text-muted-foreground">{what}</span>
+                    <b className={`font-display text-lg tabular-nums md:text-3xl ${tone}`}>{when}</b>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </Reveal>
+
+          <Reveal delay={100} className="card relative overflow-hidden p-7 md:p-9">
+            <h3 className="text-2xl font-bold">What you need is everywhere.</h3>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              No single place has your week. You hold it together in your head.
+            </p>
+            <ul className="mt-7 flex flex-wrap gap-2">
+              {SOURCES.map(({ icon: Icon, text, tone, r }) => (
+                <li
+                  key={text}
+                  className="flex items-center gap-1.5 rounded-full border bg-surface-2 px-3 py-1.5 text-[13px]"
+                  style={{ transform: `rotate(${r})` }}
+                >
+                  <Icon className={`h-3.5 w-3.5 ${tone}`} aria-hidden="true" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+
+          <Reveal className="card p-7 md:p-9 lg:col-span-3">
+            <div className="grid gap-8 md:grid-cols-[1.2fr_1fr_1fr] md:items-end">
+              <div>
+                <h3 className="text-2xl font-bold md:text-3xl">More on your plate than anyone can digest.</h3>
+                <p className="mt-3 max-w-md leading-relaxed text-muted-foreground">
+                  Classes, deadlines, exam prep, placements and everything else, all at once.
+                </p>
+              </div>
+              <div>
+                <p className="font-display text-6xl font-extrabold tracking-tight text-gradient">about 4</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  things a mind can hold at once
+                  <Ref n={2} />
+                </p>
+              </div>
+              <div>
+                <p className="font-display text-6xl font-extrabold tracking-tight text-gradient">40%</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  of Gen Z feel stressed or anxious all or most of the time
+                  <Ref n={3} />
+                </p>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+
+        <Reveal className="mx-auto mt-24 max-w-4xl text-center">
+          <p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+            Planners wait to be filled in. Chatbots wait to be asked.{" "}
+            <span className="text-gradient">Nobody does the organizing for you.</span>
+          </p>
+        </Reveal>
+      </div>
+    </section>
+  );
+}

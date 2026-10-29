@@ -246,3 +246,31 @@ jobs:
       # against the core it was just built from.
       - name: Vendor bundle
         run: node extension/test/vendor.cjs
+
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      # Typecheck, the Vite build, and the prerender that fills every page with
+      # its HTML - the same command `wrangler deploy` runs before publishing.
+      - name: Build
+        run: npm run build
+      # Which host serves what (worker.js): the investor note only on
+      # investors.saekhi.com, never as a page of saekhi.com.
+      - name: Routing
+        run: npm run test:worker
+      # saekhi.com is only an introduction (the owner, 29 Oct 2026): no page
+      # of it links to the investor note.
+      - name: No investor links on saekhi.com
+        run: |
+          ! grep -l 'href="[^"]*investors' dist/index.html dist/guide.html dist/privacy.html dist/contact.html dist/404.html
