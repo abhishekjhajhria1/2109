@@ -63,17 +63,36 @@ npm run build && npm run preview  # the real build, prerendered, at :4173
 
 ## Publish it
 
-```bash
-cd website
-npx wrangler deploy               # builds first, then publishes dist/ as the Worker `saekhi`
-```
+It runs on Cloudflare's free plan. Files are served free and without limit;
+only a run of `worker.js` counts toward the free 100,000 a day, and
+`wrangler.jsonc` runs it for pages alone (`/assets/` and the icons skip it),
+so that is about 100,000 page loads a day, not 5,000.
 
-Then, in Cloudflare, give the Worker the domain once it is bought
-(`saekhi.com`) **and `investors.saekhi.com` too**, as two custom domains on
-the same Worker, and turn on **Email Routing** for `hello@saekhi.com`,
-forwarding to the owner's inbox. **Until both are done, the address on every
-page bounces** and the share image's `https://saekhi.com/assets/og.png` does
-not resolve.
+1. **The domain on Cloudflare.** Add `saekhi.com` to the Cloudflare account
+   (free plan) and set the two name servers it gives at the registrar.
+   Custom domains and Email Routing both need Cloudflare to run the DNS.
+2. **Deploy.** Either by hand -
+
+   ```bash
+   cd website
+   npx wrangler login
+   npx wrangler deploy               # builds first, then publishes dist/ as the Worker `saekhi`
+   ```
+
+   \- or, better, in the dashboard: *Workers & Pages*, the Worker `saekhi`,
+   *Settings, Build*, connect this repository with **root directory
+   `website`**, so every push to the main branch deploys and every other
+   branch gets a preview address.
+3. **Domains.** On the Worker, *Settings, Domains & Routes*, add three custom
+   domains: `saekhi.com`, `www.saekhi.com` (which `worker.js` moves to
+   `saekhi.com`) and `investors.saekhi.com`.
+4. **Email.** Turn on **Email Routing** for the zone and send
+   `hello@saekhi.com` to the owner's inbox. **Until 3 and 4 are done, the
+   address on every page bounces** and the share image's
+   `https://saekhi.com/assets/og.png` does not resolve.
+
+`wrangler dev` serves the real thing locally; send a `Host:` header
+(`curl -H "Host: investors.saekhi.com" localhost:8787/`) to see each host.
 
 **The one script**, `worker.js`, decides by host. On `investors.saekhi.com`
 the root serves `investors/index.html`, `/assets/` and the icons are shared
@@ -82,6 +101,7 @@ with the main site, and any other path redirects to the same path on
 so the note is never a page of the introduction. On any other host (a
 `workers.dev` preview) it only serves files. `npm run test:worker` checks every
 case; CI runs it with the build.
+`www.saekhi.com` redirects to `saekhi.com`.
 
 ## Where everything comes from
 

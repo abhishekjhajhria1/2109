@@ -15,8 +15,12 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // The script decides by host, so it runs before any file is matched.
-    "run_worker_first": true,
+    // The script decides by host, so it runs before a page is matched. The
+    // built files, fonts and pictures under /assets/ and the two icons are the
+    // same on every host, so they skip it: a file served straight is free and
+    // unlimited, while every run of the script counts toward the free plan's
+    // 100,000 a day - and one visit fetches some twenty files but one page.
+    "run_worker_first": ["/*", "!/assets/*", "!/favicon.png", "!/apple-touch-icon.png"],
     // A missing page shows dist/404.html with a real 404 status.
     "not_found_handling": "404-page"
   }

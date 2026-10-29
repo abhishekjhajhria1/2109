@@ -9,6 +9,8 @@ const cases = [
   ["https://saekhi.com/investors/", "301 https://investors.saekhi.com/"],
   ["https://saekhi.com/investors", "301 https://investors.saekhi.com/"],
   ["https://www.saekhi.com/investors/index.html", "301 https://investors.saekhi.com/"],
+  ["https://www.saekhi.com/", "301 https://saekhi.com/"],
+  ["https://www.saekhi.com/guide.html?x=1", "301 https://saekhi.com/guide.html?x=1"],
   ["https://saekhi.example.workers.dev/investors/", "asset:/investors/"],
   ["https://investors.saekhi.com/", "asset:/investors/"],
   ["https://investors.saekhi.com/index.html", "asset:/investors/"],
