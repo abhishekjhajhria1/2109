@@ -1,6 +1,7 @@
 import { Camera, Globe, Image, Mail, MessageCircle, School } from "lucide-react";
 import { Reveal } from "@/components/site/Reveal";
 import { Ref, SectionHead } from "@/components/site/Section";
+import { EverywhereScene, JuggleScene, NightScene } from "@/components/site/Scenes";
 
 const SOURCES = [
   { icon: MessageCircle, text: "Class WhatsApp groups", tone: "text-chaos-mint", r: "-6deg" },
@@ -24,13 +25,16 @@ export function Problem() {
         <div className="mt-14 grid gap-4 lg:grid-cols-3">
           <Reveal className="card relative overflow-hidden p-7 md:p-9 lg:col-span-2">
             <div className="flex h-full flex-col gap-8">
-              <div>
-                <h3 className="text-2xl font-bold md:text-3xl">Plans change under you.</h3>
-                <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">
-                  In placement week at IIT Bombay, the evening interview slot officially ends at 1 a.m. One student was still
-                  waiting for an update at 2, with a report time of 8.
-                  <Ref n={1} />
-                </p>
+              <div className="grid gap-6 md:grid-cols-[1fr_240px] md:items-center">
+                <div>
+                  <h3 className="text-2xl font-bold md:text-3xl">Plans change under you.</h3>
+                  <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">
+                    In placement week at IIT Bombay, the evening interview slot officially ends at 1 a.m. One student was still
+                    waiting for an update at 2, with a report time of 8.
+                    <Ref n={1} />
+                  </p>
+                </div>
+                <NightScene className="mx-auto w-full max-w-[260px]" />
               </div>
               <ol aria-hidden="true" className="mt-auto grid gap-2 font-app text-sm md:grid-cols-3">
                 {[
@@ -52,7 +56,8 @@ export function Problem() {
             <p className="mt-3 leading-relaxed text-muted-foreground">
               No single place has your week. You hold it together in your head.
             </p>
-            <ul className="mt-7 flex flex-wrap gap-2">
+            <EverywhereScene className="mx-auto mt-4 w-full max-w-[280px]" />
+            <ul className="mt-4 flex flex-wrap gap-2">
               {SOURCES.map(({ icon: Icon, text, tone, r }) => (
                 <li
                   key={text}
@@ -67,27 +72,30 @@ export function Problem() {
           </Reveal>
 
           <Reveal className="card p-7 md:p-9 lg:col-span-3">
-            <div className="grid gap-8 md:grid-cols-[1.2fr_1fr_1fr] md:items-end">
+            <div className="grid gap-8 md:grid-cols-[1.1fr_1fr] md:items-center">
               <div>
                 <h3 className="text-2xl font-bold md:text-3xl">More on your plate than anyone can digest.</h3>
                 <p className="mt-3 max-w-md leading-relaxed text-muted-foreground">
                   Classes, deadlines, exam prep, placements and everything else, all at once.
                 </p>
+                <div className="mt-8 grid grid-cols-2 gap-6">
+                  <div>
+                    <p className="whitespace-nowrap font-display text-4xl font-bold tracking-tight text-gradient md:text-6xl">about 4</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      things a mind can hold at once
+                      <Ref n={2} />
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-display text-4xl font-bold tracking-tight text-gradient md:text-6xl">40%</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      of Gen Z feel stressed or anxious all or most of the time
+                      <Ref n={3} />
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="font-display text-6xl font-extrabold tracking-tight text-gradient">about 4</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  things a mind can hold at once
-                  <Ref n={2} />
-                </p>
-              </div>
-              <div>
-                <p className="font-display text-6xl font-extrabold tracking-tight text-gradient">40%</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  of Gen Z feel stressed or anxious all or most of the time
-                  <Ref n={3} />
-                </p>
-              </div>
+              <JuggleScene className="mx-auto w-full max-w-[380px]" />
             </div>
           </Reveal>
         </div>

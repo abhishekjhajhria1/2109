@@ -106,15 +106,23 @@ The owner's brief for the home page, 28 Oct 2026: *"make the website show what I
 
 ## 5. Design
 
-**How it is built, and why.** On 29 Oct 2026 the owner asked for the site to be built *"the way or method that lovable follow"* and to be *"something cool"*, after the calm, editorial version read as a document rather than a product. So the site follows Lovable's method: plan first, then a design system of tokens, then one section at a time, each checked in a browser; and Lovable's stack: Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons, Framer Motion. **The website's look is now deliberately louder than the app's**; the app keeps its own quiet rules (`taste`, `glass-and-depth`), which are for the app, not for this page.
+**How it is built, and why.** On 29 Oct 2026 the owner asked for the site to be built *"the way or method that lovable follow"* and to be *"something cool"*: plan first, then a design system of tokens, then one section at a time, each checked in a browser, on Lovable's stack (Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons, Framer Motion). The same day they asked for it to *match our theme yet cool*: so the site wears **the app's own theme**, and the cool comes from motion and a doodled student, not from a different palette.
 
-- **Style words:** cinematic, midnight, precise, alive, honest. References: Linear (dark, precise), Raycast and Arc (the product's own UI is the hero), Notion Calendar (a calm plan).
-- **Colour, all tokens in `website/src/index.css`.** Dark only: midnight ink `#080A12`, warm white text `#F7F4EE`. Saekhi blue `#3451C7` for buttons, lifted to `#7B95FF` for text and glow on dark. **Colour tells the story:** what arrives wears loud colours (coral, amber, green, pink, sky, violet); everything that becomes the plan turns blue and white. The glow is a blue aurora with a coral counter-light, never generic purple.
-- **Type.** Inter Tight for headlines, bold and tight; the emotional word in Fraunces italic (the app's serif); Inter for body; IBM Plex Sans inside the drawn phone, so it looks like the app. All self-hosted.
-- **The phone.** The hero's phone and two of the step screens are drawn in code in the app's light theme (paper, ink, Saekhi blue), so they can move; the rest are real screenshots.
-- **Motion.** Things rise in as they are seen; numbers count up; the hero plays once when it comes into view, with a replay; the day's line fills as you scroll. **Reduced motion shows every finished state at once.**
-- **Still refused:** robot, brain or sparkle icons; emoji; stock photos; rangoli borders, diyas, temple clip-art; glass stacked on glass. Blur only on the nav, to keep cheap Android phones smooth.
-- **Fast and accessible.** Prerendered HTML, so every page is complete before any script runs. JavaScript about 95 KB compressed on the home page, the motion engine loaded after first paint. Lighthouse (mobile) on 29 Oct 2026: home performance 88-90, investor note 95, guide 99; accessibility, best practices and SEO 100 (the investor note's SEO is low on purpose: it is `noindex`). WCAG AA contrast, one H1 per page, alt text, keyboard focus rings, and "Coming" said in words.
+- **Colour: the app's tokens** (`app/lib/design/tokens.dart`), in `website/src/index.css`. Warm paper `#FAF8F4`, ink `#1F2328`, one Saekhi blue `#3451C7`; **the app's warm charcoal `#1A1917` when the phone is in dark mode** (it follows the visitor's setting). What arrives in the hero wears the app's warm colours (seen orange, ochre, green, rose); everything that becomes the plan is ink and blue.
+- **Type: the app's.** Fraunces for headlines (the emotional word in italic), IBM Plex Sans for everything else. All self-hosted.
+- **The S is written by a pen** when a page opens (the mask follows the letter's own line, from `tools/make-logo.cjs`).
+- **The student.** A doodle in ink lines: messy hair, a Saekhi-blue hoodie, a backpack by the desk. **No name and no gender**; the page calls the reader "you". The owner chose a doodle with details over a pure stick figure. Drawn in SVG (`Doodle.tsx`, `Scenes.tsx`), so it is a few kilobytes, sharp at any size and themed by tokens: paper fills and ink lines by day, chalk lines on charcoal by night.
+- **One scene per section** (the owner chose scenes, plus a walk, over one continuous figure):
+  - **Hero:** the student at a desk with six scraps of paper whirling round the head (a WhatsApp bubble, an email, a screenshot, a torn notice, something said, the portal), eyes darting, lines wobbling. Each scrap is *Kept* and flies into the phone; when the last lands, the student leans back, calm, and an ink line draws itself under "plan".
+  - **Plans change:** 1 a.m., eyes drooping, a clock racing, a phone with nothing new.
+  - **Everywhere:** the head turns after each thing going round it, until the eyes spin.
+  - **Too much:** four things juggled fine; a fifth arrives and everything falls (Cowan's "about four").
+  - **How it works:** the student peeks at the phone: curious, then reading, then relieved.
+  - **A day:** a small student walks down the timeline as the reader scrolls, and stops when they stop.
+  - **Close:** asleep at the desk, phone face down, Zs rising.
+- **The rules for motion:** every animation acts out one true thing; each plays when it comes into view and can be played again; nothing runs off-screen; only transform and opacity move; the line wobble runs on wide screens only; **reduced motion shows every scene as a still drawing**, and without scripts every page is complete.
+- **Still refused:** robot, brain or sparkle icons; emoji; stock photos; rangoli borders, diyas, temple clip-art; glass on content.
+- **Fast and accessible.** Prerendered HTML; about 100 KB of compressed JavaScript on the home page, the motion engine loaded after first paint. Lighthouse (mobile, 29 Oct 2026): home performance 86-93 across runs, investor note 96; accessibility, best practices and SEO 100 (the investor note's SEO is low on purpose: `noindex`). WCAG AA contrast, one H1 per page, alt text, keyboard focus rings, and "Coming" said in words.
 
 ## 6. Copy rules
 
@@ -138,7 +146,7 @@ Each of these happened on this site before 29 Oct 2026:
 
 - **An essay instead of a page.** Eleven sections and 2,500 words. Students skim and investors give a page two minutes: one idea per section, the long words folded away.
 - **A headline with no picture.** The page said "turns chaos into a plan" and showed nothing of the kind. The hero now *is* the headline.
-- **Too quiet.** The app's calm rules applied to a landing page made it read like a document.
+- **Too quiet, then too foreign.** The app's calm rules on a landing page read like a document; the dark "midnight" fix that followed did not look like Saekhi. The answer was the app's own theme, made alive with motion and the student.
 - **Overclaiming.** "Learns what usually slips", "screenshot read into reminders" marked Coming when it was Live, an IIT placement timeline invented for a picture. Every time shown is from the source; every feature is Live or Coming as the code has it.
 - **Guessing pronouns.** Never "he" or "she" for the founder; the name, or the first person.
 - **Investor material on the introduction.** saekhi.com is for students; the investor note is sent, never linked.

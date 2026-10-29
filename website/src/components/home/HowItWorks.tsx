@@ -3,6 +3,7 @@ import { Status } from "@/components/ui/badge";
 import { Phone } from "@/components/site/Phone";
 import { CatchScreen, GrowScreen, KeepScreen, PlanScreen } from "@/components/site/Screens";
 import { SectionHead } from "@/components/site/Section";
+import { Head } from "@/components/site/Scenes";
 import { STEPS } from "@/content/home";
 import { cn } from "@/lib/utils";
 
@@ -101,6 +102,17 @@ export function HowItWorks() {
                   );
                 })}
               </Phone>
+              {/* The student, peeking at the phone: curious, then reading, then relieved. */}
+              <svg viewBox="0 0 120 110" aria-hidden="true" className="absolute -left-20 bottom-12 w-28 text-foreground">
+                <path
+                  d="M24 104 C24 86 40 76 60 76 C80 76 96 86 96 104"
+                  fill="hsl(var(--hoodie))"
+                  stroke="currentColor"
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                />
+                <Head x={60} y={50} face={["focus", "focus", "calm", "calm"][active] as "focus" | "calm"} turn={14} look={1} scale={0.62} />
+              </svg>
               <ol className="mt-6 flex justify-center gap-2">
                 {STEPS.map((s, i) => (
                   <li

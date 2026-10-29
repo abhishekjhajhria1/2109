@@ -585,7 +585,7 @@ function Close() {
   return (
     <section className="section pt-0">
       <div className="container">
-        <Reveal className="grain relative overflow-hidden rounded-[2rem] bg-cta px-6 py-16 text-center shadow-glow md:px-16 md:py-24">
+        <Reveal className="grain relative overflow-hidden rounded-[2rem] bg-cta px-6 py-16 text-center text-white shadow-glow md:px-16 md:py-24">
           <h2 className="relative mx-auto max-w-3xl text-4xl font-extrabold leading-[1.02] md:text-6xl">
             If this is a problem you'd want to help solve, I'd love to talk.
           </h2>

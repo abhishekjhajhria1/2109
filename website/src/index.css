@@ -1,9 +1,9 @@
 /* The design system. Every colour, gradient, shadow and motion value the site
    uses is a token here; components name tokens and never a raw value.
-   Style words: cinematic, midnight, precise, alive, honest. */
+   The app's own theme (app/lib/design/tokens.dart): warm paper, ink and one
+   blue by day, the app's warm charcoal when the phone is dark. Style words:
+   paper and ink, warm, alive, honest (the owner, 29 Oct 2026). */
 
-@import "@fontsource-variable/inter/wght.css";
-@import "@fontsource-variable/inter-tight/wght.css";
 @import "@fontsource-variable/fraunces/wght.css";
 @import "@fontsource-variable/fraunces/wght-italic.css";
 @import "@fontsource/ibm-plex-sans/latin-400.css";
@@ -15,58 +15,85 @@
 @tailwind utilities;
 
 @layer base {
+  /* The app's own theme (app/lib/design/tokens.dart): paper, ink, one blue. */
   :root {
-    /* Midnight, and the warm white of the app's paper. */
-    --background: 230 38% 5%;
-    --foreground: 40 38% 95%;
-    --surface: 230 30% 8%;
-    --surface-2: 230 26% 11%;
-    --border: 230 22% 17%;
-    --muted-foreground: 228 14% 68%;
-
-    /* Saekhi blue: the app's own for buttons, a lifted one for text and glow. */
-    --primary: 228 59% 49%;
-    --primary-bright: 228 100% 76%;
+    --background: 40 33% 97%;      /* ground #FAF8F4 */
+    --foreground: 213 13% 14%;     /* ink #1F2328 */
+    --surface: 0 0% 100%;          /* surface #FFFFFF */
+    --surface-2: 37 24% 92%;       /* surfaceSunk #EFEBE4 */
+    --border: 38 18% 85%;          /* ruleSoft-ish #E3DED5 */
+    --muted-foreground: 215 8% 32%;/* inkSoft #4A5059 */
+    --primary: 228 59% 49%;        /* accent #3451C7 */
+    --primary-bright: 228 59% 49%;
     --primary-foreground: 0 0% 100%;
-
-    /* The app's light theme, for the screen inside the phone. */
     --paper: 40 33% 97%;
     --ink: 213 13% 14%;
     --ink-soft: 213 8% 42%;
     --ink-line: 40 14% 88%;
-
-    /* What works today, and what's coming. */
-    --live: 152 62% 54%;
-    --coming: 38 95% 62%;
-
-    /* Chaos wears loud colours. Everything that becomes the plan turns blue. */
-    --coral: 8 90% 66%;
-    --amber: 38 95% 60%;
-    --mint: 152 62% 52%;
-    --rose: 335 85% 72%;
-    --sky: 199 92% 64%;
-    --violet: 255 80% 74%;
-
+    --live: 151 89% 17%;           /* mastered #05542E */
+    --coming: 44 100% 27%;         /* encoded #896600 */
+    --coral: 24 73% 45%;           /* seen #C8641F */
+    --amber: 44 100% 32%;
+    --mint: 151 60% 30%;
+    --rose: 327 43% 45%;           /* cooling #A24174 */
+    --sky: 205 70% 40%;
+    --violet: 255 45% 50%;
     --gradient-aurora:
-      radial-gradient(60% 50% at 70% 40%, hsl(228 90% 55% / 0.28), transparent 70%),
-      radial-gradient(40% 40% at 90% 75%, hsl(8 90% 60% / 0.16), transparent 70%),
-      radial-gradient(50% 40% at 10% 0%, hsl(228 80% 60% / 0.12), transparent 70%);
-    --gradient-cta: linear-gradient(135deg, hsl(228 60% 22%) 0%, hsl(228 59% 42%) 55%, hsl(8 80% 56%) 130%);
-    --gradient-text: linear-gradient(100deg, hsl(var(--foreground)) 30%, hsl(var(--primary-bright)) 100%);
-
-    --shadow-glow: 0 0 0 1px hsl(228 100% 76% / 0.35), 0 10px 40px -10px hsl(228 90% 55% / 0.75);
-    --shadow-card: inset 0 1px 0 0 hsl(0 0% 100% / 0.05), 0 24px 60px -24px rgb(0 0 0 / 0.7);
-    --shadow-phone: 0 0 0 1px hsl(0 0% 100% / 0.08), 0 40px 120px -30px hsl(228 90% 50% / 0.55), 0 30px 60px -30px rgb(0 0 0 / 0.9);
-
+      radial-gradient(55% 50% at 72% 42%, hsl(228 80% 70% / 0.22), transparent 70%),
+      radial-gradient(40% 40% at 92% 80%, hsl(24 90% 70% / 0.18), transparent 70%);
+    --gradient-cta: linear-gradient(135deg, hsl(228 55% 24%) 0%, hsl(228 59% 42%) 60%, hsl(228 59% 52%) 100%);
+    --gradient-text: linear-gradient(100deg, hsl(213 13% 14%) 20%, hsl(228 59% 49%) 100%);
+    --shadow-glow: 0 10px 30px -10px hsl(228 59% 49% / 0.55);
+    --shadow-card: 0 1px 0 0 hsl(40 20% 80% / 0.6), 0 20px 40px -24px rgb(31 35 40 / 0.18);
+    --shadow-phone: 0 40px 80px -30px rgb(31 35 40 / 0.35), 0 0 0 1px rgb(31 35 40 / 0.06);
+    /* The doodled student: a Saekhi-blue hoodie, paper skin, ink lines. */
+    --hoodie: 228 62% 92%;
+    --scrap: 46 90% 88%;
+    --chat: 120 38% 93%;
+    --hair: 213 13% 14%;
+    /* What the doodles are filled with: paper by day, the app's charcoal by
+       night, so the ink lines - light at night - always show. */
+    --skin: 40 33% 97%;
     --radius: 1rem;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 40 6% 10%;   /* #1A1917 */
+      --foreground: 37 18% 92%;  /* #EEEBE5 */
+      --surface: 40 9% 13%;      /* #25231F */
+      --surface-2: 40 7% 16%;
+      --border: 38 7% 24%;
+      --muted-foreground: 38 9% 72%;
+      --primary: 228 59% 49%;
+      --primary-bright: 227 100% 84%; /* #AFC0FF */
+      --live: 141 69% 78%;
+      --coming: 41 66% 61%;
+      --coral: 22 52% 52%;
+      --amber: 41 66% 61%;
+      --mint: 141 50% 65%;
+      --rose: 331 44% 68%;
+      --sky: 205 70% 70%;
+      --violet: 255 60% 78%;
+      --gradient-aurora:
+        radial-gradient(55% 50% at 72% 42%, hsl(228 70% 60% / 0.18), transparent 70%),
+        radial-gradient(40% 40% at 92% 80%, hsl(24 80% 55% / 0.12), transparent 70%);
+      --gradient-text: linear-gradient(100deg, hsl(37 18% 92%) 20%, hsl(227 100% 84%) 100%);
+      --shadow-card: 0 20px 40px -24px rgb(0 0 0 / 0.6);
+      --hoodie: 228 28% 26%;
+      --scrap: 44 30% 24%;
+      --chat: 150 18% 18%;
+      --hair: 30 10% 30%;
+      --skin: 40 9% 17%;
+    }
+    html { color-scheme: dark; }
+  }
   * {
     @apply border-border;
   }
   html {
-    color-scheme: dark;
+    color-scheme: light;
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
     -webkit-text-size-adjust: 100%;
@@ -82,7 +109,7 @@
   }
   h1, h2, h3 {
     @apply font-display text-balance;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.02em;
   }
   :focus-visible {
     outline: 2px solid hsl(var(--primary-bright));
@@ -129,7 +156,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: 0.06;
+    opacity: 0.035;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   /* Notes and sources: small numbered links. */
@@ -166,6 +193,49 @@
 .js [data-reveal].in {
   opacity: 1;
   transform: none;
+}
+
+/* The S, written by a pen when the page opens. */
+.pen-nib {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.js .pen-nib {
+  animation: pen-write 1.5s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both;
+}
+@keyframes pen-write {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* A line that draws itself, like ink from a pen (the underline under "plan"). */
+.ink-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.js .ink-draw {
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.js .ink-draw.drawn {
+  stroke-dashoffset: 0;
+}
+
+/* The scenes' moves (Scenes.tsx): a racing clock, a phone that blinks, Zs
+   rising, a walking stride. Only transform and opacity, so they stay smooth. */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+@keyframes float-z {
+  0% { opacity: 0; transform: translateY(6px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+@keyframes swing { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+
+/* A scribble that won't sit still. */
+@keyframes jitter {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(1.5px, -1.5px); }
 }
 
 /* Bars that grow from the left once their card is seen. */

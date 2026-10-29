@@ -1,7 +1,9 @@
+import { useCallback, useState } from "react";
 import { Bookmark, FileText, Gift, Hand, Images, Laptop, Mic, Power, ScanLine, Share2, Smartphone, TextCursor, Users, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/badge";
 import { ChaosToPlan } from "./ChaosToPlan";
+import { cn } from "@/lib/utils";
 
 const TRUST = [
   { icon: Users, text: "15 students use it every day" },
@@ -11,6 +13,8 @@ const TRUST = [
 ];
 
 export function Hero() {
+  const [planned, setPlanned] = useState(false);
+  const onDone = useCallback((done: boolean) => setPlanned(done), []);
   return (
     <section className="grain relative overflow-hidden pb-10 pt-28 md:pt-36">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora" />
@@ -24,12 +28,32 @@ export function Hero() {
             Android beta &middot; for college students
           </Pill>
 
-          <h1 className="mt-6 text-[2.75rem] font-extrabold leading-[0.98] tracking-[-0.028em] sm:text-6xl lg:text-[5rem]">
+          <h1 className="mt-6 text-[2.75rem] font-extrabold leading-[1.02] sm:text-6xl lg:text-[5rem]">
             The personal assistant that turns{" "}
             <span className="accent-word bg-gradient-to-r from-chaos-coral to-chaos-amber bg-clip-text pr-1 text-transparent">
               chaos
             </span>{" "}
-            into a&nbsp;<span className="text-gradient">plan.</span>
+            into a&nbsp;
+            <span className="relative inline-block text-primary">
+              plan.
+              {/* Ink drawn under the word once the plan on the phone is made. */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 200 24"
+                preserveAspectRatio="none"
+                className="absolute -bottom-[0.12em] left-0 h-[0.32em] w-[96%] overflow-visible"
+              >
+                <path
+                  d="M4 15 C40 7 92 5 150 9 C170 10 184 12 196 15 M28 19 C70 14 120 14 168 17"
+                  pathLength={1}
+                  className={cn("ink-draw", planned && "drawn")}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={5}
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
           </h1>
 
           <p className="lede mt-6 max-w-[34rem]">
@@ -51,7 +75,7 @@ export function Hero() {
         </div>
 
         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <ChaosToPlan />
+          <ChaosToPlan onDone={onDone} />
         </div>
 
         <ul className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm text-muted-foreground sm:flex sm:flex-wrap lg:col-start-1 lg:row-start-2 lg:self-start">

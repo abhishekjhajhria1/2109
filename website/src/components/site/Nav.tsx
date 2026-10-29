@@ -25,7 +25,7 @@ export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; la
         Skip to content
       </a>
       <nav className="container flex h-16 items-center justify-between gap-4" aria-label="Main">
-        <Logo />
+        <Logo write />
         <ul className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
           {links.map((l) => (
             <li key={l.href}>

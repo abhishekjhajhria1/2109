@@ -19,6 +19,9 @@ export default {
         primary: { DEFAULT: token("primary"), bright: token("primary-bright"), foreground: token("primary-foreground") },
         paper: token("paper"),
         ink: { DEFAULT: token("ink"), soft: token("ink-soft"), line: token("ink-line") },
+        hoodie: token("hoodie"),
+        scrap: token("scrap"),
+        chat: token("chat"),
         live: token("live"),
         coming: token("coming"),
         chaos: {
@@ -30,9 +33,10 @@ export default {
           violet: token("violet"),
         },
       },
+      fontWeight: { bold: "600", extrabold: "620" },
       fontFamily: {
-        display: ['"Inter Tight Variable"', '"Inter Variable"', "system-ui", "sans-serif"],
-        sans: ['"Inter Variable"', "system-ui", "sans-serif"],
+        display: ['"Fraunces Variable"', "Georgia", "serif"],
+        sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
         serif: ['"Fraunces Variable"', "Georgia", "serif"],
         app: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
       },

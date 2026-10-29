@@ -6,7 +6,10 @@ links to it (the owner, 29 Oct 2026). It is separate from `site/`, which is
 the content host the app downloads syllabus bundles from (ADR-0082) and must
 stay a plain file server.
 
-Built the way Lovable builds a site, which the owner asked for on 29 Oct 2026:
+It wears the app's own theme - paper and ink, the app's charcoal when the
+visitor's phone is dark, Fraunces and IBM Plex - and a doodled student acts
+out each section. Built the way Lovable builds a site, which the owner asked
+for on 29 Oct 2026:
 Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons and
 Framer Motion; a design system of tokens first; then one section at a time,
 each checked in a browser. Every page is **prerendered** to full HTML at build
@@ -32,8 +35,10 @@ previews, slow phones) and React takes over the same markup.
   sources) so it can be checked against the `positioning` skill in one read;
   `pages.ts` holds the guide and the privacy policy word for word.
 - `src/components/site/` - the parts every page shares: `Nav`, `Footer`,
-  `Logo`, `Phone` (a phone drawn in code, so a screen in it can move),
-  `ChaosToPlan` (the hero), `Screens`, `Reveal`, `CountUp`.
+  `Logo` (the S, written by a pen), `Phone` (a phone drawn in code, so a
+  screen in it can move), `ChaosToPlan` (the hero), `Doodle` (the student at
+  the desk) and `Scenes` (the student's other scenes: 1 a.m., everywhere,
+  juggling, the walk, asleep), `Screens`, `Reveal`, `CountUp`.
 - `src/components/home/` - the home page's sections; `src/pages/` - the pages.
 - `src/entries/` - one client entry per page; `src/entry-server.tsx` and
   `scripts/prerender.mjs` - the prerender.
@@ -86,9 +91,11 @@ case; CI runs it with the build.
   on Linux are not committed. The hero's phone and the *Plan* and *Keep up*
   screens are drawn in code in the app's own type and colours, because they
   move or show a notification.
-- **The fonts** are self-hosted through `@fontsource` (Inter, Inter Tight,
-  Fraunces, IBM Plex Sans, all under the SIL Open Font License 1.1), so a visit
+- **The fonts** are the app's own, Fraunces and IBM Plex Sans (both under the
+  SIL Open Font License 1.1), self-hosted through `@fontsource`, so a visit
   tells nobody else anything.
+- **The colours** are the app's tokens (`app/lib/design/tokens.dart`),
+  copied into `src/index.css`: change them there when the app's change.
 
 ## The rule for words
 

@@ -1,5 +1,6 @@
-import { useRef } from "react";
-import { m as motion, useScroll, useSpring } from "framer-motion";
+import { useRef, useState } from "react";
+import { m as motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
+import { Walker } from "@/components/site/Scenes";
 import { Status } from "@/components/ui/badge";
 import { Mark } from "@/components/site/Logo";
 import { Reveal } from "@/components/site/Reveal";
@@ -12,6 +13,15 @@ export function Day() {
   const track = useRef<HTMLOListElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start 75%", "end 55%"] });
   const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 });
+  // The student walks down the day with the reader, and stops when they stop.
+  const top = useTransform(fill, (v) => `${v * 100}%`);
+  const [walking, setWalking] = useState(false);
+  const still = useRef<number>(0);
+  useMotionValueEvent(scrollYProgress, "change", () => {
+    setWalking(true);
+    window.clearTimeout(still.current);
+    still.current = window.setTimeout(() => setWalking(false), 180);
+  });
 
   return (
     <section id="day" className="section" aria-labelledby="day-title">
@@ -26,6 +36,9 @@ export function Day() {
         <div className="relative mx-auto mt-16 max-w-4xl">
           <div aria-hidden="true" className="absolute bottom-0 left-[1.2rem] top-0 w-px bg-border md:left-1/2">
             <motion.div style={{ scaleY: fill }} className="h-full w-full origin-top bg-gradient-to-b from-primary-bright via-primary to-chaos-coral" />
+            <motion.div style={{ top }} className="absolute left-1/2 z-10 w-11 -translate-x-1/2 -translate-y-full md:w-14">
+              <Walker walking={walking} />
+            </motion.div>
           </div>
           <ol ref={track}>
 
