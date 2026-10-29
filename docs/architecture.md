@@ -155,6 +155,7 @@ is why "fast graph sync" is not a hard problem for us.
 | `connect/` | The connector host: an MCP server AI apps read, and the drop box the phone publishes into. A Cloudflare Worker running the extension's WASM core; decides nothing. | **Built, not deployed** — ADR-0089, `docs/runbooks/connect-an-ai-app.md` |
 | `extension/` | MV3 capture UI. No logic. Files every page it saves against the syllabus (ADR-0090). | **Done** — driven in a real Chrome by `extension/test/browser.cjs` |
 | `app/` | Deleted 2 Sep 2026 and rebuilt from nothing over 2-3 Sep. Seven screens, the design system, the shell and the Dart side of the FFI boundary. Driven on an Android device against the real core. | **Done** — the old one is in the zip |
+| `website/` | The introduction site, saekhi.com, and the investor note at investors.saekhi.com, never linked from it. Vite and React, prerendered to plain HTML; a Cloudflare Worker routes by host and decides nothing about a reader. Not `site/`, which is the content host the app fetches from (ADR-0082). | **Built, not deployed** — `website/README.md` |
 | `content/` | The syllabus. Content, not user data. | **460 concepts, 701 edges, 920 cards across 8 bundles** — GMAT quant is the seed every phone carries; the rest arrive per path from the content host (ADR-0082) |
 | `server/` | Accounts, content, op relay, blobs, entitlement. | **Running** — no TLS, no rate limit, no billing |
 
