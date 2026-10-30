@@ -18,7 +18,7 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | `src/pages/Home.tsx` | The home page, paper with three dark chapters: the hero (chaos becomes a plan, then it rings), the problem and the load, **a day played as you scroll** (`DayStory.tsx`), **it plans around your life** (`Rhythm.tsx`, interactive, by the engine's rules in `src/lib/plan.ts`), **do your best** with Path and the Atlas (`Best.tsx`, `PathAtlas.tsx`), **back on track** (`BackOnTrack.tsx`), **on your home screen** (`HomeScreen.tsx`), promises and under the hood, Abhishek's note, questions, and the beta |
+| `index.html` | `src/pages/Home.tsx` | The home page, paper with dark chapters, under the headline *Your AI that turns a goal into a plan, and a plan into progress*: the hero (`GoalToPlan.tsx`: a goal followed, the road laid, today's step planned and learned), **why goals slip** with the chaos-to-plan show as its answer (`Problem.tsx`, `ChaosToPlan.tsx`), **how it thinks** (`TwoAIs.tsx`: the AI on the phone, the cloud AI marked Coming, your own key), **your road** (`Best.tsx`, `PathAtlas.tsx`, and the real lesson in `Lesson.tsx`), **a day played as you scroll** (`DayStory.tsx`), **it plans around your life** (`Rhythm.tsx`, by the engine's rules in `src/lib/plan.ts`), **on your home screen** (`HomeScreen.tsx`), **back on track** (`BackOnTrack.tsx`), promises and under the hood, Abhishek's note, questions, and the beta |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
 | `guide.html` | `src/pages/Guide.tsx` | Getting started: everything the beta does, counted (`Everything.tsx`, from `EVERYTHING`), and where to find it |
 | `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at |
@@ -38,10 +38,13 @@ previews, slow phones) and React takes over the same markup.
   `pages.ts` holds the guide and the privacy policy word for word.
 - `src/components/site/` - the parts every page shares: `Nav`, `Footer`,
   `Logo` (the S, written by a pen), `Phone` (a phone drawn in code, so a
-  screen in it can move), `ChaosToPlan` (the hero), `Doodle` (the student at
-  the desk) and `Scenes` (the student's other scenes: 1 a.m., everywhere,
+  screen in it can move), `GoalToPlan` (the hero), `ChaosToPlan` (the answer
+  to why goals slip), `Doodle` (the student at the desk) and `Scenes` (the student's other scenes: 1 a.m., everywhere,
   juggling, the walk, asleep), `Screens`, `Reveal`, `CountUp`.
 - `src/components/home/` - the home page's sections; `src/pages/` - the pages.
+- **A trap:** `index.css` gives every `p` `text-wrap: pretty`, and `text-wrap` is
+  a shorthand that resets `text-wrap-mode` - so a `whitespace-nowrap` set on a
+  parent does not reach a `p` inside it. Put it on the `p` (`[&>p]:whitespace-nowrap`).
 - `src/entries/` - one client entry per page. `boot.ts` is what every page
   runs: hydration (section by section on the home page), the rise-in on
   scroll, pausing loops off-screen, Lenis for the mouse wheel, and the light

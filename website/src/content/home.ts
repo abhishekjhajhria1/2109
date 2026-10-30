@@ -359,6 +359,7 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
 export const EVERYTHING_COUNT = EVERYTHING.reduce((n, g) => n + g.items.length, 0);
 
 export const COMING = [
+  "The cloud AI, off until you turn it on: answers in depth, a road from any goal in your own words, and a road that reshapes around your week",
   "Re-planning the day when one thing moves",
   "Reminders by place: reach the market, and see what you said you'd get there (only if you turn location on)",
   "Saying what can wait when there's too much",
@@ -376,7 +377,7 @@ export const FAQ = [
   },
   {
     q: "Is Saekhi a chatbot?",
-    a: "No. There's nothing to prompt. Saekhi plans, reminds and brings things back at the times you choose, and you can ask your own notes whenever you want.",
+    a: "No. There's nothing you have to prompt. Saekhi plans, reminds and brings things back on its own, at the times you choose. You can ask your own notes any time, and when the cloud AI arrives you'll be able to ask it about anything on your road, too.",
   },
   {
     q: "Will Saekhi improve my grades?",
@@ -397,7 +398,11 @@ export const FAQ = [
   },
   {
     q: "Is Saekhi AI?",
-    a: "Yes, and it runs on your phone. Saekhi reads the words in a screenshot, turns what you say into text, understands \u201cremind me to call Mum at 6\u201d, finds dates and places, plans your day and learns when to stay quiet, all without sending your things to a cloud. If you want an AI model to word its answers, you can add your own key. There is no chatbot to prompt: Saekhi does the work and speaks up when it helps.",
+    a: "Yes: one AI on your phone, and soon one in the cloud, if you want it. The one on your phone reads the words in a screenshot, turns what you say into text, understands \u201cremind me to call Mum at 6\u201d, finds dates and places, and learns how fast you forget, without sending your things anywhere. The one in the cloud will answer your questions in depth and reshape your road around your goal and your week. You can already add your own AI key. Either way an AI only suggests: Saekhi's engine decides what comes next, and tells you why.",
+  },
+  {
+    q: "What will the cloud AI see?",
+    a: "Only what a question needs: a short brief about your road and your week, never your notes or what you kept unless you choose to send a passage. It is off until you turn it on, and off again whenever you like. Whether it costs anything will be said clearly before it is switched on.",
   },
   {
     q: "Why not a calendar or a to-do app?",

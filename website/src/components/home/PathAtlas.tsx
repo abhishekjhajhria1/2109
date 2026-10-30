@@ -127,7 +127,7 @@ export function PathBlock() {
 
 export function AtlasBlock() {
   return (
-    <div className="mt-24 grid items-center gap-12 lg:mt-32 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20">
+    <div className="band-ink mt-24 grid items-center gap-12 rounded-[2rem] border px-6 py-12 md:px-12 lg:mt-32 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20 lg:py-16">
       <div>
         <Reveal>
           <p className="eyebrow">The Atlas</p>

@@ -13,8 +13,11 @@ import { cn } from "@/lib/utils";
 /*
  * The note for investors, served only at investors.saekhi.com and never
  * linked from saekhi.com (the owner, 29 Oct 2026). Every claim follows the
- * `investor-pitch` and `positioning` skills; [number] and [target] stay
- * visible until the owner fills them.
+ * `investor-pitch` and `positioning` skills. The round is $125k for about
+ * eighteen months (the owner, 30 Oct 2026: "I'd like to go for a 125k pre
+ * seed round", then "$125k (Recommended)"); its lines are costed in that
+ * skill. What the round gets us is said as milestones, with no target the
+ * owner has not set.
  */
 
 const WRITE = "mailto:hello@saekhi.com?subject=Saekhi%20pre-seed";
@@ -61,7 +64,7 @@ export default function Investors() {
 
 function Opening() {
   const proof = [
-    { value: <CountUp to={500} prefix="$" suffix="k" />, text: "pre-seed, for about two and a half years of runway" },
+    { value: <CountUp to={125} prefix="$" suffix="k" />, text: "pre-seed, for about eighteen months of runway" },
     { value: <CountUp to={15} />, text: "students use Saekhi every day, in a private Android beta" },
     { value: <CountUp to={43.3} suffix="M" decimals={1} />, text: <>students in Indian higher education<Ref n={9} /></> },
     { value: <CountUp to={33} suffix="¢" />, text: <>our estimate of the AI cost for one active student, for a month<Ref n={7} /></> },
@@ -71,15 +74,16 @@ function Opening() {
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora" />
       <div className="container">
         <p className="eyebrow">A note for investors &middot; Pre-seed &middot; October 2026</p>
-        <h1 className="mt-6 max-w-5xl text-[2.75rem] font-extrabold leading-[0.98] tracking-[-0.028em] sm:text-6xl lg:text-[5rem]">
-          The personal assistant that turns{" "}
-          <span className="accent-word bg-gradient-to-r from-chaos-coral to-chaos-amber bg-clip-text pr-1 text-transparent">chaos</span>{" "}
-          into a&nbsp;<span className="text-gradient">plan.</span>
+        <h1 className="mt-6 max-w-5xl text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.028em] sm:text-6xl lg:text-[4.5rem]">
+          Your AI that turns a{" "}
+          <span className="accent-word bg-gradient-to-r from-chaos-coral to-chaos-amber bg-clip-text pr-1 text-transparent">goal</span>{" "}
+          into a plan, and a plan into&nbsp;<span className="text-gradient">progress.</span>
         </h1>
         <p className="lede mt-7 max-w-3xl">
-          I'm Abhishek. Saekhi is for college students: it catches what comes at them from everywhere, plans their day around
-          it, and keeps up when things change. Fifteen students use it every day. I'm raising $500k to take it across Indian
-          campuses, and with those students into their first jobs.
+          I'm Abhishek. Saekhi is for college students: it turns a goal into a road, fits each day's step around everything
+          else their week throws at them, teaches it and keeps it learned. It catches what comes at them from everywhere and
+          keeps up when things change. Fifteen students use it every day. I'm raising $125k to go full time, hire one
+          engineer, and take it across Indian campuses, and with those students into their first jobs.
         </p>
         <div className="mt-9 flex flex-wrap gap-3">
           <Button href={WRITE} size="lg" arrow>
@@ -256,8 +260,8 @@ function Product() {
       body: "Later moves a reminder in one tap. The evening look-back carries what didn't get done to tomorrow. Miss a week and nothing is lost, and nothing nags.",
     },
     {
-      title: "Then helps them grow.",
-      body: "Once the day is under control, Saekhi uses the room it makes: what they learn comes back just before they'd forget it, with paths for exams and for the roles they interview for.",
+      title: "Walks them to their goal.",
+      body: "83 roadmaps for exams, roles and skills. Saekhi lays the road in the order each step builds on the last, puts today's step into today, teaches it with a short lesson, and brings it back just before they'd forget it.",
     },
   ];
   const shots = [
@@ -283,8 +287,9 @@ function Product() {
         <Reveal className="mt-4 flex flex-col gap-3 rounded-2xl border border-dashed p-6 md:flex-row md:items-start">
           <Status coming />
           <p className="leading-relaxed text-muted-foreground">
-            <b className="text-foreground">Next:</b> re-planning the whole day when one thing moves, saying what can wait when
-            there's too much, the timetable from a photo and Google Classroom, more read out of a screenshot, and the iPhone app.
+            <b className="text-foreground">Next:</b> the cloud AI, off until a student turns it on: answers in depth, a road
+            from any goal in their own words, reshaped around their week. Then re-planning the whole day when one thing moves,
+            saying what can wait when there's too much, and the timetable from a photo.
           </p>
         </Reveal>
 
@@ -391,7 +396,7 @@ function Money() {
     {
       icon: Wallet,
       title: "A student plan, to be tested",
-      body: "We charge where we carry a cost, the cloud AI: re-planning the day and a mock-interview tutor. We'll test it once re-planning ships.",
+      body: "We charge where we carry a cost, the cloud AI: answers in depth, roads drawn from any goal, and a mock-interview tutor. We'll test it once the cloud AI ships.",
     },
     {
       icon: TrendingUp,
@@ -426,10 +431,10 @@ function Money() {
 
 function Team() {
   const hires = [
-    ["An AI and backend engineer", "from the first month, to build re-planning and run Saekhi's AI."],
-    ["A mobile engineer", "to bring Saekhi to the iPhone."],
-    ["A product designer", ""],
-    ["A growth and content lead", "for campus pilots and short videos on Reels and Shorts."],
+    ["An AI and backend engineer", "from the first month, paid by this round: the cloud AI, and re-planning."],
+    ["A mobile engineer", "after the seed round, to bring Saekhi to the iPhone."],
+    ["A product designer", "after the seed round."],
+    ["A growth and content lead", "after the seed round. Until then, campus pilots and short videos are mine."],
   ];
   return (
     <section id="team" className="section border-t" aria-labelledby="team-title">
@@ -479,7 +484,7 @@ function Team() {
         </div>
 
         <Reveal className="card mt-4 p-7 md:p-10">
-          <p className="eyebrow">The gaps I can't fill alone, and the first four hires</p>
+          <p className="eyebrow">The gaps I can't fill alone: the first hire, and the three after it</p>
           <ol className="mt-6 grid gap-4 md:grid-cols-4">
             {hires.map(([who, why], i) => (
               <li key={who} className="rounded-xl border bg-surface-2 p-5">
@@ -496,11 +501,11 @@ function Team() {
 }
 
 const BUDGET = [
-  { name: "People", amount: 272, tone: "bg-primary", note: "Me and the four hires, all working remotely from India, each paid from the month they start" },
-  { name: "AI and hardware", amount: 85, tone: "bg-chaos-sky", note: "Cloud AI for students, servers, and test devices: a Mac for iPhone builds, iPhones, and Android phones from budget to flagship" },
-  { name: "Growth", amount: 60, tone: "bg-chaos-mint", note: "Pilots on campuses through two placement seasons, and short videos" },
-  { name: "Company", amount: 30, tone: "bg-chaos-amber", note: "Setting the company up the way our investors need it, with legal and accounting" },
-  { name: "Buffer", amount: 53, tone: "bg-muted-foreground/60", note: "For what we didn't plan for" },
+  { name: "People", amount: 82, tone: "bg-primary", note: "Me and one AI and backend engineer, both full time from the first month, remote in India" },
+  { name: "AI and hardware", amount: 15, tone: "bg-chaos-sky", note: "Cloud AI for students, paid by use, servers, and Android test phones from budget to flagship" },
+  { name: "Growth", amount: 10, tone: "bg-chaos-mint", note: "Pilots on campuses through two placement seasons, and short videos" },
+  { name: "Company", amount: 8, tone: "bg-chaos-amber", note: "Setting the company up the way our investors need it, with legal and accounting" },
+  { name: "Buffer", amount: 10, tone: "bg-muted-foreground/60", note: "For what we didn't plan for" },
 ];
 
 function Round() {
@@ -510,8 +515,8 @@ function Round() {
       <div className="container">
         <SectionHead
           eyebrow="The round"
-          title={<span id="round-title">$500k, for about two and a half years.</span>}
-          lede="We work remotely from India, with no office, so nearly all of it goes into people and the product. There are no GPUs to buy: at our size, paying for AI by use costs far less than owning or renting servers for it."
+          title={<span id="round-title">$125k, for about eighteen months.</span>}
+          lede="Two of us, remote in India, with no office, so nearly all of it goes into people and the product. There are no GPUs to buy: the AI on the phone costs us nothing to run, and at our size paying for cloud AI by use costs far less than owning or renting servers for it."
         />
 
         <Reveal className="card mt-14 p-6 md:p-10">
@@ -525,7 +530,7 @@ function Round() {
             ))}
           </div>
           <table className="mt-8 w-full text-left">
-            <caption className="sr-only">Where the $500k goes</caption>
+            <caption className="sr-only">Where the $125k goes</caption>
             <tbody className="divide-y">
               {BUDGET.map((b) => (
                 <tr key={b.name}>
@@ -559,14 +564,12 @@ function Round() {
           <h3 className="relative text-2xl font-bold md:text-3xl">What it gets us</h3>
           <ul className="relative mt-6 grid gap-3 md:grid-cols-2">
             {[
+              <>The cloud AI switched on: answers in depth, and a road from any goal, reshaped around each student's week</>,
               <>Re-planning when things move, and a clear &ldquo;this can wait&rdquo; when there's too much</>,
-              <>Saekhi on the Play Store and the App Store</>,
+              <>Saekhi on the Play Store, out of private beta</>,
               <>
-                Two placement seasons on <b className="rounded bg-chaos-amber/15 px-1.5 text-chaos-amber">[number]</b> campuses
-              </>,
-              <>
-                <b className="rounded bg-chaos-amber/15 px-1.5 text-chaos-amber">[target]</b> students using Saekhi every day,
-                and the numbers to raise a seed round
+                Two placement seasons of campus pilots, and the numbers a seed round needs: how many use it every day, how much
+                of their week it holds, and how many stay once placements are over
               </>,
             ].map((t, i) => (
               <li key={i} className="flex gap-3 rounded-xl border bg-surface-2 p-4 leading-relaxed">

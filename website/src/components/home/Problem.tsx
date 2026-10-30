@@ -3,6 +3,7 @@ import { Reveal } from "@/components/site/Reveal";
 import { Ref, SectionHead } from "@/components/site/Section";
 import { EverywhereScene, JuggleScene, NightScene } from "@/components/site/Scenes";
 import { CountUp } from "@/components/site/CountUp";
+import { ChaosToPlan } from "@/components/site/ChaosToPlan";
 import { LOAD } from "@/content/home";
 
 const SOURCES = [
@@ -15,17 +16,19 @@ const SOURCES = [
 ];
 
 /**
- * The problem, in the owner's three parts, always in this order; then what
- * the research says students are up against (it isn't you, it's the load),
- * and the gap. Every number is sourced at the foot of the page.
+ * Why goals slip: the problem, in the owner's three parts, always in this
+ * order; then what the research says students are up against (it isn't you,
+ * it's the load), and the gap - answered by the chaos-to-plan show that used
+ * to be the hero (the owner, 30 Oct 2026: "help user through unorganised life
+ * by planning"). Every number is sourced at the foot of the page.
  */
 export function Problem() {
   return (
-    <section id="problem" className="lazy-section section" aria-labelledby="problem-title">
+    <section id="problem" className="lazy-section section overflow-x-clip" aria-labelledby="problem-title">
       <div className="container">
         <SectionHead
-          eyebrow="Sound familiar?"
-          title={<span id="problem-title">Your week doesn't wait for you to get organised.</span>}
+          eyebrow="Why goals slip"
+          title={<span id="problem-title">Goals don't slip for want of a plan. They slip in a messy week.</span>}
         />
 
         <div className="mt-14 grid gap-4 lg:grid-cols-3">
@@ -123,12 +126,19 @@ export function Problem() {
           ))}
         </ul>
 
-        <Reveal className="mx-auto mt-20 max-w-4xl text-center">
-          <p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
-            Planners wait to be filled in. Chatbots wait to be asked.{" "}
-            <span className="text-gradient">Nobody does the organizing for you.</span>
-          </p>
-        </Reveal>
+        <div className="mt-20 grid items-center gap-10 lg:mt-28 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:gap-16">
+          <Reveal>
+            <p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+              Roadmaps don't know your week. Planners wait to be filled in. Chatbots wait to be asked.{" "}
+              <span className="text-gradient">Saekhi does the organising for you.</span>
+            </p>
+            <p className="lede mt-6 max-w-xl">
+              Hand it anything, from anywhere, with one tap. It finds the time, the place and the deadline, and puts each
+              one into your day, around the step you're taking toward your goal.
+            </p>
+          </Reveal>
+          <ChaosToPlan />
+        </div>
 
       </div>
     </section>

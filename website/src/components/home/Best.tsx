@@ -8,6 +8,7 @@ import { Ref, SectionHead } from "@/components/site/Section";
 import { Notice } from "@/components/site/Screens";
 import { ClimbScene } from "@/components/site/Scenes";
 import { AtlasBlock, PathBlock } from "@/components/home/PathAtlas";
+import { LessonBlock } from "@/components/home/Lesson";
 import { GOALS, WHY } from "@/content/home";
 import { cn } from "@/lib/utils";
 
@@ -118,10 +119,12 @@ function RecallChart() {
 }
 
 /**
- * The half of Saekhi that helps a person do their best (the owner, 30 Oct
- * 2026: "boost students performance and ... help them improve"). Shown, not
- * promised: a goal down to the one thing now, recall that keeps what is
- * learned, and the three findings each of those rests on - never a grade.
+ * Your road: the half of Saekhi that helps a person do their best (the owner,
+ * 30 Oct 2026: "boost students performance and ... help them improve", then
+ * "add ... roadmap thing to and how we will help users to complete those
+ * roadmap"). Shown, not promised: a goal down to the one thing now, the Path,
+ * a lesson for each step, the Atlas, recall that keeps what is learned, and
+ * the three findings each of those rests on - never a grade.
  */
 export function Best() {
   const [pick, setPick] = useState(GOALS[0].id);
@@ -129,17 +132,17 @@ export function Best() {
   const Icon = ICONS[g.id as keyof typeof ICONS];
 
   return (
-    <section id="best" className="lazy-section band-ink section border-y" aria-labelledby="best-title">
+    <section id="road" className="lazy-section section" aria-labelledby="road-title">
       <div className="container">
         <div className="grid items-end gap-10 lg:grid-cols-[1.5fr_1fr]">
           <SectionHead
-            eyebrow="It helps you do your best"
+            eyebrow="Your road"
             title={
-              <span id="best-title">
+              <span id="road-title">
                 Closer to your goal, <span className="accent-word text-primary-bright">every</span> day.
               </span>
             }
-            lede="Keeping your day is half of it. Saekhi turns a goal into a road, the road into today, and today into the one thing to do now. And what you learn, it keeps learned."
+            lede="Pick an exam, a job or a skill, or several. Saekhi lays the road in the order each step builds on the last, puts today's step into today, teaches it, and keeps it learned."
           />
           <ClimbScene className="mx-auto w-full max-w-[300px] lg:max-w-[340px]" />
         </div>
@@ -269,11 +272,12 @@ export function Best() {
           </AnimatePresence>
 
           <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-            <Status coming /> Goals in your own words, sized to your week, with a Sunday check-in.
+            <Status coming /> Any goal in your own words: the cloud AI drafts its road, sizes it to your week, and reshapes it with you each Sunday.
           </p>
         </Reveal>
 
         <PathBlock />
+        <LessonBlock />
         <AtlasBlock />
 
         <div className="mt-24 grid items-center gap-10 lg:mt-32 lg:grid-cols-[1fr_1.35fr] lg:gap-16">

@@ -16,7 +16,7 @@ export function Footer({ sources, links = LINKS }: { sources?: Source[]; links?:
         <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
           <div className="max-w-sm">
             <Logo />
-            <p className="mt-4 text-muted-foreground">The personal assistant that turns chaos into a plan.</p>
+            <p className="mt-4 text-muted-foreground">Your AI that turns a goal into a plan, and a plan into progress.</p>
             <a href="mailto:hello@saekhi.com" className="mt-4 inline-block font-semibold text-primary-bright hover:underline">
               hello@saekhi.com
             </a>

@@ -25,11 +25,18 @@ a direction or a pivot (the `founder-advisor` skill has what each stands
 for).
 
 Lines in use:
-- **"The personal assistant that turns chaos into a plan."** - the headline
-  of both the home page and the investor note, so the two never disagree.
-  Chosen by the owner on 28 Oct 2026 over "Life doesn't go to plan. Saekhi
-  keeps up.", which they asked to change: they wanted the words "personal
-  assistant" in it, and a line that says what Saekhi does.
+- **"Your AI that turns a goal into a plan, and a plan into progress."** -
+  the headline of both the home page and the investor note, so the two never
+  disagree. Chosen by the owner on 30 Oct 2026 (*"Goal → plan → progress"*),
+  when they asked for "the ai angle" and the roadmap to lead. It replaced
+  "The personal assistant that turns chaos into a plan." (28 Oct), which had
+  replaced "Life doesn't go to plan. Saekhi keeps up." The chaos-to-plan
+  show still runs on the home page, as the answer to *Why goals slip*.
+- **"AI" is said honestly.** The AI on the phone is real (text recognition,
+  speech, the day planned, how fast you forget); the cloud AI is **Coming**
+  and off until the reader turns it on (`dec-ai-both`, `dec-hosted-pay-later`);
+  Ask your notes uses no model and is never called AI. An AI only suggests;
+  the engine decides and says why (`dec-core-decides-ai-words`).
 - **"Less on your mind. More in it."** - the home page's closing line.
 - **Next for the site** (the owner, 30 Oct 2026): *"make it look cool and
   awesome and it may look like it will boost students performance an d will

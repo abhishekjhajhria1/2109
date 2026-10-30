@@ -39,7 +39,7 @@ Never hide one; never headline one. Answer each in the place it comes up.
 | **No business model** | Can't make money | Free where it costs nothing (the phone does the work); paid where it costs (cloud AI), once re-planning ships; young professionals pay more | Write only "to be decided" |
 | **Students graduate** | The users leave every year | They graduate into young professionals, and Saekhi goes with them | Ignore it |
 | **Seasonal** (placement week) | Usage spikes, then nothing | Placement week brings them in; the everyday mess keeps them | Pitch only placements |
-| **Indian edtech** | A sector investors are wary of | Not edtech, not prep material | Call it edtech |
+| **Indian edtech** | A sector investors are wary of | Not edtech, not prep material. Since 30 Oct the road leads the page, so say *goals*: an exam is one goal beside a job or a skill, Saekhi's work is fitting the road into a messy week, and a lesson is one step of it | Call it edtech, or lead with exam prep |
 | **Geography** (Verdict invests in SF, New York, Israel) | Outside the thesis | Build remotely; answer in the email if asked (the owner's call) | Budget a move nobody asked for |
 | **An unfinished page** | Sloppy | Fill every `[placeholder]` before sending, or remove the line | Send brackets |
 | **Overclaiming** | Trust | Live and Next tags; a source on every number | Say Live for anything not built |
@@ -82,20 +82,30 @@ Never hide one; never headline one. Answer each in the place it comes up.
 
 ## Budget (October 2026; change it here when it changes)
 
-$500k for about 30 months, everyone remote in India, no office, no GPUs.
+$125k for about 18 months, two people remote in India, no office, no GPUs
+(the owner, 30 Oct 2026: *"I'd like to go for a 125k pre seed round"*, then
+*"$125k (Recommended)"*).
 
-- **People, $272k.** The founder at about ₹18 lakh a year. An AI and
-  backend engineer (₹25 lakh) from month 1. A mobile engineer (₹22 lakh)
-  from month 6. A designer (₹16 lakh) and a growth lead (₹10 lakh) from
-  month 3. Plus 12% payroll costs, at ₹88 to the dollar.
-- **AI and hardware, $85k.** Cloud AI by use, servers, a Mac, test phones.
-- **Growth, $60k.** Two placement seasons of campus pilots, and short
-  videos.
-- **Company, $30k.** Set-up, legal and accounting.
-- **Buffer, $53k.**
+- **People, $82k.** The founder at about ₹18 lakh a year and an AI and
+  backend engineer at ₹25 lakh, both from month 1, for 18 months. Plus 12%
+  payroll costs, at ₹88 to the dollar ($82,091).
+- **AI and hardware, $15k.** Cloud AI by use (about $7.4k at 33 cents for an
+  average of 1,500 active students over 15 months), servers, Android test
+  phones. No Mac or iPhones: the iPhone app waits for the seed round.
+- **Growth, $10k.** Two placement seasons of campus pilots, and short
+  videos the founder makes.
+- **Company, $8k.** Set-up, legal and accounting.
+- **Buffer, $10k.**
 
-The lines must sum to the total; check it with a script. The same plan over
-24 months is about $400k.
+The lines must sum to the total; check it with a script. The other three
+hires (mobile, design, growth) are named as coming after the seed round, so
+the gaps are still said out loud. What the round gets us is said as
+milestones (the cloud AI on, re-planning, the Play Store, two seasons of
+pilots and the seed numbers), never as a target the owner has not set.
+
+The earlier plan, kept for reference: $500k for about 30 months with four
+hires ($272k people, $85k AI and hardware, $60k growth, $30k company, $53k
+buffer).
 
 ## Niko Bonatsos and Verdict Capital
 
