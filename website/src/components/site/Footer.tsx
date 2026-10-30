@@ -3,9 +3,9 @@ import { Logo } from "./Logo";
 export type Source = { id: string; text: string; href: string; site: string };
 
 const LINKS = [
-  { href: "/guide.html", label: "Guide" },
-  { href: "/privacy.html", label: "Privacy" },
-  { href: "/contact.html", label: "Contact" },
+  { href: "/guide", label: "Guide" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/contact", label: "Contact" },
 ];
 
 /** The same foot on every page of saekhi.com. It never links to the investor note. */

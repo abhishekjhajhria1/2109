@@ -4,9 +4,9 @@ import { Footer } from "./Footer";
 
 export const SITE_LINKS = [
   { href: "/#how", label: "How it works" },
-  { href: "/guide.html", label: "Guide" },
-  { href: "/privacy.html", label: "Privacy" },
-  { href: "/contact.html", label: "Contact" },
+  { href: "/guide", label: "Guide" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/contact", label: "Contact" },
 ];
 
 /** A plain page of saekhi.com: the nav, a headline, then its own body. */

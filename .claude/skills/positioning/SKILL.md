@@ -52,12 +52,30 @@ College students in India first (43.3M in higher education, AISHE
 2021-22). Then young working professionals - the same students, after they
 graduate, so a graduating batch moves with Saekhi instead of churning.
 
+**Students are who it is built for, not the only people it is for** (the
+owner, 30 Oct 2026: *"saekhi might not only be centered around college
+students even our targeted audince is students"*). Say it as **"Made for
+students; useful to anyone with a full day."** Examples stay a student's
+(a quiz, a lab record, a shortlist); nothing on a page says it is only for
+them.
+
+## Be vocal about what it does
+
+The owner, 30 Oct 2026, looking at the live site: *"rn the website make the
+look very basic and something that is doing just very little work check and
+list the number of things that we do wwe have to be vocal about thoughfull
+features that we ahve"*. So the home page counts them: **`EVERYTHING` in
+`website/src/content/home.ts` is the one inventory of what the beta does**
+(52 on 30 Oct 2026, in eight groups), and the hero and *What it does* read
+their number from it. Add a line the day a feature ships, never before; a
+line nobody can find in the guide or an ADR does not go in.
+
 ## What Saekhi does: four verbs
 
 | | What it means | Live today | Next |
 |---|---|---|---|
 | **Catches it** | Takes things in as they arrive | Share, select, the screen tile, the power button, photos, scans, PDFs, bookmarks, voice; dates, times and places found in what is kept, a kept screenshot included (ADR-0111), one tap from a reminder; "remind me to call Mum at 6" becomes a task | Timetable from a photo; Google Classroom; more read out of a screenshot - links, facts, actions (M33); opt-in notification catch (M30) |
-| **Plans it** | Turns it into a day | A plan for today around what's due; one thing next; reminders answered Done or Later from the notification; morning brief | Saying what can wait when there's too much |
+| **Plans it** | Turns it into a day | A plan for today around what's due; one thing next; reminders answered Done or Later from the notification; morning brief; a nudge when a study block starts and before something learned slips; the evening look-back and the Sunday week (ADR-0138, ADR-0131) | Saying what can wait when there's too much; **reminders by place** - reach the campus market and see what you said you'd get there, only with location turned on (`dec-place-reminders`) |
 | **Keeps up** | Stays current as life changes | Later in one tap; the evening look-back carries the undone to tomorrow; nothing lost after a quiet week | **Re-planning the day when one thing moves** - the heart of the idea, and the first thing the round builds |
 | **Then helps them grow** | Uses the room it makes | Recall before forgetting; roadmaps for exams and interview roles; the Atlas; Ask your notes | The right tutor app at the right time; a mock-interview tutor; a monthly letter |
 
@@ -94,6 +112,14 @@ things in as they arrive and keeping the plan current on its own.
 - **Avoid:** productivity, planner (except in contrast), AI-powered,
   revolutionary, supercharge, unlock, hustle, optimize, edtech, butler,
   Jarvis, Alfred, any assistant name but Saekhi or the user's own.
+- **AI, said plainly** (the owner, 30 Oct 2026: *"dont we need to market us
+  like an ai assistant and personal assistant"*): yes, as **"AI on your
+  phone, not in a cloud"**, followed by what it does - reads the words in a
+  screenshot, turns speech into text, understands "remind me to call Mum at
+  6", finds dates and places, plans the day, learns when to stay quiet.
+  Never "AI-powered", never a chatbot to prompt, and never a claim that a
+  model does what the core's rules do; the optional own-key model only
+  words answers (ADR-0070, ADR-0129).
 - **Pronouns:** in product copy, call Saekhi by name, never "he" or "she";
   avoid "it" where the name reads naturally. In the founder's own voice
   (the investor note, emails) "it" is fine, as a person would say it.

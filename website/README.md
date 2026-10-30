@@ -18,7 +18,7 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | `src/pages/Home.tsx` | The home page: chaos becoming a plan in the hero, the problem, how Saekhi works (catch, plan, keep up, then grow), one messy day, five promises, Abhishek's note, what works today, questions, and the beta |
+| `index.html` | `src/pages/Home.tsx` | The home page: chaos becoming a plan in the hero, the problem and why it matters, how Saekhi works (catch, plan, keep up, then grow), the notifications it sends, one messy day, everything it does today (counted), five promises, Abhishek's note, questions, and the beta |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
 | `guide.html` | `src/pages/Guide.tsx` | Getting started: everything the beta does, and where to find it |
 | `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at |
@@ -31,8 +31,10 @@ previews, slow phones) and React takes over the same markup.
   colour, gradient, shadow and motion value is a token there; components name
   tokens, never raw values. Change the look there.
 - `src/content/` - **the words**. `home.ts` holds every claim on the home page
-  (the steps, the day, the promises, Live and Coming, the questions, the
-  sources) so it can be checked against the `positioning` skill in one read;
+  (the steps, the day, the notifications, **`EVERYTHING`** - the one list of
+  what the beta does, which the page counts - Coming, the promises, the
+  questions, the sources) so it can be checked against the `positioning`
+  skill in one read;
   `pages.ts` holds the guide and the privacy policy word for word.
 - `src/components/site/` - the parts every page shares: `Nav`, `Footer`,
   `Logo` (the S, written by a pen), `Phone` (a phone drawn in code, so a
@@ -96,6 +98,10 @@ so that is about 100,000 page loads a day, not 5,000.
    `hello@saekhi.com` to the owner's inbox. **Until 3 and 4 are done, the
    address on every page bounces** and the share image's
    `https://saekhi.com/assets/og.png` does not resolve.
+
+Pages are linked as `/guide`, `/privacy` and `/contact`: Cloudflare serves
+`guide.html` at `/guide` and redirects the `.html` address there, so a
+link with `.html` costs a visitor a redirect. Old `.html` links still work.
 
 `wrangler dev` serves the real thing locally; send a `Host:` header
 (`curl -H "Host: investors.saekhi.com" localhost:8787/`) to see each host.

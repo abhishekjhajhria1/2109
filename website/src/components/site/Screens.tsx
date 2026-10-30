@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Bell, Moon } from "lucide-react";
 import { Mark } from "./Logo";
 import { Shot, StatusBar } from "./Phone";
@@ -22,7 +23,20 @@ export function GrowScreen() {
   return <Shot name="review-answer" alt="A review card with its answer and four grades, each showing when the card comes back." />;
 }
 
-function Notice({ title, body, time = "now", actions }: { title: string; body: string; time?: string; actions?: string[] }) {
+/** One notification as Android draws it, from Saekhi. */
+export function Notice({
+  title,
+  body,
+  time = "now",
+  actions,
+  tag,
+}: {
+  title: string;
+  body: string;
+  time?: string;
+  actions?: string[];
+  tag?: ReactNode;
+}) {
   return (
     <div className="rounded-2xl bg-white/90 p-3 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.35)]">
       <div className="flex items-center gap-1.5 text-[10px] text-ink-soft">
@@ -30,6 +44,7 @@ function Notice({ title, body, time = "now", actions }: { title: string; body: s
           <Mark className="h-3.5 w-3.5" />
         </span>
         Saekhi &middot; {time}
+        {tag && <span className="ml-auto">{tag}</span>}
       </div>
       <p className="mt-1 text-[12.5px] font-semibold leading-snug">{title}</p>
       <p className="text-[12px] leading-snug text-ink-soft">{body}</p>

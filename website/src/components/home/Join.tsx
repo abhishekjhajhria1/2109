@@ -22,7 +22,7 @@ export function Join() {
             <Button href={BETA_MAIL} size="lg" arrow className="bg-white text-ink shadow-none hover:bg-paper">
               Ask for the beta
             </Button>
-            <Button href="/guide.html" variant="ghost" size="lg" className="border-white/25 bg-white/10 text-white hover:bg-white/15">
+            <Button href="/guide" variant="ghost" size="lg" className="border-white/25 bg-white/10 text-white hover:bg-white/15">
               Read the guide
             </Button>
           </div>
