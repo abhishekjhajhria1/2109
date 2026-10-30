@@ -3,6 +3,7 @@ import { LazyMotion } from "framer-motion";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
 import { Hero, WaysIn } from "@/components/site/Hero";
+import { HowSteps } from "@/components/home/HowSteps";
 import { SOURCES } from "@/content/home";
 
 // Everything below the first screen arrives as its own small file and is
@@ -36,6 +37,7 @@ export default function Home() {
       <Nav links={HOME_LINKS} cta={{ href: "#join", label: "Join the beta" }} />
       <main id="main">
         <Hero />
+        <HowSteps />
         <WaysIn />
         <Suspense>
           <Problem />

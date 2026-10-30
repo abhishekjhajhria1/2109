@@ -54,6 +54,12 @@ Lines in use:
   said that line "show[s] the limited scope but we do way too much". The
   gap line itself (nobody does the organizing for you) still describes the
   others, not Saekhi's reach.
+- **The problem comes first, in the student's voice.** On the home page a
+  line above the headline rotates through problems a student says to
+  themselves ("Placements next month, and nothing planned?", "Studied it
+  last week, and it's already gone?"); then three steps say how Saekhi works
+  ("Pick a goal. Saekhi does the rest."). A new line there must be one
+  Saekhi answers today (`dec-site-problem-first`).
 - **"Less on your mind. More in it."** - the home page's closing line.
 - **Next for the site** (the owner, 30 Oct 2026): *"make it look cool and
   awesome and it may look like it will boost students performance an d will
