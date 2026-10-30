@@ -27,7 +27,7 @@ function Item({ text }: { text: string }) {
   );
 }
 
-/** Everything the beta does today, counted, then what is coming and how many use it. */
+/** Everything the beta does today, counted, then what is coming. */
 export function Everything() {
   return (
     <section id="everything" className="section" aria-labelledby="everything-title">
@@ -91,12 +91,12 @@ export function Everything() {
           })}
         </ul>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <div className="mt-4">
           <Reveal className="card p-7 md:p-9">
             <p className="flex items-center gap-2 font-semibold text-coming">
               <span className="h-2 w-2 rounded-full ring-[1.5px] ring-coming" aria-hidden="true" /> Coming next
             </p>
-            <ul className="mt-6 grid gap-x-8 gap-y-3.5 md:grid-cols-2">
+            <ul className="mt-6 grid gap-x-8 gap-y-3.5 md:grid-cols-2 xl:grid-cols-4">
               {COMING.map((t) => (
                 <li key={t} className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
                   <CircleDashed className="mt-0.5 h-4 w-4 shrink-0 text-coming" aria-hidden="true" />
@@ -104,12 +104,6 @@ export function Everything() {
                 </li>
               ))}
             </ul>
-          </Reveal>
-          <Reveal delay={100} className="card flex flex-col justify-center p-7 md:p-9">
-            <p className="font-display text-7xl font-extrabold tracking-tight text-gradient md:text-8xl">
-              <CountUp to={15} />
-            </p>
-            <p className="mt-2 text-muted-foreground">students use Saekhi every day, in a private Android beta.</p>
           </Reveal>
         </div>
       </div>

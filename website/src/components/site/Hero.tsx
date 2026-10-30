@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Bookmark, FileText, Gift, Hand, Images, ListChecks, Laptop, Mic, Power, ScanLine, Share2, Smartphone, TextCursor, Users, WifiOff } from "lucide-react";
+import { Bookmark, FileText, Gift, Hand, Images, ListChecks, Laptop, Mic, Power, ScanLine, Share2, Smartphone, TextCursor, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/badge";
 import { ChaosToPlan } from "./ChaosToPlan";
@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { EVERYTHING_COUNT } from "@/content/home";
 
 const TRUST = [
-  { icon: Users, text: "15 students use it every day" },
   { icon: ListChecks, text: `${EVERYTHING_COUNT} things it does today` },
   { icon: Gift, text: "Free in the beta" },
   { icon: WifiOff, text: "Works offline" },
