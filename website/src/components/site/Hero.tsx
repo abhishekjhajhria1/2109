@@ -1,7 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Bookmark, FileText, Hand, Route, Images, ListChecks, Laptop, Mic, Power, ScanLine, Share2, Smartphone, TextCursor, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Pill, Status } from "@/components/ui/badge";
+import { Status } from "@/components/ui/badge";
 import { GoalToPlan } from "./GoalToPlan";
 import { cn } from "@/lib/utils";
 import { EVERYTHING_COUNT } from "@/content/home";
@@ -9,9 +9,52 @@ import { EVERYTHING_COUNT } from "@/content/home";
 const TRUST = [
   { icon: ListChecks, text: `${EVERYTHING_COUNT} things it does today` },
   { icon: Route, text: "83 roadmaps" },
-  { icon: WifiOff, text: "Works offline" },
+  { icon: WifiOff, text: "Free Android beta, works offline" },
   { icon: Hand, text: "Nothing kept without your tap" },
 ];
+
+/**
+ * The student's own problem, one line at a time, above the promise (the
+ * owner, 30 Oct 2026: "can't this site be made in such a way that users
+ * understand and relates to ps in first glance"). Each is one Saekhi answers
+ * today. Every line sits in the same grid cell, so a change never moves the
+ * page; a screen reader hears the first one, and reduced motion keeps it.
+ */
+const PAINS = [
+  "Placements next month, and nothing planned?",
+  "An exam, a job hunt and twelve WhatsApp groups?",
+  "Starting “from Monday”, for the third Monday?",
+  "Studied it last week, and it's already gone?",
+  "Want to be a data analyst, but where to start?",
+  "The lab record is due tomorrow? Since when?",
+];
+
+function Pains() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => setAt((n) => (n + 1) % PAINS.length), 3200);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <p className="enter font-display text-xl italic leading-snug text-foreground/75 sm:text-2xl" style={{ ["--i" as string]: 0 }}>
+      <span className="sr-only">{PAINS[0]}</span>
+      <span aria-hidden="true" className="grid">
+        {PAINS.map((p, k) => (
+          <span
+            key={p}
+            className={cn(
+              "[grid-area:1/1] transition-[opacity,transform] duration-500 ease-out",
+              k === at ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
+            )}
+          >
+            {p}
+          </span>
+        ))}
+      </span>
+    </p>
+  );
+}
 
 export function Hero() {
   const [planned, setPlanned] = useState(false);
@@ -36,15 +79,9 @@ export function Hero() {
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora" />
       <div className="container grid items-center gap-x-6 gap-y-12 lg:grid-cols-[1.05fr_1fr]">
         <div className="relative z-20 max-w-[660px] lg:col-start-1 lg:row-start-1 lg:self-end">
-          <Pill className="enter text-foreground">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-live" />
-            </span>
-            Android beta &middot; AI on your phone first
-          </Pill>
+          <Pains />
 
-          <h1 className="mt-6 text-[2.5rem] font-extrabold leading-[1.04] sm:text-[3.5rem] lg:text-[4.25rem]">
+          <h1 className="mt-4 text-[2.5rem] font-extrabold leading-[1.04] sm:text-[3.5rem] lg:text-[4.25rem]">
             {head.map(([w, accent], i) => (
               <span key={i}>
                 <span className="enter enter-word" style={{ ["--i" as string]: i + 1 }}>
@@ -90,8 +127,8 @@ export function Hero() {
             <Button href="#join" size="lg" arrow className="max-sm:w-full">
               Join the Android beta
             </Button>
-            <Button href="#ai" variant="ghost" size="lg" className="max-sm:w-full">
-              See how it thinks
+            <Button href="#how" variant="ghost" size="lg" className="max-sm:w-full">
+              See how it works
             </Button>
           </div>
           <p
