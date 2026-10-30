@@ -83,7 +83,7 @@ export function Hero() {
             <Button href="#join" size="lg" arrow className="max-sm:w-full">
               Join the Android beta
             </Button>
-            <Button href="#how" variant="ghost" size="lg" className="max-sm:w-full">
+            <Button href="#day" variant="ghost" size="lg" className="max-sm:w-full">
               See how it works
             </Button>
           </div>

@@ -153,84 +153,73 @@ export const GOALS: {
   },
 ];
 
-export const STEPS: { n: string; title: string; what: string; screen: "catch" | "plan" | "keep" | "grow"; feats: Feat[] }[] = [
-  {
-    n: "01",
-    title: "Catches it",
-    what: "Whatever comes at you, kept in one tap.",
-    screen: "catch",
-    feats: [
-      { text: "Share, select or screenshot anything in any app, scan a page, or just say it" },
-      { text: "Saekhi finds the dates, times and places on its own, even in a screenshot" },
-      { text: "“Remind me to call Mum at 6” becomes a task with a time" },
-      { text: "Your timetable from a photo, and Google Classroom", coming: true },
-      { text: "More read out of a screenshot: links, facts and what to do next", coming: true },
-    ],
-  },
-  {
-    n: "02",
-    title: "Plans it",
-    what: "One thing next, not forty.",
-    screen: "plan",
-    feats: [
-      { text: "A plan for today, built around your time and what's due" },
-      { text: "A morning brief at the time you choose" },
-      { text: "Study mode, when you need the phone to go quiet" },
-      { text: "When there's too much, Saekhi says what can wait", coming: true },
-    ],
-  },
-  {
-    n: "03",
-    title: "Keeps up",
-    what: "When the plan changes, you don't start over.",
-    screen: "keep",
-    feats: [
-      { text: "Reminders that ring, answered Done or Later right from the notification" },
-      { text: "The evening look-back carries what didn't get done to tomorrow" },
-      { text: "Miss a week and nothing is lost, and nothing nags" },
-      { text: "When one thing moves, Saekhi re-plans the rest of your day", coming: true },
-    ],
-  },
-  {
-    n: "04",
-    title: "Then helps you do your best",
-    what: "The room Saekhi makes is yours.",
-    screen: "grow",
-    feats: [
-      { text: "What you learn comes back just before you'd forget it" },
-      { text: "Roadmaps for exams, careers and the roles you interview for" },
-      { text: "Ask your own notes, and the Atlas: a map of what you know" },
-      { text: "The app that teaches each thing best, at the time you usually go", coming: true },
-    ],
-  },
-];
-
-export const DAY: { time: string; said: string; note: string; coming?: boolean; quote?: boolean }[] = [
+/** One Thursday, played as the reader scrolls (DayStory.tsx): each moment is a
+ *  thing Saekhi does, shown on the phone. Live unless marked coming. */
+export type Screen = "brief" | "catch" | "shot" | "today" | "ring" | "moved" | "quiet" | "recall" | "lookback";
+export const BEATS: { time: string; label: string; title: string; body: string; screen: Screen; coming?: boolean }[] = [
   {
     time: "07:30",
-    said: "Morning. The lab record is due at 5, and there's a quiz at 2.",
-    note: "The morning brief, at the time you chose.",
-    quote: true,
+    label: "Morning brief",
+    title: "It starts your day with what matters.",
+    body: "At the time you choose: what's due today, how much review is waiting, and the one thing to do first.",
+    screen: "brief",
+  },
+  {
+    time: "08:40",
+    label: "Catches anything",
+    title: "A message arrives. One tap keeps it.",
+    body: "Share it from WhatsApp, select the words in any app, or hold the power button. Saekhi finds the time and the room on its own.",
+    screen: "catch",
   },
   {
     time: "10:20",
-    said: "The interview shortlist lands in the class group. You keep the screenshot.",
-    note: "One tap to keep it. Saekhi finds the time and the room, and one more tap makes it a reminder.",
+    label: "Reads screenshots",
+    title: "A screenshot becomes a reminder.",
+    body: "Saekhi reads the words in it, on your phone, and finds \u201creport to SAC by 11 am\u201d. One more tap and it rings at 10:45.",
+    screen: "shot",
   },
-  { time: "13:00", said: "Lab record, due at 5.", note: "A reminder that rings; Done or Later from the notification.", quote: true },
+  {
+    time: "11:15",
+    label: "Plans your day",
+    title: "One thing next, and the reason why.",
+    body: "Not forty tasks. The one that matters now, and why: here, a topic you keep missing because it stands on one you never learned.",
+    screen: "today",
+  },
+  {
+    time: "13:00",
+    label: "Rings on time",
+    title: "Answer it right from the notification.",
+    body: "A reminder you set always rings. Done or Later, right there, without opening anything.",
+    screen: "ring",
+  },
   {
     time: "15:10",
-    said: "Your interview moved to 7. Quiz revision now fits at 5:30.",
-    note: "When one thing moves, the rest of the day moves with it.",
+    label: "Keeps up",
+    title: "The interview moves. Your day moves with it.",
+    body: "When one thing moves, Saekhi re-plans the rest of the day and tells you, in one line, what changed.",
+    screen: "moved",
     coming: true,
-    quote: true,
   },
-  { time: "17:30", said: "Study mode, one quiet hour.", note: "Your own Do Not Disturb, only when you tap Start." },
+  {
+    time: "17:30",
+    label: "Study mode",
+    title: "A quiet phone for the block you planned.",
+    body: "Only alarms and the people you star get through, until the time you set. Then everything comes back.",
+    screen: "quiet",
+  },
+  {
+    time: "19:10",
+    label: "Before it slips",
+    title: "Two minutes now keeps what you learned.",
+    body: "Saekhi brings a topic back just before you'd forget it, a little further apart each time.",
+    screen: "recall",
+  },
   {
     time: "22:30",
-    said: "What got done, what moves to tomorrow. How was today?",
-    note: "The evening look-back, and one tap for your mood.",
-    quote: true,
+    label: "Evening look-back",
+    title: "The day, closed kindly.",
+    body: "What got done, what moves to tomorrow, and one tap for how it felt. Nothing piles up, and nothing nags.",
+    screen: "lookback",
   },
 ];
 
@@ -368,21 +357,6 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
 ];
 
 export const EVERYTHING_COUNT = EVERYTHING.reduce((n, g) => n + g.items.length, 0);
-
-/**
- * What Saekhi says on its own, as a lock screen shows it. Each kind is one
- * the app sends today (ADR-0122, 0124, 0128, 0131, 0138), unless marked.
- */
-export const NOTICES: { time: string; title: string; body: string; actions?: string[]; label: string; coming?: boolean }[] = [
-  { time: "07:30", label: "Morning brief", title: "Good morning", body: "Review, about 10 minutes. The lab record is due at 5." },
-  { time: "09:00", label: "Study block", title: "Time for Ratios", body: "About 25 minutes, then the quiz notes." },
-  { time: "13:00", label: "A reminder you set", title: "Lab record, due at 5", body: "Hand it in at the lab.", actions: ["Done", "Later"] },
-  { time: "16:10", label: "Before it slips", title: "Bayes' rule is fading", body: "Two minutes now keeps it." },
-  { time: "17:30", label: "Study mode", title: "Quiet until 6:30", body: "Alarms and starred contacts still get through.", actions: ["End now"] },
-  { time: "18:20", label: "Reminders by place", title: "At the campus market", body: "You noted: a notebook and a phone charger.", coming: true },
-  { time: "22:30", label: "Evening look-back", title: "This evening", body: "Done: the lab record, the quiz. The notes move to tomorrow. How was today?" },
-  { time: "Sun", label: "Your week", title: "Your week", body: "One quiet look back, once a week." },
-];
 
 export const COMING = [
   "Re-planning the day when one thing moves",

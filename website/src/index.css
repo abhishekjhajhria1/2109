@@ -115,6 +115,20 @@
       radial-gradient(40% 30% at 0% 60%, hsl(24 80% 55% / 0.1), transparent 70%),
       hsl(var(--background));
   }
+  /* A drawn phone shows the app's light theme wherever it sits - on the
+     dark band, or on a dark phone - so its highlights and tags read. */
+  .phone-screen {
+    --surface: 0 0% 100%;
+    --surface-2: 37 24% 92%;
+    --border: 38 18% 85%;
+    --muted-foreground: 215 8% 32%;
+    --primary-bright: 228 59% 49%;
+    --live: 151 89% 17%;
+    --coming: 44 100% 27%;
+    --scrap: 46 90% 88%;
+    --chat: 120 38% 93%;
+    color-scheme: light;
+  }
   * {
     @apply border-border;
   }

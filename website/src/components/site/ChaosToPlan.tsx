@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import { Camera, Check, Globe, Image, Mail, MessageCircle, Mic, RotateCcw, type LucideIcon } from "lucide-react";
 import { Phone, StatusBar } from "./Phone";
+import { Notice } from "./Screens";
 import { Doodle } from "./Doodle";
 import { cn } from "@/lib/utils";
 
@@ -102,6 +103,8 @@ export function ChaosToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
   const [running, setRunning] = useState(false);
   const [look, setLook] = useState<-1 | 0 | 1>(0);
   const [flights, setFlights] = useState<Record<string, Flight>>({});
+  // Once the plan is made, the first thing in it rings: it speaks up, too.
+  const [ring, setRing] = useState(false);
   const screen = useRef<HTMLDivElement>(null);
   const cards = useRef<Record<string, HTMLDivElement | null>>({});
   const timers = useRef<number[]>([]);
@@ -116,6 +119,7 @@ export function ChaosToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
     setCaught(0);
     setKept(-1);
     setFlights({});
+    setRing(false);
     if (reduce) {
       setCaught(CATCHES.length);
       return;
@@ -178,7 +182,10 @@ export function ChaosToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
   useEffect(() => {
     if (done) setRunning(false);
     onDone?.(done);
-  }, [done, onDone]);
+    if (!done) return;
+    const t = window.setTimeout(() => setRing(true), reduce ? 0 : 1400);
+    return () => window.clearTimeout(t);
+  }, [done, onDone, reduce]);
 
   const landed = CATCHES.slice(0, caught).map((c) => c.row);
   const today = landed.filter((r) => !r.later).sort((a, b) => a.at - b.at);
@@ -232,6 +239,21 @@ export function ChaosToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
             >
               <span>Next: {next.title}</span>
               <span className="opacity-80">{next.when}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {ring && (
+            <motion.div
+              key="ring"
+              initial={{ opacity: 0, y: -24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: "spring", stiffness: 380, damping: 30 }}
+              className="absolute inset-x-2 top-8 z-10 [&>div]:bg-white"
+            >
+              <Notice title="CN quiz at 9" body="In 10 minutes, LT-1." time="08:50" />
             </motion.div>
           )}
         </AnimatePresence>

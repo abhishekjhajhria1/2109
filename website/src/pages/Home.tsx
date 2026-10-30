@@ -9,22 +9,18 @@ import { SOURCES } from "@/content/home";
 // brought to life after the hero, so the first screen answers a tap sooner.
 // The prerendered HTML already holds all of it.
 const Problem = lazy(() => import("@/components/home/Problem").then((m) => ({ default: m.Problem })));
-const Need = lazy(() => import("@/components/home/Need").then((m) => ({ default: m.Need })));
-const HowItWorks = lazy(() => import("@/components/home/HowItWorks").then((m) => ({ default: m.HowItWorks })));
+const DayStory = lazy(() => import("@/components/home/DayStory").then((m) => ({ default: m.DayStory })));
 const Best = lazy(() => import("@/components/home/Best").then((m) => ({ default: m.Best })));
-const Day = lazy(() => import("@/components/home/Day").then((m) => ({ default: m.Day })));
 const Promises = lazy(() => import("@/components/home/Promises").then((m) => ({ default: m.Promises })));
 const Founder = lazy(() => import("@/components/home/Founder").then((m) => ({ default: m.Founder })));
-const SpeaksUp = lazy(() => import("@/components/home/SpeaksUp").then((m) => ({ default: m.SpeaksUp })));
-const Everything = lazy(() => import("@/components/home/Everything").then((m) => ({ default: m.Everything })));
 const Faq = lazy(() => import("@/components/home/Faq").then((m) => ({ default: m.Faq })));
 const Join = lazy(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
 
 export const HOME_LINKS = [
-  { href: "#how", label: "How it works" },
-  { href: "#best", label: "Do your best" },
-  { href: "#everything", label: "What it does" },
   { href: "#day", label: "A day" },
+  { href: "#best", label: "Do your best" },
+  { href: "#promises", label: "Yours" },
+  { href: "/guide#everything", label: "Everything it does" },
   { href: "#faq", label: "Questions" },
 ];
 
@@ -41,25 +37,13 @@ export default function Home() {
           <Problem />
         </Suspense>
         <Suspense>
-          <Need />
-        </Suspense>
-        <Suspense>
-          <HowItWorks />
-        </Suspense>
-        <Suspense>
-          <Best />
-        </Suspense>
-        <Suspense>
-          <SpeaksUp />
-        </Suspense>
-        <Suspense>
-          <Day />
-        </Suspense>
-        <Suspense>
-          <Everything />
+          <DayStory />
         </Suspense>
         <Suspense>
           <Promises />
+        </Suspense>
+        <Suspense>
+          <Best />
         </Suspense>
         <Suspense>
           <Founder />

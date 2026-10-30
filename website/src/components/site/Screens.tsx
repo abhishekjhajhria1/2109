@@ -1,27 +1,13 @@
 import type { ReactNode } from "react";
-import { Bell, Moon } from "lucide-react";
 import { Mark } from "./Logo";
-import { Shot, StatusBar } from "./Phone";
+import { StatusBar } from "./Phone";
 
 /*
- * The screens shown beside "Catch it. Plan it. Keep up." Catch and Grow are
- * real screenshots of the app; Plan and Keep up are drawn in the app's own
- * type and colours, because a notification and a lock screen do not
- * screenshot from inside the app.
+ * Drawn screens shared by the pages: a notification as Android draws it, and
+ * the morning plan the investor note shows. Drawn in the app's own type and
+ * colours, because a notification and a lock screen do not screenshot from
+ * inside the app. The home page's day is in DayScreens.tsx.
  */
-
-export function CatchScreen() {
-  return (
-    <Shot
-      name="things-to-do"
-      alt="Saekhi's Things to do: Hand in the essay, due today at 7 pm. Come back to: This will be in the exam, planned for 7:05 pm, caught from a lecture."
-    />
-  );
-}
-
-export function GrowScreen() {
-  return <Shot name="review-answer" alt="A review card with its answer and four grades, each showing when the card comes back." />;
-}
 
 /** One notification as Android draws it, from Saekhi. */
 export function Notice({
@@ -88,40 +74,6 @@ export function PlanScreen() {
             </li>
           ))}
         </ol>
-      </div>
-    </div>
-  );
-}
-
-/** The day moving: a reminder answered from the notification, then the look-back. */
-export function KeepScreen() {
-  return (
-    <div className="flex h-full flex-col bg-[linear-gradient(180deg,hsl(230_30%_20%),hsl(230_35%_10%))] text-white">
-      <StatusBar />
-      <div className="mt-8 px-3">
-        <p className="flex items-center gap-1.5 px-1 text-[11px] text-white/70">
-          <Bell className="h-3 w-3" /> 13:00
-        </p>
-        <div className="mt-1.5 text-ink">
-          <Notice title="Lab record, due at 5" body="Hand it in at the lab." time="13:00" actions={["Done", "Later"]} />
-        </div>
-        <p className="mt-6 flex items-center gap-1.5 px-1 text-[11px] text-white/70">
-          <Moon className="h-3 w-3" /> 22:30
-        </p>
-        <div className="mt-1.5 rounded-2xl bg-paper p-3 text-ink">
-          <p className="font-serif text-[18px] leading-tight">This evening</p>
-          <p className="mt-1 text-[12px] text-ink-soft">4 done. The quiz notes move to tomorrow at 9.</p>
-          <p className="mt-3 text-[11.5px] font-semibold">How was today?</p>
-          <div className="mt-1.5 flex justify-between">
-            {[0.2, 0.4, 0.6, 0.8, 1].map((o) => (
-              <span
-                key={o}
-                className="h-7 w-7 rounded-full border border-primary/30"
-                style={{ background: `hsl(228 59% 49% / ${o * 0.5})` }}
-              />
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );

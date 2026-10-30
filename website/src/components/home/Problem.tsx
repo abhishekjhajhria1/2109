@@ -2,6 +2,8 @@ import { Camera, Globe, Image, Mail, MessageCircle, School } from "lucide-react"
 import { Reveal } from "@/components/site/Reveal";
 import { Ref, SectionHead } from "@/components/site/Section";
 import { EverywhereScene, JuggleScene, NightScene } from "@/components/site/Scenes";
+import { CountUp } from "@/components/site/CountUp";
+import { LOAD } from "@/content/home";
 
 const SOURCES = [
   { icon: MessageCircle, text: "Class WhatsApp groups", tone: "text-chaos-mint", r: "-6deg" },
@@ -12,10 +14,14 @@ const SOURCES = [
   { icon: School, text: "What the professor said", tone: "text-chaos-rose", r: "3deg" },
 ];
 
-/** The problem, in the owner's three parts, always in this order. */
+/**
+ * The problem, in the owner's three parts, always in this order; then what
+ * the research says students are up against (it isn't you, it's the load),
+ * and the gap. Every number is sourced at the foot of the page.
+ */
 export function Problem() {
   return (
-    <section className="section" aria-labelledby="problem-title">
+    <section id="problem" className="section" aria-labelledby="problem-title">
       <div className="container">
         <SectionHead
           eyebrow="Sound familiar?"
@@ -99,6 +105,30 @@ export function Problem() {
             </div>
           </Reveal>
         </div>
+
+        <Reveal className="mt-16">
+          <p className="eyebrow">It isn't you. It's the load.</p>
+        </Reveal>
+        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {LOAD.map((l, i) => (
+            <Reveal as="li" key={l.ref} delay={i * 70} className="rounded-2xl border bg-surface-2/60 p-5">
+              <p className="whitespace-nowrap font-display text-4xl font-bold tracking-tight text-gradient">
+                {typeof l.value === "number" ? <CountUp to={l.value} prefix={l.prefix} suffix={l.suffix} /> : l.value}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {l.label}
+                <Ref n={l.ref} />
+              </p>
+            </Reveal>
+          ))}
+        </ul>
+
+        <Reveal className="mx-auto mt-20 max-w-4xl text-center">
+          <p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+            Planners wait to be filled in. Chatbots wait to be asked.{" "}
+            <span className="text-gradient">Nobody does the organizing for you.</span>
+          </p>
+        </Reveal>
 
       </div>
     </section>
