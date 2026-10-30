@@ -4,7 +4,7 @@ import { Ref } from "@/components/site/Section";
 /** The owner's own note, word for word (28 Oct 2026). Change it only with them. */
 export function Founder() {
   return (
-    <section id="why" className="section" aria-labelledby="why-title">
+    <section id="why" className="lazy-section section" aria-labelledby="why-title">
       <div className="container">
         <Reveal className="card relative overflow-hidden p-7 md:p-14">
           <div aria-hidden="true" className="absolute -left-32 -top-32 h-96 w-96 bg-[radial-gradient(closest-side,hsl(var(--primary)/0.18),transparent)]" />

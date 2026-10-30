@@ -379,6 +379,15 @@ details[open]::details-content {
   transform: none;
 }
 
+/* Below the first screen, a section is laid out and painted only as it
+   comes near: the page is long, and a slow phone should not pay for all of
+   it before it shows the first screen. The browser keeps each section's
+   height once it has seen it, so jumping to a section still lands. */
+.lazy-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1400px;
+}
+
 /* The recall chart (Best.tsx): its lines draw once the chart is seen, and its
    review dots pop in where they fall. Paths carry pathLength="1". */
 .curve {

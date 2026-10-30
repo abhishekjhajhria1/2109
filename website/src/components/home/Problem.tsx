@@ -21,7 +21,7 @@ const SOURCES = [
  */
 export function Problem() {
   return (
-    <section id="problem" className="section" aria-labelledby="problem-title">
+    <section id="problem" className="lazy-section section" aria-labelledby="problem-title">
       <div className="container">
         <SectionHead
           eyebrow="Sound familiar?"

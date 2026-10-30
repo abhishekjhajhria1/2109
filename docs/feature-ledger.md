@@ -257,8 +257,9 @@ number says where it sits in the plan.
    once, the college portal (M38)
 4. Reminders by place - the campus market and what you said you'd get
    there (M39)
-5. The widget with what is next by name, ticked from the home screen (M21);
-   more kinds of widget
+5. A calendar widget with today's plan and the dates found (M46 - the
+   owner's next app step, 30 Oct); the widget with what is next by name,
+   ticked from the home screen (M21); more kinds of widget
 6. More read out of a kept screenshot: links, numbers, amounts, actions,
    a title (M33)
 7. The phone's own AI where it has one (Gemini Nano): titles, summaries,

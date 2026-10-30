@@ -128,10 +128,12 @@ things in as they arrive and keeping the plan current on its own.
 
 - **Use:** assistant, catches, plans, keeps up, re-plans, what can wait,
   your week, your goals, do your best, improve, students, young
-  professionals, on your phone.
+  professionals, on your phone, notices (with your yes).
 - **Avoid:** productivity, planner (except in contrast), AI-powered,
   revolutionary, supercharge, unlock, hustle, optimize, edtech, Jarvis,
-  Alfred (the owner's examples of the feel, never named in public), any
+  Alfred (the owner's examples of the feel, never named in public),
+  monitor, track you, watch (say *notices, with your yes*: every signal is
+  off until the reader turns it on, ADR-0141), any
   assistant name but Saekhi or the user's own. Whether the word *butler*
   goes on the site is the owner's call in the redo.
 - **AI, said plainly** (the owner, 30 Oct 2026: *"dont we need to market us

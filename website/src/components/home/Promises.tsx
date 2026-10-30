@@ -44,7 +44,7 @@ function KeepSheet() {
 
 export function Promises() {
   return (
-    <section id="promises" className="section border-t bg-surface/30" aria-labelledby="promises-title">
+    <section id="promises" className="lazy-section section border-t bg-surface/30" aria-labelledby="promises-title">
       <div className="container">
         <SectionHead
           eyebrow="Five promises"

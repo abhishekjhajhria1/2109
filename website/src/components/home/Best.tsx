@@ -7,6 +7,7 @@ import { Reveal } from "@/components/site/Reveal";
 import { Ref, SectionHead } from "@/components/site/Section";
 import { Notice } from "@/components/site/Screens";
 import { ClimbScene } from "@/components/site/Scenes";
+import { AtlasBlock, PathBlock } from "@/components/home/PathAtlas";
 import { GOALS, WHY } from "@/content/home";
 import { cn } from "@/lib/utils";
 
@@ -128,7 +129,7 @@ export function Best() {
   const Icon = ICONS[g.id as keyof typeof ICONS];
 
   return (
-    <section id="best" className="band-ink section border-y" aria-labelledby="best-title">
+    <section id="best" className="lazy-section band-ink section border-y" aria-labelledby="best-title">
       <div className="container">
         <div className="grid items-end gap-10 lg:grid-cols-[1.5fr_1fr]">
           <SectionHead
@@ -271,6 +272,9 @@ export function Best() {
             <Status coming /> Goals in your own words, sized to your week, with a Sunday check-in.
           </p>
         </Reveal>
+
+        <PathBlock />
+        <AtlasBlock />
 
         <div className="mt-24 grid items-center gap-10 lg:mt-32 lg:grid-cols-[1fr_1.35fr] lg:gap-16">
           <Reveal>

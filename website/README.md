@@ -18,7 +18,7 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | `src/pages/Home.tsx` | The home page, paper with two dark chapters: chaos becoming a plan in the hero (then the first thing rings), the problem and the load, **a day with Saekhi played as you scroll** (`DayStory.tsx`: nine moments beside a pinned phone; a row to swipe on a phone), five promises and what is under the hood, **it helps you do your best** (`Best.tsx`), Abhishek's note, questions, and the beta |
+| `index.html` | `src/pages/Home.tsx` | The home page, paper with three dark chapters: the hero (chaos becomes a plan, then it rings), the problem and the load, **a day played as you scroll** (`DayStory.tsx`), **it plans around your life** (`Rhythm.tsx`, interactive, by the engine's rules in `src/lib/plan.ts`), **do your best** with Path and the Atlas (`Best.tsx`, `PathAtlas.tsx`), **back on track** (`BackOnTrack.tsx`), **on your home screen** (`HomeScreen.tsx`), promises and under the hood, Abhishek's note, questions, and the beta |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
 | `guide.html` | `src/pages/Guide.tsx` | Getting started: everything the beta does, counted (`Everything.tsx`, from `EVERYTHING`), and where to find it |
 | `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at |

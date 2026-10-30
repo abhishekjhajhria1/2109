@@ -304,7 +304,7 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "A nudge before something you learned slips away",
       "An evening look-back, with one tap for how the day felt",
       "A Sunday look back at your week",
-      "A home-screen widget with today in one line",
+      "Three home-screen widgets: today, your landscape, and one key to speak",
       "Nudges that learn: ignore a kind and it stops",
     ],
   },
@@ -381,6 +381,10 @@ export const FAQ = [
   {
     q: "Will Saekhi improve my grades?",
     a: "No app can promise you a grade, and Saekhi won't. What it does is build in the habits research ties to doing well: a time for everything you mean to do, study spread out instead of crammed, and your time kept in hand on the weeks you can't. The rest is you.",
+  },
+  {
+    q: "Does Saekhi watch what I do?",
+    a: "Only what you turn on, one thing at a time: sleep, steps, screen time, which apps. Each is read on your phone to plan your day, never written down, and can be turned off again. Nothing on your screen is read unless you ask Saekhi to keep it.",
   },
   { q: "Is Saekhi free?", a: "Yes, during the beta. Anything that changes later will be said clearly, before it changes." },
   {

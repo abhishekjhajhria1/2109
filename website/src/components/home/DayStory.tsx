@@ -44,7 +44,7 @@ export function DayStory() {
   const progress = (active / (BEATS.length - 1)) * 100;
 
   return (
-    <section id="day" className="band-ink section overflow-x-clip border-y" aria-labelledby="day-title">
+    <section id="day" className="lazy-section band-ink section overflow-x-clip border-y" aria-labelledby="day-title">
       <div className="container">
         <SectionHead
           eyebrow="A day with Saekhi"
