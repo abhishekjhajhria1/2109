@@ -87,7 +87,7 @@ export function CloudPreview() {
   const done = step >= S.explained;
 
   return (
-    <div className="mt-20 grid items-center gap-12 rounded-[2rem] border border-coming/30 bg-[radial-gradient(70%_60%_at_80%_40%,hsl(var(--coming)/0.12),transparent_70%)] p-6 md:p-12 lg:mt-28 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20">
+    <div className="mt-4 grid items-center gap-12 rounded-[2rem] border border-coming/30 bg-[radial-gradient(70%_60%_at_80%_40%,hsl(var(--coming)/0.12),transparent_70%)] p-6 md:p-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20">
       <Reveal>
         <p className="flex flex-wrap items-center gap-3">
           <Status state="building" />
