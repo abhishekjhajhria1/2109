@@ -11,9 +11,18 @@ of them. Change this file first, then the copy.
 
 ## The one sentence
 
-> Saekhi is a personal assistant for students whose days don't go to plan.
-> It catches what comes at them from everywhere, turns it into a plan, and
-> keeps up when the plan changes.
+> Saekhi is a personal assistant on your phone. It takes care of the day -
+> catches what comes at you from everywhere, plans it, reminds you at the
+> right moment, keeps up when things change - and helps you do your best
+> and keep improving. Made for students; useful to anyone with a full day.
+
+The two halves are equal partners (`dec-equal-partners`, 28 Oct 2026), and
+the direction has not changed since 20 Oct (`WHAT-WE-ARE-BUILDING.md`
+Part 0). **The owner explains with examples** - Alfred and Jarvis, a butler,
+a royal family's education, the unorganized life, the campus market. Each
+shows a feel or a moment; none is the product, and none is ever described as
+a direction or a pivot (the `founder-advisor` skill has what each stands
+for).
 
 Lines in use:
 - **"The personal assistant that turns chaos into a plan."** - the headline
@@ -22,6 +31,9 @@ Lines in use:
   keeps up.", which they asked to change: they wanted the words "personal
   assistant" in it, and a line that says what Saekhi does.
 - **"Less on your mind. More in it."** - the home page's closing line.
+- **Next for the site** (the owner, 30 Oct 2026): *"make it look cool and
+  awesome and it may look like it will boost students performance an d will
+  help them improve"*. Both lines above are open to change in that redo.
 - Say "personal assistant" once, near the top, then only "Saekhi".
 
 ## The problem, in the owner's words
@@ -77,11 +89,18 @@ line nobody can find in the guide or an ADR does not go in.
 | **Catches it** | Takes things in as they arrive | Share, select, the screen tile, the power button, photos, scans, PDFs, bookmarks, voice; dates, times and places found in what is kept, a kept screenshot included (ADR-0111), one tap from a reminder; "remind me to call Mum at 6" becomes a task | Timetable from a photo; Google Classroom; more read out of a screenshot - links, facts, actions (M33); opt-in notification catch (M30) |
 | **Plans it** | Turns it into a day | A plan for today around what's due; one thing next; reminders answered Done or Later from the notification; morning brief; a nudge when a study block starts and before something learned slips; the evening look-back and the Sunday week (ADR-0138, ADR-0131) | Saying what can wait when there's too much; **reminders by place** - reach the campus market and see what you said you'd get there, only with location turned on (`dec-place-reminders`) |
 | **Keeps up** | Stays current as life changes | Later in one tap; the evening look-back carries the undone to tomorrow; nothing lost after a quiet week | **Re-planning the day when one thing moves** - the heart of the idea, and the first thing the round builds |
-| **Then helps them grow** | Uses the room it makes | Recall before forgetting; roadmaps for exams and interview roles; the Atlas; Ask your notes | The right tutor app at the right time; a mock-interview tutor; a monthly letter |
+| **Helps them do their best and improve** | Guides them toward their goals | Recall just before forgetting; *why am I stuck*; cards from your own notes; roadmaps for exams, careers and interview roles; study blocks and Study mode; the Atlas; Ask your notes | Goals with a plan the right size and a weekly check-in; knowledge, skills and languages; the right app to learn each thing; a mock-interview tutor; a letter from Saekhi |
 
-"Then helps them grow" is the second half. It is never the lead: the owner
-said "It's not about prep material". The growth motto (`dec-motto`) still
-stands for the product; it is not the pitch.
+The day and improving are **equal partners**; neither is a footnote. What
+the owner ruled out on 28 Oct was *prep material* ("It's not about prep
+material") - selling Saekhi as exam content - not improving. The motto
+(`dec-motto`) is this half.
+
+**Performance, said honestly.** Show what Saekhi does that helps a student
+do better - the recall, the plan, the study block, the nudge before
+forgetting - and use only the findings in the claims table (deciding when
+and where; managing time goes with better grades). **Never promise a grade,
+a rank or a percentage**; no study of Saekhi exists yet.
 
 ## What Saekhi is not
 
@@ -91,7 +110,7 @@ stands for the product; it is not the pitch.
 | A chatbot | A chatbot waits to be asked and doesn't know your week |
 | Edtech or prep material | The owner's correction; Indian edtech is a sector investors are wary of |
 | A notes app | Notes hold what you put in; Saekhi acts on it |
-| A butler or servant | Saekhi is a guide and an assistant; no "at your service" |
+| An errand-runner | It doesn't book, pay or order; asked to, it says so honestly (`dec-out-of-reach`) |
 
 ## Who else is here (verify before quoting; dates matter)
 
@@ -108,10 +127,13 @@ things in as they arrive and keeping the plan current on its own.
 ## Words
 
 - **Use:** assistant, catches, plans, keeps up, re-plans, what can wait,
-  your week, students, young professionals, on your phone.
+  your week, your goals, do your best, improve, students, young
+  professionals, on your phone.
 - **Avoid:** productivity, planner (except in contrast), AI-powered,
-  revolutionary, supercharge, unlock, hustle, optimize, edtech, butler,
-  Jarvis, Alfred, any assistant name but Saekhi or the user's own.
+  revolutionary, supercharge, unlock, hustle, optimize, edtech, Jarvis,
+  Alfred (the owner's examples of the feel, never named in public), any
+  assistant name but Saekhi or the user's own. Whether the word *butler*
+  goes on the site is the owner's call in the redo.
 - **AI, said plainly** (the owner, 30 Oct 2026: *"dont we need to market us
   like an ai assistant and personal assistant"*): yes, as **"AI on your
   phone, not in a cloud"**, followed by what it does - reads the words in a

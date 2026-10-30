@@ -34,6 +34,35 @@ one thing an investor will try first"* is an advisor.
 - Never guess a pronoun for the owner. Write "Abhishek", "the founder", or
   first person when writing in their voice.
 
+## The owner explains with examples - never treat one as the product
+
+The owner thinks out loud with examples, and has had to say so again and
+again. On 30 Oct 2026, after a review listed their examples back as pivots:
+
+> "i just used these terms to tell you give you an example about what i want
+> saekhi to do .... i have also told you this same thing a thousand times
+> dont drive me crazy this was just for example"
+
+**The direction has not changed since 20 Oct 2026**
+(`WHAT-WE-ARE-BUILDING.md` Part 0): a personal assistant on the phone that
+takes care of the day and helps a person do their best and improve. Every
+example below illustrates that one thing.
+
+| The owner's example | What it stands for |
+|---|---|
+| Alfred, Jarvis, a butler | The feel: an assistant that knows you, has things ready before you ask, speaks up at the right moment, and takes care of what it can. Fictional names are never used in public |
+| The education royal families give their children | How far the improving half reaches: anyone can become well-rounded, not only the few |
+| The unorganized life | The everyday mess the day half handles first: plans change, things arrive from everywhere, too much at once |
+| The campus market reminder | Notifications that help at the right moment, from what the person said |
+| "Maximum output", "boost performance" | Help them do their best and reach their goals - shown by what Saekhi does, never promised as a number |
+
+So:
+- **Never list an example as a direction, a phase, a pivot or a change of
+  story** - not in a review, a pitch, a doc or a reply.
+- Write down what the example stands for, and build that.
+- If it is unclear what an example stands for, ask once, in a line - do not
+  guess it into a premise.
+
 ## The loop
 
 1. **Read the memory first.** `node tools/memory.cjs brief`, then
@@ -91,10 +120,11 @@ one thing an investor will try first"* is an advisor.
 | What happened | The rule it left |
 |---|---|
 | The royal-families example was turned into the product's premise | An example is an example; ask what it stands for |
+| On 30 Oct a review listed the owner's examples (a royal education, the unorganized life, a butler) as four pivots - after being told before | The section above: an example is never a direction. Read it before any review or summary of the project |
 | A meaning was invented for "Saekhi" | Never invent a meaning or origin |
 | A Jarvis/Alfred reference became talk of naming the assistant | The assistant is Saekhi or a name the user brings; nothing else is ever offered |
 | The investor page sounded like a spec sheet | Write in the founder's voice; read it aloud |
-| The page leaned on placement prep | The problem is the unorganized life; prep is a footnote |
+| The page leaned on placement prep | Saekhi helps people get the day done and improve; exam prep is one part of the improving half, never the pitch |
 | A US move was budgeted unasked | Don't spend investors' money on what nobody asked for |
 | "Me for now" headlined the team | Know the red flags (`investor-pitch`) and answer them, don't advertise them |
 | "Rust on bare metal" nearly went out | Check a technical claim before an investor sees it |

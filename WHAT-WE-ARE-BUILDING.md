@@ -7,7 +7,17 @@ start. If the repository were deleted tomorrow, this document plus
 Written 2 Sep 2026 against the code as it actually stands, not as the docs
 claim. Where the two disagreed, the code won and the disagreement is noted.
 
-Working name: **Constellation**. Not settled.
+Working name: **Constellation**. Not settled. **Since 28 Oct 2026 the name
+is Saekhi** (ADR-0144).
+
+> **Update, 30 Oct 2026 - where Saekhi is headed.** Part 0 is rewritten to
+> say it. What Saekhi has and does not have yet is
+> `docs/feature-ledger.md` §2 and §3; the order of work is the plan,
+> `docs/plans/2026-10-19-the-plan.md` (Part 3, then Part 5). Parts 1 to 14
+> below are the record of how the product and the code got here, kept as
+> written: where they describe the product as a second brain for GMAT, GRE
+> and CAT, that was the start, and its engine is now the half of Saekhi that
+> helps a person improve.
 
 > **Update, 2 Sep 2026 — the surfaces were deleted after this was written.**
 > The Flutter app, the design system, `docs/phone.md`, `docs/prototypes/`,
@@ -25,6 +35,37 @@ Working name: **Constellation**. Not settled.
 
 ## Part 0 — The one paragraph
 
+**Saekhi is a personal assistant on your phone.** It takes care of the
+day: it catches what comes at you from every app, plans the day around what
+is due and how you are, reminds you at the right moment, and keeps up when
+things change. And it helps you do your best and keep improving: what you
+learn comes back just before you would forget it, roadmaps take you toward
+an exam, a job or a skill, and a map shows what you know. **The two halves
+are equal partners** (the owner, 28 Oct 2026). Students first; then young
+professionals; then anyone with a full day. Everything runs on the phone,
+works offline, and reads nothing the person has not turned on.
+
+The owner's words for it, 20-30 Oct 2026: *"Whole life assistant but it
+starts with making people smarter from day one"*; *"help user do things
+even with unorganised schedule"*; *"plan users day"* and *"remind users of
+things that user had to do"*; *"guides user for maximum output and help
+users achieve there goal"*; *"boost students performance and ... help them
+improve"*.
+
+**The owner's examples are examples.** Alfred and Jarvis, a butler, the
+education royal families give their children, the unorganized life, the
+campus market: each was given to show what Saekhi should feel like or do,
+and none of them is the product, a new direction or a pivot. The direction
+has been the same since 20 Oct 2026. What each example stands for is in the
+`founder-advisor` skill.
+
+**What it still lacks** for that promise, in order of how much it matters:
+re-planning the day when one thing moves, saying what can wait, goals with a
+plan the right size, and the timetable arriving by itself - then the rest in
+`docs/feature-ledger.md` §3.
+
+<details><summary>Part 0 as written on 2 Sep 2026, where the code started</summary>
+
 A second brain and learning roadmap for people preparing for GMAT, GRE or CAT
 (UPSC later). It captures what you read, maps it onto an exam syllabus, and
 tells you what to study and when. **The differentiator is that it models the
@@ -34,6 +75,8 @@ on. Every concept carries a state — unlit, seen, encoded, recalled, cooling,
 blocked — and once that number exists, the graph, the roadmap, the reminders
 and the review queue stop being separate features and become four views of one
 underlying thing.
+
+</details>
 
 ---
 

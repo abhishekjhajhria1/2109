@@ -247,7 +247,7 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "A nudge before something you learned slips away",
       "An evening look-back, with one tap for how the day felt",
       "A Sunday look back at your week",
-      "A home-screen widget with what's next",
+      "A home-screen widget with today in one line",
       "Nudges that learn: ignore a kind and it stops",
     ],
   },

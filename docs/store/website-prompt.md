@@ -153,7 +153,7 @@ The owner's brief for the home page, 28 Oct 2026: *"make the website show what I
 ## 6. Copy rules
 
 - Plain words, short sentences, sentence case. Speak to the reader as "you".
-- Call Saekhi by name, never "he", "she" or "it". Saekhi is a guide and an assistant, never a servant: no "at your service", no "your wish is my command", no butler.
+- Call Saekhi by name, never "he", "she" or "it". Saekhi is a guide and an assistant, never a servant: no "at your service", no "your wish is my command". Whether the word "butler" is used is the owner's call (`positioning`).
 - **Use verbs Saekhi can back:** plans, reminds, keeps, brings back, quiets, tells you why. Not "does it for you", "handles everything" or "AI assistant": the edge is that Saekhi knows *your* day and what *you* learned, not that it chats.
 - **Promise practice, not miracles.** Saekhi *helps* you become smarter, calmer and wiser, a little every day. Never claim it raises IQ, makes you a genius, or guarantees grades. (A brain-training company paid the US FTC $2 million in 2016 for claims like that.) Never claim Saekhi matches a human tutor; Bloom's finding is why the help matters, not what Saekhi delivers.
 - No exclamation marks, no emoji, no "revolutionary", "AI-powered", "unlock your potential" or "supercharge".
