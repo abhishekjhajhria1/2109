@@ -272,7 +272,7 @@ export function Best() {
           </AnimatePresence>
 
           <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-            <Status coming /> Any goal in your own words: the cloud AI drafts its road, sizes it to your week, and reshapes it with you each Sunday.
+            <Status state="building" /> Any goal in your own words: Saekhi Horizon drafts its road, sizes it to your week, and reshapes it with you each Sunday.
           </p>
         </Reveal>
 

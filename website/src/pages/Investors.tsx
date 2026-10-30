@@ -284,14 +284,23 @@ function Product() {
             </Reveal>
           ))}
         </div>
-        <Reveal className="mt-4 flex flex-col gap-3 rounded-2xl border border-dashed p-6 md:flex-row md:items-start">
-          <Status coming />
-          <p className="leading-relaxed text-muted-foreground">
-            <b className="text-foreground">Next:</b> the cloud AI, off until a student turns it on: answers in depth, a road
-            from any goal in their own words, reshaped around their week. Then re-planning the whole day when one thing moves,
-            saying what can wait when there's too much, and the timetable from a photo.
-          </p>
-        </Reveal>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <Reveal className="flex flex-col gap-3 rounded-2xl border border-coming/40 bg-coming/5 p-6">
+            <Status state="building" className="self-start" />
+            <p className="leading-relaxed text-muted-foreground">
+              <b className="text-foreground">Saekhi Horizon</b>, our cloud AI, off until a student turns it on: answers in depth, a road from
+              any goal in their own words, reshaped around their week. Saekhi's engine checks every draft against the week
+              before it is kept.
+            </p>
+          </Reveal>
+          <Reveal delay={80} className="flex flex-col gap-3 rounded-2xl border border-dashed p-6">
+            <Status state="next" className="self-start" />
+            <p className="leading-relaxed text-muted-foreground">
+              Re-planning the whole day when one thing moves, saying what can wait when there's too much, a calendar widget,
+              and the timetable from a photo.
+            </p>
+          </Reveal>
+        </div>
 
         <div className="mt-20 grid gap-12 sm:grid-cols-3 sm:gap-6 lg:gap-12">
           {shots.map((s, i) => (
@@ -396,7 +405,7 @@ function Money() {
     {
       icon: Wallet,
       title: "A student plan, to be tested",
-      body: "We charge where we carry a cost, the cloud AI: answers in depth, roads drawn from any goal, and a mock-interview tutor. We'll test it once the cloud AI ships.",
+      body: "We charge where we carry a cost, Saekhi Horizon, the cloud AI: answers in depth, roads drawn from any goal, and a mock-interview tutor. We'll test it once Horizon ships.",
     },
     {
       icon: TrendingUp,
@@ -431,7 +440,7 @@ function Money() {
 
 function Team() {
   const hires = [
-    ["An AI and backend engineer", "from the first month, paid by this round: the cloud AI, and re-planning."],
+    ["An AI and backend engineer", "from the first month, paid by this round: Saekhi Horizon, and re-planning."],
     ["A mobile engineer", "after the seed round, to bring Saekhi to the iPhone."],
     ["A product designer", "after the seed round."],
     ["A growth and content lead", "after the seed round. Until then, campus pilots and short videos are mine."],
@@ -564,7 +573,7 @@ function Round() {
           <h3 className="relative text-2xl font-bold md:text-3xl">What it gets us</h3>
           <ul className="relative mt-6 grid gap-3 md:grid-cols-2">
             {[
-              <>The cloud AI switched on: answers in depth, and a road from any goal, reshaped around each student's week</>,
+              <>Saekhi Horizon switched on: answers in depth, and a road from any goal, reshaped around each student's week</>,
               <>Re-planning when things move, and a clear &ldquo;this can wait&rdquo; when there's too much</>,
               <>Saekhi on the Play Store, out of private beta</>,
               <>

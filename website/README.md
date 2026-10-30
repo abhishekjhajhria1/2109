@@ -37,11 +37,19 @@ previews, slow phones) and React takes over the same markup.
   skill in one read;
   `pages.ts` holds the guide and the privacy policy word for word.
 - `src/components/site/` - the parts every page shares: `Nav`, `Footer`,
-  `Logo` (the S, written by a pen), `Phone` (a phone drawn in code, so a
-  screen in it can move), `GoalToPlan` (the hero), `ChaosToPlan` (the answer
+  `Logo` (the S, written by a pen), `Phone` (an Android phone drawn in code,
+  so a screen in it can move: metal rim, thin bezel, punch-hole, sized in
+  `cqw`; `StatusBar`, `AppNav` and `Shot` draw what goes inside it),
+  `HorizonMark` (Saekhi Horizon's sun over a line), `GoalToPlan` (the hero), `ChaosToPlan` (the answer
   to why goals slip), `Doodle` (the student at the desk) and `Scenes` (the student's other scenes: 1 a.m., everywhere,
   juggling, the walk, asleep), `Screens`, `Reveal`, `CountUp`.
 - `src/components/home/` - the home page's sections; `src/pages/` - the pages.
+- **A trap:** do not delay a home section's `import()` to hydrate it later
+  (tried 30 Oct 2026). A section whose lazy chunk is still pending when
+  `LazyMotion`'s features arrive gets a context update before it has
+  hydrated; React throws error #421, deletes the prerendered HTML and shows
+  nothing until the chunk loads - nine sections vanished for four seconds.
+  The sections load at once and hydrate as they arrive, as `Home.tsx` says.
 - **A trap:** `index.css` gives every `p` `text-wrap: pretty`, and `text-wrap` is
   a shorthand that resets `text-wrap-mode` - so a `whitespace-nowrap` set on a
   parent does not reach a `p` inside it. Put it on the `p` (`[&>p]:whitespace-nowrap`).
@@ -128,7 +136,8 @@ case; CI runs it with the build.
 - **The screens** in `public/assets/shots/` are the app itself, photographed by
   its own camera (`app/test/shots/shots.dart`) at a Pixel's size and saved as
   WebP. To refresh them: run the camera with `--update-goldens`, copy the
-  `*-pixel-light-100.png` you need, resize to 540 px wide, and **put the
+  `*-pixel-light-100.png` you need, resize to 900 px wide (sharp on a
+  phone's screen; 540 looked soft), and **put the
   goldens back** (`git checkout -- app/test/shots`), because goldens rendered
   on Linux are not committed. The hero's phone and the *Plan* and *Keep up*
   screens are drawn in code in the app's own type and colours, because they

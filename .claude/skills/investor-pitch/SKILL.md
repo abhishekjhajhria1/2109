@@ -89,7 +89,7 @@ $125k for about 18 months, two people remote in India, no office, no GPUs
 - **People, $82k.** The founder at about ₹18 lakh a year and an AI and
   backend engineer at ₹25 lakh, both from month 1, for 18 months. Plus 12%
   payroll costs, at ₹88 to the dollar ($82,091).
-- **AI and hardware, $15k.** Cloud AI by use (about $7.4k at 33 cents for an
+- **AI and hardware, $15k.** Saekhi Horizon (the cloud AI, `dec-horizon`) by use (about $7.4k at 33 cents for an
   average of 1,500 active students over 15 months), servers, Android test
   phones. No Mac or iPhones: the iPhone app waits for the seed round.
 - **Growth, $10k.** Two placement seasons of campus pilots, and short

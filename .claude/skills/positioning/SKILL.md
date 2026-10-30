@@ -33,10 +33,20 @@ Lines in use:
   replaced "Life doesn't go to plan. Saekhi keeps up." The chaos-to-plan
   show still runs on the home page, as the answer to *Why goals slip*.
 - **"AI" is said honestly.** The AI on the phone is real (text recognition,
-  speech, the day planned, how fast you forget); the cloud AI is **Coming**
-  and off until the reader turns it on (`dec-ai-both`, `dec-hosted-pay-later`);
-  Ask your notes uses no model and is never called AI. An AI only suggests;
-  the engine decides and says why (`dec-core-decides-ai-words`).
+  speech, the day planned, how fast you forget); Ask your notes uses no model
+  and is never called AI. An AI only suggests; the engine decides and says why
+  (`dec-core-decides-ai-words`).
+- **The cloud AI is called Saekhi Horizon** (the owner's pick, 30 Oct 2026,
+  `dec-horizon`): the part of Saekhi that looks further ahead - a road from
+  any goal in the reader's words, the road reshaped around their week, a step
+  explained another way. Say "Saekhi Horizon" first, then "Horizon". It is a
+  part of Saekhi, never a second assistant: the voice is still Saekhi ("Ask
+  Saekhi", with a *Horizon · on* chip). Its mark is a sun rising over a line.
+- **Three states, never "Coming"** (`dec-site-states`): **Works now** (in the
+  beta), **Building now** (being built right now: Horizon), **Next** (planned,
+  not started: re-planning, the calendar widget, the timetable from a photo,
+  iPhone). Never a date for the last two. A preview of something being built
+  says it is a preview and not in the app yet.
 - **"Less on your mind. More in it."** - the home page's closing line.
 - **Next for the site** (the owner, 30 Oct 2026): *"make it look cool and
   awesome and it may look like it will boost students performance an d will

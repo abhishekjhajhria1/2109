@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import { Check, Flag, RotateCcw, Search, Sparkles } from "lucide-react";
-import { Phone, StatusBar } from "./Phone";
+import { AppNav, Phone, StatusBar } from "./Phone";
 import { Notice } from "./Screens";
 import { Walker } from "./Scenes";
 import { cn } from "@/lib/utils";
@@ -124,13 +124,17 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
     const el = walker.current;
     const from = reached.current;
     if (!el || milestone === from) return;
+    // Moved by transform alone, from where it stands at the foot of the road,
+    // so a slow phone only recomposites a layer instead of laying out the hero.
+    const box = el.parentElement!.getBoundingClientRect();
     const place = (pos: number) => {
       const k = Math.min(Math.floor(pos), SEGMENTS.length - 1);
       const path = segs.current[k];
       if (!path) return;
       const pt = path.getPointAtLength((pos - k) * path.getTotalLength());
-      el.style.left = `${(pt.x / VW) * 100}%`;
-      el.style.top = `${(pt.y / VH) * 100}%`;
+      const dx = ((pt.x - P[0][0]) / VW) * box.width;
+      const dy = ((pt.y - P[0][1]) / VH) * box.height;
+      el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) translate(-50%, -96%)`;
     };
     if (reduce || milestone < from) {
       place(milestone);
@@ -234,7 +238,7 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
           );
         })}
 
-        <div ref={walker} className="absolute z-10 w-7 -translate-x-1/2 -translate-y-[96%]" style={pct(P[0])}>
+        <div ref={walker} className="absolute z-10 w-7 will-change-transform" style={{ ...pct(P[0]), transform: "translate(-50%, -96%)" }}>
           <Walker walking={walking} />
         </div>
       </div>
@@ -256,6 +260,7 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
             {screen === "progress" && <Progress />}
           </motion.div>
         </AnimatePresence>
+        {screen !== "pick" && <AppNav active={screen === "today" ? "today" : "path"} />}
 
         <AnimatePresence>
           {step === STEP.ring && (
@@ -415,6 +420,7 @@ function Today({ why }: { why: boolean }) {
         {TODAY.map((t, i) => (
           <motion.li
             key={t.title}
+            layout="position"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 + i * 0.13, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -429,20 +435,21 @@ function Today({ why }: { why: boolean }) {
                 <span className="block truncate text-[10.5px] text-ink-soft">{t.sub}</span>
               </span>
             </div>
-            <AnimatePresence>
-              {t.road && why && (
-                <motion.p
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  className="ml-[46px] overflow-hidden text-[10.5px] leading-snug text-ink"
-                >
-                  <span className="mt-1.5 flex gap-1.5 rounded-lg bg-primary/10 px-2 py-1.5">
-                    <Sparkles className="mt-px h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
-                    <span>Integers next: 41 concepts stand on it.</span>
-                  </span>
-                </motion.p>
-              )}
-            </AnimatePresence>
+            {/* The reason fades in; the rows below slide down by transform
+                (layout="position"), so nothing animates a height. */}
+            {t.road && why && (
+              <motion.p
+                initial={{ opacity: 0, y: -4, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="ml-[46px] text-[10.5px] leading-snug text-ink"
+              >
+                <span className="mt-1.5 flex gap-1.5 rounded-lg bg-primary/10 px-2 py-1.5">
+                  <Sparkles className="mt-px h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
+                  <span>Integers next: 41 concepts stand on it.</span>
+                </span>
+              </motion.p>
+            )}
           </motion.li>
         ))}
       </ol>

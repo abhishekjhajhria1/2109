@@ -80,13 +80,13 @@ export function Hero() {
             </span>
           </h1>
 
-          <p className="enter lede mt-6 max-w-[36rem]" style={{ ["--i" as string]: 15 }}>
+          <p className="enter lede mt-6 max-w-[36rem]" style={{ ["--i" as string]: 5 }}>
             Pick where you're going: an exam, a job, a skill. Saekhi lays out the road, fits today's step around your
             routine and everything else your day throws at you, teaches it, and brings it back before you forget. Made for
             students; useful to anyone with a full day.
           </p>
 
-          <div className="enter mt-8 flex flex-wrap items-center gap-3" style={{ ["--i" as string]: 16 }}>
+          <div className="enter mt-8 flex flex-wrap items-center gap-3" style={{ ["--i" as string]: 7 }}>
             <Button href="#join" size="lg" arrow className="max-sm:w-full">
               Join the Android beta
             </Button>
@@ -95,15 +95,15 @@ export function Hero() {
             </Button>
           </div>
           <p
-            className="enter mt-5 flex max-w-[36rem] items-start gap-2.5 rounded-2xl border border-dashed border-coming/50 px-4 py-3 text-sm leading-snug text-muted-foreground"
-            style={{ ["--i" as string]: 17 }}
+            className="enter mt-5 flex max-w-[36rem] items-start gap-2.5 rounded-2xl border border-coming/50 bg-coming/5 px-4 py-3 text-sm leading-snug text-muted-foreground"
+            style={{ ["--i" as string]: 9 }}
           >
-            <Status coming className="mt-px" />
+            <Status state="building" className="mt-px" />
             <span>
-              Say any goal in your own words, and the cloud AI drafts your road around your week.
+              Saekhi Horizon, our cloud AI: say any goal in your own words, and it drafts your road around your week.
             </span>
           </p>
-          <p className="enter mt-4 text-sm text-muted-foreground" style={{ ["--i" as string]: 18 }}>
+          <p className="enter mt-4 text-sm text-muted-foreground" style={{ ["--i" as string]: 10 }}>
             Saekhi is said <b className="font-semibold text-foreground">SAY-khee</b>.
           </p>
         </div>
@@ -114,7 +114,7 @@ export function Hero() {
 
         <ul className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm text-muted-foreground sm:flex sm:flex-wrap lg:col-start-1 lg:row-start-2 lg:self-start">
           {TRUST.map(({ icon: Icon, text }, i) => (
-            <li key={text} className="enter flex items-center gap-2" style={{ ["--i" as string]: 19 + i }}>
+            <li key={text} className="enter flex items-center gap-2" style={{ ["--i" as string]: 11 + i }}>
               <Icon className="h-4 w-4 shrink-0 text-primary-bright" aria-hidden="true" />
               {text}
             </li>

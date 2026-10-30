@@ -1,8 +1,10 @@
 import { BellRing, Brain, CalendarClock, Check, CircleDashed, Inbox, RefreshCw, ScanText, ShieldCheck, Sprout } from "lucide-react";
+import { Status } from "@/components/ui/badge";
+import { HorizonMark } from "@/components/site/HorizonMark";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHead } from "@/components/site/Section";
 import { CountUp } from "@/components/site/CountUp";
-import { COMING, EVERYTHING, EVERYTHING_COUNT } from "@/content/home";
+import { BUILDING, COMING, EVERYTHING, EVERYTHING_COUNT } from "@/content/home";
 
 const ICONS = {
   catch: Inbox,
@@ -27,7 +29,7 @@ function Item({ text }: { text: string }) {
   );
 }
 
-/** Everything the beta does today, counted, then what is coming. */
+/** Everything the beta does today, counted, then what we are building now and what is next. */
 export function Everything() {
   return (
     <section id="everything" className="section" aria-labelledby="everything-title">
@@ -42,7 +44,7 @@ export function Everything() {
               things Saekhi does for you, today.
             </span>
           }
-          lede="Every one of them is in the beta now. The few that are still being built are below, and say so."
+          lede="Every one of them works in the beta now. Below them: what we're building now, and what comes next."
         />
 
         <ul className="mt-14 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -91,15 +93,24 @@ export function Everything() {
           })}
         </ul>
 
-        <div className="mt-4">
-          <Reveal className="card p-7 md:p-9">
-            <p className="flex items-center gap-2 font-semibold text-coming">
-              <span className="h-2 w-2 rounded-full ring-[1.5px] ring-coming" aria-hidden="true" /> Coming next
-            </p>
-            <ul className="mt-6 grid gap-x-8 gap-y-3.5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_2fr]">
+          <Reveal className="card border-coming/40 p-7 md:p-9">
+            <Status state="building" />
+            <ul className="mt-6 space-y-3.5">
+              {BUILDING.map((t) => (
+                <li key={t} className="flex gap-3 text-sm leading-relaxed">
+                  <HorizonMark className="mt-0.5 h-4 w-4 shrink-0 text-coming" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+          <Reveal delay={80} className="card p-7 md:p-9">
+            <Status state="next" />
+            <ul className="mt-6 grid gap-x-8 gap-y-3.5 md:grid-cols-2">
               {COMING.map((t) => (
                 <li key={t} className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
-                  <CircleDashed className="mt-0.5 h-4 w-4 shrink-0 text-coming" aria-hidden="true" />
+                  <CircleDashed className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   {t}
                 </li>
               ))}

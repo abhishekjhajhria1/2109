@@ -77,7 +77,7 @@ export function DayStory() {
                       {b.time}
                     </span>
                     <span className="eyebrow">{b.label}</span>
-                    {b.coming && <Status coming />}
+                    {b.coming && <Status state="next" />}
                   </p>
                   <h3 className="mt-4 max-w-xl font-display text-2xl font-bold leading-tight md:text-5xl lg:mt-5">{b.title}</h3>
                   <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground lg:lede lg:mt-4">{b.body}</p>
@@ -133,7 +133,7 @@ export function DayStory() {
               </Phone>
               <p className="mt-4 text-center text-sm text-muted-foreground">
                 {at.label}
-                {at.coming ? " · Coming" : ""}
+                {at.coming ? " · Next" : ""}
               </p>
             </div>
           </div>

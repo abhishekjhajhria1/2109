@@ -122,14 +122,14 @@ export function LessonBlock() {
               </span>
             </Reveal>
           ))}
-          <Reveal as="li" delay={70} className="flex gap-3 rounded-2xl border border-dashed border-coming/50 p-4">
+          <Reveal as="li" delay={70} className="flex gap-3 rounded-2xl border border-coming/50 bg-coming/5 p-4">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-coming" aria-hidden="true" />
             <span>
               <span className="flex items-center gap-2 text-sm font-semibold">
-                Explained again, your way <Status coming />
+                Explained again, your way <Status state="building" />
               </span>
               <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
-                Still stuck? The cloud AI explains it another way, at your level. With your own key, you can ask today.
+                Still stuck? Saekhi Horizon, our cloud AI, explains it another way, at your level. With your own key, you can ask today.
               </span>
             </span>
           </Reveal>
