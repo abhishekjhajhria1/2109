@@ -47,6 +47,13 @@ Lines in use:
   not started: re-planning, the calendar widget, the timetable from a photo,
   iPhone). Never a date for the last two. A preview of something being built
   says it is a preview and not in the app yet.
+- **"Saekhi does all of it, every day, until you get there."** - the answer
+  to the gap line on the home page, followed by what it does (catches, plans,
+  lays the road, teaches, reminds, remembers, answers, gets you back). It
+  replaced "Saekhi does the organising for you." on 30 Oct 2026: the owner
+  said that line "show[s] the limited scope but we do way too much". The
+  gap line itself (nobody does the organizing for you) still describes the
+  others, not Saekhi's reach.
 - **"Less on your mind. More in it."** - the home page's closing line.
 - **Next for the site** (the owner, 30 Oct 2026): *"make it look cool and
   awesome and it may look like it will boost students performance an d will

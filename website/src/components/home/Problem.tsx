@@ -1,10 +1,22 @@
-import { Camera, Globe, Image, Mail, MessageCircle, School } from "lucide-react";
+import { BellRing, BookOpen, Brain, CalendarClock, Camera, Globe, Image, Inbox, Mail, MessageCircle, MessageSquareText, RotateCcw, Route, School } from "lucide-react";
 import { Reveal } from "@/components/site/Reveal";
 import { Ref, SectionHead } from "@/components/site/Section";
 import { EverywhereScene, JuggleScene, NightScene } from "@/components/site/Scenes";
 import { CountUp } from "@/components/site/CountUp";
 import { ChaosToPlan } from "@/components/site/ChaosToPlan";
 import { LOAD } from "@/content/home";
+
+/** Everything Saekhi does for the reader, each one working in the beta today (the owner, 30 Oct 2026: the old line "shows the limited scope but we do way too much"). */
+const DOES = [
+  { icon: Inbox, verb: "Catches", what: "anything, from any app, in one tap" },
+  { icon: CalendarClock, verb: "Plans", what: "your day around your routine" },
+  { icon: Route, verb: "Lays the road", what: "to your exam, job or skill" },
+  { icon: BookOpen, verb: "Teaches", what: "each step, with an everyday example" },
+  { icon: BellRing, verb: "Reminds", what: "at the moment it matters" },
+  { icon: Brain, verb: "Remembers", what: "and brings it back before you forget" },
+  { icon: MessageSquareText, verb: "Answers", what: "questions about what you kept" },
+  { icon: RotateCcw, verb: "Gets you back", what: "when the week falls apart" },
+];
 
 const SOURCES = [
   { icon: MessageCircle, text: "Class WhatsApp groups", tone: "text-chaos-mint", r: "-6deg" },
@@ -127,16 +139,36 @@ export function Problem() {
         </ul>
 
         <div className="mt-20 grid items-center gap-10 lg:mt-28 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:gap-16">
-          <Reveal>
-            <p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
-              Roadmaps don't know your week. Planners wait to be filled in. Chatbots wait to be asked.{" "}
-              <span className="text-gradient">Saekhi does the organising for you.</span>
-            </p>
-            <p className="lede mt-6 max-w-xl">
-              Hand it anything, from anywhere, with one tap. It finds the time, the place and the deadline, and puts each
-              one into your day, around the step you're taking toward your goal.
-            </p>
-          </Reveal>
+          <div>
+            <Reveal>
+              <p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+                Roadmaps don't know your week. Planners wait to be filled in. Chatbots wait to be asked.{" "}
+                <span className="text-gradient">Saekhi does all of it, every day, until you get there.</span>
+              </p>
+              <p className="lede mt-6 max-w-xl">
+                From the first message of the morning to the last review at night: the work of a planner, a reminder app, a
+                notes app and a study app, done for you, in one place.
+              </p>
+            </Reveal>
+            <ul className="mt-8 grid grid-cols-2 gap-2.5">
+              {DOES.map((d, i) => (
+                <Reveal
+                  as="li"
+                  key={d.verb}
+                  delay={i * 60}
+                  className="flex items-start gap-3 rounded-2xl border bg-surface/70 px-3.5 py-3 sm:px-4"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-bright">
+                    <d.icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold leading-tight">{d.verb}</span>
+                    <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{d.what}</span>
+                  </span>
+                </Reveal>
+              ))}
+            </ul>
+          </div>
           <ChaosToPlan />
         </div>
 

@@ -1,4 +1,4 @@
-import { ArrowRight, KeyRound, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react";
+import { ArrowRight, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react";
 import { HorizonMark } from "@/components/site/HorizonMark";
 import { Status } from "@/components/ui/badge";
 import { CloudPreview } from "@/components/home/CloudPreview";
@@ -19,7 +19,9 @@ import { cn } from "@/lib/utils";
  * - Saekhi Horizon, in the cloud (named by the owner, 30 Oct 2026), Building now (the owner, 30 Oct 2026: "we are developing
  *   it now"): not in the app yet; it gets a brief, never the notes (ADR-0030,
  *   I-33). CloudPreview shows the design, and says it is one.
- * - Your own key, Live (ADR-0070, ADR-0143).
+ * (The reader's-own-key card was taken off on 30 Oct 2026 at the owner's
+ * word, "remove the bring your own ai key tile"; the feature stays in the
+ * guide's list.)
  * And the rule under all three: an AI only proposes; the core decides and can
  * say why, and nothing a model returns is kept without a yes (I-31,
  * dec-core-decides-ai-words).
@@ -56,13 +58,6 @@ const SIDES: Side[] = [
     ],
     foot: "It gets a short brief, never your notes.",
   },
-  {
-    icon: KeyRound,
-    name: "Your own AI",
-    where: "Bring a key from an AI provider you already use. Off whenever you like.",
-    items: ["Explains any topic on your road", "Writes a note on something you saved", "Words an answer from the passages Saekhi found"],
-    foot: "The key stays in your phone's keystore.",
-  },
 ];
 
 const FLOW = [
@@ -93,7 +88,7 @@ export function TwoAIs() {
           lede="The one on your phone works today: it reads, listens and learns your rhythm, offline. Saekhi Horizon, in the cloud, is what we're building now: it looks further ahead, answering your questions and reshaping your road around your goal and your week. Neither decides alone."
         />
 
-        <ul className="mt-14 grid gap-4 lg:grid-cols-[1.15fr_1fr_0.85fr]">
+        <ul className="mt-14 grid gap-4 lg:grid-cols-2">
           {SIDES.map((s, i) => (
             <Reveal
               as="li"

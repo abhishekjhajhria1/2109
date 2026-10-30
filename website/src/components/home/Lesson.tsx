@@ -129,7 +129,7 @@ export function LessonBlock() {
                 Explained again, your way <Status state="building" />
               </span>
               <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
-                Still stuck? Saekhi Horizon, our cloud AI, explains it another way, at your level. With your own key, you can ask today.
+                Still stuck? Saekhi Horizon, our cloud AI, explains it another way, at your level.
               </span>
             </span>
           </Reveal>
