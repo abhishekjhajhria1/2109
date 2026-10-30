@@ -1,10 +1,29 @@
-import { Feather, Hand, MessageSquareText, Smartphone, ToggleLeft } from "lucide-react";
+import { Cpu, Feather, FlaskConical, Hand, History, MessageSquareText, Smartphone, ToggleLeft } from "lucide-react";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHead } from "@/components/site/Section";
 import { PROMISES } from "@/content/home";
 import { cn } from "@/lib/utils";
 
 const ICONS = [Hand, ToggleLeft, Smartphone, Feather, MessageSquareText];
+
+/** How the promises are kept: true of the code today (WHAT-WE-ARE-BUILDING.md Parts 2 and 4). */
+const HOOD = [
+  {
+    icon: Cpu,
+    title: "One engine, on your phone",
+    body: "Saekhi's thinking is one engine, written in Rust, that runs on the phone itself. It works offline and gives the same answer every time.",
+  },
+  {
+    icon: History,
+    title: "A record nothing overwrites",
+    body: "What you do is written down and never rewritten, so undo, history and a backup you hold all come from the same record.",
+  },
+  {
+    icon: FlaskConical,
+    title: "Checked on every change",
+    body: "More than a thousand automated tests run on every change to the engine, before it reaches your phone.",
+  },
+];
 
 /** What a share looks like before it is kept: shown, never saved until the tap. */
 function KeepSheet() {
@@ -25,7 +44,7 @@ function KeepSheet() {
 
 export function Promises() {
   return (
-    <section id="promises" className="section border-t bg-surface/30" aria-labelledby="promises-title">
+    <section id="promises" className="lazy-section section border-t bg-surface/30" aria-labelledby="promises-title">
       <div className="container">
         <SectionHead
           eyebrow="Five promises"
@@ -61,6 +80,21 @@ export function Promises() {
               </Reveal>
             );
           })}
+        </ul>
+
+        <Reveal className="mt-16">
+          <p className="eyebrow">Under the hood</p>
+        </Reveal>
+        <ul className="mt-5 grid gap-4 md:grid-cols-3">
+          {HOOD.map((h, i) => (
+            <Reveal as="li" key={h.title} delay={i * 70} className="flex gap-4 rounded-2xl border bg-surface/60 p-6">
+              <h.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary-bright" aria-hidden="true" />
+              <span>
+                <span className="block font-semibold">{h.title}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{h.body}</span>
+              </span>
+            </Reveal>
+          ))}
         </ul>
       </div>
     </section>

@@ -1,9 +1,16 @@
 # Feature ledger: everything the owner asked for, and where it stands
 
 Compiled on 26 Sep 2026 from **every message the owner has written in every
-session**, 28 Aug to 26 Sep 2026, and kept since (last: 18 Oct 2026) (205 messages, automated review prompts
+session**, 28 Aug to 26 Sep 2026, and kept since (last: 30 Oct 2026) (205 messages, automated review prompts
 excluded), checked against the code, the ADRs and `WHAT-WE-ARE-BUILDING.md`
 Part 14. Update the status column in the same change that moves a row.
+
+**§2 and §3 are the whole inventory** - what Saekhi has and what it does not
+have yet - rewritten on 30 Oct 2026 from the code, the ADRs, the memory graph
+and the plan. Where Saekhi is headed is `WHAT-WE-ARE-BUILDING.md` Part 0; the
+order of work is the plan (`docs/plans/2026-10-19-the-plan.md`, Parts 3 and
+5). The owner's asks since 19 Oct are in the plan and in `docs/memory/`,
+not as rows in §1.
 
 **Status words:**
 **Built** (running in the app or extension, checked on the emulator or in a
@@ -23,16 +30,16 @@ decision on record, with what was built instead).
 | A learning roadmap that keeps you on track, plus a mind map | 28 Aug | **Built** | Path (the road), Atlas, roadmaps from the content host |
 | Exam prep: GMAT, GRE, CAT; UPSC later | 28 Aug | **Built, unproven** | GMAT/GRE/CAT quant; since 28 Sep **UPSC** (history, geography, polity, economy, ethics, and *Domain Expansion* over all five), **MBBS pre-clinical** (anatomy, physiology, biochemistry), **engineering** (maths, mechanical, civil, chemical) and **eight career roles** - 72 roadmaps (ADR-0097). Checked by the core and the content checker; not yet seen on a phone. GMAT/GRE/CAT verbal and MBBS para-clinical and clinical are not written |
 | Features revealed as the reader grows into them | 28 Aug | **Built**, then changed | The ladder volunteers features; since 17 Sep nothing is hidden, only not promoted (ADR-0071); *Turn everything on* in Settings (ADR-0117) |
-| Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`, 1010 tests |
+| Rust core, over-engineered and easy to extend | 28 Aug | **Built** | `crates/`; 1,197 `#[test]` functions counted on 30 Oct 2026 (measure, never copy a count) |
 | Light and dark themes, minimal | 28 Aug | **Built** | Automatic, Light, Dark in Settings |
 | A third theme "in between" light and dark | 1 Sep | **Built, unproven** | *Dusk* in Settings, the design book's in-between in graphite (ADR-0098); in the camera, not yet on a device. Phone only - the extension follows the OS |
 | Floating glass bottom navbar | 28 Aug | **Built** | Today · Path · Atlas · You |
 | Docs and guides so any developer or AI agent can pick it up | 28 Aug | **Built** | `AGENTS.md`, ADRs, runbooks, 11 skills, this ledger |
 | A short alphanumeric name and a logo | 30 Aug | **Built, then replaced** | *11x*, the seal - until 5 Oct (next row) |
 | **A new name and logo** - Japanese, Sanskrit, Bagri or Marwari roots, numbers allowed, unclaimed, with a short free domain | 4 Oct | **Built, then replaced** (next row) | **Nogging**, at `nogg.ing` (the owner's root and pick, 5 Oct; free at the registry, **not yet bought**), and a black-and-white kabuto whose crest plates are the 11 and whose chin cords are the x (ADR-0105). Chosen from candidates drawn by the real icon generator; Zoro's own look refused as Toei's and Shueisha's |
-| **A name for the whole-life assistant, and a minimal, elegant logo that matches where the app is going** | 28 Oct | **Built, not run on a device** | **Saekhi**, the owner's nickname, said "SAY-khee" (ADR-0144); `saekhi.com` and `saekhi.in` free, not yet bought. The mark is a calligraphic S in ink on warm paper, chosen from four minimal marks after an S with a friend and four faces in graduation caps were turned down. The butler is called Saekhi too |
+| **A name for the whole-life assistant, and a minimal, elegant logo that matches where the app is going** | 28 Oct | **Built, not run on a device** | **Saekhi**, the owner's nickname, said "SAY-khee" (ADR-0144); `saekhi.com` registered by the owner on 28 Oct 2026, its DNS on Cloudflare since 30 Oct. The mark is a calligraphic S in ink on warm paper, chosen from four minimal marks after an S with a friend and four faces in graduation caps were turned down. The butler is called Saekhi too |
 | A launch / introduction website, minimal | 6 Sep | **Built, then replaced** (next row) | `site/index.html`, still the content host's index |
-| **An introduction website that looks super cool and minimal and makes people believe what we claim, with contact details, more pages and a guide** | 28 Oct | **Built, not deployed** | `website/` (README there): home, guide, investors, privacy, contact, 404, built from the app's real screens, fonts and mark; every feature tagged Live or Coming and every number sourced. `hello@saekhi.com` works once the domain is bought and Email Routing is on |
+| **An introduction website that looks super cool and minimal and makes people believe what we claim, with contact details, more pages and a guide** | 28 Oct | **Built, on a preview address** | `website/` (README there): home, guide, investors, privacy, contact, 404, built from the app's real screens, fonts and mark; every feature tagged Live or Coming and every number sourced. Live at `saekhi.jhajhria2112.workers.dev`; `saekhi.com`, `investors.saekhi.com` and `hello@saekhi.com` wait on the owner adding the custom domains and Email Routing. **Next (owner, 30 Oct):** redone to look cool and show how Saekhi helps students do better and improve, once the inventory below was written |
 
 ### Platforms
 
@@ -125,42 +132,171 @@ decision on record, with what was built instead).
 
 ## 2. What Saekhi has today
 
-**Today** - the landscape (your paths as mountains, your concepts as a forest,
-mist for what is slipping, lanterns for today's work) under the moon, the
-season in the date, the census, one sentence from
-the core, the forgetting floor to the exam, what is next, what is waiting, the
-review button and the capture key; composed in your order.
-**Path** - the road through what you follow, stage by stage.
-**Atlas** - the map of everything (Terrain and Stars), trace what stands on
-what, step through a pop-up, *Curious*, your own topics.
-**You** - your sky, share your map, notes, your own topics, voice, capture from
-anywhere, exam day, promises and what they came to, tone, theme, what Today
-shows, backup, paired browser, AI connectors, your own AI, nights and recall,
-the feature ladder, your paths.
-**Review** - spaced repetition, the diagnosis, cards you wrote asked first.
-**Capture** - share sheet, screenshots read on the phone, clipboard (with
-permission), *ask me later*, Quick Settings tile, shortcuts, widgets.
-**The extension** - save and highlight on any page, review, the sky, reminders,
-the page button, pairing with the phone.
-**Behind them** - one Rust core for every surface, an append-only log, content
-from the host per path, crash containment, 1010 + 330 tests and 204 photographs.
+Rewritten 30 Oct 2026. **Built** here means in the code, passing its tests
+and in the release APK the owner installs. **Everything from ADR-0110
+(17 Oct) on has not yet been walked through on a phone by us** - plan step
+M07 does that - and three hosts are written but not deployed (marked). The
+website's count of 52 (`website/src/content/home.ts`, `EVERYTHING`) is the
+same list as the first eight groups, in a reader's words.
 
-## 3. Not built, in one list
+**It catches anything** - from any app, in one tap
+- Share from any app: words, links (the page's words are kept), images,
+  many images at once (ADR-0102, 0121, 0142)
+- *Keep* in the text-selection menu of any app (ADR-0121)
+- Keep the whole screen from a Quick Settings tile (ADR-0112)
+- Hold the power button: Saekhi as the phone's assistant reads the screen
+  into a review (ADR-0114)
+- The photo picker, and a page scanned with the camera (ML Kit's scanner)
+  (ADR-0126, 0143)
+- PDFs, read on the phone (ADR-0127)
+- The Screenshots folder, linked through Android's folder picker: new ones
+  wait for a look, nothing read before *Keep* (ADR-0126)
+- Say it: speech to text on the phone - **poor quality, no Hindi or
+  Hinglish yet**; *Record the room* for a lecture (ADR-0051, 0072)
+- The clipboard, after its own yes (ADR-0080)
+- Bookmark exports from Pocket, Raindrop, Instapaper and the browser
+  (ADR-0127)
+- The browser extension: save a page, a selection, a video, highlights,
+  reminders, a page button, pairing with the phone (ADR-0069, 0079)
 
-1. ~~Friends, guardian and groups~~ - built 26 Sep 2026 (ADR-0096); waiting on
-   the owner to deploy the host.
-2. Share files between devices on one network - widened on 4 Oct 2026 to
-   every device of a reader (phone, tablet, laptop), LocalSend-style, with
-   photo/video backup to a chosen device and folder. To build later; see the
-   row in *People, devices and accounts*.
-3. ~~The third, in-between theme~~ - Dusk, 29 Sep 2026 (ADR-0098).
-4. ~~Choosing the map's style in the app~~ - it was there all along (*The sky*, in Settings).
-5. ~~Two-pane layouts for tablets and foldables~~ - ADR-0101, 29 Sep 2026.
-6. Desktop and web apps.
-7. Moving heavy work to a bigger machine.
-8. ~~Doom-surfing notices in the extension~~ - ADR-0099, 29 Sep 2026.
-9. Hinglish/Hindi speech to text, and call recording.
-10. ~~A UPSC syllabus~~ - written 28 Sep 2026 (ADR-0097), with MBBS
-    pre-clinical, engineering and careers; waiting on the host to publish it.
-11. Our own AI model.
-12. Accounts, sync and limits live on a server; billing.
+**It reads it for you** - on the phone, no cloud
+- Words read out of a screenshot or a photo (OCR)
+- Dates, times and places found in what is kept, offered to the calendar
+  or as a reminder (ADR-0111)
+- *"Remind me to call Mum at 6"* becomes a task at six (ADR-0116)
+- The to-dos hiding in a note, offered as tasks (ADR-0116)
+- A kept link's words, so it reads offline and is searched by what it says
+  (ADR-0115)
+- *About the same thing*: what else you kept on it (ADR-0115)
+
+**It plans the day** - around what's due and how you are
+- *Your day* on Today, planned by the core around the routine, tasks, what
+  is due to review and the exam date (ADR-0103)
+- One thing next, and the reason why (ADR-0043)
+- A morning brief at the reader's time (ADR-0138)
+- A short night (Health Connect sleep), a long screen day, a still day
+  (steps) and a low evening each reshape the day - every signal off until
+  turned on (ADR-0073, 0103, 0141)
+- Study mode: a quiet phone for a block the reader planned (ADR-0128)
+
+**It speaks up** - a few notifications, each one useful
+- Reminders that ring at the minute said (ADR-0122)
+- Done or Later from the notification, recorded even with the app closed
+  (ADR-0123, 0124)
+- Nudges for a study block and for what is about to be forgotten
+- An evening look-back with a one-tap mood (ADR-0138)
+- A Sunday look back at the week, offered once (ADR-0131, 0143)
+- Nudges that learn: they start rare, and a kind that is ignored stops
+  (ADR-0138)
+- A home-screen widget with today's line from the core and how much is
+  waiting (ADR-0076, 0095) - **not what is next by name**; that is M21
+
+**It keeps up** - when the day goes sideways
+- What didn't get done moves to tomorrow in the evening look-back
+- *Later* in one tap
+- What you kept comes back when you study its topic (ADR-0130)
+- After a quiet week nothing is lost and there is no catching up
+
+**It remembers** - a second brain you can ask
+- Notes with links, `#tags` and checklists; pin, archive and tick, like
+  Keep (ADR-0050, 0110)
+- One search over notes, kept pages and highlights; the Desk on You
+  (ADR-0117)
+- Ask what you kept, and see where each answer came from; the reader's
+  own AI key may word the answer after its own yes (ADR-0129, 0143)
+
+**It helps you do your best and improve**
+- Spaced recall: what you learn comes back just before you would forget it
+  (FSRS-6, the per-reader fit, ADR-0029)
+- *Why am I stuck*: the diagnosis names what a topic stands on (ADR-0038)
+- Cards made from your notes, linked back to them (ADR-0090, M14)
+- Roadmaps for exams (GMAT, GRE and CAT quant, UPSC, MBBS pre-clinical,
+  engineering), careers and interview roles, fetched per path from the
+  content host (ADR-0082, 0097); follow several, and what they share is
+  learned once (ADR-0055)
+- The Path, the Atlas (a map of what you know, opening on a list) and
+  *Curious*, the Library and the Polymath shelf (ADR-0036, 0106, 0140)
+- Concept pages as lessons: an example from daily life, a diagram,
+  *Remember it*, *Test yourself* - on about half the concepts so far
+  (ADR-0097)
+- Promises and what they came to, by weekday; a tone the reader picks,
+  *Roast* included (ADR-0035)
+- Your own AI key explains a concept and drafts cards (ADR-0070)
+
+**It stays yours**
+- Works offline with no account; nothing kept without a tap; every
+  consent recorded and withdrawable (rule 4)
+- A backup file, Android's own backup of the log, and a restore on a new
+  phone (ADR-0113)
+- The assistant is called Saekhi, or a name the reader brings (ADR-0144)
+
+**Around it**
+- Today, Path, Atlas and You; Settings as a room with a search; light,
+  dark and Dusk; two panes on tablets and open folds (ADR-0098, 0101, 0139)
+- *Studying with you*: a friend, a guardian or a group, sealed end to end
+  (ADR-0096) - **host not deployed**
+- Connect Saekhi to AI apps such as Claude (ADR-0089) - **host not
+  deployed**
+- Accounts and sync on the server - **not deployed**
+- Doom-surfing notices in the extension (ADR-0099)
+- Store readiness: release signing, the Play forms answered, privacy policy
+  and deletion drafts (`docs/store/`)
+- The website and the investor note (`website/`)
+
+## 3. Not built yet, in one list
+
+Rewritten 30 Oct 2026 from every decision the owner made that is not built
+(`node tools/memory.cjs brief`) and every plan step not done. The step
+number says where it sits in the plan.
+
+**The day - the heart of what Saekhi promises**
+1. Re-planning the day when one thing moves (M35) - the first thing the
+   round builds
+2. Saying what can wait when there is too much (M36)
+3. The timetable and assignments: a photo, Google Classroom, typed or said
+   once, the college portal (M38)
+4. Reminders by place - the campus market and what you said you'd get
+   there (M39)
+5. A calendar widget with today's plan and the dates found (M46 - the
+   owner's next app step, 30 Oct); the widget with what is next by name,
+   ticked from the home screen (M21); more kinds of widget
+6. More read out of a kept screenshot: links, numbers, amounts, actions,
+   a title (M33)
+7. The phone's own AI where it has one (Gemini Nano): titles, summaries,
+   answers (M34); downloading a model of our own is being researched
+8. The opt-in notification catch (M30)
+9. A spending log by voice or tap (M42)
+10. A PDF link downloaded on a tap (the rest of M23)
+11. Speech to text that hears Hindi and Hinglish; call recording
+
+**Doing your best and improving**
+12. Goals: pick one, get a plan the right size, a weekly check-in (M37)
+13. The areas beyond exams and roles - knowledge, skills and languages -
+    and a daily idea to learn (M41)
+14. Sending the reader to the right app to learn each thing, at the right
+    time, and adding to what they did there (M40); a mock-interview tutor
+15. A letter from Saekhi, monthly or yearly, and the personality choice -
+    formal, warm or firm (M44)
+16. Habits and health in a hostel: food and water, movement, mood beyond
+    the one tap (M45)
+17. Lessons on the other half of the concepts; GMAT, GRE and CAT verbal;
+    MBBS para-clinical and clinical
+18. Our own AI model; a hosted AI tier the reader can choose
+
+**Accounts, connectors, devices**
+19. Sign in with Google (optional), sync, and the name from Google (M43)
+20. Connectors: Google Calendar, Tasks, Gmail and Drive, YouTube, Spotify,
+    Notion, Todoist, Obsidian, Fitbit, Strava, Samsung (M43)
+21. Deploying the three hosts: friends, AI apps, accounts and sync
+22. Files shared between your devices on one Wi-Fi, and photo backup
+23. Desktop and web apps; moving heavy work to a bigger machine
+24. iPhone (M28); a native read path for answers without opening the app
+    (M29); Gemini asking Saekhi (M32)
+
+**Getting onto Play, and the look**
+25. A session on a real phone that proves everything since ADR-0110 (M07)
+26. The application id, the Play account and the upload key - the owner's
+    (M05); the store floor (M04); reporting an AI answer (M06)
+27. Closed testing (M08), then production (M31)
+28. The design language and glass through the app (M03, M09, M15, M16)
+29. The truth pass's last pieces (M01)

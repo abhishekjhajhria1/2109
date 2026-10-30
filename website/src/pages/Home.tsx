@@ -9,19 +9,21 @@ import { SOURCES } from "@/content/home";
 // brought to life after the hero, so the first screen answers a tap sooner.
 // The prerendered HTML already holds all of it.
 const Problem = lazy(() => import("@/components/home/Problem").then((m) => ({ default: m.Problem })));
-const Need = lazy(() => import("@/components/home/Need").then((m) => ({ default: m.Need })));
-const HowItWorks = lazy(() => import("@/components/home/HowItWorks").then((m) => ({ default: m.HowItWorks })));
-const Day = lazy(() => import("@/components/home/Day").then((m) => ({ default: m.Day })));
+const DayStory = lazy(() => import("@/components/home/DayStory").then((m) => ({ default: m.DayStory })));
+const Rhythm = lazy(() => import("@/components/home/Rhythm").then((m) => ({ default: m.Rhythm })));
+const BackOnTrack = lazy(() => import("@/components/home/BackOnTrack").then((m) => ({ default: m.BackOnTrack })));
+const HomeScreen = lazy(() => import("@/components/home/HomeScreen").then((m) => ({ default: m.HomeScreen })));
+const Best = lazy(() => import("@/components/home/Best").then((m) => ({ default: m.Best })));
 const Promises = lazy(() => import("@/components/home/Promises").then((m) => ({ default: m.Promises })));
 const Founder = lazy(() => import("@/components/home/Founder").then((m) => ({ default: m.Founder })));
-const Ledger = lazy(() => import("@/components/home/Ledger").then((m) => ({ default: m.Ledger })));
 const Faq = lazy(() => import("@/components/home/Faq").then((m) => ({ default: m.Faq })));
 const Join = lazy(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
 
 export const HOME_LINKS = [
-  { href: "#how", label: "How it works" },
   { href: "#day", label: "A day" },
-  { href: "#why", label: "Why I built it" },
+  { href: "#rhythm", label: "Your life" },
+  { href: "#best", label: "Your goals" },
+  { href: "#widgets", label: "Widgets" },
   { href: "#faq", label: "Questions" },
 ];
 
@@ -38,22 +40,25 @@ export default function Home() {
           <Problem />
         </Suspense>
         <Suspense>
-          <Need />
+          <DayStory />
         </Suspense>
         <Suspense>
-          <HowItWorks />
+          <Rhythm />
         </Suspense>
         <Suspense>
-          <Day />
+          <Best />
+        </Suspense>
+        <Suspense>
+          <BackOnTrack />
+        </Suspense>
+        <Suspense>
+          <HomeScreen />
         </Suspense>
         <Suspense>
           <Promises />
         </Suspense>
         <Suspense>
           <Founder />
-        </Suspense>
-        <Suspense>
-          <Ledger />
         </Suspense>
         <Suspense>
           <Faq />

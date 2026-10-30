@@ -16,7 +16,7 @@ export const Phone = forwardRef<HTMLDivElement, { children: ReactNode; className
       <div
         ref={ref}
         className={cn(
-          "relative aspect-[9/19.5] overflow-hidden rounded-[2.1rem] bg-paper font-app text-ink",
+          "phone-screen relative aspect-[9/19.5] overflow-hidden rounded-[2.1rem] bg-paper font-app text-ink",
           screenClassName,
         )}
       >

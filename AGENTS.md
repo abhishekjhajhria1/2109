@@ -19,11 +19,22 @@ It points at the documents below; it does not replace them.
 
 ## What this project is
 
-A second brain + learning roadmap for people preparing for GMAT / GRE / CAT
-(UPSC later). It captures what you read, maps it onto a syllabus, and tells you
-what to study and when. The differentiator is that it **models the learner, not
-just the library** — every concept carries state (seen / encoded / recalled /
+**Saekhi, a personal assistant on the phone** (`WHAT-WE-ARE-BUILDING.md`
+Part 0). It takes care of the day - catches what comes from every app, plans
+the day, reminds at the right moment, keeps up when things change - and helps
+the person do their best and keep improving. The two halves are equal.
+Students first, then young professionals, then anyone with a full day.
+
+It started as a second brain and learning roadmap for GMAT / GRE / CAT, and
+that engine is the improving half: it **models the learner, not just the
+library** - every concept carries state (seen / encoded / recalled /
 decaying / blocked).
+
+What it has and lacks: `docs/feature-ledger.md` §2 and §3. The order of
+work: `docs/plans/2026-10-19-the-plan.md`. **The owner explains with
+examples** (Alfred and Jarvis, a butler, a royal family's education, the
+unorganized life): an example shows what Saekhi should feel like or do, and is
+never the product or a new direction - see the `founder-advisor` skill.
 
 ## Read these three files, in this order, then stop
 

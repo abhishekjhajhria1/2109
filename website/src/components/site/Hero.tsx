@@ -1,12 +1,14 @@
 import { useCallback, useState } from "react";
-import { Bookmark, FileText, Gift, Hand, Images, Laptop, Mic, Power, ScanLine, Share2, Smartphone, TextCursor, Users, WifiOff } from "lucide-react";
+import { Bookmark, FileText, Gift, Hand, Images, ListChecks, Laptop, Mic, Power, ScanLine, Share2, Smartphone, TextCursor, Users, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/badge";
 import { ChaosToPlan } from "./ChaosToPlan";
 import { cn } from "@/lib/utils";
+import { EVERYTHING_COUNT } from "@/content/home";
 
 const TRUST = [
   { icon: Users, text: "15 students use it every day" },
+  { icon: ListChecks, text: `${EVERYTHING_COUNT} things it does today` },
   { icon: Gift, text: "Free in the beta" },
   { icon: WifiOff, text: "Works offline" },
   { icon: Hand, text: "Nothing kept without your tap" },
@@ -25,7 +27,7 @@ export function Hero() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-live" />
             </span>
-            Android beta &middot; for college students
+            Android beta &middot; AI on your phone, not in a cloud
           </Pill>
 
           <h1 className="mt-6 text-[2.75rem] font-extrabold leading-[1.02] sm:text-6xl lg:text-[5rem]">
@@ -72,14 +74,16 @@ export function Hero() {
           </h1>
 
           <p className="enter lede mt-6 max-w-[34rem]" style={{ ["--i" as string]: 11 }}>
-            Saekhi catches what comes at you from everywhere, plans your day around it, and keeps up when things change.
+            Saekhi catches what comes at you from everywhere, plans your day, reminds you at the right moment and keeps up
+            when things change. Then it helps you do your best, a step closer to your goal every day. Made for students;
+            useful to anyone with a full day.
           </p>
 
           <div className="enter mt-8 flex flex-wrap items-center gap-3" style={{ ["--i" as string]: 12 }}>
             <Button href="#join" size="lg" arrow className="max-sm:w-full">
               Join the Android beta
             </Button>
-            <Button href="#how" variant="ghost" size="lg" className="max-sm:w-full">
+            <Button href="#day" variant="ghost" size="lg" className="max-sm:w-full">
               See how it works
             </Button>
           </div>

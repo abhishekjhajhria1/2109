@@ -89,6 +89,46 @@
     }
     html { color-scheme: dark; }
   }
+  /* The page's one dark band: the app's charcoal, a shade deeper, whatever the
+     phone's theme - for the half about doing your best. Everything inside
+     reads its colours from these, so a card or a line needs nothing new. */
+  .band-ink {
+    --background: 30 8% 7%;
+    --foreground: 37 18% 92%;
+    --surface: 40 9% 12%;
+    --surface-2: 40 7% 16%;
+    --border: 38 7% 21%;
+    --muted-foreground: 38 9% 72%;
+    --primary-bright: 227 100% 84%;
+    --live: 141 69% 78%;
+    --coming: 41 66% 61%;
+    --gradient-text: linear-gradient(100deg, hsl(37 18% 92%) 20%, hsl(227 100% 84%) 100%);
+    --shadow-card: 0 12px 28px -14px rgb(0 0 0 / 0.7);
+    --hoodie: 228 28% 26%;
+    --skin: 40 9% 17%;
+    --hair: 30 10% 30%;
+    --scrap: 44 30% 24%;
+    color-scheme: dark;
+    color: hsl(var(--foreground));
+    background:
+      radial-gradient(50% 40% at 85% 6%, hsl(228 70% 55% / 0.22), transparent 70%),
+      radial-gradient(40% 30% at 0% 60%, hsl(24 80% 55% / 0.1), transparent 70%),
+      hsl(var(--background));
+  }
+  /* A drawn phone shows the app's light theme wherever it sits - on the
+     dark band, or on a dark phone - so its highlights and tags read. */
+  .phone-screen {
+    --surface: 0 0% 100%;
+    --surface-2: 37 24% 92%;
+    --border: 38 18% 85%;
+    --muted-foreground: 215 8% 32%;
+    --primary-bright: 228 59% 49%;
+    --live: 151 89% 17%;
+    --coming: 44 100% 27%;
+    --scrap: 46 90% 88%;
+    --chat: 120 38% 93%;
+    color-scheme: light;
+  }
   * {
     @apply border-border;
   }
@@ -336,6 +376,40 @@ details[open]::details-content {
   transition: transform 1.2s var(--ease-out) var(--d, 0ms);
 }
 .js [data-reveal].in .grow-x {
+  transform: none;
+}
+
+/* Below the first screen, a section is laid out and painted only as it
+   comes near: the page is long, and a slow phone should not pay for all of
+   it before it shows the first screen. The browser keeps each section's
+   height once it has seen it, so jumping to a section still lands. */
+.lazy-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1400px;
+}
+
+/* The recall chart (Best.tsx): its lines draw once the chart is seen, and its
+   review dots pop in where they fall. Paths carry pathLength="1". */
+.curve {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.js [data-reveal] .curve {
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 2.4s cubic-bezier(0.45, 0, 0.25, 1) var(--d, 0ms);
+}
+.js [data-reveal].in .curve {
+  stroke-dashoffset: 0;
+}
+.js [data-reveal] .pop {
+  opacity: 0;
+  transform: scale(0.4);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.35s var(--ease-out) var(--d, 0ms), transform 0.5s var(--ease-out) var(--d, 0ms);
+}
+.js [data-reveal].in .pop {
+  opacity: 1;
   transform: none;
 }
 

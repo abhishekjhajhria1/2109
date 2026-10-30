@@ -59,6 +59,12 @@ export const SOURCES = [
     href: "https://doi.org/10.1371/journal.pone.0245066",
     site: "doi.org",
   },
+  {
+    id: "s10",
+    text: "Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T. & Rohrer, D. (2006). Distributed practice in verbal recall tasks: a review and quantitative synthesis. Psychological Bulletin 132(3), 354-380. 839 assessments from 317 experiments.",
+    href: "https://doi.org/10.1037/0033-2909.132.3.354",
+    site: "doi.org",
+  },
 ];
 
 /** Why students need this: what the research says they are up against. */
@@ -69,100 +75,151 @@ export const LOAD: { value: number | string; suffix?: string; prefix?: string; l
   { value: 1200, prefix: "", suffix: "", label: "app switches a day at work: about four hours a week lost getting back on track. The first job adds to the pile.", ref: 7 },
 ];
 
-/** And what helps - each one a thing Saekhi does. */
-export const HELPS = [
+/** Why it helps a student do better: what research ties to doing well, each
+ *  one a thing Saekhi builds into the day. Never a promised grade. */
+export const WHY: { n: number; unit: string; title: string; body: string; ref: number; saekhi: string }[] = [
   {
+    n: 94,
+    unit: "studies",
     title: "Decide when and where.",
-    body: "Across 94 studies, people who decided exactly when and where they would do something were far more likely to get it done.",
+    body: "People who decided exactly when and where they would do something were far more likely to get it done.",
     ref: 8,
     saekhi: "Saekhi gives everything you keep a time.",
   },
   {
+    n: 317,
+    unit: "experiments",
+    title: "Spread it out.",
+    body: "Studying something a few times, spread apart, beats cramming it all at once.",
+    ref: 10,
+    saekhi: "Saekhi brings it back just before you'd forget.",
+  },
+  {
+    n: 158,
+    unit: "studies",
     title: "Keep your time in hand.",
-    body: "Across 158 studies and 53,000 people, managing time went with better grades and, even more, with feeling good about life.",
+    body: "Managing time went with better grades and, even more, with feeling good about life. A link, not a guarantee.",
     ref: 9,
     saekhi: "Saekhi does the managing on the weeks you can't.",
   },
 ];
 
-export const STEPS: { n: string; title: string; what: string; screen: "catch" | "plan" | "keep" | "grow"; feats: Feat[] }[] = [
+/** A goal, the road to it, today, and the one thing now - three real roadmaps
+ *  from the beta (content/gmat-quant.json, roles.json, skills.json). */
+export const GOALS: {
+  id: string;
+  tab: string;
+  goal: string;
+  blurb: string;
+  road: string[];
+  today: { time: string; what: string }[];
+  now: { time: string; title: string; body: string };
+}[] = [
   {
-    n: "01",
-    title: "Catches it",
-    what: "Whatever comes at you, kept in one tap.",
-    screen: "catch",
-    feats: [
-      { text: "Share, select or screenshot anything in any app, scan a page, or just say it" },
-      { text: "Saekhi finds the dates, times and places on its own, even in a screenshot" },
-      { text: "“Remind me to call Mum at 6” becomes a task with a time" },
-      { text: "Your timetable from a photo, and Google Classroom", coming: true },
-      { text: "More read out of a screenshot: links, facts and what to do next", coming: true },
+    id: "exam",
+    tab: "An exam",
+    goal: "CAT Quant",
+    blurb: "Arithmetic-heavy, no data sufficiency.",
+    road: ["Factors and multiples", "GCD and LCM", "Remainders"],
+    today: [
+      { time: "09:00", what: "GCD and LCM, about 25 minutes" },
+      { time: "16:10", what: "Factors, before they slip: 2 minutes" },
     ],
+    now: { time: "09:00", title: "Time for GCD and LCM", body: "About 25 minutes, then six cards." },
   },
   {
-    n: "02",
-    title: "Plans it",
-    what: "One thing next, not forty.",
-    screen: "plan",
-    feats: [
-      { text: "A plan for today, built around your time and what's due" },
-      { text: "A morning brief at the time you choose" },
-      { text: "Study mode, when you need the phone to go quiet" },
-      { text: "When there's too much, Saekhi says what can wait", coming: true },
+    id: "job",
+    tab: "A job",
+    goal: "Data analyst",
+    blurb: "Turns a business question into an honest number.",
+    road: ["SQL", "The grain of a table", "SQL window functions"],
+    today: [
+      { time: "18:00", what: "The grain of a table, about 30 minutes" },
+      { time: "21:30", what: "SQL, before it slips: 2 minutes" },
     ],
+    now: { time: "21:30", title: "SQL is fading", body: "Two minutes now keeps it." },
   },
   {
-    n: "03",
-    title: "Keeps up",
-    what: "When the plan changes, you don't start over.",
-    screen: "keep",
-    feats: [
-      { text: "Reminders that ring, answered Done or Later right from the notification" },
-      { text: "The evening look-back carries what didn't get done to tomorrow" },
-      { text: "Miss a week and nothing is lost, and nothing nags" },
-      { text: "When one thing moves, Saekhi re-plans the rest of your day", coming: true },
+    id: "skill",
+    tab: "A skill",
+    goal: "Speaking to a room",
+    blurb: "Being understood by people who cannot re-read you.",
+    road: ["One idea per talk", "The first thirty seconds", "Pace and the pause"],
+    today: [
+      { time: "07:45", what: "The first thirty seconds, about 15 minutes" },
+      { time: "20:00", what: "One idea per talk, before it slips: 2 minutes" },
     ],
-  },
-  {
-    n: "04",
-    title: "Then helps you grow",
-    what: "The room Saekhi makes is yours.",
-    screen: "grow",
-    feats: [
-      { text: "What you learn comes back just before you'd forget it" },
-      { text: "Roadmaps for exams, careers and the roles you interview for" },
-      { text: "Ask your own notes, and the Atlas: a map of what you know" },
-      { text: "The app that teaches each thing best, at the time you usually go", coming: true },
-    ],
+    now: { time: "07:45", title: "Time for the first thirty seconds", body: "About 15 minutes, before class." },
   },
 ];
 
-export const DAY: { time: string; said: string; note: string; coming?: boolean; quote?: boolean }[] = [
+/** One Thursday, played as the reader scrolls (DayStory.tsx): each moment is a
+ *  thing Saekhi does, shown on the phone. Live unless marked coming. */
+export type Screen = "brief" | "catch" | "shot" | "today" | "ring" | "moved" | "quiet" | "recall" | "lookback";
+export const BEATS: { time: string; label: string; title: string; body: string; screen: Screen; coming?: boolean }[] = [
   {
     time: "07:30",
-    said: "Morning. The lab record is due at 5, and there's a quiz at 2.",
-    note: "The morning brief, at the time you chose.",
-    quote: true,
+    label: "Morning brief",
+    title: "It starts your day with what matters.",
+    body: "At the time you choose: what's due today, how much review is waiting, and the one thing to do first.",
+    screen: "brief",
+  },
+  {
+    time: "08:40",
+    label: "Catches anything",
+    title: "A message arrives. One tap keeps it.",
+    body: "Share it from WhatsApp, select the words in any app, or hold the power button. Saekhi finds the time and the room on its own.",
+    screen: "catch",
   },
   {
     time: "10:20",
-    said: "The interview shortlist lands in the class group. You keep the screenshot.",
-    note: "One tap to keep it. Saekhi finds the time and the room, and one more tap makes it a reminder.",
+    label: "Reads screenshots",
+    title: "A screenshot becomes a reminder.",
+    body: "Saekhi reads the words in it, on your phone, and finds \u201creport to SAC by 11 am\u201d. One more tap and it rings at 10:45.",
+    screen: "shot",
   },
-  { time: "13:00", said: "Lab record, due at 5.", note: "A reminder that rings; Done or Later from the notification.", quote: true },
+  {
+    time: "11:15",
+    label: "Plans your day",
+    title: "One thing next, and the reason why.",
+    body: "Not forty tasks. The one that matters now, and why: here, a topic you keep missing because it stands on one you never learned.",
+    screen: "today",
+  },
+  {
+    time: "13:00",
+    label: "Rings on time",
+    title: "Answer it right from the notification.",
+    body: "A reminder you set always rings. Done or Later, right there, without opening anything.",
+    screen: "ring",
+  },
   {
     time: "15:10",
-    said: "Your interview moved to 7. Quiz revision now fits at 5:30.",
-    note: "When one thing moves, the rest of the day moves with it.",
+    label: "Keeps up",
+    title: "The interview moves. Your day moves with it.",
+    body: "When one thing moves, Saekhi re-plans the rest of the day and tells you, in one line, what changed.",
+    screen: "moved",
     coming: true,
-    quote: true,
   },
-  { time: "17:30", said: "Study mode, one quiet hour.", note: "Your own Do Not Disturb, only when you tap Start." },
+  {
+    time: "17:30",
+    label: "Study mode",
+    title: "A quiet phone for the block you planned.",
+    body: "Only alarms and the people you star get through, until the time you set. Then everything comes back.",
+    screen: "quiet",
+  },
+  {
+    time: "19:10",
+    label: "Before it slips",
+    title: "Two minutes now keeps what you learned.",
+    body: "Saekhi brings a topic back just before you'd forget it, a little further apart each time.",
+    screen: "recall",
+  },
   {
     time: "22:30",
-    said: "What got done, what moves to tomorrow. How was today?",
-    note: "The evening look-back, and one tap for your mood.",
-    quote: true,
+    label: "Evening look-back",
+    title: "The day, closed kindly.",
+    body: "What got done, what moves to tomorrow, and one tap for how it felt. Nothing piles up, and nothing nags.",
+    screen: "lookback",
   },
 ];
 
@@ -183,19 +240,127 @@ export const PROMISES = [
   },
 ];
 
-export const LIVE = [
-  "Keep from any app: shares, selections, the screen, photos, scans, PDFs, bookmarks, your voice",
-  "Dates and times found in what you keep, and tasks from what you say",
-  "A plan for today; reminders answered from the notification",
-  "A morning brief, an evening look-back, a weekly one",
-  "Study mode",
-  "Recall before you forget, roadmaps and the Atlas",
-  "Ask your own notes",
-  "A browser extension",
+/**
+ * Everything Saekhi does in the beta today, counted on the page. Each line is
+ * built and checked against the guide and the ADRs (30 Oct 2026); nothing
+ * here is Coming. Add a line when a feature ships, never before.
+ */
+export const EVERYTHING: { id: string; title: string; what: string; items: string[] }[] = [
+  {
+    id: "catch",
+    title: "Catches anything",
+    what: "From any app, in one tap.",
+    items: [
+      "Share from any app",
+      "Select words in any app and keep them",
+      "Keep the whole screen from a Quick Settings tile",
+      "Hold the power button on any screen",
+      "Many photos at once",
+      "Scan a page with the camera",
+      "PDFs, read on your phone",
+      "Your Screenshots folder, linked: new ones wait for a look",
+      "Say it, and it is written down",
+      "What you copy, if you allow it",
+      "Bookmarks from Pocket, Raindrop, Instapaper or your browser",
+      "A browser extension for your laptop",
+    ],
+  },
+  {
+    id: "read",
+    title: "Reads it for you",
+    what: "The smart part runs on your phone.",
+    items: [
+      "Reads the words in a screenshot or a photo",
+      "Finds the dates, times and places in what you keep",
+      "\u201cRemind me to call Mum at 6\u201d becomes a task at 6 pm",
+      "Spots the to-dos hiding in your notes",
+      "Keeps a link's words, so the page reads offline",
+      "Finds what else you kept about the same thing",
+    ],
+  },
+  {
+    id: "plan",
+    title: "Plans your day",
+    what: "Around what's due and how you are.",
+    items: [
+      "A plan for today, built around what's due",
+      "One thing next, and the reason why",
+      "A morning brief at the time you choose",
+      "Dates go to your calendar in one tap",
+      "A short night makes the next day lighter",
+      "A long screen day brings a rest; a still one, a walk",
+      "A low evening makes tomorrow lighter",
+      "Study mode: a quiet phone for a block you planned",
+    ],
+  },
+  {
+    id: "remind",
+    title: "Speaks up",
+    what: "A few notifications, each one useful.",
+    items: [
+      "Reminders that ring at the time you said",
+      "Done or Later, right from the notification",
+      "A nudge when your study block starts",
+      "A nudge before something you learned slips away",
+      "An evening look-back, with one tap for how the day felt",
+      "A Sunday look back at your week",
+      "Three home-screen widgets: today, your landscape, and one key to speak",
+      "Nudges that learn: ignore a kind and it stops",
+    ],
+  },
+  {
+    id: "keep",
+    title: "Keeps up",
+    what: "When the day goes sideways.",
+    items: [
+      "What didn't get done moves to tomorrow",
+      "Later, in one tap",
+      "What you kept comes back when you study it",
+      "Miss a week and nothing is lost",
+    ],
+  },
+  {
+    id: "remember",
+    title: "Remembers",
+    what: "A second brain you can ask.",
+    items: [
+      "Notes with links, #tags and checklists",
+      "Pin, archive and tick, like Keep",
+      "One search over notes, pages and highlights",
+      "Ask what you kept, and see where each answer came from",
+      "Your own AI key can word the answers, if you want",
+    ],
+  },
+  {
+    id: "grow",
+    title: "Helps you do your best",
+    what: "With the room it makes.",
+    items: [
+      "What you learn comes back just before you'd forget it",
+      "Cards made from your notes, linked back to them",
+      "Roadmaps for exams, careers and interview roles",
+      "Follow several at once; what they share, you learn once",
+      "The Atlas: a map of what you know",
+    ],
+  },
+  {
+    id: "yours",
+    title: "Stays yours",
+    what: "On your phone, under your control.",
+    items: [
+      "Works offline, with no account",
+      "Every signal stays off until you turn it on",
+      "A backup file, and a restore on a new phone",
+      "Your assistant can go by a name you choose",
+    ],
+  },
 ];
+
+export const EVERYTHING_COUNT = EVERYTHING.reduce((n, g) => n + g.items.length, 0);
 
 export const COMING = [
   "Re-planning the day when one thing moves",
+  "Reminders by place: reach the market, and see what you said you'd get there (only if you turn location on)",
   "Saying what can wait when there's too much",
   "Your timetable from a photo, and Google Classroom",
   "More read out of a screenshot: links, facts and what to do next",
@@ -213,6 +378,14 @@ export const FAQ = [
     q: "Is Saekhi a chatbot?",
     a: "No. There's nothing to prompt. Saekhi plans, reminds and brings things back at the times you choose, and you can ask your own notes whenever you want.",
   },
+  {
+    q: "Will Saekhi improve my grades?",
+    a: "No app can promise you a grade, and Saekhi won't. What it does is build in the habits research ties to doing well: a time for everything you mean to do, study spread out instead of crammed, and your time kept in hand on the weeks you can't. The rest is you.",
+  },
+  {
+    q: "Does Saekhi watch what I do?",
+    a: "Only what you turn on, one thing at a time: sleep, steps, screen time, which apps. Each is read on your phone to plan your day, never written down, and can be turned off again. Nothing on your screen is read unless you ask Saekhi to keep it.",
+  },
   { q: "Is Saekhi free?", a: "Yes, during the beta. Anything that changes later will be said clearly, before it changes." },
   {
     q: "Does Saekhi read my messages or my screen?",
@@ -220,7 +393,11 @@ export const FAQ = [
   },
   {
     q: "Who is Saekhi for?",
-    a: "College students first. Then young professionals, the same students after they graduate, because the mess doesn't stop at the campus gate.",
+    a: "Students first: it is built around a student's week of classes, deadlines, exams and placements. But nothing in it is only for students. Anyone whose days don't go to plan gets the same help, and young professionals are next, because the mess doesn't stop at the campus gate.",
+  },
+  {
+    q: "Is Saekhi AI?",
+    a: "Yes, and it runs on your phone. Saekhi reads the words in a screenshot, turns what you say into text, understands \u201cremind me to call Mum at 6\u201d, finds dates and places, plans your day and learns when to stay quiet, all without sending your things to a cloud. If you want an AI model to word its answers, you can add your own key. There is no chatbot to prompt: Saekhi does the work and speaks up when it helps.",
   },
   {
     q: "Why not a calendar or a to-do app?",

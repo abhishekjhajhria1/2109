@@ -400,11 +400,11 @@ export function SleepScene({ className }: { className?: string }) {
   );
 }
 
-/** A small walking student for the day's timeline; the legs swing only while it moves. */
-export function Walker({ walking, className }: { walking: boolean; className?: string }) {
+/** The walking student's drawing, 60 by 92, for a scene to place and move. */
+function WalkerFigure({ walking }: { walking: boolean }) {
   const swing = walking ? "animate-[swing_0.5s_ease-in-out_infinite_alternate]" : "";
   return (
-    <svg viewBox="0 0 60 92" aria-hidden="true" className={cn("h-auto w-full text-foreground", className)}>
+    <>
       <g style={{ transformOrigin: "30px 58px" }} className={cn(swing)}>
         <path d="M30 60 L22 84 l-5 2" {...INK} strokeWidth={3} />
       </g>
@@ -415,55 +415,58 @@ export function Walker({ walking, className }: { walking: boolean; className?: s
       <path d="M22 44 L12 56 M38 44 L46 54" {...INK} strokeWidth={3} />
       <rect x={42} y={48} width={8} height={13} rx={2} {...INK} strokeWidth={2} style={{ fill: "hsl(var(--primary) / 0.3)" }} />
       <Head x={30} y={22} face="calm" scale={0.42} />
+    </>
+  );
+}
+
+/** A small walking student for the day's timeline; the legs swing only while it moves. */
+export function Walker({ walking, className }: { walking: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 60 92" aria-hidden="true" className={cn("h-auto w-full text-foreground", className)}>
+      <WalkerFigure walking={walking} />
     </svg>
   );
 }
 
-/** The load: a stack of books and papers held overhead, wobbling, until the top note slides off. */
-export function LoadScene({ className }: { className?: string }) {
-  const s = useScene<HTMLDivElement>();
-  const on = s.run > 0;
-  const stack: [number, number, number, number, string][] = [
-    [80, 46, 60, 12, "hsl(var(--coral) / 0.25)"],
-    [76, 34, 68, 12, "hsl(var(--sky) / 0.3)"],
-    [84, 24, 54, 10, "hsl(var(--scrap))"],
-    [79, 12, 62, 12, "hsl(var(--mint) / 0.3)"],
-    [86, 2, 50, 10, "hsl(var(--surface))"],
-    [82, -10, 58, 12, "hsl(var(--rose) / 0.25)"],
-  ];
+/**
+ * Doing your best: the student climbs a step at a time to the flag at the
+ * top. Still drawings, and a page without scripts, show the student arrived.
+ */
+export function ClimbScene({ className }: { className?: string }) {
+  const s = useScene<HTMLDivElement>(0.4);
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (s.run === 0) return;
+    setStep(0);
+    const t = [1, 2, 3].map((n) => window.setTimeout(() => setStep(n), 500 + n * 950));
+    return () => t.forEach(window.clearTimeout);
+  }, [s.run]);
+  const at = s.moving ? step : 3;
+  const treads = [196, 160, 124, 88];
+  const climbing = s.moving && s.run > 0 && step < 3;
   return (
     <div ref={s.ref} className={cn("relative", className)}>
-      <svg viewBox="0 -44 220 274" role="img" aria-label="A student holding a tall, wobbling stack of books and papers overhead, as the top note slides off." className="h-auto w-full text-foreground">
-        <path d="M30 224 H190" {...INK} strokeWidth={2} opacity={0.35} />
-        {/* Legs, braced */}
-        <path d="M100 186 L92 222 M120 186 L128 222" {...INK} />
-        <path d="M82 223 h12 M126 223 h12" {...INK} strokeWidth={4} />
-        <path d="M92 130 C98 124 122 124 128 130 C135 140 137 162 135 188 L85 188 C83 162 85 140 92 130 Z" {...INK} style={hoodie} />
-        {/* Arms up, holding it all */}
-        {["M95 136 Q74 104 86 62", "M125 136 Q146 104 134 62"].map((d) => (
-          <g key={d}>
-            <path d={d} {...INK} strokeWidth={12} />
-            <path d={d} fill="none" stroke="hsl(var(--hoodie))" strokeWidth={6.5} strokeLinecap="round" />
-          </g>
+      <svg viewBox="0 0 300 220" role="img" aria-label="The student climbing steps, one at a time, to a flag at the top." className="h-auto w-full text-foreground">
+        <path d="M14 206 H286" {...INK} strokeWidth={2} opacity={0.35} />
+        {/* The steps */}
+        <path d="M24 206 V196 H84 V160 H144 V124 H204 V88 H276 V206" {...INK} strokeWidth={2.6} style={{ fill: "hsl(var(--surface))" }} />
+        {treads.map((y, i) => (
+          <path key={y} d={`M${30 + i * 60} ${y + 7} h46`} {...INK} strokeWidth={1.4} opacity={0.3} />
         ))}
-        <Head x={110} y={104} face="worried" scale={0.55} look={0} />
-        <path d="M134 84 c3 4 4 7 4 9 a4 4 0 0 1 -8 0 c0 -2 1 -5 4 -9 z" {...INK} strokeWidth={1.6} style={{ fill: "hsl(var(--sky) / 0.35)" }} />
-        {/* The stack, swaying on the hands */}
-        <g style={{ transformOrigin: "110px 60px" }} className={cn(on && "animate-[wobble_2.2s_ease-in-out_2]")}>
-          {stack.map(([x, y, w, h, fill], i) => (
-            <rect key={i} x={x} y={y} width={w} height={h} rx={2} {...INK} strokeWidth={2.2} style={{ fill }} />
-          ))}
-          <path d="M84 52 h52 M82 40 h60 M85 18 h54 M84 -4 h50" {...INK} strokeWidth={1.4} opacity={0.4} />
-          {/* The note on top: the one thing that slides off */}
-          <g style={{ transformOrigin: "110px -20px" }} className={cn(on && "animate-[slide-off_1.1s_cubic-bezier(0.5,0,0.9,0.6)_4.3s_both]")}>
-            <rect x={94} y={-24} width={34} height={14} rx={1.5} {...INK} strokeWidth={2} style={{ fill: "hsl(var(--scrap))" }} />
-            <path d="M99 -17 h20" {...INK} strokeWidth={1.4} opacity={0.6} />
+        {/* The flag */}
+        <path d="M262 88 V30" {...INK} strokeWidth={2.6} />
+        <path d="M262 32 L292 42 L262 52 Z" {...INK} strokeWidth={2.2} style={{ fill: "hsl(var(--primary-bright))" }} />
+        <g className={cn("transition-opacity duration-500", at === 3 ? "opacity-100" : "opacity-0")}>
+          <path d="M226 46 l-8 -6 M230 34 l-3 -9 M240 30 l2 -10" {...INK} strokeWidth={2.2} />
+        </g>
+        {/* The student, a step at a time */}
+        <g style={{ transform: `translate(${[26, 86, 146, 196][at]}px, ${treads[at] - 82}px)`, transition: "transform 0.85s cubic-bezier(0.45, 0, 0.25, 1)" }}>
+          <g transform="scale(0.95)">
+            <WalkerFigure walking={climbing} />
           </g>
-          <circle cx={86} cy={58} r={6} {...INK} strokeWidth={2.2} style={paper} />
-          <circle cx={134} cy={58} r={6} {...INK} strokeWidth={2.2} style={paper} />
         </g>
       </svg>
-      <Replay show={on} onClick={s.replay} className="absolute bottom-0 right-0" />
+      <Replay show={s.run > 0 && step === 3} onClick={s.replay} className="absolute bottom-0 right-0" />
     </div>
   );
 }

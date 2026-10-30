@@ -92,18 +92,23 @@ the whole vision, but **never give a date** for anything that is coming.
 
 The owner's brief for the home page, 28 Oct 2026: *"make the website show what I am what I'm building why and how it will help and genuinely ease users life"*. On 29 Oct 2026: *"don't add investors tab in website that will stay on investors.saekhi.com and the website stay as an introductory website for our project"*, so **no page of saekhi.com links to the investor note**.
 
-1. **Hero: the headline, shown.** The kicker "Android beta - for college students", the headline, one sentence with what Saekhi does, two buttons (**Join the Android beta**, **See how it works**), the pronunciation, a trust strip (15 students every day, free in the beta, works offline, nothing kept without your tap). Beside it, **chaos becomes a plan**: six things arrive from six places (WhatsApp, Gmail, a screenshot, a notice photo, your voice, the portal), each is *Kept* with one tap, flies into the phone and lands in today's plan, sorted by time. Every step of that is Live.
-2. **Hand it anything.** The ways in, moving past.
-3. **Sound familiar?** The problem in its three parts, as three cards with sources, then the gap: "Planners wait to be filled in. Chatbots wait to be asked. Nobody does the organizing for you."
-3½. **It isn't you. It's the load.** (owner, 29 Oct 2026: *"Add more bits about how important or how much students need this app"*.) Four sourced numbers on what students are up against (64% of memory slips are forgetting to do something; 80-95% procrastinate; about 1 in 4 Indian college students with moderate to severe anxiety; 1,200 app switches a day at work), then "What helps": deciding when and where (94 studies) and managing time (158 studies), each tied to what Saekhi does; a scene of the student under a wobbling stack; and the gap line, moved here from section 3.
-4. **Catch it. Plan it. Keep up.** Four steps scroll past one phone that stays in view; each step carries Live and Coming items.
-5. **One messy day, with Saekhi.** A timeline whose line fills as you scroll: the morning brief, a shortlist screenshot kept, a reminder answered, the interview moving (re-planning, Coming), Study mode, the evening look-back.
-6. **Five promises.** A bento grid; the first, "Nothing is kept without your tap", shows the Keep sheet.
-7. **Hi, I'm Abhishek.** The owner's note, word for word, signed.
-8. **What works today, and what's next.** Live against Coming, and the 15.
-9. **Questions.** Eight, in an accordion that opens without JavaScript, including "Why not a calendar or a to-do app?".
-10. **Close.** "Less on your mind. More in it." and the beta.
-11. **Footer.** Guide, Privacy, Contact, `hello@saekhi.com`, the sources, "Made in India".
+**Rebuilt 30 Oct 2026, paper with three dark chapters.** First into seven sections (the owner's answers: *"Paper, dark chapters"*; *"the watch it animation we will have but we may also have other things in this animation or may have more animations maybe sorking iwth scroll that show other functionality of our app ... lets build it"*; *"About 6 sections"*). Then, the same day, widened to show everything built (*"our app does more than whats on website like we monitor users life and then plan and schedule things accordingly and for paths section in our app we help user with daily tasks and then help user follow the roadmap we also have atlas that too track and evolve with user ... lets show how mindfull we are"*; *"add that widgets part too"*; *"make sure website look like cool and something on which a lot of skilled eople have worked on"*). On the page, *monitor* is said as **notices, with your yes**.
+
+1. **Hero (paper).** The headline, what Saekhi does and the improving half; chaos becomes a plan, then the first thing rings.
+2. **Sound familiar? (paper).** The three problems, the load numbers, the gap line.
+3. **A day with Saekhi (dark, played as you scroll).** Nine moments of one Thursday beside a pinned phone; a row to swipe on a phone. Re-planning when one thing moves is marked Coming.
+4. **It plans around your life (paper, interactive).** "Your day, planned around how you are." The reader sets how long they study, last night's sleep, screens today, steps by 3 pm, how yesterday felt and the exam date, and the phone re-plans the evening by the engine's own rules, copied with their numbers into `src/lib/plan.ts` (a short night keeps 60%, a low evening 80%, the last fortnight before an exam +30%, a rest first after four hours on screens naming the app, a walk under 2,000 steps by 15:00, a break after fifty minutes). Labelled an illustration. Then **Careful, by design**: quiet 23:00-07:00, no nudge without a time the reader gave, nudges that learn, every signal off until yes, read and never kept, and the sleep-and-recall finding only with evidence.
+5. **It helps you do your best (dark).** The climb; a goal down to right now; **Your path** (the real Path screen, 83 roadmaps, several at once, which leads today and why, pacing to your own memory, what you'd still know on the day - each in the core's own words); **The Atlas** (the real Atlas screen, the five temperatures as trees, why am I stuck); the recall chart; why it works.
+6. **Back on track (paper).** "Fell behind? Saekhi gets you back, without the guilt." The routine's record as Settings shows it (9 of 15, Wednesday 0/4, *Drop Wednesday*); five ways it keeps you going without guilt; **Your voice**: Plain, Warm and Roast, each with two of the core's real lines - Roast only by the reader's choice.
+7. **On your home screen (dark).** A drawn home screen with the three real widgets (Today with Say, Room and Write; the landscape; Say it), the shortcuts and the two Quick Settings tiles, each Live; **a calendar widget, Coming** - the app's next step.
+8. **Yours, and only yours (paper).** The five promises and Under the hood.
+9. **Hi, I'm Abhishek; questions; the close (paper).** Eleven questions, with "Does Saekhi watch what I do?" and "Will Saekhi improve my grades?".
+
+Below the first screen each section is drawn only as it comes near (`.lazy-section`, content-visibility), which kept the mobile Lighthouse score at 91 with the longer page.
+
+**On the guide page:** "52 things Saekhi does for you, today."
+
+**Next, not built:** the calendar widget in the app (plan M46), then perhaps a live demo with the real engine in the browser (the owner's call).
 
 ## 5. Design
 
@@ -152,7 +157,7 @@ The owner's brief for the home page, 28 Oct 2026: *"make the website show what I
 ## 6. Copy rules
 
 - Plain words, short sentences, sentence case. Speak to the reader as "you".
-- Call Saekhi by name, never "he", "she" or "it". Saekhi is a guide and an assistant, never a servant: no "at your service", no "your wish is my command", no butler.
+- Call Saekhi by name, never "he", "she" or "it". Saekhi is a guide and an assistant, never a servant: no "at your service", no "your wish is my command". Whether the word "butler" is used is the owner's call (`positioning`).
 - **Use verbs Saekhi can back:** plans, reminds, keeps, brings back, quiets, tells you why. Not "does it for you", "handles everything" or "AI assistant": the edge is that Saekhi knows *your* day and what *you* learned, not that it chats.
 - **Promise practice, not miracles.** Saekhi *helps* you become smarter, calmer and wiser, a little every day. Never claim it raises IQ, makes you a genius, or guarantees grades. (A brain-training company paid the US FTC $2 million in 2016 for claims like that.) Never claim Saekhi matches a human tutor; Bloom's finding is why the help matters, not what Saekhi delivers.
 - No exclamation marks, no emoji, no "revolutionary", "AI-powered", "unlock your potential" or "supercharge".
