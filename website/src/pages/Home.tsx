@@ -11,6 +11,7 @@ import { SOURCES } from "@/content/home";
 const Problem = lazy(() => import("@/components/home/Problem").then((m) => ({ default: m.Problem })));
 const Need = lazy(() => import("@/components/home/Need").then((m) => ({ default: m.Need })));
 const HowItWorks = lazy(() => import("@/components/home/HowItWorks").then((m) => ({ default: m.HowItWorks })));
+const Best = lazy(() => import("@/components/home/Best").then((m) => ({ default: m.Best })));
 const Day = lazy(() => import("@/components/home/Day").then((m) => ({ default: m.Day })));
 const Promises = lazy(() => import("@/components/home/Promises").then((m) => ({ default: m.Promises })));
 const Founder = lazy(() => import("@/components/home/Founder").then((m) => ({ default: m.Founder })));
@@ -21,9 +22,9 @@ const Join = lazy(() => import("@/components/home/Join").then((m) => ({ default:
 
 export const HOME_LINKS = [
   { href: "#how", label: "How it works" },
+  { href: "#best", label: "Do your best" },
   { href: "#everything", label: "What it does" },
   { href: "#day", label: "A day" },
-  { href: "#why", label: "Why I built it" },
   { href: "#faq", label: "Questions" },
 ];
 
@@ -44,6 +45,9 @@ export default function Home() {
         </Suspense>
         <Suspense>
           <HowItWorks />
+        </Suspense>
+        <Suspense>
+          <Best />
         </Suspense>
         <Suspense>
           <SpeaksUp />

@@ -400,11 +400,11 @@ export function SleepScene({ className }: { className?: string }) {
   );
 }
 
-/** A small walking student for the day's timeline; the legs swing only while it moves. */
-export function Walker({ walking, className }: { walking: boolean; className?: string }) {
+/** The walking student's drawing, 60 by 92, for a scene to place and move. */
+function WalkerFigure({ walking }: { walking: boolean }) {
   const swing = walking ? "animate-[swing_0.5s_ease-in-out_infinite_alternate]" : "";
   return (
-    <svg viewBox="0 0 60 92" aria-hidden="true" className={cn("h-auto w-full text-foreground", className)}>
+    <>
       <g style={{ transformOrigin: "30px 58px" }} className={cn(swing)}>
         <path d="M30 60 L22 84 l-5 2" {...INK} strokeWidth={3} />
       </g>
@@ -415,7 +415,59 @@ export function Walker({ walking, className }: { walking: boolean; className?: s
       <path d="M22 44 L12 56 M38 44 L46 54" {...INK} strokeWidth={3} />
       <rect x={42} y={48} width={8} height={13} rx={2} {...INK} strokeWidth={2} style={{ fill: "hsl(var(--primary) / 0.3)" }} />
       <Head x={30} y={22} face="calm" scale={0.42} />
+    </>
+  );
+}
+
+/** A small walking student for the day's timeline; the legs swing only while it moves. */
+export function Walker({ walking, className }: { walking: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 60 92" aria-hidden="true" className={cn("h-auto w-full text-foreground", className)}>
+      <WalkerFigure walking={walking} />
     </svg>
+  );
+}
+
+/**
+ * Doing your best: the student climbs a step at a time to the flag at the
+ * top. Still drawings, and a page without scripts, show the student arrived.
+ */
+export function ClimbScene({ className }: { className?: string }) {
+  const s = useScene<HTMLDivElement>(0.4);
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (s.run === 0) return;
+    setStep(0);
+    const t = [1, 2, 3].map((n) => window.setTimeout(() => setStep(n), 500 + n * 950));
+    return () => t.forEach(window.clearTimeout);
+  }, [s.run]);
+  const at = s.moving ? step : 3;
+  const treads = [196, 160, 124, 88];
+  const climbing = s.moving && s.run > 0 && step < 3;
+  return (
+    <div ref={s.ref} className={cn("relative", className)}>
+      <svg viewBox="0 0 300 220" role="img" aria-label="The student climbing steps, one at a time, to a flag at the top." className="h-auto w-full text-foreground">
+        <path d="M14 206 H286" {...INK} strokeWidth={2} opacity={0.35} />
+        {/* The steps */}
+        <path d="M24 206 V196 H84 V160 H144 V124 H204 V88 H276 V206" {...INK} strokeWidth={2.6} style={{ fill: "hsl(var(--surface))" }} />
+        {treads.map((y, i) => (
+          <path key={y} d={`M${30 + i * 60} ${y + 7} h46`} {...INK} strokeWidth={1.4} opacity={0.3} />
+        ))}
+        {/* The flag */}
+        <path d="M262 88 V30" {...INK} strokeWidth={2.6} />
+        <path d="M262 32 L292 42 L262 52 Z" {...INK} strokeWidth={2.2} style={{ fill: "hsl(var(--primary-bright))" }} />
+        <g className={cn("transition-opacity duration-500", at === 3 ? "opacity-100" : "opacity-0")}>
+          <path d="M226 46 l-8 -6 M230 34 l-3 -9 M240 30 l2 -10" {...INK} strokeWidth={2.2} />
+        </g>
+        {/* The student, a step at a time */}
+        <g style={{ transform: `translate(${[26, 86, 146, 196][at]}px, ${treads[at] - 82}px)`, transition: "transform 0.85s cubic-bezier(0.45, 0, 0.25, 1)" }}>
+          <g transform="scale(0.95)">
+            <WalkerFigure walking={climbing} />
+          </g>
+        </g>
+      </svg>
+      <Replay show={s.run > 0 && step === 3} onClick={s.replay} className="absolute bottom-0 right-0" />
+    </div>
   );
 }
 

@@ -59,6 +59,12 @@ export const SOURCES = [
     href: "https://doi.org/10.1371/journal.pone.0245066",
     site: "doi.org",
   },
+  {
+    id: "s10",
+    text: "Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T. & Rohrer, D. (2006). Distributed practice in verbal recall tasks: a review and quantitative synthesis. Psychological Bulletin 132(3), 354-380. 839 assessments from 317 experiments.",
+    href: "https://doi.org/10.1037/0033-2909.132.3.354",
+    site: "doi.org",
+  },
 ];
 
 /** Why students need this: what the research says they are up against. */
@@ -69,19 +75,81 @@ export const LOAD: { value: number | string; suffix?: string; prefix?: string; l
   { value: 1200, prefix: "", suffix: "", label: "app switches a day at work: about four hours a week lost getting back on track. The first job adds to the pile.", ref: 7 },
 ];
 
-/** And what helps - each one a thing Saekhi does. */
-export const HELPS = [
+/** Why it helps a student do better: what research ties to doing well, each
+ *  one a thing Saekhi builds into the day. Never a promised grade. */
+export const WHY: { n: number; unit: string; title: string; body: string; ref: number; saekhi: string }[] = [
   {
+    n: 94,
+    unit: "studies",
     title: "Decide when and where.",
-    body: "Across 94 studies, people who decided exactly when and where they would do something were far more likely to get it done.",
+    body: "People who decided exactly when and where they would do something were far more likely to get it done.",
     ref: 8,
     saekhi: "Saekhi gives everything you keep a time.",
   },
   {
+    n: 317,
+    unit: "experiments",
+    title: "Spread it out.",
+    body: "Studying something a few times, spread apart, beats cramming it all at once.",
+    ref: 10,
+    saekhi: "Saekhi brings it back just before you'd forget.",
+  },
+  {
+    n: 158,
+    unit: "studies",
     title: "Keep your time in hand.",
-    body: "Across 158 studies and 53,000 people, managing time went with better grades and, even more, with feeling good about life.",
+    body: "Managing time went with better grades and, even more, with feeling good about life. A link, not a guarantee.",
     ref: 9,
     saekhi: "Saekhi does the managing on the weeks you can't.",
+  },
+];
+
+/** A goal, the road to it, today, and the one thing now - three real roadmaps
+ *  from the beta (content/gmat-quant.json, roles.json, skills.json). */
+export const GOALS: {
+  id: string;
+  tab: string;
+  goal: string;
+  blurb: string;
+  road: string[];
+  today: { time: string; what: string }[];
+  now: { time: string; title: string; body: string };
+}[] = [
+  {
+    id: "exam",
+    tab: "An exam",
+    goal: "CAT Quant",
+    blurb: "Arithmetic-heavy, no data sufficiency.",
+    road: ["Factors and multiples", "GCD and LCM", "Remainders"],
+    today: [
+      { time: "09:00", what: "GCD and LCM, about 25 minutes" },
+      { time: "16:10", what: "Factors, before they slip: 2 minutes" },
+    ],
+    now: { time: "09:00", title: "Time for GCD and LCM", body: "About 25 minutes, then six cards." },
+  },
+  {
+    id: "job",
+    tab: "A job",
+    goal: "Data analyst",
+    blurb: "Turns a business question into an honest number.",
+    road: ["SQL", "The grain of a table", "SQL window functions"],
+    today: [
+      { time: "18:00", what: "The grain of a table, about 30 minutes" },
+      { time: "21:30", what: "SQL, before it slips: 2 minutes" },
+    ],
+    now: { time: "21:30", title: "SQL is fading", body: "Two minutes now keeps it." },
+  },
+  {
+    id: "skill",
+    tab: "A skill",
+    goal: "Speaking to a room",
+    blurb: "Being understood by people who cannot re-read you.",
+    road: ["One idea per talk", "The first thirty seconds", "Pace and the pause"],
+    today: [
+      { time: "07:45", what: "The first thirty seconds, about 15 minutes" },
+      { time: "20:00", what: "One idea per talk, before it slips: 2 minutes" },
+    ],
+    now: { time: "07:45", title: "Time for the first thirty seconds", body: "About 15 minutes, before class." },
   },
 ];
 
@@ -125,7 +193,7 @@ export const STEPS: { n: string; title: string; what: string; screen: "catch" | 
   },
   {
     n: "04",
-    title: "Then helps you grow",
+    title: "Then helps you do your best",
     what: "The room Saekhi makes is yours.",
     screen: "grow",
     feats: [
@@ -276,7 +344,7 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
   },
   {
     id: "grow",
-    title: "Helps you grow",
+    title: "Helps you do your best",
     what: "With the room it makes.",
     items: [
       "What you learn comes back just before you'd forget it",
@@ -335,6 +403,10 @@ export const FAQ = [
   {
     q: "Is Saekhi a chatbot?",
     a: "No. There's nothing to prompt. Saekhi plans, reminds and brings things back at the times you choose, and you can ask your own notes whenever you want.",
+  },
+  {
+    q: "Will Saekhi improve my grades?",
+    a: "No app can promise you a grade, and Saekhi won't. What it does is build in the habits research ties to doing well: a time for everything you mean to do, study spread out instead of crammed, and your time kept in hand on the weeks you can't. The rest is you.",
   },
   { q: "Is Saekhi free?", a: "Yes, during the beta. Anything that changes later will be said clearly, before it changes." },
   {

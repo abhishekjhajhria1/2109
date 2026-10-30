@@ -18,7 +18,7 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | `src/pages/Home.tsx` | The home page: chaos becoming a plan in the hero, the problem and why it matters, how Saekhi works (catch, plan, keep up, then grow), the notifications it sends, one messy day, everything it does today (counted), five promises, Abhishek's note, questions, and the beta |
+| `index.html` | `src/pages/Home.tsx` | The home page: chaos becoming a plan in the hero, the problem and why it matters, how Saekhi works (catch, plan, keep up, then help you do your best), how it helps you do your best (a goal down to the one thing now, recall that keeps what you learn, why it works - the one dark band), the notifications it sends, one messy day, everything it does today (counted), five promises, Abhishek's note, questions, and the beta |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
 | `guide.html` | `src/pages/Guide.tsx` | Getting started: everything the beta does, and where to find it |
 | `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at |

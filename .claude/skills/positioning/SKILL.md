@@ -160,6 +160,7 @@ things in as they arrive and keeping the plan current on its own.
 | About 1 in 4 college students in India had moderate to severe anxiety | Cherian et al. (NIMHANS), Indian Journal of Psychological Medicine 2024: 8,542 students, 30 universities, nine states, data from 2019. Never quote its suicide figures on a product page |
 | Nearly 1,200 app switches a day at work, about 4 hours a week lost reorienting | Murty et al., Harvard Business Review 2022 (137 workers, three Fortune 500 companies) - about young professionals, not students |
 | Deciding when and where makes doing it far more likely (d = .65, medium to large) | Gollwitzer & Sheeran 2006 meta-analysis: 94 tests, 8,000+ people |
+| Studying something a few times, spread apart, beats cramming it all at once | Cepeda et al., Psychological Bulletin 2006: 839 assessments from 317 experiments (184 articles). Say "317 experiments", never a percentage gain |
 | Managing time goes with better grades and, more strongly, with life satisfaction | Aeon et al., PLOS ONE 2021 meta-analysis: 158 studies, 53,000+ people. Associations, not proof of cause |
 
 **How to use the need numbers:** they say the struggle is normal ("It isn't

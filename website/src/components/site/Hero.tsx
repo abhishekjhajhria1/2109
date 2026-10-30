@@ -74,8 +74,9 @@ export function Hero() {
           </h1>
 
           <p className="enter lede mt-6 max-w-[34rem]" style={{ ["--i" as string]: 11 }}>
-            Saekhi catches what comes at you from everywhere, plans your day around it, reminds you at the right moment, and
-            keeps up when things change. Made for students; useful to anyone with a full day.
+            Saekhi catches what comes at you from everywhere, plans your day, reminds you at the right moment and keeps up
+            when things change. Then it helps you do your best, a step closer to your goal every day. Made for students;
+            useful to anyone with a full day.
           </p>
 
           <div className="enter mt-8 flex flex-wrap items-center gap-3" style={{ ["--i" as string]: 12 }}>
