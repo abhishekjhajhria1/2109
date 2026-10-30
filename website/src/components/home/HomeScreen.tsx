@@ -12,7 +12,7 @@ import { SectionHead } from "@/components/site/Section";
  * Today widget carries the sentence the core wrote for today and the size of
  * the work, as the real Today screen does; the landscape is that screen's own
  * painting. A calendar widget is not built: it is the app's next step, and
- * says Coming.
+ * says Next.
  */
 
 const PIECES = [
@@ -40,7 +40,7 @@ function Home() {
   return (
     <div className="flex h-full flex-col bg-[radial-gradient(120%_80%_at_20%_0%,hsl(228_55%_42%),hsl(255_35%_22%)_55%,hsl(230_35%_10%))] px-3 pb-3 pt-9 text-white">
       <p className="text-center font-app text-[40px] font-medium leading-none tabular-nums">18:05</p>
-      <p className="mt-1 text-center text-[10px] text-white/70">Thursday 29 October</p>
+      <p className="mt-1 text-center text-[10px] text-white/70">Wednesday 2 September</p>
 
       {/* Today */}
       <div className="mt-4 rounded-[20px] bg-paper p-3 text-ink shadow-lg">
@@ -125,16 +125,16 @@ export function HomeScreen() {
                   <Status />
                 </Reveal>
               ))}
-              <Reveal as="li" delay={PIECES.length * 60} className="rounded-2xl border border-dashed border-coming/40 p-4">
+              <Reveal as="li" delay={PIECES.length * 60} className="rounded-2xl border border-dashed p-4">
                 <div className="flex items-start gap-4">
-                  <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-coming" aria-hidden="true" />
+                  <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">A calendar widget</span>
                     <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
-                      Your day's plan and the dates Saekhi found, on a calendar on your home screen. Being built next.
+                      Your day's plan and the dates Saekhi found, on a calendar on your home screen. The app's next step.
                     </span>
                   </span>
-                  <Status coming />
+                  <Status state="next" />
                 </div>
               </Reveal>
             </ul>

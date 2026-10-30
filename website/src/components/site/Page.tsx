@@ -3,7 +3,7 @@ import { Nav } from "./Nav";
 import { Footer } from "./Footer";
 
 export const SITE_LINKS = [
-  { href: "/#day", label: "A day with Saekhi" },
+  { href: "/#ai", label: "How Saekhi thinks" },
   { href: "/guide", label: "Guide" },
   { href: "/privacy", label: "Privacy" },
   { href: "/contact", label: "Contact" },

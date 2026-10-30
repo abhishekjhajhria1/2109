@@ -25,11 +25,35 @@ a direction or a pivot (the `founder-advisor` skill has what each stands
 for).
 
 Lines in use:
-- **"The personal assistant that turns chaos into a plan."** - the headline
-  of both the home page and the investor note, so the two never disagree.
-  Chosen by the owner on 28 Oct 2026 over "Life doesn't go to plan. Saekhi
-  keeps up.", which they asked to change: they wanted the words "personal
-  assistant" in it, and a line that says what Saekhi does.
+- **"Your AI that turns a goal into a plan, and a plan into progress."** -
+  the headline of both the home page and the investor note, so the two never
+  disagree. Chosen by the owner on 30 Oct 2026 (*"Goal → plan → progress"*),
+  when they asked for "the ai angle" and the roadmap to lead. It replaced
+  "The personal assistant that turns chaos into a plan." (28 Oct), which had
+  replaced "Life doesn't go to plan. Saekhi keeps up." The chaos-to-plan
+  show still runs on the home page, as the answer to *Why goals slip*.
+- **"AI" is said honestly.** The AI on the phone is real (text recognition,
+  speech, the day planned, how fast you forget); Ask your notes uses no model
+  and is never called AI. An AI only suggests; the engine decides and says why
+  (`dec-core-decides-ai-words`).
+- **The cloud AI is called Saekhi Horizon** (the owner's pick, 30 Oct 2026,
+  `dec-horizon`): the part of Saekhi that looks further ahead - a road from
+  any goal in the reader's words, the road reshaped around their week, a step
+  explained another way. Say "Saekhi Horizon" first, then "Horizon". It is a
+  part of Saekhi, never a second assistant: the voice is still Saekhi ("Ask
+  Saekhi", with a *Horizon · on* chip). Its mark is a sun rising over a line.
+- **Three states, never "Coming"** (`dec-site-states`): **Works now** (in the
+  beta), **Building now** (being built right now: Horizon), **Next** (planned,
+  not started: re-planning, the calendar widget, the timetable from a photo,
+  iPhone). Never a date for the last two. A preview of something being built
+  says it is a preview and not in the app yet.
+- **"Saekhi does all of it, every day, until you get there."** - the answer
+  to the gap line on the home page, followed by what it does (catches, plans,
+  lays the road, teaches, reminds, remembers, answers, gets you back). It
+  replaced "Saekhi does the organising for you." on 30 Oct 2026: the owner
+  said that line "show[s] the limited scope but we do way too much". The
+  gap line itself (nobody does the organizing for you) still describes the
+  others, not Saekhi's reach.
 - **"Less on your mind. More in it."** - the home page's closing line.
 - **Next for the site** (the owner, 30 Oct 2026): *"make it look cool and
   awesome and it may look like it will boost students performance an d will

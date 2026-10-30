@@ -18,7 +18,7 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | `src/pages/Home.tsx` | The home page, paper with three dark chapters: the hero (chaos becomes a plan, then it rings), the problem and the load, **a day played as you scroll** (`DayStory.tsx`), **it plans around your life** (`Rhythm.tsx`, interactive, by the engine's rules in `src/lib/plan.ts`), **do your best** with Path and the Atlas (`Best.tsx`, `PathAtlas.tsx`), **back on track** (`BackOnTrack.tsx`), **on your home screen** (`HomeScreen.tsx`), promises and under the hood, Abhishek's note, questions, and the beta |
+| `index.html` | `src/pages/Home.tsx` | The home page, paper with dark chapters, under the headline *Your AI that turns a goal into a plan, and a plan into progress*: the hero (`GoalToPlan.tsx`: a goal followed, the road laid, today's step planned and learned), **why goals slip** with the chaos-to-plan show as its answer (`Problem.tsx`, `ChaosToPlan.tsx`), **how it thinks** (`TwoAIs.tsx`: the AI on the phone, the cloud AI marked Coming, your own key), **your road** (`Best.tsx`, `PathAtlas.tsx`, and the real lesson in `Lesson.tsx`), **a day played as you scroll** (`DayStory.tsx`), **it plans around your life** (`Rhythm.tsx`, by the engine's rules in `src/lib/plan.ts`), **on your home screen** (`HomeScreen.tsx`), **back on track** (`BackOnTrack.tsx`), promises and under the hood, Abhishek's note, questions, and the beta |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
 | `guide.html` | `src/pages/Guide.tsx` | Getting started: everything the beta does, counted (`Everything.tsx`, from `EVERYTHING`), and where to find it |
 | `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at |
@@ -37,11 +37,22 @@ previews, slow phones) and React takes over the same markup.
   skill in one read;
   `pages.ts` holds the guide and the privacy policy word for word.
 - `src/components/site/` - the parts every page shares: `Nav`, `Footer`,
-  `Logo` (the S, written by a pen), `Phone` (a phone drawn in code, so a
-  screen in it can move), `ChaosToPlan` (the hero), `Doodle` (the student at
-  the desk) and `Scenes` (the student's other scenes: 1 a.m., everywhere,
+  `Logo` (the S, written by a pen), `Phone` (an Android phone drawn in code,
+  so a screen in it can move: metal rim, thin bezel, punch-hole, sized in
+  `cqw`; `StatusBar`, `AppNav` and `Shot` draw what goes inside it),
+  `HorizonMark` (Saekhi Horizon's sun over a line), `GoalToPlan` (the hero), `ChaosToPlan` (the answer
+  to why goals slip), `Doodle` (the student at the desk) and `Scenes` (the student's other scenes: 1 a.m., everywhere,
   juggling, the walk, asleep), `Screens`, `Reveal`, `CountUp`.
 - `src/components/home/` - the home page's sections; `src/pages/` - the pages.
+- **A trap:** do not delay a home section's `import()` to hydrate it later
+  (tried 30 Oct 2026). A section whose lazy chunk is still pending when
+  `LazyMotion`'s features arrive gets a context update before it has
+  hydrated; React throws error #421, deletes the prerendered HTML and shows
+  nothing until the chunk loads - nine sections vanished for four seconds.
+  The sections load at once and hydrate as they arrive, as `Home.tsx` says.
+- **A trap:** `index.css` gives every `p` `text-wrap: pretty`, and `text-wrap` is
+  a shorthand that resets `text-wrap-mode` - so a `whitespace-nowrap` set on a
+  parent does not reach a `p` inside it. Put it on the `p` (`[&>p]:whitespace-nowrap`).
 - `src/entries/` - one client entry per page. `boot.ts` is what every page
   runs: hydration (section by section on the home page), the rise-in on
   scroll, pausing loops off-screen, Lenis for the mouse wheel, and the light
@@ -125,7 +136,8 @@ case; CI runs it with the build.
 - **The screens** in `public/assets/shots/` are the app itself, photographed by
   its own camera (`app/test/shots/shots.dart`) at a Pixel's size and saved as
   WebP. To refresh them: run the camera with `--update-goldens`, copy the
-  `*-pixel-light-100.png` you need, resize to 540 px wide, and **put the
+  `*-pixel-light-100.png` you need, resize to 900 px wide (sharp on a
+  phone's screen; 540 looked soft), and **put the
   goldens back** (`git checkout -- app/test/shots`), because goldens rendered
   on Linux are not committed. The hero's phone and the *Plan* and *Keep up*
   screens are drawn in code in the app's own type and colours, because they

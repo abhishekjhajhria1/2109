@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * screenshots of the app; the rest are drawn in its own type and colours,
  * because a notification, a lock screen and a share do not screenshot from
  * inside the app. Each is what the beta shows, except "moved" (re-planning,
- * Coming), which is marked so.
+ * Next), which is marked so.
  */
 
 /** A lock screen: the clock, the date, and what Saekhi said. */
@@ -151,8 +151,8 @@ export function DayScreen({ kind }: { kind: Screen }) {
             <Row when="19:30" moved="18:00" title="Quiz notes" sub="About 25 minutes" />
             <Row when="21:00" title="Call Mum" sub="Said aloud" />
           </ol>
-          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-coming/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-coming">
-            <span className="h-1.5 w-1.5 rounded-full ring-[1.5px] ring-coming" aria-hidden="true" /> Coming
+          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-ink/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-soft">
+            <span className="h-1.5 w-1.5 rounded-full ring-[1.5px] ring-ink-soft" aria-hidden="true" /> Next
           </p>
         </App>
       );

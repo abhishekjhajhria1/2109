@@ -17,7 +17,7 @@ import {
   ToggleLeft,
   type LucideIcon,
 } from "lucide-react";
-import { Phone, StatusBar } from "@/components/site/Phone";
+import { AppNav, Phone, StatusBar } from "@/components/site/Phone";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHead } from "@/components/site/Section";
 import { planDay, type Block, type DayInputs } from "@/lib/plan";
@@ -148,10 +148,11 @@ export function Rhythm() {
                   })}
                 </AnimatePresence>
               </ol>
-              <div className="absolute inset-x-4 bottom-4 space-y-1 rounded-xl border border-ink/10 bg-white/90 px-3 py-2 text-[11px] leading-snug text-ink-soft">
+              <div className="absolute inset-x-4 bottom-[70px] space-y-1 rounded-xl border border-ink/10 bg-white/90 px-3 py-2 text-[11px] leading-snug text-ink-soft">
                 <p>{plan.nudge}</p>
                 <p>{plan.quiet}</p>
               </div>
+              <AppNav active="today" />
             </Phone>
             <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
               An illustration, by the rules Saekhi's engine follows. Your own plan is worked out on your phone, from your own day.

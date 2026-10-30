@@ -8,6 +8,7 @@ import { SOURCES } from "@/content/home";
 // Everything below the first screen arrives as its own small file and is
 // brought to life after the hero, so the first screen answers a tap sooner.
 // The prerendered HTML already holds all of it.
+const TwoAIs = lazy(() => import("@/components/home/TwoAIs").then((m) => ({ default: m.TwoAIs })));
 const Problem = lazy(() => import("@/components/home/Problem").then((m) => ({ default: m.Problem })));
 const DayStory = lazy(() => import("@/components/home/DayStory").then((m) => ({ default: m.DayStory })));
 const Rhythm = lazy(() => import("@/components/home/Rhythm").then((m) => ({ default: m.Rhythm })));
@@ -20,9 +21,9 @@ const Faq = lazy(() => import("@/components/home/Faq").then((m) => ({ default: m
 const Join = lazy(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
 
 export const HOME_LINKS = [
-  { href: "#day", label: "A day" },
-  { href: "#rhythm", label: "Your life" },
-  { href: "#best", label: "Your goals" },
+  { href: "#ai", label: "How it thinks" },
+  { href: "#road", label: "Your road" },
+  { href: "#day", label: "Your day" },
   { href: "#widgets", label: "Widgets" },
   { href: "#faq", label: "Questions" },
 ];
@@ -40,19 +41,22 @@ export default function Home() {
           <Problem />
         </Suspense>
         <Suspense>
+          <TwoAIs />
+        </Suspense>
+        <Suspense>
+          <Best />
+        </Suspense>
+        <Suspense>
           <DayStory />
         </Suspense>
         <Suspense>
           <Rhythm />
         </Suspense>
         <Suspense>
-          <Best />
+          <HomeScreen />
         </Suspense>
         <Suspense>
           <BackOnTrack />
-        </Suspense>
-        <Suspense>
-          <HomeScreen />
         </Suspense>
         <Suspense>
           <Promises />
