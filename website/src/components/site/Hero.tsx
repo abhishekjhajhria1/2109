@@ -39,9 +39,9 @@ function Pains() {
     return () => window.clearInterval(t);
   }, []);
   return (
-    <div className="enter mx-auto w-full max-w-[30rem]" style={{ ["--i" as string]: 1 }}>
-      <div className="h-px bg-[linear-gradient(90deg,transparent,hsl(var(--indigo)/0.35),transparent)]" />
-      <p className="py-2.5 text-[0.95rem] text-indigo sm:text-base">
+    // A pill of glass, as sarvam.ai sets its label, catching the light once.
+    <div className="enter mx-auto w-fit max-w-full" style={{ ["--i" as string]: 1 }}>
+      <p className="liquid glint rounded-full px-5 py-2 text-[0.92rem] text-indigo sm:text-[0.98rem]" style={{ ["--glint-delay" as string]: "0.9s" }}>
         <span className="sr-only">{PAINS[0]}</span>
         <span aria-hidden="true" className="grid">
           {PAINS.map((p, k) => (
@@ -57,7 +57,6 @@ function Pains() {
           ))}
         </span>
       </p>
-      <div className="h-px bg-[linear-gradient(90deg,transparent,hsl(var(--indigo)/0.35),transparent)]" />
     </div>
   );
 }

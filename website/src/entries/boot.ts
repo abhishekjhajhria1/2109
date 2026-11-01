@@ -22,7 +22,7 @@ export function boot(Page: ComponentType) {
   else start();
 }
 
-/** Anything marked data-reveal rises in once, the first time it is seen. */
+/** Anything marked data-reveal rises in once, the first time it is seen; a .glint pane catches the light once. */
 function reveal() {
   const io = new IntersectionObserver(
     (entries) => {
@@ -34,7 +34,10 @@ function reveal() {
     },
     { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
   );
-  const watch = () => document.querySelectorAll("[data-reveal]:not(.in)").forEach((el) => io.observe(el));
+  const watch = () => document.querySelectorAll("[data-reveal]:not(.in), .glint:not(.in)").forEach((el) => io.observe(el));
+  // Once is enough: every pane is in the prerendered HTML, and hydrating a
+  // section keeps the same elements. (Looking again on a timer, as tried on
+  // 1 Nov 2026, cost a 100 ms task four seconds in.)
   requestAnimationFrame(watch);
 }
 

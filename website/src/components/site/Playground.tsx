@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { BellRing, Check, Flag, MessageCircle, Mic, RefreshCcw, RotateCcw, type LucideIcon } from "lucide-react";
 import { AppNav, Phone, StatusBar } from "./Phone";
+import { flyGlass } from "./Lens";
 import { cn } from "@/lib/utils";
 
 /*
@@ -18,7 +19,8 @@ import { cn } from "@/lib/utils";
  * - a card brought back just before it fades, shown and graded.
  *
  * Each is a flow the beta has today, drawn in the browser; nothing tapped
- * here is kept anywhere. A line above them runs from "where you are" to
+ * here is kept anywhere. What a tap adds flies into Today as a chip of glass
+ * (flyGlass, Lens.tsx), and each pane catches the light as it appears. A line above them runs from "where you are" to
  * "where you're going" - the headline - and every tap moves you along it.
  */
 
@@ -28,9 +30,12 @@ type Voice = "idle" | "listening" | "done";
 
 const SAID = "Remind me to call Mum at 7";
 
-function Pane({ icon: I, from, children, done, className }: { icon: LucideIcon; from: string; children: ReactNode; done?: boolean; className?: string }) {
+function Pane({ icon: I, from, children, done, className, delay = 0 }: { icon: LucideIcon; from: string; children: ReactNode; done?: boolean; className?: string; delay?: number }) {
   return (
-    <div className={cn("liquid rounded-[1.4rem] p-4 text-left transition-[transform,box-shadow] duration-500", done ? "opacity-90" : "hover:-translate-y-0.5", className)}>
+    <div
+      className={cn("liquid glint rounded-[1.4rem] p-4 text-left transition-[transform,box-shadow] duration-500", done ? "opacity-90" : "hover:-translate-y-0.5", className)}
+      style={{ ["--glint-delay" as string]: `${0.2 + delay * 0.18}s` }}
+    >
       <p className="flex items-center gap-2 text-[11.5px] font-medium text-muted-foreground">
         <span className={cn("grid h-6 w-6 place-items-center rounded-full shadow-[0_1px_2px_rgb(20_24_60/0.1)] transition-colors", done ? "bg-live text-white" : "bg-white/80 text-primary")}>
           {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <I className="h-3.5 w-3.5" />}
@@ -42,7 +47,7 @@ function Pane({ icon: I, from, children, done, className }: { icon: LucideIcon; 
   );
 }
 
-function Act({ children, onClick, quiet }: { children: ReactNode; onClick: () => void; quiet?: boolean }) {
+function Act({ children, onClick, quiet }: { children: ReactNode; onClick: (e: MouseEvent<HTMLButtonElement>) => void; quiet?: boolean }) {
   return (
     <button
       type="button"
@@ -73,8 +78,24 @@ export function Playground() {
   const [recall, setRecall] = useState<Recall>("question");
   const [graded, setGraded] = useState<"again" | "good" | null>(null);
   const timers = useRef<number[]>([]);
+  const today = useRef<HTMLOListElement>(null);
+  const voicePane = useRef<HTMLDivElement>(null);
+  const journey = useRef<HTMLSpanElement>(null);
+  // A flight waits for the row it lands on to exist: set on a tap, flown after the render.
+  const flight = useRef<{ from: Element | DOMRect; row?: string; label: string } | null>(null);
 
   useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
+  useEffect(() => {
+    const f = flight.current;
+    if (!f) return;
+    flight.current = null;
+    const to = f.row ? today.current?.querySelector(`[data-row="${f.row}"]`) : journey.current;
+    flyGlass(f.from, to ?? null, f.label);
+  });
+  const send = (e: MouseEvent<HTMLElement> | null, label: string, row?: string, from?: Element | null) => {
+    const src = from ?? e?.currentTarget;
+    if (src) flight.current = { from: src.getBoundingClientRect(), row, label };
+  };
 
   const listen = () => {
     setVoice("listening");
@@ -85,7 +106,12 @@ export function Playground() {
       return;
     }
     for (let i = 1; i <= SAID.length; i++) timers.current.push(window.setTimeout(() => setTyped(SAID.slice(0, i)), 120 + i * 38));
-    timers.current.push(window.setTimeout(() => setVoice("done"), 120 + SAID.length * 38 + 450));
+    timers.current.push(
+      window.setTimeout(() => {
+        send(null, "Call Mum · 19:00", "Call Mum 19:00", voicePane.current);
+        setVoice("done");
+      }, 120 + SAID.length * 38 + 450),
+    );
   };
 
   const reset = () => {
@@ -122,15 +148,19 @@ export function Playground() {
         </p>
         <div className="mt-4 grid grid-cols-[auto_1fr_auto] items-center gap-3 text-[13px]">
           <span className="text-muted-foreground">where you are</span>
-          <div className="relative h-1.5 rounded-full bg-primary/10">
-            <div className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,hsl(var(--primary)),hsl(var(--sun)))] transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
-            <span
-              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-700 ease-out"
-              style={{ left: `${pct}%` }}
-              aria-hidden="true"
-            >
-              <span className="block h-4 w-4 rounded-full border-[3px] border-white bg-primary shadow-[0_0_0_5px_hsl(var(--primary)/0.16),0_4px_10px_-2px_hsl(var(--primary)/0.6)]" />
-            </span>
+          {/* A tube of glass, filling as you go, with a glass bead for you. */}
+          <div className="liquid relative h-3.5 rounded-full p-[3px]">
+            <div className="relative h-full">
+              <div className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,hsl(var(--primary)/0.85),hsl(var(--sun)/0.85))] transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
+              <span
+                ref={journey}
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-700 [transition-timing-function:cubic-bezier(0.34,1.4,0.5,1)]"
+                style={{ left: `${pct}%` }}
+                aria-hidden="true"
+              >
+                <span className="block h-6 w-6 rounded-full border border-white/90 bg-[radial-gradient(circle_at_34%_28%,#fff_0_14%,hsl(228_90%_80%)_34%,hsl(var(--primary))_72%,hsl(240_55%_30%))] shadow-[inset_0_-2px_4px_rgb(0_0_0/0.18),0_6px_14px_-4px_hsl(var(--primary)/0.7)]" />
+              </span>
+            </div>
           </div>
           <span className={cn("inline-flex items-center gap-1.5 font-medium transition-colors", there ? "text-[hsl(256_55%_48%)]" : "text-indigo")}>
             <Flag className="h-3.5 w-3.5" aria-hidden="true" /> where you're going
@@ -152,10 +182,22 @@ export function Playground() {
               <mark className="rounded bg-[hsl(141_55%_78%)] px-0.5 text-ink">LT-1</mark>. Bring calculators.”
             </p>
             <div className="mt-3">
-              {quiz ? <Said text="In today's plan at 9:00, with a reminder." /> : <Act onClick={() => setQuiz(true)}>Add to Thursday</Act>}
+              {quiz ? (
+                <Said text="In today's plan at 9:00, with a reminder." />
+              ) : (
+                <Act
+                  onClick={(e) => {
+                    send(e, "CN quiz · Thu 9:00", "CN quiz 09:00");
+                    setQuiz(true);
+                  }}
+                >
+                  Add to Thursday
+                </Act>
+              )}
             </div>
           </Pane>
-          <Pane icon={Mic} from="Say it" done={voice === "done"}>
+          <div ref={voicePane}>
+          <Pane icon={Mic} from="Say it" done={voice === "done"} delay={1}>
             {voice === "idle" ? (
               <div className="flex items-center gap-3">
                 <button
@@ -183,6 +225,7 @@ export function Playground() {
               </>
             )}
           </Pane>
+          </div>
         </div>
 
         {/* The app's own Today, changing as you tap. */}
@@ -194,16 +237,18 @@ export function Playground() {
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-soft">Thursday</p>
                 <p className="mt-1 font-serif text-[24px] leading-none tracking-tight">Today</p>
               </div>
-              <ol className="mt-4 space-y-1 px-3" aria-label="Today in the app">
+              <ol ref={today} className="mt-4 space-y-1 px-3" aria-label="Today in the app">
                 <AnimatePresence initial={false}>
                   {rows.map((r) => (
                     <m.li
                       key={r.title + r.at}
+                      data-row={`${r.title} ${r.at}`}
                       layout="position"
                       initial={{ opacity: 0, x: 14 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -10 }}
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      // A row that a chip of glass is flying to appears as it lands.
+                      transition={{ type: "spring", stiffness: 380, damping: 32, delay: r.fresh ? 0.55 : 0 }}
                       className={cn("flex items-start gap-2.5 rounded-xl px-2 py-1.5", (r.fresh || r.road) && "bg-white shadow-[0_6px_14px_-10px_rgb(0_0_0/0.5)]")}
                     >
                       <span className={cn("w-9 shrink-0 pt-px text-[11px] font-semibold tabular-nums", r.road ? "text-primary" : "text-ink-soft")}>{r.at}</span>
@@ -237,7 +282,7 @@ export function Playground() {
         </div>
 
         <div className="grid gap-4">
-          <Pane icon={BellRing} from="Saekhi · 18:00" done={ring === "done"}>
+          <Pane icon={BellRing} from="Saekhi · 18:00" done={ring === "done"} delay={2}>
             <p className="text-[14px] font-semibold leading-snug">Time for Integers</p>
             <p className="text-[13px] leading-snug text-muted-foreground">About 20 minutes, then six cards.</p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -245,9 +290,22 @@ export function Playground() {
                 <Said text="Learned. It comes back on Sunday, and Factors and multiples is next." />
               ) : (
                 <>
-                  <Act onClick={() => setRing("done")}>Done</Act>
+                  <Act
+                    onClick={(e) => {
+                      send(e, "Integers · done ✓", "Integers 18:00");
+                      setRing("done");
+                    }}
+                  >
+                    Done
+                  </Act>
                   {ring === "waiting" ? (
-                    <Act quiet onClick={() => setRing("later")}>
+                    <Act
+                      quiet
+                      onClick={(e) => {
+                        send(e, "Integers → 19:30", "Integers 19:30");
+                        setRing("later");
+                      }}
+                    >
                       Later
                     </Act>
                   ) : (
@@ -257,7 +315,7 @@ export function Playground() {
               )}
             </div>
           </Pane>
-          <Pane icon={RefreshCcw} from="Brought back, before you'd forget" done={recall === "done"}>
+          <Pane icon={RefreshCcw} from="Brought back, before you'd forget" done={recall === "done"} delay={3}>
             <p className="font-serif text-[15px] leading-snug">What are the GCD and LCM of 12 and 18?</p>
             <div className="mt-3">
               {recall === "question" && (
@@ -271,7 +329,8 @@ export function Playground() {
                   <div className="mt-2 flex gap-2">
                     <Act
                       quiet
-                      onClick={() => {
+                      onClick={(e) => {
+                        send(e, "Again in a few minutes");
                         setGraded("again");
                         setRecall("done");
                       }}
@@ -279,7 +338,8 @@ export function Playground() {
                       Again
                     </Act>
                     <Act
-                      onClick={() => {
+                      onClick={(e) => {
+                        send(e, "Kept ✓");
                         setGraded("good");
                         setRecall("done");
                       }}

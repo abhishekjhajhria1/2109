@@ -21,15 +21,24 @@ export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; la
   const [active, setActive] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const bar = useRef<HTMLElement>(null);
-  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+  const [pill, setPill] = useState<{ l: number; r: number; dir: number } | null>(null);
+  const [slim, setSlim] = useState(false);
 
+  // Reading down the page, the bar draws in to a slimmer pill; the moment you
+  // scroll back up, it springs out again (iOS 26's bar does the same).
   useEffect(() => {
     let frame = 0;
+    let last = window.scrollY;
     const on = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        setScrolled(window.scrollY > 24);
+        const y = window.scrollY;
+        setScrolled(y > 24);
+        if (Math.abs(y - last) > 8) {
+          setSlim(y > last && y > 480);
+          last = y;
+        }
       });
     };
     on();
@@ -57,16 +66,25 @@ export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; la
     if (!a || !list.current) return setPill(null);
     const box = list.current.getBoundingClientRect();
     const r = a.getBoundingClientRect();
-    setPill({ x: r.left - box.left - 14, w: r.width + 28 });
+    const l = r.left - box.left - 14;
+    setPill((p) => ({ l, r: box.width - (r.right - box.left) - 14, dir: p ? Math.sign(l - p.l) : 0 }));
   }, [active]);
 
   // The lens is drawn for the nav's own size, and redrawn when it changes.
   useEffect(() => {
     const el = bar.current;
     if (!el || !document.documentElement.classList.contains("lens-on")) return;
-    const ro = new ResizeObserver(() => lens(el.offsetWidth, el.offsetHeight));
+    // Redrawn once the bar has settled, not on every frame of its morph.
+    let t = 0;
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => lens(el.offsetWidth, el.offsetHeight), 160);
+    });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(t);
+    };
   }, []);
 
   return (
@@ -78,20 +96,30 @@ export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; la
         ref={bar}
         aria-label="Main"
         className={cn(
-          "liquid lens mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-4 rounded-full pl-4 pr-2 transition-[background-color,box-shadow] duration-500 md:pl-5",
+          "liquid lens mx-auto flex items-center justify-between gap-4 rounded-full pl-4 pr-2 md:pl-5",
+          slim ? "h-12 max-w-[min(100%,820px)]" : "h-14 max-w-[1180px]",
           // Clearer over the sunrise at the top; more frosted once text runs under it.
           !scrolled && "[--glass-fill:linear-gradient(180deg,rgb(255_255_255/0.42),rgb(255_255_255/0.18))]",
         )}
       >
         <Logo write />
         <ul ref={list} className="relative hidden items-center gap-7 text-[0.92rem] text-muted-foreground lg:flex">
+          {/* The section you are in, under a lens that stretches as it moves (as Lens.tsx does). */}
           <li
             aria-hidden="true"
-            className={cn(
-              "absolute top-1/2 -z-10 h-9 -translate-y-1/2 rounded-full bg-white/80 shadow-[0_1px_2px_rgb(20_24_60/0.08),inset_0_1px_0_#fff] transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]",
-              pill ? "opacity-100" : "opacity-0",
-            )}
-            style={pill ? { left: pill.x, width: pill.w } : undefined}
+            className={cn("lens-pill absolute top-1/2 -z-10 h-9 -translate-y-1/2 transition-opacity duration-300", pill ? "opacity-100" : "opacity-0")}
+            style={
+              pill
+                ? {
+                    left: pill.l,
+                    right: pill.r,
+                    transition:
+                      pill.dir > 0
+                        ? "right 0.32s cubic-bezier(0.3,1.25,0.5,1), left 0.52s cubic-bezier(0.3,1.2,0.45,1), opacity 0.3s"
+                        : "left 0.32s cubic-bezier(0.3,1.25,0.5,1), right 0.52s cubic-bezier(0.3,1.2,0.45,1), opacity 0.3s",
+                  }
+                : undefined
+            }
           />
           {links.map((l) => (
             <li key={l.href}>

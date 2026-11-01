@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Loader2, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Lens } from "./Lens";
 import { SHOW_FROM, announce, formatCount, join, joinByMail, useWaitlistCount, type Platform } from "@/lib/waitlist";
 
 type Shown =
@@ -80,7 +81,7 @@ export function WaitlistForm({ className }: { className?: string }) {
       action="/api/waitlist"
       method="post"
       onSubmit={submit}
-      className={cn("liquid mx-auto max-w-xl rounded-[1.75rem] p-3 text-left sm:p-4", className)}
+      className={cn("liquid glint mx-auto max-w-xl rounded-[1.75rem] p-3 text-left sm:p-4", className)}
       noValidate={false}
     >
       {/* No person sees this field; anything that fills it in is kept nowhere. */}
@@ -91,14 +92,16 @@ export function WaitlistForm({ className }: { className?: string }) {
         </label>
       </div>
 
-      <fieldset className="flex rounded-full bg-foreground/[0.05] p-1">
+      <fieldset className="relative flex rounded-full bg-foreground/[0.05] p-1">
         <legend className="sr-only">Which phone do you have?</legend>
+        <Lens index={platform === "android" ? 0 : 1} />
         {(["android", "iphone"] as Platform[]).map((p) => (
           <label
             key={p}
+            data-lens-item=""
             className={cn(
-              "flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-full text-sm font-medium transition-[background-color,color,box-shadow] duration-300 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary",
-              platform === p ? "bg-white text-foreground shadow-[0_1px_2px_rgb(20_24_60/0.1),0_4px_12px_-6px_rgb(20_24_60/0.25)]" : "text-muted-foreground hover:text-foreground",
+              "relative z-10 flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-full text-sm font-medium transition-colors duration-300 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary",
+              platform === p ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
             <input type="radio" name="platform" value={p} checked={platform === p} onChange={() => setPlatform(p)} className="sr-only" />

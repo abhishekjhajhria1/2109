@@ -6,6 +6,7 @@ import { Flashcard } from "@/components/home/Flashcard";
 import { HorizonMark } from "@/components/site/HorizonMark";
 import { Phone, Shot } from "@/components/site/Phone";
 import { Tilt } from "@/components/site/Depth";
+import { Lens } from "@/components/site/Lens";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHead } from "@/components/site/Section";
 import { Status, type State } from "@/components/ui/badge";
@@ -253,7 +254,8 @@ export function Showcase() {
             className="absolute -inset-x-[12%] bottom-[6%] top-[14%] -z-10 bg-[radial-gradient(38%_55%_at_0%_50%,hsl(var(--dawn)),transparent_72%),radial-gradient(38%_55%_at_100%_50%,hsl(var(--dawn)),transparent_72%)] opacity-80"
           />
           <div className="glass rounded-[2rem] p-1.5 sm:p-2">
-            <div role="tablist" aria-label="What Saekhi does" className="grid grid-cols-2 gap-1 rounded-[1.6rem] bg-white/40 p-1 sm:flex">
+            <div role="tablist" aria-label="What Saekhi does" className="relative grid grid-cols-2 gap-1 rounded-[1.6rem] bg-white/40 p-1 sm:flex">
+              <Lens index={TABS.findIndex((t) => t.id === on)} className="!rounded-[1.25rem]" />
               {TABS.map((t, i) => {
                 const I = t.icon;
                 const sel = t.id === on;
@@ -269,11 +271,12 @@ export function Showcase() {
                     aria-selected={sel}
                     aria-controls={`panel-${t.id}`}
                     tabIndex={sel ? 0 : -1}
+                    data-lens-item=""
                     onClick={() => setOn(t.id)}
                     onKeyDown={(e) => key(e, i)}
                     className={cn(
-                      "flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[1.25rem] px-3 py-2.5 text-[0.9rem] sm:px-4 sm:text-[0.95rem] transition-[background-color,color,box-shadow] duration-300",
-                      sel ? "bg-white text-indigo shadow-[0_1px_2px_rgb(20_24_60/0.08),0_6px_16px_-10px_rgb(20_24_60/0.3)]" : "text-muted-foreground hover:bg-white/50 hover:text-foreground",
+                      "relative z-10 flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[1.25rem] px-3 py-2.5 text-[0.9rem] transition-colors duration-300 sm:px-4 sm:text-[0.95rem]",
+                      sel ? "text-indigo" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     <I className="h-4 w-4" aria-hidden="true" />

@@ -58,7 +58,9 @@ previews, slow phones) and React takes over the same markup.
   `HorizonMark` (Saekhi Horizon's sun over a line), `Sunrise` (the glow at
   the top of a page, and the `Ornament` above a headline), `Hero`,
   `GoalToPlan` (a goal becoming a road and a day), `Waitlist` (the form),
-  `Screens`, `Reveal`, `CountUp`.
+  `Playground` (Try it), `Lens` (the glass that slides under a chosen tab or
+  toggle, and `flyGlass`, the chip of glass that flies into Try it's Today),
+  `Depth` (tilt toward the mouse), `Screens`, `Reveal`, `CountUp`.
 - `src/fonts/newsreader-display.woff2` - the headline face, cut from
   Newsreader by `scripts/make-headline-font.py` (display optical size,
   weights 340-460, the characters the site sets): 42 KB instead of 129 KB.
@@ -85,7 +87,8 @@ previews, slow phones) and React takes over the same markup.
 - `src/entries/` - one client entry per page. `boot.ts` is what every page
   runs: hydration (section by section on the home page), the rise-in on
   scroll, pausing loops off-screen, Lenis for the mouse wheel, the sheen
-  on liquid glass following the mouse, and turning the nav's lens on where it
+  on liquid glass following the mouse, a glint across each pane of glass the
+  first time it is seen, and turning the nav's lens on where it
   works. `src/entry-server.tsx` and `scripts/prerender.mjs`
   - the prerender, which waits for every lazy section so each page is
   complete HTML.
@@ -118,6 +121,22 @@ previews, slow phones) and React takes over the same markup.
   inside it moves; on phones that cost frames and bought nothing.
 - **A trap:** a `hidden` attribute does not hide an element with a display
   utility (`grid`, `flex`): the class wins. The tab panels set the class too.
+- **A trap:** a component that measures its group must find the group from
+  its own element (`Lens` reads its `parentElement`), not from a ref the
+  group hands it. React attaches a parent's ref *after* its children's
+  layout effects run, so on the first render the ref was still empty and the
+  lens was missing under the opening tab until the first tap (1 Nov 2026).
+- **A trap for speed:** never read a size (`offsetWidth`,
+  `getBoundingClientRect`) inside a section the browser is skipping
+  (`content-visibility`): it lays the whole section out just to answer.
+  Three lenses doing that from their observers were three 60-70 ms tasks on
+  a throttled load (1 Nov 2026). `Lens` asks
+  `checkVisibility({ contentVisibilityAuto: true })` first, which answers
+  without laying anything out, and measures as the group nears the screen.
+- **A trap:** an animated custom property (`@property --gx`, the glint) is
+  declared `inherits: false`. Inherited, every frame restyled everything
+  inside the pane. And white light does not show on white glass: the glint
+  carries the page's own cool tints either side of a white core.
 - `public/` - files served as they are: icons, the share image, `mark.svg`, the
   app's screenshots, `robots.txt`, `sitemap.xml`.
 

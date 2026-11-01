@@ -3,6 +3,7 @@ import { AnimatePresence, m } from "framer-motion";
 import { AudioLines, Brain, Calculator, Camera, CalendarClock, MessageCircle, Mic, ScanText, SlidersHorizontal } from "lucide-react";
 import { HorizonMark } from "@/components/site/HorizonMark";
 import { Reveal } from "@/components/site/Reveal";
+import { Lens } from "@/components/site/Lens";
 import { Status } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -135,7 +136,8 @@ function Pipeline() {
 
   return (
     <div ref={box}>
-      <div role="tablist" aria-label="Pick something to hand Saekhi" className="liquid mx-auto flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-full p-1">
+      <div role="tablist" aria-label="Pick something to hand Saekhi" className="liquid glint relative mx-auto flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-full p-1">
+        <Lens index={(Object.keys(INPUTS) as Kind[]).indexOf(kind)} />
         {(Object.keys(INPUTS) as Kind[]).map((k) => {
           const I = INPUTS[k].icon;
           return (
@@ -145,10 +147,11 @@ function Pipeline() {
               role="tab"
               aria-selected={k === kind}
               aria-controls="engine-run"
+              data-lens-item=""
               onClick={() => play(k)}
               className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                k === kind ? "bg-white text-navy shadow-[0_8px_20px_-10px_rgb(0_0_0/0.6)]" : "text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                "relative z-10 inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors duration-300",
+                k === kind ? "text-navy" : "text-muted-foreground hover:text-foreground",
               )}
             >
               <I className="h-4 w-4" aria-hidden="true" />
