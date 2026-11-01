@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Loader2, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Lens } from "./Lens";
+import { act } from "@/lib/act";
 import { SHOW_FROM, announce, formatCount, join, joinByMail, useWaitlistCount, type Platform } from "@/lib/waitlist";
 
 type Shown =
@@ -49,6 +50,7 @@ export function WaitlistForm({ className }: { className?: string }) {
     const r = await join(email, platform, platform === "android" && beta);
     if (r.ok) {
       if (r.count) announce(r.count);
+      act({ kind: "joined" });
       setShown({ kind: "joined", position: r.position, already: r.already });
     } else if (r.error === "email") setShown({ kind: "bad-email" });
     else setShown({ kind: "unreachable" });

@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { LazyMotion } from "framer-motion";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
@@ -44,6 +44,46 @@ const Founder = section(() => import("@/components/home/Founder").then((m) => ({
 const Faq = section(() => import("@/components/home/Faq").then((m) => ({ default: m.Faq })));
 const Join = section(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
 
+// The student who lives on the page (Student.tsx). It is not in the
+// prerendered HTML and is not fetched until the page has loaded and the
+// browser is idle, so it costs nothing on the way to the first screen.
+const Student = lazy(() => import("@/components/site/Student"));
+function StudentLater() {
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    let idle = 0;
+    // Idle, and not in the middle of a scroll: it arrives when the page is still.
+    let still = 0;
+    const arrive = () => {
+      window.clearTimeout(still);
+      if (performance.now() - lastScroll < 300) still = window.setTimeout(arrive, 300);
+      else setGo(true);
+    };
+    let lastScroll = 0;
+    const scrolled = () => (lastScroll = performance.now());
+    window.addEventListener("scroll", scrolled, { passive: true });
+    const start = () => {
+      const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
+      idle = w.requestIdleCallback ? w.requestIdleCallback(arrive, { timeout: 2500 }) : window.setTimeout(arrive, 1200);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      window.removeEventListener("load", start);
+      window.removeEventListener("scroll", scrolled);
+      window.clearTimeout(still);
+      const w = window as Window & { cancelIdleCallback?: (n: number) => void };
+      if (w.cancelIdleCallback) w.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, []);
+  return go ? (
+    <Suspense>
+      <Student />
+    </Suspense>
+  ) : null;
+}
+
 export const HOME_LINKS = [
   { href: "#try", label: "Try it" },
   { href: "#see", label: "See it work" },
@@ -86,6 +126,7 @@ export default function Home() {
         </Suspense>
       </main>
       <Footer sources={SOURCES} />
+      <StudentLater />
     </>
   );
 }

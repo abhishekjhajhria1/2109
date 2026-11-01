@@ -3,6 +3,7 @@ import { AnimatePresence, m } from "framer-motion";
 import { BellRing, Check, Flag, MessageCircle, Mic, RefreshCcw, RotateCcw, type LucideIcon } from "lucide-react";
 import { AppNav, Phone, StatusBar } from "./Phone";
 import { flyGlass } from "./Lens";
+import { act } from "@/lib/act";
 import { cn } from "@/lib/utils";
 
 /*
@@ -91,6 +92,7 @@ export function Playground() {
     flight.current = null;
     const to = f.row ? today.current?.querySelector(`[data-row="${f.row}"]`) : journey.current;
     flyGlass(f.from, to ?? null, f.label);
+    act({ kind: "caught", label: f.label });
   });
   const send = (e: MouseEvent<HTMLElement> | null, label: string, row?: string, from?: Element | null) => {
     const src = from ?? e?.currentTarget;

@@ -60,7 +60,10 @@ previews, slow phones) and React takes over the same markup.
   `GoalToPlan` (a goal becoming a road and a day), `Waitlist` (the form),
   `Playground` (Try it), `Lens` (the glass that slides under a chosen tab or
   toggle, and `flyGlass`, the chip of glass that flies into Try it's Today),
-  `Depth` (tilt toward the mouse), `Screens`, `Reveal`, `CountUp`.
+  `Depth` (tilt toward the mouse), `Screens`, `Reveal`, `CountUp`,
+  `Student` (the glass student who lives in the corner of the home page and
+  acts out each section; sections tell it what happened through
+  `src/lib/act.ts`).
 - `src/fonts/newsreader-display.woff2` - the headline face, cut from
   Newsreader by `scripts/make-headline-font.py` (display optical size,
   weights 340-460, the characters the site sets): 42 KB instead of 129 KB.
@@ -116,6 +119,30 @@ previews, slow phones) and React takes over the same markup.
 - **A trap:** a lazy section must never sit inside the hero's `LazyMotion` -
   that is the #421 race above. That is why Try it is its own section, not a
   part of the hero.
+- **The student** (`Student.tsx`) is not in the prerendered HTML: `Home.tsx`
+  fetches it after the page has loaded and the browser is idle, so it costs
+  nothing on the way to the first screen. Its role comes from the section in
+  the middle of the screen (a `main > section`'s id; the hero has none and is
+  `top`; the footer is `end`), and its reactions from window events sent by
+  `act()` (`src/lib/act.ts`) - the hero's problem line, a chip landing in Try
+  it's Today, a See it work tab, joining the list. A new section gets a line
+  in `ROLES`; a section with no line keeps the hero's. Every line is the
+  student's own voice and must be as true as the page: what is being built
+  says so.
+- **A trap:** the student's 3D is a chain of `transform-style: preserve-3d`.
+  `opacity` below 1, `filter`, `overflow` or `mask` on any element in that
+  chain flattens it, and the ring stops passing behind the head. Fade a layer,
+  never a wrapper.
+- **A trap, measured:** an animation on a shape *inside* an SVG runs on the
+  main thread and redraws its whole layer every frame. The student's first
+  version kept a 4x-slowed phone's main thread three quarters busy that way.
+  Anything that loops moves a whole `<svg>` layer instead (the head's shake,
+  each little effect is its own `<svg>`), eyes blink and dart by timer, a
+  flinch is a Web Animation on the head layer, and the student holds still
+  while the page scrolls and when it goes quiet.
+- **A trap:** a CSS animation on an SVG element replaces its `transform`
+  attribute for as long as it runs. Put the attribute on a `<g>` and animate
+  the child, or the shape jumps to the corner.
 - **A trap:** `Tilt` (`Depth.tsx`) makes its group a 3D layer only on a
   mouse. A 3D layer with `will-change` is redrawn whole every frame a demo
   inside it moves; on phones that cost frames and bought nothing.

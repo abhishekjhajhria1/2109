@@ -10,6 +10,7 @@ import { Lens } from "@/components/site/Lens";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHead } from "@/components/site/Section";
 import { Status, type State } from "@/components/ui/badge";
+import { act } from "@/lib/act";
 import { cn } from "@/lib/utils";
 
 /*
@@ -233,7 +234,12 @@ function Horizon() {
 const PANELS: Record<string, () => ReactNode> = { road: Road, day: Day, learn: Learn, horizon: Horizon };
 
 export function Showcase() {
-  const [on, setOn] = useState(TABS[0].id);
+  const [on, setOn_] = useState(TABS[0].id);
+  // The student on the page acts out the tab that is open (Student.tsx).
+  const setOn = (id: string) => {
+    setOn_(id);
+    act({ kind: "tab", id });
+  };
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const key = (e: KeyboardEvent, i: number) => {
     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;

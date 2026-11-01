@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Ornament, Sunrise } from "./Sunrise";
+import { act } from "@/lib/act";
 import { cn } from "@/lib/utils";
 import { SHOW_FROM, formatCount, useWaitlistCount } from "@/lib/waitlist";
 
@@ -33,6 +34,8 @@ const PAINS = [
 
 function Pains() {
   const [at, setAt] = useState(0);
+  // The student on the page reacts to each problem as it appears (Student.tsx).
+  useEffect(() => act({ kind: "pain", i: at }), [at]);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = window.setInterval(() => setAt((n) => (n + 1) % PAINS.length), 3400);
@@ -137,9 +140,6 @@ export function Hero() {
         <div className="enter mt-9 flex flex-wrap items-center justify-center gap-3" style={{ ["--i" as string]: 12 }}>
           <Button href="#join" size="lg" arrow className="max-sm:w-full">
             Join the waitlist
-          </Button>
-          <Button href="#try" variant="ghost" size="lg" className="max-sm:w-full">
-            Try it here
           </Button>
         </div>
         <div className="enter mt-7" style={{ ["--i" as string]: 13 }}>
