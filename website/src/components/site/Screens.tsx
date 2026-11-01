@@ -6,7 +6,7 @@ import { StatusBar } from "./Phone";
  * Drawn screens shared by the pages: a notification as Android draws it, and
  * the morning plan the investor note shows. Drawn in the app's own type and
  * colours, because a notification and a lock screen do not screenshot from
- * inside the app. The home page's day is in DayScreens.tsx.
+ * inside the app.
  */
 
 /** One notification as Android draws it, from Saekhi. */

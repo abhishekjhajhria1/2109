@@ -25,9 +25,15 @@ a direction or a pivot (the `founder-advisor` skill has what each stands
 for).
 
 Lines in use:
+- **"From where you are to where you're going."** - the home page's headline
+  since 1 Nov 2026. The owner liked it best of every line on the page ("keep
+  it ... Maybe we can use similar version in top section too"). It says the
+  journey; the line under it says what Saekhi is: "Your AI that turns a goal
+  into a plan, and a plan into progress." On the page, "where you are" sits
+  on a dotted trail and the line under "where you're going" draws itself in.
 - **"Your AI that turns a goal into a plan, and a plan into progress."** -
-  the headline of both the home page and the investor note, so the two never
-  disagree. Chosen by the owner on 30 Oct 2026 (*"Goal → plan → progress"*),
+  the line under the home headline, and still the headline of the investor
+  note. Chosen by the owner on 30 Oct 2026 (*"Goal → plan → progress"*),
   when they asked for "the ai angle" and the roadmap to lead. It replaced
   "The personal assistant that turns chaos into a plan." (28 Oct), which had
   replaced "Life doesn't go to plan. Saekhi keeps up." The chaos-to-plan
@@ -60,6 +66,16 @@ Lines in use:
   last week, and it's already gone?"); then three steps say how Saekhi works
   ("Pick a goal. Saekhi does the rest."). A new line there must be one
   Saekhi answers today (`dec-site-problem-first`).
+- **"Everything you use does one part. Nothing joins them up."** - the gap,
+  on the home page (1 Nov 2026), as a fair table: a calendar knows your week
+  if you type it, a chatbot knows your goal if you tell it, a course app
+  teaches one subject; none catches things as they arrive or plans today
+  without being asked. Saekhi knows your goal and your Thursday at once.
+- **"AI where it understands. Maths where it decides."** - how the AI is
+  said in depth: neural models read and listen on the phone; the engine's
+  memory model (FSRS-6), calibration (four numbers, only after 200 of the
+  reader's own reviews) and planner decide, and can say why; Horizon, the
+  cloud model, drafts and the engine checks.
 - **"Less on your mind. More in it."** - the home page's closing line.
 - **Next for the site** (the owner, 30 Oct 2026): *"make it look cool and
   awesome and it may look like it will boost students performance an d will

@@ -375,6 +375,16 @@ export const COMING = [
   "iPhone",
 ];
 
+/** The six questions the home page answers; the guide answers them all. */
+export const FAQ_HOME = [
+  "Is Saekhi AI?",
+  "Does Saekhi watch what I do?",
+  "What will Saekhi Horizon see?",
+  "Will Saekhi improve my grades?",
+  "Is Saekhi free?",
+  "Which phones?",
+];
+
 export const FAQ = [
   {
     q: "Can Saekhi do things for me?",
@@ -413,6 +423,6 @@ export const FAQ = [
     q: "Why not a calendar or a to-do app?",
     a: "Use them too. But they only hold what you type in, and they don't move when your day does. Saekhi takes things in as they arrive from any app, finds their dates and times, and keeps today's plan in front of you. Re-planning the whole day when one thing moves is what I'm building next.",
   },
-  { q: "Which phones?", a: "Android 13 or newer, on a 64-bit phone. iPhone is coming later." },
+  { q: "Which phones?", a: "The beta runs on Android 13 or newer, on a 64-bit phone. Saekhi is coming to the Play Store and the App Store: join the waitlist, pick your phone, and we'll write once when it's there." },
   { q: "How do you say Saekhi?", a: "SAY-khee: the founder's nickname." },
 ];

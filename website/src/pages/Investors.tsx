@@ -76,7 +76,7 @@ function Opening() {
         <p className="eyebrow">A note for investors &middot; Pre-seed &middot; October 2026</p>
         <h1 className="mt-6 max-w-5xl text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.028em] sm:text-6xl lg:text-[4.5rem]">
           Your AI that turns a{" "}
-          <span className="accent-word bg-gradient-to-r from-chaos-coral to-chaos-amber bg-clip-text pr-1 text-transparent">goal</span>{" "}
+          <span className="accent-word">goal</span>{" "}
           into a plan, and a plan into&nbsp;<span className="text-gradient">progress.</span>
         </h1>
         <p className="lede mt-7 max-w-3xl">

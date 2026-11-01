@@ -1,67 +1,119 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { LazyMotion } from "framer-motion";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
-import { Hero, WaysIn } from "@/components/site/Hero";
-import { HowSteps } from "@/components/home/HowSteps";
+import { Hero } from "@/components/site/Hero";
 import { SOURCES } from "@/content/home";
 
-// Everything below the first screen arrives as its own small file and is
-// brought to life after the hero, so the first screen answers a tap sooner.
-// The prerendered HTML already holds all of it.
-const TwoAIs = lazy(() => import("@/components/home/TwoAIs").then((m) => ({ default: m.TwoAIs })));
-const Problem = lazy(() => import("@/components/home/Problem").then((m) => ({ default: m.Problem })));
-const DayStory = lazy(() => import("@/components/home/DayStory").then((m) => ({ default: m.DayStory })));
-const Rhythm = lazy(() => import("@/components/home/Rhythm").then((m) => ({ default: m.Rhythm })));
-const BackOnTrack = lazy(() => import("@/components/home/BackOnTrack").then((m) => ({ default: m.BackOnTrack })));
-const HomeScreen = lazy(() => import("@/components/home/HomeScreen").then((m) => ({ default: m.HomeScreen })));
-const Best = lazy(() => import("@/components/home/Best").then((m) => ({ default: m.Best })));
-const Promises = lazy(() => import("@/components/home/Promises").then((m) => ({ default: m.Promises })));
-const Founder = lazy(() => import("@/components/home/Founder").then((m) => ({ default: m.Founder })));
-const Faq = lazy(() => import("@/components/home/Faq").then((m) => ({ default: m.Faq })));
-const Join = lazy(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
+// The home page in sarvam.ai's rhythm (the owner, 1 Nov 2026: "Make the
+// website looks like sarvam ai website please redo everything"): the promise
+// over a cool first light; the app to try, and the ways in under it; the
+// product in one framed panel of tabs; the gap nothing else fills; how it
+// works in three numbered panels; inside the AI, on a night-blue panel; the
+// founder's note; questions; and the waitlist. Everything else Saekhi does is
+// on the guide. Below the first screen each section arrives as its own small
+// file; the prerendered HTML already holds all of it.
+const loadMotion = () => import("@/lib/motion-features").then((r) => r.default);
+
+/**
+ * Each lazy section brings its own LazyMotion, inside its own Suspense
+ * boundary. With one LazyMotion around the whole page, its features arriving
+ * after load were a context update that reached sections still waiting for
+ * their file; React cannot update what it has not hydrated, so it threw #421
+ * and dropped their prerendered HTML until the file came (seen 1 Nov 2026 on
+ * a cold load; on a slow phone network, sections would blink out).
+ */
+function section(load: () => Promise<{ default: ComponentType }>) {
+  return lazy(() =>
+    load().then(({ default: C }) => ({
+      default: () => (
+        <LazyMotion features={loadMotion} strict>
+          <C />
+        </LazyMotion>
+      ),
+    })),
+  );
+}
+
+const Try = section(() => import("@/components/home/Try").then((m) => ({ default: m.Try })));
+const Showcase = section(() => import("@/components/home/Showcase").then((m) => ({ default: m.Showcase })));
+const Gap = section(() => import("@/components/home/Gap").then((m) => ({ default: m.Gap })));
+const HowSteps = section(() => import("@/components/home/HowSteps").then((m) => ({ default: m.HowSteps })));
+const Engine = section(() => import("@/components/home/Engine").then((m) => ({ default: m.Engine })));
+const Founder = section(() => import("@/components/home/Founder").then((m) => ({ default: m.Founder })));
+const Faq = section(() => import("@/components/home/Faq").then((m) => ({ default: m.Faq })));
+const Join = section(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
+
+// The student who lives on the page (Student.tsx). It is not in the
+// prerendered HTML and is not fetched until the page has loaded and the
+// browser is idle, so it costs nothing on the way to the first screen.
+const Student = lazy(() => import("@/components/site/Student"));
+function StudentLater() {
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    let idle = 0;
+    // Idle, and not in the middle of a scroll: it arrives when the page is still.
+    let still = 0;
+    const arrive = () => {
+      window.clearTimeout(still);
+      if (performance.now() - lastScroll < 300) still = window.setTimeout(arrive, 300);
+      else setGo(true);
+    };
+    let lastScroll = 0;
+    const scrolled = () => (lastScroll = performance.now());
+    window.addEventListener("scroll", scrolled, { passive: true });
+    const start = () => {
+      const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
+      idle = w.requestIdleCallback ? w.requestIdleCallback(arrive, { timeout: 2500 }) : window.setTimeout(arrive, 1200);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      window.removeEventListener("load", start);
+      window.removeEventListener("scroll", scrolled);
+      window.clearTimeout(still);
+      const w = window as Window & { cancelIdleCallback?: (n: number) => void };
+      if (w.cancelIdleCallback) w.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, []);
+  return go ? (
+    <Suspense>
+      <Student />
+    </Suspense>
+  ) : null;
+}
 
 export const HOME_LINKS = [
-  { href: "#ai", label: "How it thinks" },
-  { href: "#road", label: "Your road" },
-  { href: "#day", label: "Your day" },
-  { href: "#widgets", label: "Widgets" },
+  { href: "#try", label: "Try it" },
+  { href: "#see", label: "See it work" },
+  { href: "#how", label: "How it works" },
+  { href: "#ai", label: "Inside the AI" },
   { href: "#faq", label: "Questions" },
 ];
 
-const loadMotion = () => import("@/lib/motion-features").then((r) => r.default);
-
 export default function Home() {
   return (
-    <LazyMotion features={loadMotion} strict>
-      <Nav links={HOME_LINKS} cta={{ href: "#join", label: "Join the beta" }} />
+    <>
+      <Nav links={HOME_LINKS} cta={{ href: "#join", label: "Join the waitlist" }} />
       <main id="main">
-        <Hero />
-        <HowSteps />
-        <WaysIn />
+        <LazyMotion features={loadMotion} strict>
+          <Hero />
+        </LazyMotion>
         <Suspense>
-          <Problem />
+          <Try />
         </Suspense>
         <Suspense>
-          <TwoAIs />
+          <Showcase />
         </Suspense>
         <Suspense>
-          <Best />
+          <Gap />
         </Suspense>
         <Suspense>
-          <DayStory />
+          <HowSteps />
         </Suspense>
         <Suspense>
-          <Rhythm />
-        </Suspense>
-        <Suspense>
-          <HomeScreen />
-        </Suspense>
-        <Suspense>
-          <BackOnTrack />
-        </Suspense>
-        <Suspense>
-          <Promises />
+          <Engine />
         </Suspense>
         <Suspense>
           <Founder />
@@ -74,6 +126,7 @@ export default function Home() {
         </Suspense>
       </main>
       <Footer sources={SOURCES} />
-    </LazyMotion>
+      <StudentLater />
+    </>
   );
 }

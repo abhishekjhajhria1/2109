@@ -1,24 +1,27 @@
-import { useCallback, useEffect, useState } from "react";
-import { Bookmark, FileText, Hand, Route, Images, ListChecks, Laptop, Mic, Power, ScanLine, Share2, Smartphone, TextCursor, WifiOff } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Status } from "@/components/ui/badge";
-import { GoalToPlan } from "./GoalToPlan";
+import { Ornament, Sunrise } from "./Sunrise";
+import { act } from "@/lib/act";
 import { cn } from "@/lib/utils";
-import { EVERYTHING_COUNT } from "@/content/home";
-
-const TRUST = [
-  { icon: ListChecks, text: `${EVERYTHING_COUNT} things it does today` },
-  { icon: Route, text: "83 roadmaps" },
-  { icon: WifiOff, text: "Free Android beta, works offline" },
-  { icon: Hand, text: "Nothing kept without your tap" },
-];
+import { SHOW_FROM, formatCount, useWaitlistCount } from "@/lib/waitlist";
 
 /**
- * The student's own problem, one line at a time, above the promise (the
- * owner, 30 Oct 2026: "can't this site be made in such a way that users
- * understand and relates to ps in first glance"). Each is one Saekhi answers
- * today. Every line sits in the same grid cell, so a change never moves the
- * page; a screen reader hears the first one, and reduced motion keeps it.
+ * The first screen, in the manner of sarvam.ai (the owner, 1 Nov 2026): the
+ * headline centred over a sunrise, a fine ornament above it, two pill
+ * buttons, and the proof under it. The student's own problem still comes
+ * first, one line at a time (the owner, 30 Oct 2026, chose "Problem line
+ * above headline").
+ *
+ * The headline is the line the owner liked best on the page - "From where
+ * you are to where you're going" (1 Nov 2026: "keep it ... Maybe we can use
+ * similar version in top section too", then "Think of something cool or
+ * other ways to include it"). The road under "where you are" is dotted; the
+ * one under "where you're going" draws itself in. The line it replaced stays
+ * just under it, to say what Saekhi is.
+ *
+ * Right under it, in place of a 3D sun the owner turned down, the app itself
+ * to play with (Try.tsx, Playground.tsx): "interacting elements of mobile
+ * app".
  */
 const PAINS = [
   "Placements next month, and nothing planned?",
@@ -31,172 +34,118 @@ const PAINS = [
 
 function Pains() {
   const [at, setAt] = useState(0);
+  // The student on the page reacts to each problem as it appears (Student.tsx).
+  useEffect(() => act({ kind: "pain", i: at }), [at]);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setInterval(() => setAt((n) => (n + 1) % PAINS.length), 3200);
+    const t = window.setInterval(() => setAt((n) => (n + 1) % PAINS.length), 3400);
     return () => window.clearInterval(t);
   }, []);
   return (
-    <p className="enter font-display text-xl italic leading-snug text-foreground/75 sm:text-2xl" style={{ ["--i" as string]: 0 }}>
-      <span className="sr-only">{PAINS[0]}</span>
-      <span aria-hidden="true" className="grid">
-        {PAINS.map((p, k) => (
-          <span
-            key={p}
-            className={cn(
-              "[grid-area:1/1] transition-[opacity,transform] duration-500 ease-out",
-              k === at ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
-            )}
-          >
-            {p}
-          </span>
-        ))}
+    // A pill of glass, as sarvam.ai sets its label, catching the light once.
+    <div className="enter mx-auto w-fit max-w-full" style={{ ["--i" as string]: 1 }}>
+      <p className="liquid glint rounded-full px-5 py-2 text-[0.92rem] text-indigo sm:text-[0.98rem]" style={{ ["--glint-delay" as string]: "0.9s" }}>
+        <span className="sr-only">{PAINS[0]}</span>
+        <span aria-hidden="true" className="grid">
+          {PAINS.map((p, k) => (
+            <span
+              key={p}
+              className={cn(
+                "[grid-area:1/1] transition-[opacity,transform,filter] duration-700 ease-out",
+                k === at ? "translate-y-0 opacity-100 blur-0" : "pointer-events-none translate-y-1.5 opacity-0 blur-[2px]",
+              )}
+            >
+              {p}
+            </span>
+          ))}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/** The real count, once there is enough of it to be worth saying (lib/waitlist.ts). */
+export function WaitlistCount({ className }: { className?: string }) {
+  const n = useWaitlistCount();
+  const shown = n !== null && n >= SHOW_FROM;
+  return (
+    <p className={cn("text-balance text-sm text-muted-foreground", className)} aria-live="polite">
+      <span className="relative mr-2.5 inline-flex h-2 w-2 align-middle" aria-hidden="true">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live/60 motion-reduce:animate-none" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-live" />
       </span>
+      {shown ? (
+        <span>
+          <b className="font-semibold tabular-nums text-foreground">{formatCount(n)}</b> on the waitlist for the Play Store and
+          App Store
+        </span>
+      ) : (
+        <span>Free Android beta today · Play Store and App Store next</span>
+      )}
     </p>
   );
 }
 
-export function Hero() {
-  const [planned, setPlanned] = useState(false);
-  const onDone = useCallback((done: boolean) => setPlanned(done), []);
-  const head: [string, string?][] = [
-    ["Your"],
-    ["AI"],
-    ["that"],
-    ["turns"],
-    ["a"],
-    ["goal", "goal"],
-    ["into"],
-    ["a"],
-    ["plan,"],
-    ["and"],
-    ["a"],
-    ["plan"],
-    ["into"],
-  ];
-  return (
-    <section data-loop="" className="relative overflow-hidden pb-10 pt-28 md:pt-36">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora" />
-      <div className="container grid items-center gap-x-6 gap-y-12 lg:grid-cols-[1.05fr_1fr]">
-        <div className="relative z-20 max-w-[660px] lg:col-start-1 lg:row-start-1 lg:self-end">
-          <Pains />
+const LINE_1 = ["From", "where", "you", "are"];
+const LINE_2 = ["to", "where", "you're", "going."];
 
-          <h1 className="mt-4 text-[2.5rem] font-extrabold leading-[1.04] sm:text-[3.5rem] lg:text-[4.25rem]">
-            {head.map(([w, accent], i) => (
+export function Hero() {
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setDrawn(true), 900);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <section data-loop="" className="relative isolate overflow-hidden pb-10 pt-32 md:pt-40" aria-labelledby="hero-title">
+      <Sunrise />
+
+      <div className="container relative text-center">
+        <Ornament className="enter mx-auto text-indigo/60" />
+        <div className="mt-5">
+          <Pains />
+        </div>
+
+        <h1 id="hero-title" className="mx-auto mt-7 text-[2.55rem] leading-[1.04] tracking-[-0.03em] [font-weight:360] min-[400px]:text-[2.8rem] sm:text-[4.4rem] lg:text-[5.4rem]">
+          <span className="block">
+            {LINE_1.map((w, i) => (
               <span key={i}>
-                <span className="enter enter-word" style={{ ["--i" as string]: i + 1 }}>
-                  {accent ? (
-                    <span className="accent-word bg-gradient-to-r from-chaos-coral to-chaos-amber bg-clip-text pr-1 text-transparent">
-                      {w}
-                    </span>
-                  ) : (
-                    w
-                  )}
+                <span className={cn("enter enter-word", i > 0 && "road-here")} style={{ ["--i" as string]: i + 2 }}>
+                  {w}
                 </span>{" "}
               </span>
             ))}
-            <span className="enter enter-word relative text-primary-bright" style={{ ["--i" as string]: head.length + 1 }}>
-              progress.
-              {/* Ink drawn under the word once the student on the road has taken a step. */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 200 24"
-                preserveAspectRatio="none"
-                className="absolute -bottom-[0.12em] left-0 h-[0.32em] w-[96%] overflow-visible"
-              >
-                <path
-                  d="M4 15 C40 7 92 5 150 9 C170 10 184 12 196 15 M28 19 C70 14 120 14 168 17"
-                  pathLength={1}
-                  className={cn("ink-draw", planned && "drawn")}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={5}
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-          </h1>
-
-          <p className="enter lede mt-6 max-w-[36rem]" style={{ ["--i" as string]: 5 }}>
-            Pick where you're going: an exam, a job, a skill. Saekhi lays out the road, fits today's step around your
-            routine and everything else your day throws at you, teaches it, and brings it back before you forget. Made for
-            students; useful to anyone with a full day.
-          </p>
-
-          <div className="enter mt-8 flex flex-wrap items-center gap-3" style={{ ["--i" as string]: 7 }}>
-            <Button href="#join" size="lg" arrow className="max-sm:w-full">
-              Join the Android beta
-            </Button>
-            <Button href="#how" variant="ghost" size="lg" className="max-sm:w-full">
-              See how it works
-            </Button>
-          </div>
-          <p
-            className="enter mt-5 flex max-w-[36rem] items-start gap-2.5 rounded-2xl border border-coming/50 bg-coming/5 px-4 py-3 text-sm leading-snug text-muted-foreground"
-            style={{ ["--i" as string]: 9 }}
-          >
-            <Status state="building" className="mt-px" />
-            <span>
-              Saekhi Horizon, our cloud AI: say any goal in your own words, and it drafts your road around your week.
-            </span>
-          </p>
-          <p className="enter mt-4 text-sm text-muted-foreground" style={{ ["--i" as string]: 10 }}>
-            Saekhi is said <b className="font-semibold text-foreground">SAY-khee</b>.
-          </p>
-        </div>
-
-        <div className="enter lg:col-start-2 lg:row-span-2 lg:row-start-1" style={{ ["--i" as string]: 4 }}>
-          <GoalToPlan onDone={onDone} />
-        </div>
-
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm text-muted-foreground sm:flex sm:flex-wrap lg:col-start-1 lg:row-start-2 lg:self-start">
-          {TRUST.map(({ icon: Icon, text }, i) => (
-            <li key={text} className="enter flex items-center gap-2" style={{ ["--i" as string]: 11 + i }}>
-              <Icon className="h-4 w-4 shrink-0 text-primary-bright" aria-hidden="true" />
-              {text}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-const WAYS = [
-  { icon: Share2, text: "Share from any app" },
-  { icon: TextCursor, text: "Selected text" },
-  { icon: Smartphone, text: "The screen, from a tile" },
-  { icon: Power, text: "Hold the power button" },
-  { icon: Images, text: "Photos" },
-  { icon: ScanLine, text: "Page scans" },
-  { icon: FileText, text: "PDFs" },
-  { icon: Bookmark, text: "Bookmarks" },
-  { icon: Mic, text: "Your voice" },
-  { icon: Laptop, text: "The browser" },
-];
-
-/** The ways in, moving past - each one Live today. */
-export function WaysIn() {
-  return (
-    <section data-loop="" aria-label="Ways to hand Saekhi something" className="border-y bg-surface/40 py-6">
-      <div className="container flex items-center gap-6">
-        <p className="hidden shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground md:block">
-          Hand it anything
-        </p>
-        <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
-          <ul className="flex w-max animate-marquee gap-3 motion-reduce:w-auto motion-reduce:flex-wrap">
-            {[...WAYS, ...WAYS].map(({ icon: Icon, text }, i) => (
-              <li
-                key={i}
-                aria-hidden={i >= WAYS.length ? true : undefined}
-                className="flex items-center gap-2 whitespace-nowrap rounded-full border bg-surface-2 px-4 py-2 text-sm text-foreground/90"
-              >
-                <Icon className="h-4 w-4 text-primary-bright" aria-hidden="true" />
-                {text}
-              </li>
+          </span>
+          <span className="block">
+            {LINE_2.map((w, i) => (
+              <span key={i}>
+                <span
+                  className={cn("enter enter-word", i > 0 && `accent-word road-there${drawn ? " in" : ""}`)}
+                  style={{ ["--i" as string]: i + 6 }}
+                >
+                  {w}
+                </span>
+                {i < LINE_2.length - 1 ? " " : ""}
+              </span>
             ))}
-          </ul>
+          </span>
+        </h1>
+
+        <p className="enter mx-auto mt-7 max-w-[34rem] font-display text-[1.45rem] leading-snug text-foreground/80 sm:text-[1.7rem]" style={{ ["--i" as string]: 10 }}>
+          Your AI that turns a goal into a plan, and a plan into progress.
+        </p>
+        <p className="enter lede mx-auto mt-3 max-w-[34rem] !text-lg" style={{ ["--i" as string]: 11 }}>
+          Pick an exam, a job or a skill. Saekhi lays out the road, fits today's step into your real day, and keeps you going.
+        </p>
+
+        <div className="enter mt-9 flex flex-wrap items-center justify-center gap-3" style={{ ["--i" as string]: 12 }}>
+          <Button href="#join" size="lg" arrow className="max-sm:w-full">
+            Join the waitlist
+          </Button>
         </div>
+        <div className="enter mt-7" style={{ ["--i" as string]: 13 }}>
+          <WaitlistCount />
+        </div>
+
       </div>
     </section>
   );

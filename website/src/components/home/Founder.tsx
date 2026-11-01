@@ -1,36 +1,38 @@
 import { Reveal } from "@/components/site/Reveal";
 import { Ref } from "@/components/site/Section";
 
-/** The owner's own note, word for word (28 Oct 2026). Change it only with them. */
+/**
+ * The owner's own note, word for word (28 Oct 2026). Change it only with them.
+ * Since 1 Nov 2026 set as sarvam.ai sets a customer's words: one big quiet
+ * panel, the opening in the headline face, the name and role under it.
+ */
 export function Founder() {
   return (
-    <section id="why" className="lazy-section section" aria-labelledby="why-title">
+    <section id="why" className="lazy-section section overflow-x-clip" aria-labelledby="why-title">
       <div className="container">
-        <Reveal className="card relative overflow-hidden p-7 md:p-14">
-          <div aria-hidden="true" className="absolute -left-32 -top-32 h-96 w-96 bg-[radial-gradient(closest-side,hsl(var(--primary)/0.18),transparent)]" />
-          <div aria-hidden="true" className="absolute -bottom-40 -right-24 h-96 w-96 bg-[radial-gradient(closest-side,hsl(var(--coral)/0.12),transparent)]" />
-
-          <div className="relative grid gap-10 lg:grid-cols-[280px_1fr] lg:gap-16">
+        <div className="relative isolate">
+        <div aria-hidden="true" className="pool pool-sun -right-16 -top-20 h-96 w-96" />
+        <div aria-hidden="true" className="pool -bottom-24 -left-20 h-96 w-[30rem]" />
+        <Reveal className="frost overflow-hidden rounded-[2rem] p-7 md:p-14">
+          <div className="relative grid gap-10 lg:grid-cols-[260px_1fr] lg:gap-16">
             <div>
               <p className="eyebrow">Why I'm building this</p>
               <h2 id="why-title" className="h-section mt-4">
                 Hi, I'm <span className="accent-word">Abhishek.</span>
               </h2>
               <div className="mt-8 flex items-center gap-4">
-                <span className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-primary-bright via-primary to-chaos-coral p-[2px]">
-                  <span className="grid h-full w-full place-items-center rounded-full bg-surface font-display text-xl font-bold">
-                    AJ
-                  </span>
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-[linear-gradient(150deg,hsl(var(--sun-soft)),hsl(var(--sun))_45%,hsl(var(--primary)))] text-lg font-semibold text-white shadow-[0_10px_24px_-12px_hsl(var(--sun))]">
+                  AJ
                 </span>
                 <div>
-                  <p className="font-semibold">Abhishek Jhajhria</p>
+                  <p className="font-medium">Abhishek Jhajhria</p>
                   <p className="text-sm text-muted-foreground">Founder, Saekhi</p>
                 </div>
               </div>
             </div>
 
-            <div className="max-w-2xl space-y-5 text-lg leading-relaxed text-foreground/85 md:text-xl md:leading-relaxed">
-              <p className="font-display text-2xl font-semibold leading-snug tracking-tight text-foreground md:text-3xl">
+            <div className="max-w-2xl space-y-5 text-lg leading-relaxed text-foreground/80">
+              <p className="font-display text-[1.6rem] leading-snug tracking-[-0.015em] text-foreground md:text-[2.1rem]">
                 I graduated recently. College, for me, was mostly juggling: classes, deadlines and exam prep all at once, plans
                 that kept changing, and what I needed to know scattered everywhere. Now there's a 9-to-7 job on top.
               </p>
@@ -54,10 +56,10 @@ export function Founder() {
                 So I'm building Saekhi, an assistant that does the organizing for you, so there's room left for what you actually
                 want to learn and do.
               </p>
-              <p className="pt-4 font-serif text-3xl italic text-foreground">Abhishek</p>
             </div>
           </div>
         </Reveal>
+        </div>
       </div>
     </section>
   );

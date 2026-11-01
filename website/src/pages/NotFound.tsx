@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <Page eyebrow="404" title="Nothing kept here." lede="This page does not exist, or it moved.">
       <section className="pb-32">
-        <div className="container">
+        <div className="container text-center">
           <Button href="/" size="lg" arrow>
             Back to the start
           </Button>

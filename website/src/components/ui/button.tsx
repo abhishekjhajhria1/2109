@@ -2,14 +2,17 @@ import { forwardRef, useRef, type AnchorHTMLAttributes, type PointerEvent } from
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
+// Pills, as sarvam.ai draws them (1 Nov 2026): a dark one for the thing to
+// do, a pane of glass beside it for the other way, and a plain link.
 const buttonVariants = cva(
-  "group relative inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,border-color,box-shadow,color] duration-300 ease-out will-change-transform active:scale-[0.97] active:duration-75",
+  "group relative inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background-color,box-shadow,color,transform] duration-200 ease-out will-change-transform active:scale-[0.98]",
   {
     variants: {
       variant: {
-        hero: "bg-primary text-primary-foreground shadow-glow hover:bg-[hsl(228_62%_54%)]",
-        ghost: "border bg-surface/60 text-foreground hover:border-primary-bright/50 hover:bg-surface-2",
-        link: "px-0 text-primary-bright underline-offset-4 hover:underline",
+        hero: "bg-navy text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_10px_24px_-12px_hsl(var(--navy)/0.7)] hover:bg-[hsl(233_32%_22%)]",
+        ghost: "liquid text-foreground hover:bg-white/80",
+        light: "bg-white text-navy shadow-[0_10px_24px_-12px_rgb(0_0_0/0.6)] hover:bg-white/90",
+        link: "min-h-0 rounded-none px-0 text-indigo underline decoration-1 underline-offset-[6px] hover:decoration-2 active:scale-100",
       },
       size: {
         sm: "px-4 py-2 text-sm",
@@ -38,8 +41,8 @@ export const Button = forwardRef<HTMLAnchorElement, ButtonProps>(
       const el = own.current;
       if (!el || e.pointerType !== "mouse" || variant === "link") return;
       const r = el.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width - 0.5) * 8;
-      const y = ((e.clientY - r.top) / r.height - 0.5) * 6;
+      const x = ((e.clientX - r.left) / r.width - 0.5) * 6;
+      const y = ((e.clientY - r.top) / r.height - 0.5) * 4;
       el.style.transition = "transform 0.18s cubic-bezier(0.22,1,0.36,1)";
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     };
