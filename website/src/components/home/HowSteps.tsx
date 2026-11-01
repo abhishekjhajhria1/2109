@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { ArrowRight, BellRing, Check, Search } from "lucide-react";
+import { BellRing, Check, Search } from "lucide-react";
 import { HorizonMark } from "@/components/site/HorizonMark";
 import { Reveal } from "@/components/site/Reveal";
+import { Hand, Scribble, Tape, Ticked } from "@/components/site/Notebook";
 import { cn } from "@/lib/utils";
 
 /*
@@ -14,7 +15,8 @@ import { cn } from "@/lib/utils";
 
 function Mini({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div aria-hidden="true" className={cn("phone-screen rounded-2xl bg-paper p-3.5 font-app text-ink shadow-card", className)}>
+    <div aria-hidden="true" className={cn("phone-screen relative rounded-sm border border-ink/10 bg-white p-3.5 pt-5 font-app text-ink shadow-card", className)}>
+      <span className="absolute inset-x-0 top-2.5 h-px bg-[hsl(var(--margin)/0.7)]" />
       {children}
     </div>
   );
@@ -101,34 +103,60 @@ const STEPS: { title: string; body: string; art: ReactNode }[] = [
   },
 ];
 
+/** Every day, it... - the whole reach, as a to-do list already ticked (each works today). */
+const DOES = [
+  "catches anything, from any app, in one tap",
+  "plans your day around your routine",
+  "lays the road to your exam, job or skill",
+  "teaches each step, with an everyday example",
+  "reminds you at the moment it matters",
+  "brings back what you'd forget, just in time",
+  "answers questions about what you kept",
+  "gets you back on track when the week falls apart",
+];
+
+const TILT = [-1.2, 0.8, -0.6];
+
 export function HowSteps() {
   return (
-    <section id="how" className="section pt-8 md:pt-12" aria-labelledby="how-title">
+    <section id="how" className="section pt-10 md:pt-16" aria-labelledby="how-title">
       <div className="container">
         <Reveal className="max-w-2xl">
-          <p className="eyebrow">How Saekhi works</p>
-          <h2 id="how-title" className="h-section mt-4">
-            Pick a goal. <span className="accent-word text-primary-bright">Saekhi does the rest.</span>
+          <p className="eyebrow">how it works</p>
+          <h2 id="how-title" className="h-section mt-3">
+            Pick a goal. <span className="accent-word">Saekhi does the rest.</span>
           </h2>
         </Reveal>
-        <ol className="mt-12 grid gap-5 lg:grid-cols-3 lg:gap-8">
+
+        <ol className="mt-14 grid gap-12 lg:grid-cols-3 lg:gap-10">
           {STEPS.map((s, i) => (
-            <Reveal as="li" key={s.title} delay={i * 110} className="relative flex flex-col">
-              <div className="flex items-baseline gap-3">
-                <span className="font-display text-5xl font-extrabold leading-none text-primary-bright tabular-nums">{i + 1}</span>
-                <h3 className="font-display text-xl font-bold leading-tight md:text-2xl">{s.title}</h3>
+            <Reveal as="li" key={s.title} delay={i * 120} className="relative">
+              <div className="flex items-start gap-3">
+                <span className="relative grid h-12 w-12 shrink-0 place-items-center font-hand text-3xl font-bold text-primary-bright">
+                  {i + 1}
+                  <Scribble kind="circle" width={2.6} delay={300 + i * 150} className="absolute -inset-1 h-[calc(100%+8px)] w-[calc(100%+8px)] text-primary-bright" />
+                </span>
+                <h3 className="pt-1.5 font-display text-xl font-bold leading-tight md:text-2xl">{s.title}</h3>
               </div>
               <p className="mt-3 leading-relaxed text-muted-foreground">{s.body}</p>
-              <div className="mt-5">{s.art}</div>
-              {i < STEPS.length - 1 && (
-                <ArrowRight
-                  aria-hidden="true"
-                  className="absolute -right-7 top-3 hidden h-5 w-5 text-muted-foreground/60 lg:block"
-                />
-              )}
+              <div className="relative mt-6" style={{ transform: `rotate(${TILT[i]}deg)` }}>
+                <Tape className="-top-3 left-1/2 -translate-x-1/2 -rotate-3" />
+                {s.art}
+              </div>
             </Reveal>
           ))}
         </ol>
+
+        <Reveal className="mt-20 grid gap-8 md:grid-cols-[auto_1fr] md:items-start md:gap-12">
+          <Hand tone="red" className="block text-2xl md:w-48 md:pt-1 md:text-right">
+            and every day, it…
+          </Hand>
+          <ul className="grid gap-x-10 gap-y-3.5 text-[1.05rem] sm:grid-cols-2">
+            {DOES.map((d) => (
+              <Ticked key={d}>{d}</Ticked>
+            ))}
+          </ul>
+        </Reveal>
       </div>
     </section>
   );

@@ -60,6 +60,16 @@ Lines in use:
   last week, and it's already gone?"); then three steps say how Saekhi works
   ("Pick a goal. Saekhi does the rest."). A new line there must be one
   Saekhi answers today (`dec-site-problem-first`).
+- **"Everything you use does one part. Nothing joins them up."** - the gap,
+  on the home page (1 Nov 2026), as a fair table: a calendar knows your week
+  if you type it, a chatbot knows your goal if you tell it, a course app
+  teaches one subject; none catches things as they arrive or plans today
+  without being asked. Saekhi knows your goal and your Thursday at once.
+- **"AI where it understands. Maths where it decides."** - how the AI is
+  said in depth: neural models read and listen on the phone; the engine's
+  memory model (FSRS-6), calibration (four numbers, only after 200 of the
+  reader's own reviews) and planner decide, and can say why; Horizon, the
+  cloud model, drafts and the engine checks.
 - **"Less on your mind. More in it."** - the home page's closing line.
 - **Next for the site** (the owner, 30 Oct 2026): *"make it look cool and
   awesome and it may look like it will boost students performance an d will

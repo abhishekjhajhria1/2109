@@ -49,7 +49,13 @@ previews, slow phones) and React takes over the same markup.
   `LazyMotion`'s features arrive gets a context update before it has
   hydrated; React throws error #421, deletes the prerendered HTML and shows
   nothing until the chunk loads - nine sections vanished for four seconds.
-  The sections load at once and hydrate as they arrive, as `Home.tsx` says.
+  The same race happened on a plain cold load (1 Nov 2026) with one
+  `LazyMotion` around the page, so since then each lazy section brings its
+  own `LazyMotion` inside its own Suspense boundary (`section()` in
+  `Home.tsx`). Keep it that way.
+- **A trap:** `cn()` (tailwind-merge) reads `accent-word` and `hl-sweep`-like
+  classes starting `accent-` as the CSS `accent-color` utility and keeps only
+  the last; build the highlighter's class string by hand.
 - **A trap:** `index.css` gives every `p` `text-wrap: pretty`, and `text-wrap` is
   a shorthand that resets `text-wrap-mode` - so a `whitespace-nowrap` set on a
   parent does not reach a `p` inside it. Put it on the `p` (`[&>p]:whitespace-nowrap`).

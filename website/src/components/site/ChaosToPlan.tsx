@@ -262,7 +262,7 @@ export function ChaosToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
       <Doodle
         mood={done ? "calm" : "stressed"}
         look={look}
-        className="absolute bottom-6 left-0 z-10 w-[178px] sm:w-[250px] lg:w-[290px]"
+        className="absolute bottom-6 left-0 z-10 w-[178px] will-change-transform [contain:paint] sm:w-[250px] lg:w-[290px]"
       />
 
       {/* What arrives, from everywhere. Decoration for a screen reader: the
@@ -411,7 +411,7 @@ function Scrap({ c }: { c: Catch }) {
 function PlanRow({ when, title, sub }: { when: string; title: string; sub: string }) {
   return (
     <motion.li
-      layout
+      layout="position"
       initial={{ opacity: 0, scale: 0.92, backgroundColor: "hsla(228, 59%, 49%, 0.16)" }}
       animate={{ opacity: 1, scale: 1, backgroundColor: "hsla(228, 59%, 49%, 0)" }}
       exit={{ opacity: 0 }}

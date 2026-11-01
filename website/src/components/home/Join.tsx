@@ -1,32 +1,35 @@
 import { Button } from "@/components/ui/button";
-import { SleepScene } from "@/components/site/Scenes";
 import { Reveal } from "@/components/site/Reveal";
+import { Hand, Tape } from "@/components/site/Notebook";
 import { BETA_MAIL } from "@/lib/utils";
 
+/** The last page: the way in. No gradient, no glow - paper, ink and one button. */
 export function Join() {
   return (
     <section id="join" data-loop="" className="section pt-0" aria-labelledby="join-title">
       <div className="container">
-        <Reveal className="relative overflow-hidden rounded-[2rem] bg-cta px-6 py-16 text-center text-white shadow-glow md:px-16 md:py-24">
-          <div aria-hidden="true" className="absolute left-1/2 top-0 h-72 w-[42rem] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgb(255_255_255/0.22),transparent)]" />
-          <SleepScene className="relative mx-auto w-full max-w-[300px]" />
-          <h2 id="join-title" className="relative mt-8 text-5xl font-extrabold leading-[0.95] md:text-7xl">
+        <Reveal className="card relative mx-auto max-w-4xl px-6 py-14 text-center md:px-16 md:py-20">
+          <Tape className="-top-3 left-1/2 -translate-x-1/2 rotate-2" />
+          <h2 id="join-title" className="text-5xl font-extrabold leading-[0.98] md:text-7xl">
             Less on your mind.
             <br />
             <span className="accent-word">More in it.</span>
           </h2>
-          <p className="relative mx-auto mt-6 max-w-xl text-lg text-white/80">
-            Saekhi is free in the beta, on Android 13 or newer (64-bit). Tell me what you're studying and which phone you have.
+          <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
+            Saekhi is free in the beta, on Android 13 or newer (64-bit). Tell me what you're studying and which phone you
+            have.
           </p>
-          <div className="relative mt-9 flex flex-wrap justify-center gap-3">
-            <Button href={BETA_MAIL} size="lg" arrow className="bg-white text-ink shadow-none hover:bg-paper">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+            <Button href={BETA_MAIL} size="lg" arrow>
               Ask for the beta
             </Button>
-            <Button href="/guide" variant="ghost" size="lg" className="border-white/25 bg-white/10 text-white hover:bg-white/15">
+            <Button href="/guide" variant="link" className="text-base">
               Read the guide
             </Button>
           </div>
-          <p className="relative mt-6 text-sm text-white/65">We use your email only to send your beta invite.</p>
+          <Hand tone="pencil" className="mt-6 block text-lg">
+            we use your email only to send your invite
+          </Hand>
         </Reveal>
       </div>
     </section>

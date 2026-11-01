@@ -375,6 +375,16 @@ export const COMING = [
   "iPhone",
 ];
 
+/** The six questions the home page answers; the guide answers them all. */
+export const FAQ_HOME = [
+  "Is Saekhi AI?",
+  "Does Saekhi watch what I do?",
+  "What will Saekhi Horizon see?",
+  "Will Saekhi improve my grades?",
+  "Is Saekhi free?",
+  "Which phones?",
+];
+
 export const FAQ = [
   {
     q: "Can Saekhi do things for me?",

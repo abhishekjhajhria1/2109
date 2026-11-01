@@ -1,26 +1,26 @@
 import { Reveal } from "@/components/site/Reveal";
 import { Ref } from "@/components/site/Section";
+import { Hand, Scribble, Tape } from "@/components/site/Notebook";
 
 /** The owner's own note, word for word (28 Oct 2026). Change it only with them. */
 export function Founder() {
   return (
     <section id="why" className="lazy-section section" aria-labelledby="why-title">
       <div className="container">
-        <Reveal className="card relative overflow-hidden p-7 md:p-14">
-          <div aria-hidden="true" className="absolute -left-32 -top-32 h-96 w-96 bg-[radial-gradient(closest-side,hsl(var(--primary)/0.18),transparent)]" />
-          <div aria-hidden="true" className="absolute -bottom-40 -right-24 h-96 w-96 bg-[radial-gradient(closest-side,hsl(var(--coral)/0.12),transparent)]" />
+        <Reveal className="card relative p-7 md:p-14">
+          <Tape className="-top-3 left-10 -rotate-3" />
+          <Tape className="-top-3 right-10 rotate-2" />
 
           <div className="relative grid gap-10 lg:grid-cols-[280px_1fr] lg:gap-16">
             <div>
-              <p className="eyebrow">Why I'm building this</p>
+              <p className="eyebrow">why I'm building this</p>
               <h2 id="why-title" className="h-section mt-4">
                 Hi, I'm <span className="accent-word">Abhishek.</span>
               </h2>
               <div className="mt-8 flex items-center gap-4">
-                <span className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-primary-bright via-primary to-chaos-coral p-[2px]">
-                  <span className="grid h-full w-full place-items-center rounded-full bg-surface font-display text-xl font-bold">
-                    AJ
-                  </span>
+                <span className="relative grid h-16 w-16 place-items-center font-hand text-2xl font-bold text-primary-bright">
+                  AJ
+                  <Scribble kind="circle" width={2.4} className="absolute -inset-1 h-[calc(100%+8px)] w-[calc(100%+8px)]" />
                 </span>
                 <div>
                   <p className="font-semibold">Abhishek Jhajhria</p>
@@ -54,7 +54,7 @@ export function Founder() {
                 So I'm building Saekhi, an assistant that does the organizing for you, so there's room left for what you actually
                 want to learn and do.
               </p>
-              <p className="pt-4 font-serif text-3xl italic text-foreground">Abhishek</p>
+              <Hand tone="blue" className="block pt-4 text-4xl">Abhishek</Hand>
             </div>
           </div>
         </Reveal>

@@ -168,7 +168,6 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
 
   return (
     <div ref={stage} className="relative mx-auto h-[600px] w-full max-w-[400px] sm:max-w-[520px] lg:h-[640px] lg:max-w-[560px]">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-aurora" />
 
       {/* The road to the goal, walked a milestone at a time. */}
       <div aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-[52%] sm:w-[50%]">
@@ -179,14 +178,14 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
               <path
                 d={d}
                 fill="none"
-                stroke="hsl(var(--foreground) / 0.16)"
-                strokeWidth={14}
+                stroke="hsl(var(--pencil) / 0.22)"
+                strokeWidth={12}
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
                 className="transition-opacity duration-700"
                 style={{ opacity: followed ? 1 : 0.35, transitionDelay: followed ? `${i * 160}ms` : "0ms" }}
               />
-              <path d={d} fill="none" stroke="hsl(var(--foreground) / 0.35)" strokeWidth={1.5} strokeDasharray="2 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={d} fill="none" stroke="hsl(var(--pencil) / 0.7)" strokeWidth={1.6} strokeDasharray="5 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
               {/* The part already walked. */}
               <path
                 ref={(el) => {
@@ -207,11 +206,11 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
 
         {/* The flag: the goal, at the top of the road. */}
         <div className="absolute -translate-x-1/2 -translate-y-full" style={pct(P[4])}>
-          <Flag className="h-7 w-7 fill-chaos-coral/80 text-foreground" strokeWidth={1.8} />
+          <Flag className="h-7 w-7 fill-redpen/80 text-foreground" strokeWidth={1.8} />
         </div>
         <div className="absolute ml-5 -translate-y-[85%] [&>p]:whitespace-nowrap" style={pct(P[4])}>
-          <p className="font-display text-[15px] font-bold leading-tight">{GOAL}</p>
-          <p className="text-[11px] text-muted-foreground">Your goal</p>
+          <p className="font-hand text-[19px] font-bold leading-none text-redpen">{GOAL}</p>
+          <p className="font-hand text-[14px] text-pencil">your goal!</p>
         </div>
 
         {MILESTONES.map((s) => {
@@ -231,8 +230,8 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
                   on ? "opacity-100" : "translate-y-[-30%] opacity-0",
                 )}
               >
-                <p className="text-[12.5px] font-semibold leading-tight">{s.title}</p>
-                <p className="text-[11px] leading-tight text-muted-foreground">{s.sub}</p>
+                <p className="font-hand text-[16px] font-bold leading-none">{s.title}</p>
+                <p className="font-hand text-[13.5px] leading-tight text-pencil">{s.sub}</p>
               </div>
             </div>
           );

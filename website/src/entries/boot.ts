@@ -13,7 +13,6 @@ export function boot(Page: ComponentType) {
     reveal();
     pauseOffscreen();
     smoothScroll();
-    spotlight();
   };
   // A page the browser readied in the background (speculation rules) waits
   // until it is actually shown, so nothing plays to an empty room.
@@ -58,26 +57,4 @@ function pauseOffscreen() {
 function smoothScroll() {
   if (!matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   new Lenis({ lerp: 0.1, wheelMultiplier: 1, anchors: { offset: -84 }, autoRaf: true });
-}
-
-/** A soft light follows the pointer across a card, on screens with a mouse. */
-function spotlight() {
-  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  let card: HTMLElement | null = null;
-  document.addEventListener(
-    "pointermove",
-    (e) => {
-      const next = (e.target as Element | null)?.closest?.(".card") as HTMLElement | null;
-      if (next !== card) {
-        card?.classList.remove("lit");
-        card = next;
-        card?.classList.add("lit");
-      }
-      if (!card) return;
-      const r = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      card.style.setProperty("--my", `${e.clientY - r.top}px`);
-    },
-    { passive: true },
-  );
 }

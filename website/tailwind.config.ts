@@ -23,6 +23,12 @@ export default {
         scrap: token("scrap"),
         chat: token("chat"),
         live: token("live"),
+        redpen: token("redpen"),
+        highlighter: token("highlighter"),
+        sticky: token("sticky"),
+        tape: token("tape"),
+        pencil: token("pencil"),
+        rule: token("rule"),
         coming: token("coming"),
         chaos: {
           coral: token("coral"),
@@ -39,6 +45,8 @@ export default {
         sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
         serif: ['"Fraunces Variable"', "Georgia", "serif"],
         app: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
+        // Handwriting, for notes in the margin: Kalam, by the Indian Type Foundry.
+        hand: ["Kalam", '"Comic Neue"', "cursive"],
       },
       borderRadius: { lg: "var(--radius)", xl: "calc(var(--radius) + 4px)", "2xl": "calc(var(--radius) + 12px)" },
       boxShadow: {

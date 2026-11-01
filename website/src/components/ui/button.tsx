@@ -2,14 +2,16 @@ import { forwardRef, useRef, type AnchorHTMLAttributes, type PointerEvent } from
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
+// Drawn the way a student draws a button in the margin: a marker outline and
+// a solid shadow offset to one side - no glow, no gradient.
 const buttonVariants = cva(
-  "group relative inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,border-color,box-shadow,color] duration-300 ease-out will-change-transform active:scale-[0.97] active:duration-75",
+  "group relative inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md border-2 border-foreground font-semibold transition-[background-color,box-shadow,color] duration-200 ease-out will-change-transform active:shadow-none",
   {
     variants: {
       variant: {
-        hero: "bg-primary text-primary-foreground shadow-glow hover:bg-[hsl(228_62%_54%)]",
-        ghost: "border bg-surface/60 text-foreground hover:border-primary-bright/50 hover:bg-surface-2",
-        link: "px-0 text-primary-bright underline-offset-4 hover:underline",
+        hero: "bg-primary text-primary-foreground shadow-[3px_3px_0_0_hsl(var(--foreground))] hover:bg-[hsl(228_62%_42%)]",
+        ghost: "bg-surface text-foreground shadow-[3px_3px_0_0_hsl(var(--foreground)/0.3)] hover:bg-surface-2",
+        link: "border-0 px-0 text-primary-bright underline decoration-2 underline-offset-4 hover:decoration-primary-bright",
       },
       size: {
         sm: "px-4 py-2 text-sm",

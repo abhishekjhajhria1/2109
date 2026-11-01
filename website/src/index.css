@@ -1,14 +1,21 @@
-/* The design system. Every colour, gradient, shadow and motion value the site
-   uses is a token here; components name tokens and never a raw value.
-   The app's own theme (app/lib/design/tokens.dart): warm paper, ink and one
-   blue by day, the app's warm charcoal when the phone is dark. Style words:
-   paper and ink, warm, alive, honest (the owner, 29 Oct 2026). */
+/* The design system. Every colour, shadow and motion value the site uses is a
+   token here; components name tokens and never a raw value.
+   Since 30 Oct 2026 (the owner: "it looks like complete ai slop", then "It may
+   not completely look like student note book but something cool and new
+   design"): a clean warm page with a faint dot grid, ballpoint-blue ink, and a
+   few marks that are Saekhi's own - a yellow highlighter on the word that
+   matters, marker-drawn buttons, and a handwritten note here and there (Kalam,
+   Indian Type Foundry). No glow, no gradient, no pill badge. Body text stays
+   plain IBM Plex Sans; handwriting is for notes, never for paragraphs. The
+   app's own colours (app/lib/design/tokens.dart) are still the ink. */
 
 @import "@fontsource-variable/fraunces/wght.css";
 @import "@fontsource-variable/fraunces/wght-italic.css";
 @import "@fontsource/ibm-plex-sans/latin-400.css";
 @import "@fontsource/ibm-plex-sans/latin-500.css";
 @import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/kalam/latin-400.css";
+@import "@fontsource/kalam/latin-700.css";
 
 @tailwind base;
 @tailwind components;
@@ -38,13 +45,19 @@
     --rose: 327 43% 45%;           /* cooling #A24174 */
     --sky: 205 70% 40%;
     --violet: 255 45% 50%;
-    --gradient-aurora:
-      radial-gradient(55% 50% at 72% 42%, hsl(228 80% 70% / 0.22), transparent 70%),
-      radial-gradient(40% 40% at 92% 80%, hsl(24 90% 70% / 0.18), transparent 70%);
-    --gradient-cta: linear-gradient(135deg, hsl(228 55% 24%) 0%, hsl(228 59% 42%) 60%, hsl(228 59% 52%) 100%);
-    --gradient-text: linear-gradient(100deg, hsl(213 13% 14%) 20%, hsl(228 59% 49%) 100%);
-    --shadow-glow: 0 10px 30px -10px hsl(228 59% 49% / 0.55);
-    --shadow-card: 0 1px 2px rgb(31 35 40 / 0.05), 0 10px 24px -14px rgb(31 35 40 / 0.16);
+    /* The notebook: its rules, its margin, and what is written on it. */
+    --rule: 213 60% 72%;           /* the faint blue lines of ruled paper */
+    --margin: 0 70% 62%;           /* the red margin line */
+    --redpen: 2 68% 44%;
+    --highlighter: 52 100% 62%;
+    --sticky: 50 96% 80%;
+    --tape: 45 40% 86%;
+    --pencil: 213 6% 52%;
+    --gradient-aurora: none;
+    --gradient-cta: linear-gradient(hsl(228 59% 42%), hsl(228 59% 42%));
+    --gradient-text: linear-gradient(hsl(228 59% 45%), hsl(228 59% 45%));
+    --shadow-glow: none;
+    --shadow-card: 0 1px 1px rgb(31 35 40 / 0.06), 0 6px 14px -10px rgb(31 35 40 / 0.28);
     /* A phone lifted off the page: a contact shadow, a soft near one, and a
        long blue-tinted one from the light above. */
     --shadow-phone:
@@ -80,11 +93,17 @@
       --rose: 331 44% 68%;
       --sky: 205 70% 70%;
       --violet: 255 60% 78%;
-      --gradient-aurora:
-        radial-gradient(55% 50% at 72% 42%, hsl(228 70% 60% / 0.18), transparent 70%),
-        radial-gradient(40% 40% at 92% 80%, hsl(24 80% 55% / 0.12), transparent 70%);
-      --gradient-text: linear-gradient(100deg, hsl(37 18% 92%) 20%, hsl(227 100% 84%) 100%);
-      --shadow-card: 0 10px 24px -14px rgb(0 0 0 / 0.6);
+      /* The notebook at night: the same page under a desk lamp. */
+      --rule: 213 30% 60%;
+      --margin: 0 45% 50%;
+      --redpen: 4 70% 68%;
+      --highlighter: 228 62% 46%;
+      --sticky: 46 40% 30%;
+      --tape: 40 12% 34%;
+      --pencil: 38 6% 62%;
+      --gradient-aurora: none;
+      --gradient-text: linear-gradient(hsl(227 100% 84%), hsl(227 100% 84%));
+      --shadow-card: 0 1px 1px rgb(0 0 0 / 0.3), 0 8px 18px -10px rgb(0 0 0 / 0.7);
       --hoodie: 228 28% 26%;
       --scrap: 44 30% 24%;
       --chat: 150 18% 18%;
@@ -113,11 +132,13 @@
     --hair: 30 10% 30%;
     --scrap: 44 30% 24%;
     color-scheme: dark;
+    --rule: 213 30% 60%;
+    /* On a dark page the highlighter is a blue marker: yellow under light
+       type turns muddy. */
+    --highlighter: 228 62% 46%;
+    --redpen: 4 70% 68%;
     color: hsl(var(--foreground));
-    background:
-      radial-gradient(50% 40% at 85% 6%, hsl(228 70% 55% / 0.22), transparent 70%),
-      radial-gradient(40% 30% at 0% 60%, hsl(24 80% 55% / 0.1), transparent 70%),
-      hsl(var(--background));
+    background: hsl(var(--background));
   }
   /* The drawn phone (Phone.tsx). Every size is a share of the phone's own
      width, so the bezel is as thin on a small phone as on a large one: a
@@ -196,8 +217,13 @@
     scroll-padding-top: 5rem;
     -webkit-text-size-adjust: 100%;
   }
+  /* A faint dot grid, like the page of a good planner: there if you look,
+     gone if you read. Painted once by the browser, so scrolling costs nothing. */
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply relative font-sans text-foreground antialiased;
+    background-color: hsl(var(--background));
+    background-image: radial-gradient(hsl(var(--rule) / 0.38) 1px, transparent 1.3px);
+    background-size: 26px 26px;
     font-feature-settings: "cv11", "ss01";
     text-rendering: optimizeLegibility;
   }
@@ -224,8 +250,9 @@
 
 @layer components {
   /* A section's small label above its headline. */
+  /* A section's label: a short note in blue ink, the way you'd title a page. */
   .eyebrow {
-    @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary-bright;
+    @apply inline-flex items-center gap-2 font-hand text-xl leading-none text-primary-bright md:text-[1.4rem];
   }
   .section {
     @apply relative py-20 md:py-32;
@@ -236,16 +263,32 @@
   .lede {
     @apply text-lg leading-relaxed text-muted-foreground md:text-xl;
   }
-  /* The emotional word in a headline: the app's serif, in italic. */
+  /* The word that matters in a headline: run over with a yellow highlighter.
+     It sweeps in when its block comes into view (see [data-reveal] below). */
   .accent-word {
-    @apply font-serif font-normal italic;
-    letter-spacing: -0.02em;
+    font-style: normal;
+    color: inherit;
+    padding: 0 0.12em;
+    margin: 0 -0.06em;
+    background-image: linear-gradient(
+      100deg,
+      hsl(var(--highlighter) / 0) 0,
+      hsl(var(--highlighter) / 0.9) 0.18em,
+      hsl(var(--highlighter) / 0.75) 92%,
+      hsl(var(--highlighter) / 0) 100%
+    );
+    background-repeat: no-repeat;
+    background-size: 100% 0.62em;
+    background-position: 0 86%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
   .text-gradient {
-    @apply bg-text-fade bg-clip-text text-transparent;
+    @apply text-primary-bright;
   }
+  /* A sheet of paper on the page: square-ish corners, a hairline, a little lift. */
   .card {
-    @apply relative rounded-2xl border bg-surface shadow-card;
+    @apply relative rounded-md border bg-surface shadow-card;
   }
   .hairline {
     background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
@@ -288,6 +331,34 @@
 .js [data-reveal].in {
   opacity: 1;
   transform: none;
+}
+/* The highlighter runs across its word once the block is in view, and a pen
+   draws a scribble (Notebook.tsx). */
+.js [data-reveal] .accent-word,
+.js .hl-sweep {
+  background-size: 0% 0.62em;
+  transition: background-size 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.35s;
+}
+.js [data-reveal].in .accent-word,
+.js .hl-sweep.in {
+  background-size: 100% 0.62em;
+}
+.scribble path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.js [data-reveal] .scribble path,
+.js .scribble.wait path {
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1) var(--draw, 0.4s);
+}
+.js [data-reveal].in .scribble path,
+.js .scribble.wait.in path {
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] .accent-word { background-size: 100% 0.62em; transition: none; }
+  .js [data-reveal] .scribble path { stroke-dashoffset: 0; transition: none; }
 }
 
 /* The S, written by a pen when the page opens. */
@@ -371,27 +442,6 @@ details::details-content {
 }
 details[open]::details-content {
   block-size: auto;
-}
-
-/* A soft light under the pointer, on screens with a mouse (boot.ts). */
-@media (hover: hover) and (pointer: fine) {
-  .card {
-    isolation: isolate;
-  }
-  .card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.4s var(--ease-out);
-    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), hsl(var(--primary) / 0.07), transparent 65%);
-  }
-  .card.lit::before {
-    opacity: 1;
-  }
 }
 
 /* The hero arrives in order: label, headline word by word, then the rest. */
