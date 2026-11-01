@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Logo } from "./Logo";
 import { Button } from "@/components/ui/button";
-import { BETA_MAIL, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export type NavLink = { href: string; label: string };
 
@@ -9,33 +9,27 @@ export type NavLink = { href: string; label: string };
 const useIsoLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
- * The nav steps aside while you read down the page and comes back the moment
- * you scroll up. A hairline shows how far through the page you are, and a pill
- * slides under the section you are in.
+ * The nav is a pill of liquid glass floating over the page (1 Nov 2026, the
+ * owner: "glass morphism and liquid glass elements"). It is the one place the
+ * glass is at its strongest, because it is the one thing always over the
+ * content - Apple's rule, in the glass-and-depth skill. On a desktop Chromium
+ * it also bends the page at its rim (the lens below); everywhere else it is
+ * frosted glass. A pill slides under the section you are in.
  */
 export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; label: string } }) {
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [active, setActive] = useState<string | null>(null);
-  const bar = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const bar = useRef<HTMLElement>(null);
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
 
   useEffect(() => {
-    let last = window.scrollY;
     let frame = 0;
     const on = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const y = window.scrollY;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        bar.current?.style.setProperty("transform", `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`);
-        setScrolled(y > 12);
-        if (Math.abs(y - last) > 6) {
-          setHidden(y > last && y > 160);
-          last = y;
-        }
+        setScrolled(window.scrollY > 24);
       });
     };
     on();
@@ -43,8 +37,7 @@ export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; la
     return () => window.removeEventListener("scroll", on);
   }, []);
 
-  // Which section is in the middle of the screen. Every section is watched,
-  // so the pill leaves when you are in one the nav does not name.
+  // Which section is in the middle of the screen.
   useEffect(() => {
     if (!links.some((l) => l.href.startsWith("#"))) return;
     const targets = Array.from(document.querySelectorAll("main section[id], main > section"));
@@ -64,29 +57,38 @@ export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; la
     if (!a || !list.current) return setPill(null);
     const box = list.current.getBoundingClientRect();
     const r = a.getBoundingClientRect();
-    setPill({ x: r.left - box.left - 12, w: r.width + 24 });
+    setPill({ x: r.left - box.left - 14, w: r.width + 28 });
   }, [active]);
 
+  // The lens is drawn for the nav's own size, and redrawn when it changes.
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || !document.documentElement.classList.contains("lens-on")) return;
+    const ro = new ResizeObserver(() => lens(el.offsetWidth, el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <header
-      data-nav=""
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-[transform,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-        scrolled ? "bg-background shadow-[0_1px_0_0_hsl(var(--border))]" : "bg-transparent",
-        hidden && "-translate-y-full",
-      )}
-      onFocus={() => setHidden(false)}
-    >
+    <header data-nav="" className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-6 md:pt-4">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4">
         Skip to content
       </a>
-      <nav className="container flex h-16 items-center justify-between gap-4" aria-label="Main">
+      <nav
+        ref={bar}
+        aria-label="Main"
+        className={cn(
+          "liquid lens mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-4 rounded-full pl-4 pr-2 transition-[background-color,box-shadow] duration-500 md:pl-5",
+          // Clearer over the sunrise at the top; more frosted once text runs under it.
+          !scrolled && "[--glass-fill:linear-gradient(180deg,rgb(255_255_255/0.42),rgb(255_255_255/0.18))]",
+        )}
+      >
         <Logo write />
-        <ul ref={list} className="relative hidden items-center gap-8 text-sm text-muted-foreground md:flex">
+        <ul ref={list} className="relative hidden items-center gap-7 text-[0.92rem] text-muted-foreground lg:flex">
           <li
             aria-hidden="true"
             className={cn(
-              "absolute top-1/2 -z-10 h-8 -translate-y-1/2 rounded-full bg-surface-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "absolute top-1/2 -z-10 h-9 -translate-y-1/2 rounded-full bg-white/80 shadow-[0_1px_2px_rgb(20_24_60/0.08),inset_0_1px_0_#fff] transition-all duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]",
               pill ? "opacity-100" : "opacity-0",
             )}
             style={pill ? { left: pill.x, width: pill.w } : undefined}
@@ -103,13 +105,56 @@ export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; la
             </li>
           ))}
         </ul>
-        <Button href={cta?.href ?? BETA_MAIL} size="sm">
-          {cta?.label ?? "Join the beta"}
+        <Button href={cta?.href ?? "/#join"} size="sm">
+          {cta?.label ?? "Join the waitlist"}
         </Button>
       </nav>
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden">
-        <div ref={bar} className="h-full origin-left bg-primary will-change-transform" style={{ transform: "scaleX(0)" }} />
-      </div>
+      <LensFilter />
     </header>
   );
+}
+
+/**
+ * The lens: an SVG filter the nav's backdrop goes through. A displacement map
+ * the nav's own size pushes what is under its rim inwards - most at the very
+ * edge, nothing in the middle - so text sliding under the nav bends round its
+ * curve, as it would under a real pane. Only boot.ts turns it on, and only
+ * where it works and is wanted (lensOk there).
+ */
+function LensFilter() {
+  return (
+    <svg aria-hidden="true" width="0" height="0" className="absolute">
+      <filter id="saekhi-lens" x="0" y="0" width="100%" height="100%" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+        <feImage id="saekhi-lens-map" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="38" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+  );
+}
+
+function lens(w: number, h: number) {
+  const img = document.getElementById("saekhi-lens-map");
+  const filter = document.getElementById("saekhi-lens");
+  if (!img || !filter || !w || !h) return;
+  const edge = Math.round(h * 0.3);
+  const r = h / 2;
+  // Red pushes right where it is bright and left where it is dark; green the
+  // same downwards. Bright at the left and top edges, dark at the right and
+  // bottom, so every edge reads from further in; flat grey in the middle.
+  const map = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+<defs>
+<linearGradient id="x" x1="0" x2="1"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="y" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f0"/><stop offset="1" stop-color="#000"/></linearGradient>
+<filter id="b" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${edge / 2.2}"/></filter>
+</defs>
+<rect width="${w}" height="${h}" fill="#000"/>
+<rect width="${w}" height="${h}" fill="url(#x)"/>
+<rect width="${w}" height="${h}" fill="url(#y)" style="mix-blend-mode:screen"/>
+<rect x="${edge}" y="${edge}" width="${w - 2 * edge}" height="${h - 2 * edge}" rx="${Math.max(0, r - edge)}" fill="rgb(128,128,128)" filter="url(#b)"/>
+</svg>`;
+  for (const [k, v] of Object.entries({ width: w, height: h })) {
+    img.setAttribute(k, String(v));
+    filter.setAttribute(k, String(v));
+  }
+  img.setAttribute("href", `data:image/svg+xml;utf8,${encodeURIComponent(map)}`);
 }

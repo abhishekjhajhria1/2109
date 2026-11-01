@@ -1,149 +1,140 @@
 /* The design system. Every colour, shadow and motion value the site uses is a
    token here; components name tokens and never a raw value.
-   Since 30 Oct 2026 (the owner: "it looks like complete ai slop", then "It may
-   not completely look like student note book but something cool and new
-   design"): a clean warm page with a faint dot grid, ballpoint-blue ink, and a
-   few marks that are Saekhi's own - a yellow highlighter on the word that
-   matters, marker-drawn buttons, and a handwritten note here and there (Kalam,
-   Indian Type Foundry). No glow, no gradient, no pill badge. Body text stays
-   plain IBM Plex Sans; handwriting is for notes, never for paragraphs. The
-   app's own colours (app/lib/design/tokens.dart) are still the ink. */
 
+   Since 1 Nov 2026 (the owner: "Make the website looks like sarvam ai website
+   please redo everything ... may glass morphism and liquid glass elements"):
+   a bright, quiet page in the manner of sarvam.ai - an off-white ground, a
+   light serif headline set tight (Newsreader), plain body text (Geist), dark
+   pill buttons, hairlines, big rounded panels - with Saekhi's own idea on top:
+   a sunrise. The glow at the top of the page is the sun coming up over the
+   horizon (Saekhi Horizon's mark, HorizonMark.tsx), saffron at its heart and
+   Saekhi blue at the edges, and it rises when the page opens.
+
+   Glass follows Apple's Liquid Glass rule (the glass-and-depth skill): it is
+   for things that float over the page - the nav, a few chips in the hero, the
+   tab bar, the waitlist card - never for the content itself. It turns solid
+   for anyone who has asked for less transparency, and where the browser has
+   no backdrop blur. Inside the drawn phones the app keeps its own paper, ink
+   and IBM Plex Sans (app/lib/design/tokens.dart). */
+
+@import "@fontsource-variable/geist/index.css";
 @import "@fontsource-variable/fraunces/wght.css";
-@import "@fontsource-variable/fraunces/wght-italic.css";
 @import "@fontsource/ibm-plex-sans/latin-400.css";
 @import "@fontsource/ibm-plex-sans/latin-500.css";
 @import "@fontsource/ibm-plex-sans/latin-600.css";
-@import "@fontsource/kalam/latin-400.css";
-@import "@fontsource/kalam/latin-700.css";
+
+/* Newsreader, cut to the display optical size, the headline weights and the
+   characters the site sets (scripts/make-headline-font.py): 42 KB instead of
+   129 KB, because the biggest headline is what a slow phone waits for. */
+@font-face {
+  font-family: "Newsreader Display";
+  src: url("./fonts/newsreader-display.woff2") format("woff2");
+  font-weight: 340 460;
+  font-style: normal;
+  /* optional, not swap: it is preloaded, so it is nearly always here for the
+     first paint; when it is not (a slow first visit), the headline stays in
+     the fallback serif for that visit rather than jumping and pushing the
+     buttons down when the face arrives (CLS 0.17 measured, 1 Nov 2026). */
+  font-display: optional;
+}
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  /* The app's own theme (app/lib/design/tokens.dart): paper, ink, one blue. */
   :root {
-    --background: 40 33% 97%;      /* ground #FAF8F4 */
-    --foreground: 213 13% 14%;     /* ink #1F2328 */
-    --surface: 0 0% 100%;          /* surface #FFFFFF */
-    --surface-2: 37 24% 92%;       /* surfaceSunk #EFEBE4 */
-    --border: 38 18% 85%;          /* ruleSoft-ish #E3DED5 */
-    --muted-foreground: 215 8% 32%;/* inkSoft #4A5059 */
-    --primary: 228 59% 49%;        /* accent #3451C7 */
-    --primary-bright: 228 59% 49%;
+    --background: 60 9% 98%;        /* #FAFAF8, the page */
+    --foreground: 234 14% 12%;      /* #1A1B24, ink */
+    --surface: 0 0% 100%;
+    --surface-2: 240 10% 96%;       /* #F3F3F7 */
+    --border: 240 9% 89%;           /* #E1E1E8, a hairline */
+    --muted-foreground: 233 8% 38%; /* #595C6B */
+    --primary: 228 59% 49%;         /* Saekhi blue, #3451C7 - the app's accent */
+    --primary-bright: 230 62% 45%;
     --primary-foreground: 0 0% 100%;
+    --indigo: 238 60% 36%;          /* labels and links: deep indigo ink */
+    --navy: 233 32% 15%;            /* the dark pill button */
+    /* The sunrise. */
+    --sun: 24 100% 55%;             /* saffron, the sun's heart */
+    --sun-soft: 36 100% 72%;        /* its warm halo */
+    --dawn: 229 92% 80%;            /* the sky either side, Saekhi blue lifted */
+    --dusk: 252 80% 82%;
+    /* The app's own colours, for the drawn phones (tokens.dart). */
     --paper: 40 33% 97%;
     --ink: 213 13% 14%;
     --ink-soft: 213 8% 42%;
     --ink-line: 40 14% 88%;
-    --live: 151 89% 17%;           /* mastered #05542E */
-    --coming: 44 100% 27%;         /* encoded #896600 */
-    --coral: 24 75% 38%;           /* the app's "seen", a shade deeper for small type */
+    --live: 151 72% 24%;            /* works now */
+    --coming: 32 100% 36%;          /* building now */
+    --coral: 24 75% 38%;
     --amber: 44 100% 24%;
     --mint: 151 60% 30%;
-    --rose: 327 43% 45%;           /* cooling #A24174 */
+    --rose: 327 43% 45%;
     --sky: 205 70% 40%;
     --violet: 255 45% 50%;
-    /* The notebook: its rules, its margin, and what is written on it. */
-    --rule: 213 60% 72%;           /* the faint blue lines of ruled paper */
-    --margin: 0 70% 62%;           /* the red margin line */
-    --redpen: 2 68% 44%;
-    --highlighter: 52 100% 62%;
-    --sticky: 50 96% 80%;
-    --tape: 45 40% 86%;
-    --pencil: 213 6% 52%;
-    --gradient-aurora: none;
-    --gradient-cta: linear-gradient(hsl(228 59% 42%), hsl(228 59% 42%));
-    --gradient-text: linear-gradient(hsl(228 59% 45%), hsl(228 59% 45%));
-    --shadow-glow: none;
-    --shadow-card: 0 1px 1px rgb(31 35 40 / 0.06), 0 6px 14px -10px rgb(31 35 40 / 0.28);
-    /* A phone lifted off the page: a contact shadow, a soft near one, and a
-       long blue-tinted one from the light above. */
-    --shadow-phone:
-      0 1px 2px rgb(31 35 40 / 0.2), 0 8px 16px -6px rgb(31 35 40 / 0.22),
-      0 32px 56px -22px rgb(31 35 40 / 0.45), 0 64px 96px -48px hsl(228 60% 38% / 0.35);
-    /* The doodled student: a Saekhi-blue hoodie, paper skin, ink lines. */
+    /* Words that were once written in pen now take the page's own tones. */
+    --redpen: 18 80% 42%;
+    --pencil: 233 6% 46%;
+    --highlighter: 228 90% 90%;
+    --sticky: 0 0% 100%;
+    --tape: 240 10% 92%;
+    --rule: 240 9% 89%;
     --hoodie: 228 62% 92%;
     --scrap: 46 90% 88%;
     --chat: 120 38% 93%;
     --hair: 213 13% 14%;
-    /* What the doodles are filled with: paper by day, the app's charcoal by
-       night, so the ink lines - light at night - always show. */
     --skin: 40 33% 97%;
-    --radius: 1rem;
+    --gradient-aurora: radial-gradient(60% 70% at 50% 0%, hsl(var(--sun-soft) / 0.55), transparent 70%),
+      radial-gradient(40% 60% at 12% 10%, hsl(var(--dawn) / 0.7), transparent 70%),
+      radial-gradient(40% 60% at 88% 10%, hsl(var(--dawn) / 0.7), transparent 70%);
+    --gradient-cta: linear-gradient(hsl(var(--navy)), hsl(var(--navy)));
+    --gradient-text: linear-gradient(100deg, hsl(var(--indigo)) 10%, hsl(var(--primary)) 60%, hsl(262 60% 55%) 100%);
+    --shadow-glow: 0 20px 60px -24px hsl(var(--primary) / 0.45);
+    --shadow-card: 0 1px 2px rgb(20 24 60 / 0.04), 0 8px 24px -16px rgb(20 24 60 / 0.16);
+    --shadow-phone:
+      0 1px 2px rgb(20 24 60 / 0.2), 0 8px 16px -6px rgb(20 24 60 / 0.2),
+      0 32px 56px -22px rgb(20 24 60 / 0.4), 0 64px 96px -48px hsl(228 60% 38% / 0.35);
+    --radius: 1.25rem;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    /* Glass. */
+    --glass-fill: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.46));
+    --glass-rim: rgb(255 255 255 / 0.75);
+    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(255 255 255 / 0.3),
+      0 1px 2px rgb(20 24 60 / 0.06), 0 14px 36px -16px rgb(20 24 60 / 0.24);
+    --glass-blur: blur(18px) saturate(1.8);
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --background: 40 6% 10%;   /* #1A1917 */
-      --foreground: 37 18% 92%;  /* #EEEBE5 */
-      --surface: 40 9% 13%;      /* #25231F */
-      --surface-2: 40 7% 16%;
-      --border: 38 7% 24%;
-      --muted-foreground: 38 9% 72%;
-      --primary: 228 59% 49%;
-      --primary-bright: 227 100% 84%; /* #AFC0FF */
-      --live: 141 69% 78%;
-      --coming: 41 66% 61%;
-      --coral: 22 52% 52%;
-      --amber: 41 66% 61%;
-      --mint: 141 50% 65%;
-      --rose: 331 44% 68%;
-      --sky: 205 70% 70%;
-      --violet: 255 60% 78%;
-      /* The notebook at night: the same page under a desk lamp. */
-      --rule: 213 30% 60%;
-      --margin: 0 45% 50%;
-      --redpen: 4 70% 68%;
-      --highlighter: 228 62% 46%;
-      --sticky: 46 40% 30%;
-      --tape: 40 12% 34%;
-      --pencil: 38 6% 62%;
-      --gradient-aurora: none;
-      --gradient-text: linear-gradient(hsl(227 100% 84%), hsl(227 100% 84%));
-      --shadow-card: 0 1px 1px rgb(0 0 0 / 0.3), 0 8px 18px -10px rgb(0 0 0 / 0.7);
-      --hoodie: 228 28% 26%;
-      --scrap: 44 30% 24%;
-      --chat: 150 18% 18%;
-      --hair: 30 10% 30%;
-      --skin: 40 9% 17%;
-    }
-    html { color-scheme: dark; }
-  }
-  /* The page's one dark band: the app's charcoal, a shade deeper, whatever the
-     phone's theme - for the half about doing your best. Everything inside
-     reads its colours from these, so a card or a line needs nothing new. */
+  /* The one dark panel: the night before the sunrise, for the part about
+     how Saekhi thinks. Everything inside reads its colours from these. */
   .band-ink {
-    --background: 30 8% 7%;
-    --foreground: 37 18% 92%;
-    --surface: 40 9% 12%;
-    --surface-2: 40 7% 16%;
-    --border: 38 7% 21%;
-    --muted-foreground: 38 9% 72%;
-    --primary-bright: 227 100% 84%;
-    --live: 141 69% 78%;
-    --coming: 41 66% 61%;
-    --gradient-text: linear-gradient(100deg, hsl(37 18% 92%) 20%, hsl(227 100% 84%) 100%);
+    --background: 236 42% 7%;
+    --foreground: 230 30% 96%;
+    --surface: 236 30% 11%;
+    --surface-2: 236 26% 15%;
+    --border: 236 20% 22%;
+    --muted-foreground: 232 18% 72%;
+    --primary-bright: 228 100% 82%;
+    --indigo: 228 100% 84%;
+    --live: 141 60% 72%;
+    --coming: 36 95% 66%;
+    --redpen: 24 100% 70%;
+    --pencil: 232 14% 64%;
+    --highlighter: 228 62% 40%;
+    --gradient-text: linear-gradient(100deg, hsl(230 30% 96%) 20%, hsl(228 100% 82%) 100%);
     --shadow-card: 0 12px 28px -14px rgb(0 0 0 / 0.7);
+    --glass-fill: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.04));
+    --glass-rim: rgb(255 255 255 / 0.14);
+    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 20px 40px -20px rgb(0 0 0 / 0.6);
     --hoodie: 228 28% 26%;
     --skin: 40 9% 17%;
-    --hair: 30 10% 30%;
-    --scrap: 44 30% 24%;
     color-scheme: dark;
-    --rule: 213 30% 60%;
-    /* On a dark page the highlighter is a blue marker: yellow under light
-       type turns muddy. */
-    --highlighter: 228 62% 46%;
-    --redpen: 4 70% 68%;
     color: hsl(var(--foreground));
     background: hsl(var(--background));
   }
+
   /* The drawn phone (Phone.tsx). Every size is a share of the phone's own
-     width, so the bezel is as thin on a small phone as on a large one: a
-     metal rim lit from the top left, a black bezel about 2% wide, the keys on
-     the right edge, a punch-hole camera and a little glare on the glass. */
+     width, so the bezel is as thin on a small phone as on a large one. */
   .phone {
     container-type: inline-size;
   }
@@ -193,8 +184,7 @@
     pointer-events: none;
     background: linear-gradient(116deg, rgb(255 255 255 / 0.18) 0%, rgb(255 255 255 / 0.05) 22%, transparent 38%);
   }
-  /* A drawn phone shows the app's light theme wherever it sits - on the
-     dark band, or on a dark phone - so its highlights and tags read. */
+  /* A drawn phone shows the app's light theme wherever it sits. */
   .phone-screen {
     border-radius: 12.2cqw;
     --surface: 0 0% 100%;
@@ -207,38 +197,43 @@
     --scrap: 46 90% 88%;
     --chat: 120 38% 93%;
     color-scheme: light;
+    color: hsl(var(--ink));
   }
+
   * {
     @apply border-border;
   }
   html {
     color-scheme: light;
     scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: 6rem;
     -webkit-text-size-adjust: 100%;
   }
-  /* A faint dot grid, like the page of a good planner: there if you look,
-     gone if you read. Painted once by the browser, so scrolling costs nothing. */
   body {
     @apply relative font-sans text-foreground antialiased;
     background-color: hsl(var(--background));
-    background-image: radial-gradient(hsl(var(--rule) / 0.38) 1px, transparent 1.3px);
-    background-size: 26px 26px;
-    font-feature-settings: "cv11", "ss01";
+    font-feature-settings: "ss01", "cv11";
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
   ::selection {
-    background: hsl(var(--primary) / 0.6);
-    color: hsl(var(--primary-foreground));
+    background: hsl(var(--primary) / 0.22);
+    color: inherit;
   }
   h1, h2, h3 {
     @apply font-display text-balance;
-    letter-spacing: -0.02em;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+  }
+  /* A headline is set light, as a book's would be, whatever weight a
+     component asks of the body face. */
+  :is(h1, h2, h3):is(.font-bold, .font-extrabold, .font-semibold) {
+    font-weight: 430;
   }
   :focus-visible {
-    outline: 2px solid hsl(var(--primary-bright));
+    outline: 2px solid hsl(var(--primary));
     outline-offset: 3px;
-    border-radius: 6px;
+    border-radius: 8px;
   }
   a,
   button,
@@ -249,60 +244,142 @@
 }
 
 @layer components {
-  /* A section's small label above its headline. */
-  /* A section's label: a short note in blue ink, the way you'd title a page. */
+  /* A section's label: small capitals in indigo ink. */
   .eyebrow {
-    @apply inline-flex items-center gap-2 font-hand text-xl leading-none text-primary-bright md:text-[1.4rem];
+    @apply inline-flex items-center gap-2 text-[0.75rem] font-medium uppercase leading-none tracking-[0.2em];
+    color: hsl(var(--indigo));
   }
   .section {
-    @apply relative py-20 md:py-32;
+    @apply relative py-24 md:py-36;
   }
   .h-section {
-    @apply font-display text-[2.25rem] font-bold leading-[1.02] md:text-6xl;
+    @apply font-display text-[2.4rem] leading-[1.04] md:text-[3.5rem];
   }
   .lede {
-    @apply text-lg leading-relaxed text-muted-foreground md:text-xl;
+    @apply text-lg leading-relaxed text-muted-foreground md:text-xl md:leading-relaxed;
   }
-  /* The word that matters in a headline: run over with a yellow highlighter.
-     It sweeps in when its block comes into view (see [data-reveal] below). */
+  /* The word that matters in a headline: in Saekhi blue. Nothing else. */
   .accent-word {
-    font-style: normal;
-    color: inherit;
-    padding: 0 0.12em;
-    margin: 0 -0.06em;
-    background-image: linear-gradient(
-      100deg,
-      hsl(var(--highlighter) / 0) 0,
-      hsl(var(--highlighter) / 0.9) 0.18em,
-      hsl(var(--highlighter) / 0.75) 92%,
-      hsl(var(--highlighter) / 0) 100%
-    );
-    background-repeat: no-repeat;
-    background-size: 100% 0.62em;
-    background-position: 0 86%;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    color: hsl(var(--primary-bright));
   }
   .text-gradient {
-    @apply text-primary-bright;
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
-  /* A sheet of paper on the page: square-ish corners, a hairline, a little lift. */
+  /* A panel on the page: a hairline, a big soft corner, almost no shadow. */
   .card {
-    @apply relative rounded-md border bg-surface shadow-card;
+    @apply relative rounded-[var(--radius)] border bg-surface;
+    box-shadow: var(--shadow-card);
   }
   .hairline {
     background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
     height: 1px;
   }
+
+  /* ---- Glass ----
+     .glass: frosted, with a bright rim on top where the light catches it.
+     .liquid: the same, plus a sheen across the top that moves with the
+     pointer (boot.ts sets --lx), the way light slides over a curved pane. */
+  .glass,
+  .liquid {
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-rim);
+    box-shadow: var(--glass-shadow);
+  }
+  .liquid {
+    position: relative;
+    isolation: isolate;
+  }
+  .liquid::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 90% at var(--lx, 30%) -30%, rgb(255 255 255 / 0.65), transparent 55%),
+      linear-gradient(180deg, rgb(255 255 255 / 0.25), transparent 40%);
+    mix-blend-mode: soft-light;
+  }
+  .liquid::after {
+    /* The rim: brighter at the top-left, where the light comes from. */
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(150deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.15) 40%, rgb(255 255 255 / 0.1) 70%, rgb(255 255 255 / 0.6));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .band-ink .liquid::after {
+    background: linear-gradient(150deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.04) 40%, rgb(255 255 255 / 0.03) 70%, rgb(255 255 255 / 0.16));
+  }
+  .band-ink .liquid::before {
+    background: radial-gradient(120% 90% at var(--lx, 30%) -30%, rgb(255 255 255 / 0.12), transparent 55%);
+    mix-blend-mode: normal;
+  }
+
+  /* The sunrise behind a page's first screen (Aurora.tsx). Plain gradients,
+     painted once - no blur filter, nothing that costs a frame. */
+  .sunrise {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .sunrise-sky {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: max(1600px, 140%);
+    height: 100%;
+    transform: translateX(-50%);
+    background:
+      radial-gradient(36% 56% at 50% 4%, hsl(var(--sun) / 0.95), hsl(var(--sun-soft) / 0.75) 38%, transparent 72%),
+      radial-gradient(26% 46% at 24% 18%, hsl(var(--dawn) / 0.95), transparent 72%),
+      radial-gradient(26% 46% at 76% 18%, hsl(var(--dawn) / 0.95), transparent 72%),
+      radial-gradient(40% 60% at 8% 46%, hsl(var(--dusk) / 0.55), transparent 70%),
+      radial-gradient(40% 60% at 92% 46%, hsl(var(--dusk) / 0.55), transparent 70%);
+  }
+  .sunrise-fade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 0%, hsl(var(--background) / 0.35) 34%, hsl(var(--background) / 0.86) 62%, hsl(var(--background)) 86%);
+  }
+  .js .sunrise-sky {
+    animation: sunrise 2.6s var(--ease-out) both;
+  }
+  @keyframes sunrise {
+    from {
+      opacity: 0.35;
+      transform: translate3d(-50%, 14%, 0) scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0) scale(1);
+    }
+  }
+
   /* Notes and sources: small numbered links. */
   .ref {
-    @apply ml-0.5 align-super text-[0.65em] font-semibold text-primary-bright underline decoration-primary-bright/40 underline-offset-2;
-  }
-  .prose-page h2 {
-    @apply mb-3 mt-12 text-2xl font-bold md:text-3xl;
+    @apply ml-0.5 align-super text-[0.65em] font-semibold underline underline-offset-2;
+    color: hsl(var(--primary-bright));
+    text-decoration-color: hsl(var(--primary-bright) / 0.4);
   }
   p {
     text-wrap: pretty;
+  }
+  .prose-page h2 {
+    @apply mb-3 mt-14 scroll-mt-28 text-3xl md:text-[2.25rem];
   }
   .prose-page p, .prose-page li {
     @apply leading-relaxed text-muted-foreground;
@@ -313,11 +390,33 @@
   .prose-page b, .prose-page strong { @apply font-semibold text-foreground; }
   .prose-page ol { @apply mt-3 list-decimal space-y-2 pl-5; }
   .prose-page em { @apply text-foreground/90; }
-  .prose-page h2 { @apply scroll-mt-24; }
-  /* A control's name, as it is written in the app. */
   .prose-page .kbd {
     @apply whitespace-nowrap rounded-md border bg-surface-2 px-1.5 py-0.5 font-app text-[0.85em] text-foreground;
   }
+}
+
+/* Where the browser cannot blur what is behind, glass is simply a pane. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .liquid { background: rgb(255 255 255 / 0.94); }
+  .band-ink .glass, .band-ink .liquid { background: hsl(236 30% 13%); }
+}
+/* Asked for less transparency: every pane is solid, and the sheen goes. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .liquid {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: hsl(var(--surface));
+  }
+  .liquid::before { display: none; }
+}
+
+/* The nav's lens (Nav.tsx, boot.ts): on a desktop Chromium, which can run an
+   SVG filter on what is behind an element, the glass also bends the page at
+   its edges, as a real pane of curved glass would. Elsewhere it stays the
+   frosted pane above. */
+.lens-on .lens {
+  -webkit-backdrop-filter: url(#saekhi-lens) blur(10px) saturate(1.9);
+  backdrop-filter: url(#saekhi-lens) blur(10px) saturate(1.9);
 }
 
 /* Things rise in as they scroll into view - only when scripts run, so a page
@@ -325,40 +424,12 @@
 .js [data-reveal] {
   opacity: 0;
   transform: translate3d(0, 24px, 0);
-  transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+  transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
   transition-delay: var(--delay, 0ms);
 }
 .js [data-reveal].in {
   opacity: 1;
   transform: none;
-}
-/* The highlighter runs across its word once the block is in view, and a pen
-   draws a scribble (Notebook.tsx). */
-.js [data-reveal] .accent-word,
-.js .hl-sweep {
-  background-size: 0% 0.62em;
-  transition: background-size 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.35s;
-}
-.js [data-reveal].in .accent-word,
-.js .hl-sweep.in {
-  background-size: 100% 0.62em;
-}
-.scribble path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-.js [data-reveal] .scribble path,
-.js .scribble.wait path {
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1) var(--draw, 0.4s);
-}
-.js [data-reveal].in .scribble path,
-.js .scribble.wait.in path {
-  stroke-dashoffset: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .js [data-reveal] .accent-word { background-size: 100% 0.62em; transition: none; }
-  .js [data-reveal] .scribble path { stroke-dashoffset: 0; transition: none; }
 }
 
 /* The S, written by a pen when the page opens. */
@@ -374,44 +445,39 @@
   to { stroke-dashoffset: 0; }
 }
 
-/* A line that draws itself, like ink from a pen (the underline under "plan"). */
-.ink-draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
+/* The marquee of ways in (Hero.tsx): slides left forever, stops on hover. */
+@keyframes slide {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
 }
-.js .ink-draw {
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+.marquee {
+  animation: slide 46s linear infinite;
 }
-.js .ink-draw.drawn {
-  stroke-dashoffset: 0;
+.marquee:hover {
+  animation-play-state: paused;
+}
+.fade-x {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
 
-/* The scenes' moves (Scenes.tsx): a racing clock, a phone that blinks, Zs
-   rising, a walking stride. Only transform and opacity, so they stay smooth. */
+/* The chips floating round the hero bob, each on its own time. */
+@keyframes bob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+.bob {
+  animation: bob var(--t, 7s) ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+/* A walking stride, and other small moves kept from the scenes. */
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
-@keyframes float-z {
-  0% { opacity: 0; transform: translateY(6px); }
-  30% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-16px); }
-}
-@keyframes swing { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
-@keyframes wobble {
-  0%, 100% { transform: rotate(0); }
-  20% { transform: rotate(-6deg); }
-  45% { transform: rotate(5deg); }
-  70% { transform: rotate(-3deg); }
-  85% { transform: rotate(2deg); }
-}
-@keyframes slide-off {
-  to { transform: translate(78px, 236px) rotate(64deg); }
-}
 
-/* ---- Feel: the details that make it move like a made thing ---- */
+/* ---- Feel ---- */
 
-/* Going from page to page crossfades, with the nav staying where it is. The
-   next page is usually ready already (speculation rules in each page). */
+/* Going from page to page crossfades, with the nav staying where it is. */
 @view-transition {
   navigation: auto;
 }
@@ -420,18 +486,18 @@
   animation-duration: 0.35s;
   animation-timing-function: var(--ease-out);
 }
-header[data-nav] {
-  view-transition-name: site-nav;
-}
+/* The nav is NOT given a view-transition-name, though it would then stay put
+   between pages: a name makes it a "backdrop root", and glass inside a
+   backdrop root sees nothing behind it to blur (1 Nov 2026, the nav came out
+   clear as a window). The same goes for any filter, opacity below 1 or mask
+   on an ancestor of a pane of glass - see website/README.md. */
 
-/* The mouse wheel glides (Lenis, boot.ts); the browser's own smoothing would
-   fight it. */
+/* The mouse wheel glides (Lenis, boot.ts). */
 html.lenis {
   scroll-behavior: auto;
 }
 
-/* A question opens and closes smoothly where the browser can size to "auto";
-   everywhere else it simply opens. */
+/* A question opens and closes smoothly where the browser can size to "auto". */
 :root {
   interpolate-size: allow-keywords;
 }
@@ -444,13 +510,15 @@ details[open]::details-content {
   block-size: auto;
 }
 
-/* The hero arrives in order: label, headline word by word, then the rest. */
+/* The hero arrives in order: label, headline word by word, then the rest.
+   Opacity and movement only: a blur here cost the first paint on a slow
+   phone, and a filter left on an ancestor stops glass inside it from seeing
+   the page behind (a "backdrop root"). */
 @keyframes rise-in {
-  /* Not quite 0: a headline at 0 does not count as drawn, and the page would
-     report its main content later than the reader sees it. */
+  /* Not quite 0: a headline at 0 does not count as drawn. */
   from {
     opacity: 0.001;
-    transform: translate3d(0, 0.45em, 0);
+    transform: translate3d(0, 0.4em, 0);
   }
   to {
     opacity: 1;
@@ -458,8 +526,8 @@ details[open]::details-content {
   }
 }
 .js .enter {
-  animation: rise-in 0.9s var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 55ms + 60ms);
+  animation: rise-in 1s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 50ms + 120ms);
 }
 .enter-word {
   display: inline-block;
@@ -469,12 +537,6 @@ details[open]::details-content {
 .paused,
 .paused * {
   animation-play-state: paused !important;
-}
-
-/* A scribble that won't sit still. */
-@keyframes jitter {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(1.5px, -1.5px); }
 }
 
 /* Bars that grow from the left once their card is seen. */
@@ -488,16 +550,12 @@ details[open]::details-content {
 }
 
 /* Below the first screen, a section is laid out and painted only as it
-   comes near: the page is long, and a slow phone should not pay for all of
-   it before it shows the first screen. The browser keeps each section's
-   height once it has seen it, so jumping to a section still lands. */
+   comes near. */
 .lazy-section {
   content-visibility: auto;
   contain-intrinsic-size: auto 1400px;
 }
 
-/* The recall chart (Best.tsx): its lines draw once the chart is seen, and its
-   review dots pop in where they fall. Paths carry pathLength="1". */
 .curve {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
@@ -528,6 +586,7 @@ details[open]::details-content {
   .js [data-reveal] .grow-x { transform: none; }
   html { scroll-behavior: auto; }
   .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .marquee { animation: none; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;

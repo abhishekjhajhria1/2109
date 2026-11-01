@@ -3,18 +3,16 @@ import { LazyMotion } from "framer-motion";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
 import { Hero } from "@/components/site/Hero";
-import { HowSteps } from "@/components/home/HowSteps";
-import { Gap } from "@/components/home/Gap";
 import { SOURCES } from "@/content/home";
 
-// One story in a few sections (the owner chose "About 6 sections" after
-// "website have too much content", then asked for "a new product that
-// resolves problem that people don't have solution to" with "more in depth
-// application or use of ai"): the problem and the promise, the gap nothing
-// else fills, how it works, inside the AI, your day, your road, and the last
-// page. Everything else Saekhi does is on the guide. Below the first screen
-// each section arrives as its own small file; the prerendered HTML already
-// holds all of it.
+// The home page in sarvam.ai's rhythm (the owner, 1 Nov 2026: "Make the
+// website looks like sarvam ai website please redo everything"): the promise
+// over a sunrise and the ways in under it; the product in one framed panel of
+// tabs; the gap nothing else fills; how it works in three numbered panels;
+// inside the AI, on a night-blue panel; the founder's note; questions; and the
+// waitlist. Everything else Saekhi does is on the guide. Below the first
+// screens each section arrives as its own small file; the prerendered HTML
+// already holds all of it.
 const loadMotion = () => import("@/lib/motion-features").then((r) => r.default);
 
 /**
@@ -37,39 +35,40 @@ function section(load: () => Promise<{ default: ComponentType }>) {
   );
 }
 
+const Showcase = section(() => import("@/components/home/Showcase").then((m) => ({ default: m.Showcase })));
+const Gap = section(() => import("@/components/home/Gap").then((m) => ({ default: m.Gap })));
+const HowSteps = section(() => import("@/components/home/HowSteps").then((m) => ({ default: m.HowSteps })));
 const Engine = section(() => import("@/components/home/Engine").then((m) => ({ default: m.Engine })));
-const Day = section(() => import("@/components/home/Day").then((m) => ({ default: m.Day })));
-const Road = section(() => import("@/components/home/Road").then((m) => ({ default: m.Road })));
 const Founder = section(() => import("@/components/home/Founder").then((m) => ({ default: m.Founder })));
 const Faq = section(() => import("@/components/home/Faq").then((m) => ({ default: m.Faq })));
 const Join = section(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
 
 export const HOME_LINKS = [
+  { href: "#see", label: "See it work" },
   { href: "#how", label: "How it works" },
   { href: "#ai", label: "Inside the AI" },
-  { href: "#day", label: "Your day" },
-  { href: "#road", label: "Your road" },
   { href: "#faq", label: "Questions" },
 ];
 
 export default function Home() {
   return (
     <>
-      <Nav links={HOME_LINKS} cta={{ href: "#join", label: "Join the beta" }} />
+      <Nav links={HOME_LINKS} cta={{ href: "#join", label: "Join the waitlist" }} />
       <main id="main">
         <LazyMotion features={loadMotion} strict>
           <Hero />
-          <Gap />
-          <HowSteps />
         </LazyMotion>
         <Suspense>
+          <Showcase />
+        </Suspense>
+        <Suspense>
+          <Gap />
+        </Suspense>
+        <Suspense>
+          <HowSteps />
+        </Suspense>
+        <Suspense>
           <Engine />
-        </Suspense>
-        <Suspense>
-          <Day />
-        </Suspense>
-        <Suspense>
-          <Road />
         </Suspense>
         <Suspense>
           <Founder />

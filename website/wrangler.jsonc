@@ -23,5 +23,12 @@
     "run_worker_first": ["/*", "!/assets/*", "!/favicon.png", "!/apple-touch-icon.png"],
     // A missing page shows dist/404.html with a real 404 status.
     "not_found_handling": "404-page"
-  }
+  },
+  // The waitlist (waitlist.js): one table in D1. There is no database_id on
+  // purpose. Since Wrangler 4.45, a deploy that finds a binding with a name
+  // and no id makes the database itself (or finds the one it made before),
+  // so the first deploy after this line creates "saekhi-waitlist" and every
+  // later deploy keeps using it. If you ever create it by hand instead, add
+  // "database_id" here. Without the binding, the form offers email instead.
+  "d1_databases": [{ "binding": "WAITLIST", "database_name": "saekhi-waitlist" }]
 }

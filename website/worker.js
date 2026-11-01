@@ -9,8 +9,12 @@
 //   address. Any other host (a workers.dev preview) serves the note at
 //   /investors/ so it can be checked before it goes live.
 //
+// - /api/waitlist on saekhi.com (and a preview) is the waitlist, waitlist.js.
+//
 // wrangler.jsonc sends /assets/ and the icons straight to the files without
 // running this script; they are the same on every host.
+import { waitlist } from "./waitlist.js";
+
 const SHARED = ["/assets/", "/investors/", "/favicon.png", "/apple-touch-icon.png"];
 const MAIN = ["saekhi.com", "www.saekhi.com"];
 
@@ -25,6 +29,9 @@ export default {
       if (url.hostname === "www.saekhi.com") {
         url.hostname = "saekhi.com";
         return Response.redirect(url.toString(), 301);
+      }
+      if (url.pathname === "/api/waitlist" || url.pathname.startsWith("/api/waitlist/")) {
+        return waitlist(request, env, url);
       }
       return env.ASSETS.fetch(request);
     }

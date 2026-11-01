@@ -10,7 +10,8 @@ const { PAGES, render } = await import(new URL("../dist-ssr/entry-server.js", im
 // The faces the first screen is set in, fetched with the page rather than
 // after the stylesheet asks: without this the headline is drawn in a fallback
 // face first and jumps when the real one lands.
-const FIRST = [/^fraunces-latin-wght-normal-.*\.woff2$/, /^ibm-plex-sans-latin-400-normal-.*\.woff2$/];
+// Since 1 Nov 2026: Newsreader for the headline, Geist for everything else.
+const FIRST = [/^newsreader-display-.*\.woff2$/, /^geist-latin-wght-normal-.*\.woff2$/];
 const assets = readdirSync(`${root}dist/assets`);
 const preload = FIRST.map((re) => {
   const font = assets.find((f) => re.test(f));

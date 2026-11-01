@@ -8,7 +8,7 @@ const token = (name: string) => `hsl(var(--${name}) / <alpha-value>)`;
 export default {
   content: ["./*.html", "./investors/*.html", "./src/**/*.{ts,tsx}"],
   theme: {
-    container: { center: true, padding: { DEFAULT: "1rem", md: "2rem" }, screens: { "2xl": "1200px" } },
+    container: { center: true, padding: { DEFAULT: "1.25rem", md: "2rem" }, screens: { "2xl": "1240px" } },
     extend: {
       colors: {
         background: token("background"),
@@ -18,6 +18,11 @@ export default {
         muted: { foreground: token("muted-foreground") },
         primary: { DEFAULT: token("primary"), bright: token("primary-bright"), foreground: token("primary-foreground") },
         paper: token("paper"),
+        indigo: token("indigo"),
+        navy: token("navy"),
+        sun: { DEFAULT: token("sun"), soft: token("sun-soft") },
+        dawn: token("dawn"),
+        dusk: token("dusk"),
         ink: { DEFAULT: token("ink"), soft: token("ink-soft"), line: token("ink-line") },
         hoodie: token("hoodie"),
         scrap: token("scrap"),
@@ -39,16 +44,20 @@ export default {
           violet: token("violet"),
         },
       },
-      fontWeight: { bold: "600", extrabold: "620" },
+      fontWeight: { bold: "600", extrabold: "650" },
       fontFamily: {
-        display: ['"Fraunces Variable"', "Georgia", "serif"],
-        sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
+        // Headlines: Newsreader, set light and tight (since 1 Nov 2026).
+        display: ['"Newsreader Display"', "Georgia", "serif"],
+        // Everything else on the site: Geist.
+        sans: ['"Geist Variable"', "system-ui", "sans-serif"],
+        // Inside the drawn phones, the app's own faces: Fraunces and IBM Plex Sans.
         serif: ['"Fraunces Variable"', "Georgia", "serif"],
         app: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
-        // Handwriting, for notes in the margin: Kalam, by the Indian Type Foundry.
-        hand: ["Kalam", '"Comic Neue"', "cursive"],
+        // Was Kalam, for notes in the margin (the notebook look, 30 Oct-1 Nov
+        // 2026); a note is now plain small type.
+        hand: ['"Geist Variable"', "system-ui", "sans-serif"],
       },
-      borderRadius: { lg: "var(--radius)", xl: "calc(var(--radius) + 4px)", "2xl": "calc(var(--radius) + 12px)" },
+      borderRadius: { lg: "0.875rem", xl: "var(--radius)", "2xl": "1.5rem", "3xl": "2rem", "4xl": "2.5rem" },
       boxShadow: {
         glow: "var(--shadow-glow)",
         card: "var(--shadow-card)",

@@ -10,24 +10,23 @@ export function Faq({ all }: { all?: boolean }) {
     <section id="faq" className="section" aria-labelledby="faq-title">
       <div className="container grid gap-12 lg:grid-cols-[1fr_1.4fr]">
         <div>
-          <SectionHead eyebrow="questions" title={<span id="faq-title">Fair questions.</span>} />
+          <SectionHead eyebrow="Questions" title={<span id="faq-title">Fair questions.</span>} />
           {!all && (
-            <a href="/guide" className="mt-6 inline-block font-hand text-xl text-primary-bright underline decoration-2 underline-offset-4">
-              more answers in the guide &rarr;
+            <a href="/guide" className="mt-6 inline-block text-indigo underline decoration-1 underline-offset-[6px] hover:decoration-2">
+              More answers in the guide &rarr;
             </a>
           )}
         </div>
-        <Reveal className="card divide-y divide-dashed">
+        <Reveal className="divide-y border-y">
           {items.map(({ q, a }) => (
-            <details key={q} className="group px-6 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-semibold">
+            <details key={q} className="group [&_summary::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-[1.15rem] transition-colors hover:text-indigo">
                 {q}
-                <Plus
-                  className="h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-45"
-                  aria-hidden="true"
-                />
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border bg-surface transition-[transform,background-color] duration-300 group-open:rotate-45 group-open:bg-surface-2">
+                  <Plus className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </span>
               </summary>
-              <p className="-mt-1 pb-6 leading-relaxed text-muted-foreground">{a}</p>
+              <p className="-mt-1 max-w-2xl pb-7 leading-relaxed text-muted-foreground">{a}</p>
             </details>
           ))}
         </Reveal>

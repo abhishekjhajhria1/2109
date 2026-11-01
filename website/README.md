@@ -6,10 +6,18 @@ links to it (the owner, 29 Oct 2026). It is separate from `site/`, which is
 the content host the app downloads syllabus bundles from (ADR-0082) and must
 stay a plain file server.
 
-It wears the app's own theme - paper and ink, the app's charcoal when the
-visitor's phone is dark, Fraunces and IBM Plex - and a doodled student acts
-out each section. Built the way Lovable builds a site, which the owner asked
-for on 29 Oct 2026:
+Since 1 Nov 2026 it looks the way sarvam.ai does, which the owner asked for
+("Make the website looks like sarvam ai website please redo everything ...
+may glass morphism and liquid glass elements"): a bright off-white page, a
+light serif headline set tight (Newsreader), plain body text (Geist), dark
+pill buttons, hairlines and big rounded panels - and Saekhi's own idea on
+top, a **sunrise**: the glow at the top of each page is Saekhi Horizon's sun
+coming up over the line (`Sunrise.tsx`). **Liquid glass** is kept for what
+floats over the page: the nav (which on desktop Chromium also bends the page
+at its rim, an SVG lens), the hero's floating chips, the tab bar, the
+waitlist card. Inside the drawn phones the app keeps its own paper, ink,
+Fraunces and IBM Plex. Light only. Built the way Lovable builds a site, which
+the owner asked for on 29 Oct 2026:
 Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons and
 Framer Motion; a design system of tokens first; then one section at a time,
 each checked in a browser. Every page is **prerendered** to full HTML at build
@@ -18,11 +26,11 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | `src/pages/Home.tsx` | The home page, paper with dark chapters, under the headline *Your AI that turns a goal into a plan, and a plan into progress*: the hero (`GoalToPlan.tsx`: a goal followed, the road laid, today's step planned and learned), **why goals slip** with the chaos-to-plan show as its answer (`Problem.tsx`, `ChaosToPlan.tsx`), **how it thinks** (`TwoAIs.tsx`: the AI on the phone, the cloud AI marked Coming, your own key), **your road** (`Best.tsx`, `PathAtlas.tsx`, and the real lesson in `Lesson.tsx`), **a day played as you scroll** (`DayStory.tsx`), **it plans around your life** (`Rhythm.tsx`, by the engine's rules in `src/lib/plan.ts`), **on your home screen** (`HomeScreen.tsx`), **back on track** (`BackOnTrack.tsx`), promises and under the hood, Abhishek's note, questions, and the beta |
+| `index.html` | `src/pages/Home.tsx` | The home page under the headline *Your AI that turns a goal into a plan, and a plan into progress*: the hero over the sunrise, with the student's problem one line at a time above it and the ways in sliding under it (`Hero.tsx`); **see it work**, one framed panel of tabs - your road (`GoalToPlan.tsx`), your day, learn and keep (`Flashcard.tsx`), Horizon (`CloudPreview.tsx`, Building now) - in `Showcase.tsx`; **the gap** (`Gap.tsx`); **how it works** in three numbered panels (`HowSteps.tsx`); **inside the AI** on a night-blue panel (`Engine.tsx`); Abhishek's note (`Founder.tsx`); questions (`Faq.tsx`); and **the waitlist** (`Join.tsx`, `Waitlist.tsx`) |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
 | `guide.html` | `src/pages/Guide.tsx` | Getting started: everything the beta does, counted (`Everything.tsx`, from `EVERYTHING`), and where to find it |
 | `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at |
-| `contact.html` | `src/pages/Contact.tsx` | One address, `hello@saekhi.com`, for the beta and for ideas |
+| `contact.html` | `src/pages/Contact.tsx` | One address, `hello@saekhi.com`; the waitlist, the beta and ideas |
 | `404.html` | `src/pages/NotFound.tsx` | Served for any path that is not a file |
 
 ## Where things are
@@ -40,9 +48,17 @@ previews, slow phones) and React takes over the same markup.
   `Logo` (the S, written by a pen), `Phone` (an Android phone drawn in code,
   so a screen in it can move: metal rim, thin bezel, punch-hole, sized in
   `cqw`; `StatusBar`, `AppNav` and `Shot` draw what goes inside it),
-  `HorizonMark` (Saekhi Horizon's sun over a line), `GoalToPlan` (the hero), `ChaosToPlan` (the answer
-  to why goals slip), `Doodle` (the student at the desk) and `Scenes` (the student's other scenes: 1 a.m., everywhere,
-  juggling, the walk, asleep), `Screens`, `Reveal`, `CountUp`.
+  `HorizonMark` (Saekhi Horizon's sun over a line), `Sunrise` (the glow at
+  the top of a page, and the `Ornament` above a headline), `Hero`,
+  `GoalToPlan` (a goal becoming a road and a day), `Waitlist` (the form),
+  `Screens`, `Reveal`, `CountUp`.
+- `src/fonts/newsreader-display.woff2` - the headline face, cut from
+  Newsreader by `scripts/make-headline-font.py` (display optical size,
+  weights 340-460, the characters the site sets): 42 KB instead of 129 KB.
+  It is preloaded and set `font-display: optional`, so a slow first visit
+  keeps the fallback serif instead of the headline jumping when it lands.
+- `waitlist.js` (beside `worker.js`) and `src/lib/waitlist.ts` - the
+  waitlist, below.
 - `src/components/home/` - the home page's sections; `src/pages/` - the pages.
 - **A trap:** do not delay a home section's `import()` to hydrate it later
   (tried 30 Oct 2026). A section whose lazy chunk is still pending when
@@ -61,13 +77,28 @@ previews, slow phones) and React takes over the same markup.
   parent does not reach a `p` inside it. Put it on the `p` (`[&>p]:whitespace-nowrap`).
 - `src/entries/` - one client entry per page. `boot.ts` is what every page
   runs: hydration (section by section on the home page), the rise-in on
-  scroll, pausing loops off-screen, Lenis for the mouse wheel, and the light
-  under the mouse on cards. `src/entry-server.tsx` and `scripts/prerender.mjs`
+  scroll, pausing loops off-screen, Lenis for the mouse wheel, the sheen
+  on liquid glass following the mouse, and turning the nav's lens on where it
+  works. `src/entry-server.tsx` and `scripts/prerender.mjs`
   - the prerender, which waits for every lazy section so each page is
   complete HTML.
 - **How it is kept smooth** is in `docs/store/website-prompt.md` (Feel): what
   was measured, what cost frames, and the rule that an effect is only kept if
   it costs nothing to redraw while scrolling.
+- **A trap:** glass needs to see the page behind it. A `view-transition-name`,
+  a `filter` (even `blur(0)`), an `opacity` below 1 or a mask on any ancestor
+  makes that ancestor a *backdrop root*, and a pane of glass inside sees only
+  what is inside the root - the nav came out clear as a window (1 Nov 2026)
+  until the nav's `view-transition-name` and the hero's leftover
+  `filter: blur(0)` went. Animate glass's ancestors with transform alone.
+- **A trap for checking it:** headless Chromium's default software compositor
+  draws `backdrop-filter: blur()` badly or not at all, so a screenshot shows
+  the glass clear when it is fine. Launch with
+  `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` to see
+  it as a phone does - but do not measure frame times that way, because that
+  renders the blur in software and every frame looks slow.
+- **A trap:** a `hidden` attribute does not hide an element with a display
+  utility (`grid`, `flex`): the class wins. The tab panels set the class too.
 - `public/` - files served as they are: icons, the share image, `mark.svg`, the
   app's screenshots, `robots.txt`, `sitemap.xml`.
 
@@ -131,6 +162,44 @@ so the note is never a page of the introduction. On any other host (a
 `workers.dev` preview) it only serves files. `npm run test:worker` checks every
 case; CI runs it with the build.
 `www.saekhi.com` redirects to `saekhi.com`.
+
+## The waitlist
+
+The owner, 1 Nov 2026: "we need an waitlist count so when we are on
+playstore and app store we can mail our waitlist". One table in **Cloudflare
+D1**, written by `waitlist.js` through the `WAITLIST` binding in
+`wrangler.jsonc`:
+
+| Route | What it does |
+|---|---|
+| `GET /api/waitlist` | `{ ok, count }`, cached 30 seconds |
+| `POST /api/waitlist` | Join: `email`, `platform` (`android` or `iphone`), `beta` (Android only). JSON from the page, or a plain form post without scripts, which comes back to `/?waitlist=<position>#join`. Answers `{ ok, position, count, already }`; joining again keeps your place |
+| `GET /api/waitlist/export` | Everyone, as CSV, with `Authorization: Bearer <WAITLIST_ADMIN_TOKEN>`; without that secret set, the route does not exist |
+
+- **Kept:** the address, the phone, the beta wish, when. No name, IP address,
+  location or cookie. The privacy page says so ("The waitlist on this
+  website").
+- **Guarded by:** an origin check (only this site's pages may post), a
+  hidden field that anything filling it in is told *yes* and kept nowhere,
+  a 2 KB body limit, and the HTML standard's email pattern. A spreadsheet
+  formula in an address is defused in the CSV.
+- **The table makes itself** on the first request; there is no migration.
+- **The database makes itself too.** The binding has a name and no
+  `database_id`: since Wrangler 4.45 a deploy creates `saekhi-waitlist` (or
+  finds it) and keeps using it. If the deploy's token may not create
+  databases, Wrangler deploys without the binding, and then the form says it
+  could not reach the list and offers to send the same thing by email -
+  nothing typed is lost. Create the database by hand then (dashboard,
+  *Storage & Databases*, *D1*, name `saekhi-waitlist`) and add its id here.
+- **The count on the page** shows only from `SHOW_FROM` (50) in
+  `src/lib/waitlist.ts`; below that the hero says what joining gets you.
+- **To get the list:** the dashboard's D1 console
+  (`SELECT email, platform, beta FROM waitlist`), or
+  `npx wrangler d1 execute saekhi-waitlist --remote --command "SELECT ..."`,
+  or the export route once `npx wrangler secret put WAITLIST_ADMIN_TOKEN` is
+  set: `curl -H "Authorization: Bearer $TOKEN" https://saekhi.com/api/waitlist/export -o waitlist.csv`.
+- **Tested:** `npm run test:worker` runs the routes against `node:sqlite`
+  standing in for D1 (37 checks with the host routing).
 
 ## Where everything comes from
 

@@ -1,36 +1,36 @@
 import { Reveal } from "@/components/site/Reveal";
 import { Ref } from "@/components/site/Section";
-import { Hand, Scribble, Tape } from "@/components/site/Notebook";
 
-/** The owner's own note, word for word (28 Oct 2026). Change it only with them. */
+/**
+ * The owner's own note, word for word (28 Oct 2026). Change it only with them.
+ * Since 1 Nov 2026 set as sarvam.ai sets a customer's words: one big quiet
+ * panel, the opening in the headline face, the name and role under it.
+ */
 export function Founder() {
   return (
     <section id="why" className="lazy-section section" aria-labelledby="why-title">
       <div className="container">
-        <Reveal className="card relative p-7 md:p-14">
-          <Tape className="-top-3 left-10 -rotate-3" />
-          <Tape className="-top-3 right-10 rotate-2" />
-
-          <div className="relative grid gap-10 lg:grid-cols-[280px_1fr] lg:gap-16">
+        <Reveal className="card relative overflow-hidden p-7 md:p-14">
+          <div aria-hidden="true" className="absolute -right-24 -top-24 -z-0 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,hsl(var(--sun-soft)/0.5),transparent)]" />
+          <div className="relative grid gap-10 lg:grid-cols-[260px_1fr] lg:gap-16">
             <div>
-              <p className="eyebrow">why I'm building this</p>
+              <p className="eyebrow">Why I'm building this</p>
               <h2 id="why-title" className="h-section mt-4">
                 Hi, I'm <span className="accent-word">Abhishek.</span>
               </h2>
               <div className="mt-8 flex items-center gap-4">
-                <span className="relative grid h-16 w-16 place-items-center font-hand text-2xl font-bold text-primary-bright">
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-[linear-gradient(150deg,hsl(var(--sun-soft)),hsl(var(--sun))_45%,hsl(var(--primary)))] text-lg font-semibold text-white shadow-[0_10px_24px_-12px_hsl(var(--sun))]">
                   AJ
-                  <Scribble kind="circle" width={2.4} className="absolute -inset-1 h-[calc(100%+8px)] w-[calc(100%+8px)]" />
                 </span>
                 <div>
-                  <p className="font-semibold">Abhishek Jhajhria</p>
+                  <p className="font-medium">Abhishek Jhajhria</p>
                   <p className="text-sm text-muted-foreground">Founder, Saekhi</p>
                 </div>
               </div>
             </div>
 
-            <div className="max-w-2xl space-y-5 text-lg leading-relaxed text-foreground/85 md:text-xl md:leading-relaxed">
-              <p className="font-display text-2xl font-semibold leading-snug tracking-tight text-foreground md:text-3xl">
+            <div className="max-w-2xl space-y-5 text-lg leading-relaxed text-foreground/80">
+              <p className="font-display text-[1.6rem] leading-snug tracking-[-0.015em] text-foreground md:text-[2.1rem]">
                 I graduated recently. College, for me, was mostly juggling: classes, deadlines and exam prep all at once, plans
                 that kept changing, and what I needed to know scattered everywhere. Now there's a 9-to-7 job on top.
               </p>
@@ -54,7 +54,6 @@ export function Founder() {
                 So I'm building Saekhi, an assistant that does the organizing for you, so there's room left for what you actually
                 want to learn and do.
               </p>
-              <Hand tone="blue" className="block pt-4 text-4xl">Abhishek</Hand>
             </div>
           </div>
         </Reveal>

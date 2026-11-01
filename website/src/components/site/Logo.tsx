@@ -31,8 +31,8 @@ export function WrittenMark({ className }: { className?: string }) {
 
 export function Logo({ className, write }: { className?: string; write?: boolean }) {
   return (
-    <a href="/" className={cn("inline-flex items-center gap-2 font-display text-xl font-semibold tracking-tight", className)}>
-      <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-paper text-ink ring-1 ring-ink/10">
+    <a href="/" className={cn("inline-flex items-center gap-2 font-sans text-[1.15rem] font-semibold tracking-[-0.02em]", className)}>
+      <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-white text-ink shadow-[0_1px_2px_rgb(20_24_60/0.12),inset_0_0_0_1px_rgb(20_24_60/0.06)]">
         {write ? <WrittenMark className="h-7 w-7" /> : <Mark className="h-7 w-7" />}
       </span>
       Saekhi

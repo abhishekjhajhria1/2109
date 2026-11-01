@@ -1,36 +1,34 @@
-import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
-import { Hand, Tape } from "@/components/site/Notebook";
-import { BETA_MAIL } from "@/lib/utils";
+import { Ornament, Sunrise } from "@/components/site/Sunrise";
+import { WaitlistForm } from "@/components/site/Waitlist";
 
-/** The last page: the way in. No gradient, no glow - paper, ink and one button. */
+/**
+ * The last page: the way in. Since 1 Nov 2026 the waitlist (the owner: "we
+ * need an waitlist count so when we are on playstore and app store we can
+ * mail our waitlist"), under the same sunrise the page opened on, so it ends
+ * where it began. The free Android beta is one tick in the same form.
+ */
 export function Join() {
   return (
-    <section id="join" data-loop="" className="section pt-0" aria-labelledby="join-title">
+    <section id="join" className="section pt-8" aria-labelledby="join-title">
       <div className="container">
-        <Reveal className="card relative mx-auto max-w-4xl px-6 py-14 text-center md:px-16 md:py-20">
-          <Tape className="-top-3 left-1/2 -translate-x-1/2 rotate-2" />
-          <h2 id="join-title" className="text-5xl font-extrabold leading-[0.98] md:text-7xl">
-            Less on your mind.
-            <br />
-            <span className="accent-word">More in it.</span>
-          </h2>
-          <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
-            Saekhi is free in the beta, on Android 13 or newer (64-bit). Tell me what you're studying and which phone you
-            have.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
-            <Button href={BETA_MAIL} size="lg" arrow>
-              Ask for the beta
-            </Button>
-            <Button href="/guide" variant="link" className="text-base">
-              Read the guide
-            </Button>
-          </div>
-          <Hand tone="pencil" className="mt-6 block text-lg">
-            we use your email only to send your invite
-          </Hand>
-        </Reveal>
+        <div className="relative isolate overflow-hidden rounded-[2rem] border border-white/70 px-5 pb-16 pt-14 text-center md:rounded-[2.5rem] md:pb-24 md:pt-20">
+          <Sunrise />
+          <Reveal>
+            <Ornament className="mx-auto text-white drop-shadow-[0_1px_6px_rgb(180_80_0/0.35)]" />
+            <p className="eyebrow mt-6">The waitlist</p>
+            <h2 id="join-title" className="mx-auto mt-5 max-w-3xl text-[2.9rem] leading-[1] tracking-[-0.03em] [font-weight:360] md:text-[4.6rem]">
+              Less on your mind. <span className="accent-word">More in it.</span>
+            </h2>
+            <p className="lede mx-auto mt-6 max-w-xl">
+              Saekhi is coming to the Play Store and the App Store. Leave your email, and we'll write once, on the day it's
+              there.
+            </p>
+          </Reveal>
+          <Reveal delay={120} className="mt-10">
+            <WaitlistForm />
+          </Reveal>
+        </div>
       </div>
     </section>
   );

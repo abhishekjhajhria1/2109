@@ -3,7 +3,6 @@ import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import { Check, Flag, RotateCcw, Search, Sparkles } from "lucide-react";
 import { AppNav, Phone, StatusBar } from "./Phone";
 import { Notice } from "./Screens";
-import { Walker } from "./Scenes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -134,7 +133,7 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
       const pt = path.getPointAtLength((pos - k) * path.getTotalLength());
       const dx = ((pt.x - P[0][0]) / VW) * box.width;
       const dy = ((pt.y - P[0][1]) / VH) * box.height;
-      el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) translate(-50%, -96%)`;
+      el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) translate(-50%, -50%)`;
     };
     if (reduce || milestone < from) {
       place(milestone);
@@ -178,14 +177,14 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
               <path
                 d={d}
                 fill="none"
-                stroke="hsl(var(--pencil) / 0.22)"
-                strokeWidth={12}
+                stroke="hsl(var(--primary) / 0.07)"
+                strokeWidth={16}
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
                 className="transition-opacity duration-700"
                 style={{ opacity: followed ? 1 : 0.35, transitionDelay: followed ? `${i * 160}ms` : "0ms" }}
               />
-              <path d={d} fill="none" stroke="hsl(var(--pencil) / 0.7)" strokeWidth={1.6} strokeDasharray="5 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={d} fill="none" stroke="hsl(var(--primary) / 0.3)" strokeWidth={1.4} strokeDasharray="2 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
               {/* The part already walked. */}
               <path
                 ref={(el) => {
@@ -205,12 +204,16 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
         </svg>
 
         {/* The flag: the goal, at the top of the road. */}
-        <div className="absolute -translate-x-1/2 -translate-y-full" style={pct(P[4])}>
-          <Flag className="h-7 w-7 fill-redpen/80 text-foreground" strokeWidth={1.8} />
-        </div>
-        <div className="absolute ml-5 -translate-y-[85%] [&>p]:whitespace-nowrap" style={pct(P[4])}>
-          <p className="font-hand text-[19px] font-bold leading-none text-redpen">{GOAL}</p>
-          <p className="font-hand text-[14px] text-pencil">your goal!</p>
+        <div className="absolute -translate-x-[18px] -translate-y-1/2" style={pct(P[4])}>
+          <div className="liquid flex items-center gap-2 whitespace-nowrap rounded-full py-1.5 pl-1.5 pr-3.5">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-sun text-white shadow-[0_4px_12px_-4px_hsl(var(--sun))]">
+              <Flag className="h-3.5 w-3.5" strokeWidth={2.2} />
+            </span>
+            <span>
+              <span className="block text-[13px] font-semibold leading-none">{GOAL}</span>
+              <span className="block pt-0.5 text-[11px] leading-none text-muted-foreground">your goal</span>
+            </span>
+          </div>
         </div>
 
         {MILESTONES.map((s) => {
@@ -220,7 +223,7 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
               <span
                 className={cn(
                   "absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-colors duration-500",
-                  on ? "border-primary bg-primary" : "border-foreground/30 bg-background",
+                  on ? "border-primary bg-primary shadow-[0_0_0_5px_hsl(var(--primary)/0.14)]" : "border-primary/25 bg-background",
                 )}
               />
               <div
@@ -230,15 +233,17 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
                   on ? "opacity-100" : "translate-y-[-30%] opacity-0",
                 )}
               >
-                <p className="font-hand text-[16px] font-bold leading-none">{s.title}</p>
-                <p className="font-hand text-[13.5px] leading-tight text-pencil">{s.sub}</p>
+                <p className="text-[13.5px] font-semibold leading-none">{s.title}</p>
+                <p className="pt-1 text-[12px] leading-tight text-muted-foreground">{s.sub}</p>
               </div>
             </div>
           );
         })}
 
-        <div ref={walker} className="absolute z-10 w-7 will-change-transform" style={{ ...pct(P[0]), transform: "translate(-50%, -96%)" }}>
-          <Walker walking={walking} />
+        {/* You, on the road: a point of light that walks from milestone to milestone. */}
+        <div ref={walker} className="absolute z-10 will-change-transform" style={{ ...pct(P[0]), transform: "translate(-50%, -50%)" }}>
+          <span className={cn("relative block h-[18px] w-[18px] rounded-full border-[3px] border-white bg-primary shadow-[0_0_0_6px_hsl(var(--primary)/0.16),0_6px_14px_-4px_hsl(var(--primary)/0.7)]", walking && "scale-110")} />
+          <span className="absolute left-1/2 top-full mt-1.5 -translate-x-1/2 rounded-full bg-navy px-2 py-0.5 text-[10px] font-semibold text-white">you</span>
         </div>
       </div>
 
@@ -287,7 +292,7 @@ export function GoalToPlan({ onDone }: { onDone?: (done: boolean) => void }) {
         type="button"
         onClick={run}
         className={cn(
-          "absolute bottom-0 right-6 inline-flex items-center gap-1.5 rounded-full border bg-surface/90 px-3 py-1.5 text-xs text-muted-foreground transition-opacity duration-500 hover:text-foreground sm:right-10",
+          "liquid absolute bottom-0 right-6 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-muted-foreground transition-opacity duration-500 hover:text-foreground sm:right-10",
           done && !reduce ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         tabIndex={done && !reduce ? 0 : -1}

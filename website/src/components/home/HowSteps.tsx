@@ -1,22 +1,35 @@
-import type { ReactNode } from "react";
-import { BellRing, Check, Search } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  BellRing,
+  BookOpen,
+  Check,
+  Inbox,
+  LifeBuoy,
+  MessageSquareText,
+  Repeat,
+  Route,
+  Search,
+  Sun,
+  type LucideIcon,
+} from "lucide-react";
 import { HorizonMark } from "@/components/site/HorizonMark";
 import { Reveal } from "@/components/site/Reveal";
-import { Hand, Scribble, Tape, Ticked } from "@/components/site/Notebook";
+import { SectionHead } from "@/components/site/Section";
 import { cn } from "@/lib/utils";
 
 /*
- * How Saekhi works, in three steps, straight after the first screen (the
- * owner, 30 Oct 2026: "... and then understand our project easily", choosing
- * "Yes, 3 steps"). Each step carries a small drawing of the app doing it, in
- * the app's own paper and ink. Everything drawn works today; saying a goal in
- * your own words is Saekhi Horizon, and says so.
+ * How Saekhi works, in three steps (the owner, 30 Oct 2026: "... and then
+ * understand our project easily", choosing "Yes, 3 steps"). Since 1 Nov 2026
+ * in sarvam.ai's numbered panels: the open one wide, the others folded to
+ * their number, moving on by themselves until the reader picks one. Each
+ * carries a small drawing of the app doing it, in the app's own paper and
+ * ink. Everything drawn works today; saying a goal in your own words is
+ * Saekhi Horizon, and says so.
  */
 
-function Mini({ children, className }: { children: ReactNode; className?: string }) {
+function Mini({ children }: { children: ReactNode }) {
   return (
-    <div aria-hidden="true" className={cn("phone-screen relative rounded-sm border border-ink/10 bg-white p-3.5 pt-5 font-app text-ink shadow-card", className)}>
-      <span className="absolute inset-x-0 top-2.5 h-px bg-[hsl(var(--margin)/0.7)]" />
+    <div aria-hidden="true" className="phone-screen w-full max-w-[320px] rounded-[1.4rem] border border-ink/10 bg-paper p-3.5 font-app text-ink shadow-[0_24px_48px_-28px_rgb(20_24_60/0.5)]">
       {children}
     </div>
   );
@@ -24,7 +37,7 @@ function Mini({ children, className }: { children: ReactNode; className?: string
 
 function Row({ at, title, sub, on }: { at: string; title: string; sub: string; on?: boolean }) {
   return (
-    <div className={cn("flex items-start gap-2.5 rounded-lg px-2 py-1.5", on && "bg-white shadow-[0_6px_14px_-10px_rgb(0_0_0/0.5)]")}>
+    <div className={cn("flex items-start gap-2.5 rounded-xl px-2 py-1.5", on && "bg-white shadow-[0_6px_14px_-10px_rgb(0_0_0/0.5)]")}>
       <span className={cn("w-9 shrink-0 text-[11px] font-semibold tabular-nums", on ? "text-primary" : "text-ink-soft")}>{at}</span>
       <span className="min-w-0 border-l border-ink-line pl-2.5">
         <span className="block truncate text-[12px] font-semibold leading-tight">{title}</span>
@@ -40,11 +53,11 @@ const STEPS: { title: string; body: string; art: ReactNode }[] = [
     body: "An exam, a job, a skill: pick it from 83 roadmaps, and Saekhi lays the road, one step at a time.",
     art: (
       <Mini>
-        <div className="flex items-center gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[12px]">
+        <div className="flex items-center gap-2 rounded-xl bg-white px-2.5 py-1.5 text-[12px]">
           <Search className="h-3.5 w-3.5 text-ink-soft" />
           <span className="font-medium">CAT</span>
         </div>
-        <div className="mt-2 flex items-center gap-2.5 rounded-lg bg-primary/10 px-2.5 py-2">
+        <div className="mt-2 flex items-center gap-2.5 rounded-xl bg-primary/10 px-2.5 py-2">
           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-white">
             <Check className="h-3 w-3" strokeWidth={3} />
           </span>
@@ -54,7 +67,7 @@ const STEPS: { title: string; body: string; art: ReactNode }[] = [
           </span>
           <span className="text-[10.5px] font-semibold">Following</span>
         </div>
-        <p className="mt-2.5 flex items-center gap-1.5 text-[10.5px] text-[hsl(44_100%_27%)]">
+        <p className="mt-2.5 flex items-center gap-1.5 text-[10.5px] text-[hsl(32_100%_32%)]">
           <HorizonMark className="h-3 w-3" /> Soon, just say it: Saekhi Horizon
         </p>
       </Mini>
@@ -103,57 +116,127 @@ const STEPS: { title: string; body: string; art: ReactNode }[] = [
   },
 ];
 
-/** Every day, it... - the whole reach, as a to-do list already ticked (each works today). */
-const DOES = [
-  "catches anything, from any app, in one tap",
-  "plans your day around your routine",
-  "lays the road to your exam, job or skill",
-  "teaches each step, with an everyday example",
-  "reminds you at the moment it matters",
-  "brings back what you'd forget, just in time",
-  "answers questions about what you kept",
-  "gets you back on track when the week falls apart",
+/** Every day, it... - the whole reach, each one working today. */
+const DOES: { icon: LucideIcon; text: string }[] = [
+  { icon: Inbox, text: "Catches anything, from any app, in one tap" },
+  { icon: Sun, text: "Plans your day around your routine" },
+  { icon: Route, text: "Lays the road to your exam, job or skill" },
+  { icon: BookOpen, text: "Teaches each step, with an everyday example" },
+  { icon: BellRing, text: "Reminds you at the moment it matters" },
+  { icon: Repeat, text: "Brings back what you'd forget, just in time" },
+  { icon: MessageSquareText, text: "Answers questions about what you kept" },
+  { icon: LifeBuoy, text: "Gets you back on track when the week falls apart" },
 ];
 
-const TILT = [-1.2, 0.8, -0.6];
-
 export function HowSteps() {
+  const [open, setOpen] = useState(0);
+  const [picked, setPicked] = useState(false);
+  const box = useRef<HTMLOListElement>(null);
+
+  // The panels move on by themselves while they are in view, until the
+  // reader picks one; with reduced motion they wait to be picked.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || picked || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let t = 0;
+    const io = new IntersectionObserver(([e]) => {
+      window.clearInterval(t);
+      if (e.isIntersecting) t = window.setInterval(() => setOpen((n) => (n + 1) % STEPS.length), 6000);
+    }, { threshold: 0.5 });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.clearInterval(t);
+    };
+  }, [picked]);
+
+  const pick = (i: number) => {
+    setPicked(true);
+    setOpen(i);
+  };
+
   return (
-    <section id="how" className="section pt-10 md:pt-16" aria-labelledby="how-title">
+    <section id="how" className="section pt-8" aria-labelledby="how-title">
       <div className="container">
-        <Reveal className="max-w-2xl">
-          <p className="eyebrow">how it works</p>
-          <h2 id="how-title" className="h-section mt-3">
-            Pick a goal. <span className="accent-word">Saekhi does the rest.</span>
-          </h2>
+        <SectionHead
+          eyebrow="How it works"
+          title={
+            <span id="how-title">
+              Pick a goal. <span className="accent-word">Saekhi does the rest.</span>
+            </span>
+          }
+        />
+
+        <Reveal>
+          <ol ref={box} className="mt-14 flex flex-col gap-3 lg:h-[34rem] lg:flex-row">
+            {STEPS.map((s, i) => {
+              const on = i === open;
+              return (
+                <li
+                  key={s.title}
+                  className={cn(
+                    "card group relative isolate overflow-hidden transition-[flex-grow,background-color] duration-700 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] lg:min-w-[5.5rem]",
+                    on ? "lg:flex-[6]" : "lg:flex-[1] lg:hover:bg-surface-2/60",
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => pick(i)}
+                    aria-expanded={on}
+                    aria-controls={`step-${i}`}
+                    className="absolute inset-0 z-10 hidden w-full cursor-pointer lg:block"
+                    tabIndex={on ? -1 : 0}
+                  >
+                    <span className="sr-only">
+                      Step {i + 1}: {s.title}
+                    </span>
+                  </button>
+                  {/* Folded: the number at the top, the title running up the side. */}
+                  <div
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute inset-0 hidden flex-col items-center justify-between py-7 transition-opacity duration-300 lg:flex",
+                      on ? "pointer-events-none opacity-0" : "opacity-100 delay-200",
+                    )}
+                  >
+                    <span className="text-sm tabular-nums text-muted-foreground">0{i + 1}</span>
+                    <span className="whitespace-nowrap text-sm text-muted-foreground [writing-mode:vertical-rl] rotate-180">{s.title}</span>
+                  </div>
+                  {/* Open: everything, and the drawing at the foot. */}
+                  <div
+                    id={`step-${i}`}
+                    className={cn(
+                      "relative flex h-full flex-col p-7 transition-opacity duration-500 md:p-9 lg:w-[min(52rem,62vw)]",
+                      on ? "opacity-100 delay-200" : "lg:pointer-events-none lg:opacity-0",
+                    )}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 -z-10 bg-[radial-gradient(60%_70%_at_100%_100%,hsl(var(--sun-soft)/0.45),transparent_60%),radial-gradient(50%_60%_at_60%_120%,hsl(var(--dawn)/0.6),transparent_70%)]"
+                    />
+                    <span className="text-sm tabular-nums text-muted-foreground">0{i + 1}</span>
+                    <div className="mt-4 grid flex-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-end">
+                      <div className="self-start">
+                        <h3 className="text-[1.9rem] leading-[1.1] md:text-[2.4rem]">{s.title}</h3>
+                        <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-muted-foreground">{s.body}</p>
+                      </div>
+                      <div className="flex justify-center md:justify-end lg:origin-bottom-right lg:scale-[1.18]">{s.art}</div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </Reveal>
 
-        <ol className="mt-14 grid gap-12 lg:grid-cols-3 lg:gap-10">
-          {STEPS.map((s, i) => (
-            <Reveal as="li" key={s.title} delay={i * 120} className="relative">
-              <div className="flex items-start gap-3">
-                <span className="relative grid h-12 w-12 shrink-0 place-items-center font-hand text-3xl font-bold text-primary-bright">
-                  {i + 1}
-                  <Scribble kind="circle" width={2.6} delay={300 + i * 150} className="absolute -inset-1 h-[calc(100%+8px)] w-[calc(100%+8px)] text-primary-bright" />
-                </span>
-                <h3 className="pt-1.5 font-display text-xl font-bold leading-tight md:text-2xl">{s.title}</h3>
-              </div>
-              <p className="mt-3 leading-relaxed text-muted-foreground">{s.body}</p>
-              <div className="relative mt-6" style={{ transform: `rotate(${TILT[i]}deg)` }}>
-                <Tape className="-top-3 left-1/2 -translate-x-1/2 -rotate-3" />
-                {s.art}
-              </div>
-            </Reveal>
-          ))}
-        </ol>
-
-        <Reveal className="mt-20 grid gap-8 md:grid-cols-[auto_1fr] md:items-start md:gap-12">
-          <Hand tone="red" className="block text-2xl md:w-48 md:pt-1 md:text-right">
-            and every day, it…
-          </Hand>
-          <ul className="grid gap-x-10 gap-y-3.5 text-[1.05rem] sm:grid-cols-2">
-            {DOES.map((d) => (
-              <Ticked key={d}>{d}</Ticked>
+        <Reveal className="mt-20 grid gap-8 lg:grid-cols-[18rem_1fr] lg:gap-16">
+          <h3 className="text-[1.9rem] leading-tight">And every day, it…</h3>
+          <ul className="grid gap-x-12 sm:grid-cols-2">
+            {DOES.map(({ icon: I, text }) => (
+              <li key={text} className="flex items-center gap-3.5 border-b py-4 text-[1.02rem] text-foreground/85">
+                <I className="h-[18px] w-[18px] shrink-0 text-primary" aria-hidden="true" />
+                {text}
+              </li>
             ))}
           </ul>
         </Reveal>

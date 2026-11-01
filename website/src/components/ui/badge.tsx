@@ -7,49 +7,39 @@ import { cn } from "@/lib/utils";
  * - live: works in the beta today.
  * - building: being built right now - the cloud AI. Its dot keeps working.
  * - next: planned and not started. Never a date for either of the last two.
+ * Since 1 Nov 2026 a small chip with a dot, as on sarvam.ai.
  */
 export type State = "live" | "building" | "next";
 
 const LABEL: Record<State, string> = { live: "Works now", building: "Building now", next: "Next" };
 
 export function Status({ state = "live", className }: { state?: State; className?: string }) {
-  // Written in the margin, like a note to self: a tick, a pencil dot still
-  // moving, an arrow - never a pill badge.
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-hand text-[1.05rem] font-bold leading-none",
-        state === "live" && "text-live",
-        state === "building" && "text-coming",
-        state === "next" && "text-pencil",
+        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[0.72rem] font-medium leading-none",
+        state === "live" && "border-live/25 bg-live/[0.07] text-live",
+        state === "building" && "border-coming/30 bg-coming/[0.08] text-coming",
+        state === "next" && "border-border bg-surface-2/60 text-muted-foreground",
         className,
       )}
     >
-      {state === "live" && (
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 13.5 9.5 19 20 5.5" />
-        </svg>
-      )}
-      {state === "building" && (
-        <span aria-hidden="true" className="relative flex h-2 w-2">
+      {state === "building" ? (
+        <span aria-hidden="true" className="relative flex h-1.5 w-1.5">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-coming opacity-70 motion-reduce:animate-none" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-coming" />
+          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-coming" />
         </span>
+      ) : (
+        <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", state === "live" ? "bg-live" : "border border-muted-foreground")} />
       )}
-      {state === "next" && <span aria-hidden="true">&rarr;</span>}
-      {LABEL[state].toLowerCase()}
+      {LABEL[state]}
     </span>
   );
 }
 
 export function Pill({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 rounded-full border bg-surface/70 px-3 py-1 text-xs font-medium text-muted-foreground",
-        className,
-      )}
-    >
+    <span className={cn("liquid inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground", className)}>
       {children}
     </span>
   );

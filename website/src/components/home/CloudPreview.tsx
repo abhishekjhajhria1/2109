@@ -81,7 +81,6 @@ export function HorizonDemo() {
 
   return (
   <div ref={stage} className="relative mx-auto w-[280px] pb-12 sm:w-[300px]">
-    <div aria-hidden="true" className="absolute -inset-12 -z-10 bg-[radial-gradient(closest-side,hsl(var(--coming)/0.28),transparent)]" />
     <Phone>
       <div className="flex h-full flex-col bg-paper">
         <StatusBar time="20:14" />
@@ -187,7 +186,7 @@ export function HorizonDemo() {
       type="button"
       onClick={run}
       className={cn(
-        "absolute bottom-0 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border bg-surface/90 px-3 py-1.5 text-xs text-muted-foreground transition-opacity duration-500 hover:text-foreground",
+        "liquid absolute bottom-0 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-muted-foreground transition-opacity duration-500 hover:text-foreground",
         done ? "opacity-100" : "pointer-events-none opacity-0",
       )}
       tabIndex={done ? 0 : -1}

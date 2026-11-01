@@ -92,61 +92,36 @@ the whole vision, but **never give a date** for anything that is coming.
 
 The owner's brief for the home page, 28 Oct 2026: *"make the website show what I am what I'm building why and how it will help and genuinely ease users life"*. On 29 Oct 2026: *"don't add investors tab in website that will stay on investors.saekhi.com and the website stay as an introductory website for our project"*, so **no page of saekhi.com links to the investor note**.
 
-**Rebuilt 1 Nov 2026: one story, the AI in depth, a look of its own.** The owner, in order: *"website have too much content and theme is also not tha great it looks like complete ai slop"*; chose *"Student notebook"* and *"About 6 sections"*; *"Redo all of them just build something that may look perfect to me ...check internet for guidance"*; then *"It may not completely look like student note book but something cool and new design.... Make it like a website that is representing a new product that resolves problem that people don't have solution to ... Adding more in depth application or use of ai"*. Everything else Saekhi does - the evening that plans around how you are, the widgets, back on track, every question, the full list - is on the guide.
+**Rebuilt again 1 Nov 2026, in the manner of sarvam.ai, with a waitlist.** The owner: *"Make the website looks like sarvam ai website please redo everything Please be a little creative check internet and make it more like sarvam ai and other websites we use may glass morphism and liquid glass elements also we need an waitlist count so when we are on playstore and app store we can mail our waitlist"*. Before that, the same day: *"website have too much content and theme is also not tha great it looks like complete ai slop"*, *"About 6 sections"*, *"Make it like a website that is representing a new product that resolves problem that people don't have solution to ... Adding more in depth application or use of ai"*. Everything else Saekhi does - the evening that plans around how you are, the widgets, back on track, every question, the full list - is on the guide.
 
-1. **Hero.** The student's problem first, in red handwriting, one line at a time (*"Placements next month, and nothing planned?"* and five more, each one Saekhi answers today); the headline with a highlighter over *goal* and a pen underline under *progress*; a two-sentence lede; *Join the Android beta* and *See how it works*; a handwritten line (free beta, works offline, 52 things it does, said SAY-khee). The show (`GoalToPlan.tsx`): search the roadmaps for CAT, follow CAT Quant, the road is laid, today's step lands among the day's other things with the core's own reason, it rings at 18:00, Integers is learned - a figure walking a pencil road toward the flag.
-2. **The gap (`Gap.tsx`).** "Everything you use does one part. Nothing joins them up." A table, fair to each: calendar, chatbot, course app, Saekhi, against knowing your goal, knowing your week, catching things as they arrive, planning without being asked, teaching then testing, bringing back what you'd forget. Every Saekhi tick works today.
-3. **How it works (`HowSteps.tsx`).** "Pick a goal. Saekhi does the rest." Three taped cards with drawings of the app, then "and every day, it…" - eight ticked lines.
-4. **Inside Saekhi (dark, `Engine.tsx`).** "AI where it understands. Maths where it decides." Pick a message, a photo of a notice or something said, and watch it go through the real pipeline: read (text recognition or speech, on the phone), understand (what, day, time and place highlighted in the sentence), plan (it lands in the day, one tap), explain (the reason, in Saekhi's words). Then *What's thinking, and where*: text recognition, speech, the reader, the memory model (FSRS-6), your calibration (four numbers, only after 200 of your own reviews), the planner - all Works now - and Saekhi Horizon, the cloud model, Building now, with its design playing on a phone, said to be a preview.
-5. **Your day (`Day.tsx`).** "A messy day, sorted." A diary with the times in the margin beside the chaos-to-plan show; re-planning when one thing moves says Next.
-6. **Your road (`Road.tsx`).** Three goals as sticky notes (CAT Quant, Data analyst, Speaking to a room, with their real sizes), the real Path screen, the real GCD and LCM card to try, and a pencil sketch of recall.
-7. **The note, six questions, the last page.** Abhishek's note word for word, on a taped sheet; six questions and a link to the rest; *Less on your mind. More in it.*
+1. **Hero (`Hero.tsx`).** Centred over the sunrise, as sarvam.ai centres its promise over its glow: a fine ornament (Horizon's sun over the line); the student's problem one line at a time between two hairlines, where sarvam.ai keeps its label (*"Placements next month, and nothing planned?"* and five more, each one Saekhi answers today); the headline, *goal* and *progress* in Saekhi blue; the lede; *Join the waitlist* and *See it work*; the waitlist count (only from 50; below that, "Free Android beta today · Play Store and App Store next"). On wide screens four panes of glass float round it, each a real thing the beta does. Under it, the ways in slide past as glass chips: *Hand Saekhi anything, from any app* (sarvam.ai's logo strip, without logos we have no right to).
+2. **See it work (`Showcase.tsx`).** "One assistant for the goal and the day." One framed panel with four tabs, as sarvam.ai shows its products: *Your road* (the goal-to-plan show, `GoalToPlan.tsx`), *Your day* (the diary with the times, the real Things to do screen, a date found in a message, the ring at 18:00; re-planning says Next), *Learn and keep* (the real GCD and LCM card to try, the real Today screen), *Horizon* (Building now, its design playing on a phone, said to be a preview). The first three say Works now.
+3. **The gap (`Gap.tsx`).** "Everything you use does one part. Nothing joins them up." The fair table: calendar, chatbot, course app, Saekhi. Every Saekhi tick works today.
+4. **How it works (`HowSteps.tsx`).** "Pick a goal. Saekhi does the rest." Three numbered panels in sarvam.ai's manner - the open one wide, the others folded to their number - moving on by themselves until the reader picks one; then "And every day, it…", eight lines.
+5. **Inside Saekhi (`Engine.tsx`).** A night-blue panel: "AI where it understands. Maths where it decides." The pipeline to play with (a message, a photo of a notice, something said: read, understand, plan, explain); then three columns - on your phone, Saekhi's engine, by the numbers (83 roadmaps, 1,906 steps with a lesson, 200 reviews before it tunes itself, 0 ads or trackers) - and Saekhi Horizon, Building now.
+6. **The note.** Abhishek's note word for word, set as sarvam.ai sets a customer's words: one quiet panel, the opening in the headline face.
+7. **Questions**, six, and a link to the rest.
+8. **The waitlist (`Join.tsx`, `Waitlist.tsx`).** Under the same sunrise: *Less on your mind. More in it.* An email, Android or iPhone, and on Android a box for the free beta now. "You're on the list, #N." If the list cannot be reached, the same details go by email - nothing typed is lost. How it is kept: `website/README.md`, *The waitlist*; the privacy page, *The waitlist on this website*.
 
-**Labels and the phone** (30 Oct 2026, still so): every feature says **Works now**, **Building now** (Horizon) or **Next** - now as handwritten notes, not pills. The drawn phone is an Android phone sized in `cqw`; real screens are the app's own 900 px screenshots.
+**Labels and the phone** (30 Oct 2026, still so): every feature says **Works now**, **Building now** (Horizon) or **Next** - since 1 Nov as small chips with a dot. The drawn phone is an Android phone sized in `cqw`; real screens are the app's own 900 px screenshots.
 
 ## 5. Design
 
-**How it is built, and why.** On 29 Oct 2026 the owner asked for the site to be built *"the way or method that lovable follow"* and to be *"something cool"*: plan first, then a design system of tokens, then one section at a time, each checked in a browser, on Lovable's stack (Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons, Framer Motion). The same day they asked for it to *match our theme yet cool*: so the site wears **the app's own theme**, and the cool comes from motion and a doodled student, not from a different palette.
+**How it is built.** The way Lovable builds a site (the owner, 29 Oct 2026): plan first, a design system of tokens, one section at a time checked in a browser, on Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons and Framer Motion.
 
-- **Colour: the app's tokens** (`app/lib/design/tokens.dart`), in `website/src/index.css`. Warm paper `#FAF8F4`, ink `#1F2328`, one Saekhi blue `#3451C7`; **the app's warm charcoal `#1A1917` when the phone is in dark mode** (it follows the visitor's setting). What arrives in the hero wears the app's warm colours (seen orange, ochre, green, rose); everything that becomes the plan is ink and blue.
-- **Type: the app's.** Fraunces for headlines (the emotional word in italic), IBM Plex Sans for everything else. All self-hosted.
-- **The S is written by a pen** when a page opens (the mask follows the letter's own line, from `tools/make-logo.cjs`).
-- **The student.** A doodle in ink lines: messy hair, a Saekhi-blue hoodie, a backpack by the desk. **No name and no gender**; the page calls the reader "you". The owner chose a doodle with details over a pure stick figure. Drawn in SVG (`Doodle.tsx`, `Scenes.tsx`), so it is a few kilobytes, sharp at any size and themed by tokens: paper fills and ink lines by day, chalk lines on charcoal by night.
-- **One scene per section** (the owner chose scenes, plus a walk, over one continuous figure):
-  - **Hero:** the student at a desk with six scraps of paper whirling round the head (a WhatsApp bubble, an email, a screenshot, a torn notice, something said, the portal), eyes darting, lines wobbling. Each scrap is *Kept* and flies into the phone; when the last lands, the student leans back, calm, and an ink line draws itself under "plan".
-  - **Plans change:** 1 a.m., eyes drooping, a clock racing, a phone with nothing new.
-  - **Everywhere:** the head turns after each thing going round it, until the eyes spin.
-  - **Too much:** four things juggled fine; a fifth arrives and everything falls (Cowan's "about four").
-  - **How it works:** the student peeks at the phone: curious, then reading, then relieved.
-  - **A day:** a small student walks down the timeline as the reader scrolls, and stops when they stop.
-  - **Close:** asleep at the desk, phone face down, Zs rising.
-- **The rules for motion:** every animation acts out one true thing; each plays when it comes into view and can be played again; nothing runs off-screen; only transform and opacity move; the line wobble runs on wide screens only; **reduced motion shows every scene as a still drawing**, and without scripts every page is complete.
-- **Still refused:** robot, brain or sparkle icons; emoji; stock photos; rangoli borders, diyas, temple clip-art; glass on content.
-- **Feel** (the owner, 29 Oct 2026: *"extremely smooth and fluid ... like a quality product with tons of hours invested"*). Measured, not guessed: frame times while scrolling the whole page on a CPU slowed 2x and 4x, effects switched off one at a time to find what costs.
-  - **What cost frames, and what replaced it:**
-    - blurred glow layers became plain radial gradients;
-    - the frosted nav became a solid one;
-    - the film grain and the line-wobble filter on the student are gone;
-    - shadows are smaller.
-  - **Motion is spent only where it's seen:**
-    - loops pause off-screen;
-    - every scene plays once and stops on a frame that tells its story;
-    - scraps stop drifting once they have flown.
-  - **The details:**
-    - a mouse wheel glides (Lenis; touch keeps the phone's own scrolling);
-    - pages crossfade into each other, with the nav held still (cross-document view transitions), and a page starts loading the moment a finger or click lands on its link (speculation rules, conservative);
-    - the nav steps aside while you read and returns when you scroll up, with a progress hairline and a pill under the section you are in;
-    - the hero arrives in order, the headline word by word;
-    - buttons lean a few pixels towards the mouse and spring back, and sink when pressed;
-    - a soft light follows the mouse across a card;
-    - questions open and close smoothly where the browser can;
-    - everything below the first screen hydrates section by section after the hero (React selective hydration), so the first screen answers a tap sooner.
-  - **Result (29 Oct 2026):**
-    - laptop with the CPU slowed 2x: slow frames while scrolling fell from about 60% to about 20%;
-    - Lighthouse mobile, home page: performance 93-94; accessibility, best practices and SEO 100.
-    - The phone figure in this headless, software-drawn browser swings by ten points between identical runs, so it is not claimed. **Check on a real phone after each deploy.**
+**How it looks, since 1 Nov 2026: sarvam.ai's manner, Saekhi's sunrise.** Studied in a real browser that day: an off-white page, a light serif headline set tight, a grotesk for everything else, dark pill buttons beside light ones, hairlines, very large rounded panels, product screens in a framed panel of tabs, proof under the hero, numbers set plainly, no clutter. What is Saekhi's own:
 
-- **Fast and accessible.** Prerendered HTML; about 100 KB of compressed JavaScript on the home page, the motion engine loaded after first paint. Lighthouse (mobile, 29 Oct 2026, after the work on feel): home performance 93-94, investor note 96; accessibility, best practices and SEO 100 (the investor note's SEO is low on purpose: `noindex`). WCAG AA contrast, one H1 per page, alt text, keyboard focus rings, and "Coming" said in words.
+- **The sunrise.** The glow at the top of a page (`Sunrise.tsx`) is a sun coming up over the horizon - Saekhi Horizon's mark - saffron at its heart, Saekhi blue either side, faint rings spreading from below the line. It rises once as the page opens. Plain gradients, painted once. The waitlist ends under the same sunrise.
+- **Colour** (`website/src/index.css`): page `#FAFAF8`, ink `#1A1B24`, Saekhi blue `#3451C7` for the word that matters, deep indigo for labels, a navy pill for the thing to do, saffron only in the sun. One night-blue panel, for how Saekhi thinks. Light only.
+- **Type:** Newsreader for headlines, light (360-430) and tight, cut to 42 KB (`scripts/make-headline-font.py`); Geist for everything else. Inside the drawn phones, the app's own Fraunces and IBM Plex.
+- **Liquid glass** (Apple's rule from the `glass-and-depth` skill: glass is for what floats, never for the content): the nav, a pill floating at the top; the hero's four chips; the ways-in strip; the tab bar; the waitlist card; small controls. A frosted pane with a bright rim where the light catches it and a sheen that follows the mouse. On a desktop Chromium the nav is also a lens: the page bends at its rim as it scrolls under. Solid for anyone who asks for less transparency, and wherever the browser cannot blur.
+- **The S is written by a pen** when a page opens.
+- **Motion:** the headline arrives word by word; panels rise in as they come into view; the hero's chips bob; the ways in slide; the how-it-works panels move on by themselves until picked; each demo plays when its tab or panel is seen and can be played again. Only transform and opacity move. Loops pause off-screen. Reduced motion shows every demo finished; without scripts every page is complete.
+- **Still refused:** robot, brain or sparkle illustrations; emoji; stock photos; logos of companies that have not said yes; fake numbers; glass on content.
+- **Measured on 1 Nov 2026** (the owner: *"website works lag free"*):
+  - Lighthouse mobile, home: performance 87-88 with measured throttling (headline at 2.3-2.4 s, layout shift 0.012); the default simulated mode estimates 76-82, because it models the headline as waiting for the fonts - in a browser throttled to slow 4G and a 4x slower CPU the headline paints at 1.7 s, with the first paint. Accessibility, best practices and SEO 100.
+  - Slow frames while scrolling the whole home page on a 4x slower CPU: about 3.6%, against 3.0% before; nearly all of it while the road demo plays.
+  - **Check on a real phone after each deploy**: no browser here has a GPU, so glass is checked with an emulated one and frame times without it.
 
 ## 6. Copy rules
 
@@ -174,3 +149,5 @@ Each of these happened on this site before 29 Oct 2026:
 - **Overclaiming.** "Learns what usually slips", "screenshot read into reminders" marked Coming when it was Live, an IIT placement timeline invented for a picture. Every time shown is from the source; every feature is Live or Coming as the code has it.
 - **Guessing pronouns.** Never "he" or "she" for the founder; the name, or the first person.
 - **Investor material on the introduction.** saekhi.com is for students; the investor note is sent, never linked.
+- **Glass that sees nothing** (1 Nov 2026). A `view-transition-name` on the nav and a `filter: blur(0)` left by an animation made "backdrop roots", and the glass inside them came out clear. Nothing that holds glass may carry a filter, a mask, an opacity below 1 or a view-transition name.
+- **A notebook nobody asked to keep** (30 Oct-1 Nov 2026). Handwriting, tape and highlighter read as a gimmick within two days; the owner asked for "something cool and new", then for sarvam.ai's manner. Charm comes from what the product does on the page, not from costume.

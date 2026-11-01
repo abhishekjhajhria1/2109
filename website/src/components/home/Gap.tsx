@@ -1,15 +1,17 @@
+import { Check, Minus } from "lucide-react";
 import { Reveal } from "@/components/site/Reveal";
-import { Hand } from "@/components/site/Notebook";
+import { SectionHead } from "@/components/site/Section";
 import { cn } from "@/lib/utils";
 
 /*
- * The gap, right under the first screen (the owner, 1 Nov 2026: "Make it like
- * a website that is representing a new product that resolves problem that
- * people don't have solution to"). What students use today, each fair to what
- * it does well, and the one thing none of them does: know your goal and your
- * Thursday at the same time. Every Saekhi tick works in the beta today.
- * Never "no competitors" (the positioning skill): the others are named by kind
- * and given their due.
+ * The gap (the owner, 1 Nov 2026: "Make it like a website that is
+ * representing a new product that resolves problem that people don't have
+ * solution to"). What students use today, each fair to what it does well, and
+ * the one thing none of them does: know your goal and your Thursday at the
+ * same time. Every Saekhi tick works in the beta today. Never "no
+ * competitors" (the positioning skill): the others are named by kind and
+ * given their due. Since 1 Nov 2026 a quiet table in one panel, with
+ * Saekhi's column a raised pane of glass.
  */
 
 type Cell = "yes" | "no" | string;
@@ -26,36 +28,38 @@ const ROWS: { what: string; cells: [Cell, Cell, Cell, Cell] }[] = [
 function Mark({ c, ours }: { c: Cell; ours: boolean }) {
   if (c === "yes")
     return (
-      <svg viewBox="0 0 24 24" className={cn("mx-auto h-6 w-6", ours ? "text-primary-bright" : "text-live")} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-label="yes">
-        <path d="M4 13.5 9.5 19 21 4.5" />
-      </svg>
+      <span className={cn("mx-auto grid h-6 w-6 place-items-center rounded-full", ours ? "bg-primary text-white" : "bg-foreground/[0.07] text-foreground/70")}>
+        <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+        <span className="sr-only">yes</span>
+      </span>
     );
   if (c === "no")
     return (
-      <span className="block text-center text-xl leading-none text-muted-foreground/50" aria-label="no">
-        –
+      <span className="mx-auto grid h-6 w-6 place-items-center text-muted-foreground/40">
+        <Minus className="h-4 w-4" aria-hidden="true" />
+        <span className="sr-only">no</span>
       </span>
     );
-  return <span className="block text-center font-hand text-[0.78rem] leading-tight text-muted-foreground sm:text-[0.95rem]">{c}</span>;
+  return <span className="block text-center text-[0.72rem] leading-tight text-muted-foreground sm:text-[0.85rem]">{c}</span>;
 }
 
 export function Gap() {
   return (
-    <section id="gap" className="section pt-4 md:pt-8" aria-labelledby="gap-title">
+    <section id="gap" className="section" aria-labelledby="gap-title">
       <div className="container">
-        <Reveal className="max-w-3xl">
-          <p className="eyebrow">the gap</p>
-          <h2 id="gap-title" className="h-section mt-3">
-            Everything you use does one part. <span className="accent-word">Nothing joins them up.</span>
-          </h2>
-          <p className="lede mt-5">
-            Your calendar doesn't know your goal. A chatbot doesn't know your week. A course app doesn't know you have a
-            quiz on Thursday. Saekhi is the piece in between: it knows both, and keeps them moving together.
-          </p>
-        </Reveal>
+        <SectionHead
+          center
+          eyebrow="The gap"
+          title={
+            <span id="gap-title">
+              Everything you use does one part. <span className="accent-word">Nothing joins them up.</span>
+            </span>
+          }
+          lede="Your calendar doesn't know your goal. A chatbot doesn't know your week. A course app doesn't know you have a quiz on Thursday. Saekhi is the piece in between: it knows both, and keeps them moving together."
+        />
 
-        <Reveal className="mt-12">
-          <table className="w-full table-fixed border-separate border-spacing-0 text-left text-[0.9rem] sm:text-base">
+        <Reveal className="card mx-auto mt-14 max-w-5xl overflow-hidden px-3 pb-3 pt-6 sm:px-8 sm:pb-6 sm:pt-8">
+          <table className="w-full table-fixed border-separate border-spacing-0 text-left text-[0.88rem] sm:text-base">
             <caption className="sr-only">What each kind of app does, and what Saekhi does</caption>
             <thead>
               <tr>
@@ -65,8 +69,10 @@ export function Gap() {
                     key={t}
                     scope="col"
                     className={cn(
-                      "pb-4 text-center text-[0.72rem] font-semibold leading-tight sm:text-sm",
-                      t === "Saekhi" ? "rounded-t-lg border-x-2 border-t-2 border-foreground bg-surface pt-4 font-display text-base text-primary-bright sm:text-lg" : "text-muted-foreground",
+                      "pb-4 text-center text-[0.7rem] font-medium leading-tight sm:text-sm",
+                      t === "Saekhi"
+                        ? "rounded-t-2xl bg-[linear-gradient(180deg,hsl(var(--dawn)/0.45),hsl(var(--dawn)/0.2))] pt-4 font-display text-[1.05rem] text-indigo sm:text-xl"
+                        : "text-muted-foreground",
                     )}
                   >
                     {t}
@@ -77,7 +83,7 @@ export function Gap() {
             <tbody>
               {ROWS.map((r, i) => (
                 <tr key={r.what}>
-                  <th scope="row" className="border-t border-dashed py-3 pr-2 font-medium leading-snug sm:py-3.5 sm:pr-4">
+                  <th scope="row" className="border-t py-3.5 pr-2 font-normal leading-snug sm:py-4 sm:pr-4">
                     {r.what}
                   </th>
                   {r.cells.map((c, k) => {
@@ -86,9 +92,9 @@ export function Gap() {
                       <td
                         key={k}
                         className={cn(
-                          "border-t border-dashed px-1 py-3 sm:px-2 sm:py-3.5",
-                          ours && "border-x-2 border-x-foreground bg-surface",
-                          ours && i === ROWS.length - 1 && "rounded-b-lg border-b-2 border-b-foreground",
+                          "border-t px-1 py-3.5 sm:px-2 sm:py-4",
+                          ours && "border-t-white/70 bg-[hsl(var(--dawn)/0.2)]",
+                          ours && i === ROWS.length - 1 && "rounded-b-2xl",
                         )}
                       >
                         <Mark c={c} ours={ours} />
@@ -100,9 +106,7 @@ export function Gap() {
             </tbody>
           </table>
         </Reveal>
-        <Hand tone="pencil" className="mt-3 block text-base">
-          every Saekhi tick works in the beta today
-        </Hand>
+        <p className="mt-5 text-center text-sm text-muted-foreground">Every Saekhi tick works in the beta today.</p>
       </div>
     </section>
   );

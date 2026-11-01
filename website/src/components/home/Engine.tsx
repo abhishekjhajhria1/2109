@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
-import { Camera, MessageCircle, Mic } from "lucide-react";
-import { HorizonDemo } from "@/components/home/CloudPreview";
+import { AudioLines, Brain, Calculator, Camera, CalendarClock, MessageCircle, Mic, ScanText, SlidersHorizontal } from "lucide-react";
 import { HorizonMark } from "@/components/site/HorizonMark";
-import { Hand } from "@/components/site/Notebook";
 import { Reveal } from "@/components/site/Reveal";
 import { Status } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -80,14 +78,22 @@ const TODAY = [
   { at: "18:00", title: "Integers", sub: "20 minutes · your road" },
 ];
 
-/** What is thinking, and where. */
-const STACK: { name: string; what: string; where: ReactNode }[] = [
-  { name: "Text recognition", what: "A neural model reads the words in screenshots, photos and scanned pages.", where: "on your phone" },
-  { name: "Speech to text", what: "What you say becomes words, on the phone wherever it has an on-device model.", where: "on your phone" },
-  { name: "The reader", what: "Finds the dates, times, places, and the things you said you'd do, in ordinary sentences.", where: "Saekhi's engine" },
-  { name: "The memory model", what: "FSRS-6: for everything you learn, how firmly you hold it and how hard it is for you, so it comes back just before you'd forget.", where: "Saekhi's engine" },
-  { name: "Your calibration", what: "After 200 of your own reviews it learns four numbers: how long you focus, how much new is too much, when a card has stopped paying, how hard a topic starts for you.", where: "Saekhi's engine" },
-  { name: "The planner", what: "Orders every road by what stands on what, then fits today's step around your routine, sleep, screen time and steps, each only with your yes.", where: "Saekhi's engine" },
+/** What is thinking, and where (since 1 Nov 2026 in sarvam.ai's three columns). */
+const PHONE = [
+  { icon: ScanText, name: "Text recognition", what: "A neural model reads the words in screenshots, photos and scanned pages." },
+  { icon: AudioLines, name: "Speech to text", what: "What you say becomes words, on the phone wherever it has an on-device model." },
+];
+const ENGINE = [
+  { icon: CalendarClock, name: "The reader", what: "Finds the dates, times, places, and the things you said you'd do, in ordinary sentences." },
+  { icon: Brain, name: "The memory model", what: "FSRS-6: how firmly you hold each thing you learn, so it comes back just before you'd forget." },
+  { icon: SlidersHorizontal, name: "Your calibration", what: "After 200 of your reviews it learns four numbers: how long you focus, how much new is too much, when a card has stopped paying, how hard a topic starts for you." },
+  { icon: Calculator, name: "The planner", what: "Orders every road by what stands on what, then fits today's step around your routine, sleep, screen time and steps, each only with your yes." },
+];
+const NUMBERS: [string, string][] = [
+  ["roadmaps for exams, jobs and skills", "83"],
+  ["steps with a full lesson", "1,906"],
+  ["of your reviews before it tunes itself to you", "200"],
+  ["ads, trackers or analytics", "0"],
 ];
 
 function Pipeline() {
@@ -129,7 +135,7 @@ function Pipeline() {
 
   return (
     <div ref={box}>
-      <div role="tablist" aria-label="Pick something to hand Saekhi" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Pick something to hand Saekhi" className="liquid mx-auto flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-full p-1">
         {(Object.keys(INPUTS) as Kind[]).map((k) => {
           const I = INPUTS[k].icon;
           return (
@@ -141,8 +147,8 @@ function Pipeline() {
               aria-controls="engine-run"
               onClick={() => play(k)}
               className={cn(
-                "inline-flex items-center gap-2 rounded-md border-2 px-4 py-2 text-sm font-semibold transition-colors",
-                k === kind ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:border-foreground/50 hover:text-foreground",
+                "inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                k === kind ? "bg-white text-navy shadow-[0_8px_20px_-10px_rgb(0_0_0/0.6)]" : "text-muted-foreground hover:bg-white/10 hover:text-foreground",
               )}
             >
               <I className="h-4 w-4" aria-hidden="true" />
@@ -159,12 +165,12 @@ function Pipeline() {
             <div
               key={name}
               className={cn(
-                "relative flex min-h-[15rem] flex-col rounded-lg border p-4 transition-[border-color,background-color] duration-500",
-                on ? "border-primary-bright/60 bg-surface" : "border-border bg-surface/40",
+                "liquid relative flex min-h-[15rem] flex-col rounded-[1.4rem] p-4 transition-opacity duration-500",
+                on ? "opacity-100" : "opacity-60",
               )}
             >
               <p className="flex items-center gap-2 text-sm font-semibold">
-                <span className={cn("grid h-6 w-6 place-items-center rounded-full text-xs tabular-nums transition-colors", on ? "bg-primary-bright text-background" : "bg-surface-2 text-muted-foreground")}>
+                <span className={cn("grid h-6 w-6 place-items-center rounded-full text-xs tabular-nums transition-colors", on ? "bg-primary-bright text-navy" : "bg-white/10 text-muted-foreground")}>
                   {i + 1}
                 </span>
                 {name}
@@ -176,13 +182,13 @@ function Pipeline() {
                       {i === 0 && (
                         <>
                           <p className="text-xs text-muted-foreground">{it.from}</p>
-                          <p className="mt-2 rounded-md bg-paper px-3 py-2 font-app text-[0.9rem] text-ink">{it.spans.map((s) => s.text).join("")}</p>
+                          <p className="mt-2 rounded-xl bg-paper px-3 py-2 font-app text-[0.9rem] text-ink">{it.spans.map((s) => s.text).join("")}</p>
                           <p className="mt-2 text-xs text-muted-foreground">{it.read}</p>
                         </>
                       )}
                       {i === 1 && (
                         <>
-                          <p className="rounded-md bg-paper px-3 py-2 font-app text-[0.9rem] leading-loose text-ink">
+                          <p className="rounded-xl bg-paper px-3 py-2 font-app text-[0.9rem] leading-loose text-ink">
                             {it.spans.map((s, k) =>
                               s.tag ? (
                                 <mark key={k} className={cn("rounded px-1 py-0.5", TAG_TONE[s.tag])}>
@@ -198,7 +204,7 @@ function Pipeline() {
                         </>
                       )}
                       {i === 2 && (
-                        <ol className="space-y-1.5 rounded-md bg-paper p-2 font-app text-ink">
+                        <ol className="space-y-1.5 rounded-xl bg-paper p-2 font-app text-ink">
                           {rows.map((r) => (
                             <m.li
                               key={r.title}
@@ -216,7 +222,7 @@ function Pipeline() {
                           ))}
                         </ol>
                       )}
-                      {i === 3 && <p className="font-hand text-[1.2rem] leading-snug text-primary-bright">{it.why}</p>}
+                      {i === 3 && <p className="text-[1.02rem] leading-snug text-foreground">{it.why}</p>}
                     </m.div>
                   )}
                 </AnimatePresence>
@@ -225,7 +231,7 @@ function Pipeline() {
           );
         })}
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">
+      <p className="mt-4 text-center text-sm text-muted-foreground">
         All four steps happen on your phone, offline. Nothing is kept without your tap.
       </p>
     </div>
@@ -234,75 +240,89 @@ function Pipeline() {
 
 export function Engine() {
   return (
-    <section id="ai" className="lazy-section band-ink section overflow-x-clip border-y" aria-labelledby="ai-title">
+    <section id="ai" className="lazy-section section" aria-labelledby="ai-title">
       <div className="container">
-        <Reveal className="max-w-3xl">
-          <p className="eyebrow">inside Saekhi</p>
-          <h2 id="ai-title" className="h-section mt-3">
-            AI where it understands. <span className="accent-word">Maths where it decides.</span>
-          </h2>
-          <p className="lede mt-5">
-            Your phone does the reading and the listening. Saekhi's engine does the planning, and can show its working for
-            every step. Hand it something, and watch.
-          </p>
-        </Reveal>
+        <div className="band-ink relative isolate overflow-hidden rounded-[2rem] px-5 py-16 sm:px-10 md:rounded-[2.5rem] md:px-14 md:py-24">
+          {/* The night before the sunrise: deep blue, a first light low on the horizon. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(60%_40%_at_50%_0%,hsl(232_70%_30%/0.7),transparent_70%),radial-gradient(50%_35%_at_50%_100%,hsl(24_100%_55%/0.28),transparent_70%),radial-gradient(40%_50%_at_0%_60%,hsl(250_70%_35%/0.45),transparent_70%),radial-gradient(40%_50%_at_100%_60%,hsl(228_80%_40%/0.4),transparent_70%)]"
+          />
+          <Reveal className="mx-auto max-w-3xl text-center">
+            <p className="eyebrow">Inside Saekhi</p>
+            <h2 id="ai-title" className="h-section mt-4">
+              AI where it understands. <span className="text-gradient">Maths where it decides.</span>
+            </h2>
+            <p className="lede mt-5">
+              Your phone does the reading and the listening. Saekhi's engine does the planning, and can show its working for
+              every step. Hand it something, and watch.
+            </p>
+          </Reveal>
 
-        <Reveal className="mt-12">
-          <Pipeline />
-        </Reveal>
+          <Reveal className="mt-12">
+            <Pipeline />
+          </Reveal>
 
-        <div className="mt-24 grid items-start gap-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20">
-          <div>
+          <div className="mt-24 grid gap-12 lg:grid-cols-3 lg:gap-10">
             <Reveal>
-              <h3 className="font-display text-3xl font-bold md:text-4xl">What's thinking, and where.</h3>
+              <h3 className="text-[1.75rem] leading-tight">On your phone</h3>
+              <p className="mt-2 text-muted-foreground">Neural models that read and listen, without your words leaving the phone.</p>
+              <List items={PHONE} />
             </Reveal>
-            <Reveal className="mt-8">
-              <dl className="divide-y divide-dashed divide-border border-y border-dashed">
-                {STACK.map((s) => (
-                  <div key={s.name} className="grid gap-1 py-4 sm:grid-cols-[11rem_1fr_auto] sm:gap-6">
-                    <dt className="font-semibold">{s.name}</dt>
-                    <dd className="leading-relaxed text-muted-foreground">{s.what}</dd>
-                    <dd className="flex items-start gap-2 sm:justify-end">
-                      <Hand tone="pencil" className="whitespace-nowrap text-base">
-                        {s.where}
-                      </Hand>
-                      <Status />
-                    </dd>
+            <Reveal delay={100}>
+              <h3 className="text-[1.75rem] leading-tight">Saekhi's engine</h3>
+              <p className="mt-2 text-muted-foreground">Rules and maths that decide, the same way every time, and say why.</p>
+              <List items={ENGINE} />
+            </Reveal>
+            <Reveal delay={200}>
+              <h3 className="text-[1.75rem] leading-tight">By the numbers</h3>
+              <p className="mt-2 text-muted-foreground">Counted in the beta, not promised.</p>
+              <dl className="mt-6 border-t border-white/10">
+                {NUMBERS.map(([label, n]) => (
+                  <div key={label} className="flex items-baseline justify-between gap-6 border-b border-white/10 py-4">
+                    <dt className="text-[0.95rem] text-muted-foreground">{label}</dt>
+                    <dd className="font-display text-[1.9rem] leading-none tabular-nums">{n}</dd>
                   </div>
                 ))}
-                <div className="grid gap-1 py-4 sm:grid-cols-[11rem_1fr_auto] sm:gap-6">
-                  <dt className="flex items-center gap-2 font-semibold">
-                    <HorizonMark className="h-5 w-5 text-coming" /> Saekhi Horizon
-                  </dt>
-                  <dd className="leading-relaxed text-muted-foreground">
-                    A large language model in the cloud, off until you turn it on: it drafts a road from a goal in your own
-                    words, reshapes it around your week, and explains a step another way. It gets a short brief, never your
-                    notes, and the engine checks every draft before you see it.
-                  </dd>
-                  <dd className="flex items-start gap-2 sm:justify-end">
-                    <Hand tone="pencil" className="whitespace-nowrap text-base">
-                      in the cloud
-                    </Hand>
-                    <Status state="building" />
-                  </dd>
-                </div>
               </dl>
-            </Reveal>
-            <Reveal className="mt-8">
-              <p className="font-hand text-2xl leading-snug text-primary-bright">
-                Every suggestion comes with its reason. Nothing an AI says is kept until you say yes.
-              </p>
             </Reveal>
           </div>
 
-          <Reveal delay={120} className="mx-auto">
-            <Hand tone="pencil" className="mb-3 block text-center text-lg">
-              Horizon, as we're building it
-            </Hand>
-            <HorizonDemo />
+          <Reveal className="liquid mt-14 grid gap-5 rounded-[1.75rem] p-6 md:grid-cols-[auto_1fr_auto] md:items-center md:gap-8 md:p-8">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[linear-gradient(160deg,hsl(36_100%_70%),hsl(24_100%_55%))] text-white shadow-[0_10px_30px_-10px_hsl(24_100%_55%)]">
+              <HorizonMark className="h-7 w-7" />
+            </span>
+            <div>
+              <h3 className="text-[1.6rem] leading-tight">Saekhi Horizon, in the cloud</h3>
+              <p className="mt-2 max-w-2xl leading-relaxed text-muted-foreground">
+                A large language model, off until you turn it on: it drafts a road from a goal in your own words, reshapes it
+                around your week, and explains a step another way. It gets a short brief, never your notes, and the engine checks
+                every draft before you see it.
+              </p>
+            </div>
+            <Status state="building" className="justify-self-start md:justify-self-end" />
           </Reveal>
+          <p className="mt-8 text-center text-[1.05rem] text-foreground/90">
+            Every suggestion comes with its reason. Nothing an AI says is kept until you say yes.
+          </p>
         </div>
       </div>
     </section>
+  );
+}
+
+function List({ items }: { items: { icon: typeof Brain; name: string; what: string }[] }) {
+  return (
+    <ul className="mt-6 border-t border-white/10">
+      {items.map(({ icon: I, name, what }) => (
+        <li key={name} className="flex gap-3.5 border-b border-white/10 py-4">
+          <I className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary-bright" aria-hidden="true" />
+          <div>
+            <p className="font-medium">{name}</p>
+            <p className="mt-1 text-[0.93rem] leading-relaxed text-muted-foreground">{what}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
