@@ -72,3 +72,5 @@ site/content/
 website/node_modules/
 website/dist/
 website/dist-ssr/
+# The promo video is rebuilt by website/scripts/render-promo.cjs; the source is promo/promo.html.
+website/promo/*.mp4

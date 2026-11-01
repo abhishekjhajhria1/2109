@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Saekhi promo</title>
+<!--
+  A 15-second vertical promo for social media (the owner, 1 Nov 2026: "Give
+  me an small video promoting saekhi that I can share on my social media").
+  1080 x 1920. Everything is drawn from one function of time, render(t), so
+  scripts/render-promo.cjs can step it frame by frame into a video. Every
+  moment shown is in the beta today: keeping a message shared from WhatsApp,
+  a photo of a notice and a thing said aloud; a plan for today; a road for
+  CAT Quant; the nudge at the hour chosen, answered Done from the
+  notification. Open this file in a browser to watch it play.
+-->
+<style>
+  @font-face { font-family: "News"; src: url("../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2") format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Geist"; src: url("../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+  :root {
+    --ink: #1a1b24; --muted: #595c6b; --primary: hsl(228 59% 49%); --indigo: hsl(238 60% 36%);
+    --navy: hsl(233 32% 15%); --live: hsl(151 72% 24%); --sun: hsl(256 62% 64%);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: #0e0f16; }
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden; margin: 0 auto;
+    background:
+      radial-gradient(60% 34% at 18% 0%, hsl(224 80% 86%), transparent 70%),
+      radial-gradient(55% 30% at 86% 4%, hsl(262 64% 89%), transparent 70%),
+      radial-gradient(70% 30% at 50% 100%, hsl(190 60% 90% / 0.8), transparent 70%),
+      #fafaf8;
+    font-family: "Geist", system-ui, sans-serif; color: var(--ink);
+  }
+  .abs { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+  .logo { display: flex; align-items: center; gap: 18px; font-weight: 650; font-size: 46px; letter-spacing: -0.02em; }
+  .tile { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 22px; background: #fff; box-shadow: 0 2px 6px rgb(20 24 60 / 0.12), inset 0 0 0 1.5px rgb(20 24 60 / 0.06); }
+  .serif { font-family: "News", Georgia, serif; font-weight: 380; letter-spacing: -0.03em; line-height: 1.02; }
+  .accent { padding-right: 0.06em; background: linear-gradient(100deg, hsl(228 70% 52%), hsl(256 62% 60%)); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: italic; }
+  .w { display: inline-block; white-space: pre; }
+  .line { display: block; text-align: center; }
+  .sub { font-size: 40px; line-height: 1.35; color: var(--muted); text-align: center; }
+  .chip {
+    display: flex; align-items: center; gap: 14px; white-space: nowrap; padding: 18px 28px 18px 20px; border-radius: 999px;
+    font-size: 40px; font-weight: 600; color: var(--indigo);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.72));
+    border: 2px solid #fff; box-shadow: inset 0 2px 0 #fff, 0 22px 44px -18px hsl(228 59% 49% / 0.55), 0 2px 4px rgb(20 24 60 / 0.06);
+  }
+  .chip svg { width: 44px; height: 44px; flex: none; }
+  .chip .src { font-weight: 500; color: var(--muted); font-size: 30px; }
+  #phone { width: 470px; height: 960px; border-radius: 70px; padding: 14px;
+    background: linear-gradient(145deg, #2b2e45, #0f1020); box-shadow: 0 60px 120px -40px rgb(20 24 60 / 0.55), inset 0 0 0 2px rgb(255 255 255 / 0.18); }
+  #screen { position: relative; width: 100%; height: 100%; border-radius: 56px; overflow: hidden; background: linear-gradient(180deg, #fffefb, #f6f5f1); }
+  .status { display: flex; justify-content: space-between; padding: 26px 40px 0; font-size: 24px; font-weight: 600; }
+  .eyebrow { font-size: 20px; font-weight: 700; letter-spacing: 0.16em; color: #6b6e7a; padding: 40px 34px 0; }
+  .ptitle { font-family: "News", serif; font-size: 66px; padding: 4px 34px 0; letter-spacing: -0.02em; }
+  .row { position: absolute; left: 24px; width: 394px; height: 112px; border-radius: 26px; background: #fff;
+    box-shadow: 0 14px 30px -20px rgb(20 24 60 / 0.6), inset 0 0 0 1.5px rgb(20 24 60 / 0.05); display: flex; align-items: center; gap: 18px; padding: 0 22px; }
+  .row .t { font-size: 26px; font-weight: 650; color: var(--primary); font-variant-numeric: tabular-nums; width: 76px; }
+  .row .n { font-size: 29px; font-weight: 650; line-height: 1.15; }
+  .row .s { font-size: 21px; color: #6b6e7a; }
+  .row .ok { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; background: var(--live); display: grid; place-items: center; }
+  .banner { position: absolute; left: 14px; right: 14px; top: 16px; border-radius: 34px; padding: 22px 24px; background: rgb(255 255 255 / 0.96);
+    box-shadow: 0 30px 60px -24px rgb(20 24 60 / 0.6), inset 0 0 0 1.5px rgb(20 24 60 / 0.06); }
+  .banner .app { display: flex; align-items: center; gap: 10px; font-size: 20px; color: #6b6e7a; font-weight: 600; }
+  .banner .h { font-size: 29px; font-weight: 700; margin-top: 8px; }
+  .banner .b { font-size: 23px; color: #4b4e5b; margin-top: 4px; }
+  .banner .acts { display: flex; gap: 14px; margin-top: 16px; }
+  .banner .acts span { padding: 12px 30px; border-radius: 999px; font-size: 24px; font-weight: 650; }
+  .done { background: var(--primary); color: #fff; }
+  .later { background: hsl(228 59% 49% / 0.1); color: var(--primary); }
+  .progress { position: absolute; left: 24px; right: 24px; height: 74px; border-radius: 999px; background: hsl(228 59% 49% / 0.1);
+    display: flex; align-items: center; gap: 14px; padding: 0 24px; font-size: 24px; font-weight: 600; color: var(--indigo); }
+  .bar { flex: 1; height: 10px; border-radius: 9px; background: hsl(228 59% 49% / 0.15); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--sun)); }
+  .tap { width: 90px; height: 90px; border-radius: 50%; background: rgb(255 255 255 / 0.55); border: 3px solid rgb(255 255 255 / 0.95);
+    box-shadow: 0 10px 30px -8px rgb(20 24 60 / 0.5); }
+  .cta { display: inline-flex; align-items: center; gap: 18px; padding: 34px 64px; border-radius: 999px; background: var(--navy); color: #fff;
+    font-size: 48px; font-weight: 600; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), 0 30px 60px -26px hsl(233 32% 15% / 0.8); }
+  .dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--live); margin-right: 14px; vertical-align: middle; box-shadow: 0 0 0 7px hsl(151 72% 24% / 0.15); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="logo" class="abs logo"><span class="tile"><svg viewBox="-50 -50 100 100" width="62" height="62"><path id="markpath" fill="#1a1b24"/></svg></span>Saekhi</div>
+
+  <div id="t1" class="abs serif" style="width:1080px;font-size:132px"></div>
+  <div id="t1b" class="abs serif" style="width:1080px;font-size:58px;color:var(--muted);font-style:italic"></div>
+  <div id="t2" class="abs serif" style="width:1080px;font-size:116px"></div>
+  <div id="t2b" class="abs sub" style="width:1080px;padding:0 120px"></div>
+  <div id="t3" class="abs serif" style="width:1080px;font-size:112px"></div>
+
+  <div id="phone" class="abs"><div id="screen">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="eyebrow">THURSDAY</div>
+    <div class="ptitle">Today</div>
+    <div id="rows"></div>
+    <div id="progress" class="progress"><span>CAT Quant</span><span class="bar"><i id="barfill"></i></span><span id="steps">1 of 48</span></div>
+    <div id="banner" class="banner">
+      <div class="app"><svg viewBox="-50 -50 100 100" width="26" height="26"><path class="mk" fill="#1a1b24"/></svg>Saekhi · 18:00</div>
+      <div class="h">Time for Integers</div>
+      <div class="b">About 20 minutes, then six cards.</div>
+      <div class="acts"><span class="done">Done</span><span class="later">Later</span></div>
+    </div>
+    <div id="tap" class="abs tap"></div>
+  </div></div>
+
+  <div id="back" class="abs" style="width:1080px;height:1920px"></div>
+  <svg id="student" class="abs" viewBox="0 0 200 240" width="200" height="240" style="overflow:visible"></svg>
+  <div id="front" class="abs" style="width:1080px;height:1920px"></div>
+
+  <div id="end" class="abs" style="width:1080px">
+    <div id="endlogo" class="logo" style="justify-content:center;font-size:84px;gap:28px"><span class="tile" style="width:132px;height:132px;border-radius:38px"><svg viewBox="-50 -50 100 100" width="112" height="112"><path class="mk" fill="#1a1b24"/></svg></span>Saekhi</div>
+    <div id="endhead" class="serif" style="font-size:108px;margin-top:70px"></div>
+    <div id="endsub" class="sub" style="margin-top:44px;padding:0 110px">Your AI that turns a goal into a plan, and a plan into progress.</div>
+    <div id="endcta" style="text-align:center;margin-top:70px"><span class="cta">Join the waitlist →</span></div>
+    <div id="endurl" style="text-align:center;margin-top:40px;font-size:56px;font-weight:700;letter-spacing:-0.02em">saekhi.com</div>
+    <div id="endnote" style="text-align:center;margin-top:26px;font-size:34px;color:var(--muted)"><span class="dot"></span>Free Android beta today</div>
+  </div>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeIO = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+const back = (k) => { const c = 1.6; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const $ = (id) => document.getElementById(id);
+const place = (el, x, y, s = 1, o = 1, r = 0, extra = "") => {
+  el.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s}) ${extra}`;
+  el.style.opacity = o;
+};
+
+/* the S, as on the site (website/src/components/site/mark.ts) */
+const INK = "M0 6.8L-1.3 6.76L-2.59 6.65L-3.87 6.47L-5.15 6.21L-6.4 5.88L-7.63 5.48L-8.84 5.02L-10.02 4.48L-11.16 3.88L-12.27 3.22L-13.33 2.49L-14.35 1.71L-15.33 0.87L-16.25 -0.02L-17.12 -0.96L-17.93 -1.95L-18.69 -2.98L-19.38 -4.05L-20.01 -5.15L-20.58 -6.29L-21.08 -7.45L-21.51 -8.64L-21.87 -9.84L-22.17 -11.06L-22.39 -12.29L-22.54 -13.53L-22.62 -14.77L-22.64 -16.01L-22.58 -17.25L-22.45 -18.47L-22.26 -19.68L-22 -20.88L-21.67 -22.05L-21.28 -23.2L-20.83 -24.32L-20.31 -25.41L-19.74 -26.47L-19.12 -27.49L-18.44 -28.46L-17.71 -29.4L-16.93 -30.29L-16.11 -31.12L-15.24 -31.91L-14.34 -32.65L-13.4 -33.33L-12.44 -33.96L-11.44 -34.53L-10.42 -35.04L-9.37 -35.49L-8.31 -35.88L-7.23 -36.22L-6.14 -36.49L-5.05 -36.7L-3.95 -36.85L-2.85 -36.93L-1.75 -36.96L-0.65 -36.93L0.43 -36.84L1.51 -36.7L2.57 -36.49L3.61 -36.24L4.63 -35.93L5.63 -35.56L6.61 -35.15L7.55 -34.69L8.47 -34.18L9.36 -33.63L10.21 -33.03L11.03 -32.4L11.82 -31.73L12.57 -31.02L13.29 -30.29A1.8 1.8 0 0 1 10.75 -27.75L10.12 -28.29L9.46 -28.79L8.77 -29.24L8.05 -29.64L7.32 -30L6.57 -30.31L5.8 -30.58L5.02 -30.8L4.24 -30.97L3.45 -31.1L2.66 -31.18L1.87 -31.21L1.09 -31.2L0.31 -31.15L-0.46 -31.05L-1.22 -30.91L-1.96 -30.72L-2.69 -30.5L-3.39 -30.24L-4.08 -29.94L-4.74 -29.61L-5.38 -29.24L-6 -28.84L-6.58 -28.41L-7.14 -27.95L-7.67 -27.46L-8.17 -26.95L-8.63 -26.42L-9.06 -25.86L-9.46 -25.29L-9.82 -24.71L-10.15 -24.1L-10.44 -23.49L-10.69 -22.87L-10.91 -22.24L-11.1 -21.6L-11.25 -20.96L-11.36 -20.31L-11.44 -19.67L-11.49 -19.03L-11.5 -18.39L-11.47 -17.75L-11.42 -17.12L-11.33 -16.51L-11.21 -15.9L-11.06 -15.3L-10.88 -14.71L-10.68 -14.14L-10.44 -13.58L-10.18 -13.04L-9.89 -12.52L-9.58 -12.01L-9.24 -11.53L-8.89 -11.06L-8.51 -10.62L-8.11 -10.19L-7.69 -9.79L-7.26 -9.42L-6.81 -9.06L-6.34 -8.73L-5.86 -8.43L-5.37 -8.15L-4.87 -7.89L-4.35 -7.67L-3.83 -7.46L-3.3 -7.29L-2.76 -7.14L-2.21 -7.02L-1.66 -6.92L-1.11 -6.85L-0.56 -6.81L0 -6.8A6.8 6.8 0 0 1 0 6.8ZM0 -6.8L1.3 -6.76L2.59 -6.65L3.87 -6.47L5.15 -6.21L6.4 -5.88L7.63 -5.48L8.84 -5.02L10.02 -4.48L11.16 -3.88L12.27 -3.22L13.33 -2.49L14.35 -1.71L15.33 -0.87L16.25 0.02L17.12 0.96L17.93 1.95L18.69 2.98L19.38 4.05L20.01 5.15L20.58 6.29L21.08 7.45L21.51 8.64L21.87 9.84L22.17 11.06L22.39 12.29L22.54 13.53L22.62 14.77L22.64 16.01L22.58 17.25L22.45 18.47L22.26 19.68L22 20.88L21.67 22.05L21.28 23.2L20.83 24.32L20.31 25.41L19.74 26.47L19.12 27.49L18.44 28.46L17.71 29.4L16.93 30.29L16.11 31.12L15.24 31.91L14.34 32.65L13.4 33.33L12.44 33.96L11.44 34.53L10.42 35.04L9.37 35.49L8.31 35.88L7.23 36.22L6.14 36.49L5.05 36.7L3.95 36.85L2.85 36.93L1.75 36.96L0.65 36.93L-0.43 36.84L-1.51 36.7L-2.57 36.49L-3.61 36.24L-4.63 35.93L-5.63 35.56L-6.61 35.15L-7.55 34.69L-8.47 34.18L-9.36 33.63L-10.21 33.03L-11.03 32.4L-11.82 31.73L-12.57 31.02L-13.29 30.29A1.8 1.8 0 0 1 -10.75 27.75L-10.12 28.29L-9.46 28.79L-8.77 29.24L-8.05 29.64L-7.32 30L-6.57 30.31L-5.8 30.58L-5.02 30.8L-4.24 30.97L-3.45 31.1L-2.66 31.18L-1.87 31.21L-1.09 31.2L-0.31 31.15L0.46 31.05L1.22 30.91L1.96 30.72L2.69 30.5L3.39 30.24L4.08 29.94L4.74 29.61L5.38 29.24L6 28.84L6.58 28.41L7.14 27.95L7.67 27.46L8.17 26.95L8.63 26.42L9.06 25.86L9.46 25.29L9.82 24.71L10.15 24.1L10.44 23.49L10.69 22.87L10.91 22.24L11.1 21.6L11.25 20.96L11.36 20.31L11.44 19.67L11.49 19.03L11.5 18.39L11.47 17.75L11.42 17.12L11.33 16.51L11.21 15.9L11.06 15.3L10.88 14.71L10.68 14.14L10.44 13.58L10.18 13.04L9.89 12.52L9.58 12.01L9.24 11.53L8.89 11.06L8.51 10.62L8.11 10.19L7.69 9.79L7.26 9.42L6.81 9.06L6.34 8.73L5.86 8.43L5.37 8.15L4.87 7.89L4.35 7.67L3.83 7.46L3.3 7.29L2.76 7.14L2.21 7.02L1.66 6.92L1.11 6.85L0.56 6.81L0 6.8A6.8 6.8 0 0 1 0 -6.8Z";
+$("markpath").setAttribute("d", INK);
+document.querySelectorAll(".mk").forEach((p) => p.setAttribute("d", INK));
+
+/* ---------- words that rise in ---------- */
+// A word starting with * is set in the accent (italic, blue to violet).
+function words(el, lines) {
+  el.innerHTML = lines.map((l) => `<span class="line">${l.split(/(\s+)/).map((w) => (!w.trim() ? w : w.startsWith("*") ? `<span class="w accent">${w.slice(1)}</span>` : `<span class="w">${w}</span>`)).join("")}</span>`).join("");
+  return [...el.querySelectorAll(".w")];
+}
+function reveal(ws, t, at, out, step = 0.07) {
+  ws.forEach((w, i) => {
+    const k = easeOut(seg(t, at + i * step, at + i * step + 0.45));
+    const g = out == null ? 0 : easeIO(seg(t, out, out + 0.35));
+    w.style.opacity = k * (1 - g);
+    w.style.transform = `translateY(${(1 - k) * 34 - g * 40}px)`;
+    w.style.filter = k < 1 || g > 0 ? `blur(${(1 - k) * 8 + g * 6}px)` : "none";
+  });
+}
+const W1 = words($("t1"), ["Too much on.", "*Nothing *planned."]);
+const W1b = words($("t1b"), ["Sound familiar?"]);
+const W2 = words($("t2"), ["Hand it", "to Saekhi."]);
+const W2b = words($("t2b"), ["Messages, notices, screenshots,", "or just say it."]);
+const W3 = words($("t3"), ["It plans your day,", "*and *keeps *you *going."]);
+const W4 = words($("endhead"), ["From where you are", "*to *where *you're *going."]);
+
+/* ---------- icons (lucide) ---------- */
+const ICON = {
+  msg: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  cam: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+};
+const svgi = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+
+/* ---------- what swirls round the student, and lands in Today ---------- */
+const CHIPS = [
+  { icon: "msg", text: "Quiz moved to Thu, 9 am?", src: "WhatsApp", row: 0, a: 0, fly: 4.25 },
+  { icon: "cam", text: "Guest lecture, LT-2, 4 pm", src: "notice", row: 1, a: 1.3, fly: 4.85 },
+  { icon: "route", text: "CAT Quant: where to start?", src: "", row: 2, a: 2.6, fly: 5.45 },
+  { icon: "mic", text: "“Remind me to call Mum at 7”", src: "", row: 3, a: 3.9, fly: 6.05 },
+  { icon: "users", text: "+12 groups", src: "", row: -1, a: 5.1, fly: 4.0 },
+];
+const ROWS = [
+  { t: "09:00", n: "CN quiz", s: "LT-1 · from WhatsApp" },
+  { t: "16:00", n: "Guest lecture", s: "LT-2 · from a notice" },
+  { t: "18:00", n: "Integers", s: "20 minutes · CAT Quant" },
+  { t: "19:00", n: "Call Mum", s: "Said aloud" },
+];
+const chipEls = CHIPS.map((c) => {
+  const d = document.createElement("div");
+  d.className = "abs chip";
+  d.innerHTML = `${svgi(c.icon)}<span>${c.text}</span>${c.src ? `<span class="src">· ${c.src}</span>` : ""}`;
+  $("front").appendChild(d);
+  return d;
+});
+const rowEls = ROWS.map((r, i) => {
+  const d = document.createElement("div");
+  d.className = "row";
+  d.style.top = 250 + i * 128 + "px";
+  d.innerHTML = `<span class="t">${r.t}</span><span><span class="n" style="display:block">${r.n}</span><span class="s">${r.s}</span></span>` +
+    (i === 2 ? `<span class="ok" id="ok"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>` : "");
+  $("rows").appendChild(d);
+  return d;
+});
+$("progress").style.top = 250 + 4 * 128 + 10 + "px";
+
+/* ---------- the glass student (as on the site, website/src/components/site/Student.tsx) ---------- */
+const SL = [68, 131], SR = [132, 131], UP = 36, FO = 38;
+const deg = (r) => (r * 180) / Math.PI, rad = (d) => (d * Math.PI) / 180;
+const dirA = (x, y) => deg(Math.atan2(-x, y));
+const norm = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
+function solve(s, h, left, inward) {
+  const dx = h[0] - s[0], dy = h[1] - s[1];
+  const d = Math.min(Math.max(Math.hypot(dx, dy), Math.abs(UP - FO) + 0.5), UP + FO - 0.5);
+  const base = dirA(dx, dy), al = deg(Math.acos((UP * UP + d * d - FO * FO) / (2 * UP * d)));
+  const elbow = (a) => [s[0] - UP * Math.sin(rad(a)), s[1] + UP * Math.cos(rad(a))];
+  const a1 = base + al, a2 = base - al;
+  const out = left ? elbow(a1)[0] < elbow(a2)[0] : elbow(a1)[0] > elbow(a2)[0];
+  const a = out !== !!inward ? a1 : a2, e = elbow(a);
+  return [a, norm(dirA(h[0] - e[0], h[1] - e[1]) - a)];
+}
+const POSES = {
+  stressed: { l: [72, 62], r: [128, 62], head: 0, phone: null },
+  hold: { l: [86, 166], r: [114, 166], head: 6, phone: [100, 152, 0, 1] },
+  lean: { l: [72, 52], r: [116, 162], head: -6, phone: [108, 150, 6, 1] },
+  cheer: { l: [44, 40], r: [156, 40], head: 0, phone: [150, 30, 14, 0.9] },
+};
+const angles = (p) => [...solve(SL, p.l, true), ...solve(SR, p.r, false)];
+const INKC = "hsl(238 52% 30% / 0.62)";
+const defs = `<defs>
+<linearGradient id="hood" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="hsl(226 78% 70%)" stop-opacity="0.92"/><stop offset="0.55" stop-color="hsl(242 68% 66%)" stop-opacity="0.75"/><stop offset="1" stop-color="hsl(258 62% 70%)" stop-opacity="0"/></linearGradient>
+<linearGradient id="slv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(226 80% 74%)" stop-opacity="0.96"/><stop offset="1" stop-color="hsl(246 66% 64%)" stop-opacity="0.88"/></linearGradient>
+<radialGradient id="skin" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="hsl(30 90% 95%)"/><stop offset="0.6" stop-color="hsl(26 62% 84%)"/><stop offset="1" stop-color="hsl(18 46% 74%)"/></radialGradient>
+<linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(236 40% 34%)"/><stop offset="1" stop-color="hsl(242 48% 18%)"/></linearGradient>
+<linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="0" y1="114" x2="0" y2="236"><stop offset="0" stop-color="hsl(238 52% 30%)" stop-opacity="0.62"/><stop offset="1" stop-color="hsl(238 52% 30%)" stop-opacity="0"/></linearGradient>
+<linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="118" x2="0" y2="220"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="aura" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="hsl(226 90% 80%)" stop-opacity="0.55"/><stop offset="0.6" stop-color="hsl(258 80% 86%)" stop-opacity="0.22"/><stop offset="1" stop-color="hsl(258 80% 86%)" stop-opacity="0"/></radialGradient>
+<linearGradient id="ph" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(234 34% 26%)"/><stop offset="1" stop-color="hsl(236 40% 12%)"/></linearGradient>
+</defs>`;
+function arm(s, a, b, side) {
+  const o = side === "l" ? -3 : 3;
+  return `<g transform="translate(${s[0]} ${s[1]}) rotate(${a.toFixed(2)})">
+<path d="M0 0 L0 ${UP}" stroke="${INKC}" stroke-width="15.5" stroke-linecap="round"/><path d="M0 0 L0 ${UP}" stroke="url(#slv)" stroke-width="12" stroke-linecap="round"/>
+<path d="M${o} 2 L${o} ${UP - 4}" stroke="#fff" stroke-opacity="0.55" stroke-width="2.2" stroke-linecap="round"/>
+<g transform="translate(0 ${UP}) rotate(${b.toFixed(2)})"><path d="M0 0 L0 ${FO}" stroke="${INKC}" stroke-width="14.5" stroke-linecap="round"/><path d="M0 0 L0 ${FO}" stroke="url(#slv)" stroke-width="11" stroke-linecap="round"/>
+<path d="M0 ${FO - 5} L0 ${FO - 1}" stroke="hsl(232 60% 88%)" stroke-width="11" stroke-linecap="round"/><circle cx="0" cy="${FO + 5}" r="7.4" fill="url(#skin)" stroke="${INKC}" stroke-width="1.8"/><circle cx="-2.4" cy="${FO + 2.6}" r="2.2" fill="#fff" opacity="0.7"/></g></g>`;
+}
+function face(m, t) {
+  const o = (k) => `opacity="${(m[k] || 0).toFixed(3)}"`;
+  const gx = Math.sin(t * 9) * 1.6 * (m.wide || 0), gy = 2.4 * (m.down || 0);
+  const eyes = [88, 112].map((cx) => {
+    const r = 5.6 + (m.wide || 0) * 1;
+    return `<ellipse cx="${cx}" cy="81" rx="${r - 0.6}" ry="${r}" fill="#fff" stroke="${INKC}" stroke-width="1.7"/>
+<circle cx="${cx + gx}" cy="${81 + gy}" r="${2.9 - (m.wide || 0)}" fill="hsl(238 50% 18%)"/><circle cx="${cx - 1 + gx}" cy="${79.8 + gy}" r="0.9" fill="#fff"/>`;
+  }).join("");
+  const open = 1 - (m.happy || 0);
+  return `<g opacity="${open.toFixed(3)}">${eyes}</g>
+<path d="M82 82 Q88 75 94 82 M106 82 Q112 75 118 82" fill="none" stroke="${INKC}" stroke-width="2.4" stroke-linecap="round" ${o("happy")}/>
+<path d="M80 72 L94 66 M120 72 L106 66" fill="none" stroke="${INKC}" stroke-width="2.4" stroke-linecap="round" ${o("worried")}/>
+<path d="M81 68 Q87 63 94 66 M106 66 Q113 63 119 68" fill="none" stroke="${INKC}" stroke-width="2.2" stroke-linecap="round" ${o("raised")}/>
+<g ${o("happy")}><ellipse cx="79" cy="91" rx="5" ry="3" fill="hsl(340 80% 72% / 0.45)"/><ellipse cx="121" cy="91" rx="5" ry="3" fill="hsl(340 80% 72% / 0.45)"/></g>
+<path d="M89 98 q2.75 -3 5.5 0 t5.5 0 t5.5 0 t5.5 0" fill="none" stroke="${INKC}" stroke-width="2.2" stroke-linecap="round" ${o("wavy")}/>
+<ellipse cx="100" cy="98" rx="3.6" ry="4.4" fill="hsl(238 50% 22% / 0.8)" ${o("oh")}/>
+<path d="M90 95 Q100 104 110 95" fill="none" stroke="${INKC}" stroke-width="2.4" stroke-linecap="round" ${o("smile")}/>
+<g ${o("grin")}><path d="M89 94 Q100 108 111 94 Z" fill="hsl(238 50% 22% / 0.85)" stroke="${INKC}" stroke-width="1.6" stroke-linejoin="round"/><path d="M93 98.5 Q100 102 107 98.5" fill="none" stroke="hsl(350 80% 76%)" stroke-width="2.4" stroke-linecap="round"/></g>`;
+}
+function student(st, t) {
+  const [la, lb, ra, rb] = st.ang;
+  const ph = st.phone;
+  return `${defs}
+<ellipse cx="100" cy="120" rx="96" ry="102" fill="url(#aura)"/>
+<ellipse cx="100" cy="232" rx="58" ry="6" fill="hsl(238 60% 30% / 0.14)"/>
+<path d="M100 114 C83 114 69 118 61 129 C53 140 50 166 48 238 L152 238 C150 166 147 140 139 129 C131 118 117 114 100 114 Z" fill="url(#hood)"/>
+<path d="M48 238 C50 166 53 140 61 129 C69 118 83 114 100 114 C117 114 131 118 139 129 C147 140 150 166 152 238" fill="none" stroke="url(#edge)" stroke-width="2"/>
+<path d="M56 214 C57 168 59 146 65 135 C72 124 85 119 100 118.5" fill="none" stroke="url(#rim)" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M70 150 C72 140 78 133 86 129" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="7" stroke-linecap="round"/>
+<path d="M78 121 C82 106 118 106 122 121 C114 130 86 130 78 121 Z" fill="hsl(232 76% 80% / 0.88)" stroke="${INKC}" stroke-width="1.8"/>
+<path d="M93 130 L91 156 M107 130 L109 156" stroke="${INKC}" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="91" cy="158" r="2" fill="#fff" stroke="${INKC}" stroke-width="1.2"/><circle cx="109" cy="158" r="2" fill="#fff" stroke="${INKC}" stroke-width="1.2"/>
+<g transform="rotate(${st.head.toFixed(2)} 100 112)">
+<path d="M93 104 L93 116 L107 116 L107 104 Z" fill="url(#skin)" stroke="${INKC}" stroke-width="1.6"/>
+<path d="M69 74 c-8 0 -8 15 0 15 M131 74 c8 0 8 15 0 15" fill="url(#skin)" stroke="${INKC}" stroke-width="1.8"/>
+<circle cx="100" cy="78" r="32" fill="url(#skin)" stroke="${INKC}" stroke-width="2"/>
+<path d="M74 92 A28 28 0 0 0 108 104.5" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="86" cy="62" rx="10" ry="6" fill="#fff" opacity="0.5" transform="rotate(-24 86 62)"/>
+<path d="M67 80 C61 54 76 38 95 40 C101 31 121 32 126 45 C137 49 140 66 133 80 C128 69 118 63 105 64 C97 58 85 59 79 68 C74 70 70 75 67 80 Z" fill="url(#hair)" stroke="${INKC}" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M95 40 l-5 -10 M112 37 l6 -9 M126 46 l10 -3 M80 46 l-8 -6" stroke="hsl(238 48% 22%)" stroke-width="3" stroke-linecap="round"/>
+<path d="M82 50 C90 43 102 42 112 44" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="2.6" stroke-linecap="round"/>
+${face(st.face, t)}
+<g opacity="${st.stress.toFixed(3)}"><path transform="translate(0 ${((t * 9) % 1) * 9})" d="M138 52 c4 6 6 10 6 13 a6 6 0 0 1 -12 0 c0 -3 2 -7 6 -13 z" fill="hsl(200 90% 80% / 0.85)" stroke="${INKC}" stroke-width="1.4" opacity="${1 - ((t * 9) % 1)}"/>
+<path transform="translate(${Math.round(t * 8) % 2} ${-(Math.round(t * 8) % 2) * 1.5})" d="M76 22 l6 -8 l6 8 l6 -8 M104 16 l6 -8 l6 8 l6 -8" fill="none" stroke="hsl(256 62% 64%)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+</g>
+${ph ? `<g transform="translate(${ph[0]} ${ph[1]}) rotate(${ph[2]}) scale(${ph[3]})" opacity="${st.phoneO.toFixed(3)}">
+<rect x="-18" y="-30" width="36" height="60" rx="8" fill="url(#ph)" stroke="#fff" stroke-opacity="0.6" stroke-width="1.2"/>
+<rect x="-15" y="-26" width="30" height="52" rx="5" fill="#fff"/>
+<rect x="-12" y="-13" width="24" height="8" rx="2.4" fill="hsl(228 59% 49% / 0.16)"/><rect x="-12" y="-3" width="24" height="8" rx="2.4" fill="hsl(228 59% 49% / 0.3)"/><rect x="-12" y="7" width="24" height="8" rx="2.4" fill="hsl(228 59% 49% / 0.16)"/>
+<path d="M-14 -24 L-4 -24 L-14 4 Z" fill="#fff" opacity="0.3"/></g>` : ""}
+${arm(SL, la, lb, "l")}${arm(SR, ra, rb, "r")}`;
+}
+
+/* ---------- the timeline ---------- */
+const T_PHONE = 3.4, T_S3 = 7.7, T_DONE = 9.55, T_END = 11.3, LEN = 15;
+const PHONE_X = 305, PHONE_Y = 660;
+
+function pose(t) {
+  // [time it starts, pose]
+  const keys = [[0, "stressed"], [3.7, "hold"], [T_DONE + 0.05, "lean"], [T_END + 0.5, "cheer"]];
+  let i = 0;
+  while (i + 1 < keys.length && t >= keys[i + 1][0]) i++;
+  const cur = POSES[keys[i][1]], prev = POSES[keys[Math.max(0, i - 1)][1]];
+  const k = i === 0 ? 1 : back(seg(t, keys[i][0], keys[i][0] + 0.75));
+  const A = angles(prev), B = angles(cur);
+  const ang = A.map((a, j) => lerp(a, B[j], k));
+  return { ang, head: lerp(prev.head, cur.head, k), phone: cur.phone || prev.phone, phoneO: cur.phone ? clamp(k * 1.4) : 1 - clamp(k * 2) };
+}
+
+function faceAt(t) {
+  const st = 1 - seg(t, 4.6, 5.2);
+  const calm = seg(t, 4.6, 5.2) * (1 - seg(t, T_DONE - 0.1, T_DONE + 0.2));
+  const joy = seg(t, T_DONE - 0.1, T_DONE + 0.2);
+  return {
+    wide: st, worried: st, wavy: st * (t < 3.7 ? 1 : 0) + (t >= 3.7 ? 0 : 0),
+    oh: t >= 3.7 ? st : 0, down: calm + (t >= 3.7 ? st : 0) * 0.6, raised: (t >= 3.7 ? st : 0),
+    smile: calm, happy: joy, grin: joy,
+  };
+}
+
+function render(t) {
+  /* logo, top left; goes when the end card comes */
+  place($("logo"), 60, 70, 1, easeOut(seg(t, 0, 0.5)) * (1 - seg(t, T_END, T_END + 0.4)));
+
+  /* scene text */
+  place($("t1"), 0, 210); reveal(W1, t, 0.25, T_PHONE - 0.2, 0.09);
+  place($("t1b"), 0, 1700); reveal(W1b, t, 1.9, T_PHONE - 0.2, 0.08);
+  place($("t2"), 0, 190); reveal(W2, t, 3.65, T_S3 - 0.35, 0.09);
+  place($("t2b"), 0, 470); reveal(W2b, t, 4.15, T_S3 - 0.35, 0.05);
+  place($("t3"), 0, 210); reveal(W3, t, T_S3, T_END - 0.3, 0.08);
+
+  /* the phone slides up, and away at the end */
+  const pin = back(seg(t, T_PHONE, T_PHONE + 0.85)), pout = easeIO(seg(t, T_END - 0.1, T_END + 0.6));
+  place($("phone"), PHONE_X, lerp(1980, PHONE_Y, pin) + pout * 300, 1 - pout * 0.12, pin > 0 ? 1 - pout : 0, (1 - pin) * 8);
+
+  /* rows land as their chips arrive */
+  rowEls.forEach((r, i) => {
+    const at = CHIPS.find((c) => c.row === i).fly + 0.55;
+    const k = back(seg(t, at, at + 0.4));
+    r.style.opacity = clamp(k * 3);
+    r.style.transform = `scale(${0.85 + 0.15 * k})`;
+  });
+  const done = seg(t, T_DONE, T_DONE + 0.35);
+  $("ok").style.transform = `scale(${back(done)})`;
+  $("ok").style.opacity = done;
+  rowEls[2].style.boxShadow = done > 0 ? `0 14px 30px -20px rgb(20 24 60 / 0.6), inset 0 0 0 ${3 * done}px hsl(151 72% 24% / 0.5)` : "";
+  const pk = easeOut(seg(t, T_DONE + 0.3, T_DONE + 0.8));
+  $("progress").style.opacity = pk;
+  $("progress").style.transform = `translateY(${(1 - pk) * 20}px)`;
+  $("barfill").style.width = `${lerp(0, 1 / 48, easeOut(seg(t, T_DONE + 0.6, T_DONE + 1.4))) * 100 + 0.0001}%`;
+  $("barfill").style.minWidth = t > T_DONE + 0.6 ? "14px" : "0";
+
+  /* the 6 pm nudge drops in, is answered Done, and goes */
+  const bin = back(seg(t, 8.3, 8.75)), bout = easeIO(seg(t, T_DONE + 0.05, T_DONE + 0.45));
+  $("banner").style.transform = `translateY(${(1 - bin) * -260 - bout * 260}px)`;
+  $("banner").style.opacity = bin > 0 ? 1 - bout : 0;
+  const tk = seg(t, 9.0, T_DONE + 0.2);
+  const tapS = t < T_DONE - 0.15 ? lerp(1.3, 1, easeOut(seg(t, 9.0, 9.35))) : lerp(1, 0.8, seg(t, T_DONE - 0.15, T_DONE));
+  place($("tap"), 72, 146 + (1 - bin) * -260, tapS, tk > 0 && tk < 1 ? Math.min(1, tk * 4, (1 - tk) * 4) * 0.9 : 0);
+
+  /* the student: big and swamped, then beside the phone, then cheering */
+  const p = pose(t);
+  const shake = t < 4.8 ? Math.sin(t * 23) * 2.2 * (1 - seg(t, 4.2, 4.8)) : 0;
+  const S1 = { x: 540, y: 1320, s: 3.0 }, S2 = { x: 205, y: 1660, s: 1.75 }, S4 = { x: 540, y: 1700, s: 1.4 };
+  const m = easeIO(seg(t, T_PHONE - 0.1, T_PHONE + 0.8)), e = easeIO(seg(t, T_END + 0.1, T_END + 0.9));
+  const sx = lerp(lerp(S1.x, S2.x, m), S4.x, e), sy = lerp(lerp(S1.y, S2.y, m), S4.y, e), ss = lerp(lerp(S1.s, S2.s, m), S4.s, e);
+  const bob = Math.sin(t * 2.6) * 6 + (t > T_DONE && t < T_DONE + 0.6 ? -Math.sin(seg(t, T_DONE, T_DONE + 0.6) * Math.PI) * 40 : 0)
+    + (t > T_END + 1.2 ? -Math.abs(Math.sin((t - T_END - 1.2) * 4.2)) * 26 * (1 - seg(t, 14, 14.6)) : 0);
+  const st = $("student");
+  st.innerHTML = student({ ang: p.ang, head: p.head + shake, phone: p.phone, phoneO: p.phoneO, face: faceAt(t), stress: 1 - seg(t, 4.4, 5.0) }, t);
+  // centre of the figure's box (100,120 in its own units) at sx, sy
+  st.style.transformOrigin = "0 0";
+  place(st, sx - 100 * ss, sy - 120 * ss + bob, ss, easeOut(seg(t, 0, 0.45)));
+  st.style.transform = `translate(${sx - 100 * ss}px, ${sy - 120 * ss + bob}px) scale(${ss})`;
+
+  /* chips: fly in, swirl round the head in a tilted ring, then into Today */
+  const headX = sx, headY = sy - 42 * ss + bob;
+  chipEls.forEach((el, i) => {
+    const c = CHIPS[i];
+    const ang = c.a + t * 1.15;
+    const rx = 250 * lerp(1, 0.8, m), ry = 120 * lerp(1, 0.62, m);
+    const depth = Math.sin(ang); // 1 = nearest
+    let x = headX + Math.cos(ang) * rx, y = headY - 130 * lerp(1, 0.7, m) + depth * ry;
+    let s = 0.8 + 0.2 * depth, o = 0.55 + 0.45 * (depth + 1) / 2;
+    // fly in from off screen
+    const inK = easeOut(seg(t, 0.35 + i * 0.28, 1.0 + i * 0.28));
+    const fromX = i % 2 ? 1300 : -300, fromY = 300 + i * 260;
+    x = lerp(fromX, x, inK); y = lerp(fromY, y, inK); o *= clamp(inK * 2);
+    // into the phone's Today
+    if (c.row >= 0) {
+      const k = easeIO(seg(t, c.fly, c.fly + 0.65));
+      const tx = PHONE_X + 14 + 24 + 197, ty = PHONE_Y + 14 + 250 + c.row * 128 + 56;
+      x = lerp(x, tx, k); y = lerp(y, ty - Math.sin(k * Math.PI) * 120, k);
+      s = lerp(s, 0.5, k); o *= 1 - seg(k, 0.75, 1);
+    } else {
+      o *= 1 - seg(t, c.fly, c.fly + 0.4);
+    }
+    el.style.zIndex = depth > 0 || c.row >= 0 && t > c.fly ? 5 : 1;
+    (depth > 0 || (c.row >= 0 && t > c.fly) ? $("front") : $("back")).appendChild(el);
+    el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s})`;
+    el.style.opacity = o;
+  });
+
+  /* the end card */
+  const ek = seg(t, T_END + 0.2, T_END + 0.8);
+  place($("end"), 0, 290, 1, ek > 0 ? 1 : 0);
+  const part = (id, a) => { const k = easeOut(seg(t, a, a + 0.6)); $(id).style.opacity = k; $(id).style.transform = `translateY(${(1 - k) * 30}px)`; };
+  part("endlogo", T_END + 0.25);
+  reveal(W4, t, T_END + 0.55, null, 0.08);
+  part("endsub", T_END + 1.35);
+  part("endcta", T_END + 1.7);
+  part("endurl", T_END + 1.95);
+  part("endnote", T_END + 2.15);
+}
+window.render = render;
+window.LEN = LEN;
+
+/* Played live when opened in a browser; stepped frame by frame when rendered. */
+if (!location.search.includes("still")) {
+  const t0 = performance.now();
+  const loop = () => { render(((performance.now() - t0) / 1000) % (LEN + 1)); requestAnimationFrame(loop); };
+  document.fonts.ready.then(() => requestAnimationFrame(loop));
+}
+</script>
+</body>
+</html>
