@@ -11,12 +11,19 @@ Since 1 Nov 2026 it looks the way sarvam.ai does, which the owner asked for
 may glass morphism and liquid glass elements"): a bright off-white page, a
 light serif headline set tight (Newsreader), plain body text (Geist), dark
 pill buttons, hairlines and big rounded panels - and Saekhi's own idea on
-top, a **sunrise**: the glow at the top of each page is Saekhi Horizon's sun
-coming up over the line (`Sunrise.tsx`). **Liquid glass** is kept for what
-floats over the page: the nav (which on desktop Chromium also bends the page
-at its rim, an SVG lens), the hero's floating chips, the tab bar, the
-waitlist card. Inside the drawn phones the app keeps its own paper, ink,
-Fraunces and IBM Plex. Light only. Built the way Lovable builds a site, which
+top: **first light** at the top of each page (`Sunrise.tsx`), Saekhi
+Horizon's sun over the line, in cool colours - periwinkle, lavender, a little
+aqua. It was saffron until the owner said "The orange is way to much ...
+make the website cool not this saturated". **Liquid glass** (real blur) is
+kept for what floats: the nav (which on desktop Chromium also bends the page
+at its rim, an SVG lens), the panes of Try it, the tab bar, the waitlist
+card. Big panels that sit still over soft light are **frosted** without a
+blur (`.frost` over `.pool`), which costs nothing. Inside the drawn phones the
+app keeps its own paper, ink, Fraunces and IBM Plex. Light only.
+
+A 3D glass sun (a WebGL shader) was built and turned down on 1 Nov 2026; the
+owner asked for "interacting elements of mobile app" instead, which is what
+**Try it** is. Built the way Lovable builds a site, which
 the owner asked for on 29 Oct 2026:
 Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons and
 Framer Motion; a design system of tokens first; then one section at a time,
@@ -26,7 +33,7 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | `src/pages/Home.tsx` | The home page under the headline *Your AI that turns a goal into a plan, and a plan into progress*: the hero over the sunrise, with the student's problem one line at a time above it and the ways in sliding under it (`Hero.tsx`); **see it work**, one framed panel of tabs - your road (`GoalToPlan.tsx`), your day, learn and keep (`Flashcard.tsx`), Horizon (`CloudPreview.tsx`, Building now) - in `Showcase.tsx`; **the gap** (`Gap.tsx`); **how it works** in three numbered panels (`HowSteps.tsx`); **inside the AI** on a night-blue panel (`Engine.tsx`); Abhishek's note (`Founder.tsx`); questions (`Faq.tsx`); and **the waitlist** (`Join.tsx`, `Waitlist.tsx`) |
+| `index.html` | `src/pages/Home.tsx` | The home page under the headline *From where you are to where you're going*, with *Your AI that turns a goal into a plan, and a plan into progress* under it and the student's problem one line at a time above it (`Hero.tsx`); **try it**, the app's own moments to use round a live Today screen, and the ways in under them (`Try.tsx`, `Playground.tsx`); **see it work**, one framed panel of tabs - your road (`GoalToPlan.tsx`), your day, learn and keep (`Flashcard.tsx`), Horizon (`CloudPreview.tsx`, Building now) - in `Showcase.tsx`; **the gap** (`Gap.tsx`); **how it works** in three numbered panels (`HowSteps.tsx`); **inside the AI** on a night-blue panel (`Engine.tsx`); Abhishek's note (`Founder.tsx`); questions (`Faq.tsx`); and **the waitlist** (`Join.tsx`, `Waitlist.tsx`) |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
 | `guide.html` | `src/pages/Guide.tsx` | Getting started: everything the beta does, counted (`Everything.tsx`, from `EVERYTHING`), and where to find it |
 | `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at |
@@ -97,6 +104,18 @@ previews, slow phones) and React takes over the same markup.
   `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` to see
   it as a phone does - but do not measure frame times that way, because that
   renders the blur in software and every frame looks slow.
+- **A trap for speed:** every home section below the first screen has
+  `lazy-section` (`content-visibility: auto`), so the browser lays it out
+  and paints it only as it comes near. Without it on the newer sections the
+  first load spent a second laying out the whole page: Lighthouse mobile
+  (measured) went from 71-77 to 94-95 when it was added. Add it to any new
+  section below the hero.
+- **A trap:** a lazy section must never sit inside the hero's `LazyMotion` -
+  that is the #421 race above. That is why Try it is its own section, not a
+  part of the hero.
+- **A trap:** `Tilt` (`Depth.tsx`) makes its group a 3D layer only on a
+  mouse. A 3D layer with `will-change` is redrawn whole every frame a demo
+  inside it moves; on phones that cost frames and bought nothing.
 - **A trap:** a `hidden` attribute does not hide an element with a display
   utility (`grid`, `flex`): the class wins. The tab panels set the class too.
 - `public/` - files served as they are: icons, the share image, `mark.svg`, the

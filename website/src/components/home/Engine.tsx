@@ -246,7 +246,7 @@ export function Engine() {
           {/* The night before the sunrise: deep blue, a first light low on the horizon. */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-[radial-gradient(60%_40%_at_50%_0%,hsl(232_70%_30%/0.7),transparent_70%),radial-gradient(50%_35%_at_50%_100%,hsl(24_100%_55%/0.28),transparent_70%),radial-gradient(40%_50%_at_0%_60%,hsl(250_70%_35%/0.45),transparent_70%),radial-gradient(40%_50%_at_100%_60%,hsl(228_80%_40%/0.4),transparent_70%)]"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(60%_40%_at_50%_0%,hsl(232_70%_30%/0.7),transparent_70%),radial-gradient(50%_35%_at_50%_100%,hsl(256_70%_60%/0.3),transparent_70%),radial-gradient(40%_50%_at_0%_60%,hsl(250_70%_35%/0.45),transparent_70%),radial-gradient(40%_50%_at_100%_60%,hsl(228_80%_40%/0.4),transparent_70%)]"
           />
           <Reveal className="mx-auto max-w-3xl text-center">
             <p className="eyebrow">Inside Saekhi</p>
@@ -263,18 +263,18 @@ export function Engine() {
             <Pipeline />
           </Reveal>
 
-          <div className="mt-24 grid gap-12 lg:grid-cols-3 lg:gap-10">
-            <Reveal>
+          <div className="mt-24 grid gap-5 lg:grid-cols-3">
+            <Reveal className="frost rounded-[1.6rem] p-6 md:p-7">
               <h3 className="text-[1.75rem] leading-tight">On your phone</h3>
               <p className="mt-2 text-muted-foreground">Neural models that read and listen, without your words leaving the phone.</p>
               <List items={PHONE} />
             </Reveal>
-            <Reveal delay={100}>
+            <Reveal className="frost rounded-[1.6rem] p-6 md:p-7" delay={100}>
               <h3 className="text-[1.75rem] leading-tight">Saekhi's engine</h3>
               <p className="mt-2 text-muted-foreground">Rules and maths that decide, the same way every time, and say why.</p>
               <List items={ENGINE} />
             </Reveal>
-            <Reveal delay={200}>
+            <Reveal className="frost rounded-[1.6rem] p-6 md:p-7" delay={200}>
               <h3 className="text-[1.75rem] leading-tight">By the numbers</h3>
               <p className="mt-2 text-muted-foreground">Counted in the beta, not promised.</p>
               <dl className="mt-6 border-t border-white/10">
@@ -289,7 +289,7 @@ export function Engine() {
           </div>
 
           <Reveal className="liquid mt-14 grid gap-5 rounded-[1.75rem] p-6 md:grid-cols-[auto_1fr_auto] md:items-center md:gap-8 md:p-8">
-            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[linear-gradient(160deg,hsl(36_100%_70%),hsl(24_100%_55%))] text-white shadow-[0_10px_30px_-10px_hsl(24_100%_55%)]">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[linear-gradient(160deg,hsl(224_90%_72%),hsl(256_62%_60%))] text-white shadow-[0_10px_30px_-10px_hsl(256_62%_60%)]">
               <HorizonMark className="h-7 w-7" />
             </span>
             <div>

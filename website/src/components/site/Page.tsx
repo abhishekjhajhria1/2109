@@ -20,7 +20,7 @@ export function Page({ eyebrow, title, lede, children }: { eyebrow: string; titl
         <section className="relative isolate overflow-hidden pb-14 pt-36 text-center md:pb-20 md:pt-44">
           <Sunrise />
           <div className="container">
-            <Ornament className="mx-auto text-white drop-shadow-[0_1px_6px_rgb(180_80_0/0.35)]" />
+            <Ornament className="mx-auto text-indigo/60" />
             <p className="eyebrow mt-5">{eyebrow}</p>
             <h1 className="mx-auto mt-5 max-w-4xl text-[2.9rem] leading-[1.02] tracking-[-0.03em] [font-weight:370] md:text-[4.5rem]">{title}</h1>
             {lede && <div className="lede mx-auto mt-6 max-w-2xl">{lede}</div>}

@@ -156,7 +156,7 @@ export function HowSteps() {
   };
 
   return (
-    <section id="how" className="section pt-8" aria-labelledby="how-title">
+    <section id="how" className="lazy-section section overflow-x-clip pt-8" aria-labelledby="how-title">
       <div className="container">
         <SectionHead
           eyebrow="How it works"
@@ -168,15 +168,19 @@ export function HowSteps() {
         />
 
         <Reveal>
-          <ol ref={box} className="mt-14 flex flex-col gap-3 lg:h-[34rem] lg:flex-row">
+          <div className="relative isolate mt-14">
+          <div aria-hidden="true" className="pool pool-sun -left-20 top-10 h-96 w-96" />
+          <div aria-hidden="true" className="pool pool-dusk -right-16 -top-10 h-80 w-[26rem]" />
+          <div aria-hidden="true" className="pool -bottom-16 left-1/3 h-72 w-[30rem]" />
+          <ol ref={box} className="flex flex-col gap-3 lg:h-[34rem] lg:flex-row">
             {STEPS.map((s, i) => {
               const on = i === open;
               return (
                 <li
                   key={s.title}
                   className={cn(
-                    "card group relative isolate overflow-hidden transition-[flex-grow,background-color] duration-700 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] lg:min-w-[5.5rem]",
-                    on ? "lg:flex-[6]" : "lg:flex-[1] lg:hover:bg-surface-2/60",
+                    "frost group isolate overflow-hidden rounded-[1.6rem] transition-[flex-grow,background-color] duration-700 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] lg:min-w-[5.5rem]",
+                    on ? "lg:flex-[6]" : "lg:flex-[1] lg:hover:bg-white/40",
                   )}
                 >
                   <button
@@ -220,13 +224,19 @@ export function HowSteps() {
                         <h3 className="text-[1.9rem] leading-[1.1] md:text-[2.4rem]">{s.title}</h3>
                         <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-muted-foreground">{s.body}</p>
                       </div>
-                      <div className="flex justify-center md:justify-end lg:origin-bottom-right lg:scale-[1.18]">{s.art}</div>
+                      <div className="flex justify-center [perspective:1000px] md:justify-end lg:origin-bottom-right lg:scale-[1.18]">
+                        {/* The drawing floats, turned toward the words, and straightens when you reach for it. */}
+                        <div className="w-full max-w-[320px] transition-transform duration-700 [transform:rotateY(-14deg)_rotateX(7deg)] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] group-hover:[transform:rotateY(-4deg)_rotateX(2deg)] max-lg:[transform:none]">
+                          {s.art}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </li>
               );
             })}
           </ol>
+          </div>
         </Reveal>
 
         <Reveal className="mt-20 grid gap-8 lg:grid-cols-[18rem_1fr] lg:gap-16">

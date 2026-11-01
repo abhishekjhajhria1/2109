@@ -7,12 +7,12 @@ import { SOURCES } from "@/content/home";
 
 // The home page in sarvam.ai's rhythm (the owner, 1 Nov 2026: "Make the
 // website looks like sarvam ai website please redo everything"): the promise
-// over a sunrise and the ways in under it; the product in one framed panel of
-// tabs; the gap nothing else fills; how it works in three numbered panels;
-// inside the AI, on a night-blue panel; the founder's note; questions; and the
-// waitlist. Everything else Saekhi does is on the guide. Below the first
-// screens each section arrives as its own small file; the prerendered HTML
-// already holds all of it.
+// over a cool first light; the app to try, and the ways in under it; the
+// product in one framed panel of tabs; the gap nothing else fills; how it
+// works in three numbered panels; inside the AI, on a night-blue panel; the
+// founder's note; questions; and the waitlist. Everything else Saekhi does is
+// on the guide. Below the first screen each section arrives as its own small
+// file; the prerendered HTML already holds all of it.
 const loadMotion = () => import("@/lib/motion-features").then((r) => r.default);
 
 /**
@@ -35,6 +35,7 @@ function section(load: () => Promise<{ default: ComponentType }>) {
   );
 }
 
+const Try = section(() => import("@/components/home/Try").then((m) => ({ default: m.Try })));
 const Showcase = section(() => import("@/components/home/Showcase").then((m) => ({ default: m.Showcase })));
 const Gap = section(() => import("@/components/home/Gap").then((m) => ({ default: m.Gap })));
 const HowSteps = section(() => import("@/components/home/HowSteps").then((m) => ({ default: m.HowSteps })));
@@ -44,6 +45,7 @@ const Faq = section(() => import("@/components/home/Faq").then((m) => ({ default
 const Join = section(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
 
 export const HOME_LINKS = [
+  { href: "#try", label: "Try it" },
   { href: "#see", label: "See it work" },
   { href: "#how", label: "How it works" },
   { href: "#ai", label: "Inside the AI" },
@@ -58,6 +60,9 @@ export default function Home() {
         <LazyMotion features={loadMotion} strict>
           <Hero />
         </LazyMotion>
+        <Suspense>
+          <Try />
+        </Suspense>
         <Suspense>
           <Showcase />
         </Suspense>

@@ -3,10 +3,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * The sunrise behind a page's first screen (1 Nov 2026). sarvam.ai opens on a
- * warm glow over the page; Saekhi's is a sun coming up over the horizon -
- * Horizon's own mark (HorizonMark.tsx) - saffron at its heart, Saekhi blue
- * either side, with faint rings spreading from below the line like light
- * over water. It rises once when the page opens. Plain gradients and one SVG,
+ * glow over the page; Saekhi's is first light over the horizon - Horizon's
+ * own mark (HorizonMark.tsx) - in cool, quiet colours (the owner, 1 Nov
+ * 2026: "The orange is way to much ... make the website cool not this
+ * saturated"), with faint rings spreading like light over water. It rises once when the page opens. Plain gradients and one SVG,
  * painted once, so it costs nothing while the page scrolls.
  */
 export function Sunrise({ className, rings = true }: { className?: string; rings?: boolean }) {
@@ -18,8 +18,8 @@ export function Sunrise({ className, rings = true }: { className?: string; rings
         <svg className="absolute inset-x-0 top-0 h-full w-full" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMin slice">
           <defs>
             <radialGradient id={`ring${id}`} cx="800" cy="0" r="1100" gradientUnits="userSpaceOnUse">
-              <stop offset="0.15" stopColor="#fff" stopOpacity="0.75" />
-              <stop offset="0.75" stopColor="#fff" stopOpacity="0.12" />
+              <stop offset="0.15" stopColor="#fff" stopOpacity="0.9" />
+              <stop offset="0.75" stopColor="#fff" stopOpacity="0.25" />
               <stop offset="1" stopColor="#fff" stopOpacity="0" />
             </radialGradient>
           </defs>

@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
  * the one thing none of them does: know your goal and your Thursday at the
  * same time. Every Saekhi tick works in the beta today. Never "no
  * competitors" (the positioning skill): the others are named by kind and
- * given their due. Since 1 Nov 2026 a quiet table in one panel, with
- * Saekhi's column a raised pane of glass.
+ * given their due. Since 1 Nov 2026 a quiet table on a frosted pane over
+ * pooled sunrise light, with Saekhi's column lit from behind.
  */
 
 type Cell = "yes" | "no" | string;
@@ -45,7 +45,7 @@ function Mark({ c, ours }: { c: Cell; ours: boolean }) {
 
 export function Gap() {
   return (
-    <section id="gap" className="section" aria-labelledby="gap-title">
+    <section id="gap" className="lazy-section section overflow-x-clip" aria-labelledby="gap-title">
       <div className="container">
         <SectionHead
           center
@@ -58,7 +58,10 @@ export function Gap() {
           lede="Your calendar doesn't know your goal. A chatbot doesn't know your week. A course app doesn't know you have a quiz on Thursday. Saekhi is the piece in between: it knows both, and keeps them moving together."
         />
 
-        <Reveal className="card mx-auto mt-14 max-w-5xl overflow-hidden px-3 pb-3 pt-6 sm:px-8 sm:pb-6 sm:pt-8">
+        <div className="relative isolate mx-auto mt-14 max-w-5xl">
+          <div aria-hidden="true" className="pool pool-sun -left-24 -top-16 h-80 w-80" />
+          <div aria-hidden="true" className="pool -bottom-20 -right-24 h-96 w-[28rem]" />
+        <Reveal className="frost overflow-hidden rounded-[1.75rem] px-3 pb-3 pt-6 sm:px-8 sm:pb-6 sm:pt-8">
           <table className="w-full table-fixed border-separate border-spacing-0 text-left text-[0.88rem] sm:text-base">
             <caption className="sr-only">What each kind of app does, and what Saekhi does</caption>
             <thead>
@@ -106,6 +109,7 @@ export function Gap() {
             </tbody>
           </table>
         </Reveal>
+        </div>
         <p className="mt-5 text-center text-sm text-muted-foreground">Every Saekhi tick works in the beta today.</p>
       </div>
     </section>

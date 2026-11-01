@@ -8,10 +8,12 @@ import { Ref } from "@/components/site/Section";
  */
 export function Founder() {
   return (
-    <section id="why" className="lazy-section section" aria-labelledby="why-title">
+    <section id="why" className="lazy-section section overflow-x-clip" aria-labelledby="why-title">
       <div className="container">
-        <Reveal className="card relative overflow-hidden p-7 md:p-14">
-          <div aria-hidden="true" className="absolute -right-24 -top-24 -z-0 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,hsl(var(--sun-soft)/0.5),transparent)]" />
+        <div className="relative isolate">
+        <div aria-hidden="true" className="pool pool-sun -right-16 -top-20 h-96 w-96" />
+        <div aria-hidden="true" className="pool -bottom-24 -left-20 h-96 w-[30rem]" />
+        <Reveal className="frost overflow-hidden rounded-[2rem] p-7 md:p-14">
           <div className="relative grid gap-10 lg:grid-cols-[260px_1fr] lg:gap-16">
             <div>
               <p className="eyebrow">Why I'm building this</p>
@@ -57,6 +59,7 @@ export function Founder() {
             </div>
           </div>
         </Reveal>
+        </div>
       </div>
     </section>
   );

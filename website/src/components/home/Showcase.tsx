@@ -5,6 +5,7 @@ import { HorizonDemo } from "@/components/home/CloudPreview";
 import { Flashcard } from "@/components/home/Flashcard";
 import { HorizonMark } from "@/components/site/HorizonMark";
 import { Phone, Shot } from "@/components/site/Phone";
+import { Tilt } from "@/components/site/Depth";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHead } from "@/components/site/Section";
 import { Status, type State } from "@/components/ui/badge";
@@ -73,7 +74,7 @@ function Stage({ children, className }: { children: ReactNode; className?: strin
   return (
     <div
       className={cn(
-        "relative flex min-h-[560px] items-center justify-center overflow-hidden rounded-[1.75rem] bg-surface-2/60 px-4 py-10 sm:px-8",
+        "relative flex min-h-[560px] items-center justify-center overflow-hidden rounded-[1.75rem] bg-surface-2/60 px-4 py-10 [perspective:1400px] sm:px-8",
         "bg-[radial-gradient(70%_60%_at_100%_100%,hsl(var(--sun-soft)/0.4),transparent_62%),radial-gradient(70%_60%_at_0%_100%,hsl(var(--dawn)/0.5),transparent_62%)]",
         className,
       )}
@@ -89,7 +90,7 @@ function Road() {
       <Copy
         n="01"
         state="live"
-        title="From where you are to where you're going."
+        title="The whole road, a step a day."
         body="Pick an exam, a job or a skill from 83 roadmaps. Saekhi lays the steps in the order each one builds on the last, and fits today's step into your day."
       >
         <Ticks
@@ -101,7 +102,9 @@ function Road() {
         />
       </Copy>
       <Stage>
-        <GoalToPlan />
+        <Tilt max={5} className="w-full">
+          <GoalToPlan />
+        </Tilt>
       </Stage>
     </>
   );
@@ -130,14 +133,14 @@ function Day() {
         </ol>
       </Copy>
       <Stage>
-        <div className="relative w-[250px] sm:w-[270px]">
+        <Tilt className="w-[250px] sm:w-[270px]">
           <Phone>
             <Shot
               name="things-to-do"
               alt="Saekhi's Things to do: anything you mean to do, with a date or without; the ones with a date are planned into your day. Hand in the essay, due today at 7 pm; come back to a line from a lecture, planned today at 7:05 pm."
             />
           </Phone>
-          <div aria-hidden="true" className="absolute -left-10 top-[16%] w-[220px] sm:-left-28">
+          <div aria-hidden="true" className="absolute -left-10 top-[16%] w-[220px] sm:-left-28" style={{ transform: "translateZ(70px)" }}>
             <div className="bob liquid rounded-2xl p-3" style={{ ["--t" as string]: "7s" }}>
               <p className="flex items-center gap-1.5 text-[10.5px] font-medium text-muted-foreground">
                 <Sparkles className="h-3 w-3 text-primary" /> Found in a message you kept
@@ -146,7 +149,7 @@ function Day() {
               <p className="mt-2 inline-flex rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-white">Add to Thursday</p>
             </div>
           </div>
-          <div aria-hidden="true" className="absolute -right-8 bottom-[18%] w-[220px] sm:-right-24">
+          <div aria-hidden="true" className="absolute -right-8 bottom-[18%] w-[220px] sm:-right-24" style={{ transform: "translateZ(50px)" }}>
             <div className="bob liquid rounded-2xl p-3" style={{ ["--t" as string]: "8s", ["--d" as string]: "-3s" }}>
               <p className="flex items-center gap-1.5 text-[10.5px] font-medium text-muted-foreground">
                 <BellRing className="h-3 w-3 text-primary" /> Saekhi · 18:00
@@ -159,7 +162,7 @@ function Day() {
               </p>
             </div>
           </div>
-        </div>
+        </Tilt>
       </Stage>
     </>
   );
@@ -182,15 +185,17 @@ function Learn() {
           ]}
         />
       </Copy>
-      <Stage className="gap-6 max-md:flex-col">
-        <div className="w-full max-w-[330px]">
-          <Flashcard />
-        </div>
-        <div className="w-[200px] shrink-0 max-md:hidden">
-          <Phone>
-            <Shot name="today" alt="Saekhi's Today: You keep missing Factors and multiples; if you stopped today, 12 of the 26 things you know will have faded by the exam; Begin review, 10 cards, 5 minutes." />
-          </Phone>
-        </div>
+      <Stage>
+        <Tilt max={6} className="flex w-full items-center justify-center gap-6 max-md:flex-col">
+          <div className="w-full max-w-[330px]" style={{ transform: "translateZ(50px)" }}>
+            <Flashcard />
+          </div>
+          <div className="w-[200px] shrink-0 max-md:hidden">
+            <Phone>
+              <Shot name="today" alt="Saekhi's Today: You keep missing Factors and multiples; if you stopped today, 12 of the 26 things you know will have faded by the exam; Begin review, 10 cards, 5 minutes." />
+            </Phone>
+          </div>
+        </Tilt>
       </Stage>
     </>
   );
@@ -216,7 +221,9 @@ function Horizon() {
         </p>
       </Copy>
       <Stage>
-        <HorizonDemo />
+        <Tilt max={6}>
+          <HorizonDemo />
+        </Tilt>
       </Stage>
     </>
   );
@@ -236,7 +243,7 @@ export function Showcase() {
     tabs.current[next]?.focus();
   };
   return (
-    <section id="see" className="section overflow-x-clip pt-16 md:pt-24" aria-labelledby="see-title">
+    <section id="see" className="lazy-section section overflow-x-clip pt-16 md:pt-24" aria-labelledby="see-title">
       <div className="container">
         <SectionHead center eyebrow="See it work" title={<span id="see-title">One assistant for the goal and the day.</span>} />
 
