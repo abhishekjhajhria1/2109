@@ -26,6 +26,7 @@ import 'brain.dart';
 import 'catching.dart';
 import 'glance.dart';
 import 'launches.dart';
+import 'life.dart';
 import 'lending.dart';
 import 'link.dart';
 import 'inbox.dart';
@@ -245,6 +246,7 @@ class CoreView {
     this.party = PartyView.none,
     this.day = DayView.none,
     this.ward = WardView.none,
+    this.life = LifeView.none,
     this.signals = const <String, bool>{},
     this.resurfaced,
     this.week = WeekView.none,
@@ -260,6 +262,10 @@ class CoreView {
 
   /// Ward, the butler (ADR-0138).
   final WardView ward;
+
+  /// Life around the studying (ADR-0145): exercise, courses, what cannot be
+  /// missed, what keeps moving, today's size and the stop sign.
+  final LifeView life;
 
   /// Which signals the reader allowed, by name (`apps`, `steps`; ADR-0141).
   final Map<String, bool> signals;
@@ -1201,6 +1207,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       party: PartyView.parse(brain.party()),
       day: DayView.parse(brain.dayWith(now, _phone)),
       ward: WardView.parse(brain.wardWith(now, _phone)),
+      life: LifeView.parse(brain.lifeWith(now, _phone)),
       resurfaced: Resurfaced.parse(brain.resurface(now)),
       week: WeekView.parse(brain.week(now)),
       lendToAsk: Asked.parse(brain.ask('', now)).lend,

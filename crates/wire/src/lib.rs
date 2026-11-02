@@ -921,6 +921,7 @@ pub mod butler;
 pub mod finding;
 pub mod found_dates;
 pub mod intentions;
+pub mod life;
 pub mod link;
 pub mod party;
 pub mod signals;

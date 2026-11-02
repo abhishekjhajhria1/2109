@@ -42,6 +42,7 @@ pub mod calibrate;
 pub mod companion;
 pub mod knowledge;
 pub mod library;
+pub mod life;
 pub mod meter;
 pub mod notes;
 pub mod party;
@@ -94,6 +95,9 @@ pub struct Projections {
     pub tasks: tasks::Tasks,
     /// Ward, the butler: its setting, the moods noted, what it sent (ADR-0138).
     pub butler: butler::Butler,
+    /// Life around the studying: exercise, courses, what is in the way
+    /// (ADR-0145).
+    pub life: life::Life,
 }
 
 impl Projection for Projections {
@@ -115,6 +119,7 @@ impl Projection for Projections {
         self.yours.apply(op);
         self.tasks.apply(op);
         self.butler.apply(op);
+        self.life.apply(op);
     }
 }
 
@@ -125,6 +130,7 @@ pub use companion::{
 };
 pub use knowledge::{DueCard, Knowledge, Lit, Scheduled, Temperature, Workings};
 pub use library::{Highlight, Item, Library};
+pub use life::Life;
 pub use meter::{Meter, Spend};
 pub use notes::{Held, Notes, Page};
 pub use party::{Partner, Party};

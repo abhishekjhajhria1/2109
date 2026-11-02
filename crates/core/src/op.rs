@@ -20,8 +20,8 @@
 
 use crate::fsrs::Grade;
 use crate::ids::{
-    BlockId, CaptureId, CardId, ConceptId, ExamId, HighlightId, NoteId, OpId, PartnerId, Seq,
-    TaskId,
+    BlockId, CaptureId, CardId, ConceptId, CourseId, ExamId, HighlightId, NoteId, OpId,
+    PartnerId, Seq, TaskId,
 };
 use crate::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -782,6 +782,96 @@ pub enum OpKind {
         opened: bool,
     },
 
+    // ---- Life around the studying (ADR-0145) ----
+    /// The reader's exercise plan: what kind, how many sessions a week, how
+    /// long each is, and the local window sessions may sit in (the gym's
+    /// hours, or the reader's own).
+    ///
+    /// **The whole plan, superseding the last**, as [`OpKind::RoutineSet`]
+    /// is. `per_week` of 0 clears it. Where in the week each session goes is
+    /// never stored: it is the core's answer, re-placed when one is missed.
+    ExercisePlanSet {
+        /// What kind of exercise.
+        kind: ExerciseKind,
+        /// Sessions a week.
+        per_week: u8,
+        /// Minutes a session.
+        minutes: u16,
+        /// The earliest local minute a session may start.
+        from: u16,
+        /// The latest local minute a session may end.
+        until: u16,
+        /// Whether sessions are hard (strength or vigorous): kept a day apart
+        /// and ended an hour before sleep.
+        hard: bool,
+    },
+    /// The reader did a session, on the local day this op's `at` falls on.
+    ExerciseLogged {
+        /// How long it was, in minutes.
+        minutes: u16,
+    },
+    /// The reader said today's session will not happen. The core re-places
+    /// it; nothing is owed.
+    ExerciseSkipped,
+    /// A course the reader takes: its name, credits, the attendance it
+    /// needs, the final percent aimed for, and the grade point once known.
+    ///
+    /// **The whole course, superseding the last for its id.** `dropped`
+    /// takes it off the list; its classes and marks stay in the log.
+    CourseSet {
+        /// Which course.
+        course: CourseId,
+        /// What it is called.
+        name: String,
+        /// Its credits, for the semester's grade point average.
+        credits: u8,
+        /// The attendance it needs, in percent (75 is common; colleges differ).
+        min_attendance: u8,
+        /// The final percent the reader aims for, if they said.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        target: Option<u8>,
+        /// The grade point received, out of 10, once known.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        points: Option<u8>,
+        /// Whether the reader took it off the list.
+        #[serde(default)]
+        dropped: bool,
+    },
+    /// One class of a course, attended or missed, in the reader's own tap.
+    ClassMarked {
+        /// Which course.
+        course: CourseId,
+        /// Whether they were there.
+        attended: bool,
+    },
+    /// A mark in one assessment of a course.
+    MarkRecorded {
+        /// Which course.
+        course: CourseId,
+        /// What it was: `Mid-sem`, `Quiz 2`.
+        label: String,
+        /// What was got.
+        got: u16,
+        /// Out of what.
+        out_of: u16,
+        /// Its weight in the course's final percent.
+        weight: u8,
+    },
+    /// The reader's answer to "What's in the way?" for a task that keeps
+    /// being put off (ADR-0145). Their answer, never inferred.
+    ObstacleNoted {
+        /// Which task.
+        task: TaskId,
+        /// What they said is in the way.
+        obstacle: Obstacle,
+    },
+    /// The weekday the reader keeps light, or none.
+    LightDaySet {
+        /// The day, when there is one.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        day: Option<Weekday>,
+    },
+
     // ---- Metering ----
     /// An AI call was made on this user's behalf.
     ///
@@ -910,7 +1000,12 @@ impl OpKind {
             // How the reader wants the butler to be, and their answer to it:
             // both statements about how they want to be treated.
             | OpKind::ButlerSet { .. }
-            | OpKind::MoodNoted { .. } => Category::Intent,
+            | OpKind::MoodNoted { .. }
+            // How the reader wants their week treated (ADR-0145).
+            | OpKind::ExercisePlanSet { .. }
+            | OpKind::CourseSet { .. }
+            | OpKind::ObstacleNoted { .. }
+            | OpKind::LightDaySet { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
@@ -927,7 +1022,12 @@ impl OpKind {
             OpKind::SessionStarted
             | OpKind::SessionEnded
             | OpKind::PlaceVisited { .. }
-            | OpKind::ReviewLeft { .. } => Category::Activity,
+            | OpKind::ReviewLeft { .. }
+            // What the reader did, in their own taps (ADR-0145).
+            | OpKind::ExerciseLogged { .. }
+            | OpKind::ExerciseSkipped
+            | OpKind::ClassMarked { .. }
+            | OpKind::MarkRecorded { .. } => Category::Activity,
 
             OpKind::AiCallMade { .. } => Category::Metering,
         }
@@ -954,7 +1054,9 @@ impl OpKind {
             | OpKind::ConceptDeclared { .. }
             // Written in the same gesture as its first "done" when a reader
             // adds a thing they have already finished.
-            | OpKind::TaskSet { .. } => 0,
+            | OpKind::TaskSet { .. }
+            // A course is set in the same gesture as its first class.
+            | OpKind::CourseSet { .. } => 0,
 
             // A highlight is created, but always inside a capture, so it ranks
             // with what acts on one. Adding and removing the same highlight in
@@ -1009,6 +1111,13 @@ impl OpKind {
             | OpKind::SessionEnded
             | OpKind::PlaceVisited { .. }
             | OpKind::ReviewLeft { .. }
+            | OpKind::ExercisePlanSet { .. }
+            | OpKind::ExerciseLogged { .. }
+            | OpKind::ExerciseSkipped
+            | OpKind::ClassMarked { .. }
+            | OpKind::MarkRecorded { .. }
+            | OpKind::ObstacleNoted { .. }
+            | OpKind::LightDaySet { .. }
             | OpKind::AiCallMade { .. } => 1,
         }
     }
@@ -1421,6 +1530,38 @@ pub enum Mood {
     Okay,
     /// A good one.
     Good,
+}
+
+/// What kind of exercise a plan is for (ADR-0145).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExerciseKind {
+    /// The gym.
+    Gym,
+    /// Running.
+    Run,
+    /// A sport.
+    Sport,
+    /// Yoga.
+    Yoga,
+    /// A workout at home or in the hostel.
+    Home,
+    /// A walk.
+    Walk,
+}
+
+/// What the reader said is in the way of a task (ADR-0145).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Obstacle {
+    /// It is too big to start.
+    TooBig,
+    /// They are too tired.
+    TooTired,
+    /// They do not know where to start.
+    NoStart,
+    /// Something else, theirs to keep.
+    Other,
 }
 
 /// What a nudge from the butler was for (ADR-0138).

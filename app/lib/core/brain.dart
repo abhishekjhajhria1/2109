@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 23;
+const int expectedSchema = 24;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -681,6 +681,25 @@ typedef _ButlerSetD =
     );
 
 /// `brain_mood_noted_op`: an op id, an instant, and `low`, `okay` or `good`.
+/// `brain_life_op`: an op id, an instant, the kind, and a JSON object of its
+/// fields (ADR-0145).
+typedef _LifeOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _LifeOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+
 typedef _MoodC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Pointer<Utf8>);
 typedef _MoodD =
@@ -1910,6 +1929,42 @@ class Brain {
     } finally {
       calloc.free(opId);
       calloc.free(called);
+    }
+  }
+
+  // ---- Life around the studying (ADR-0145) ----
+
+  /// This week's exercise, the courses, what cannot be missed, what keeps
+  /// moving, the weeks ahead that are too full, today's size and the stop
+  /// sign, from everything the phone read today.
+  String lifeWith(DateTime now, String phoneJson) =>
+      _with('brain_life_with', now, phoneJson);
+
+  /// Records one of ADR-0145's ops: [kind] is `exercise_plan`,
+  /// `exercise_logged`, `exercise_skipped`, `course`, `class_marked`, `mark`,
+  /// `obstacle` or `light_day`, and [fields] its primitives, which the core
+  /// checks and refuses when malformed.
+  void lifeOp(String kind, Map<String, Object?> fields, {DateTime? at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> named = kind.toNativeUtf8();
+    final Pointer<Utf8> json = jsonEncode(fields).toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_life_op',
+          _lib.lookupFunction<_LifeOpC, _LifeOpD>('brain_life_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            named,
+            json,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(named);
+      calloc.free(json);
     }
   }
 

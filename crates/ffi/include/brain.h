@@ -1005,6 +1005,16 @@ char *brain_day_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minu
 char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                       const char *phone_json);
 
+/* Life around the studying (ADR-0145): this week's exercise, courses with
+   attendance and marks, what cannot be missed, what keeps moving, the weeks
+   ahead that are too full, today's size and the stop sign. */
+char *brain_life_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                      const char *phone_json);
+
+/* Builds one of ADR-0145's ops from its kind and a JSON object of its fields. */
+char *brain_life_op(BrainHandle *handle, const char *op_id, double at_ms, const char *kind,
+                    const char *fields_json);
+
 /* One of the reader's own things about today's next concept or a fading
  * one: {kind: saved|note, id, title, concept, why}, or null (ADR-0130). */
 char *brain_resurface(BrainHandle *handle, double now_ms);

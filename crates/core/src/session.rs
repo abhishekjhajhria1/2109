@@ -1880,6 +1880,13 @@ impl Session {
                 .map(|target| now.instant().days_until(target).floor() as i64),
             tone: companion.tone(),
             low_evening,
+            sizing: crate::life::sizing(
+                self.life(),
+                &self.tasks().done(),
+                &phone.nights,
+                now,
+                utc_offset_minutes,
+            ),
         };
         let shape = self.shape();
         let watching = companion.may_watch();
@@ -1899,6 +1906,35 @@ impl Session {
         // (ADR-0128); starting it is always the reader's tap.
         plan.focus = shape.may_focus();
         plan
+    }
+
+    /// Life around the studying (ADR-0145): exercise, courses, what is in
+    /// the way, the light day.
+    pub fn life(&self) -> &crate::projection::Life {
+        &self.projections.life
+    }
+
+    /// Life around the studying, answered for this moment (ADR-0145).
+    pub fn life_today(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::life::Today {
+        let open = self.tasks().open();
+        let done = self.tasks().done();
+        let companion = self.companion();
+        let inputs = crate::life::Inputs {
+            life: self.life(),
+            open: &open,
+            done: &done,
+            routine: companion.routine(),
+            days_to_exam: companion
+                .exam_date()
+                .map(|target| now.instant().days_until(target).floor() as i64),
+            nights: &phone.nights,
+        };
+        crate::life::today(&inputs, now, utc_offset_minutes)
     }
 
     /// Ward, the butler (ADR-0138): its setting, the moods noted, what it sent.
