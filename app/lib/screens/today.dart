@@ -62,6 +62,7 @@ import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
+import '../sheets/life.dart' show showLife;
 import 'today_life.dart';
 
 /// The first destination.
@@ -1187,6 +1188,7 @@ class _Day extends StatelessWidget {
     if (day.isEmpty && view.tasks.open.isEmpty) return const SizedBox.shrink();
     final Palette p = Skin.of(context);
     final String? said = day.said;
+    final String? moved = view.moved.said;
 
     return Padding(
       padding: const EdgeInsets.only(top: M.blockGap),
@@ -1194,6 +1196,17 @@ class _Day extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           const SectionLabel('Your day'),
+          // What moved since this part of the day began (ADR-0146): one
+          // line, the core's, and only when something the reader's life put
+          // in the day moved.
+          if (moved != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                moved,
+                style: weighted(Typo.body, 600).copyWith(color: p.ink),
+              ),
+            ),
           if (said != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -1248,6 +1261,7 @@ class _Day extends StatelessWidget {
       'task' when task != null => () => showTask(context, task),
       'learn' when concept != null => () => showConcept(context, concept),
       'review' => onReview,
+      'class' || 'exercise' => () => showLife(context),
       _ => null,
     };
   }

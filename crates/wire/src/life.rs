@@ -12,7 +12,7 @@
 use super::{at, encode, encode_op};
 use brain_core::ids::{CourseId, TaskId};
 use brain_core::life::{DayState, Today, DAYS};
-use brain_core::op::{ExerciseKind, Obstacle, OpKind, Weekday};
+use brain_core::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, OpKind, Weekday};
 use brain_core::session::Session;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -87,6 +87,16 @@ struct CourseDto {
     target: Option<u8>,
     points: Option<u8>,
     needed: Option<u32>,
+    slots: Vec<SlotDto>,
+    kind: &'static str,
+}
+
+#[derive(Serialize)]
+struct SlotDto {
+    day: &'static str,
+    start: u16,
+    minutes: u16,
+    said: String,
 }
 
 #[derive(Serialize)]
@@ -169,6 +179,8 @@ fn dto(today: &Today) -> LifeDto {
                 target: c.target,
                 points: c.points,
                 needed: c.needed,
+                slots: c.slots.iter().map(slot_dto).collect(),
+                kind: course_kind_name(c.kind),
             })
             .collect(),
         sgpa: today.sgpa_tenths.map(|t| format!("{}.{}", t / 10, t % 10)),
@@ -212,6 +224,56 @@ fn dto(today: &Today) -> LifeDto {
         stop: today.stop.clone(),
         light_day: today.light_day.map(weekday_name),
     }
+}
+
+fn course_kind_name(kind: CourseKind) -> &'static str {
+    match kind {
+        CourseKind::Class => "class",
+        CourseKind::Weekly => "weekly",
+    }
+}
+
+fn course_kind_from(fields: &Map<String, Value>) -> Result<CourseKind, String> {
+    match fields.get("kind").and_then(Value::as_str) {
+        None | Some("class") => Ok(CourseKind::Class),
+        Some("weekly") => Ok(CourseKind::Weekly),
+        Some(other) => Err(format!("unknown course kind {other:?}; class or weekly")),
+    }
+}
+
+fn slot_dto(slot: &ClassSlot) -> SlotDto {
+    SlotDto {
+        day: weekday_name(slot.day),
+        start: slot.start,
+        minutes: slot.minutes,
+        said: format!(
+            "{} {} - {}",
+            DAYS[slot.day as usize],
+            brain_core::life::clock(i64::from(slot.start)),
+            brain_core::life::clock(i64::from(slot.start) + i64::from(slot.minutes))
+        ),
+    }
+}
+
+/// A course's timetable from `slots`: `[{day, start, minutes}]`, each start a
+/// local minute. Missing is none; anything malformed is refused.
+fn slots_from(fields: &Map<String, Value>) -> Result<Vec<ClassSlot>, String> {
+    let Some(raw) = fields.get("slots") else { return Ok(Vec::new()) };
+    let Some(list) = raw.as_array() else {
+        return Err("slots is not a list".to_owned());
+    };
+    list.iter()
+        .map(|item| {
+            let item = item.as_object().ok_or("a slot is not an object")?;
+            let day = weekday_from(&text(item, "day")?)?;
+            let start: u16 = small(item, "start")?;
+            let minutes: u16 = small(item, "minutes")?;
+            if minutes == 0 || u32::from(start) + u32::from(minutes) > 24 * 60 {
+                return Err(format!("{start}+{minutes} is not a class inside one day"));
+            }
+            Ok(ClassSlot { day, start, minutes })
+        })
+        .collect()
 }
 
 fn kind_name(kind: ExerciseKind) -> &'static str {
@@ -322,7 +384,9 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 ///   `minutes`, `from` and `until` (local minutes), `hard`.
 /// - `exercise_logged`: `minutes`. `exercise_skipped`: nothing.
 /// - `course`: `course` (an id the surface minted), `name`, `credits`,
-///   `min_attendance`, optional `target` and `points`, `dropped`.
+///   `min_attendance`, optional `target` and `points`, `dropped`, and
+///   optional `slots`: `[{day (mon..sun), start (local minute), minutes}]`
+///   and optional `kind`: `class` (the default) or `weekly` (ADR-0146).
 /// - `class_marked`: `course`, `attended`.
 /// - `mark`: `course`, `label`, `got`, `out_of`, `weight`.
 /// - `obstacle`: `task`, `obstacle` (too_big, too_tired, no_start, other).
@@ -370,6 +434,8 @@ pub fn life_op(
                 target: maybe_small(&fields, "target")?,
                 points: maybe_small(&fields, "points")?,
                 dropped: flag(&fields, "dropped"),
+                slots: slots_from(&fields)?,
+                kind: course_kind_from(&fields)?,
             }
         }
         "class_marked" => OpKind::ClassMarked {
@@ -402,4 +468,383 @@ pub fn life_op(
         other => return Err(format!("unknown life op {other:?}")),
     };
     encode_op(op_id, at_ms, op)
+}
+
+// ---------------------------------------------------------------------------
+// The week, kept up (ADR-0146)
+
+/// What the home screen's calendar widget shows, from what the phone read
+/// today: `{date, today: [{kind, starts_ms, ends_ms, time, title}], ahead:
+/// [{at_ms, when, title, due}], said}`.
+pub fn calendar_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let c = session.calendar(at(now_ms), utc_offset_minutes, &phone);
+    encode(&CalendarDto {
+        date: c.date,
+        today: c
+            .today
+            .into_iter()
+            .map(|r| RowDto {
+                kind: r.kind,
+                starts_ms: r.starts.as_millis(),
+                ends_ms: r.ends.as_millis(),
+                time: r.time,
+                title: r.title,
+            })
+            .collect(),
+        ahead: c
+            .ahead
+            .into_iter()
+            .map(|a| AheadDto {
+                at_ms: a.at.as_millis(),
+                when: a.when,
+                title: a.title,
+                due: a.due,
+            })
+            .collect(),
+        said: c.said,
+    })
+}
+
+#[derive(Serialize)]
+struct CalendarDto {
+    date: String,
+    today: Vec<RowDto>,
+    ahead: Vec<AheadDto>,
+    said: Option<String>,
+}
+
+#[derive(Serialize)]
+struct RowDto {
+    kind: &'static str,
+    starts_ms: i64,
+    ends_ms: i64,
+    time: String,
+    title: String,
+}
+
+#[derive(Serialize)]
+struct AheadDto {
+    at_ms: i64,
+    when: String,
+    title: String,
+    due: bool,
+}
+
+#[derive(Serialize, serde::Deserialize)]
+struct ShownDto {
+    key: String,
+    title: String,
+    starts_ms: i64,
+    fixed: bool,
+}
+
+#[derive(Serialize, serde::Deserialize, Default)]
+struct KeptDto {
+    #[serde(default)]
+    moment: String,
+    #[serde(default)]
+    blocks: Vec<ShownDto>,
+}
+
+#[derive(Serialize)]
+struct MovedDto {
+    said: Option<String>,
+    kept: KeptDto,
+}
+
+/// What moved in today's plan since the part of the day began (ADR-0146).
+///
+/// `kept_json` is what the last answer said to keep - `{moment, blocks}` -
+/// or empty. A surface keeps whatever `kept` comes back and hands it in
+/// next time; it decides nothing. When the part of the day changed, the plan
+/// as it is now is what is kept, and nothing is said until something moves.
+pub fn moved_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+    kept_json: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let kept: KeptDto = if kept_json.trim().is_empty() {
+        KeptDto::default()
+    } else {
+        serde_json::from_str(kept_json)
+            .map_err(|e| format!("kept is not what was given: {e}"))?
+    };
+    let now = at(now_ms);
+    let (day, part) = brain_core::day::moment(now, utc_offset_minutes);
+    let moment = format!("{day}/{part}");
+    let before: Vec<brain_core::day::Shown> = if kept.moment == moment {
+        kept.blocks
+            .iter()
+            .map(|b| brain_core::day::Shown {
+                key: b.key.clone(),
+                title: b.title.clone(),
+                starts: brain_core::time::Timestamp::from_millis(b.starts_ms),
+                fixed: b.fixed,
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let (said, now_shown) = session.moved(&before, now, utc_offset_minutes, &phone);
+    let blocks = if before.is_empty() {
+        now_shown
+            .into_iter()
+            .map(|b| ShownDto {
+                key: b.key,
+                title: b.title,
+                starts_ms: b.starts.as_millis(),
+                fixed: b.fixed,
+            })
+            .collect()
+    } else {
+        kept.blocks
+    };
+    encode(&MovedDto { said, kept: KeptDto { moment, blocks } })
+}
+
+/// The next three months from a calendar file, a WhatsApp chat export, a
+/// timetable, or a photo's lines, read into a draft for the reader to look
+/// over (ADR-0146): `{source, weekly: [{name, kind, slots: [{day, start,
+/// minutes, said}]}], tasks: [{title, due_ms, timed, when, said}], said}`.
+/// Nothing is written; *Keep* writes `course` life ops and ordinary tasks.
+pub fn quarterly(text: &str, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
+    use brain_core::quarterly::Source;
+    let now = at(now_ms);
+    // A photo's lines, as the phone's text recognition hands them - a list
+    // of `{text, left, top, right, bottom}` - are read as a grid first.
+    let seen: Option<Vec<SeenIn>> =
+        text.trim_start().starts_with('[').then(|| serde_json::from_str(text).ok()).flatten();
+    let draft = match seen {
+        Some(seen) => brain_core::quarterly::read_photo(
+            &seen
+                .into_iter()
+                .map(|s| brain_core::quarterly::Seen {
+                    text: s.text,
+                    left: s.left,
+                    top: s.top,
+                    right: s.right,
+                    bottom: s.bottom,
+                })
+                .collect::<Vec<_>>(),
+        ),
+        None => brain_core::quarterly::read(text, now, utc_offset_minutes),
+    };
+    encode(&QuarterlyDto {
+        source: match draft.source {
+            Source::Calendar => "calendar",
+            Source::Chat => "chat",
+            Source::Timetable => "timetable",
+        },
+        weekly: draft
+            .weekly
+            .iter()
+            .map(|w| DraftWeeklyDto {
+                name: w.name.clone(),
+                kind: course_kind_name(w.kind),
+                slots: w.slots.iter().map(slot_dto).collect(),
+            })
+            .collect(),
+        tasks: draft
+            .tasks
+            .iter()
+            .map(|t| DraftTaskDto {
+                title: t.title.clone(),
+                due_ms: t.due.as_millis(),
+                timed: t.timed,
+                when: {
+                    let day = brain_core::butler::local_day(t.due, utc_offset_minutes);
+                    let date = brain_core::butler::date_words(day);
+                    if t.timed {
+                        format!(
+                            "{date}, {}",
+                            brain_core::life::clock(brain_core::life::local_minute_of(
+                                t.due,
+                                utc_offset_minutes
+                            ))
+                        )
+                    } else {
+                        date
+                    }
+                },
+                said: t.said.clone(),
+            })
+            .collect(),
+        said: draft.said,
+    })
+}
+
+#[derive(serde::Deserialize)]
+struct SeenIn {
+    text: String,
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+}
+
+#[derive(Serialize)]
+struct QuarterlyDto {
+    source: &'static str,
+    weekly: Vec<DraftWeeklyDto>,
+    tasks: Vec<DraftTaskDto>,
+    said: String,
+}
+
+#[derive(Serialize)]
+struct DraftWeeklyDto {
+    name: String,
+    kind: &'static str,
+    slots: Vec<SlotDto>,
+}
+
+#[derive(Serialize)]
+struct DraftTaskDto {
+    title: String,
+    due_ms: i64,
+    timed: bool,
+    when: String,
+    said: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn op(kind: &str, fields: &str) -> Result<String, String> {
+        life_op("op-1", 1_000.0, kind, fields)
+    }
+
+    #[test]
+    fn every_kind_is_built_from_its_fields() {
+        for (kind, fields) in [
+            (
+                "exercise_plan",
+                r#"{"kind":"gym","per_week":3,"minutes":45,"from":1020,"until":1290,"hard":true}"#,
+            ),
+            ("exercise_logged", r#"{"minutes":45}"#),
+            ("exercise_skipped", ""),
+            (
+                "course",
+                r#"{"course":"c1","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"mon","start":540,"minutes":60}]}"#,
+            ),
+            (
+                "course",
+                r#"{"course":"c2","name":"Standup","credits":0,"min_attendance":0,"kind":"weekly"}"#,
+            ),
+            ("class_marked", r#"{"course":"c1","attended":true}"#),
+            ("mark", r#"{"course":"c1","label":"Quiz 1","got":8,"out_of":10,"weight":10}"#),
+            ("obstacle", r#"{"task":"t1","obstacle":"too_big"}"#),
+            ("light_day", r#"{"day":"sun"}"#),
+            ("light_day", "{}"),
+        ] {
+            assert!(op(kind, fields).is_ok(), "{kind} {fields}: {:?}", op(kind, fields));
+        }
+    }
+
+    #[test]
+    fn malformed_fields_are_refused_not_guessed() {
+        for (kind, fields) in [
+            (
+                "exercise_plan",
+                r#"{"kind":"gym","per_week":3,"minutes":45,"from":1290,"until":1020}"#,
+            ),
+            (
+                "exercise_plan",
+                r#"{"kind":"swim","per_week":3,"minutes":45,"from":60,"until":120}"#,
+            ),
+            (
+                "exercise_plan",
+                r#"{"kind":"gym","per_week":300,"minutes":45,"from":60,"until":120}"#,
+            ),
+            ("course", r#"{"course":"c1","name":"  ","credits":3,"min_attendance":75}"#),
+            (
+                "course",
+                r#"{"course":"c1","name":"X","credits":3,"min_attendance":75,"slots":{}}"#,
+            ),
+            (
+                "course",
+                r#"{"course":"c1","name":"X","credits":3,"min_attendance":75,"slots":[{"day":"funday","start":540,"minutes":60}]}"#,
+            ),
+            (
+                "course",
+                r#"{"course":"c1","name":"X","credits":3,"min_attendance":75,"slots":[{"day":"mon","start":1400,"minutes":60}]}"#,
+            ),
+            (
+                "course",
+                r#"{"course":"c1","name":"X","credits":3,"min_attendance":75,"slots":[{"day":"mon","start":540,"minutes":0}]}"#,
+            ),
+            ("mark", r#"{"course":"c1","label":"Quiz","got":8,"out_of":0,"weight":10}"#),
+            ("obstacle", r#"{"task":"t1","obstacle":"lazy"}"#),
+            ("light_day", r#"{"day":"someday"}"#),
+            ("class_marked", r#"{"attended":true}"#),
+            ("party", "{}"),
+            ("course", "not json"),
+            (
+                "course",
+                r#"{"course":"c1","name":"X","credits":0,"min_attendance":0,"kind":"hobby"}"#,
+            ),
+        ] {
+            assert!(op(kind, fields).is_err(), "{kind} {fields} was built");
+        }
+    }
+
+    #[test]
+    fn the_calendar_is_a_signal_and_busy_times_are_bounded() {
+        assert!(super::super::signals::signal_allowed_op("op-1", 1.0, "calendar", true).is_ok());
+        assert!(
+            super::super::signals::signal_allowed_op("op-1", 1.0, "contacts", true).is_err()
+        );
+        let phone = super::super::signals::phone_from(
+            r#"{"busy":[{"from_ms":1000,"to_ms":5000},{"from_ms":5000,"to_ms":1000},{"from_ms":0,"to_ms":900000000}]}"#,
+        )
+        .expect("a phone");
+        assert_eq!(phone.busy.len(), 1, "backwards and week-long spans are dropped");
+        assert!(super::super::signals::phone_from("{}")
+            .expect("an older phone")
+            .busy
+            .is_empty());
+    }
+
+    #[test]
+    fn what_moved_keeps_the_plan_from_the_start_of_the_part_of_the_day() {
+        let session = Session::new();
+        let first: serde_json::Value =
+            serde_json::from_str(&moved_with(&session, 0.0, 0, "{}", "").expect("answers"))
+                .expect("json");
+        assert_eq!(first["said"], serde_json::Value::Null);
+        assert_eq!(first["kept"]["moment"], "0/0");
+        // The same part of the day: what was kept comes back as it was.
+        let kept = first["kept"].to_string();
+        let again: serde_json::Value = serde_json::from_str(
+            &moved_with(&session, 60_000.0, 0, "{}", &kept).expect("answers"),
+        )
+        .expect("json");
+        assert_eq!(again["kept"], first["kept"]);
+        assert!(moved_with(&session, 0.0, 0, "{}", "not json").is_err());
+    }
+
+    #[test]
+    fn a_quarterly_draft_is_read_from_text_or_a_photos_lines() {
+        let typed: serde_json::Value = serde_json::from_str(
+            &quarterly("Mon 9:00-10:00 Physics", 0.0, 330).expect("answers"),
+        )
+        .expect("json");
+        assert_eq!(typed["source"], "timetable");
+        assert_eq!(typed["weekly"][0]["kind"], "class");
+        assert_eq!(typed["weekly"][0]["slots"][0]["said"], "Mon 9:00 am - 10:00 am");
+        let photo = r#"[{"text":"Mon","left":0,"top":0,"right":40,"bottom":20},
+                        {"text":"9:00-10:00 Physics","left":60,"top":0,"right":200,"bottom":20}]"#;
+        let read: serde_json::Value =
+            serde_json::from_str(&quarterly(photo, 0.0, 330).expect("answers")).expect("json");
+        assert_eq!(read["weekly"][0]["name"], "Physics");
+    }
 }

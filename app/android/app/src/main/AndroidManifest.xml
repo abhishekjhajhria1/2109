@@ -66,6 +66,14 @@
          each only at times the reader chose - never re-engagement. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
+    <!-- The calendar's busy times (ADR-0146), so the day and the gym are
+         planned around real classes and events. Asked only when the reader
+         turns on "Plan around your calendar" in Settings, after
+         `SignalAllowed { calendar }` is in the log. Only the start and end of
+         each busy event are read: no title, place or attendee, and nothing
+         is kept. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR"/>
+
     <!-- A reminder rings at the minute the reader gave it (ADR-0122).
          SCHEDULE_EXACT_ALARM, which the reader grants or refuses in Alarms &
          reminders, and never USE_EXACT_ALARM, which Play keeps for clocks and
@@ -190,6 +198,17 @@
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="application/pdf"/>
+            </intent-filter>
+            <!-- A calendar file, or a chat exported with media as a zip
+                 (ADR-0146): read for the semester review, kept only on Keep.
+                 A chat exported as text arrives through text/plain below. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/calendar"/>
+                <data android:mimeType="text/x-vcalendar"/>
+                <data android:mimeType="application/ics"/>
+                <data android:mimeType="application/zip"/>
             </intent-filter>
             <!-- Several images in one share (ADR-0142): each reviewed on its
                  own, the first ten of them, read only when its review shows. -->
@@ -383,6 +402,21 @@
                 android:resource="@xml/glance_sky_info"/>
         </receiver>
 
+        <!-- The calendar widget (ADR-0146): today's plan and the week ahead,
+             from the last copy the app handed over. Exported for the same
+             reason as the others: the launcher is another process. -->
+        <receiver
+            android:name=".CalendarGlance"
+            android:exported="true"
+            android:label="@string/glance_calendar_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/glance_calendar_info"/>
+        </receiver>
+
         <!-- The Say widget: one key into speaking. It holds no data at all. -->
         <receiver
             android:name=".Glance$Say"
@@ -407,6 +441,12 @@
              the app's inbox for the core to record on the next open. -->
         <receiver
             android:name=".NudgeAction"
+            android:exported="false"/>
+
+        <!-- Done and Skip on the session's nudge, attended or missed on a
+             class's (ADR-0146): the same inbox, the same rule. -->
+        <receiver
+            android:name=".WeekAction"
             android:exported="false"/>
 
         <!-- Study mode (ADR-0128): its end, from the alarm or from *End*, and

@@ -59,7 +59,7 @@ fn nothing_is_read_until_each_signal_is_allowed() {
     let none: Value =
         serde_json::from_str(&brain_wire::signals::signals(&session).expect("ok"))
             .expect("json");
-    assert_eq!(none, serde_json::json!({"apps": false, "steps": false}));
+    assert_eq!(none, serde_json::json!({"apps": false, "steps": false, "calendar": false}));
 
     record(
         &mut session,

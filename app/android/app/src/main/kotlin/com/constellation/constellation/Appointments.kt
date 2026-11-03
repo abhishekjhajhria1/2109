@@ -1,7 +1,9 @@
 package com.constellation.constellation
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import android.provider.CalendarContract
@@ -35,8 +37,81 @@ import io.flutter.plugin.common.MethodChannel
  */
 class Appointments(private val activity: Activity) {
 
+    /** The answer waiting on the calendar permission dialog. */
+    private var asking: MethodChannel.Result? = null
+
+    /**
+     * The calendar permission's answer (ADR-0146), from the activity.
+     */
+    fun onPermission(requestCode: Int, results: IntArray) {
+        if (requestCode != CALENDAR_PERMISSION) return
+        val answer = asking ?: return
+        asking = null
+        answer.success(results.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+    }
+
+    private fun mayRead(): Boolean =
+        activity.checkSelfPermission(Manifest.permission.READ_CALENDAR) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /**
+     * When the reader is busy from [from] to [to] (ADR-0146): **the start and
+     * end of each busy event and nothing else.** The projection names no
+     * title, place, description or attendee, so none is ever read into this
+     * process. All-day events are left out (a birthday is not a busy hour),
+     * and so are events marked free.
+     */
+    private fun busy(from: Long, to: Long): List<Map<String, Long>> {
+        if (!mayRead()) return emptyList()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            android.content.ContentUris.appendId(it, from)
+            android.content.ContentUris.appendId(it, to)
+        }.build()
+        val columns = arrayOf(
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.AVAILABILITY,
+        )
+        val out = mutableListOf<Map<String, Long>>()
+        try {
+            activity.contentResolver.query(uri, columns, null, null, null)?.use { c ->
+                while (c.moveToNext() && out.size < 300) {
+                    val begin = c.getLong(0)
+                    val end = c.getLong(1)
+                    val allDay = c.getInt(2) == 1
+                    val free = c.getInt(3) == CalendarContract.Instances.AVAILABILITY_FREE
+                    if (allDay || free || end <= begin) continue
+                    out.add(mapOf("from_ms" to begin, "to_ms" to end))
+                }
+            }
+        } catch (_: SecurityException) {
+            return emptyList()
+        }
+        return out
+    }
+
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            // ADR-0146: whether the phone lets the calendar be read at all.
+            "mayRead" -> result.success(mayRead())
+
+            "askRead" -> {
+                if (mayRead()) {
+                    result.success(true)
+                    return
+                }
+                asking?.success(false)
+                asking = result
+                activity.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), CALENDAR_PERMISSION)
+            }
+
+            "busy" -> {
+                val from = call.argument<Number>("from")?.toLong() ?: 0L
+                val to = call.argument<Number>("to")?.toLong() ?: 0L
+                result.success(if (to > from) busy(from, to) else emptyList<Map<String, Long>>())
+            }
+
             "insert" -> {
                 val begins = call.argument<Number>("begins")?.toLong()
                 val ends = call.argument<Number>("ends")?.toLong()
@@ -100,3 +175,6 @@ class Appointments(private val activity: Activity) {
         false
     }
 }
+
+/** The request code the calendar permission is asked with (ADR-0146). */
+const val CALENDAR_PERMISSION = 4809

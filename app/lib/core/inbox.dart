@@ -21,11 +21,22 @@ class InboxTap {
     required this.task,
     required this.at,
     this.later,
+    this.course,
+    this.minutes,
   });
 
-  /// `task_done` or `task_later`.
+  /// `task_done`, `task_later`, or (ADR-0146) `exercise_done`,
+  /// `exercise_skipped`, `class_attended`, `class_missed`.
   final String kind;
+
+  /// The task, for a task's taps; empty otherwise.
   final String task;
+
+  /// The course, for a class's taps.
+  final String? course;
+
+  /// The session's minutes, for *Done* on an exercise nudge.
+  final int? minutes;
 
   /// When it was tapped - the op carries this, not the moment it was read.
   final DateTime at;
@@ -40,13 +51,16 @@ class InboxTap {
       final String? kind = m['kind'] as String?;
       final String? task = m['task'] as String?;
       final int? at = (m['at_ms'] as num?)?.toInt();
-      if (kind == null || task == null || at == null) return null;
+      if (kind == null || at == null) return null;
+      if (task == null && kind.startsWith('task_')) return null;
       final int later = (m['later_ms'] as num?)?.toInt() ?? 0;
       return InboxTap(
         kind: kind,
-        task: task,
+        task: task ?? '',
         at: DateTime.fromMillisecondsSinceEpoch(at),
         later: later > 0 ? DateTime.fromMillisecondsSinceEpoch(later) : null,
+        course: m['course'] as String?,
+        minutes: (m['minutes'] as num?)?.toInt(),
       );
     } on Object {
       return null;
@@ -91,6 +105,32 @@ int record(Brain brain, List<String> lines, List<TaskRow> open) {
   for (final String line in lines) {
     final InboxTap? tap = InboxTap.parse(line);
     if (tap == null) continue;
+    // The reader's own week, answered from a notification (ADR-0146). The
+    // core checks each and refuses what is malformed; a refusal lets the tap
+    // go rather than keeping it forever.
+    try {
+      switch (tap.kind) {
+        case 'exercise_done':
+          brain.lifeOp('exercise_logged', <String, Object?>{
+            'minutes': tap.minutes ?? 30,
+          }, at: tap.at);
+          continue;
+        case 'exercise_skipped':
+          brain.lifeOp('exercise_skipped', const <String, Object?>{}, at: tap.at);
+          continue;
+        case 'class_attended' || 'class_missed':
+          final String? course = tap.course;
+          if (course != null) {
+            brain.lifeOp('class_marked', <String, Object?>{
+              'course': course,
+              'attended': tap.kind == 'class_attended',
+            }, at: tap.at);
+          }
+          continue;
+      }
+    } on Object {
+      continue;
+    }
     final TaskRow? row = open
         .where((TaskRow t) => t.task == tap.task)
         .firstOrNull;

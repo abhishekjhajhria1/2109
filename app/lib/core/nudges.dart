@@ -28,7 +28,8 @@ class Nudges {
     final String key = <String>[
       for (final Nudge n in nudges)
         '${n.kind}|${n.at.millisecondsSinceEpoch}|${n.title}|${n.said}|'
-            '${n.task}|${n.exact}|${n.later?.millisecondsSinceEpoch}',
+            '${n.task}|${n.exact}|${n.later?.millisecondsSinceEpoch}|'
+            '${n.course}|${n.minutes}',
     ].join('\n');
     if (key == _last) return;
     _last = key;
@@ -43,6 +44,8 @@ class Nudges {
             'task': n.task,
             'exact': n.exact,
             'later_ms': n.later?.millisecondsSinceEpoch,
+            'course': n.course,
+            'minutes': n.minutes,
           },
       ]);
     } on Object {

@@ -179,6 +179,8 @@ class CourseLine {
     required this.marks,
     required this.target,
     required this.points,
+    this.slots = const <ClassSlot>[],
+    this.kind = 'class',
   });
 
   final String id;
@@ -195,6 +197,15 @@ class CourseLine {
   final int? target;
   final int? points;
 
+  /// When its classes are in a week (ADR-0146).
+  final List<ClassSlot> slots;
+
+  /// `class` (attendance kept) or `weekly` (planned around, never marked).
+  final String kind;
+
+  /// Whether attendance is kept for it.
+  bool get isClass => kind != 'weekly';
+
   factory CourseLine.parse(Map<String, Object?> m) => CourseLine(
     id: _str(m['id']),
     name: _str(m['name']),
@@ -209,6 +220,153 @@ class CourseLine {
     marks: _maybe(m['marks']),
     target: _maybeInt(m['target']),
     points: _maybeInt(m['points']),
+    slots: _list(
+      m['slots'],
+    ).map((Object? x) => ClassSlot.parse(_map(x))).toList(growable: false),
+    kind: _maybe(m['kind']) ?? 'class',
+  );
+}
+
+/// One class in a course's week (ADR-0146).
+class ClassSlot {
+  const ClassSlot({
+    required this.day,
+    required this.start,
+    required this.minutes,
+    this.said = '',
+  });
+
+  /// `mon` .. `sun`.
+  final String day;
+
+  /// Local minutes past midnight.
+  final int start;
+  final int minutes;
+
+  /// The core's words for it: `Mon 9:00 am - 10:00 am`.
+  final String said;
+
+  factory ClassSlot.parse(Map<String, Object?> m) => ClassSlot(
+    day: _str(m['day']),
+    start: _int(m['start']),
+    minutes: _int(m['minutes']),
+    said: _str(m['said']),
+  );
+
+  /// As the `course` op takes it.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'day': day,
+    'start': start,
+    'minutes': minutes,
+  };
+}
+
+/// What moved in today's plan since this part of the day began (ADR-0146).
+class Moved {
+  const Moved({this.said, this.kept = ''});
+
+  static const Moved none = Moved();
+
+  /// One line, or null when nothing the reader's life put in the day moved.
+  final String? said;
+
+  /// What to hand back next time, as the core gave it.
+  final String kept;
+
+  factory Moved.parse(String json) {
+    try {
+      final Map<String, Object?> m = _map(jsonDecode(json));
+      return Moved(said: _maybe(m['said']), kept: jsonEncode(m['kept']));
+    } on Object {
+      return none;
+    }
+  }
+}
+
+/// The next three months from a calendar file, a chat export, a timetable or
+/// a photo, read into a draft the reader looks over (ADR-0146). Nothing is
+/// written until *Keep*.
+class QuarterDraft {
+  const QuarterDraft({
+    required this.source,
+    required this.weekly,
+    required this.tasks,
+    required this.said,
+  });
+
+  /// `calendar`, `chat` or `timetable`.
+  final String source;
+  final List<DraftWeekly> weekly;
+  final List<DraftTask> tasks;
+  final String said;
+
+  bool get isEmpty => weekly.isEmpty && tasks.isEmpty;
+
+  factory QuarterDraft.parse(String json) {
+    Map<String, Object?> m;
+    try {
+      m = _map(jsonDecode(json));
+    } on FormatException {
+      m = const <String, Object?>{};
+    }
+    return QuarterDraft(
+      source: _str(m['source']),
+      weekly: _list(m['weekly'])
+          .map((Object? c) => DraftWeekly.parse(_map(c)))
+          .toList(growable: false),
+      tasks: _list(m['tasks'])
+          .map((Object? t) => DraftTask.parse(_map(t)))
+          .toList(growable: false),
+      said: _str(m['said']),
+    );
+  }
+}
+
+/// One thing found that happens every week.
+class DraftWeekly {
+  const DraftWeekly({
+    required this.name,
+    required this.slots,
+    this.kind = 'class',
+  });
+
+  final String name;
+  final List<ClassSlot> slots;
+
+  /// The core's guess: `class` or `weekly`. The reader has the last word.
+  final String kind;
+
+  factory DraftWeekly.parse(Map<String, Object?> m) => DraftWeekly(
+    name: _str(m['name']),
+    slots: _list(
+      m['slots'],
+    ).map((Object? x) => ClassSlot.parse(_map(x))).toList(growable: false),
+    kind: _maybe(m['kind']) ?? 'class',
+  );
+}
+
+/// One dated thing found in a draft.
+class DraftTask {
+  const DraftTask({
+    required this.title,
+    required this.due,
+    required this.timed,
+    required this.when,
+    required this.said,
+  });
+
+  final String title;
+  final DateTime due;
+  final bool timed;
+  final String when;
+  final String said;
+
+  factory DraftTask.parse(Map<String, Object?> m) => DraftTask(
+    title: _str(m['title']),
+    due: DateTime.fromMillisecondsSinceEpoch(_int(m['due_ms'])),
+    timed: m['timed'] == true,
+    when: _str(m['when']),
+    said: _str(m['said']),
   );
 }
 

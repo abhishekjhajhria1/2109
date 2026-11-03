@@ -57,6 +57,10 @@ class MainActivity : FlutterActivity() {
         private const val LINK_FOLDER = 4813
         private const val PICK_PDF = 4814
         private const val SCAN_PAGES = 4815
+        private const val PICK_TEXT = 4816
+
+        /** The most of a shared file read as text (ADR-0146): 3 MB. */
+        private const val MOST_TEXT = 3 * 1024 * 1024
 
         /** The steps permission's answer (ADR-0141). */
         private const val STEPS_PERMISSION = 4812
@@ -140,6 +144,9 @@ class MainActivity : FlutterActivity() {
     /** Sound into words. See [Speech]. */
     private var speech: Speech? = null
 
+    /** The calendar channel, for the permission answer (ADR-0146). */
+    private var appointments: Appointments? = null
+
     /** A room into words. See [Ears]. */
     private var ears: Ears? = null
 
@@ -170,6 +177,12 @@ class MainActivity : FlutterActivity() {
 
     /** The answer owed to Dart for a PDF the reader is choosing (ADR-0127). */
     private var choosingPdf: MethodChannel.Result? = null
+
+    /** The answer waiting on the file picker for a calendar or chat file. */
+    private var choosingText: MethodChannel.Result? = null
+
+    /** A calendar file or a chat export shared in (ADR-0146). */
+    private var sharedFile: Uri? = null
 
     /** The answer owed to Dart for a scan the reader is making (ADR-0126). */
     private var scanning: MethodChannel.Result? = null
@@ -203,7 +216,8 @@ class MainActivity : FlutterActivity() {
         shared = imagesFrom(intent)
         sharedPdf = pdfFrom(intent)
         scanned = scanFrom(intent)
-        sharedText = textFrom(intent)
+        sharedFile = fileFrom(intent)
+        sharedText = if (sharedFile == null) textFrom(intent) else null
         opened = openingOf(intent)
         nudgeOpened(intent)
         publishKeep()
@@ -282,6 +296,11 @@ class MainActivity : FlutterActivity() {
             openings?.invokeMethod("opened", what)
         }
 
+        fileFrom(intent)?.let { file ->
+            sharedFile = file
+            channel?.invokeMethod("sharedFile", file.toString())
+            return
+        }
         textFrom(intent)?.let { text ->
             sharedText = text
             channel?.invokeMethod("sharedText", text)
@@ -300,6 +319,57 @@ class MainActivity : FlutterActivity() {
         val images = imagesFrom(intent) ?: return
         shared = images
         channel?.invokeMethod("shared", images.wire())
+    }
+
+    /**
+     * A calendar file or a chat export shared from another app (ADR-0146):
+     * WhatsApp's *Export chat* sends a `.txt` or a `.zip`, a portal sends an
+     * `.ics`. Nothing is opened here; it is read only when its review shows.
+     */
+    private fun fileFrom(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_SEND) return null
+        val type = intent.type ?: return null
+        val known = type == "text/plain" || type == "text/calendar" ||
+            type == "text/x-vcalendar" || type == "application/ics" ||
+            type == "application/zip" || type == "application/x-zip-compressed"
+        if (!known) return null
+        @Suppress("DEPRECATION")
+        val uri = intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri ?: return null
+        reportKeep(intent)
+        return uri
+    }
+
+    /**
+     * A chosen or shared file's words (ADR-0146), at most [MOST_TEXT]: a zip's
+     * first `.txt` or `.ics` (a chat exported with media), else the file
+     * itself. Read once, on the reader's tap, and not kept.
+     */
+    private fun readText(uri: Uri): String? = try {
+        contentResolver.openInputStream(uri)?.use { raw ->
+            val stream = java.io.BufferedInputStream(raw)
+            stream.mark(4)
+            val head = ByteArray(2)
+            val got = stream.read(head)
+            stream.reset()
+            if (got == 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) {
+                java.util.zip.ZipInputStream(stream).use { zip ->
+                    var entry = zip.nextEntry
+                    var found: String? = null
+                    while (entry != null && found == null) {
+                        val name = entry.name.lowercase()
+                        if (!entry.isDirectory && (name.endsWith(".txt") || name.endsWith(".ics"))) {
+                            found = String(zip.readNBytes(MOST_TEXT), Charsets.UTF_8)
+                        }
+                        entry = zip.nextEntry
+                    }
+                    found
+                }
+            } else {
+                String(stream.readNBytes(MOST_TEXT), Charsets.UTF_8)
+            }
+        }
+    } catch (_: Exception) {
+        null
     }
 
     /** A PDF shared from another app (ADR-0127). Opened only when reviewed. */
@@ -564,6 +634,43 @@ class MainActivity : FlutterActivity() {
                 "pendingScan" -> {
                     result.success(scanned)
                     scanned = null
+                }
+
+                // ADR-0146: a calendar file or a chat export the app was
+                // opened with. Asking clears it.
+                "pendingFile" -> {
+                    result.success(sharedFile?.toString())
+                    sharedFile = null
+                }
+
+                // The reader picks a calendar file or a chat export in
+                // Android's own picker. Only that file is handed over.
+                "pickText" -> {
+                    choosingText?.success(null)
+                    choosingText = result
+                    val pick = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("*/*")
+                        .putExtra(
+                            Intent.EXTRA_MIME_TYPES,
+                            arrayOf(
+                                "text/*",
+                                "application/ics",
+                                "application/zip",
+                                "application/octet-stream",
+                            ),
+                        )
+                    try {
+                        startActivityForResult(pick, PICK_TEXT)
+                    } catch (_: Exception) {
+                        choosingText = null
+                        result.success(null)
+                    }
+                }
+
+                "readText" -> {
+                    val uri = call.arguments as? String
+                    result.success(uri?.let { readText(Uri.parse(it)) })
                 }
 
                 // The system photo picker (ADR-0126): no permission, the
@@ -831,6 +938,7 @@ class MainActivity : FlutterActivity() {
             "constellation/calendar",
         )
         val appointments = Appointments(this)
+        this.appointments = appointments
         dates.setMethodCallHandler(guarded("calendar") { call, result -> appointments.handle(call, result) })
     }
 
@@ -842,6 +950,7 @@ class MainActivity : FlutterActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, results)
         speech?.onPermission(requestCode, results)
+        appointments?.onPermission(requestCode, results)
         // The recorder reads the grants back off the activity rather than out
         // of this array: its request carries one permission or two.
         ears?.onPermission(requestCode)
@@ -866,6 +975,11 @@ class MainActivity : FlutterActivity() {
                 null
             }
             answer.success(pdf?.toString())
+        }
+        if (requestCode == PICK_TEXT) {
+            val answer = choosingText ?: return
+            choosingText = null
+            answer.success(if (resultCode == RESULT_OK) data?.data?.toString() else null)
         }
         if (requestCode == PICK_PDF) {
             val answer = choosingPdf ?: return

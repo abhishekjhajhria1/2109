@@ -80,6 +80,27 @@ class Glance {
     }
   }
 
+  /// The last calendar copy handed over, so an unchanged one is not sent.
+  static String? _lastCalendar;
+
+  /// Hands the calendar widget the core's answer (ADR-0146), whole. Only
+  /// when it changed; the widget itself drops rows whose time has passed.
+  static Future<void> calendar(CoreView view) async {
+    final String json = view.calendar;
+    if (json.isEmpty || json == _lastCalendar) return;
+    _lastCalendar = json;
+    try {
+      await _channel.invokeMethod<void>('calendar', <String, Object?>{
+        'json': json,
+        'at': DateTime.now().millisecondsSinceEpoch,
+      });
+    } on MissingPluginException {
+      // No widgets here.
+    } on PlatformException {
+      // A widget that could not be refreshed is not worth a screen.
+    }
+  }
+
   /// The last sky handed over, as the ids and temperatures it was drawn from.
   static String? _lastSky;
 

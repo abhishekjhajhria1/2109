@@ -1,0 +1,469 @@
+//! The week around the studying, kept up (ADR-0145, ADR-0146).
+//!
+//! The tests iteration 1 owed - the fold rebuilt twice, each placement rule,
+//! and what the reader's own answers do - and the ones iteration 2 brings: a
+//! timetable and the calendar's busy times shaping the day and the gym, the
+//! reminders they ask for, what moved, and the calendar widget's answer.
+//!
+//! Everything goes through the public session, as a surface would: ops in,
+//! answers out.
+
+use brain_core::day::BlockKind;
+use brain_core::ids::{CourseId, ExamId, OpId, TaskId};
+use brain_core::op::{
+    ClassSlot, CourseKind, ExerciseKind, NudgeKind, Op, OpKind, PendingOp, Signal, Weekday,
+};
+use brain_core::rest::Night;
+use brain_core::session::{Phone, Session};
+use brain_core::time::{Now, Timestamp};
+use brain_core::SCHEMA_VERSION;
+
+/// India: a half-hour offset is where local-day arithmetic goes wrong.
+const IST: i16 = 330;
+const DAY: i64 = 86_400_000;
+const MINUTE: i64 = 60_000;
+
+/// Monday 2 November 2026, as days since the epoch.
+const MONDAY: i64 = 20_759;
+
+fn at(day: i64, hour: i64, minute: i64) -> Timestamp {
+    Timestamp::from_millis(day * DAY + (hour * 60 + minute) * MINUTE - i64::from(IST) * MINUTE)
+}
+
+fn now(day: i64, hour: i64, minute: i64) -> Now {
+    Now::at(at(day, hour, minute))
+}
+
+struct Week {
+    session: Session,
+    next: u64,
+}
+
+impl Week {
+    fn new() -> Self {
+        Self { session: Session::new(), next: 0 }
+    }
+
+    fn on(mut self, when: Timestamp, kind: OpKind) -> Self {
+        self.next += 1;
+        self.session
+            .record(PendingOp::new(OpId::new(format!("op-{}", self.next)), when, kind))
+            .expect("records");
+        self
+    }
+}
+
+fn plan(per_week: u8, minutes: u16, from: (u16, u16), until: (u16, u16), hard: bool) -> OpKind {
+    OpKind::ExercisePlanSet {
+        kind: ExerciseKind::Gym,
+        per_week,
+        minutes,
+        from: from.0 * 60 + from.1,
+        until: until.0 * 60 + until.1,
+        hard,
+    }
+}
+
+fn slot(day: Weekday, hour: u16, minute: u16, minutes: u16) -> ClassSlot {
+    ClassSlot { day, start: hour * 60 + minute, minutes }
+}
+
+fn course(id: &str, name: &str, slots: Vec<ClassSlot>) -> OpKind {
+    OpKind::CourseSet {
+        course: CourseId::new(id),
+        name: name.to_owned(),
+        credits: 3,
+        min_attendance: 75,
+        target: None,
+        points: None,
+        dropped: false,
+        slots,
+        kind: CourseKind::Class,
+    }
+}
+
+fn every_week(id: &str, name: &str, slots: Vec<ClassSlot>) -> OpKind {
+    match course(id, name, slots) {
+        OpKind::CourseSet { course, name, slots, .. } => OpKind::CourseSet {
+            course,
+            name,
+            credits: 0,
+            min_attendance: 0,
+            target: None,
+            points: None,
+            dropped: false,
+            slots,
+            kind: CourseKind::Weekly,
+        },
+        _ => unreachable!(),
+    }
+}
+
+fn task(id: &str, due: Option<Timestamp>, planned: Option<Timestamp>, minutes: u16) -> OpKind {
+    OpKind::TaskSet {
+        task: TaskId::new(id),
+        title: format!("Task {id}"),
+        due,
+        planned,
+        minutes: Some(minutes),
+        concept: None,
+        source: None,
+    }
+}
+
+fn calendar(allowed: bool) -> OpKind {
+    OpKind::SignalAllowed { signal: Signal::Calendar, allowed }
+}
+
+/// The days this week's sessions are planned on, Monday as 0.
+fn planned(week: &Week, when: Now, phone: &Phone) -> Vec<usize> {
+    let today = week.session.life_today(when, IST, phone);
+    let exercise = today.exercise.expect("a plan");
+    exercise
+        .days
+        .iter()
+        .filter(|d| d.state == brain_core::life::DayState::Planned)
+        .map(|d| d.weekday)
+        .collect()
+}
+
+fn session_start(week: &Week, when: Now, phone: &Phone) -> Option<u16> {
+    week.session.life_today(when, IST, phone).exercise.and_then(|e| e.today).map(|s| s.start)
+}
+
+// ---------------------------------------------------------------------------
+// The fold
+
+#[test]
+fn the_fold_is_the_same_when_the_log_is_rebuilt_twice() {
+    let week = Week::new()
+        .on(at(MONDAY - 7, 9, 0), plan(3, 45, (17, 0), (21, 30), true))
+        .on(at(MONDAY - 7, 9, 1), course("c1", "Physics", vec![slot(Weekday::Mon, 9, 0, 60)]))
+        .on(
+            at(MONDAY - 6, 10, 5),
+            OpKind::ClassMarked { course: CourseId::new("c1"), attended: true },
+        )
+        .on(
+            at(MONDAY - 5, 10, 5),
+            OpKind::ClassMarked { course: CourseId::new("c1"), attended: false },
+        )
+        .on(at(MONDAY - 4, 18, 0), OpKind::ExerciseLogged { minutes: 45 })
+        .on(at(MONDAY - 3, 18, 0), OpKind::ExerciseSkipped)
+        .on(at(MONDAY - 2, 18, 0), OpKind::LightDaySet { day: Some(Weekday::Sun) })
+        .on(at(MONDAY - 1, 8, 0), task("t1", None, Some(at(MONDAY, 10, 0)), 30))
+        .on(at(MONDAY - 1, 9, 0), task("t1", None, Some(at(MONDAY, 12, 0)), 30));
+
+    let ops: Vec<&Op> = week.session.log().iter().collect();
+    let json = serde_json::to_string(&ops).expect("ops encode");
+    let rebuild = || {
+        let mut fresh = Session::new();
+        fresh.load_stored_json(SCHEMA_VERSION, &json).expect("loads");
+        fresh
+    };
+    let (once, twice) = (rebuild(), rebuild());
+    assert_eq!(once.life(), week.session.life());
+    assert_eq!(twice.life(), once.life());
+    let phone = Phone::default();
+    assert_eq!(
+        once.life_today(now(MONDAY, 8, 0), IST, &phone),
+        week.session.life_today(now(MONDAY, 8, 0), IST, &phone),
+    );
+}
+
+#[test]
+fn a_course_is_written_whole_and_keeps_its_record_through_an_edit() {
+    let week = Week::new()
+        .on(at(MONDAY, 8, 0), course("c1", "Physics", vec![slot(Weekday::Mon, 9, 0, 60)]))
+        .on(
+            at(MONDAY, 10, 5),
+            OpKind::ClassMarked { course: CourseId::new("c1"), attended: true },
+        )
+        .on(
+            at(MONDAY, 11, 0),
+            course(
+                "c1",
+                "Physics I",
+                vec![
+                    slot(Weekday::Wed, 9, 0, 60),
+                    slot(Weekday::Mon, 9, 0, 60),
+                    slot(Weekday::Mon, 9, 0, 45),
+                    slot(Weekday::Fri, 23, 30, 60),
+                ],
+            ),
+        );
+    let c = week.session.life().course(&CourseId::new("c1")).expect("course");
+    assert_eq!(c.name, "Physics I");
+    assert_eq!((c.attended, c.held), (1, 1), "an edit keeps the classes marked");
+    // Sorted, one class per day and start, none running past midnight.
+    assert_eq!(c.slots, vec![slot(Weekday::Mon, 9, 0, 45), slot(Weekday::Wed, 9, 0, 60)]);
+}
+
+#[test]
+fn a_later_is_counted_from_the_planned_time_moving_later() {
+    let week = Week::new()
+        .on(at(MONDAY, 8, 0), task("t1", None, Some(at(MONDAY, 10, 0)), 30))
+        .on(at(MONDAY, 9, 0), task("t1", None, Some(at(MONDAY, 15, 0)), 30))
+        .on(at(MONDAY, 9, 5), task("t1", None, Some(at(MONDAY, 14, 0)), 30))
+        .on(at(MONDAY, 9, 10), task("t1", None, Some(at(MONDAY + 1, 10, 0)), 30));
+    let putting = week.session.life().putting(&TaskId::new("t1")).expect("tracked");
+    assert_eq!(putting.laters, 2, "earlier is not a Later");
+}
+
+// ---------------------------------------------------------------------------
+// Placing the week's exercise (ADR-0145), one rule a test
+
+#[test]
+fn a_weekly_target_is_spread_out_and_never_two_in_a_day() {
+    let week = Week::new().on(at(MONDAY, 7, 0), plan(3, 45, (17, 0), (21, 30), false));
+    let days = planned(&week, now(MONDAY, 8, 0), &Phone::default());
+    assert_eq!(days, vec![0, 2, 4]);
+}
+
+#[test]
+fn hard_sessions_keep_a_day_between_them() {
+    let week = Week::new().on(at(MONDAY, 7, 0), plan(4, 60, (17, 0), (21, 30), true));
+    let days = planned(&week, now(MONDAY, 8, 0), &Phone::default());
+    assert_eq!(days, vec![0, 2, 4, 6]);
+    assert!(days.windows(2).all(|w| w[1] - w[0] >= 2));
+}
+
+#[test]
+fn a_hard_session_ends_an_hour_before_quiet_hours() {
+    let fits = Week::new().on(at(MONDAY, 7, 0), plan(1, 60, (21, 0), (23, 30), true));
+    let start = session_start(&fits, now(MONDAY, 8, 0), &Phone::default()).expect("today");
+    assert_eq!(start, 21 * 60);
+    assert!(start + 60 <= 22 * 60, "ends by ten, an hour before quiet hours");
+
+    let too_late = Week::new().on(at(MONDAY, 7, 0), plan(1, 90, (21, 0), (23, 30), true));
+    let week = too_late.session.life_today(now(MONDAY, 8, 0), IST, &Phone::default());
+    let exercise = week.exercise.expect("a plan");
+    assert!(exercise.today.is_none());
+    assert!(exercise.said.contains("This week fits 0 of 1"), "{}", exercise.said);
+}
+
+#[test]
+fn a_skipped_session_moves_to_the_next_day_that_fits_and_nothing_is_owed() {
+    let week = Week::new()
+        .on(at(MONDAY, 7, 0), plan(2, 45, (17, 0), (21, 30), false))
+        .on(at(MONDAY, 9, 0), OpKind::ExerciseSkipped);
+    let days = planned(&week, now(MONDAY, 9, 5), &Phone::default());
+    assert_eq!(days, vec![1, 3]);
+    let said = week.session.life_today(now(MONDAY, 9, 5), IST, &Phone::default());
+    assert_eq!(said.exercise.expect("plan").said, "Moved to Tue at 5:00 pm. Nothing is owed.");
+}
+
+#[test]
+fn a_missed_day_is_never_made_up_twice_over() {
+    // Wednesday, nothing done since Monday: the rest of the week gets what
+    // fits with its spacing, and says so - no double sessions.
+    let week = Week::new().on(at(MONDAY - 7, 7, 0), plan(4, 45, (17, 0), (21, 30), true));
+    let days = planned(&week, now(MONDAY + 2, 8, 0), &Phone::default());
+    assert_eq!(days, vec![2, 4, 6]);
+    let said = week.session.life_today(now(MONDAY + 2, 8, 0), IST, &Phone::default());
+    assert!(said.exercise.expect("plan").said.contains("This week fits 3 of 4"));
+}
+
+#[test]
+fn after_a_short_night_a_walk_is_offered_instead_of_a_hard_session() {
+    let week = Week::new().on(at(MONDAY, 7, 0), plan(3, 60, (17, 0), (21, 30), true));
+    let phone = Phone {
+        nights: vec![Night { woke: at(MONDAY, 6, 30), minutes: 4 * 60 }],
+        ..Phone::default()
+    };
+    let today = week.session.life_today(now(MONDAY, 8, 0), IST, &phone);
+    let session = today.exercise.expect("plan").today.expect("today");
+    assert!(session.walk_instead);
+}
+
+#[test]
+fn near_an_exam_the_week_keeps_two_short_sessions() {
+    let week = Week::new().on(at(MONDAY, 7, 0), plan(5, 75, (17, 0), (21, 30), false)).on(
+        at(MONDAY, 7, 1),
+        OpKind::GoalSet { exam: ExamId::new("cat"), target: at(MONDAY + 10, 9, 0) },
+    );
+    let exercise = week
+        .session
+        .life_today(now(MONDAY, 8, 0), IST, &Phone::default())
+        .exercise
+        .expect("plan");
+    assert_eq!((exercise.target, exercise.minutes), (2, 30));
+    assert!(exercise.said.contains("Exams are close"));
+}
+
+#[test]
+fn the_readers_own_best_time_is_used_after_three_sessions() {
+    // Last week, sessions that began at 7:00, 7:15 and 7:30.
+    let week = Week::new()
+        .on(at(MONDAY - 8, 6, 0), plan(3, 45, (6, 0), (9, 0), false))
+        .on(at(MONDAY - 7, 7, 45), OpKind::ExerciseLogged { minutes: 45 })
+        .on(at(MONDAY - 5, 8, 0), OpKind::ExerciseLogged { minutes: 45 })
+        .on(at(MONDAY - 3, 8, 15), OpKind::ExerciseLogged { minutes: 45 });
+    let start = session_start(&week, now(MONDAY, 5, 0), &Phone::default());
+    assert_eq!(start, Some(7 * 60 + 15));
+}
+
+#[test]
+fn a_light_day_holds_no_hard_session() {
+    let week = Week::new()
+        .on(at(MONDAY, 7, 0), plan(2, 60, (17, 0), (21, 30), true))
+        .on(at(MONDAY, 7, 1), OpKind::LightDaySet { day: Some(Weekday::Mon) });
+    let days = planned(&week, now(MONDAY, 8, 0), &Phone::default());
+    assert!(!days.contains(&0));
+}
+
+// ---------------------------------------------------------------------------
+// The timetable and the calendar shape the week (ADR-0146)
+
+#[test]
+fn a_class_pushes_the_session_to_after_it() {
+    let week = Week::new()
+        .on(at(MONDAY, 7, 0), plan(2, 60, (17, 0), (21, 30), false))
+        .on(at(MONDAY, 7, 1), course("c1", "Lab", vec![slot(Weekday::Mon, 17, 0, 90)]));
+    assert_eq!(session_start(&week, now(MONDAY, 8, 0), &Phone::default()), Some(18 * 60 + 30));
+}
+
+#[test]
+fn busy_times_count_only_with_the_readers_yes() {
+    let phone =
+        Phone { busy: vec![(at(MONDAY, 17, 0), at(MONDAY, 19, 0))], ..Phone::default() };
+    let week = Week::new().on(at(MONDAY, 7, 0), plan(2, 60, (17, 0), (21, 30), false));
+    assert_eq!(
+        session_start(&week, now(MONDAY, 8, 0), &phone),
+        Some(17 * 60),
+        "not allowed: ignored"
+    );
+
+    let week = week.on(at(MONDAY, 7, 5), calendar(true));
+    assert_eq!(session_start(&week, now(MONDAY, 8, 0), &phone), Some(19 * 60));
+
+    let week = week.on(at(MONDAY, 7, 10), calendar(false));
+    assert_eq!(session_start(&week, now(MONDAY, 8, 0), &phone), Some(17 * 60), "withdrawn");
+}
+
+#[test]
+fn the_day_is_built_around_classes_and_busy_times() {
+    let week = Week::new()
+        .on(at(MONDAY, 7, 0), course("c1", "Physics", vec![slot(Weekday::Mon, 9, 0, 60)]))
+        .on(at(MONDAY, 7, 1), task("t1", Some(at(MONDAY, 20, 0)), None, 60))
+        .on(at(MONDAY, 7, 2), calendar(true));
+    let phone =
+        Phone { busy: vec![(at(MONDAY, 10, 0), at(MONDAY, 10, 30))], ..Phone::default() };
+    let plan = week.session.day_with(now(MONDAY, 8, 30), IST, &phone);
+
+    let class = plan.blocks.iter().find(|b| b.kind == BlockKind::Class).expect("class");
+    assert_eq!((class.starts, class.title.as_str()), (at(MONDAY, 9, 0), "Physics"));
+    let busy = plan.blocks.iter().find(|b| b.kind == BlockKind::Busy).expect("busy");
+    assert_eq!((busy.starts, busy.title.as_str()), (at(MONDAY, 10, 0), "Busy"));
+    let work = plan.blocks.iter().find(|b| b.kind == BlockKind::Task).expect("task");
+    // An hour from 8:30 runs into the class; after the class runs into the
+    // busy half hour; so it goes after both.
+    assert_eq!(work.starts, at(MONDAY, 10, 30));
+    // Neither a class nor a busy time is work the day was sized for.
+    let said = plan.said.unwrap_or_default();
+    assert!(!said.contains("3 things") && !said.contains("2 things"), "{said}");
+}
+
+#[test]
+fn the_week_asks_to_hear_about_the_session_and_each_class() {
+    let week = Week::new()
+        .on(at(MONDAY, 7, 0), plan(2, 45, (17, 0), (21, 30), false))
+        .on(at(MONDAY, 7, 1), course("c1", "Physics", vec![slot(Weekday::Mon, 9, 0, 60)]));
+    let plan = week.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+
+    let class = plan.nudges.iter().find(|n| n.kind == NudgeKind::Class).expect("class nudge");
+    assert_eq!(class.at, at(MONDAY, 10, 5));
+    assert_eq!(class.course, Some(CourseId::new("c1")));
+    let gym =
+        plan.nudges.iter().find(|n| n.kind == NudgeKind::Exercise).expect("session nudge");
+    assert_eq!(gym.at, at(MONDAY, 16, 50));
+    assert_eq!(gym.minutes, Some(45));
+
+    // Once the class is over and its nudge past, it is not set again.
+    let later = week.session.day_with(now(MONDAY, 10, 30), IST, &Phone::default());
+    assert!(later.nudges.iter().all(|n| n.kind != NudgeKind::Class));
+}
+
+#[test]
+fn something_done_every_week_is_planned_around_and_never_asked_about() {
+    let week = Week::new()
+        .on(
+            at(MONDAY, 7, 0),
+            every_week("w1", "Team standup", vec![slot(Weekday::Mon, 10, 0, 15)]),
+        )
+        .on(at(MONDAY, 7, 1), task("t1", Some(at(MONDAY, 20, 0)), None, 60));
+    let plan = week.session.day_with(now(MONDAY, 9, 30), IST, &Phone::default());
+    let standup = plan.blocks.iter().find(|b| b.title == "Team standup").expect("placed");
+    assert_eq!(standup.why, "Every week, from your timetable");
+    let work = plan.blocks.iter().find(|b| b.kind == BlockKind::Task).expect("task");
+    assert_eq!(work.starts, at(MONDAY, 10, 15), "the hour does not run over the standup");
+    assert!(plan.nudges.iter().all(|n| n.kind != NudgeKind::Class), "nothing to mark");
+
+    let life = week.session.life_today(now(MONDAY, 9, 30), IST, &Phone::default());
+    let standing = &life.courses[0];
+    assert_eq!(
+        (standing.percent, standing.safe_misses, standing.to_recover),
+        (None, None, None)
+    );
+}
+
+// ---------------------------------------------------------------------------
+// What moved (M35) and the widget (M46)
+
+#[test]
+fn the_part_of_the_day_turns_at_noon_and_at_five() {
+    let part = |h, m| brain_core::day::moment(now(MONDAY, h, m), IST).1;
+    assert_eq!((part(11, 59), part(12, 0), part(16, 59), part(17, 0)), (0, 1, 1, 2));
+    assert_eq!(brain_core::day::moment(now(MONDAY, 0, 1), IST).0, MONDAY);
+}
+
+#[test]
+fn what_moved_names_the_time_the_reader_changed_and_what_it_pushed() {
+    let week = Week::new()
+        .on(at(MONDAY, 7, 0), task("a", None, Some(at(MONDAY, 8, 30)), 60))
+        .on(at(MONDAY, 7, 1), task("b", Some(at(MONDAY, 20, 0)), None, 60));
+    let phone = Phone::default();
+    let (said, shown) = week.session.moved(&[], now(MONDAY, 8, 0), IST, &phone);
+    assert_eq!(said, None, "nothing to compare against yet");
+
+    // Nothing moved: nothing said, even as time passes.
+    let (said, _) = week.session.moved(&shown, now(MONDAY, 8, 1), IST, &phone);
+    assert_eq!(said, None);
+
+    // Twenty minutes earlier pushes the other task twenty minutes: under the
+    // half hour worth saying, so only the reader's own change is named.
+    let nudged = Week::new()
+        .on(at(MONDAY, 7, 0), task("a", None, Some(at(MONDAY, 8, 30)), 60))
+        .on(at(MONDAY, 7, 1), task("b", Some(at(MONDAY, 20, 0)), None, 60))
+        .on(at(MONDAY, 8, 2), task("a", None, Some(at(MONDAY, 8, 10)), 60));
+    let (said, _) = nudged.session.moved(&shown, now(MONDAY, 8, 3), IST, &phone);
+    assert_eq!(
+        said.as_deref(),
+        Some("Task a moved to 8:10 am. The rest of the day fits around it.")
+    );
+
+    // Moved to ten: the other task now fits first, an hour and a half sooner.
+    let week = week.on(at(MONDAY, 8, 2), task("a", None, Some(at(MONDAY, 10, 0)), 60));
+    let (said, _) = week.session.moved(&shown, now(MONDAY, 8, 3), IST, &phone);
+    assert_eq!(said.as_deref(), Some("Task a moved to 10:00 am, so Task b goes to 8:05 am."));
+}
+
+#[test]
+fn the_calendar_widget_shows_today_from_now_and_the_week_ahead() {
+    let week = Week::new()
+        .on(
+            at(MONDAY, 7, 0),
+            course(
+                "c1",
+                "Physics",
+                vec![slot(Weekday::Mon, 9, 0, 60), slot(Weekday::Mon, 14, 0, 60)],
+            ),
+        )
+        .on(at(MONDAY, 7, 1), task("essay", Some(at(MONDAY + 3, 23, 59)), None, 30));
+    let c = week.session.calendar(now(MONDAY, 10, 30), IST, &Phone::default());
+    assert_eq!(c.date, "Monday 2 November");
+    let titles: Vec<&str> = c.today.iter().map(|r| r.title.as_str()).collect();
+    assert!(titles.contains(&"Physics"), "{titles:?}");
+    assert!(c.today.iter().all(|r| r.ends > at(MONDAY, 10, 30)), "the 9:00 class is over");
+    assert_eq!(c.ahead.len(), 1);
+    assert_eq!((c.ahead[0].when.as_str(), c.ahead[0].title.as_str()), ("Thu 5", "Task essay"));
+}

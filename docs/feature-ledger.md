@@ -173,6 +173,15 @@ same list as the first eight groups, in a reader's words.
 - *Your day* on Today, planned by the core around the routine, tasks, what
   is due to review and the exam date (ADR-0103)
 - One thing next, and the reason why (ADR-0043)
+- **Iteration 2, 2 Nov 2026, not yet on a device** (ADR-0146): the day built
+  around classes and weekly things from your timetable, today's gym session
+  and - after its own yes - the busy times in your phone's calendar (start
+  and end only); *what moved* said once per part of the day; a reminder
+  before the session (Done, Skip today) and after each class (I was there,
+  Missed it); a **Your days** calendar widget; and **your next three months
+  brought in** from a timetable photo, typed text, an iCal file or link, or
+  a WhatsApp group export - each weekly thing a class (attendance kept) or
+  not (planned around)
 - A morning brief at the reader's time (ADR-0138)
 - A short night (Health Connect sleep), a long screen day, a still day
   (steps) and a low evening each reshape the day - every signal off until
@@ -250,16 +259,17 @@ Rewritten 30 Oct 2026 from every decision the owner made that is not built
 number says where it sits in the plan.
 
 **The day - the heart of what Saekhi promises**
-1. Re-planning the day when one thing moves (M35) - the first thing the
-   round builds
+1. Re-planning the day when one thing moves (M35) - *what moved* is said
+   on Today (iteration 2); not yet: a notification, and holding suggestions
+   still between parts of the day
 2. Saying what can wait when there is too much (M36)
-3. The timetable and assignments: a photo, Google Classroom, typed or said
-   once, the college portal (M38)
+3. The timetable and dates from Google Classroom (M38; needs sign-in, M43) -
+   a photo, typed text, a calendar file or link and a WhatsApp export are
+   built (iteration 2)
 4. Reminders by place - the campus market and what you said you'd get
    there (M39)
-5. A calendar widget with today's plan and the dates found (M46 - the
-   owner's next app step, 30 Oct); the widget with what is next by name,
-   ticked from the home screen (M21); more kinds of widget
+5. The widget with what is next by name, ticked from the home screen (M21);
+   more kinds of widget (the calendar widget, M46, is built in iteration 2)
 6. More read out of a kept screenshot: links, numbers, amounts, actions,
    a title (M33)
 7. The phone's own AI where it has one (Gemini Nano): titles, summaries,

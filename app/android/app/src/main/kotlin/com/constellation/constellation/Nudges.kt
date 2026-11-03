@@ -68,6 +68,8 @@ class Nudges(private val context: Context) {
         const val LATER = "later"
         const val FOCUS = "focus_until"
         const val ACTION = "action"
+        const val COURSE = "course"
+        const val MINUTES = "minutes"
 
         /** On the activity's intent: which nudge opened it. */
         const val OPENED_KIND = "nudge_kind"
@@ -218,7 +220,9 @@ class Nudges(private val context: Context) {
                     .put("exact", nudge["exact"] == true)
                     .put("task", nudge["task"] as? String ?: "")
                     .put("later_ms", (nudge["later_ms"] as? Number)?.toLong() ?: 0L)
-                    .put("focus_until_ms", (nudge["focus_until_ms"] as? Number)?.toLong() ?: 0L),
+                    .put("focus_until_ms", (nudge["focus_until_ms"] as? Number)?.toLong() ?: 0L)
+                    .put("course", nudge["course"] as? String ?: "")
+                    .put("minutes", (nudge["minutes"] as? Number)?.toInt() ?: 0),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -242,6 +246,8 @@ class Nudges(private val context: Context) {
                 "task" to o.optString("task").ifEmpty { null },
                 "later_ms" to o.optLong("later_ms").takeIf { it > 0 },
                 "focus_until_ms" to o.optLong("focus_until_ms").takeIf { it > 0 },
+                "course" to o.optString("course").ifEmpty { null },
+                "minutes" to o.optInt("minutes").takeIf { it > 0 },
             )
         }
         schedule(nudges)
@@ -267,7 +273,9 @@ class Nudges(private val context: Context) {
             val task = nudge["task"] as? String
             val later = (nudge["later_ms"] as? Number)?.toLong() ?: 0L
             val focus = (nudge["focus_until_ms"] as? Number)?.toLong() ?: 0L
-            val intent = pending(set, title, said, kind, at, task, later, focus)
+            val course = nudge["course"] as? String
+            val minutes = (nudge["minutes"] as? Number)?.toInt() ?: 0
+            val intent = pending(set, title, said, kind, at, task, later, focus, course, minutes)
             // **Exactly, only for a time the reader gave a task**, and only
             // with the reader's grant (ADR-0122). Everything else keeps the
             // window, so the app's own suggestions never wake a phone to the
@@ -291,6 +299,8 @@ class Nudges(private val context: Context) {
         task: String?,
         later: Long,
         focus: Long = 0L,
+        course: String? = null,
+        minutes: Int = 0,
     ): PendingIntent {
         val intent = Intent(context, NudgeReceiver::class.java)
             .putExtra(WHICH, which)
@@ -299,6 +309,8 @@ class Nudges(private val context: Context) {
                 .putExtra(KIND, kind).putExtra(AT, at)
                 .putExtra(TASK, task).putExtra(LATER, later)
                 .putExtra(FOCUS, focus)
+                .putExtra(COURSE, course)
+                .putExtra(MINUTES, minutes)
         }
         return PendingIntent.getBroadcast(
             context,
@@ -373,6 +385,37 @@ class NudgeReceiver : BroadcastReceiver() {
                 Notification.Action.Builder(null, context.getString(R.string.nudge_later), answer("later", 9400)).build(),
             )
         }
+        // **The reader's own week answers from here** (ADR-0146): today's
+        // session is Done or skipped, and a class just ended is marked, each
+        // one tap that goes to the [Inbox] for the core on the next open.
+        val course = intent.getStringExtra(Nudges.COURSE)
+        val minutes = intent.getIntExtra(Nudges.MINUTES, 0)
+        fun week(action: String, code: Int) = PendingIntent.getBroadcast(
+            context,
+            code + which,
+            Intent(context, WeekAction::class.java)
+                .putExtra(Nudges.ACTION, action)
+                .putExtra(Nudges.COURSE, course)
+                .putExtra(Nudges.MINUTES, minutes)
+                .putExtra(Nudges.WHICH, which),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        if (kind == "exercise") {
+            builder.addAction(
+                Notification.Action.Builder(null, context.getString(R.string.nudge_exercise_done), week("exercise_done", 9600)).build(),
+            )
+            builder.addAction(
+                Notification.Action.Builder(null, context.getString(R.string.nudge_exercise_skip), week("exercise_skipped", 9700)).build(),
+            )
+        }
+        if (kind == "class" && !course.isNullOrEmpty()) {
+            builder.addAction(
+                Notification.Action.Builder(null, context.getString(R.string.nudge_class_attended), week("class_attended", 9800)).build(),
+            )
+            builder.addAction(
+                Notification.Action.Builder(null, context.getString(R.string.nudge_class_missed), week("class_missed", 9900)).build(),
+            )
+        }
         // **Study mode, offered on the study nudge** (ADR-0128): the core put
         // the block's end here only when the reader allowed it; the tap is
         // the start, and without Android's access there is no button.
@@ -440,6 +483,26 @@ class NudgeAction : BroadcastReceiver() {
                 alarms.setWindow(AlarmManager.RTC_WAKEUP, later, 10L * 60_000L, pending)
             }
         }
+    }
+}
+
+/**
+ * *Done* or *Skip today* on the session's nudge, *I was there* or *Missed it*
+ * on a class's (ADR-0146): kept in the [Inbox] for the core to record on the
+ * next open, and the notification goes. Nothing else is done here - the core
+ * writes every op (rule 3).
+ */
+class WeekAction : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.getStringExtra(Nudges.ACTION) ?: return
+        val which = intent.getIntExtra(Nudges.WHICH, 0)
+        val line = JSONObject()
+            .put("kind", action)
+            .put("at_ms", System.currentTimeMillis())
+        intent.getStringExtra(Nudges.COURSE)?.let { line.put("course", it) }
+        intent.getIntExtra(Nudges.MINUTES, 0).takeIf { it > 0 }?.let { line.put("minutes", it) }
+        Inbox.add(context, line.toString())
+        context.getSystemService(NotificationManager::class.java)?.cancel(8100 + which)
     }
 }
 

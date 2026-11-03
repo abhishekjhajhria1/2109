@@ -74,3 +74,47 @@ Future<bool> openPage(String url) async {
     return false;
   }
 }
+
+// ---- The calendar's busy times (ADR-0146) ----
+
+/// Whether the phone lets the calendar be read. Asked only to draw the
+/// switch truthfully; reading needs the reader's op too.
+Future<bool> calendarReadable() async {
+  try {
+    return await _channel.invokeMethod<bool>('mayRead') ?? false;
+  } on Object {
+    return false;
+  }
+}
+
+/// Asks Android for the calendar permission, after the reader turned the
+/// switch on. True when granted.
+Future<bool> askToReadCalendar() async {
+  try {
+    return await _channel.invokeMethod<bool>('askRead') ?? false;
+  } on Object {
+    return false;
+  }
+}
+
+/// When the reader is busy from a day ago to a week ahead: `[{from_ms,
+/// to_ms}]`, start and end only, as the core takes them. Empty without the
+/// permission, or on a phone with no calendar. Read, handed to the core,
+/// never kept.
+Future<List<Map<String, Object?>>> calendarBusy(DateTime now) async {
+  try {
+    final List<Object?> raw =
+        await _channel.invokeMethod<List<Object?>>('busy', <String, Object?>{
+          'from': now.subtract(const Duration(days: 1)).millisecondsSinceEpoch,
+          'to': now.add(const Duration(days: 8)).millisecondsSinceEpoch,
+        }) ??
+        const <Object?>[];
+    return <Map<String, Object?>>[
+      for (final Object? item in raw)
+        if (item is Map)
+          <String, Object?>{'from_ms': item['from_ms'], 'to_ms': item['to_ms']},
+    ];
+  } on Object {
+    return const <Map<String, Object?>>[];
+  }
+}

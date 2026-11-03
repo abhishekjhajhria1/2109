@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The calendar widget (ADR-0146).
+
+  updatePeriodMillis is half an hour here, where the Today widget's is 0: a
+  calendar's rows are times, and a class that ended at ten should leave the
+  widget at ten-thirty even when the app has not run since breakfast. The
+  redraw asks the core nothing - it only drops rows of the last copy whose
+  time has passed.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/glance_calendar"
+    android:minWidth="180dp"
+    android:minHeight="180dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="3"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="110dp"
+    android:maxResizeWidth="400dp"
+    android:maxResizeHeight="400dp"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/glance_calendar_description"
+    android:previewLayout="@layout/glance_calendar"
+    android:updatePeriodMillis="1800000" />

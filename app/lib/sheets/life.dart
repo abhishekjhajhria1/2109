@@ -22,6 +22,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
+import 'quarterly.dart';
 
 /// Opens Your week.
 void showLife(BuildContext context) {
@@ -476,19 +477,29 @@ class _CoursesState extends State<_Courses> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SectionLabel(
-          'Classes and marks',
+          'Your timetable',
           trailing: widget.sgpa == null ? null : 'SGPA ${widget.sgpa}',
         ),
         if (widget.courses.isEmpty && !_adding)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
-              'Add your courses. One tap after each class keeps your '
-              'attendance, and Saekhi tells you how many you can still miss '
-              'and what the end-sem needs.',
+              'Add what happens every week - classes, shifts, coaching, '
+              'practice - and your days are planned around it. For a class, '
+              'one tap after it keeps your attendance, and Saekhi tells you '
+              'how many you can still miss and what the finals need.',
               style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45),
             ),
           ),
+        // The fastest way in (ADR-0146): a photo, a file, a link or a chat.
+        Act(
+          label: widget.courses.isEmpty
+              ? 'Bring in your next three months'
+              : 'Bring in more: timetable, calendar, chat',
+          main: widget.courses.isEmpty,
+          onTap: () => showQuarterly(context),
+        ),
+        const SizedBox(height: 12),
         for (final CourseLine c in widget.courses) ...<Widget>[
           _CourseCard(
             course: c,
@@ -502,7 +513,7 @@ class _CoursesState extends State<_Courses> {
         if (_adding)
           _CourseForm(onDone: () => setState(() => _adding = false))
         else
-          Act(label: 'Add a course', onTap: () => setState(() => _adding = true)),
+          Act(label: 'Add a class or weekly thing', onTap: () => setState(() => _adding = true)),
       ],
     );
   }
@@ -548,6 +559,13 @@ class _CourseCard extends StatelessWidget {
                 ),
             ],
           ),
+          if (c.slots.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              c.slots.map((ClassSlot s) => s.said).join('  ·  '),
+              style: Typo.sub.copyWith(color: p.inkSoft, height: 1.4),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(c.attendance, style: Typo.sub.copyWith(color: c.atRisk ? p.ink : p.inkSoft, height: 1.4)),
           if (c.marks != null) ...<Widget>[
@@ -555,6 +573,7 @@ class _CourseCard extends StatelessWidget {
             Text(c.marks!, style: Typo.sub.copyWith(color: p.inkSoft, height: 1.4)),
           ],
           const SizedBox(height: 12),
+          if (c.isClass) ...<Widget>[
           Row(
             children: <Widget>[
               Expanded(
@@ -584,10 +603,13 @@ class _CourseCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
+          ],
           Row(
             children: <Widget>[
-              Expanded(child: Act(label: 'Add a mark', onTap: onMark)),
-              const SizedBox(width: 8),
+              if (c.isClass) ...<Widget>[
+                Expanded(child: Act(label: 'Add a mark', onTap: onMark)),
+                const SizedBox(width: 8),
+              ],
               Expanded(child: Act(label: 'Edit', onTap: onEdit)),
             ],
           ),
@@ -614,11 +636,51 @@ class _CourseFormState extends State<_CourseForm> {
   late int? _target = widget.course?.target;
   late int? _points = widget.course?.points;
 
+  /// A class, whose attendance is kept, or something else done every week
+  /// (ADR-0146): a shift, a standup, coaching, practice.
+  late bool _class = widget.course?.isClass ?? true;
+
+  /// When its classes are (ADR-0146). Kept through an edit: a course is
+  /// written whole, and leaving these out would clear its timetable.
+  late final List<ClassSlot> _slots = <ClassSlot>[...?widget.course?.slots];
+  final TextEditingController _when = TextEditingController();
+
   @override
   void dispose() {
     _name.dispose();
+    _when.dispose();
     super.dispose();
   }
+
+  /// Reads what the reader typed - `Mon Wed 9-10` - through the core's
+  /// timetable reader, and adds the classes it found.
+  void _addTimes() {
+    final String typed = _when.text.trim();
+    if (typed.isEmpty) return;
+    final String name = _name.text.trim().isEmpty ? 'Class' : _name.text.trim();
+    final String? answer = CoreHost.actOn(
+      context,
+    ).query((Brain brain) => brain.quarterly('$typed $name', DateTime.now()));
+    final QuarterDraft draft = QuarterDraft.parse(answer ?? '');
+    final List<ClassSlot> found = draft.weekly.isEmpty
+        ? const <ClassSlot>[]
+        : draft.weekly.first.slots;
+    if (found.isEmpty) {
+      ShellScope.of(context).say?.call('Try it as: Mon Wed 9:00-10:00');
+      return;
+    }
+    setState(() {
+      for (final ClassSlot s in found) {
+        if (!_slots.any((ClassSlot o) => o.day == s.day && o.start == s.start)) {
+          _slots.add(s);
+        }
+      }
+      _when.clear();
+    });
+  }
+
+  List<Object?> get _slotsJson =>
+      <Object?>[for (final ClassSlot s in _slots) s.toJson()];
 
   @override
   Widget build(BuildContext context) {
@@ -629,7 +691,20 @@ class _CourseFormState extends State<_CourseForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Writing(controller: _name, hint: 'Course name, e.g. Physics'),
+          _wrap(<Widget>[
+            Choice(label: 'A class', on: _class, onTap: () => setState(() => _class = true)),
+            Choice(
+              label: 'Something every week',
+              on: !_class,
+              onTap: () => setState(() => _class = false),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          Writing(
+            controller: _name,
+            hint: _class ? 'Course name, e.g. Physics' : 'What it is, e.g. Team standup',
+          ),
+          if (_class) ...<Widget>[
           const SizedBox(height: 12),
           Text('Credits', style: Typo.sub.copyWith(color: p.inkSoft)),
           const SizedBox(height: 8),
@@ -652,7 +727,39 @@ class _CourseFormState extends State<_CourseForm> {
             for (final int n in <int>[50, 60, 70, 80, 90])
               Choice(label: '$n%', on: _target == n, onTap: () => setState(() => _target = n)),
           ]),
-          if (editing != null) ...<Widget>[
+          ],
+          const SizedBox(height: 12),
+          Text(
+            _class ? 'When are its classes?' : 'When is it, each week?',
+            style: Typo.sub.copyWith(color: p.inkSoft),
+          ),
+          const SizedBox(height: 8),
+          if (_slots.isNotEmpty) ...<Widget>[
+            _wrap(<Widget>[
+              for (final ClassSlot s in _slots)
+                Choice(
+                  label: '${s.said.isEmpty ? '${s.day} ${s.start ~/ 60}:${(s.start % 60).toString().padLeft(2, '0')}' : s.said}  ×',
+                  on: true,
+                  onTap: () => setState(() => _slots.remove(s)),
+                ),
+            ]),
+            const SizedBox(height: 8),
+          ],
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Writing(
+                  controller: _when,
+                  hint: 'Mon Wed 9:00-10:00',
+                  capitalization: TextCapitalization.none,
+                  onSubmitted: (_) => _addTimes(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Act(label: 'Add', onTap: _addTimes),
+            ],
+          ),
+          if (editing != null && _class) ...<Widget>[
             const SizedBox(height: 12),
             Text('Grade point, once you have it', style: Typo.sub.copyWith(color: p.inkSoft)),
             const SizedBox(height: 8),
@@ -664,12 +771,12 @@ class _CourseFormState extends State<_CourseForm> {
           ],
           const SizedBox(height: 14),
           Act(
-            label: editing == null ? 'Add the course' : 'Save',
+            label: editing == null ? (_class ? 'Add the class' : 'Add it') : 'Save',
             main: true,
             onTap: () {
               final String name = _name.text.trim();
               if (name.isEmpty) {
-                ShellScope.of(context).say?.call('Give the course a name first.');
+                ShellScope.of(context).say?.call('Give it a name first.');
                 return;
               }
               lifeTap(
@@ -678,11 +785,13 @@ class _CourseFormState extends State<_CourseForm> {
                 <String, Object?>{
                   'course': editing?.id ?? 'c${_id()}',
                   'name': name,
-                  'credits': _credits,
-                  'min_attendance': _min,
-                  'target': _target,
-                  'points': _points,
+                  'credits': _class ? _credits : 0,
+                  'min_attendance': _class ? _min : 0,
+                  'target': _class ? _target : null,
+                  'points': _class ? _points : null,
                   'dropped': false,
+                  'slots': _slotsJson,
+                  'kind': _class ? 'class' : 'weekly',
                 },
                 said: editing == null ? '$name added.' : '$name saved.',
               );
@@ -692,7 +801,7 @@ class _CourseFormState extends State<_CourseForm> {
           if (editing != null) ...<Widget>[
             const SizedBox(height: 8),
             Act(
-              label: 'Remove the course',
+              label: _class ? 'Remove the class' : 'Remove it',
               onTap: () {
                 lifeTap(
                   context,
@@ -705,6 +814,8 @@ class _CourseFormState extends State<_CourseForm> {
                     'target': editing.target,
                     'points': editing.points,
                     'dropped': true,
+                    'slots': _slotsJson,
+                    'kind': editing.kind,
                   },
                   said: '${editing.name} removed. Its record stays.',
                 );
