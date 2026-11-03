@@ -167,6 +167,23 @@ previews, slow phones) and React takes over the same markup.
 - `public/` - files served as they are: icons, the share image, `mark.svg`, the
   app's screenshots, `robots.txt`, `sitemap.xml`.
 
+## The promo video
+
+`promo/promo.html` is a 15-second vertical video (1080 x 1920) for social
+media: the glass student swamped by what's due, handing it to Saekhi, the day
+landing in Today, the 6 pm nudge answered Done, and the headline with the
+waitlist. Everything it shows is in the beta today. Open the file in a browser
+to watch it play; render it with
+
+```bash
+node scripts/render-promo.cjs promo/saekhi-promo.mp4   # needs ffmpeg; about 4 minutes
+node scripts/render-promo.cjs --stills 1.6,6.9,10.4,14.9   # stills to check a change
+```
+
+Every frame is `render(t)` at an exact time, so the video is smooth however
+slow the machine. The `.mp4` is not committed (git-ignored); it has no sound,
+so music is added in the app it is posted from.
+
 ## Look at it
 
 ```bash

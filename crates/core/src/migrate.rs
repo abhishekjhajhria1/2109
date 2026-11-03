@@ -333,6 +333,15 @@ pub const STEPS: &[Step] = &[
         reason: "AskingAllowed and AiPurpose::Ask: the reader's own AI may word \
                  an answer from the passages it cites, on their tap (ADR-0143)",
     },
+    Step {
+        from: 23,
+        to: 24,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "ExercisePlanSet, ExerciseLogged, ExerciseSkipped, CourseSet, \
+                 ClassMarked, MarkRecorded, ObstacleNoted and LightDaySet: life \
+                 around the studying (ADR-0145)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

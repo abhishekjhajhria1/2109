@@ -124,6 +124,12 @@ id_type! {
 }
 
 id_type! {
+    /// Identifies one course the reader takes (ADR-0145). Minted by the
+    /// surface.
+    CourseId
+}
+
+id_type! {
     /// Identifies somebody else in the reader's party.
     ///
     /// The same shape as a [`UserId`] and deliberately a different type: a

@@ -44,6 +44,7 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
+import '../sheets/life.dart' show Act, showLife;
 import '../sheets/capture.dart';
 import '../sheets/settings.dart';
 import '../shell/shell.dart';
@@ -126,6 +127,13 @@ class You extends StatelessWidget {
                           style: Typo.body.copyWith(color: p.ink, height: 1.45),
                         ),
                       ],
+                      const SizedBox(height: 18),
+                      // **Your week** (ADR-0145): exercise, classes and marks,
+                      // one tap from You as well as from Today.
+                      Act(
+                        label: 'Your week: exercise, classes, marks',
+                        onTap: () => showLife(context),
+                      ),
                       const SizedBox(height: 24),
                       Desk(view: view),
                     ],

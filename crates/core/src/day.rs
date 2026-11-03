@@ -221,6 +221,8 @@ pub struct Known<'a> {
     pub tone: Tone,
     /// Whether the reader said yesterday evening felt low (ADR-0138).
     pub low_evening: bool,
+    /// What the record says about how big the day should be (ADR-0145).
+    pub sizing: crate::life::Sizing,
 }
 
 /// What the phone knows that the log never holds (ADR-0073).
@@ -304,6 +306,9 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         (None, _) => NO_ROUTINE_MINUTES,
         (Some(_), None) => 0,
     };
+    // Sized to the reader's own record, and halved on their light day
+    // (ADR-0145): a day sized to hopes fails daily.
+    capacity = crate::life::sized(capacity, &known.sizing);
     if short {
         capacity = capacity * AFTER_SHORT_NIGHT / 100;
     }
@@ -314,7 +319,8 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         capacity = capacity * AFTER_LOW_EVENING / 100;
     }
     let exam_close = known.days_to_exam.filter(|days| (0..=EXAM_CLOSE_DAYS).contains(days));
-    if exam_close.is_some() {
+    // No near-exam push after a run of short nights (ADR-0145).
+    if exam_close.is_some() && !known.sizing.sleep_debt {
         capacity = capacity * EXAM_CLOSE / 100;
     }
     let long_screen = signals.screen.filter(|minutes| *minutes > LONG_SCREEN_DAY);
@@ -900,6 +906,7 @@ mod tests {
             days_to_exam: None,
             tone: Tone::Plain,
             low_evening: false,
+            sizing: crate::life::Sizing::default(),
         }
     }
 

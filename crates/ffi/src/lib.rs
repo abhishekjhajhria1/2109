@@ -3284,6 +3284,55 @@ pub unsafe extern "C" fn brain_ward_with(
     })
 }
 
+/// Life around the studying, from everything the phone read today
+/// (ADR-0145). See `brain_wire::life::life_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_life_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "life_with", move |brain| {
+        brain_wire::life::life_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds one of ADR-0145's ops from its kind and a JSON object of its fields.
+/// See `brain_wire::life::life_op`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_life_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    kind: *const c_char,
+    fields_json: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let kind = borrow(kind).map(str::to_owned);
+    let fields = borrow(fields_json).map(str::to_owned);
+    answering(handle, "life_op", move |_| {
+        brain_wire::life::life_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &kind.ok_or("kind was null or not valid UTF-8")?,
+            &fields.ok_or("fields_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// One of the reader's own things, back when it matters (ADR-0130), or
 /// `null`. See `brain_wire::sources::resurface`.
 ///

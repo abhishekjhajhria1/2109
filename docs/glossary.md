@@ -614,6 +614,23 @@ The reader's own ordered list of Bands, carried whole by one op
 (`TodayComposed`), a later one superseding an earlier one entirely. Absence
 means the default Today, which is what the design book describes.
 
+**Exercise plan** *(ADR-0145)*
+The reader's own statement of how often they want to move: a kind, sessions a
+week, minutes, a window and whether sessions are hard. Where each session goes
+is never stored; it is the core's answer, re-placed when one is missed.
+
+**Course** *(ADR-0145)*
+One subject the reader takes, with its credits, the attendance it needs and
+the percent aimed for. Classes marked and marks recorded belong to it. Not a
+Concept, not a Roadmap: a course is the college's unit, a concept is ours.
+
+**Later** *(ADR-0145)*
+A task's planned time moving later. Counted from `TaskSet`, never written as
+its own op. Three of them on one task bring the question "What's in the way?".
+
+**Light day** *(ADR-0145)*
+The weekday the reader keeps light: half the usual, nothing new.
+
 ---
 
 ## Words we deliberately do not use

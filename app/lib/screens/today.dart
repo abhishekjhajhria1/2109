@@ -62,6 +62,7 @@ import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
+import 'today_life.dart';
 
 /// The first destination.
 class Today extends StatelessWidget {
@@ -158,6 +159,11 @@ class Today extends StatelessWidget {
                         back: view.resurfaced,
                         week: view.week,
                       ),
+                      // **The week in view** (ADR-0145): the stop sign, what
+                      // cannot be missed, today's exercise, a class at risk,
+                      // what keeps moving, a heavy week ahead - first, so the
+                      // things that matter most are the easiest to see.
+                      TodayLife(life: view.life),
 
                       // ---- the bands, in the reader's own order ----
                       //

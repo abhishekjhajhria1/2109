@@ -1,0 +1,854 @@
+//! Life around the studying, answered for this moment (ADR-0145).
+//!
+//! The queries over [`crate::projection::Life`]: where this week's exercise
+//! sessions go and what happens to a missed one, how many classes each course
+//! can still lose, what the rest of a course's marks need, what cannot be
+//! missed this week, which tasks keep moving and what the reader said is in
+//! the way, which weeks ahead hold more than the reader can, how big today
+//! should be, and when to say stop.
+//!
+//! Every sentence a surface shows is written here (I-9). Nothing reads a clock:
+//! `now` arrives as an argument, and the same log gives the same answer.
+
+use std::collections::BTreeSet;
+
+use crate::butler::{local_day, local_instant, weekday_of};
+use crate::ids::{CourseId, TaskId};
+use crate::op::{ExerciseKind, Obstacle, Weekday};
+use crate::projection::life::{Course, ExercisePlan, Life};
+use crate::projection::{Routine, Task};
+use crate::rest::{Night, SHORT_NIGHT};
+use crate::time::{Now, Timestamp};
+
+const MINUTE: i64 = 60_000;
+const DAY_MS: i64 = 86_400_000;
+
+/// The window the reader's own record is read over, in days.
+pub const RECORD_DAYS: i64 = 14;
+
+/// Tasks done in [`RECORD_DAYS`] before the record is trusted to size a day.
+pub const RECORD_EVIDENCE: usize = 5;
+
+/// How far past the record a day may stretch, in percent.
+pub const STRETCH: u32 = 115;
+
+/// A task with no estimate counts as this many minutes.
+pub const UNESTIMATED_MINUTES: u32 = 15;
+
+/// A light day keeps this share of itself, in percent.
+pub const LIGHT_DAY: u32 = 50;
+
+/// Short nights in the last three before the near-exam push is withheld.
+pub const SLEEP_DEBT_NIGHTS: usize = 2;
+
+/// "Later"s on one task before the reader is asked what is in the way.
+pub const LATERS_BEFORE_ASKING: u32 = 3;
+
+/// How long an answer to "What's in the way?" stands before it may be asked
+/// again, in days.
+pub const OBSTACLE_DAYS: i64 = 7;
+
+/// How far ahead the can't-miss list looks, in days.
+pub const CANT_MISS_DAYS: i64 = 7;
+
+/// From this local minute, a day that ran far past its size gets a stop sign.
+pub const STOP_FROM: i64 = 21 * 60 + 30;
+
+/// A day this much past its size, in percent, is overwork.
+pub const OVERWORK: u32 = 150;
+
+/// Near an exam, sessions shrink to this many minutes and this many a week.
+pub const EXAM_SESSION_MINUTES: u16 = 30;
+/// See [`EXAM_SESSION_MINUTES`].
+pub const EXAM_SESSIONS: u8 = 2;
+
+/// A hard session ends this long before quiet hours begin, in minutes.
+pub const HARD_BEFORE_SLEEP: i64 = 60;
+
+/// The walk offered instead of a hard session after a short night.
+pub const WALK_MINUTES: u16 = 20;
+
+/// Sessions done before the reader's own best time is used.
+pub const SESSIONS_FOR_BEST_TIME: usize = 3;
+
+/// Weeks the crunch radar looks ahead, this one included.
+pub const CRUNCH_WEEKS: i64 = 4;
+
+/// A week holding more than this share of its room, in percent, is a crunch.
+pub const CRUNCH_SHARE: u32 = 80;
+
+/// A task with no estimate weighs this much in a crunch week, in minutes.
+pub const CRUNCH_UNESTIMATED: u32 = 30;
+
+// ---------------------------------------------------------------------------
+// Sizing the day
+
+/// What the record says about how big a day should be.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Sizing {
+    /// Minutes a day the reader actually got done lately, when the record is
+    /// strong enough to say.
+    pub proven: Option<u32>,
+    /// Whether two of the last three nights were short.
+    pub sleep_debt: bool,
+    /// Whether today is the reader's light day.
+    pub light_day: bool,
+}
+
+/// What the record says about how big today should be.
+pub fn sizing(life: &Life, done: &[&Task], nights: &[Night], now: Now, offset: i16) -> Sizing {
+    let today = local_day(now.instant(), offset);
+    let since = local_instant(today - RECORD_DAYS, 0, offset);
+    let recent: Vec<&&Task> =
+        done.iter().filter(|t| t.done_at.is_some_and(|at| at >= since)).collect();
+    let proven = (recent.len() >= RECORD_EVIDENCE).then(|| {
+        let minutes: u32 =
+            recent.iter().map(|t| t.minutes.map_or(UNESTIMATED_MINUTES, u32::from)).sum();
+        minutes / RECORD_DAYS as u32
+    });
+    let short = nights
+        .iter()
+        .filter(|n| {
+            let day = local_day(n.woke, offset);
+            day > today - 3 && day <= today && n.minutes < SHORT_NIGHT
+        })
+        .count();
+    Sizing {
+        proven,
+        sleep_debt: short >= SLEEP_DEBT_NIGHTS,
+        light_day: life.light_day().is_some_and(|d| d as usize == weekday_of(today)),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The answer
+
+/// Everything about life around the studying, for this moment.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Today {
+    /// This week's exercise, when there is a plan.
+    pub exercise: Option<ExerciseWeek>,
+    /// The courses, with attendance and marks.
+    pub courses: Vec<Standing>,
+    /// The semester's grade point average, in tenths, when any grade is known.
+    pub sgpa_tenths: Option<u32>,
+    /// What cannot be missed this week, soonest first.
+    pub cant_miss: Vec<CantMiss>,
+    /// Tasks that keep moving, to ask what is in the way.
+    pub ask: Vec<Ask>,
+    /// What the core does about the answers given.
+    pub fixes: Vec<Fix>,
+    /// Weeks ahead that hold more than the reader can.
+    pub crunch: Vec<Crunch>,
+    /// How big today is, and why.
+    pub size: Size,
+    /// The stop sign, when the day ran far past its size.
+    pub stop: Option<String>,
+    /// The weekday the reader keeps light.
+    pub light_day: Option<Weekday>,
+}
+
+/// How big today is.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct Size {
+    /// The routine's minutes, or the default.
+    pub routine: u32,
+    /// What the record says, when it can.
+    pub proven: Option<u32>,
+    /// Minutes already done today.
+    pub done_today: u32,
+    /// Why it is the size it is, when that needs saying.
+    pub said: Option<String>,
+}
+
+/// Everything the core needs to answer, gathered by the session.
+pub struct Inputs<'a> {
+    /// The fold.
+    pub life: &'a Life,
+    /// Tasks not done.
+    pub open: &'a [&'a Task],
+    /// Tasks done.
+    pub done: &'a [&'a Task],
+    /// The standing routine.
+    pub routine: Option<&'a Routine>,
+    /// Whole days to the exam.
+    pub days_to_exam: Option<i64>,
+    /// The nights the phone reported.
+    pub nights: &'a [Night],
+}
+
+/// Everything, for this moment.
+pub fn today(inputs: &Inputs<'_>, now: Now, offset: i16) -> Today {
+    let life = inputs.life;
+    let sizing = sizing(life, inputs.done, inputs.nights, now, offset);
+    let short = crate::day::last_night(inputs.nights, now, offset)
+        .is_some_and(|slept| slept < SHORT_NIGHT);
+    let exam_close = inputs
+        .days_to_exam
+        .is_some_and(|days| (0..=crate::day::EXAM_CLOSE_DAYS).contains(&days));
+    let routine =
+        inputs.routine.map_or(crate::day::NO_ROUTINE_MINUTES, |r| u32::from(r.minutes));
+    let size = size(inputs, &sizing, routine, now, offset);
+    let capacity = sized(routine, &sizing);
+    let courses: Vec<Standing> = life.courses().map(standing).collect();
+    Today {
+        exercise: life.exercise().map(|plan| {
+            exercise_week(plan, life, sizing.light_day, short, exam_close, now, offset)
+        }),
+        sgpa_tenths: sgpa(&courses),
+        courses,
+        cant_miss: cant_miss(inputs.open, now, offset),
+        ask: ask(life, inputs.open, now),
+        fixes: fixes(life, inputs.open, now),
+        crunch: crunch(inputs.open, inputs.routine, capacity, now, offset),
+        stop: stop(size.done_today, capacity, short, now, offset),
+        size,
+        light_day: life.light_day(),
+    }
+}
+
+/// Today's size in minutes, from the routine and the record (ADR-0145).
+pub fn sized(routine: u32, sizing: &Sizing) -> u32 {
+    let mut minutes = routine;
+    if let Some(proven) = sizing.proven {
+        minutes = minutes.min((proven * STRETCH / 100).max(crate::day::NO_ROUTINE_MINUTES));
+    }
+    if sizing.light_day {
+        minutes = minutes * LIGHT_DAY / 100;
+    }
+    minutes
+}
+
+fn size(inputs: &Inputs<'_>, sizing: &Sizing, routine: u32, now: Now, offset: i16) -> Size {
+    let today = local_day(now.instant(), offset);
+    let done_today = inputs
+        .done
+        .iter()
+        .filter(|t| t.done_at.is_some_and(|at| local_day(at, offset) == today))
+        .map(|t| t.minutes.map_or(UNESTIMATED_MINUTES, u32::from))
+        .sum();
+    let sized = sized(routine, sizing);
+    let said = if sizing.light_day {
+        Some("Your light day: half the usual, and nothing new.".to_owned())
+    } else if sized < routine {
+        Some(format!(
+            "Sized to about {} minutes: what you've really been doing lately, plus a little.",
+            sized
+        ))
+    } else if sizing.sleep_debt {
+        Some("A few short nights: no extra push today, even near an exam.".to_owned())
+    } else {
+        None
+    };
+    Size { routine, proven: sizing.proven, done_today, said }
+}
+
+// ---------------------------------------------------------------------------
+// Exercise
+
+/// This week's exercise.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ExerciseWeek {
+    /// What kind.
+    pub kind: ExerciseKind,
+    /// Sessions this week, after any near-exam shrink.
+    pub target: u8,
+    /// Sessions done this week.
+    pub done: u8,
+    /// Minutes a session this week.
+    pub minutes: u16,
+    /// Monday to Sunday.
+    pub days: Vec<ExerciseDay>,
+    /// Today's session, when there is one.
+    pub today: Option<Session>,
+    /// What to say about the week, in a line.
+    pub said: String,
+}
+
+/// One day of the week's exercise.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ExerciseDay {
+    /// Monday as 0.
+    pub weekday: usize,
+    /// What the day holds.
+    pub state: DayState,
+    /// When a planned session starts, in local minutes.
+    pub start: Option<u16>,
+    /// Whether it is today.
+    pub today: bool,
+}
+
+/// What a day of the exercise week holds.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DayState {
+    /// A session was done.
+    Done,
+    /// A session is planned.
+    Planned,
+    /// The reader said it would not happen.
+    Skipped,
+    /// Nothing.
+    Rest,
+}
+
+/// Today's session.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Session {
+    /// When it starts, in local minutes.
+    pub start: u16,
+    /// How long it is.
+    pub minutes: u16,
+    /// Whether a walk is offered instead, after a short night.
+    pub walk_instead: bool,
+}
+
+fn local_minute(at: Timestamp, offset: i16) -> i64 {
+    (at.as_millis() + i64::from(offset) * MINUTE).rem_euclid(DAY_MS) / MINUTE
+}
+
+/// Where this week's sessions go (ADR-0145).
+///
+/// A weekly target, never a daily streak. Sessions go in the plan's window,
+/// a hard one ending an hour before quiet hours; hard sessions keep a day
+/// between them. A missed or skipped day is re-placed on the next day that
+/// fits; never two in one day; and when the week cannot fit them all, it says
+/// so instead of piling them up.
+pub fn exercise_week(
+    plan: &ExercisePlan,
+    life: &Life,
+    light_day: bool,
+    short: bool,
+    exam_close: bool,
+    now: Now,
+    offset: i16,
+) -> ExerciseWeek {
+    let today = local_day(now.instant(), offset);
+    let monday = today - weekday_of(today) as i64;
+    let sunday = monday + 6;
+    let in_week = |at: &Timestamp| {
+        let d = local_day(*at, offset);
+        (monday..=sunday).contains(&d).then_some(d)
+    };
+    let done_days: BTreeSet<i64> =
+        life.sessions().iter().filter_map(|(at, _)| in_week(at)).collect();
+    let skipped_days: BTreeSet<i64> = life.skipped().iter().filter_map(in_week).collect();
+
+    let target = if exam_close { plan.per_week.min(EXAM_SESSIONS) } else { plan.per_week };
+    let minutes =
+        if exam_close { plan.minutes.min(EXAM_SESSION_MINUTES) } else { plan.minutes };
+    let quiet = if short { crate::day::QUIET_FROM_AFTER_SHORT } else { crate::day::QUIET_FROM };
+    let latest_end =
+        i64::from(plan.until).min(if plan.hard { quiet - HARD_BEFORE_SLEEP } else { quiet });
+    let latest_start = latest_end - i64::from(minutes);
+
+    // The reader's own best time, once there is a record of it: the middle
+    // of when their sessions actually began.
+    let mut starts: Vec<i64> = life
+        .sessions()
+        .iter()
+        .map(|(at, m)| local_minute(*at, offset) - i64::from(*m))
+        .filter(|start| *start >= 0)
+        .collect();
+    starts.sort_unstable();
+    let preferred = if starts.len() >= SESSIONS_FOR_BEST_TIME {
+        starts[starts.len() / 2]
+            .clamp(i64::from(plan.from), latest_start.max(i64::from(plan.from)))
+    } else {
+        i64::from(plan.from)
+    };
+    let now_minute = local_minute(now.instant(), offset);
+    let today_start = {
+        let earliest = ((now_minute + 5 + 14) / 15) * 15;
+        preferred.max(earliest)
+    };
+
+    let remaining = usize::from(target).saturating_sub(done_days.len());
+    let fits = |d: i64| -> bool {
+        if done_days.contains(&d) || skipped_days.contains(&d) {
+            return false;
+        }
+        if d == today {
+            return today_start <= latest_start;
+        }
+        i64::from(plan.from) <= latest_start
+    };
+    let mut placed: Vec<i64> = Vec::new();
+    let place = |gap: i64, placed: &mut Vec<i64>| {
+        for d in today..=sunday {
+            if placed.len() >= remaining {
+                break;
+            }
+            if placed.contains(&d) || !fits(d) {
+                continue;
+            }
+            if light_day && d == today && plan.hard {
+                continue;
+            }
+            let near = done_days.iter().chain(placed.iter()).any(|a| (a - d).abs() < gap);
+            if near {
+                continue;
+            }
+            placed.push(d);
+        }
+    };
+    place(2, &mut placed);
+    if !plan.hard && placed.len() < remaining {
+        place(1, &mut placed);
+    }
+    placed.sort_unstable();
+    let short_by = remaining - placed.len();
+
+    let days = (monday..=sunday)
+        .map(|d| {
+            let state = if done_days.contains(&d) {
+                DayState::Done
+            } else if placed.contains(&d) {
+                DayState::Planned
+            } else if skipped_days.contains(&d) {
+                DayState::Skipped
+            } else {
+                DayState::Rest
+            };
+            let start = (state == DayState::Planned)
+                .then(|| u16::try_from(if d == today { today_start } else { preferred }).ok())
+                .flatten();
+            ExerciseDay { weekday: (d - monday) as usize, state, start, today: d == today }
+        })
+        .collect::<Vec<_>>();
+
+    let todays = placed.contains(&today).then(|| Session {
+        start: u16::try_from(today_start).unwrap_or(plan.from),
+        minutes,
+        walk_instead: short && plan.hard,
+    });
+    let done = u8::try_from(done_days.len()).unwrap_or(u8::MAX);
+    let said = exercise_said(
+        plan.kind,
+        &todays,
+        done_days.contains(&today),
+        skipped_days.contains(&today),
+        &placed,
+        today,
+        monday,
+        preferred,
+        target,
+        done,
+        short_by,
+        exam_close,
+    );
+    ExerciseWeek { kind: plan.kind, target, done, minutes, days, today: todays, said }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn exercise_said(
+    kind: ExerciseKind,
+    todays: &Option<Session>,
+    done_today: bool,
+    skipped_today: bool,
+    placed: &[i64],
+    today: i64,
+    monday: i64,
+    preferred: i64,
+    target: u8,
+    done: u8,
+    short_by: usize,
+    exam_close: bool,
+) -> String {
+    let what = kind_word(kind);
+    let mut line = if let Some(s) = todays {
+        if s.walk_instead {
+            format!(
+                "{what} at {}. After a short night, a {WALK_MINUTES}-minute walk instead is fine.",
+                clock(i64::from(s.start))
+            )
+        } else {
+            format!("{what} at {}, {} minutes.", clock(i64::from(s.start)), s.minutes)
+        }
+    } else if done_today {
+        format!("{what} done today. {done} of {target} this week.")
+    } else if let Some(next) = placed.iter().find(|d| **d > today) {
+        let when = DAYS[((next - monday).rem_euclid(7)) as usize];
+        if skipped_today {
+            format!("Moved to {when} at {}. Nothing is owed.", clock(preferred))
+        } else {
+            format!("Next {}: {when} at {}.", what.to_lowercase(), clock(preferred))
+        }
+    } else if done >= target {
+        format!("{done} of {target} this week. That's the week done.")
+    } else {
+        format!("{done} of {target} this week.")
+    };
+    if short_by > 0 {
+        let fits = usize::from(target).saturating_sub(short_by);
+        line.push_str(&format!(" This week fits {fits} of {target}, and that's fine."));
+    }
+    if exam_close {
+        line.push_str(" Exams are close: shorter sessions this week.");
+    }
+    line
+}
+
+/// The days of the week, Monday first.
+pub const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+fn kind_word(kind: ExerciseKind) -> &'static str {
+    match kind {
+        ExerciseKind::Gym => "Gym",
+        ExerciseKind::Run => "Run",
+        ExerciseKind::Sport => "Sport",
+        ExerciseKind::Yoga => "Yoga",
+        ExerciseKind::Home => "Workout",
+        ExerciseKind::Walk => "Walk",
+    }
+}
+
+/// A local minute as a clock reads: `6:00 pm`.
+pub fn clock(minute: i64) -> String {
+    let minute = minute.rem_euclid(24 * 60);
+    let (h, m) = (minute / 60, minute % 60);
+    let (h12, half) = match h {
+        0 => (12, "am"),
+        1..=11 => (h, "am"),
+        12 => (12, "pm"),
+        _ => (h - 12, "pm"),
+    };
+    format!("{h12}:{m:02} {half}")
+}
+
+// ---------------------------------------------------------------------------
+// Courses
+
+/// One course, standing.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Standing {
+    /// Which course.
+    pub course: CourseId,
+    /// What it is called.
+    pub name: String,
+    /// Its credits.
+    pub credits: u8,
+    /// Classes attended and held.
+    pub attended: u32,
+    /// See [`Standing::attended`].
+    pub held: u32,
+    /// Attendance so far, in percent, when any class is marked.
+    pub percent: Option<u32>,
+    /// The attendance it needs.
+    pub min_attendance: u8,
+    /// Classes that can still be missed, when above the line.
+    pub safe_misses: Option<u32>,
+    /// Classes in a row it takes to get back over the line, when under it.
+    pub to_recover: Option<u32>,
+    /// What the attendance means, in a line.
+    pub attendance_said: String,
+    /// The weighted percent earned so far, in tenths.
+    pub earned_tenths: u32,
+    /// How much of the final percent has been assessed.
+    pub assessed: u32,
+    /// The percent the rest needs for the target, when there is one.
+    pub needed: Option<u32>,
+    /// What the marks mean, in a line, when there are any.
+    pub marks_said: Option<String>,
+    /// The final percent aimed for.
+    pub target: Option<u8>,
+    /// The grade point, once known.
+    pub points: Option<u8>,
+    /// How many marks are recorded.
+    pub marks: usize,
+}
+
+/// One course's attendance and marks (ADR-0145).
+pub fn standing(course: &Course) -> Standing {
+    let (attended, held, min) =
+        (course.attended, course.held, u32::from(course.min_attendance));
+    let percent = (held > 0).then(|| attended * 100 / held);
+    let (safe_misses, to_recover, attendance_said) = if held == 0 {
+        (None, None, "No classes marked yet.".to_owned())
+    } else if min == 0 {
+        (None, None, format!("{attended} of {held} attended. No attendance rule set."))
+    } else if attended * 100 >= min * held {
+        let misses = attended * 100 / min - held;
+        let said = match misses {
+            0 => format!(
+                "{attended} of {held} attended. Right on the line: don't miss the next one."
+            ),
+            1 => format!("{attended} of {held} attended. You can miss 1 more class."),
+            n => format!("{attended} of {held} attended. You can miss {n} more classes."),
+        };
+        (Some(misses), None, said)
+    } else if min >= 100 {
+        (None, None, format!("{attended} of {held} attended. This course needs every class."))
+    } else {
+        let need = (min * held - 100 * attended).div_ceil(100 - min);
+        (
+            None,
+            Some(need),
+            format!(
+                "{attended} of {held} attended, under {min}%. Attend the next {need} to get back over the line."
+            ),
+        )
+    };
+
+    let assessed: u32 = course.marks.iter().map(|m| u32::from(m.weight)).sum::<u32>().min(100);
+    let earned_tenths: u32 = course
+        .marks
+        .iter()
+        .map(|m| u32::from(m.got) * u32::from(m.weight) * 10 / u32::from(m.out_of.max(1)))
+        .sum();
+    let remaining = 100 - assessed;
+    let needed = course.target.and_then(|target| {
+        (remaining > 0).then(|| {
+            let still = (u32::from(target) * 10).saturating_sub(earned_tenths);
+            (still * 10).div_ceil(remaining)
+        })
+    });
+    let marks_said = (!course.marks.is_empty()).then(|| {
+        let earned = format!("{}.{}", earned_tenths / 10, earned_tenths % 10);
+        match (course.target, needed) {
+            (Some(target), Some(needed)) if needed > 100 => format!(
+                "{earned}% earned of {assessed}% assessed. {target}% is out of reach now; the rest decides what is."
+            ),
+            (Some(target), Some(needed)) => format!(
+                "{earned}% earned of {assessed}% assessed. {target}% needs {needed}% in the remaining {remaining}%."
+            ),
+            _ => format!("{earned}% earned of {assessed}% assessed so far."),
+        }
+    });
+
+    Standing {
+        course: course.course.clone(),
+        name: course.name.clone(),
+        credits: course.credits,
+        attended,
+        held,
+        percent,
+        min_attendance: course.min_attendance,
+        safe_misses,
+        to_recover,
+        attendance_said,
+        earned_tenths,
+        assessed,
+        needed,
+        marks_said,
+        target: course.target,
+        points: course.points,
+        marks: course.marks.len(),
+    }
+}
+
+/// The semester's grade point average, in tenths, from the courses whose
+/// grade points are known.
+pub fn sgpa(courses: &[Standing]) -> Option<u32> {
+    let graded: Vec<&Standing> =
+        courses.iter().filter(|c| c.points.is_some() && c.credits > 0).collect();
+    let credits: u32 = graded.iter().map(|c| u32::from(c.credits)).sum();
+    (credits > 0).then(|| {
+        let weighted: u32 = graded
+            .iter()
+            .map(|c| u32::from(c.credits) * u32::from(c.points.unwrap_or(0)))
+            .sum();
+        weighted * 10 / credits
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Can't miss, what's in the way, crunch, stop
+
+/// Something with a fixed date this week.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct CantMiss {
+    /// Which task.
+    pub task: TaskId,
+    /// What it is.
+    pub title: String,
+    /// When it is due.
+    pub due: Timestamp,
+    /// When, in a word: `Today`, `Tomorrow`, `Fri`, `Overdue`.
+    pub when: String,
+    /// Whether it is past due.
+    pub overdue: bool,
+}
+
+/// Tasks with a fixed date in the next week, and any past due, soonest first.
+/// The engine never drops these (ADR-0145).
+pub fn cant_miss(open: &[&Task], now: Now, offset: i16) -> Vec<CantMiss> {
+    let today = local_day(now.instant(), offset);
+    let until = local_instant(today + CANT_MISS_DAYS + 1, 0, offset);
+    let mut items: Vec<CantMiss> = open
+        .iter()
+        .filter_map(|t| {
+            let due = t.due?;
+            (due < until).then(|| {
+                let day = local_day(due, offset);
+                let overdue = due < now.instant() && day < today;
+                let when = if overdue {
+                    "Overdue".to_owned()
+                } else if day == today {
+                    "Today".to_owned()
+                } else if day == today + 1 {
+                    "Tomorrow".to_owned()
+                } else {
+                    DAYS[weekday_of(day)].to_owned()
+                };
+                CantMiss { task: t.task.clone(), title: t.title.clone(), due, when, overdue }
+            })
+        })
+        .collect();
+    items.sort_by(|a, b| a.due.cmp(&b.due).then_with(|| a.task.cmp(&b.task)));
+    items
+}
+
+/// A task that keeps moving.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Ask {
+    /// Which task.
+    pub task: TaskId,
+    /// What it is.
+    pub title: String,
+    /// How many times it was put off.
+    pub laters: u32,
+}
+
+fn recent_answer(life: &Life, task: &TaskId, now: Now) -> Option<Obstacle> {
+    let (at, obstacle) = life.putting(task)?.obstacle?;
+    (at.days_until(now.instant()) < OBSTACLE_DAYS as f64).then_some(obstacle)
+}
+
+/// Tasks put off [`LATERS_BEFORE_ASKING`] times or more, with no answer this
+/// week: ask once what is in the way.
+pub fn ask(life: &Life, open: &[&Task], now: Now) -> Vec<Ask> {
+    open.iter()
+        .filter_map(|t| {
+            let putting = life.putting(&t.task)?;
+            (putting.laters >= LATERS_BEFORE_ASKING
+                && recent_answer(life, &t.task, now).is_none())
+            .then(|| Ask {
+                task: t.task.clone(),
+                title: t.title.clone(),
+                laters: putting.laters,
+            })
+        })
+        .collect()
+}
+
+/// What the core does about an answer.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Fix {
+    /// Which task.
+    pub task: TaskId,
+    /// What it is.
+    pub title: String,
+    /// What was said.
+    pub obstacle: Obstacle,
+    /// What happens now, in a line.
+    pub said: String,
+}
+
+/// The fix each answer gets (ADR-0145): the data cannot tell lazy from tired,
+/// stuck or scared, so the reader's own answer decides it.
+pub fn fixes(life: &Life, open: &[&Task], now: Now) -> Vec<Fix> {
+    open.iter()
+        .filter_map(|t| {
+            let obstacle = recent_answer(life, &t.task, now)?;
+            let said = match obstacle {
+                Obstacle::TooBig => {
+                    "Just 15 minutes on it, at your best hour. Stop there; that counts.".to_owned()
+                }
+                Obstacle::TooTired => {
+                    "Moved to after a better night. Today gets only the light version.".to_owned()
+                }
+                Obstacle::NoStart => {
+                    "First step: 10 minutes to find the very first page or problem. Nothing else."
+                        .to_owned()
+                }
+                Obstacle::Other => return None,
+            };
+            Some(Fix { task: t.task.clone(), title: t.title.clone(), obstacle, said })
+        })
+        .collect()
+}
+
+/// A week ahead that holds more than the reader can.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Crunch {
+    /// The Monday it starts on, as a local day.
+    pub monday: i64,
+    /// Minutes due that week.
+    pub load: u32,
+    /// Minutes the week has room for.
+    pub room: u32,
+    /// What to do about it, in a line.
+    pub said: String,
+}
+
+/// Weeks ahead holding more than [`CRUNCH_SHARE`] of their room, from what is
+/// due in them (ADR-0145).
+pub fn crunch(
+    open: &[&Task],
+    routine: Option<&Routine>,
+    capacity: u32,
+    now: Now,
+    offset: i16,
+) -> Vec<Crunch> {
+    let today = local_day(now.instant(), offset);
+    let monday = today - weekday_of(today) as i64;
+    let days = routine.map_or(7, |r| r.days.len().max(1)) as u32;
+    let room = capacity * days;
+    (0..CRUNCH_WEEKS)
+        .filter_map(|k| {
+            let start = monday + 7 * k;
+            let end = start + 7;
+            let due: Vec<&&Task> = open
+                .iter()
+                .filter(|t| {
+                    t.due.is_some_and(|d| {
+                        let day = local_day(d, offset);
+                        day >= start.max(today) && day < end
+                    })
+                })
+                .collect();
+            let load: u32 =
+                due.iter().map(|t| t.minutes.map_or(CRUNCH_UNESTIMATED, u32::from)).sum();
+            if room == 0 || load * 100 <= room * CRUNCH_SHARE {
+                return None;
+            }
+            let biggest = due.iter().max_by_key(|t| (t.minutes.unwrap_or(0), t.task.clone()))?;
+            let hours = |m: u32| (m + 30) / 60;
+            let date = crate::butler::date_words(start);
+            let said = if k == 0 {
+                format!(
+                    "This week holds about {} hours due and room for {}. Start \u{201c}{}\u{201d} today.",
+                    hours(load),
+                    hours(room),
+                    biggest.title
+                )
+            } else {
+                format!(
+                    "Week of {date}: about {} hours due, room for {}. Start \u{201c}{}\u{201d} this week.",
+                    hours(load),
+                    hours(room),
+                    biggest.title
+                )
+            };
+            Some(Crunch { monday: start, load, room, said })
+        })
+        .collect()
+}
+
+/// The stop sign (ADR-0145): late, and the day ran far past its size, or a
+/// short night and the day already full. Saekhi watches for too much, not
+/// only too little.
+pub fn stop(
+    done_today: u32,
+    capacity: u32,
+    short: bool,
+    now: Now,
+    offset: i16,
+) -> Option<String> {
+    let minute = local_minute(now.instant(), offset);
+    let size = capacity.max(crate::day::NO_ROUTINE_MINUTES);
+    let overwork = done_today * 100 >= size * OVERWORK;
+    let full_on_little_sleep = short && done_today >= size;
+    (minute >= STOP_FROM && (overwork || full_on_little_sleep))
+        .then(|| "That's a full day. Tomorrow's ready. Call it a night?".to_owned())
+}
