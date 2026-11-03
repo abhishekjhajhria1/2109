@@ -101,6 +101,17 @@ class Glance {
                 result.success(true)
             }
 
+            // The calendar widget's copy (ADR-0146): the core's answer,
+            // whole, kept and drawn.
+            "calendar" -> {
+                CalendarGlance.write(
+                    context,
+                    call.argument<String>("json") ?: "",
+                    (call.argument<Number>(AT) ?: 0L).toLong(),
+                )
+                result.success(true)
+            }
+
             // Whether anybody has placed a Sky widget. Asked before the app
             // paints two pictures, so a reader who never placed one never pays
             // for them.

@@ -47,7 +47,7 @@ use crate::roadmap::Roadmap;
 use crate::search::{Match, Ranked, Scope, Where};
 use crate::shared::Shared;
 use crate::syllabus::{SyllabusSet, Weight};
-use crate::time::Now;
+use crate::time::{Now, Timestamp};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The most concepts one save is filed against (ADR-0090).
@@ -146,6 +146,9 @@ pub struct Phone {
     pub apps: Vec<crate::day::AppUse>,
     /// Today's steps.
     pub steps: Option<u32>,
+    /// When the phone's calendar says the reader is busy, this week: start
+    /// and end only (ADR-0146). Used only with `SignalAllowed { calendar }`.
+    pub busy: Vec<(Timestamp, Timestamp)>,
 }
 
 /// How many of the concepts closest to gone are looked through for one of
@@ -1828,6 +1831,8 @@ impl Session {
     ) -> crate::day::Plan {
         let mut plan = self.planned_with(now, utc_offset_minutes, phone);
         plan.nudges = self.ward_nudges(&plan, now, utc_offset_minutes);
+        plan.nudges.extend(self.life_nudges(&plan, now, utc_offset_minutes));
+        plan.nudges.sort_by_key(|nudge| nudge.at);
         plan
     }
 
@@ -1887,6 +1892,12 @@ impl Session {
                 now,
                 utc_offset_minutes,
             ),
+            fixed: crate::life::fixed_today(
+                self.life(),
+                &self.life_today(now, utc_offset_minutes, phone),
+                now,
+                utc_offset_minutes,
+            ),
         };
         let shape = self.shape();
         let watching = companion.may_watch();
@@ -1900,6 +1911,7 @@ impl Session {
                 Vec::new()
             },
             steps: phone.steps.filter(|_| shape.may_read(crate::op::Signal::Steps)),
+            busy: self.busy(phone),
         };
         let mut plan = crate::day::plan(&known, signals, now, utc_offset_minutes);
         // Whether a study block may offer Study mode is the log's answer
@@ -1914,6 +1926,49 @@ impl Session {
         &self.projections.life
     }
 
+    /// What the home screen's calendar widget shows (ADR-0146): what is left
+    /// of today's plan and the dated things in the week ahead.
+    pub fn calendar(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::calendar::Calendar {
+        let plan = self.planned_with(now, utc_offset_minutes, phone);
+        let open = self.tasks().open();
+        let found: Vec<(String, Timestamp)> =
+            crate::dates::coming(self.notes(), now, utc_offset_minutes, None)
+                .into_iter()
+                .map(|(_, found)| (found.title.clone(), found.start()))
+                .collect();
+        crate::calendar::calendar(&plan, &open, &found, now, utc_offset_minutes)
+    }
+
+    /// What moved in today's plan since `before` was shown, in one line
+    /// (ADR-0146), and which part of the day it is: a surface keeps the plan
+    /// it showed first in each part, and asks against that.
+    pub fn moved(
+        &self,
+        before: &[crate::day::Shown],
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> (Option<String>, Vec<crate::day::Shown>) {
+        let plan = self.planned_with(now, utc_offset_minutes, phone);
+        (crate::day::moved(before, &plan, now, utc_offset_minutes), crate::day::shown(&plan))
+    }
+
+    /// The calendar's busy times the phone handed in, when the reader allowed
+    /// the calendar to be read (ADR-0146); nothing otherwise, whatever was
+    /// sent (rule 4).
+    pub fn busy(&self, phone: &Phone) -> Vec<(Timestamp, Timestamp)> {
+        if self.shape().may_read(crate::op::Signal::Calendar) {
+            phone.busy.clone()
+        } else {
+            Vec::new()
+        }
+    }
+
     /// Life around the studying, answered for this moment (ADR-0145).
     pub fn life_today(
         &self,
@@ -1924,6 +1979,7 @@ impl Session {
         let open = self.tasks().open();
         let done = self.tasks().done();
         let companion = self.companion();
+        let busy = self.busy(phone);
         let inputs = crate::life::Inputs {
             life: self.life(),
             open: &open,
@@ -1933,6 +1989,7 @@ impl Session {
                 .exam_date()
                 .map(|target| now.instant().days_until(target).floor() as i64),
             nights: &phone.nights,
+            busy: &busy,
         };
         crate::life::today(&inputs, now, utc_offset_minutes)
     }
@@ -2229,6 +2286,80 @@ impl Session {
         crate::butler::allowance(self.butler())
     }
 
+    /// What the reader's own week asks to hear (ADR-0146): today's exercise
+    /// session, ten minutes before it starts, with *Done* and *Skip*; and the
+    /// end of each class in the timetable, with *Attended* and *Missed*.
+    /// Never limited and never in quiet hours: the reader set the plan and
+    /// gave the timetable.
+    fn life_nudges(
+        &self,
+        plan: &crate::day::Plan,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) -> Vec<crate::day::Nudge> {
+        use crate::day::{BlockKind, Nudge};
+        use crate::op::NudgeKind;
+        const BEFORE_SESSION: i64 = 10 * 60_000;
+        const AFTER_CLASS: i64 = 5 * 60_000;
+        let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+        let quiet =
+            crate::butler::local_instant(today, crate::day::QUIET_FROM, utc_offset_minutes);
+        let mut out = Vec::new();
+        for block in &plan.blocks {
+            match block.kind {
+                BlockKind::Exercise => {
+                    let at = Timestamp::from_millis(block.starts.as_millis() - BEFORE_SESSION);
+                    if at > now.instant() && at < quiet {
+                        out.push(Nudge {
+                            kind: NudgeKind::Exercise,
+                            at,
+                            title: format!(
+                                "{} at {}",
+                                block.title,
+                                crate::life::clock(crate::life::local_minute_of(
+                                    block.starts,
+                                    utc_offset_minutes
+                                ))
+                            ),
+                            said: format!("{} minutes. {}", block.minutes, block.why),
+                            task: None,
+                            exact: false,
+                            later: None,
+                            course: None,
+                            minutes: u16::try_from(block.minutes).ok(),
+                        });
+                    }
+                }
+                BlockKind::Class => {
+                    let at = Timestamp::from_millis(block.ends().as_millis() + AFTER_CLASS);
+                    // Only a class is asked about: something done every
+                    // week is planned around and never marked (ADR-0146).
+                    let course = self
+                        .life()
+                        .courses()
+                        .find(|c| c.name == block.title && c.kind.is_class())
+                        .map(|c| c.course.clone());
+                    if let (true, Some(course)) = (at > now.instant() && at < quiet, course) {
+                        out.push(Nudge {
+                            kind: NudgeKind::Class,
+                            at,
+                            title: block.title.clone(),
+                            said: "Were you there? One tap keeps your attendance right."
+                                .to_owned(),
+                            task: None,
+                            exact: false,
+                            later: None,
+                            course: Some(course),
+                            minutes: None,
+                        });
+                    }
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
     /// Everything Android is to set: the plan's own nudges, then what Ward
     /// says when the reader set it up to speak, all through the limit.
     fn ward_nudges(
@@ -2271,6 +2402,8 @@ impl Session {
                             task: None,
                             exact: false,
                             later: None,
+                            course: None,
+                            minutes: None,
                         });
                     }
                 }
@@ -2285,6 +2418,8 @@ impl Session {
                             task: None,
                             exact: false,
                             later: None,
+                            course: None,
+                            minutes: None,
                         });
                     }
                 }
@@ -2304,6 +2439,8 @@ impl Session {
                             task: None,
                             exact: false,
                             later: None,
+                            course: None,
+                            minutes: None,
                         });
                     }
                 }
@@ -2354,6 +2491,8 @@ impl Session {
                 task: None,
                 exact: false,
                 later: None,
+                course: None,
+                minutes: None,
             });
         }
     }

@@ -3307,6 +3307,78 @@ pub unsafe extern "C" fn brain_life_with(
     })
 }
 
+/// What the home screen's calendar widget shows (ADR-0146). See
+/// `brain_wire::life::calendar_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_calendar_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "calendar_with", move |brain| {
+        brain_wire::life::calendar_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// What moved in today's plan since this part of the day began (ADR-0146).
+/// See `brain_wire::life::moved_with`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_moved_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    kept_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    let kept = borrow(kept_json).map(str::to_owned);
+    answering(handle, "moved_with", move |brain| {
+        brain_wire::life::moved_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &kept.unwrap_or_default(),
+        )
+    })
+}
+
+/// The next three months from a calendar file, a chat export, a timetable
+/// or a photo's lines, read into a draft the reader looks over before
+/// anything is kept (ADR-0146). See `brain_wire::life::quarterly`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_quarterly(
+    handle: *mut Brain,
+    text: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "quarterly", move |_| {
+        brain_wire::life::quarterly(
+            &text.ok_or("text was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
 /// Builds one of ADR-0145's ops from its kind and a JSON object of its fields.
 /// See `brain_wire::life::life_op`.
 ///

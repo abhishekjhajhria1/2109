@@ -23,6 +23,7 @@ import 'package:path_provider/path_provider.dart';
 import 'ai.dart';
 import 'answers.dart';
 import 'brain.dart';
+import 'calendar.dart';
 import 'catching.dart';
 import 'glance.dart';
 import 'launches.dart';
@@ -247,6 +248,8 @@ class CoreView {
     this.day = DayView.none,
     this.ward = WardView.none,
     this.life = LifeView.none,
+    this.moved = Moved.none,
+    this.calendar = '',
     this.signals = const <String, bool>{},
     this.resurfaced,
     this.week = WeekView.none,
@@ -267,7 +270,15 @@ class CoreView {
   /// missed, what keeps moving, today's size and the stop sign.
   final LifeView life;
 
-  /// Which signals the reader allowed, by name (`apps`, `steps`; ADR-0141).
+  /// What moved in today's plan since this part of the day began (ADR-0146).
+  final Moved moved;
+
+  /// The calendar widget's copy, as the core answered it (ADR-0146): handed
+  /// to the home screen whole.
+  final String calendar;
+
+  /// Which signals the reader allowed, by name (`apps`, `steps`,
+  /// `calendar`; ADR-0141, ADR-0146).
   final Map<String, bool> signals;
 
   /// One of the reader's own things, back when it matters (ADR-0130).
@@ -622,12 +633,30 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   List<Map<String, Object?>> _apps = const <Map<String, Object?>>[];
   int? _steps;
 
+  /// When the calendar says the reader is busy, start and end only - read
+  /// only with `SignalAllowed { calendar }` in the log (ADR-0146), handed to
+  /// the core, never kept.
+  List<Map<String, Object?>> _busy = const <Map<String, Object?>>[];
+
+  /// The plan as it stood when this part of the day began, as the core said
+  /// to keep it (ADR-0146). Held in memory only: it is what the core compares
+  /// against, and a fresh start simply begins a fresh comparison.
+  String _kept = '';
+
+  /// What moved since [_kept], and what to keep next.
+  Moved _moved(Brain brain, DateTime now) {
+    final Moved moved = Moved.parse(brain.movedWith(now, _phone, _kept));
+    _kept = moved.kept;
+    return moved;
+  }
+
   /// Everything the phone read today, as the core takes it.
   String get _phone => jsonEncode(<String, Object?>{
     'nights': jsonDecode(_nights),
     'screen': _screenMinutes,
     'apps': _apps,
     'steps': _steps,
+    'busy': _busy,
   });
 
   /// Today's screen time, asked only with both consents (ADR-0103 §4).
@@ -1066,6 +1095,19 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _reread();
   }
 
+  /// Asks the core a question that writes nothing, and rereads nothing
+  /// (ADR-0146: the draft of the next three months). Null when the core is not open.
+  T? query<T>(T Function(Brain) read) {
+    final Brain? brain = _brain;
+    if (brain == null) return null;
+    try {
+      return read(brain);
+    } on BrainPoisoned {
+      _reopen();
+      return null;
+    }
+  }
+
   /// Whether this launch started safe (ADR-0084). Read by Today, which says
   /// so, and by anything that would otherwise start something in the
   /// background.
@@ -1208,6 +1250,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       day: DayView.parse(brain.dayWith(now, _phone)),
       ward: WardView.parse(brain.wardWith(now, _phone)),
       life: LifeView.parse(brain.lifeWith(now, _phone)),
+      moved: _moved(brain, now),
+      calendar: brain.calendarWith(now, _phone),
       resurfaced: Resurfaced.parse(brain.resurface(now)),
       week: WeekView.parse(brain.week(now)),
       lendToAsk: Asked.parse(brain.ask('', now)).lend,
@@ -1255,6 +1299,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // The home screen, last and unawaited: a widget that could not be told is
     // never a reason to slow down the screen the reader is looking at.
     unawaited(Glance.show(next));
+    unawaited(Glance.calendar(next));
 
     // The day's nudges (ADR-0103), replaced whole when they change. Not on a
     // safe start, which starts nothing a log could have asked for.
@@ -1281,11 +1326,16 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         ? await screen.apps()
         : const <Map<String, Object?>>[];
     final int? steps = allowed['steps'] == true ? await Rest.steps() : null;
+    final List<Map<String, Object?>> busy = allowed['calendar'] == true
+        ? await calendarBusy(DateTime.now())
+        : const <Map<String, Object?>>[];
     if (!mounted) return;
     final bool sameApps = jsonEncode(apps) == jsonEncode(_apps);
+    final bool sameBusy = jsonEncode(busy) == jsonEncode(_busy);
     if (nights == _nights &&
         minutes == _screenMinutes &&
         sameApps &&
+        sameBusy &&
         steps == _steps) {
       return;
     }
@@ -1293,6 +1343,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _screenMinutes = minutes;
     _apps = apps;
     _steps = steps;
+    _busy = busy;
     _reread();
   }
 

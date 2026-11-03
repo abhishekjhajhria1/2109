@@ -36,6 +36,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'brain.dart';
+import 'horizon.dart';
 
 /// One provider a reader can bring a key from, as the core lists them.
 class AiProvider {
@@ -338,6 +339,23 @@ class Assistant {
 
   /// Whether the key is protected by the platform rather than just stored.
   bool get storedSafely => _secrets.encrypted;
+
+  /// Whether the reader chose Saekhi Horizon rather than a key of their own
+  /// (ADR-0147).
+  bool get onHorizon => _setup?.provider == horizonId;
+
+  /// This phone's anonymous Horizon install id, minted the first time it is
+  /// needed and kept in the keyring: what Horizon counts a day's answers
+  /// against, and what a report is sent with. Never sent anywhere else.
+  Future<String> install() async {
+    final String? held = await _secrets.get(_installName);
+    if (held != null && held.isNotEmpty) return held;
+    final String fresh = mintInstall();
+    await _secrets.put(_installName, fresh);
+    return fresh;
+  }
+
+  static const String _installName = 'horizon-install';
 
   /// Whether there is a provider *and* a key.
   Future<bool> get ready async =>

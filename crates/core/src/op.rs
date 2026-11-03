@@ -836,6 +836,17 @@ pub enum OpKind {
         /// Whether the reader took it off the list.
         #[serde(default)]
         dropped: bool,
+        /// When its classes are in a week, as the reader gave them or kept
+        /// them from a timetable (ADR-0146). Empty for a course with no
+        /// timetable, which is every course written before schema 25.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        slots: Vec<ClassSlot>,
+        /// Whether it is a class, whose attendance is kept, or something else
+        /// the reader does every week - a shift, a standup, coaching, team
+        /// practice - that the day is planned around and nobody marks
+        /// (ADR-0146). A class for every course written before schema 25.
+        #[serde(default, skip_serializing_if = "CourseKind::is_class")]
+        kind: CourseKind,
     },
     /// One class of a course, attended or missed, in the reader's own tap.
     ClassMarked {
@@ -1465,6 +1476,37 @@ pub enum AnswerVia {
     Voice,
 }
 
+/// What a course on the reader's timetable is (ADR-0146).
+#[derive(
+    Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum CourseKind {
+    /// A class: attendance is kept, and its end asks *were you there?*
+    #[default]
+    Class,
+    /// Something else that happens every week: planned around, never marked.
+    Weekly,
+}
+
+impl CourseKind {
+    /// Whether this is the default, a class.
+    pub fn is_class(&self) -> bool {
+        *self == CourseKind::Class
+    }
+}
+
+/// One class of a course in the week's timetable (ADR-0146).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+pub struct ClassSlot {
+    /// The day it is on.
+    pub day: Weekday,
+    /// When it starts, in local minutes past midnight.
+    pub start: u16,
+    /// How long it is, in minutes.
+    pub minutes: u16,
+}
+
 /// A day of the week, in the user's own life.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1515,6 +1557,11 @@ pub enum Signal {
     Apps,
     /// Today's steps, from Health Connect.
     Steps,
+    /// When the phone's calendar says the reader is busy, this week: the
+    /// start and end of each busy event and nothing else - never a title, a
+    /// place or who else is there (ADR-0146, carrying out ADR-0108's
+    /// `CalendarAllowed`).
+    Calendar,
 }
 
 /// How the day felt, in the reader's one tap (ADR-0138).
@@ -1580,6 +1627,12 @@ pub enum NudgeKind {
     Task,
     /// The week's look back, on the review day (ADR-0131).
     Week,
+    /// Today's exercise session, from the plan the reader made (ADR-0146).
+    /// Never limited: the reader set the plan.
+    Exercise,
+    /// A class just ended: were you there? From the timetable the reader
+    /// gave (ADR-0146). Never limited.
+    Class,
 }
 
 /// One thing the companion can notice.

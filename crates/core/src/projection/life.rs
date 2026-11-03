@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use crate::ids::{CourseId, TaskId};
-use crate::op::{ExerciseKind, Obstacle, Op, OpKind, Weekday};
+use crate::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, Op, OpKind, Weekday};
 use crate::projection::Projection;
 use crate::time::Timestamp;
 
@@ -18,6 +18,9 @@ pub const LONGEST_NAME: usize = 60;
 
 /// Sessions kept, newest last. A few years of a gym habit is well under this.
 const RECENT_SESSIONS: usize = 1_000;
+
+/// Classes a week one course may hold in its timetable (ADR-0146).
+pub const MOST_SLOTS: usize = 14;
 
 /// The exercise plan, as the last `ExercisePlanSet` left it.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -59,6 +62,10 @@ pub struct Course {
     pub marks: Vec<Mark>,
     /// When it was first set.
     pub made: Timestamp,
+    /// When its classes are in a week, by day and start (ADR-0146).
+    pub slots: Vec<ClassSlot>,
+    /// A class, or something else the reader does every week (ADR-0146).
+    pub kind: CourseKind,
 }
 
 /// One mark in one assessment.
@@ -135,6 +142,8 @@ impl Projection for Life {
                 target,
                 points,
                 dropped,
+                slots,
+                kind,
             } => {
                 let name: String = name.trim().chars().take(LONGEST_NAME).collect();
                 if name.is_empty() {
@@ -156,6 +165,8 @@ impl Projection for Life {
                     held,
                     marks,
                     made,
+                    slots: timetable(slots),
+                    kind: *kind,
                 };
                 if *dropped {
                     self.dropped.insert(course.clone(), next);
@@ -213,6 +224,20 @@ impl Projection for Life {
             _ => {}
         }
     }
+}
+
+/// A course's timetable as the fold keeps it: whole classes inside one day,
+/// sorted by day and start, without repeats, at most [`MOST_SLOTS`].
+fn timetable(slots: &[ClassSlot]) -> Vec<ClassSlot> {
+    let mut kept: Vec<ClassSlot> = slots
+        .iter()
+        .filter(|s| s.minutes > 0 && u32::from(s.start) + u32::from(s.minutes) <= 24 * 60)
+        .copied()
+        .collect();
+    kept.sort();
+    kept.dedup_by(|a, b| a.day == b.day && a.start == b.start);
+    kept.truncate(MOST_SLOTS);
+    kept
 }
 
 impl Life {

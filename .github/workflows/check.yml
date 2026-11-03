@@ -143,6 +143,11 @@ jobs:
       # is built, below.)
       - name: Palette
         run: node extension/test/palette.cjs
+      # Saekhi Horizon's relay (ADR-0147): what it passes on, counts, hands
+      # back and never keeps, against a fake model and store. Its own
+      # dependencies, pinned by its lockfile.
+      - name: Horizon relay
+        run: npm ci --prefix horizon --no-audit --no-fund && node horizon/test/relay.mjs
       # Runs content.js under `vm` against a hand-rolled DOM. No build either:
       # it is a classic script, so nothing has to be compiled to execute it.
       - name: Page

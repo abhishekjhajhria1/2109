@@ -56,6 +56,7 @@ import 'sheets/look_back.dart';
 import 'sheets/notes.dart' show writeNote;
 import 'sheets/party.dart' show showParty;
 import 'sheets/shot.dart';
+import 'sheets/quarterly.dart';
 import 'sheets/speak.dart';
 import 'sheets/week.dart';
 import 'screens/you.dart';
@@ -361,6 +362,7 @@ class _SharedState extends State<_Shared> {
       onText: _openText,
       onScan: _openScan,
       onPdf: _openPdf,
+      onFile: _openFile,
     );
   }
 
@@ -381,6 +383,17 @@ class _SharedState extends State<_Shared> {
     if (scan != null && mounted) _openScan(scan);
     final String? pdf = await edge.pendingPdf();
     if (pdf != null && mounted) _openPdf(pdf);
+    final String? file = await edge.pendingFile();
+    if (file != null && mounted) _openFile(file);
+  }
+
+  /// A calendar file or a chat export from another app (ADR-0146): read
+  /// into the review of the next three months, kept only on Keep.
+  void _openFile(String uri) {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showQuarterly(context, fileUri: uri);
+    });
   }
 
   /// A PDF from another app (ADR-0127): its words reviewed before any is kept.

@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 
 use crate::butler::{local_day, local_instant, weekday_of};
 use crate::ids::{CourseId, TaskId};
-use crate::op::{ExerciseKind, Obstacle, Weekday};
+use crate::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, Weekday};
 use crate::projection::life::{Course, ExercisePlan, Life};
 use crate::projection::{Routine, Task};
 use crate::rest::{Night, SHORT_NIGHT};
@@ -175,6 +175,9 @@ pub struct Inputs<'a> {
     pub days_to_exam: Option<i64>,
     /// The nights the phone reported.
     pub nights: &'a [Night],
+    /// When the phone's calendar says the reader is busy, when they allowed
+    /// it to be read (ADR-0146). Never kept.
+    pub busy: &'a [(Timestamp, Timestamp)],
 }
 
 /// Everything, for this moment.
@@ -193,7 +196,8 @@ pub fn today(inputs: &Inputs<'_>, now: Now, offset: i16) -> Today {
     let courses: Vec<Standing> = life.courses().map(standing).collect();
     Today {
         exercise: life.exercise().map(|plan| {
-            exercise_week(plan, life, sizing.light_day, short, exam_close, now, offset)
+            let busy = taken(life, inputs.busy, now, offset);
+            exercise_week(plan, life, &busy, sizing.light_day, short, exam_close, now, offset)
         }),
         sgpa_tenths: sgpa(&courses),
         courses,
@@ -302,6 +306,11 @@ pub struct Session {
     pub walk_instead: bool,
 }
 
+/// The local minute past midnight of an instant, on the reader's clock.
+pub fn local_minute_of(at: Timestamp, offset: i16) -> i64 {
+    local_minute(at, offset)
+}
+
 fn local_minute(at: Timestamp, offset: i16) -> i64 {
     (at.as_millis() + i64::from(offset) * MINUTE).rem_euclid(DAY_MS) / MINUTE
 }
@@ -313,9 +322,11 @@ fn local_minute(at: Timestamp, offset: i16) -> i64 {
 /// between them. A missed or skipped day is re-placed on the next day that
 /// fits; never two in one day; and when the week cannot fit them all, it says
 /// so instead of piling them up.
+#[allow(clippy::too_many_arguments)]
 pub fn exercise_week(
     plan: &ExercisePlan,
     life: &Life,
+    busy: &[(Timestamp, Timestamp)],
     light_day: bool,
     short: bool,
     exam_close: bool,
@@ -362,15 +373,35 @@ pub fn exercise_week(
         preferred.max(earliest)
     };
 
+    // Where a session can go on day `d`: the first quarter hour from the
+    // preferred time that is clear of every class and busy time (ADR-0146),
+    // else the first from the window's start; none when the day is full.
+    let slot_on = |d: i64| -> Option<i64> {
+        let taken = minutes_on(busy, d, offset);
+        let clear_from = |mut at: i64, until: i64| -> Option<i64> {
+            while at <= until {
+                match taken
+                    .iter()
+                    .find(|(start, end)| at < *end && at + i64::from(minutes) > *start)
+                {
+                    Some((_, end)) => at = ((end + 14) / 15) * 15,
+                    None => return Some(at),
+                }
+            }
+            None
+        };
+        if d == today {
+            return clear_from(today_start, latest_start);
+        }
+        clear_from(preferred, latest_start)
+            .or_else(|| clear_from(i64::from(plan.from), preferred.min(latest_start)))
+    };
     let remaining = usize::from(target).saturating_sub(done_days.len());
     let fits = |d: i64| -> bool {
         if done_days.contains(&d) || skipped_days.contains(&d) {
             return false;
         }
-        if d == today {
-            return today_start <= latest_start;
-        }
-        i64::from(plan.from) <= latest_start
+        slot_on(d).is_some()
     };
     let mut placed: Vec<i64> = Vec::new();
     let place = |gap: i64, placed: &mut Vec<i64>| {
@@ -410,14 +441,14 @@ pub fn exercise_week(
                 DayState::Rest
             };
             let start = (state == DayState::Planned)
-                .then(|| u16::try_from(if d == today { today_start } else { preferred }).ok())
+                .then(|| slot_on(d).and_then(|at| u16::try_from(at).ok()))
                 .flatten();
             ExerciseDay { weekday: (d - monday) as usize, state, start, today: d == today }
         })
         .collect::<Vec<_>>();
 
     let todays = placed.contains(&today).then(|| Session {
-        start: u16::try_from(today_start).unwrap_or(plan.from),
+        start: slot_on(today).and_then(|at| u16::try_from(at).ok()).unwrap_or(plan.from),
         minutes,
         walk_instead: short && plan.hard,
     });
@@ -427,10 +458,8 @@ pub fn exercise_week(
         &todays,
         done_days.contains(&today),
         skipped_days.contains(&today),
-        &placed,
-        today,
+        placed.iter().find(|d| **d > today).map(|d| (*d, slot_on(*d).unwrap_or(preferred))),
         monday,
-        preferred,
         target,
         done,
         short_by,
@@ -445,10 +474,8 @@ fn exercise_said(
     todays: &Option<Session>,
     done_today: bool,
     skipped_today: bool,
-    placed: &[i64],
-    today: i64,
+    next: Option<(i64, i64)>,
     monday: i64,
-    preferred: i64,
     target: u8,
     done: u8,
     short_by: usize,
@@ -466,12 +493,12 @@ fn exercise_said(
         }
     } else if done_today {
         format!("{what} done today. {done} of {target} this week.")
-    } else if let Some(next) = placed.iter().find(|d| **d > today) {
+    } else if let Some((next, start)) = next {
         let when = DAYS[((next - monday).rem_euclid(7)) as usize];
         if skipped_today {
-            format!("Moved to {when} at {}. Nothing is owed.", clock(preferred))
+            format!("Moved to {when} at {}. Nothing is owed.", clock(start))
         } else {
-            format!("Next {}: {when} at {}.", what.to_lowercase(), clock(preferred))
+            format!("Next {}: {when} at {}.", what.to_lowercase(), clock(start))
         }
     } else if done >= target {
         format!("{done} of {target} this week. That's the week done.")
@@ -516,6 +543,130 @@ pub fn clock(minute: i64) -> String {
 }
 
 // ---------------------------------------------------------------------------
+// The week's taken time (ADR-0146)
+
+/// Every class in the timetable from yesterday to a week ahead, and every
+/// busy time the calendar gave, as instants: what a session must not land on.
+pub fn taken(
+    life: &Life,
+    busy: &[(Timestamp, Timestamp)],
+    now: Now,
+    offset: i16,
+) -> Vec<(Timestamp, Timestamp)> {
+    let today = local_day(now.instant(), offset);
+    let mut out: Vec<(Timestamp, Timestamp)> = busy.to_vec();
+    for day in today - 7..=today + 7 {
+        for (_, slot) in classes_on(life, day) {
+            out.push(slot_span(day, slot, offset));
+        }
+    }
+    out.sort_unstable();
+    out
+}
+
+/// The classes on local day `day`, by start: each course with its slot.
+pub fn classes_on(life: &Life, day: i64) -> Vec<(&Course, ClassSlot)> {
+    let weekday = weekday_of(day);
+    let mut out: Vec<(&Course, ClassSlot)> = life
+        .courses()
+        .flat_map(|course| {
+            course
+                .slots
+                .iter()
+                .filter(move |slot| slot.day as usize == weekday)
+                .map(move |slot| (course, *slot))
+        })
+        .collect();
+    out.sort_by(|a, b| a.1.start.cmp(&b.1.start).then_with(|| a.0.course.cmp(&b.0.course)));
+    out
+}
+
+/// When one class on local day `day` starts and ends.
+pub fn slot_span(day: i64, slot: ClassSlot, offset: i16) -> (Timestamp, Timestamp) {
+    let start = local_instant(day, i64::from(slot.start), offset);
+    let end = local_instant(day, i64::from(slot.start) + i64::from(slot.minutes), offset);
+    (start, end)
+}
+
+/// The parts of `spans` that fall on local day `day`, in local minutes.
+fn minutes_on(spans: &[(Timestamp, Timestamp)], day: i64, offset: i16) -> Vec<(i64, i64)> {
+    let midnight = local_instant(day, 0, offset).as_millis();
+    let next = midnight + DAY_MS;
+    spans
+        .iter()
+        .map(|(from, to)| (from.as_millis().max(midnight), to.as_millis().min(next)))
+        .filter(|(from, to)| to > from)
+        .map(|(from, to)| ((from - midnight) / MINUTE, (to - midnight + MINUTE - 1) / MINUTE))
+        .collect()
+}
+
+/// The blocks the reader's own week puts in today (ADR-0146): each class in
+/// the timetable, and today's exercise session when one is planned. The day
+/// planner places them as they are and flows everything else around them.
+pub fn fixed_today(
+    life: &Life,
+    today: &Today,
+    now: Now,
+    offset: i16,
+) -> Vec<crate::day::Block> {
+    use crate::day::{Block, BlockKind};
+    let day = local_day(now.instant(), offset);
+    let mut out = Vec::new();
+    for (course, slot) in classes_on(life, day) {
+        let (start, _) = slot_span(day, slot, offset);
+        let standing = today.courses.iter().find(|s| s.course == course.course);
+        let why = match standing {
+            _ if !course.kind.is_class() => "Every week, from your timetable".to_owned(),
+            Some(s) if s.to_recover.is_some() || s.safe_misses == Some(0) => {
+                format!("Class. {}", s.attendance_said)
+            }
+            _ => "Class, from your timetable".to_owned(),
+        };
+        out.push(Block {
+            kind: BlockKind::Class,
+            starts: start,
+            minutes: u32::from(slot.minutes),
+            title: course.name.clone(),
+            why,
+            task: None,
+            concept: None,
+            chosen: false,
+        });
+    }
+    if let Some((week, session)) =
+        today.exercise.as_ref().and_then(|w| w.today.as_ref().map(|s| (w, s)))
+    {
+        let minutes = if session.walk_instead { WALK_MINUTES } else { session.minutes };
+        out.push(Block {
+            kind: BlockKind::Exercise,
+            starts: local_instant(day, i64::from(session.start), offset),
+            minutes: u32::from(minutes),
+            title: if session.walk_instead {
+                "A walk".to_owned()
+            } else {
+                kind_word(week.kind).to_owned()
+            },
+            why: if session.walk_instead {
+                format!(
+                    "Instead of {}, after a short night",
+                    kind_word(week.kind).to_lowercase()
+                )
+            } else {
+                format!(
+                    "From your exercise plan, {} of {} this week",
+                    week.done + 1,
+                    week.target
+                )
+            },
+            task: None,
+            concept: None,
+            chosen: false,
+        });
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------
 // Courses
 
 /// One course, standing.
@@ -555,14 +706,20 @@ pub struct Standing {
     pub points: Option<u8>,
     /// How many marks are recorded.
     pub marks: usize,
+    /// When its classes are in a week (ADR-0146).
+    pub slots: Vec<ClassSlot>,
+    /// A class, or something else done every week (ADR-0146).
+    pub kind: CourseKind,
 }
 
 /// One course's attendance and marks (ADR-0145).
 pub fn standing(course: &Course) -> Standing {
     let (attended, held, min) =
         (course.attended, course.held, u32::from(course.min_attendance));
-    let percent = (held > 0).then(|| attended * 100 / held);
-    let (safe_misses, to_recover, attendance_said) = if held == 0 {
+    let percent = (held > 0 && course.kind.is_class()).then(|| attended * 100 / held);
+    let (safe_misses, to_recover, attendance_said) = if !course.kind.is_class() {
+        (None, None, "Every week. Your days are planned around it; nothing to mark.".to_owned())
+    } else if held == 0 {
         (None, None, "No classes marked yet.".to_owned())
     } else if min == 0 {
         (None, None, format!("{attended} of {held} attended. No attendance rule set."))
@@ -616,6 +773,8 @@ pub fn standing(course: &Course) -> Standing {
     });
 
     Standing {
+        slots: course.slots.clone(),
+        kind: course.kind,
         course: course.course.clone(),
         name: course.name.clone(),
         credits: course.credits,

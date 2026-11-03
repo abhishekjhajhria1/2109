@@ -41,6 +41,7 @@ import '../core/rest.dart';
 import '../core/screen.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
+import '../core/calendar.dart';
 import '../core/catching.dart';
 import '../core/link.dart';
 import '../core/party.dart';
@@ -355,6 +356,16 @@ class SettingsGroupBody extends StatelessWidget {
                 'A quiet afternoon on your feet opens the plan with a short '
                 'walk. Only today’s total is read, from Health Connect, and '
                 'never kept.',
+          ),
+          _Signal(
+            signal: 'calendar',
+            label: 'Plan around your calendar',
+            on: view.signals['calendar'] ?? false,
+            note:
+                'Your day and your gym sessions go around the events in your '
+                'phone’s calendar. Only when each event starts and ends is '
+                'read - never its name, place or who is there - and nothing '
+                'is kept.',
           ),
           const SizedBox(height: 16),
           const _Catching(),
@@ -2083,7 +2094,7 @@ class _Signal extends StatelessWidget {
     required this.note,
   });
 
-  /// The core's word: `apps` or `steps`.
+  /// The core's word: `apps`, `steps` or `calendar`.
   final String signal;
   final String label;
   final bool on;
@@ -2096,6 +2107,9 @@ class _Signal extends StatelessWidget {
     if (allowed && signal == 'apps') await core.screen.ask();
     if (allowed && signal == 'steps' && !await Rest.stepsGranted()) {
       await Rest.askForSteps();
+    }
+    if (allowed && signal == 'calendar' && !await calendarReadable()) {
+      await askToReadCalendar();
     }
     unawaited(core.sense());
   }

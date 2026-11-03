@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 24;
+const int expectedSchema = 25;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -627,6 +627,30 @@ typedef _WithC =
     Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>);
 typedef _WithD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>);
+
+/// `brain_moved_with`: handle, now, offset, the phone, what was kept.
+typedef _MovedC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _MovedD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      double,
+      int,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+
+/// `brain_quarterly`: handle, the text, now, offset.
+typedef _QuarterlyC =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Int16);
+typedef _QuarterlyD =
+    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, int);
 
 /// `brain_signal_allowed_op`: an op id, an instant, the signal, allowed.
 typedef _SignalC =
@@ -1965,6 +1989,55 @@ class Brain {
       calloc.free(opId);
       calloc.free(named);
       calloc.free(json);
+    }
+  }
+
+  // ---- The week, kept up (ADR-0146) ----
+
+  /// What the home screen's calendar widget shows: today's plan from now on
+  /// and the dated things in the week ahead, every line the core's.
+  String calendarWith(DateTime now, String phoneJson) =>
+      _with('brain_calendar_with', now, phoneJson);
+
+  /// What moved in today's plan since this part of the day began. Hand back
+  /// the last answer's `kept`, or an empty string the first time.
+  String movedWith(DateTime now, String phoneJson, String keptJson) {
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> kept = keptJson.toNativeUtf8();
+    try {
+      return _take(
+        'brain_moved_with',
+        _lib.lookupFunction<_MovedC, _MovedD>('brain_moved_with')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          kept,
+        ),
+      );
+    } finally {
+      calloc.free(phone);
+      calloc.free(kept);
+    }
+  }
+
+  /// The next three months from a calendar file, a WhatsApp chat export, a
+  /// timetable or a photo's lines, read into a draft for the reader to look
+  /// over. Writes nothing.
+  String quarterly(String text, DateTime now) {
+    final Pointer<Utf8> arg = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_quarterly',
+        _lib.lookupFunction<_QuarterlyC, _QuarterlyD>('brain_quarterly')(
+          _handle,
+          arg,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+        ),
+      );
+    } finally {
+      calloc.free(arg);
     }
   }
 

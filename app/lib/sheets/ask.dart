@@ -23,6 +23,7 @@ import 'package:flutter/widgets.dart';
 import '../core/ai.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
+import '../core/horizon.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/skin.dart';
@@ -107,12 +108,14 @@ class _AiSaidState extends State<AiSaid> {
           const SizedBox(height: 6),
           Text(switch (widget.about) {
             Asking.concept =>
-              'Your AI, using the syllabus and what you already hold',
+              '$_who, using the syllabus and what you already hold',
             Asking.capture =>
-              'Your AI, from its title — it has not read the page',
+              '$_who, from its title — it has not read the page',
             Asking.question =>
-              'Your AI, from only the passages above — check them',
+              '$_who, from only the passages above — check them',
           }, style: Typo.caption.copyWith(color: p.inkFaint)),
+          // Play's rule for generative AI (M06): a report from right here.
+          if (horizonBuilt) ReportAnswer(answer: said, purpose: _purpose),
         ],
       );
     }
@@ -140,14 +143,24 @@ class _AiSaidState extends State<AiSaid> {
     );
   }
 
+  /// Who answered: Saekhi Horizon, or the reader's own AI.
+  String get _who =>
+      CoreHost.maybeActOn(context)?.assistant?.onHorizon == true
+      ? 'Saekhi Horizon'
+      : 'Your AI';
+
   /// Says what it will cost before it costs it.
   String _subtitle(BuildContext context) {
     final Assistant? assistant = CoreHost.maybeActOn(context)?.assistant;
     if (assistant?.setup == null) {
-      return 'Needs a key of your own · one tap to add it';
+      return horizonBuilt
+          ? 'Turn on Saekhi Horizon, or use a key of your own'
+          : 'Needs a key of your own · one tap to add it';
     }
+    if (assistant!.onHorizon) return 'One answer from Saekhi Horizon';
     return 'One call, on your own key';
   }
+
 
   Future<void> _ask() async {
     final CoreHostState? host = CoreHost.maybeActOn(context);
@@ -208,5 +221,95 @@ class _AiSaidState extends State<AiSaid> {
         _asking = false;
       });
     }
+  }
+}
+
+/// *Report this answer* (plan step M06, Play's policy for generative AI):
+/// why it was wrong or harmful, sent to Saekhi from inside the app. One tap
+/// opens the reasons; one more sends it.
+class ReportAnswer extends StatefulWidget {
+  const ReportAnswer({super.key, required this.answer, required this.purpose});
+
+  /// The words the reader saw.
+  final String answer;
+
+  /// What the answer was for: `explain_deeper`, `summarise`, `ask`.
+  final String purpose;
+
+  @override
+  State<ReportAnswer> createState() => _ReportAnswerState();
+}
+
+class _ReportAnswerState extends State<ReportAnswer> {
+  bool _open = false;
+  bool _sending = false;
+  String? _said;
+
+  Future<void> _send(ReportReason reason) async {
+    final Assistant? assistant = CoreHost.maybeActOn(context)?.assistant;
+    if (assistant == null) return;
+    setState(() => _sending = true);
+    final bool kept = await reportAnswer(
+      install: await assistant.install(),
+      reason: reason,
+      answer: widget.answer,
+      purpose: widget.purpose,
+      provider: assistant.setup?.provider ?? '',
+    );
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _open = false;
+      _said = kept
+          ? 'Reported. Thank you: Saekhi reads every one.'
+          : 'That report could not be sent. Check the network and try again.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final String? said = _said;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (said != null)
+            Text(said, style: Typo.caption.copyWith(color: p.inkSoft))
+          else if (!_open)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Pressable(
+                onTap: () => setState(() => _open = true),
+                builder: (BuildContext context, bool down, Duration follow) =>
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(
+                        'Report this answer',
+                        style: Typo.caption.copyWith(
+                          color: p.inkSoft,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+              ),
+            )
+          else
+            Ledger(
+              children: <Widget>[
+                for (final ReportReason reason in ReportReason.values)
+                  AppRow(
+                    flat: true,
+                    chevron: false,
+                    title: _sending ? 'Sending…' : reason.label,
+                    onTap: _sending ? null : () => _send(reason),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
   }
 }
