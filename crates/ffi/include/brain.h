@@ -1015,6 +1015,24 @@ char *brain_life_with(BrainHandle *handle, double now_ms, int16_t utc_offset_min
 char *brain_life_op(BrainHandle *handle, const char *op_id, double at_ms, const char *kind,
                     const char *fields_json);
 
+/* The week kept up (ADR-0146). The home screen's calendar widget: {date,
+   today: [{kind, starts_ms, ends_ms, time, title}], ahead: [{at_ms, when,
+   title, due}], said}. */
+char *brain_calendar_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                          const char *phone_json);
+
+/* What moved in today's plan since this part of the day began: {said, kept}.
+   Hand back the last `kept` as kept_json, or "" the first time. */
+char *brain_moved_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json, const char *kept_json);
+
+/* The next three months from a calendar file, a WhatsApp chat export, a
+   timetable or a photo's lines, read into a draft: {source, weekly: [{name,
+   kind, slots}], tasks: [{title, due_ms, timed, when, said}], said}. Writes
+   nothing. */
+char *brain_quarterly(BrainHandle *handle, const char *text, double now_ms,
+                      int16_t utc_offset_minutes);
+
 /* One of the reader's own things about today's next concept or a fading
  * one: {kind: saved|note, id, title, concept, why}, or null (ADR-0130). */
 char *brain_resurface(BrainHandle *handle, double now_ms);

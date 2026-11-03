@@ -631,6 +631,37 @@ its own op. Three of them on one task bring the question "What's in the way?".
 **Light day** *(ADR-0145)*
 The weekday the reader keeps light: half the usual, nothing new.
 
+**Slot** *(ADR-0146)*
+One weekly time of a course: a weekday, a start and a length. A course's slots
+are its timetable, kept on the `CourseSet` that states the whole course.
+
+**Kind** (of a course) *(ADR-0146)*
+`class` or `weekly`. A **class** keeps attendance, takes marks and asks *were
+you there?* when it ends. A **weekly** thing - a shift, a standup, coaching,
+practice - is only planned around. Since ADR-0146 a Course can be either, so
+"course" in the code means anything on the reader's weekly timetable; on
+screen a weekly thing is never called a course.
+
+**Fixed block** *(ADR-0146)*
+A block of the day the reader's life put there rather than the plan: a class
+or weekly thing, today's exercise session, or a **Busy** time from the phone's
+calendar. Placed as it is; suggestions flow around it; never counted as work
+the day was sized for.
+
+**Busy** *(ADR-0146)*
+A time the phone's calendar says is taken, read as a start and an end only,
+with the reader's `SignalAllowed { calendar }`. Never titled, never kept.
+
+**Part of the day** *(ADR-0146)*
+Morning (until noon), midday (noon to five) or evening. What moved in the plan
+is said against the plan as it stood when the part began - so at most three
+times a day. Not a Moment, which is the Rust `Now` type.
+
+**Quarterly draft** *(ADR-0146)*
+What `quarterly::read` found in a calendar file, a chat export, a timetable or
+a photo: the weekly things (each guessed a class or not) and the dates in the
+next three months. A draft is never in the log; only *Keep* writes ops.
+
 ---
 
 ## Words we deliberately do not use

@@ -106,6 +106,36 @@ Future<String?> pendingPdf() async {
   }
 }
 
+/// A calendar file or a chat export the app was opened with (ADR-0146), by
+/// uri. **Asking clears it.**
+Future<String?> pendingFile() async {
+  try {
+    return await _channel.invokeMethod<String>('pendingFile');
+  } on Object {
+    return null;
+  }
+}
+
+/// A calendar file or a chat export the reader chooses in Android's file
+/// picker, by uri.
+Future<String?> pickTextFile() async {
+  try {
+    return await _channel.invokeMethod<String>('pickText');
+  } on Object {
+    return null;
+  }
+}
+
+/// The words of a file the reader chose or shared: a zip's chat, or the
+/// file itself. Null when it could not be read.
+Future<String?> readTextFile(String uri) async {
+  try {
+    return await _channel.invokeMethod<String>('readText', uri);
+  } on Object {
+    return null;
+  }
+}
+
 /// A PDF the reader chooses in Android's file picker, by uri.
 Future<String?> pickPdf() async {
   try {
@@ -206,6 +236,7 @@ void onSharedShot(
   void Function(SharedText shared)? onText,
   void Function(String scan)? onScan,
   void Function(String uri)? onPdf,
+  void Function(String uri)? onFile,
 }) {
   _channel.setMethodCallHandler((MethodCall call) async {
     final SharedShots? shots = call.method == 'shared'
@@ -220,6 +251,8 @@ void onSharedShot(
       onScan?.call(call.arguments as String);
     } else if (call.method == 'sharedPdf' && call.arguments is String) {
       onPdf?.call(call.arguments as String);
+    } else if (call.method == 'sharedFile' && call.arguments is String) {
+      onFile?.call(call.arguments as String);
     }
     return null;
   });

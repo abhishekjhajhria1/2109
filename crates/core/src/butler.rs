@@ -208,7 +208,8 @@ fn line_of(block: &Block) -> Option<Line> {
         BlockKind::Learn => format!("Learn {}", block.title),
         BlockKind::Rest => "Away from the screen first".to_owned(),
         BlockKind::Task => block.title.clone(),
-        BlockKind::Break => return None,
+        BlockKind::Class | BlockKind::Exercise => block.title.clone(),
+        BlockKind::Break | BlockKind::Busy => return None,
     };
     Some(Line { said, why: block.why.clone() })
 }
@@ -559,6 +560,8 @@ mod tests {
             task: None,
             exact: false,
             later: None,
+            course: None,
+            minutes: None,
         }
     }
 

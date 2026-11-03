@@ -258,6 +258,9 @@ fn day_dto(plan: &Plan) -> DayDto {
                     BlockKind::Review => "review",
                     BlockKind::Learn => "learn",
                     BlockKind::Break => "break",
+                    BlockKind::Class => "class",
+                    BlockKind::Exercise => "exercise",
+                    BlockKind::Busy => "busy",
                 },
                 starts_ms: block.starts.as_millis(),
                 minutes: block.minutes,
@@ -281,6 +284,8 @@ fn day_dto(plan: &Plan) -> DayDto {
                 task: nudge.task.as_ref().map(|task| task.as_str().to_owned()),
                 exact: nudge.exact,
                 later_ms: nudge.later.map(|at| at.as_millis()),
+                course: nudge.course.as_ref().map(|c| c.as_str().to_owned()),
+                minutes: nudge.minutes,
                 // The study nudge offers Study mode until the end of the
                 // block it opens, when the reader allowed it (ADR-0128).
                 focus_until_ms: (plan.focus && nudge.kind == NudgeKind::Study)
@@ -346,7 +351,8 @@ struct DayDto {
 /// One block of it.
 #[derive(Serialize)]
 struct BlockDto {
-    /// One of `rest`, `task`, `review`, `learn`, `break`.
+    /// One of `rest`, `task`, `review`, `learn`, `break`, or - placed from
+    /// the reader's own week (ADR-0146) - `class`, `exercise`, `busy`.
     kind: &'static str,
     starts_ms: i64,
     minutes: u32,
@@ -377,6 +383,11 @@ struct NudgeDto {
     exact: bool,
     /// Where *Later* moves it (ADR-0124), or null when it has no actions.
     later_ms: Option<i64>,
+    /// The course *Attended* and *Missed* mark, on a `class` nudge
+    /// (ADR-0146).
+    course: Option<String>,
+    /// The minutes *Done* logs, on an `exercise` nudge (ADR-0146).
+    minutes: Option<u16>,
     /// Until when *Start Study mode* on it would quiet the phone, or null.
     focus_until_ms: Option<i64>,
 }

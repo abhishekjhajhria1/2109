@@ -9,9 +9,11 @@ use super::{at, encode, encode_op, nights_from};
 use brain_core::day::AppUse;
 use brain_core::op::{OpKind, Signal};
 use brain_core::session::{Phone, Session};
+use brain_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-/// Builds `SignalAllowed` for `apps` or `steps`, refusing any other word.
+/// Builds `SignalAllowed` for `apps`, `steps` or `calendar`, refusing any
+/// other word.
 pub fn signal_allowed_op(
     op_id: &str,
     at_ms: f64,
@@ -21,13 +23,15 @@ pub fn signal_allowed_op(
     encode_op(op_id, at_ms, OpKind::SignalAllowed { signal: signal_from(signal)?, allowed })
 }
 
-/// Which signals the reader allowed: `{apps, steps}`. `apps` is only true
-/// with the screen's total allowed too, because it is that total broken down.
+/// Which signals the reader allowed: `{apps, steps, calendar}`. `apps` is
+/// only true with the screen's total allowed too, because it is that total
+/// broken down.
 pub fn signals(session: &Session) -> Result<String, String> {
     let shape = session.shape();
     encode(&SignalsDto {
         apps: session.companion().may_watch() && shape.may_read(Signal::Apps),
         steps: shape.may_read(Signal::Steps),
+        calendar: shape.may_read(Signal::Calendar),
     })
 }
 
@@ -36,7 +40,10 @@ pub fn signals(session: &Session) -> Result<String, String> {
 pub fn phone_from(json: &str) -> Result<Phone, String> {
     let raw: PhoneIn = serde_json::from_str(json)
         .map_err(|e| format!("this is not what a phone sends: {e}"))?;
-    let nights = nights_from(&raw.nights.unwrap_or_else(|| "[]".into()).to_string())?;
+    // Missing is none: an empty list, not the JSON string "[]" (which is
+    // what `"[]".into()` made of a `Value`, and refused).
+    let nights =
+        nights_from(&raw.nights.map_or_else(|| "[]".to_owned(), |nights| nights.to_string()))?;
     Ok(Phone {
         nights,
         screen: raw.screen,
@@ -52,8 +59,24 @@ pub fn phone_from(json: &str) -> Result<Phone, String> {
             })
             .collect(),
         steps: raw.steps,
+        busy: raw
+            .busy
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|b| b.to_ms > b.from_ms && b.to_ms - b.from_ms <= LONGEST_BUSY_MS)
+            .take(MOST_BUSY)
+            .map(|b| (Timestamp::from_millis(b.from_ms), Timestamp::from_millis(b.to_ms)))
+            .collect(),
     })
 }
+
+/// At most this many busy times are taken from a phone: a fortnight of a
+/// full calendar is well under it.
+const MOST_BUSY: usize = 300;
+
+/// A busy time longer than this is a holiday or a mistake, not an hour the
+/// day must flow around: a week.
+const LONGEST_BUSY_MS: i64 = 7 * 86_400_000;
 
 /// The day, from everything the phone handed in. See `tasks::day`.
 pub fn day_with(
@@ -75,7 +98,8 @@ fn signal_from(word: &str) -> Result<Signal, String> {
     match word {
         "apps" => Ok(Signal::Apps),
         "steps" => Ok(Signal::Steps),
-        other => Err(format!("not a signal: {other:?} (apps or steps)")),
+        "calendar" => Ok(Signal::Calendar),
+        other => Err(format!("not a signal: {other:?} (apps, steps or calendar)")),
     }
 }
 
@@ -89,6 +113,15 @@ struct PhoneIn {
     apps: Option<Vec<AppIn>>,
     #[serde(default)]
     steps: Option<u32>,
+    /// Busy times from the calendar: start and end, nothing else (ADR-0146).
+    #[serde(default)]
+    busy: Option<Vec<BusyIn>>,
+}
+
+#[derive(Deserialize)]
+struct BusyIn {
+    from_ms: i64,
+    to_ms: i64,
 }
 
 #[derive(Deserialize)]
@@ -101,4 +134,5 @@ struct AppIn {
 struct SignalsDto {
     apps: bool,
     steps: bool,
+    calendar: bool,
 }

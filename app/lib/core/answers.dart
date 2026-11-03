@@ -3326,6 +3326,8 @@ class Nudge {
     this.task,
     this.exact = false,
     this.later,
+    this.course,
+    this.minutes,
   });
 
   factory Nudge.from(Map<String, dynamic> m) => Nudge(
@@ -3336,7 +3338,16 @@ class Nudge {
     task: m['task'] as String?,
     exact: m['exact'] == true,
     later: _instant(m['later_ms']),
+    course: m['course'] as String?,
+    minutes: (m['minutes'] as num?)?.toInt(),
   );
+
+  /// The course *I was there* and *Missed it* mark, on a `class` nudge
+  /// (ADR-0146).
+  final String? course;
+
+  /// The minutes *Done* logs, on an `exercise` nudge (ADR-0146).
+  final int? minutes;
 
   /// Whether it rings at exactly [at] (ADR-0122): a time the reader gave.
   final bool exact;

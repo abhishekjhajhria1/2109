@@ -157,6 +157,8 @@ pub(crate) fn kind_name(kind: NudgeKind) -> &'static str {
         NudgeKind::Fading => "fading",
         NudgeKind::Task => "task",
         NudgeKind::Week => "week",
+        NudgeKind::Exercise => "exercise",
+        NudgeKind::Class => "class",
     }
 }
 
@@ -168,6 +170,8 @@ fn kind_from(kind: &str) -> Result<NudgeKind, String> {
         "fading" => NudgeKind::Fading,
         "task" => NudgeKind::Task,
         "week" => NudgeKind::Week,
+        "exercise" => NudgeKind::Exercise,
+        "class" => NudgeKind::Class,
         other => return Err(format!("not a kind of nudge: {other:?}")),
     })
 }

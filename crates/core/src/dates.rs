@@ -208,8 +208,38 @@ impl Morning for Option<u32> {
 /// `utc_offset_minutes` is the reader's own offset, which places a written
 /// day and a said time in their day rather than Greenwich's.
 pub fn find(page: &Page, utc_offset_minutes: i16) -> Vec<FoundDate> {
+    find_lines(&lines_of(page), page.title.as_deref(), utc_offset_minutes)
+}
+
+/// Every date said in plain lines, each written at its own instant - a chat
+/// exported from WhatsApp, where *tomorrow* means the day after the message
+/// (ADR-0146). The lines are read exactly as a note's are, and each is named
+/// `line-N` in [`FoundDate::block`].
+pub fn find_in(lines: &[(Timestamp, String)], utc_offset_minutes: i16) -> Vec<FoundDate> {
+    let lines: Vec<Line> = lines
+        .iter()
+        .enumerate()
+        .flat_map(|(n, (written, text))| {
+            text.lines().map(move |raw| Line {
+                block: BlockId::new(format!("line-{n}")),
+                text: markdown::shown(raw.trim())
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" "),
+                written: *written,
+            })
+        })
+        .filter(|line| !line.text.is_empty())
+        .collect();
+    find_lines(&lines, None, utc_offset_minutes)
+}
+
+fn find_lines(
+    lines: &[Line],
+    page_title: Option<&str>,
+    utc_offset_minutes: i16,
+) -> Vec<FoundDate> {
     let offset_ms = i64::from(utc_offset_minutes) * MINUTE_MS;
-    let lines = lines_of(page);
     let read: Vec<Read> = lines.iter().map(|line| read_line(&line.text)).collect();
 
     let mut out = Vec::new();
@@ -268,7 +298,7 @@ pub fn find(page: &Page, utc_offset_minutes: i16) -> Vec<FoundDate> {
                         .find(|&&other| read[other].is_a_heading_line())
                         .map(|&other| cut(&lines[other].text))
                 })
-                .or_else(|| page.title.as_deref().map(cut).filter(|title| !title.is_empty()))
+                .or_else(|| page_title.map(cut).filter(|title| !title.is_empty()))
                 .unwrap_or_else(|| cut(&line.text));
 
             out.push(FoundDate {
@@ -1197,7 +1227,7 @@ fn days_in(year: i64, month: u32) -> u32 {
 
 /// Days since 1970-01-01 of a civil date, or `None` if there is no such day
 /// (Howard Hinnant's algorithm, as `season` uses for the other direction).
-fn civil_day(year: i64, month: u32, day: u32) -> Option<i64> {
+pub(crate) fn civil_day(year: i64, month: u32, day: u32) -> Option<i64> {
     if !(1..=12).contains(&month) || day == 0 || day > days_in(year, month) {
         return None;
     }

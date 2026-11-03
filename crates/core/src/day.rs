@@ -100,6 +100,15 @@ pub enum BlockKind {
     Learn,
     /// A pause after fifty minutes of work.
     Break,
+    /// A class from the reader's timetable (ADR-0146). Fixed: the day is
+    /// built around it.
+    Class,
+    /// Today's exercise session, from the reader's plan (ADR-0146). Fixed.
+    Exercise,
+    /// A busy time in the phone's calendar, when the reader allowed it to
+    /// be read (ADR-0146). Fixed, and never titled: the core is told only
+    /// that the time is taken.
+    Busy,
 }
 
 /// One block of the day.
@@ -132,6 +141,13 @@ impl Block {
         matches!(self.kind, BlockKind::Review | BlockKind::Learn)
     }
 
+    /// Whether the reader's life put this block here - a class, the gym, a
+    /// busy time - rather than the plan (ADR-0146). It is not work the day
+    /// was sized for, and nothing moves it.
+    pub fn is_fixed_life(&self) -> bool {
+        matches!(self.kind, BlockKind::Class | BlockKind::Exercise | BlockKind::Busy)
+    }
+
     /// When it ends.
     pub fn ends(&self) -> Timestamp {
         Timestamp::from_millis(self.starts.as_millis() + i64::from(self.minutes) * MINUTE)
@@ -158,6 +174,12 @@ pub struct Nudge {
     /// When *Later* on the notification moves it to (ADR-0124), for a task
     /// nudge; `None` for every other kind, which carries no actions.
     pub later: Option<Timestamp>,
+    /// The course, for a [`NudgeKind::Class`] nudge: *Attended* and *Missed*
+    /// on it mark this course (ADR-0146).
+    pub course: Option<crate::ids::CourseId>,
+    /// The session's minutes, for a [`NudgeKind::Exercise`] nudge: *Done* on
+    /// it logs this many (ADR-0146).
+    pub minutes: Option<u16>,
 }
 
 /// How far *Later* moves a reminder, in minutes (ADR-0124).
@@ -223,6 +245,10 @@ pub struct Known<'a> {
     pub low_evening: bool,
     /// What the record says about how big the day should be (ADR-0145).
     pub sizing: crate::life::Sizing,
+    /// Blocks the reader's own week puts in today, already timed: classes
+    /// from the timetable and today's exercise session (ADR-0146). Placed as
+    /// they are; everything the plan suggests flows around them.
+    pub fixed: Vec<Block>,
 }
 
 /// What the phone knows that the log never holds (ADR-0073).
@@ -238,6 +264,9 @@ pub struct Signals {
     pub apps: Vec<AppUse>,
     /// Their steps so far today, when they allowed them to be read.
     pub steps: Option<u32>,
+    /// When the phone's calendar says they are busy, when they allowed it
+    /// to be read (ADR-0146): start and end, nothing else.
+    pub busy: Vec<(Timestamp, Timestamp)>,
 }
 
 /// One app's share of today's screen time (ADR-0141). Read, never kept.
@@ -367,6 +396,52 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             task: Some(task.task.clone()),
             concept: task.concept.clone(),
             chosen: true,
+        });
+    }
+    // ---- what the reader's week puts in today: classes, the gym, busy ----
+    //
+    // Placed as they are (ADR-0146). A class on now is shown, so the day reads
+    // true, and nothing is planned over it. A busy time already covered by a
+    // class or the session is not drawn twice.
+    for block in &known.fixed {
+        let (start, end) = span(block);
+        if end > now_ms && start < quiet_from && start < tomorrow_starts {
+            day.blocks.push(block.clone());
+        }
+    }
+    let mut busy: Vec<(i64, i64)> = signals
+        .busy
+        .iter()
+        .map(|(from, to)| (from.as_millis().max(midnight), to.as_millis().min(tomorrow_starts)))
+        .filter(|(from, to)| to > from && *to > now_ms && *from < quiet_from)
+        .collect();
+    busy.sort_unstable();
+    for (from, to) in busy {
+        let covered = day.blocks.iter().any(|b| {
+            b.is_fixed_life() && b.starts.as_millis() <= from && b.ends().as_millis() >= to
+        });
+        let merged = day
+            .blocks
+            .iter_mut()
+            .rev()
+            .find(|b| b.kind == BlockKind::Busy && b.ends().as_millis() >= from);
+        if covered {
+            continue;
+        }
+        if let Some(last) = merged {
+            let end = to.max(last.ends().as_millis());
+            last.minutes = minutes_between(last.starts.as_millis(), end);
+            continue;
+        }
+        day.blocks.push(Block {
+            kind: BlockKind::Busy,
+            starts: Timestamp::from_millis(from),
+            minutes: minutes_between(from, to),
+            title: "Busy".to_owned(),
+            why: "In your calendar".to_owned(),
+            task: None,
+            concept: None,
+            chosen: false,
         });
     }
     let fixed: Vec<(i64, i64)> = day.blocks.iter().map(span).collect();
@@ -560,6 +635,8 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 task: None,
                 exact: false,
                 later: None,
+                course: None,
+                minutes: None,
             });
         }
     }
@@ -574,6 +651,8 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             // A time the reader gave is the one they meant (ADR-0122).
             exact: block.task.is_some(),
             later: block.task.as_ref().map(|_| later_than(block.starts, utc_offset_minutes)),
+            course: None,
+            minutes: None,
         });
     }
     nudges.sort_by_key(|nudge| nudge.at);
@@ -581,6 +660,148 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     let said = day_said(&blocks, short, low, long_screen, exam_close, day_off, capacity, tone);
 
     Plan { blocks, said, nudges, minutes: capacity, quiet: false, focus: false }
+}
+
+// ---------------------------------------------------------------------------
+// What moved (ADR-0146, plan step M35)
+
+/// The parts of a day the plan is compared in: morning until noon, midday
+/// until five, then evening. What moved is said against the plan as it stood
+/// when the part began, so the day is re-told at most three times.
+pub const MOMENTS: [i64; 2] = [12 * 60, 17 * 60];
+
+/// A fixed thing moving less than this, in minutes, has not moved.
+pub const MOVED_FIXED: i64 = 15;
+
+/// A suggested block moving less than this, in minutes, is not worth saying.
+pub const MOVED_FLOWING: i64 = 30;
+
+/// Which part of which local day `now` is in: the day, and 0, 1 or 2.
+pub fn moment(now: Now, utc_offset_minutes: i16) -> (i64, u8) {
+    let offset = i64::from(utc_offset_minutes) * MINUTE;
+    let local = now.instant().as_millis() + offset;
+    let day = local.div_euclid(DAY_MS);
+    let minute = local.rem_euclid(DAY_MS) / MINUTE;
+    let part = MOMENTS.iter().filter(|m| minute >= **m).count() as u8;
+    (day, part)
+}
+
+/// One block as a surface showed it: enough to say later that it moved.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Shown {
+    /// What it is, across plans: its task, its course, `review`, `learn:` and
+    /// the concept, `exercise`, `rest`, or `busy`.
+    pub key: String,
+    /// Its first line.
+    pub title: String,
+    /// When it started.
+    pub starts: Timestamp,
+    /// Whether the reader's life put it there: a time they chose, a class,
+    /// the session, a busy time. Only these moving is a reason to re-tell
+    /// the day; the rest flows.
+    pub fixed: bool,
+}
+
+/// The blocks of a plan as a surface would keep them.
+pub fn shown(plan: &Plan) -> Vec<Shown> {
+    plan.blocks
+        .iter()
+        .filter(|block| block.kind != BlockKind::Break)
+        .map(|block| Shown {
+            key: key_of(block),
+            title: block.title.clone(),
+            starts: block.starts,
+            fixed: block.chosen || block.is_fixed_life(),
+        })
+        .collect()
+}
+
+fn key_of(block: &Block) -> String {
+    match (block.kind, &block.task, &block.concept) {
+        (BlockKind::Task, Some(task), _) => format!("task:{}", task.as_str()),
+        (BlockKind::Learn, _, Some(concept)) => format!("learn:{}", concept.as_str()),
+        (BlockKind::Class, _, _) => format!("class:{}", block.title),
+        (BlockKind::Exercise, _, _) => "exercise".to_owned(),
+        (BlockKind::Review, _, _) => "review".to_owned(),
+        (BlockKind::Rest, _, _) => "rest".to_owned(),
+        (BlockKind::Busy, _, _) => "busy".to_owned(),
+        _ => format!("{:?}:{}", block.kind, block.title),
+    }
+}
+
+/// What moved since `before` was shown, in one line, or `None` when nothing
+/// the reader's life put in the day moved (ADR-0146).
+///
+/// A suggested block sliding because time passed is not news; a time the
+/// reader chose moving, a class or the session arriving or moving, or the
+/// calendar filling up, is - and what it pushed, when that moved half an
+/// hour or more, is said after it: *"Essay moved to 6:00 pm, so Review goes
+/// to 7:30 pm."*
+pub fn moved(
+    before: &[Shown],
+    plan: &Plan,
+    now: Now,
+    utc_offset_minutes: i16,
+) -> Option<String> {
+    if before.is_empty() {
+        return None;
+    }
+    let now_ms = now.instant().as_millis();
+    let after = shown(plan);
+    let find = |list: &[Shown], key: &str| list.iter().find(|s| s.key == key).cloned();
+    let clock_of = |at: Timestamp| {
+        crate::life::clock(crate::life::local_minute_of(at, utc_offset_minutes))
+    };
+
+    let mut changes: Vec<String> = Vec::new();
+    for block in after.iter().filter(|s| s.fixed && s.key != "busy") {
+        match find(before, &block.key) {
+            Some(was) => {
+                let by = (block.starts.as_millis() - was.starts.as_millis()).abs() / MINUTE;
+                if by >= MOVED_FIXED {
+                    changes.push(format!(
+                        "{} moved to {}",
+                        block.title,
+                        clock_of(block.starts)
+                    ));
+                }
+            }
+            None if block.starts.as_millis() > now_ms => {
+                changes.push(format!("{} is now at {}", block.title, clock_of(block.starts)));
+            }
+            None => {}
+        }
+    }
+    let busy_then: Vec<i64> = before
+        .iter()
+        .filter(|s| s.key == "busy" && s.starts.as_millis() > now_ms)
+        .map(|s| s.starts.as_millis())
+        .collect();
+    if let Some(new) = after.iter().find(|s| {
+        s.key == "busy"
+            && s.starts.as_millis() > now_ms
+            && !busy_then.contains(&s.starts.as_millis())
+    }) {
+        changes.push(format!("Your calendar is busy from {}", clock_of(new.starts)));
+    }
+    let first = changes.first()?.clone();
+
+    let pushed = after.iter().filter(|s| !s.fixed).find_map(|block| {
+        let was = find(before, &block.key)?;
+        let by = (block.starts.as_millis() - was.starts.as_millis()).abs() / MINUTE;
+        (was.starts.as_millis() >= now_ms && by >= MOVED_FLOWING)
+            .then(|| format!("{} goes to {}", block.title, clock_of(block.starts)))
+    });
+    let mut said = match pushed {
+        Some(pushed) => format!("{first}, so {pushed}."),
+        None => format!("{first}. The rest of the day fits around it."),
+    };
+    match changes.len() {
+        1 => {}
+        2 => said.push_str(" One more thing moved too."),
+        n => said.push_str(&format!(" {} more things moved too.", n - 1)),
+    }
+    Some(said)
 }
 
 /// The timeline as it is built.
@@ -770,6 +991,7 @@ fn day_said(
     let work: Vec<&Block> = blocks
         .iter()
         .filter(|block| !matches!(block.kind, BlockKind::Break | BlockKind::Rest))
+        .filter(|block| !block.is_fixed_life())
         .collect();
     let minutes: u32 = work.iter().map(|block| block.minutes).sum();
 
@@ -907,6 +1129,7 @@ mod tests {
             tone: Tone::Plain,
             low_evening: false,
             sizing: crate::life::Sizing::default(),
+            fixed: Vec::new(),
         }
     }
 

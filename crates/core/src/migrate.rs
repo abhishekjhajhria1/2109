@@ -342,6 +342,15 @@ pub const STEPS: &[Step] = &[
                  ClassMarked, MarkRecorded, ObstacleNoted and LightDaySet: life \
                  around the studying (ADR-0145)",
     },
+    Step {
+        from: 24,
+        to: 25,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Signal::Calendar, CourseSet's optional slots and kind, and \
+                 NudgeKind::Exercise and Class: the week built around the \
+                 calendar and the timetable (ADR-0146)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading
