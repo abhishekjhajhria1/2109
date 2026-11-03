@@ -2695,3 +2695,16 @@ CI are all green.
 none of them could see it.
 **Caught by:** `app/test/schema_test.dart` since then, which reads the Rust
 constant and compares. Step 8 of the `new-op` skill is still the rule.
+
+### The app shows one roadmap, and the content host is fine
+**Looks like:** a release APK opens with only GMAT Quant, though the Atlas
+promised many, and the owner asks whether the Cloudflare Worker is broken.
+**Actually:** the Worker (`11x`) serves every roadmap; the APK was built
+without `--dart-define=BRAIN_CONTENT_URL=...`, so it makes no network
+requests and shows only the bundle it ships with (`_seed` in
+`app/lib/core/view.dart`). Found 3 Nov 2026: 83 roadmaps online, one on the
+phone.
+**If you change it:** build with `node tools/build-apk.cjs`, which passes the
+content and Horizon addresses every time and refuses a stale core. A bare
+`flutter build apk --release` is still a valid offline build, and still shows
+one roadmap.

@@ -1,0 +1,16 @@
+{
+  "name": "saekhi-horizon",
+  "private": true,
+  "description": "Saekhi Horizon's relay (ADR-0147): holds Saekhi's key, counts use, stores nothing.",
+  "type": "module",
+  "scripts": {
+    "test": "node test/relay.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.1.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.156.2"
+  }
+}

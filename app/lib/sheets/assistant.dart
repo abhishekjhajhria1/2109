@@ -18,6 +18,7 @@ import 'package:flutter/widgets.dart';
 import '../core/ai.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
+import '../core/horizon.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/skin.dart';
@@ -108,6 +109,19 @@ class _AssistantSheetState extends State<AssistantSheet> {
 
     return Ledger(
       children: <Widget>[
+        // Saekhi's own, first, when this build has it (ADR-0147): one tap,
+        // no key to find.
+        if (horizonBuilt)
+          AppRow(
+            flat: true,
+            title: 'Saekhi Horizon',
+            subtitle:
+                'Saekhi’s own AI, free while we test: up to 30 answers a '
+                'day. A short brief goes out, never your notes, and nothing '
+                'you ask is kept.',
+            subtitleLines: 3,
+            onTap: _working ? null : _useHorizon,
+          ),
         for (final AiProvider provider in offered)
           AppRow(
             flat: true,
@@ -191,14 +205,20 @@ class _AssistantSheetState extends State<AssistantSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Heading('Your own AI'),
+        Heading(assistant.onHorizon ? 'Saekhi Horizon' : 'Your own AI'),
         Text(
-          '${setup.provider} · ${setup.model}',
+          assistant.onHorizon
+              ? 'Saekhi’s own AI · free while we test, up to 30 answers a day'
+              : '${setup.provider} · ${setup.model}',
           style: Typo.body.copyWith(color: p.ink),
         ),
         const SizedBox(height: 4),
         Text(
-          assistant.storedSafely
+          assistant.onHorizon
+              ? 'A short brief goes out for each answer, never your notes. '
+                    'Saekhi keeps nothing you ask, only a count of answers '
+                    'per day.'
+              : assistant.storedSafely
               ? 'The key is held in this phone’s keystore, and never in your log.'
               : 'The key is held in a file on this device, and never in your log. '
                     'Nothing here can encrypt it.',
@@ -210,8 +230,10 @@ class _AssistantSheetState extends State<AssistantSheet> {
             AppRow(
               flat: true,
               chevron: false,
-              title: 'Replace the key',
-              subtitle: 'Or choose somewhere else to ask',
+              title: assistant.onHorizon ? 'Use another AI' : 'Replace the key',
+              subtitle: assistant.onHorizon
+                  ? 'A key of your own instead'
+                  : 'Or choose somewhere else to ask',
               onTap: () => setState(() {
                 _chosen = null;
                 _key.clear();
@@ -224,14 +246,41 @@ class _AssistantSheetState extends State<AssistantSheet> {
             AppRow(
               flat: true,
               chevron: false,
-              title: 'Forget it',
-              subtitle: 'The key and everything it answered',
+              title: assistant.onHorizon ? 'Turn Horizon off' : 'Forget it',
+              subtitle: assistant.onHorizon
+                  ? 'And forget what it answered on this phone'
+                  : 'The key and everything it answered',
               onTap: () => _forget(assistant),
             ),
           ],
         ),
       ],
     );
+  }
+
+  /// Saekhi Horizon: the install id stands where a key would, and the relay
+  /// holds the real one.
+  Future<void> _useHorizon() async {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    final Brain? brain = host?.brain;
+    final Assistant? assistant = host?.assistant;
+    if (brain == null || assistant == null) return;
+    setState(() {
+      _working = true;
+      _trouble = null;
+    });
+    try {
+      brain.aiCheck(horizonSetup.endpoint);
+      await assistant.use(horizonSetup, await assistant.install());
+      if (!mounted) return;
+      ShellScope.of(context).dismissTop();
+    } on BrainError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _trouble = e.message;
+        _working = false;
+      });
+    }
   }
 
   Future<void> _keep(AiProvider provider) async {

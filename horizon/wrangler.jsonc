@@ -1,0 +1,37 @@
+// Saekhi Horizon's relay (ADR-0147), as a file rather than a dashboard
+// setting, like the content host and the connector host.
+//
+// Set up once (docs/runbooks/set-up-horizon.md):
+//   npx wrangler kv namespace create HORIZON   -> paste the id below
+//   npx wrangler secret put ANTHROPIC_API_KEY  -> Saekhi's key, never in a file
+//   npx wrangler deploy
+{
+  "name": "saekhi-horizon",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-09-22",
+  // The Anthropic SDK reads a little of Node's surface.
+  "compatibility_flags": ["nodejs_compat"],
+
+  "kv_namespaces": [
+    {
+      // Two counters per install per day, everyone's day, and the reports.
+      // Never a request or an answer.
+      "binding": "HORIZON",
+      "id": "PASTE-THE-ID-FROM-wrangler-kv-namespace-create-HERE"
+    }
+  ],
+
+  "vars": {
+    // The model Horizon answers with, and how hard it thinks. Changing either
+    // needs only `npx wrangler deploy`, never a new APK.
+    "HORIZON_MODEL": "claude-opus-5-5",
+    "HORIZON_EFFORT": "low",
+    // Answers one install gets in a UTC day, and the whole relay's ceiling:
+    // what holds the bill while Horizon is free to test.
+    "DAILY_PER_INSTALL": "30",
+    "DAILY_TOTAL": "3000"
+  },
+
+  // Off on purpose: a log of requests would be a log of what readers asked.
+  "observability": { "enabled": false }
+}
