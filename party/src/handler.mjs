@@ -126,15 +126,23 @@ export function partyHost({
       hour,
       sent + 1,
     ).run();
-    await mail.send({
-      to: email,
-      subject: `${code} is your Saekhi code`,
-      text:
-        `Your Saekhi sign-in code is ${code}.\n\n` +
-        "It works for ten minutes. If you did not ask for it, ignore this email: " +
-        "nobody can sign in without the code.\n\n" +
-        "Saekhi never shows your email to the people you study with.",
-    });
+    try {
+      await mail.send({
+        to: email,
+        subject: `${code} is your Saekhi code`,
+        text:
+          `Your Saekhi sign-in code is ${code}.\n\n` +
+          "It works for ten minutes. If you did not ask for it, ignore this email: " +
+          "nobody can sign in without the code.\n\n" +
+          "Saekhi never shows your email to the people you study with.",
+      });
+    } catch (e) {
+      // A code that never left must not stand, and must not count against the
+      // hour. `mail` is the service's own status ("brevo 401 unauthorized"),
+      // never its key: the one clue the owner has, since logs are off.
+      await q("update sign_in set expires = 0, sent_count = ? where email = ?", sent, email).run();
+      return json(502, { error: "Saekhi could not send the code just now. Try again in a few minutes.", mail: mailFault(e) });
+    }
     return json(200, { sent: true });
   }
 
@@ -520,6 +528,13 @@ export function partyHost({
 }
 
 // ---- helpers ---------------------------------------------------------------------
+
+/** What a failed send may say about itself: the service and its status, from
+ * the mailers in worker.mjs, and nothing else a thrown error might carry. */
+function mailFault(error) {
+  const said = String(error?.message ?? "");
+  return /^(brevo|resend) \d{3}( [a-z_]{1,40})?$/.test(said) || said === "MAIL=log outside DEV" ? said : "unreachable";
+}
 
 /** A name somebody offered: trimmed, one line, at most forty characters, and
  * never empty. */

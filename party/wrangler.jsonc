@@ -25,9 +25,12 @@
     // `brevo` (free, no domain needed), `resend`, or `log` with DEV=1 only.
     // The service's key is the secret MAIL_KEY, never here.
     "MAIL": "brevo",
-    // The address sign-in codes come from: one you verified with the mail
-    // service. Filled in by stand-up.cjs.
-    "MAIL_FROM": ""
+    // The address sign-in codes come from. It must be one the mail service
+    // trusts: saekhi.com is authenticated in Brevo for this (DKIM), because
+    // saekhi.com's DMARC quarantines anything unsigned and Brevo rewrites a
+    // gmail sender (docs/runbooks/switch-on-the-servers.md). The repository
+    // variable PARTY_MAIL_FROM overrides it at deploy.
+    "MAIL_FROM": "codes@saekhi.com"
   },
 
   // **Off, and it must stay off.** Requests carry sign-in tokens.

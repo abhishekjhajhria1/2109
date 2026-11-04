@@ -69,7 +69,14 @@ function mailer(env) {
           textContent: text,
         }),
       });
-      if (!response.ok) throw new Error(`brevo ${response.status}`);
+      if (!response.ok) {
+        // Brevo's own word for it ("unauthorized" is almost always its IP
+        // blocking: docs/known-traps.md), never its message, which can echo
+        // an address.
+        const said = await response.json().catch(() => ({}));
+        const code = typeof said.code === "string" && /^[a-z_]{1,40}$/.test(said.code) ? ` ${said.code}` : "";
+        throw new Error(`brevo ${response.status}${code}`);
+      }
     },
   };
 }

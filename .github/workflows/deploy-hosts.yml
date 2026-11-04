@@ -1,0 +1,99 @@
+# Saekhi's three servers on Cloudflare (ADR-0148): Horizon's relay, the
+# connector host and the party host. `tools/deploy-hosts.cjs` does the work;
+# this gives it the core's WASM build, which the connector and party hosts run
+# and which needs Rust and wasm-pack, so the owner never has to install either.
+#
+# **Set up once** (docs/runbooks/switch-on-the-servers.md): a Cloudflare API
+# token as the repository secret CLOUDFLARE_API_TOKEN. Until it exists, every
+# run says so and stops green, so master never goes red for want of it.
+#
+# **When it runs:** by hand (Actions, "Deploy the servers", Run workflow), and
+# on every push to master that changes the core or a server. The connector and
+# party hosts run the core, so a core change that is not deployed is a stale
+# core on the internet: the failure `tools/core-freshness.cjs` exists to catch
+# on the phone.
+#
+# **No key passes through here.** The Anthropic key and the mail key are
+# Worker secrets the owner adds in Cloudflare's dashboard; a deploy keeps them.
+
+name: Deploy the servers
+
+on:
+  workflow_dispatch:
+    inputs:
+      hosts:
+        description: "Which servers: all, or any of horizon connect party (space-separated)"
+        default: all
+        required: true
+  push:
+    branches: [master]
+    paths:
+      - "crates/**"
+      - "Cargo.lock"
+      - "connect/**"
+      - "party/**"
+      - "horizon/**"
+      - "tools/deploy-hosts.cjs"
+      - ".github/workflows/deploy-hosts.yml"
+
+# One deploy at a time, and never cancel one halfway.
+concurrency:
+  group: deploy-hosts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ready:
+    name: Is Cloudflare set up?
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.token.outputs.go }}
+    steps:
+      - id: token
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::No CLOUDFLARE_API_TOKEN secret yet, so nothing was deployed. docs/runbooks/switch-on-the-servers.md says how to add it."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: Deploy
+    needs: ready
+    if: needs.ready.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: horizon/package-lock.json
+      # Horizon's own dependencies: the Anthropic SDK it bundles, and the
+      # pinned Wrangler that deploys all three.
+      - run: npm ci --prefix horizon
+      # The same build the Extension job makes and tests (check.yml).
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          target: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        run: curl -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+      - name: Build the core the connector and party hosts run
+        working-directory: crates/wasm
+        run: |
+          wasm-pack build --target web \
+            --out-dir ../../extension/vendor/brain --out-name brain --release
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PARTY_MAIL_FROM: ${{ vars.PARTY_MAIL_FROM }}
+          # Through the environment, never pasted into the script.
+          HOSTS: ${{ github.event.inputs.hosts || 'all' }}
+        # $HOSTS unquoted on purpose: one word per server.
+        run: node tools/deploy-hosts.cjs $HOSTS

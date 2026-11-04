@@ -1,5 +1,9 @@
 # Connect Saekhi to an AI app
 
+> **Since ADR-0148, GitHub deploys the connector host**: part 1 of
+> [`switch-on-the-servers.md`](switch-on-the-servers.md). Step 1 below is the
+> same thing from a computer, and needs the core's WASM built first.
+
 **When:** once, to stand the connector host up. After that it is a switch on the
 reader's own phone.
 

@@ -1,5 +1,11 @@
 # Switch on studying with someone
 
+> **Since ADR-0148, GitHub deploys the party host and codes come from
+> codes@saekhi.com**: parts 1 and 4 of
+> [`switch-on-the-servers.md`](switch-on-the-servers.md), which also has the
+> two Brevo settings this page lacks (IP blocking off, saekhi.com
+> authenticated). The steps below are the same thing from a computer.
+
 The party host (ADR-0096) is written, tested and run locally. It is **not
 deployed** until somebody with the Cloudflare account does this once. About ten
 minutes.

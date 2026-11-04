@@ -1,5 +1,10 @@
 # Set up Saekhi Horizon
 
+> **Since ADR-0148 the easy way is [`switch-on-the-servers.md`](switch-on-the-servers.md)**:
+> GitHub deploys the relay, and you add the key in Cloudflare's dashboard.
+> Steps 1-4 below are the same thing from a computer. Steps 5 and 6 are the
+> checks either way.
+
 Saekhi Horizon's relay (ADR-0147) is a Cloudflare Worker that holds
 Saekhi's Anthropic key, counts answers, and stores nothing anyone asked. This
 puts it on the internet, once. About 20 minutes, on the owner's own computer.

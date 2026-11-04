@@ -34,4 +34,5 @@ to when the reader chose Saekhi Horizon instead of a key of their own.
 npm ci --prefix horizon && node horizon/test/relay.mjs
 ```
 
-Deploying: `docs/runbooks/set-up-horizon.md`.
+Deploying: GitHub does it (ADR-0148, `docs/runbooks/switch-on-the-servers.md`);
+from a computer, `docs/runbooks/set-up-horizon.md`.
