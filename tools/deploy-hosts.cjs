@@ -20,9 +20,9 @@
 // For each server it finds the store that server keeps (a KV namespace or a D1
 // database) by name, makes it if it is missing, deploys, and asks the address
 // whether it answers. Safe to run again: it never makes a second store. Keys
-// (the Anthropic key, the mail key) are never handled here; they are Worker
-// secrets the owner adds in Cloudflare's dashboard, and this only says which
-// are still missing.
+// (a model's key for Horizon, the mail key) are never handled here; they are
+// Worker secrets the owner adds in Cloudflare's dashboard, and this only says
+// which are still missing.
 
 "use strict";
 
@@ -43,7 +43,8 @@ const HOSTS = {
     store: { kind: "kv", binding: "HORIZON", title: "saekhi-horizon-HORIZON" },
     placeholder: "PASTE-THE-ID-FROM-wrangler-kv-namespace-create-HERE",
     answers: '"name":"Saekhi Horizon"',
-    secrets: ["ANTHROPIC_API_KEY"],
+    // Which key it needs depends on its provider (ADR-0149): see secretsFor.
+    secrets: [],
     wasm: false,
   },
   connect: {
@@ -101,7 +102,7 @@ async function cf(method, route, body) {
     fail(
       `Cloudflare refused ${method} ${route} (${response.status}${why ? `, ${why}` : ""}).\n` +
         "If it says the token lacks a permission, edit the token: it needs Workers Scripts, " +
-        "Workers KV Storage and D1, each set to Edit (docs/runbooks/switch-on-the-servers.md).",
+        "Workers KV Storage and D1 set to Edit, and Workers AI (docs/runbooks/switch-on-the-servers.md).",
     );
   }
   return answer.result;
@@ -202,12 +203,17 @@ async function deploy(acct, name) {
 
   say(`- Answers: ${(await answers(url, host.answers)) ? "yes" : "not yet - open the address in a minute"}`);
 
-  if (host.secrets.length > 0) {
+  const secrets = name === "horizon" ? horizonSecrets(text) : host.secrets;
+  if (name === "horizon") {
+    say(`- Answers from: ${(/"HORIZON_PROVIDER":\s*"([^"]*)"/.exec(text) ?? [])[1] || "anthropic"}, ` +
+      `${(/"HORIZON_MODEL":\s*"([^"]*)"/.exec(text) ?? [])[1] || "its default model"}`);
+  }
+  if (secrets.length > 0) {
     const listed = run(host.dir, ["secret", "list"]);
-    const missing = host.secrets.filter((secret) => !listed.out.includes(secret));
+    const missing = secrets.filter((secret) => !listed.out.includes(secret));
     say(
       missing.length === 0
-        ? `- Secrets: ${host.secrets.join(", ")} set`
+        ? `- Secrets: ${secrets.join(", ")} set`
         : `- **Still to do:** add the secret ${missing.join(", ")} to ${host.worker} ` +
             "in Cloudflare (Workers & Pages, the Worker, Settings, Variables and Secrets)",
     );
@@ -216,6 +222,13 @@ async function deploy(acct, name) {
     const from = process.env.PARTY_MAIL_FROM || (/"MAIL_FROM":\s*"([^"]*)"/.exec(text) ?? [])[1] || "";
     say(`- Sign-in codes come from: ${from || "**nobody yet: MAIL_FROM is empty**"}`);
   }
+}
+
+/** The key Horizon's provider needs, read from its config (ADR-0149):
+ * Cloudflare's own models need none, and a server of Saekhi's own may not. */
+function horizonSecrets(config) {
+  const provider = (/"HORIZON_PROVIDER":\s*"([^"]*)"/.exec(config) ?? [])[1] || "anthropic";
+  return { anthropic: ["ANTHROPIC_API_KEY"], xai: ["XAI_API_KEY"] }[provider] ?? [];
 }
 
 async function main() {

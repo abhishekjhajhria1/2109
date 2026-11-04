@@ -3,6 +3,9 @@
 - **Status:** Accepted - 3 Nov 2026. Built the same day: the relay
   (`horizon/`), Horizon as a choice on the phone, and *Report this answer*.
   Not deployed: the owner's Cloudflare login and Anthropic key are needed.
+  **§1 superseded in part by [ADR-0149](0149-horizon-answers-from-any-model-open-models-first.md)**
+  (4 Nov 2026): Claude is one provider of four, and the default is Mistral
+  on Cloudflare.
 - **Date:** 2026-11-03
 - **Deciders:** the owner (*"once the apk side is done guide me setting up
   saekhi horizon and testing it"*, 3 Nov 2026; the name and its rules in

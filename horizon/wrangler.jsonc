@@ -1,16 +1,20 @@
 // Saekhi Horizon's relay (ADR-0147), as a file rather than a dashboard
 // setting, like the content host and the connector host.
 //
-// Set up once (docs/runbooks/set-up-horizon.md):
-//   npx wrangler kv namespace create HORIZON   -> paste the id below
-//   npx wrangler secret put ANTHROPIC_API_KEY  -> Saekhi's key, never in a file
-//   npx wrangler deploy
+// Deployed by GitHub (ADR-0148, docs/runbooks/switch-on-the-servers.md).
+// Which model answers is HORIZON_PROVIDER and HORIZON_MODEL below (ADR-0149);
+// changing either is a commit and a deploy, never a new APK.
 {
   "name": "saekhi-horizon",
   "main": "src/worker.mjs",
   "compatibility_date": "2026-09-22",
   // The Anthropic SDK reads a little of Node's surface.
   "compatibility_flags": ["nodejs_compat"],
+
+  // Cloudflare's own open models, for HORIZON_PROVIDER "workers-ai": no key,
+  // billed to the account (10,000 neurons a day free, then the Workers Paid
+  // plan's rate).
+  "ai": { "binding": "AI" },
 
   "kv_namespaces": [
     {
@@ -22,9 +26,17 @@
   ],
 
   "vars": {
-    // The model Horizon answers with, and how hard it thinks. Changing either
-    // needs only `npx wrangler deploy`, never a new APK.
-    "HORIZON_MODEL": "claude-opus-5-5",
+    // Where answers come from (horizon/src/upstreams.mjs):
+    //   "workers-ai"  open models on Cloudflare, no key        (the default)
+    //   "xai"         Grok; needs the secret XAI_API_KEY
+    //   "openai"      any OpenAI-style server at HORIZON_BASE_URL, e.g. a
+    //                 mistral.rs or vLLM of Saekhi's own; HORIZON_API_KEY
+    //   "anthropic"   Claude; needs the secret ANTHROPIC_API_KEY
+    "HORIZON_PROVIDER": "workers-ai",
+    // That provider's model. Mistral Small 3.1 (24B, Apache 2.0) at about
+    // $0.35 in / $0.56 out per million tokens; ADR-0149 has the others.
+    "HORIZON_MODEL": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    // How hard Claude thinks; the other providers ignore it.
     "HORIZON_EFFORT": "low",
     // Answers one install gets in a UTC day, and the whole relay's ceiling:
     // what holds the bill while Horizon is free to test.

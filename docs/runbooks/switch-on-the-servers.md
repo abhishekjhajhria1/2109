@@ -1,7 +1,7 @@
 # Switch on the servers
 
-Three features need a server on the internet: **Saekhi Horizon** (an AI
-answer with Saekhi's key, ADR-0147), **connectors** (Claude or ChatGPT reading
+Three features need a server on the internet: **Saekhi Horizon** (AI
+answers paid for by Saekhi, ADR-0147 and ADR-0149), **connectors** (Claude or ChatGPT reading
 what you studied, ADR-0089) and **studying with someone** (study groups,
 ADR-0096). They are three Cloudflare Workers on the free plan, and since
 ADR-0148 **GitHub deploys all three**: nothing to install, no terminal.
@@ -9,13 +9,14 @@ ADR-0148 **GitHub deploys all three**: nothing to install, no terminal.
 **Time:** about 40 minutes of clicking, then a wait of minutes to a few hours
 while Brevo checks saekhi.com's records (part 4 only).
 
-**Cost:** Cloudflare and Brevo, nothing (free plans). Horizon answers are paid
-to Anthropic, per answer, under the spend limit you set.
+**Cost:** Cloudflare and Brevo, nothing (free plans). Horizon answers from
+Mistral on Cloudflare: about 150 a day free, then about $0.75 per 1,000 on
+Cloudflare's Workers Paid plan (ADR-0149).
 
 | Part | What it switches on | Where you click |
 |---|---|---|
 | 1. Let GitHub deploy | All three servers on the internet | Cloudflare, GitHub |
-| 2. Horizon's key | Saekhi Horizon's answers | Anthropic, Cloudflare |
+| 2. Horizon's model | Nothing to do: Mistral needs no key. Grok or Claude only if you choose them | (xAI or Anthropic, Cloudflare) |
 | 3. Connectors | Nothing to do: part 1 did it | - |
 | 4. Study-group email | The six-digit sign-in codes | Brevo, Cloudflare |
 | 5. Check and test | - | A browser, two phones |
@@ -29,9 +30,9 @@ to Anthropic, per answer, under the spend limit you set.
 1. <https://dash.cloudflare.com/profile/api-tokens>, **Create Token**.
 2. Next to **Edit Cloudflare Workers**, **Use template**.
 3. Under **Permissions**, check the list has **Workers Scripts: Edit** and
-   **Workers KV Storage: Edit**. Then **+ Add more**: Account, **D1**,
-   **Edit**. (The template has no D1; the study-group server keeps its
-   database in D1.)
+   **Workers KV Storage: Edit**. Then **+ Add more** twice: Account, **D1**,
+   **Edit** (the study-group server keeps its database in D1), and Account,
+   **Workers AI**, **Read** (Horizon's Mistral runs on Workers AI).
 4. **Account Resources**: Include, your account. **Zone Resources**: leave it
    as the template set it.
 5. **Continue to summary**, **Create Token**, and **copy** the token. Cloudflare
@@ -50,20 +51,32 @@ after `dash.cloudflare.com/`.)
 the left, **Run workflow**, **Run workflow**. About five minutes.
 
 Open the run when it is green: its summary lists each server's address and
-what is still to do (the two keys below). After this it runs by itself
+what is still to do (the mail key below). After this it runs by itself
 whenever a change to the core or a server reaches `master`, so the servers
 never run an old core.
 
-## 2. Horizon's key (5 minutes)
+## 2. Horizon's model (nothing, unless you want another)
 
-1. <https://platform.claude.com>: **Settings**, **Limits**, set a monthly spend
-   limit first. The relay caps a day (3,000 answers); this caps the month.
-2. **Settings**, **API keys**, **Create key**, name it `saekhi-horizon`, copy it.
-3. Cloudflare dashboard, **Workers & Pages**, **saekhi-horizon**, **Settings**,
-   **Variables and Secrets**, **+ Add**: type **Secret**, name
-   `ANTHROPIC_API_KEY`, the key as the value, **Deploy**.
+Horizon answers from **Mistral Small 3.1** on Cloudflare (ADR-0149): no key,
+no server. Part 1 switched it on. About 150 answers a day are free; past that,
+Cloudflare asks for the **Workers Paid** plan (Cloudflare dashboard, **Workers
+& Pages**, **Plans**), billed per answer at about $0.75 per 1,000.
 
-The key is now in Cloudflare and nowhere else. Later deploys keep it.
+**To use Grok instead** (5 minutes):
+
+1. <https://console.x.ai>: set a spending limit first, then create an API key.
+2. Cloudflare dashboard, **Workers & Pages**, **saekhi-horizon**, **Settings**,
+   **Variables and Secrets**, **+ Add**: type **Secret**, name `XAI_API_KEY`,
+   the key as the value, **Deploy**.
+3. Ask Claude to set `HORIZON_PROVIDER` to `"xai"` in `horizon/wrangler.jsonc`
+   (or change that line yourself on GitHub) and merge; GitHub redeploys.
+
+**Claude instead:** the same with an Anthropic key named
+`ANTHROPIC_API_KEY` and `"anthropic"`. **A server of Saekhi's own** (mistral.rs
+or vLLM, later): `"openai"` and its address as `HORIZON_BASE_URL`
+(`docs/plans/2026-11-04-horizon-models.md`).
+
+Keys live in Cloudflare and nowhere else. Later deploys keep them.
 
 ## 3. Connectors
 
@@ -168,8 +181,11 @@ Saekhi on each: the other appears under **Studying with you**.
   Failed codes do not count against the five-an-hour limit.
 - **A code arrives in spam.** Until saekhi.com shows *Authenticated* in Brevo,
   some will. Part 4b.
-- **Horizon says it could not be reached, but the address answers.** The key:
-  part 2 step 3, then look at `set-up-horizon.md` step 5.
+- **Horizon says it is not set up yet.** With Mistral: the token lacks
+  **Workers AI** (part 1a step 3), then run the workflow again. With Grok or
+  Claude: its key is missing (part 2).
+- **Horizon says it is full for today** when few have asked: Cloudflare's 150
+  free answers are spent. Part 2, the Workers Paid plan.
 
 ## The other way: from a computer
 

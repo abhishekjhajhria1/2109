@@ -100,8 +100,9 @@ All in `horizon/wrangler.jsonc`, then `npx wrangler deploy`:
 
 | Setting | Default | What it does |
 |---|---|---|
-| `HORIZON_MODEL` | `claude-opus-5-5` | The model every answer uses. `claude-haiku-5-5` costs a small fraction of it |
-| `HORIZON_EFFORT` | `low` | How hard it thinks: `low`, `medium`, `high` |
+| `HORIZON_PROVIDER` | `workers-ai` | Where answers come from: `workers-ai`, `xai`, `openai` (with `HORIZON_BASE_URL`), `anthropic` (ADR-0149) |
+| `HORIZON_MODEL` | `@cf/mistralai/mistral-small-3.1-24b-instruct` | That provider's model |
+| `HORIZON_EFFORT` | `low` | How hard Claude thinks: `low`, `medium`, `high`; others ignore it |
 | `DAILY_PER_INSTALL` | `30` | Answers one phone gets in a UTC day |
 | `DAILY_TOTAL` | `3000` | Answers everyone gets in a UTC day: the bill's ceiling |
 
