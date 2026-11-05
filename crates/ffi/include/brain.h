@@ -1026,6 +1026,14 @@ char *brain_calendar_with(BrainHandle *handle, double now_ms, int16_t utc_offset
 char *brain_moved_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                        const char *phone_json, const char *kept_json);
 
+/* Every skill the reader practises (ADR-0153): {skills: [{skill, name,
+   minutes, target_hours, level, next_level: {level, minutes}|null, heat,
+   week_minutes, week_days, per_week, session_minutes, last_ms, next, pace,
+   achievements: [{name, at_ms}], calendar: [minutes a day]}], first_day,
+   calendar, week_minutes}. Read-only. */
+char *brain_practice(BrainHandle *handle, double now_ms,
+                     int16_t utc_offset_minutes);
+
 /* The facts in a page the reader hands over (ADR-0151): {title, dates:
    [found date, as brain_found_dates], facts: [{kind: link|phone|email|amount|
    reference|address, said, value, label, minor, currency}], withheld}.

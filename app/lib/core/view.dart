@@ -255,6 +255,7 @@ class CoreView {
     this.week = WeekView.none,
     this.lendToAsk = false,
     this.tasks = TasksView.none,
+    this.practice = PracticeView.none,
     this.keywords = const <String>[],
     this.watching = false,
   });
@@ -293,6 +294,10 @@ class CoreView {
 
   /// What the reader means to do (ADR-0103).
   final TasksView tasks;
+
+  /// Every skill the reader practises, with its hours, heat and level
+  /// (ADR-0153).
+  final PracticeView practice;
 
   /// The words to listen for (ADR-0104), as the reader wrote them.
   final List<String> keywords;
@@ -1261,6 +1266,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
           e.key: e.value == true,
       },
       tasks: TasksView.parse(brain.tasks()),
+      practice: PracticeView.parse(brain.practice(now)),
       keywords: parseKeywords(brain.keywords()),
       watching: brain.mayWatch,
       // A roadmap only the catalogue knows is still named, shelved and

@@ -54,6 +54,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
+import '../sheets/practice.dart';
 
 /// The second destination. Arrives once an exam is chosen.
 class PathScreen extends StatefulWidget {
@@ -147,6 +148,9 @@ class _PathScreenState extends State<PathScreen> {
                             ),
                             if (widget.onOpenAtlas != null)
                               _AtlasDoor(onTap: widget.onOpenAtlas!),
+                            // Practice towards a skill (ADR-0153): beside
+                            // the syllabus, since the hours are a path too.
+                            SkillsBlock(practice: view.practice),
                             if (several) ...[
                               const SizedBox(height: 18),
                               for (final PathStanding standing in paths)

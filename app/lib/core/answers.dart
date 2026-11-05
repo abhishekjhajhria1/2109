@@ -4119,3 +4119,193 @@ class NoteIntentions {
     return NoteIntentions(intentions: rows, total: _int(decoded, 'total'));
   }
 }
+
+/// Every skill the reader practises (ADR-0153), as `brain_practice` answers.
+///
+/// **No streak and nothing that breaks.** A skill's [SkillStanding.heat]
+/// cools a little each day it is not practised and warms with every session;
+/// its hours only ever add up.
+class PracticeView {
+  const PracticeView({
+    required this.skills,
+    required this.firstDay,
+    required this.calendar,
+    required this.weekMinutes,
+  });
+
+  static const PracticeView none = PracticeView(
+    skills: <SkillStanding>[],
+    firstDay: 0,
+    calendar: <int>[],
+    weekMinutes: 0,
+  );
+
+  factory PracticeView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return PracticeView(
+      skills: <SkillStanding>[
+        for (final Object? row in (m['skills'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>) SkillStanding.from(row),
+      ],
+      firstDay: _int(m, 'first_day'),
+      calendar: _minutes(m['calendar']),
+      weekMinutes: _int(m, 'week_minutes'),
+    );
+  }
+
+  /// Most recently practised first.
+  final List<SkillStanding> skills;
+
+  /// The local day number (days since 1 Jan 1970) the calendars begin on,
+  /// always a Monday, so the heatmap's columns are weeks.
+  final int firstDay;
+
+  /// Minutes on each day across every skill, oldest first, 26 weeks.
+  final List<int> calendar;
+
+  /// Minutes this week across every skill.
+  final int weekMinutes;
+
+  /// One skill, or null.
+  SkillStanding? find(String skill) {
+    for (final SkillStanding s in skills) {
+      if (s.skill == skill) return s;
+    }
+    return null;
+  }
+
+  /// The day a calendar cell stands for, as a local date. Counted in UTC so
+  /// a change of clocks cannot move a cell by a day.
+  DateTime dayOf(int index) {
+    final DateTime d = DateTime.utc(1970).add(Duration(days: firstDay + index));
+    return DateTime(d.year, d.month, d.day);
+  }
+
+  /// The cell that is today, which may be before the end of the calendar:
+  /// it runs to the end of this week.
+  int todayIndex(DateTime now) =>
+      DateTime.utc(
+        now.year,
+        now.month,
+        now.day,
+      ).difference(DateTime.utc(1970)).inDays -
+      firstDay;
+}
+
+List<int> _minutes(Object? held) => <int>[
+  for (final Object? n in (held as List?) ?? const <Object?>[])
+    (n as num?)?.toInt() ?? 0,
+];
+
+/// One skill: its hours, how warm it is, its level and what came of it.
+class SkillStanding {
+  const SkillStanding({
+    required this.skill,
+    required this.name,
+    required this.minutes,
+    required this.targetHours,
+    required this.level,
+    required this.heat,
+    required this.weekMinutes,
+    required this.weekDays,
+    required this.perWeek,
+    required this.sessionMinutes,
+    required this.achievements,
+    required this.calendar,
+    this.nextLevel,
+    this.nextLevelMinutes = 0,
+    this.last,
+    this.next,
+    this.pace,
+  });
+
+  factory SkillStanding.from(Map<String, dynamic> m) {
+    final Object? next = m['next_level'];
+    return SkillStanding(
+      skill: _str(m, 'skill'),
+      name: _str(m, 'name'),
+      minutes: _int(m, 'minutes'),
+      targetHours: _int(m, 'target_hours'),
+      level: _str(m, 'level'),
+      nextLevel: next is Map<String, dynamic> ? _maybe(next, 'level') : null,
+      nextLevelMinutes: next is Map<String, dynamic>
+          ? _int(next, 'minutes')
+          : 0,
+      heat: _str(m, 'heat'),
+      weekMinutes: _int(m, 'week_minutes'),
+      weekDays: _int(m, 'week_days'),
+      perWeek: _int(m, 'per_week'),
+      sessionMinutes: _int(m, 'session_minutes'),
+      last: _instant(m['last_ms']),
+      next: _maybe(m, 'next'),
+      pace: _maybe(m, 'pace'),
+      achievements: <Achievement>[
+        for (final Object? a
+            in (m['achievements'] as List?) ?? const <Object?>[])
+          if (a is Map<String, dynamic>)
+            Achievement(name: _str(a, 'name'), at: _instant(a['at_ms'])),
+      ],
+      calendar: _minutes(m['calendar']),
+    );
+  }
+
+  final String skill;
+  final String name;
+
+  /// Every minute ever practised.
+  final int minutes;
+
+  /// The reader's goal, in hours (10,000 unless they chose another).
+  final int targetHours;
+
+  /// The level's word, worded by the core: Beginner to Goated.
+  final String level;
+
+  /// The next level's word and the minutes still to go, or null at the top.
+  final String? nextLevel;
+  final int nextLevelMinutes;
+
+  /// Cold, Cool, Warm, Hot or Glowing - how recently and how much.
+  final String heat;
+
+  /// This week: minutes, and on how many days.
+  final int weekMinutes;
+  final int weekDays;
+
+  /// What the reader planned: days a week, minutes a session.
+  final int perWeek;
+  final int sessionMinutes;
+
+  /// The last session.
+  final DateTime? last;
+
+  /// What the last session said to work on next.
+  final String? next;
+
+  /// "At this pace, ..." - worded by the core, null when too early to say.
+  final String? pace;
+
+  final List<Achievement> achievements;
+
+  /// Minutes on each day, the same 26 weeks as [PracticeView.calendar].
+  final List<int> calendar;
+
+  /// Hours, one decimal under ten.
+  String get hours {
+    final double h = minutes / 60;
+    if (h >= 10) return '${h.floor()}';
+    return h.toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '');
+  }
+
+  /// How far towards the goal, 0 to 1.
+  double get towardGoal =>
+      targetHours <= 0 ? 0 : math.min(1, minutes / (targetHours * 60));
+}
+
+/// Something a skill earned, and when.
+class Achievement {
+  const Achievement({required this.name, this.at});
+
+  final String name;
+  final DateTime? at;
+}

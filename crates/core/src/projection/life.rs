@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::ids::{CourseId, TaskId};
+use crate::ids::{CaptureId, CourseId, SkillId, TaskId};
 use crate::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, Op, OpKind, Weekday};
 use crate::projection::Projection;
 use crate::time::Timestamp;
@@ -81,6 +81,46 @@ pub struct Mark {
     pub weight: u8,
 }
 
+/// Practice sessions kept, newest last: ten years of a daily habit (ADR-0153).
+const RECENT_PRACTICE: usize = 20_000;
+
+/// The longest focus or next-time note kept with a session.
+pub const LONGEST_NOTE: usize = 140;
+
+/// One skill, as its last `SkillSet` left it (ADR-0153).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Skill {
+    /// Which skill.
+    pub skill: SkillId,
+    /// What it is called.
+    pub name: String,
+    /// The hours worked towards; 10,000 when the reader named none.
+    pub target_hours: u32,
+    /// Sessions a week the reader means to put in.
+    pub per_week: u8,
+    /// Minutes a session.
+    pub minutes: u16,
+    /// When it was first set.
+    pub made: Timestamp,
+}
+
+/// One practice session.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Session {
+    /// When it ended.
+    pub at: Timestamp,
+    /// Which skill.
+    pub skill: SkillId,
+    /// How long, in minutes.
+    pub minutes: u16,
+    /// What it worked on.
+    pub focus: Option<String>,
+    /// What to work on next time.
+    pub next: Option<String>,
+    /// The saved lesson it was spent on, if any.
+    pub lesson: Option<CaptureId>,
+}
+
 /// How often a task was put off, and what the reader said is in the way.
 #[derive(Clone, Default, PartialEq, Eq, Debug)]
 pub struct Putting {
@@ -106,6 +146,10 @@ pub struct Life {
     dropped: BTreeMap<CourseId, Course>,
     putting: BTreeMap<TaskId, Putting>,
     light: Option<Weekday>,
+    skills: BTreeMap<SkillId, Skill>,
+    /// Skills taken off the list, kept so they come back with their hours.
+    dropped_skills: BTreeMap<SkillId, Skill>,
+    practice: Vec<Session>,
 }
 
 impl Projection for Life {
@@ -204,6 +248,55 @@ impl Projection for Life {
                     Some((op.at, *obstacle));
             }
             OpKind::LightDaySet { day } => self.light = *day,
+            OpKind::SkillSet { skill, name, target_hours, per_week, minutes, dropped } => {
+                let name: String = name.trim().chars().take(LONGEST_NAME).collect();
+                if name.is_empty() {
+                    return;
+                }
+                let made = self
+                    .skills
+                    .remove(skill)
+                    .or_else(|| self.dropped_skills.remove(skill))
+                    .map_or(op.at, |s| s.made);
+                let next = Skill {
+                    skill: skill.clone(),
+                    name,
+                    target_hours: if *target_hours == 0 {
+                        10_000
+                    } else {
+                        (*target_hours).min(100_000)
+                    },
+                    per_week: (*per_week).min(21),
+                    minutes: (*minutes).min(600),
+                    made,
+                };
+                if *dropped {
+                    self.dropped_skills.insert(skill.clone(), next);
+                } else {
+                    self.skills.insert(skill.clone(), next);
+                }
+            }
+            OpKind::Practised { skill, minutes, focus, next, lesson } => {
+                if *minutes == 0 {
+                    return;
+                }
+                let note = |text: &Option<String>| {
+                    text.as_deref()
+                        .map(|t| t.trim().chars().take(LONGEST_NOTE).collect::<String>())
+                        .filter(|t| !t.is_empty())
+                };
+                self.practice.push(Session {
+                    at: op.at,
+                    skill: skill.clone(),
+                    minutes: (*minutes).min(16 * 60),
+                    focus: note(focus),
+                    next: note(next),
+                    lesson: lesson.clone(),
+                });
+                if self.practice.len() > RECENT_PRACTICE {
+                    self.practice.remove(0);
+                }
+            }
             // A task's planned time moving later is a "Later" (ADR-0145):
             // counted here, from the same op every edit is, so nothing new is
             // written to count it.
@@ -241,6 +334,21 @@ fn timetable(slots: &[ClassSlot]) -> Vec<ClassSlot> {
 }
 
 impl Life {
+    /// The skills on the list, by id (ADR-0153).
+    pub fn skills(&self) -> impl Iterator<Item = &Skill> {
+        self.skills.values()
+    }
+
+    /// One skill on the list.
+    pub fn skill(&self, skill: &SkillId) -> Option<&Skill> {
+        self.skills.get(skill)
+    }
+
+    /// Every practice session, oldest first, for skills on the list or not.
+    pub fn practice(&self) -> &[Session] {
+        &self.practice
+    }
+
     /// The exercise plan, when there is one.
     pub fn exercise(&self) -> Option<&ExercisePlan> {
         self.exercise.as_ref()

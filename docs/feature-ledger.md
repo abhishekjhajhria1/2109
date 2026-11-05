@@ -236,6 +236,12 @@ same list as the first eight groups, in a reader's words.
 - Promises and what they came to, by weekday; a tone the reader picks,
   *Roast* included (ADR-0035)
 - Your own AI key explains a concept and drafts cards (ADR-0070)
+- **Practice towards a skill** (5 Nov 2026, ADR-0153, not yet on a device):
+  guitar, code, drawing - a goal in hours (10,000 unless you pick 100 or
+  1,000), a one-tap clock or time logged after, what you worked on and what
+  is next time; a level per skill from Beginner to Goated; a heat (cold to
+  glowing) in place of a streak, so nothing breaks; achievements; the last
+  26 weeks as a calendar of squares like GitHub's; "Your skills" on Path
 
 **It stays yours**
 - Works offline with no account; nothing kept without a tap; every
@@ -310,23 +316,28 @@ number says where it sits in the plan.
 17. Lessons on the other half of the concepts; GMAT, GRE and CAT verbal;
     MBBS para-clinical and clinical
 18. Our own AI model; a hosted AI tier the reader can choose
+19. Practice, phase 2 (ADR-0153): sessions placed in the day like exercise,
+    a reminder and a live notification for the running clock, a journal
+    with photos and videos, a Reel or video shared into a skill, screen time
+    beside practice, a saved learning video counted as practice, skills on
+    the Atlas
 
 **Accounts, connectors, devices**
-19. Sign in with Google (optional), sync, and the name from Google (M43)
-20. Connectors: Google Calendar, Tasks, Gmail and Drive, YouTube, Spotify,
+20. Sign in with Google (optional), sync, and the name from Google (M43)
+21. Connectors: Google Calendar, Tasks, Gmail and Drive, YouTube, Spotify,
     Notion, Todoist, Obsidian, Fitbit, Strava, Samsung (M43)
-21. Deploying the hosts: the workflow is built (ADR-0148) and waits on the
+22. Deploying the hosts: the workflow is built (ADR-0148) and waits on the
     owner's Cloudflare token and Brevo; accounts and sync are not in it
-22. Files shared between your devices on one Wi-Fi, and photo backup
-23. Desktop and web apps; moving heavy work to a bigger machine
-24. iPhone (M28); a native read path for answers without opening the app
+23. Files shared between your devices on one Wi-Fi, and photo backup
+24. Desktop and web apps; moving heavy work to a bigger machine
+25. iPhone (M28); a native read path for answers without opening the app
     (M29); Gemini asking Saekhi (M32)
 
 **Getting onto Play, and the look**
-25. A session on a real phone that proves everything since ADR-0110 (M07)
-26. The application id, the Play account and the upload key - the owner's
+26. A session on a real phone that proves everything since ADR-0110 (M07)
+27. The application id, the Play account and the upload key - the owner's
     (M05); the store floor (M04). Reporting an AI answer (M06) is built
     (ADR-0147)
-27. Closed testing (M08), then production (M31)
-28. The design language and glass through the app (M03, M09, M15, M16)
-29. The truth pass's last pieces (M01)
+28. Closed testing (M08), then production (M31)
+29. The design language and glass through the app (M03, M09, M15, M16)
+30. The truth pass's last pieces (M01)

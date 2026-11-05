@@ -30,6 +30,7 @@ import 'package:path_provider/path_provider.dart';
 import 'core/answers.dart' show ExamStanding;
 import 'core/glance.dart';
 import 'core/opening.dart';
+import 'core/practice_clock.dart';
 import 'core/shot.dart' as edge;
 import 'core/updates.dart' show CatalogEntry;
 import 'core/view.dart';
@@ -71,6 +72,8 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   _lockOrientationForPhones();
+  // A practice session left running by an earlier launch (ADR-0153).
+  unawaited(PracticeClock.load());
   runApp(const ConstellationApp());
 }
 

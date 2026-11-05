@@ -21,7 +21,7 @@
 use crate::fsrs::Grade;
 use crate::ids::{
     BlockId, CaptureId, CardId, ConceptId, CourseId, ExamId, HighlightId, NoteId, OpId,
-    PartnerId, Seq, TaskId,
+    PartnerId, Seq, SkillId, TaskId,
 };
 use crate::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -868,6 +868,49 @@ pub enum OpKind {
         /// Its weight in the course's final percent.
         weight: u8,
     },
+    // ---- Practice (ADR-0153) ----
+    /// A skill the reader practises - guitar, speaking, drawing, a sport -
+    /// and how: the hours they are working towards, and the sessions a week
+    /// they mean to put in.
+    ///
+    /// **The whole skill, superseding the last for its id**, as
+    /// [`OpKind::CourseSet`] is. `dropped` takes it off the list; its practice
+    /// stays in the log, and comes back with it.
+    SkillSet {
+        /// Which skill.
+        skill: SkillId,
+        /// What it is called.
+        name: String,
+        /// The hours worked towards; 0 is the ten thousand hours of mastery.
+        target_hours: u32,
+        /// Sessions a week the reader means to put in; 0 is none planned.
+        per_week: u8,
+        /// Minutes a session.
+        minutes: u16,
+        /// Whether it is off the list.
+        dropped: bool,
+    },
+    /// The reader practised a skill: how long, and what they worked on. `at`
+    /// is when the session ended.
+    ///
+    /// **Hours are never taken away.** A session is a fact; a quiet week cools
+    /// the skill's heat, which is read from these, and the hours stay.
+    Practised {
+        /// Which skill.
+        skill: SkillId,
+        /// How long, in minutes.
+        minutes: u16,
+        /// What the session worked on, in the reader's words.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        focus: Option<String>,
+        /// What to work on next time, offered when the next session starts.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        next: Option<String>,
+        /// A saved lesson - a video or a reel - this time was spent on, when
+        /// the reader counted it as practice.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lesson: Option<CaptureId>,
+    },
     /// The reader's answer to "What's in the way?" for a task that keeps
     /// being put off (ADR-0145). Their answer, never inferred.
     ObstacleNoted {
@@ -1015,6 +1058,7 @@ impl OpKind {
             // How the reader wants their week treated (ADR-0145).
             | OpKind::ExercisePlanSet { .. }
             | OpKind::CourseSet { .. }
+            | OpKind::SkillSet { .. }
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. } => Category::Intent,
 
@@ -1038,7 +1082,8 @@ impl OpKind {
             | OpKind::ExerciseLogged { .. }
             | OpKind::ExerciseSkipped
             | OpKind::ClassMarked { .. }
-            | OpKind::MarkRecorded { .. } => Category::Activity,
+            | OpKind::MarkRecorded { .. }
+            | OpKind::Practised { .. } => Category::Activity,
 
             OpKind::AiCallMade { .. } => Category::Metering,
         }
@@ -1127,6 +1172,8 @@ impl OpKind {
             | OpKind::ExerciseSkipped
             | OpKind::ClassMarked { .. }
             | OpKind::MarkRecorded { .. }
+            | OpKind::SkillSet { .. }
+            | OpKind::Practised { .. }
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
             | OpKind::AiCallMade { .. } => 1,

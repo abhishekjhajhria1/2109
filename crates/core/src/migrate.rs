@@ -351,6 +351,15 @@ pub const STEPS: &[Step] = &[
                  NudgeKind::Exercise and Class: the week built around the \
                  calendar and the timetable (ADR-0146)",
     },
+    Step {
+        from: 25,
+        to: 26,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "SkillSet and Practised: practice towards a skill's hours, \
+                 with its heat, levels and achievements read from them \
+                 (ADR-0153)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

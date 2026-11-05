@@ -130,6 +130,12 @@ id_type! {
 }
 
 id_type! {
+    /// Identifies one skill the reader practises (ADR-0153). Minted by the
+    /// surface.
+    SkillId
+}
+
+id_type! {
     /// Identifies somebody else in the reader's party.
     ///
     /// The same shape as a [`UserId`] and deliberately a different type: a

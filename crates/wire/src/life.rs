@@ -10,7 +10,7 @@
 //! fields, never the tagged op itself.
 
 use super::{at, encode, encode_op};
-use brain_core::ids::{CourseId, TaskId};
+use brain_core::ids::{CaptureId, CourseId, SkillId, TaskId};
 use brain_core::life::{DayState, Today, DAYS};
 use brain_core::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, OpKind, Weekday};
 use brain_core::session::Session;
@@ -391,6 +391,10 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 /// - `mark`: `course`, `label`, `got`, `out_of`, `weight`.
 /// - `obstacle`: `task`, `obstacle` (too_big, too_tired, no_start, other).
 /// - `light_day`: `day` (mon..sun), or none to clear it.
+/// - `skill` (ADR-0153): `skill` (an id the surface minted), `name`,
+///   `target_hours` (0 for ten thousand), `per_week`, `minutes`, `dropped`.
+/// - `practised`: `skill`, `minutes`, optional `focus`, `next` and `lesson`
+///   (a saved capture's id).
 pub fn life_op(
     op_id: &str,
     at_ms: f64,
@@ -465,6 +469,46 @@ pub fn life_op(
                 None => None,
             },
         },
+        "skill" => {
+            let name = text(&fields, "name")?;
+            if name.trim().is_empty() {
+                return Err("a skill needs a name".to_owned());
+            }
+            OpKind::SkillSet {
+                skill: SkillId::new(text(&fields, "skill")?),
+                name,
+                target_hours: fields
+                    .get("target_hours")
+                    .and_then(Value::as_u64)
+                    .map_or(Ok(0), |h| {
+                        u32::try_from(h).map_err(|_| "target_hours is too large".to_owned())
+                    })?,
+                per_week: small(&fields, "per_week")?,
+                minutes: small(&fields, "minutes")?,
+                dropped: flag(&fields, "dropped"),
+            }
+        }
+        "practised" => {
+            let minutes: u16 = small(&fields, "minutes")?;
+            if minutes == 0 {
+                return Err("a session needs some minutes".to_owned());
+            }
+            let words = |key: &str| {
+                fields
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty())
+                    .map(str::to_owned)
+            };
+            OpKind::Practised {
+                skill: SkillId::new(text(&fields, "skill")?),
+                minutes,
+                focus: words("focus"),
+                next: words("next"),
+                lesson: words("lesson").map(CaptureId::new),
+            }
+        }
         other => return Err(format!("unknown life op {other:?}")),
     };
     encode_op(op_id, at_ms, op)

@@ -3356,6 +3356,23 @@ pub unsafe extern "C" fn brain_moved_with(
     })
 }
 
+/// Every skill the reader practises, with its hours, heat, level,
+/// achievements and calendar of days practised (ADR-0153). See
+/// `brain_wire::practice::practice_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_practice(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "practice", move |brain| {
+        brain_wire::practice::practice_with(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
 /// The facts in a page the reader hands over - dates, links, phone numbers,
 /// emails, amounts, reference numbers, addresses and a title - with one-time
 /// codes and card numbers left out (ADR-0151). Writes nothing. See

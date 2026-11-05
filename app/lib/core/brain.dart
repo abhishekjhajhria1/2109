@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 25;
+const int expectedSchema = 26;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -2020,6 +2020,11 @@ class Brain {
       calloc.free(kept);
     }
   }
+
+  /// Every skill the reader practises, with its hours, heat, level,
+  /// achievements and the calendar of minutes behind them (ADR-0153). A
+  /// reading of the log; writes nothing.
+  String practice(DateTime now) => _atLocal('brain_practice', now);
 
   /// The facts in a page the reader handed over - dates, links, phone
   /// numbers, emails, amounts, reference numbers, addresses - with one-time

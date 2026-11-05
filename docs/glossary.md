@@ -325,6 +325,27 @@ superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
 card is asked, a capture is read, a task is done. Done is never counted
 anywhere (I-80). See ADR-0103.
 
+**Skill** *(ADR-0153)*
+Something the reader practises towards hours - guitar, code, drawing - with a
+goal (10,000 hours unless they chose another) and a plan (days a week,
+minutes a session). Written whole by `SkillSet`; a session is `Practised`.
+**Not a concept and not a course**: a concept is learned and reviewed, a
+course has classes kept or missed, a skill has hours put in. Dropping a skill
+takes it off the list and leaves its hours in the log.
+
+**Heat** *(of a skill, ADR-0153)*
+How alive a skill is: every session's minutes, halved for each week since,
+read as cold, cool, warm, hot or glowing. **In place of a streak**: nothing
+resets, a quiet week cools a skill and one session warms it back, and a skill
+practised today is never less than warm. Not a learning temperature - those
+belong to concepts.
+
+**Level** *(of a skill, ADR-0153)*
+A word for the hours in one skill: Beginner, Apprentice (20 h), Practitioner
+(100 h), Skilled (500 h), Expert (2,000 h), Master (5,000 h), Goated
+(10,000 h). Read from the hours by the core; never compared with anybody
+else's.
+
 **Intention** *(ADR-0116)*
 Words that say the reader means to do something: what they type on the task
 list, what they say to *Say it instead*, or a note's line that opens with

@@ -1,0 +1,148 @@
+//! Practice towards a skill, for a surface (ADR-0153). The reading is
+//! `brain_core::practice`; this shapes it. The ops are built by
+//! [`super::life::life_op`]'s `skill` and `practised` kinds.
+
+use super::{at, encode};
+use brain_core::practice::{self, Standing};
+use brain_core::session::Session;
+use serde::Serialize;
+
+/// Every skill on the list, with its hours, heat, level, achievements and
+/// calendar, as of `now_ms`.
+pub fn practice_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let read = practice::read(session.life(), at(now_ms), utc_offset_minutes);
+    encode(&PracticeDto {
+        skills: read.skills.iter().map(skill_dto).collect(),
+        first_day: read.first_day,
+        calendar: read.calendar,
+        week_minutes: read.week_minutes,
+    })
+}
+
+fn skill_dto(s: &Standing) -> SkillDto {
+    SkillDto {
+        skill: s.skill.as_str().to_owned(),
+        name: s.name.clone(),
+        minutes: s.minutes,
+        target_hours: s.target_hours,
+        level: s.level.word(),
+        next_level: s
+            .next_level
+            .map(|(level, minutes)| NextDto { level: level.word(), minutes }),
+        heat: s.heat.word(),
+        week_minutes: s.week_minutes,
+        week_days: s.week_days,
+        per_week: s.per_week,
+        session_minutes: s.session_minutes,
+        last_ms: s.last.map(|t| t.as_millis()),
+        next: s.next.clone(),
+        pace: s.pace.clone(),
+        achievements: s
+            .achievements
+            .iter()
+            .map(|(a, at)| AchievementDto { name: a.word(), at_ms: at.as_millis() })
+            .collect(),
+        calendar: s.calendar.clone(),
+    }
+}
+
+#[derive(Serialize)]
+struct PracticeDto {
+    skills: Vec<SkillDto>,
+    /// The local day number the calendars begin on, a Monday.
+    first_day: i64,
+    /// Minutes on each day across every skill, oldest first.
+    calendar: Vec<u32>,
+    week_minutes: u64,
+}
+
+#[derive(Serialize)]
+struct SkillDto {
+    skill: String,
+    name: String,
+    minutes: u64,
+    target_hours: u32,
+    level: &'static str,
+    next_level: Option<NextDto>,
+    heat: &'static str,
+    week_minutes: u64,
+    week_days: u32,
+    per_week: u8,
+    session_minutes: u16,
+    last_ms: Option<i64>,
+    /// What the last session said to work on next.
+    next: Option<String>,
+    pace: Option<String>,
+    achievements: Vec<AchievementDto>,
+    calendar: Vec<u32>,
+}
+
+#[derive(Serialize)]
+struct NextDto {
+    level: &'static str,
+    /// Minutes still to go.
+    minutes: u64,
+}
+
+#[derive(Serialize)]
+struct AchievementDto {
+    name: &'static str,
+    at_ms: i64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::life::life_op;
+    use super::*;
+    use brain_core::op::PendingOp;
+    use serde_json::Value;
+
+    #[test]
+    fn a_skill_and_its_sessions_come_back_shaped_for_a_surface() {
+        // Friday 6 November 2026, about 10:00 in India.
+        let now = 1_793_939_400_000.0;
+        let mut session = Session::new();
+        for (n, (kind, fields, at)) in [
+            ("skill", r#"{"skill":"guitar","name":"Guitar","target_hours":0,"per_week":4,"minutes":45}"#, now - 86_400_000.0 * 3.0),
+            ("practised", r#"{"skill":"guitar","minutes":70,"focus":"barre chords","next":"F major"}"#, now - 3_600_000.0),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let json = life_op(&format!("op-{n}"), at, kind, fields).unwrap();
+            let op: PendingOp = serde_json::from_str(&json).unwrap();
+            session.record(op).unwrap();
+        }
+        let raw = practice_with(&session, now, 330).unwrap();
+        println!("PRACTICE_JSON={raw}");
+        let v: Value = serde_json::from_str(&raw).unwrap();
+        let g = &v["skills"][0];
+        assert_eq!(g["name"], "Guitar");
+        assert_eq!(g["minutes"], 70);
+        assert_eq!(g["target_hours"], 10_000);
+        assert_eq!(g["level"], "Beginner");
+        // Seventy minutes is only cool by the sum, but it was today.
+        assert_eq!(g["heat"], "warm");
+        assert_eq!(g["next_level"]["level"], "Apprentice");
+        assert_eq!(g["next"], "F major");
+        assert_eq!(g["achievements"][0]["name"], "First session");
+        assert_eq!(v["calendar"].as_array().unwrap().len(), 182);
+        assert_eq!(v["week_minutes"], 70);
+    }
+
+    #[test]
+    fn a_session_with_no_minutes_or_a_skill_with_no_name_is_refused() {
+        assert!(life_op("a", 0.0, "practised", r#"{"skill":"guitar","minutes":0}"#).is_err());
+        assert!(life_op(
+            "b",
+            0.0,
+            "skill",
+            r#"{"skill":"g","name":" ","per_week":1,"minutes":1}"#
+        )
+        .is_err());
+    }
+}

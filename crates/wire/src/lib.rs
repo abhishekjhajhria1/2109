@@ -925,6 +925,7 @@ pub mod intentions;
 pub mod life;
 pub mod link;
 pub mod party;
+pub mod practice;
 pub mod signals;
 pub mod sources;
 pub mod tasks;
